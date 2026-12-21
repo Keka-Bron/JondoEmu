@@ -93,7 +93,6 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(who, (await pipe.NextEvent<MapChangeOrientationEvent>()).ActorId);
                     Assert.Equal(pipe.Session.MapId, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
                     await pipe.NextEvent<TimeEvent>();
-                    await pipe.NextEvent<ZaapKnownListEvent>();
                 }
                 await MapArrival();
                 var rooms = await pipe.NextEvent<HavenBagRoomUpdateEvent>();

@@ -122,7 +122,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Takes the first of the fight's «takes» the character holds, and says which; a follower leaves his slot with it.</summary>
         private static async Task<int> SpendAsync(GameSession session, NpcFights.Fight fight)
         {
-            int held = fight.Takes.FirstOrDefault(item => Equipment.HowMany(item) > 0);
+            int held = fight.Takes.FirstOrDefault(item => Equipment.HowMany(session, item) > 0);
             return held != 0 && await QuestFollowers.TakeAsync(session.Stream, held, 1) ? held : 0;
         }
 

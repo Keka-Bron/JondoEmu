@@ -85,7 +85,7 @@ public sealed class BrotherhoodShamanRitualTests
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient,Fight(Third,1,5190)));
             Assert.True(log.ObjectiveDone(13723));
             Assert.Null(NpcFights.For(4291,Third,36410));
-            Assert.Equal(1,Equipment.HowMany(19522));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 19522));
             await Talk(p,4250,Domain,30197);
             await Choose(p,36391,36390,36389);
             Assert.True(log.ObjectiveDone(13724));
@@ -93,8 +93,8 @@ public sealed class BrotherhoodShamanRitualTests
             await Choose(p,36440,36439,36438,36437,36436);
             Assert.True(log.Finished(Q));
             Assert.True(log.ObjectiveDone(13695));
-            Assert.Equal(3,Equipment.HowMany(543));
-            Assert.Equal(3,Equipment.HowMany(545));
+            Assert.Equal(3,Equipment.HowMany(p.Session, 543));
+            Assert.Equal(3,Equipment.HowMany(p.Session, 545));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.Finished(Q));
         }

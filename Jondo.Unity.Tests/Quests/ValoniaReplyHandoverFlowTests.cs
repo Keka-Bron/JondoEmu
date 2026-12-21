@@ -52,7 +52,7 @@ public sealed class ValoniaReplyHandoverFlowTests
             log.Restore(quest - 1, 0, "", true);
             log.Restore(quest, step.Id, string.Join(",", preceding), false);
             if (carried > 0) Assert.True(await QuestFollowers.GiveAsync(p.ToClient, item, carried));
-            Assert.Equal(carried, Equipment.HowMany(item));
+            Assert.Equal(carried, Equipment.HowMany(p.Session, item));
             var authored = NpcDialogues.For(npc, map)!.Line(line)!.Choice(reply);
             Assert.NotNull(authored);
             // The fixture chooses a real authored line; the production NPC handler owns the action.
@@ -61,16 +61,16 @@ public sealed class ValoniaReplyHandoverFlowTests
             await NpcHandler.ReplyAsync(p.Session, new Game.NpcDialogReplyRequest(reply));
             bool enough = carried >= required;
             Assert.Equal(enough, log.ObjectiveDone(objective));
-            Assert.Equal(enough ? carried - required : carried, Equipment.HowMany(item));
+            Assert.Equal(enough ? carried - required : carried, Equipment.HowMany(p.Session, item));
             Assert.False(log.Finished(quest));
             Assert.Equal(xp, p.Session.State.Experience); Assert.Equal(kamas, p.Session.State.Kamas);
             Assert.All(preceding, o => Assert.True(log.ObjectiveDone(o)));
             if (enough)
             {
-                int after = Equipment.HowMany(item);
+                int after = Equipment.HowMany(p.Session, item);
                 SetDialogue(p.Session, npc, map, line, reply);
                 await NpcHandler.ReplyAsync(p.Session, new Game.NpcDialogReplyRequest(reply));
-                Assert.Equal(after, Equipment.HowMany(item));
+                Assert.Equal(after, Equipment.HowMany(p.Session, item));
                 Assert.True(log.ObjectiveDone(objective));
             }
         }

@@ -28,6 +28,29 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     };
 
     /// <summary>
+    /// The Flash client of August 2012 (build 2.7.6), called 2.07 everywhere so that it is not taken for the last
+    /// Flash ones, the 2.7x. Every server answers it on ports of its own, so it never needs one of its own nor
+    /// closes the one open. Its client is not on Ankama's servers any more: the player points at the copy they have.
+    /// </summary>
+    public static GameVersion Flash { get; } = new("flash", "2.07", ["2.07"], UsesClientMods: false)
+    {
+        IsFlash = true,
+        ReleasedIn = "August 2012",
+    };
+
+    /// <summary>The file a Flash client's folder is known by: the game itself, which AIR runs.</summary>
+    public const string FlashContent = "DofusInvoker.swf";
+
+    /// <summary>A Flash (AIR) client, played through the server's 2.x frontend rather than its own protocol.</summary>
+    public bool IsFlash { get; init; }
+
+    /// <summary>When its client came out, shown beside its number; empty for the current ones.</summary>
+    public string ReleasedIn { get; init; } = "";
+
+    /// <summary>Its number as the launcher shows it: «2.07 (August 2012)».</summary>
+    public string Title => ReleasedIn.Length > 0 ? $"{Client} ({ReleasedIn})" : Client;
+
+    /// <summary>
     /// Zaap, zaapi, kart, prism and anomaly trips cost nothing. From 3.8 the client has no price for them anywhere:
     /// no zaap price request or answer, no cost in the wire destination nor in the client's own destination model,
     /// and its autopilot dropped the price cache the 3.6 one kept.
@@ -41,7 +64,7 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     public bool ZaapsFromAnywhere { get; init; }
 
     /// <summary>The ones the launcher offers, the usual one first.</summary>
-    public static IReadOnlyList<GameVersion> Offered { get; } = [Stable, Experimental];
+    public static IReadOnlyList<GameVersion> Offered { get; } = [Stable, Experimental, Flash];
 
     /// <summary>The one this build speaks.</summary>
     public static GameVersion Compiled =>

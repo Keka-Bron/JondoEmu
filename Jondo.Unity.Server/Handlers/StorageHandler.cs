@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -202,7 +201,6 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> MoveAsync(GameSession session, StorageStacks.Place place,
                                                    int quantity, long uid, bool goneFirst)
         {
-            using var context = SessionContext.Push(session); // Equipment and the legacy inventory mirror.
             long character = session.CharacterId;
 
             if (quantity is 0 or int.MinValue || uid <= 0) return false;
@@ -216,8 +214,8 @@ namespace Jondo.Unity.Server.Handlers
                     return false;
                 }
 
-                Equipment.Remove(deposit.FromUid, deposit.Moved);
-                RefreshLegacyInventory(character);
+                Equipment.Remove(session, deposit.FromUid, deposit.Moved);
+                RefreshLegacyInventory(session);
 
                 var arrived = new Game.StorageObjectUpdateEvent(items.StoredItem(deposit.InStorage));
                 int from = checked((int)deposit.FromUid);
@@ -239,9 +237,9 @@ namespace Jondo.Unity.Server.Handlers
                     return false;
                 }
 
-                Equipment.Add(withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag,
+                Equipment.Add(session, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag,
                               withdrawal.InBag.Effects);
-                RefreshLegacyInventory(character);
+                RefreshLegacyInventory(session);
 
                 Game.GameEvent arrived = withdrawal.Merged
                     ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), [])
@@ -286,25 +284,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The legacy inventory list, read again from the database: what the bank does after a
         /// move, for the readers that still use it.
         /// </summary>
-        private static void RefreshLegacyInventory(long characterId)
+        private static void RefreshLegacyInventory(GameSession session)
         {
             try
             {
-                GameState.SetInventory(DatabaseManager.LoadInventory(characterId));
+                session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Storage] The inventory list could not be read again: {ex.Message}");
             }
         }
-
-        /// <summary>
-        /// To this session's client. With no stream -- a test, or anything run outside a
-        /// connection -- it goes through the session, which drops it when there is no socket.
-        /// </summary>
-        internal static Task SendAsync(NetworkStream? stream, string opcode, byte[] body)
-            => stream != null
-                ? Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, body))
-                : SessionContext.Current.SendAsync(ConnectionProtocol.Push(opcode, body));
     }
 }

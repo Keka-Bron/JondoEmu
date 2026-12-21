@@ -201,8 +201,8 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     Assert.True(Jondo.Unity.Server.DatabaseManager.InsertCharacterItem(whole, asker.CharacterId, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, null));
                     Assert.True(Jondo.Unity.Server.DatabaseManager.InsertCharacterItem(stack, asker.CharacterId, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null));
-                    Jondo.Unity.Server.Managers.Equipment.Add(whole, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, null);
-                    Jondo.Unity.Server.Managers.Equipment.Add(stack, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null);
+                    Jondo.Unity.Server.Managers.Equipment.Add(asker, whole, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, null);
+                    Jondo.Unity.Server.Managers.Equipment.Add(asker, stack, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null);
                 }
 
                 await TradeHandler.RequestAsync(asker, asked.CharacterId);
@@ -215,12 +215,12 @@ namespace Jondo.Unity.Tests.Economy
 
                 using (SessionContext.Push(asker))
                 {
-                    Assert.Null(Jondo.Unity.Server.Managers.Equipment.ByUid(whole));
-                    Assert.Equal(6, Jondo.Unity.Server.Managers.Equipment.ByUid(stack)!.Quantity);
+                    Assert.Null(Jondo.Unity.Server.Managers.Equipment.ByUid(asker, whole));
+                    Assert.Equal(6, Jondo.Unity.Server.Managers.Equipment.ByUid(asker, stack)!.Quantity);
                 }
                 using (SessionContext.Push(asked))
                 {
-                    var got = new List<Jondo.Unity.Server.Managers.Equipment.Item>(Jondo.Unity.Server.Managers.Equipment.All);
+                    var got = new List<Jondo.Unity.Server.Managers.Equipment.Item>(Jondo.Unity.Server.Managers.Equipment.All(asked));
                     Assert.Equal(2, got.Count);
                     Assert.Contains(got, i => i.Template == 6902 && i.Quantity == 1 && i.Uid != whole);
                     Assert.Contains(got, i => i.Template == 6903 && i.Quantity == 4 && i.Uid != stack);
@@ -233,7 +233,7 @@ namespace Jondo.Unity.Tests.Economy
                 foreach (var session in new[] { asker, asked })
                 {
                     using (SessionContext.Push(session))
-                        foreach (var item in new List<Jondo.Unity.Server.Managers.Equipment.Item>(Jondo.Unity.Server.Managers.Equipment.All))
+                        foreach (var item in new List<Jondo.Unity.Server.Managers.Equipment.Item>(Jondo.Unity.Server.Managers.Equipment.All(session)))
                             Jondo.Unity.Server.DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, 0);
                     SessionRegistry.Unregister(session);
                 }

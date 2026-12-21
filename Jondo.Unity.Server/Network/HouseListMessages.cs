@@ -16,8 +16,8 @@ internal static class HouseListMessages
 
     internal static House Listed(HouseStore.House house, Houses.Door door, bool guild)
     {
-        var street = MapManager.GetMapInfo(house.MapId);
-        var coordinates = new MapExtendedCoordinates(house.MapId, street?.PosX ?? 0, street?.SubAreaId ?? 0, street?.PosY ?? 0);
+        var street = MapManager.GetMapInfo(house.Street);
+        var coordinates = new MapExtendedCoordinates(house.Street, street?.PosX ?? 0, street?.SubAreaId ?? 0, street?.PosY ?? 0);
         // List plaques deliberately exclude the nested guild, even for shared houses.
         var instance = MapHouseMessages.Instance(house, door, full: true, withGuild: false);
         return new(Houses.HouseIdOf(house.MapId, house.ElementId), door.Model, guild

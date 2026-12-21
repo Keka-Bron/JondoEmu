@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Bots;
 using Jondo.Unity.World.Content;
 using Jondo.Unity.World.Quests;
+using QuestObjective = Jondo.Unity.World.Quests.QuestObjective;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World;
@@ -15,27 +19,24 @@ public sealed class PlayerbotQuestTests
     private static DialogueLine Line(long message, params DialogueChoice[] choices) => new() { Message = message, Choices = choices };
     private static SimulatedPlayer.Step Border(long to) => new(SimulatedPlayer.StepKind.Border, to, Array.Empty<int>(), 0, 0, 0);
 
-    [Theory]
-    [InlineData("3.6.10.10", "ieb", true, true)]
-    [InlineData("3.6.10.10", "idz", true, true)]
-    [InlineData("3.6.10.10", "ief", false, true)]
-    [InlineData("3.6.10.10", "ied", false, true)]
-    [InlineData("3.8.1.2", "ifb", true, true)]
-    [InlineData("3.8.1.2", "iff", true, true)]
-    [InlineData("3.8.1.2", "iek", false, true)]
-    [InlineData("3.8.1.2", "ifi", false, true)]
-    [InlineData("3.8.2.5", "ieb", true, true)]
-    [InlineData("3.8.2.5", "iex", true, true)]
-    [InlineData("3.8.2.5", "iej", false, true)]
-    [InlineData("3.8.2.5", "idq", false, true)]
-    [InlineData("3.8.2.5", "idz", false, false)]
-    [InlineData("3.8.1.2", "ieb", false, false)]
-    [InlineData("3.6.10.10", "iex", false, false)]
-    [InlineData("3.6.10.10", "jss", false, false)]
-    [InlineData("unknown", "ieb", false, false)]
-    public void Only_native_progress_events_of_the_selected_protocol_update_quest_status(
-        string profile, string opcode, bool progress, bool changed)
-        => Assert.Equal((progress, changed), SimulatedPlayer.QuestFrameKind(profile, opcode));
+    [Fact]
+    public async Task Only_native_progress_events_of_the_selected_protocol_update_quest_status()
+    {
+        var bot = new SimulatedPlayer(1, 900001) { IsPlayerbotManaged = true };
+        var codec = new GameCodec();
+        async Task Deliver(GameEvent message, int count, bool changed)
+        {
+            if (ClientGameProtocol.Read(codec.Encode(new(message))) is { } content) await bot.OnFrameAsync(content);
+            Assert.Equal(count, bot.QuestProgressCount);
+            Assert.Equal(changed, bot.TakeQuestChange());
+            Assert.False(bot.TakeQuestChange());
+        }
+        await Deliver(new QuestStartedEvent(1), 0, true);
+        await Deliver(new QuestObjectiveValidatedEvent(1, 2), 1, true);
+        await Deliver(new QuestStepValidatedEvent(1, 3), 2, true);
+        await Deliver(new QuestValidatedEvent(1), 2, true);
+        await Deliver(new QuestObjectiveUpdatedEvent(2, null, 1), 2, false);
+    }
 
     [Fact]
     public void A_dialogue_follows_the_useful_branch_instead_of_the_first_goodbye()

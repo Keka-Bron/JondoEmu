@@ -108,7 +108,7 @@ namespace Jondo.Unity.Server.Handlers
             if (tries >= Gargandias.TriesAWeek) return (lines.Offer, new[] { lines.Exhausted }, null);
 
             int step = Math.Min(tries, 2);
-            bool enough = Equipment.HowMany(Gargandias.OfferingOf(OsavoraSeasons.At(Clock()))) >= Gargandias.CostOf(tries);
+            bool enough = Equipment.HowMany(SessionContext.Current, Gargandias.OfferingOf(OsavoraSeasons.At(Clock()))) >= Gargandias.CostOf(tries);
             if (step == 0) return enough ? (lines.Offer, new[] { lines.Give[0] }, null) : (lines.Lacking, new[] { lines.NoItem }, null);
             return (lines.Waiting[step], new[] { enough ? lines.Give[step] : lines.Search[step] }, null);
         }
@@ -119,11 +119,11 @@ namespace Jondo.Unity.Server.Handlers
             int tries = Tries;
             if (tries >= Gargandias.TriesAWeek || Math.Min(tries, 2) != step) return Close;
             int item = Gargandias.OfferingOf(OsavoraSeasons.At(Clock()));
-            if (!await Equipment.TakeAsync(stream, item, Gargandias.CostOf(tries))) return Close;
+            if (!await Equipment.TakeAsync(SessionContext.Current, item, Gargandias.CostOf(tries))) return Close;
 
             Achievements.SetTally(Gargandias.TriesKind, Gargandias.WeekKey(Clock()), tries + 1);
             if (!Alterations.Has(SessionContext.State.CharacterId, Gargandias.Access))
-                await AlterationHandler.GainAsync(stream, Gargandias.Access);
+                await AlterationHandler.GainAsync(SessionContext.Current, Gargandias.Access);
             Console.WriteLine($"[Gargandias] {SessionContext.State.CharacterName} offers {Gargandias.CostOf(tries)} x {item}: " +
                               $"try {tries + 1} of {Gargandias.TriesAWeek} this week.");
             return (lines.Shine[step], new[] { lines.Grate[step] }, null);

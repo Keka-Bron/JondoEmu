@@ -90,12 +90,7 @@ internal sealed class CharacteristicsMessages(ICharacteristicsMessagesBackend ba
 
         var alignment = backend.Alignment(characterId);
         int grade = Math.Max(1, alignment.HonourGrade);
-        var side = alignment.Side switch
-        {
-            0 => Alignment.Unknown, 1 => Alignment.Without, Alignments.Neutral => Alignment.Neutral,
-            Alignments.Bonta => Alignment.Angel, Alignments.Brakmar => Alignment.Evil,
-            _ => throw new ArgumentOutOfRangeException(nameof(alignment.Side), alignment.Side, "Unsupported alignment side."),
-        };
+        var side = AlignmentSide(alignment.Side);
         var information = new AlignmentInformation(backend.AlignmentQuestNumber(session), side,
             new(alignment.Honour, alignment.PvpOn ? AttackableStatus.PvpEnabledAttackable : AttackableStatus.NonAttackable,
                 Honour.CeilingOf(grade), Honour.FloorOf(grade)), alignment.ShownGrade,
@@ -103,6 +98,13 @@ internal sealed class CharacteristicsMessages(ICharacteristicsMessagesBackend ba
         return new(new(backend.NextLevelFloor(level), [], 0, CriticalHitWeapon, [], backend.LevelFloor(level),
             experience, information, kamas, values.Select(value => Characteristic(value, catalogue.KindOf(value.Id))).ToArray()));
     }
+
+    internal static Alignment AlignmentSide(int side) => side switch
+    {
+        0 => Alignment.Unknown, 1 => Alignment.Without, Alignments.Neutral => Alignment.Neutral,
+        Alignments.Bonta => Alignment.Angel, Alignments.Brakmar => Alignment.Evil,
+        _ => throw new ArgumentOutOfRangeException(nameof(side), side, "Unsupported alignment side."),
+    };
 
     internal long ValueOf(int id, int level, GameSession session)
     {
@@ -148,11 +150,7 @@ internal sealed class CharacteristicsMessages(ICharacteristicsMessagesBackend ba
             return item != null && Mutations.Of(item.Effects) is { } mutation ? Mutations.SheetOf(mutation) : null;
         }
         public Alignments.Alignment Alignment(long characterId) => Alignments.Of(characterId);
-        public int AlignmentQuestNumber(GameSession session)
-        {
-            using var context = SessionContext.Push(session);
-            return Alignments.Level();
-        }
+        public int AlignmentQuestNumber(GameSession session) => Alignments.Level(session);
         public int Energy(long characterId) => Managers.Energy.Of(characterId);
         public int MissingLife(long characterId, DateTime atUtc) => RestingLife.MissingAt(characterId, atUtc);
     }

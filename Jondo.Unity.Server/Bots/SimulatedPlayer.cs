@@ -6,10 +6,8 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Connection;
 using Jondo.Unity.Protocol.Connection.Wire;
-using Jondo.Unity.Protocol.Game.Wire;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -21,12 +19,6 @@ namespace Jondo.Unity.Server.Bots
     /// lives in the world over its own socket (see <see cref="SimulatedPlayers"/>).
     /// </summary>
     /// <remarks>
-    /// The way in is the one the captures show -- «desde eleccion servidor a eleccion personaje y
-    /// carga en world» and the successful creation --: the token to the connection server, the
-    /// server picked and its ticket, then on the game socket kqz, the list, the creation (kvz) the
-    /// first time, the selection (kvw), lqc, and kmv with jrh for every map it is put on. Every
-    /// client message goes as the client wraps it, { f2 { f1 Any, f2 -1 } }.
-    ///
     /// Its eyes are the server's state: its session, the monsters and resources of its map, its
     /// fight's board. Its hands are only the socket.
     /// </remarks>
@@ -57,18 +49,14 @@ namespace Jondo.Unity.Server.Bots
         private volatile bool _closed;
 
         // What the reader hands to whoever is waiting for it.
-        private TaskCompletionSource<List<(long Id, string Name)>>? _list;
-        private TaskCompletionSource<int>? _created;
-        private TaskCompletionSource<bool>? _selected;
+        private readonly ClientGameProtocol _game;
+        private TaskCompletionSource<Game.CharacterCreationResult>? _created;
         private TaskCompletionSource<long>? _arrived;
-        private volatile bool _fightMapComing;
-        // Ordinary selection and the force-selection reply race after a character list.
-        // Only one of them may be sent: a normal selection abandons a resumable fight.
-        private int _entrySelection;
 
         public SimulatedPlayer(int number, long accountId)
         {
             _number = number;
+            _game = new(WriteFrameAsync, map => _arrived?.TrySetResult(map));
             _accountId = accountId;
             _name = SimulatedPlayers.NameOf(number);
             _dice = new Random(Guid.NewGuid().GetHashCode());
@@ -114,8 +102,7 @@ namespace Jondo.Unity.Server.Bots
                 if (ticket == null) return;
 
                 _tcp = await SimulatedPlayers.DialAsync(stop, IsPlayerbotManaged);
-                _stream = _tcp.GetStream();
-                _ = Task.Run(() => ReadAsync(stop));
+                _ = ReadAsync(_tcp.GetStream(), stop);
 
                 if (!await EnterAsync(ticket, stop)) return;
                 // A session as players have them: a quarter of an hour to an hour and a half.
@@ -215,10 +202,10 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task<bool> EnterAsync(string ticket, CancellationToken stop)
         {
-            await BeginGameEntryAsync(ticket);
+            await _game.BeginAsync(ticket);
 
-            var characters = await WithinAsync(_list.Task);
-            if (characters == null) return false;
+            var characters = await WithinAsync(_game.Characters);
+            if (characters == null || _closed) return false;
             // Its character, or the one an earlier version made under the old name (JondoBot-001).
             string legacy = SimulatedPlayers.LegacyNameOf(_number);
             var mine = characters.FirstOrDefault(c => c.Name == _characterName
@@ -240,16 +227,16 @@ namespace Jondo.Unity.Server.Bots
                         break;
                     }
                 }
-                _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
-                _created = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-                await SendAsync(Op.Kvz, Creation());
-                int refused = await WithinAsync(_created.Task, -1);
-                if (refused != 0)
+                _game.ExpectNewList();
+                _created = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                await SendAsync(Creation());
+                var result = await WithinAsync(_created.Task, Game.CharacterCreationResult.CreateErrorNoReason);
+                if (result != Game.CharacterCreationResult.CreateOk)
                 {
-                    Console.WriteLine($"[Bots] {_name} could not be created (reason {refused}).");
+                    Console.WriteLine($"[Bots] {_name} could not be created (reason {result}).");
                     return false;
                 }
-                characters = await WithinAsync(_list.Task);
+                characters = await WithinAsync(_game.Characters);
                 mine = characters?.FirstOrDefault(c => c.Name == _characterName) ?? default;
                 if (mine.Id == 0) return false;
                 born = true;
@@ -308,11 +295,9 @@ namespace Jondo.Unity.Server.Bots
                 RaiseTradesOffline(_characterId, level);
             }
 
-            // Kvi is followed by Kvd on a reconnect. Its asynchronous list continuation can
-            // run before Kvd is read, so Kva not being here yet does not mean ordinary login.
-            await SelectGameEntryAsync(_characterId);
-            if (!await WithinAsync(_selected.Task)) return false;
-            await SendAsync(Op.Lqc, Pb.New().Var(1, 1).Build());
+            await _game.SelectAsync(_characterId);
+            if (await WithinAsync(_game.Selected) != _characterId) return false;
+            await SendAsync(new Game.SequenceNumberRequest(1));
 
             for (int waited = 0; waited < 300; waited++)
             {
@@ -330,38 +315,7 @@ namespace Jondo.Unity.Server.Bots
             return true;
         }
 
-        private async Task BeginGameEntryAsync(string ticket)
-        {
-            _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Interlocked.Exchange(ref _entrySelection, 0);
-            await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.ModdedClientFlagRequest(), -1)));
-            // The ordinary welcome already contains Kvi and suppresses this first request.
-            // A returning fighter's welcome deliberately does not: Kvc obtains Kvi + Kvd.
-            await SendAsync(Op.Kvc);
-        }
-
-        private Task SelectGameEntryAsync(long characterId)
-        {
-            if (_selected?.Task.IsCompleted == true) return Task.CompletedTask;
-            bool resume = Jondo.Unity.Server.Handlers.FightHandler.FightToRejoin(characterId) != null;
-            return SendEntrySelectionAsync(characterId, resume);
-        }
-
-        private Task SendEntrySelectionAsync(long characterId, bool resume)
-        {
-            if (Interlocked.CompareExchange(ref _entrySelection, resume ? 2 : 1, 0) != 0)
-                return Task.CompletedTask;
-            return resume ? SendAsync(Op.Kwb) : SendAsync(Op.Kvw, Pb.New().Var(1, characterId).Build());
-        }
-
-        /// <summary>
-        /// The kvz of its creation, as the client's: { f1 { f1 name, f2 head, f3 colours, f6 sex,
-        /// f7 class } }. A class at random, either sex, one of the class's creation heads, and each
-        /// of the five colours its class's own or one of its own.
-        /// </summary>
-        private byte[] Creation()
+        private Game.CharacterCreationRequest Creation()
         {
             var classes = SpellTable.ClassBreeds;
             int breed = IsLobbyBot && LobbyStartingBreed is int chosen && classes.Contains(chosen)
@@ -370,46 +324,17 @@ namespace Jondo.Unity.Server.Bots
             var heads = HeadTable.OfferedAtCreation(breed, sex);
             int head = heads.Count > 0 ? heads[_dice.Next(heads.Count)] : HeadTable.DefaultHeadId(breed, sex);
             var colors = Enumerable.Range(0, 5)
-                .Select(_ => _dice.Next(2) == 0 ? -1L : _dice.Next(0x1000000))
+                .Select(_ => _dice.Next(2) == 0 ? -1 : _dice.Next(0x1000000))
                 .ToList();
-            return Pb.New().Msg(1, Pb.New()
-                .Str(1, _characterName)
-                .Var(2, head)
-                .Packed(3, colors)
-                .Var(6, sex)
-                .Var(7, breed)).Build();
-        }
-
-        /// <summary>The kvi's characters: { f1 { f1 { f2 name … }, f2 id } } each.</summary>
-        private static List<(long Id, string Name)> ReadCharacters(byte[] kvi)
-        {
-            var list = new List<(long, string)>();
-            foreach (var entry in ProtoMessage.Parse(kvi).Fields.Where(f => f.FieldNumber == 1 && f.WireType == 2))
-            {
-                var fields = ProtoMessage.Parse(entry.BytesValue).Fields;
-                long id = fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 0)?.VarIntValue ?? 0;
-                var details = fields.FirstOrDefault(f => f.FieldNumber == 1 && f.WireType == 2);
-                string name = details == null ? "" : ProtoMessage.Parse(details.BytesValue).Fields
-                    .Where(f => f.FieldNumber == 2 && f.WireType == 2)
-                    .Select(f => System.Text.Encoding.UTF8.GetString(f.BytesValue)).FirstOrDefault() ?? "";
-                list.Add((id, name));
-            }
-            return list;
+            return new(new(_characterName, head, colors, null, 0, sex == 0 ? Game.Gender.Male : Game.Gender.Female, breed));
         }
 
         // ─── The socket ──────────────────────────────────────────────────────────────────────
 
-        private static readonly GameCodec GameCodec = new();
-
         private Task UseInteractiveAsync(int skillInstanceId, int elementId)
-            => WriteFrameAsync(GameCodec.Encode(new(new Game.InteractiveUseRequest(skillInstanceId, elementId, null), -1)));
+            => SendAsync(new Game.InteractiveUseRequest(skillInstanceId, elementId, null));
 
-        private Task SendAsync(string op, byte[]? payload = null)
-        {
-            var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
-            if (payload != null && payload.Length > 0) any.Bytes(2, payload);
-            return WriteFrameAsync(Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build());
-        }
+        private Task SendAsync(Game.GameRequest request) => _game.SendAsync(request);
 
         private async Task WriteFrameAsync(byte[] frame)
         {
@@ -421,23 +346,21 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>What the server sends, read as long as the socket lasts: nothing it writes is left unread.</summary>
-        private async Task ReadAsync(CancellationToken stop)
+        internal async Task ReadAsync(NetworkStream stream, CancellationToken stop)
         {
+            _stream = stream;
             string ended = "stopped";
             try
             {
-                while (!stop.IsCancellationRequested && !_closed && _stream != null)
+                while (!stop.IsCancellationRequested && !_closed)
                 {
-                    byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(_stream);
+                    byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(stream);
                     if (frame == null) { ended = "end of stream"; break; }
-                    string? op = ConnectionProtocol.ReadOpcode(frame);
-                    if (op == null) continue;
                     try
                     {
-                        if (IsPlayerbotManaged && (OnMatchmakingFrame(op, frame) || OnPartyFrame(op, frame))) continue;
-                        await OnFrameAsync(op, ConnectionProtocol.ReadPayload(frame, op) ?? Array.Empty<byte>());
+                        if (ClientGameProtocol.Read(frame) is { } content) await OnFrameAsync(content);
                     }
-                    catch (Exception ex) { Program.LogDebug($"[Bots] {_name} on {op}: {ex.Message}"); }
+                    catch (Exception ex) { Program.LogDebug($"[Bots] {_name} frame: {ex.GetType().Name}"); }
                 }
             }
             catch (Exception ex) { ended = "read exception " + ex.GetType().Name; }
@@ -446,9 +369,8 @@ namespace Jondo.Unity.Server.Bots
                 if (stop.IsCancellationRequested) ended = "cancelled";
                 else if (_closed) ended = "socket closed";
                 _closed = true;
-                _list?.TrySetResult(new List<(long, string)>());
-                _created?.TrySetResult(-1);
-                _selected?.TrySetResult(false);
+                _game.Close();
+                _created?.TrySetResult(Game.CharacterCreationResult.CreateErrorNoReason);
                 _arrived?.TrySetResult(0);
                 // No packet, ticket, token or exception message belongs in this diagnostic.
                 if (IsPlayerbotManaged)
@@ -457,75 +379,41 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>What it answers, and what it hands to whoever waits for it.</summary>
-        private async Task OnFrameAsync(string op, byte[] payload)
+        internal async Task OnFrameAsync(Game.GamePayload content)
         {
             if (IsPlayerbotManaged)
             {
-                await OnQuestFrameAsync(op, payload);
-                if (await OnSocialFrameAsync(op, payload)) return;
+                if (OnMatchmakingFrame(content) || OnPartyFrame(content)) return;
+                OnQuestFrame(content);
+                if (OnSocialFrame(content)) return;
             }
-            switch (op)
+            switch (content)
             {
-                case Op.Kvi:
-                    _list?.TrySetResult(ReadCharacters(payload));
+                case Game.CharacterCreationResultEvent created:
+                    _created?.TrySetResult(created.Result);
                     break;
-                case Op.Kvb:
-                    _created?.TrySetResult((int)Var(payload, 2));
+                case Game.PlayerFightFriendlyRequestedEvent duel:
+                    if (duel.TargetId == _characterId) _ = Task.Run(() => AcceptDuelAsync(duel.FightId));
                     break;
-                case Op.Kvd:
-                    // Its character is still in a fight: it goes on with it.
-                    await SendEntrySelectionAsync(0, resume: true);
-                    break;
-                case Op.Kva:
-                    _selected?.TrySetResult(true);
-                    break;
-                case Op.Kmp:
-                    // The next map is a fight's: it is asked for with ijm and kmv, not with jrh.
-                    _fightMapComing = Var(payload, 1) != 0;
-                    break;
-                case Op.Jru:
-                    long map = Var(payload, 2);
-                    if (_fightMapComing)
-                    {
-                        await SendAsync(Op.Ijm);
-                        await SendAsync(Op.Kmv, Pb.New().Var(1, map).Build());
-                    }
-                    else
-                    {
-                        await SendAsync(Op.Kmv, Pb.New().Var(1, map).Build());
-                        await SendAsync("jrh", Pb.New().Var(1, map).Build());
-                        _arrived?.TrySetResult(map);
-                    }
-                    _fightMapComing = false;
-                    break;
-                case Op.Hqc:
-                    // A duel offered to it: always yes.
-                    if (Var(payload, 2) == _characterId) _ = Task.Run(() => AcceptDuelAsync((int)Var(payload, 3)));
-                    break;
-                case Op.Lsh:
-                    // The Koliseo has found it a match: yes, after a moment.
+                case Game.ArenaFightPropositionEvent:
                     _ = Task.Run(AcceptKoliseoAsync);
                     break;
-                case Op.Lsx:
-                    // The queue as the server has it: f1 set while it is searching.
-                    if (Var(payload, 1) == 0) _queuedSince = null;
+                case Game.ArenaRegistrationStatusEvent { Registered: false }:
+                    _queuedSince = null;
+                    break;
+                case Game.FightStartingEvent:
+                    _ = Task.Run(ReadyAsync);
+                    break;
+                case Game.FightTurnEvent turn:
+                    _ = Task.Run(() => TurnAsync(turn.CharacterId));
+                    break;
+                case Game.FightEndEvent:
+                    _ = Task.Run(AfterTheFightAsync);
                     break;
                 default:
-                    await OnFightFrameAsync(op, payload);
+                    await _game.HandleAsync(content);
                     break;
             }
-        }
-
-        /// <summary>A varint field of a payload, 0 when absent.</summary>
-        private static long Var(byte[] payload, int field)
-        {
-            if (payload.Length == 0) return 0;
-            try
-            {
-                return ProtoMessage.Parse(payload).Fields
-                    .FirstOrDefault(f => f.FieldNumber == field && f.WireType == 0)?.VarIntValue ?? 0;
-            }
-            catch { return 0; }
         }
 
         /// <summary>The client's heartbeat, every five seconds while it is in.</summary>
@@ -536,7 +424,7 @@ namespace Jondo.Unity.Server.Bots
                 while (!stop.IsCancellationRequested && !_closed)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(5), stop);
-                    await SendAsync(Op.Kqo, Pb.New().Var(2, 1).Build());
+                    await SendAsync(new Game.PingRequest(Quiet: true));
                 }
             }
             catch (Exception) { }

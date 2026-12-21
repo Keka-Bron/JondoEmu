@@ -2,12 +2,12 @@ using Jondo.Unity.ServerMods;
 ﻿using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.World.Content;
 
@@ -137,7 +137,7 @@ namespace Jondo.Unity.Server.Handlers
             if (NpcBarterHandler.Barters(npc.NpcId)
                 && (action == Npcs.Exchange || action == Npcs.TradeCosmetics && !NpcShops.Sells(npc.NpcId)))
             {
-                await NpcBarterHandler.OpenAsync(stream, npc.NpcId, npc.ContextualId);
+                await NpcBarterHandler.OpenAsync(session, npc.NpcId, npc.ContextualId);
                 return;
             }
 
@@ -156,7 +156,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 if (action == Npcs.Trade && npc.NpcId == 5595 && mapId == 207619076L
                     && Quests.Log?.Active(2186) == true
-                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(23283) == 0)
+                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(session, 23283) == 0)
                 {
                     await OpenDialogAsync(session, npc, mapId);
                     return;
@@ -497,11 +497,11 @@ namespace Jondo.Unity.Server.Handlers
         /// to the same machine at once both see the same offer, and the second to answer would be paying
         /// for a band that is already lit.
         /// </remarks>
-        private static async Task MachineReplyAsync(NetworkStream stream, long reply)
+        private static async Task MachineReplyAsync(GameSession session, long reply)
         {
             var elegida = Luminomachine.Read(reply);
 
-            await CloseAsync(SessionContext.Current);
+            await CloseAsync(session);
 
             // Not touching it, or going off to look for more salt: both leave without paying anything.
             if (elegida == null || !elegida.Value.Buys) return;
@@ -509,7 +509,7 @@ namespace Jondo.Unity.Server.Handlers
             var compra = elegida.Value;
             if (!Managers.GuildRaidManager.SpendSalt(GameState.CharacterId, compra.Cost))
             {
-                await DecirleAsync(stream, CommandTexts.Get("light.nosalt", compra.Cost));
+                await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.nosalt", compra.Cost)));
                 return;
             }
 
@@ -517,11 +517,11 @@ namespace Jondo.Unity.Server.Handlers
             if (luz < 0)
             {
                 Managers.GuildRaidManager.RefundSalt(GameState.CharacterId, compra.Cost);
-                await DecirleAsync(stream, CommandTexts.Get("light.changed"));
+                await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.changed")));
                 return;
             }
 
-            await DecirleAsync(stream, CommandTexts.Get("light.lit", compra.Floor, luz, compra.Cost));
+            await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.lit", compra.Floor, luz, compra.Cost)));
             await GuildRaidHandler.TellRunningStateAsync(GameState.CharacterId);
             await Managers.GuildRaidLights.MachineUsedAsync(GameState.CharacterId, compra.Floor);
         }
@@ -583,7 +583,7 @@ namespace Jondo.Unity.Server.Handlers
                 var entregados = new Dictionary<int, int>();
                 foreach (var kv in traidos)
                 {
-                    if (await Managers.Equipment.TakeAsync(stream, kv.Key, kv.Value))
+                    if (await Managers.Equipment.TakeAsync(SessionContext.Current, kv.Key, kv.Value))
                     {
                         entregados[kv.Key] = kv.Value;
                     }
@@ -593,13 +593,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (ahora >= 0) await GuildRaidHandler.TellRunningStateAsync(who);
                 if (entregados.Count == 0 || ahora < 0)
                 {
-                    await DecirleAsync(stream, CommandTexts.Get("chest.gone"));
+                    await DecirleAsync(CommandTexts.Get("chest.gone"));
                 }
                 else
                 {
                     long cuantos = 0;
                     foreach (var kv in entregados) cuantos += kv.Value;
-                    await DecirleAsync(stream, CommandTexts.Get("chest.dropped", cuantos,
+                    await DecirleAsync(CommandTexts.Get("chest.dropped", cuantos,
                                                                 Managers.RaidTreasures.Worth(entregados), ahora));
                 }
 
@@ -636,12 +636,12 @@ namespace Jondo.Unity.Server.Handlers
                 long puntos = await Managers.RaidChests.TakeAsync(who);
                 if (puntos <= 0)
                 {
-                    await DecirleAsync(stream, CommandTexts.Get("chest.taken.none"));
+                    await DecirleAsync(CommandTexts.Get("chest.taken.none"));
                     return;
                 }
 
                 int puesto = Managers.GuildStore.PlaceOf(guild, cual, DateTimeOffset.UtcNow);
-                await DecirleAsync(stream, CommandTexts.Get("chest.taken", puntos, puesto,
+                await DecirleAsync(CommandTexts.Get("chest.taken", puntos, puesto,
                                                             Jondo.Unity.World.Content.Raids.Of(cual)?.Name ?? ""));
                 return;
             }
@@ -768,9 +768,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>An information line, which is where what has no window of its own is told.</summary>
-        private static Task DecirleAsync(NetworkStream stream, string text)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text)));
+        private static Task DecirleAsync(string text) => SessionContext.Current.SendAsync(InfoMessages.Notice(text));
 
         /// <summary>
         /// Whether a way out of the room is among the replies shown, or on a line of the written tree one
@@ -1021,7 +1019,7 @@ namespace Jondo.Unity.Server.Handlers
             return LineFor(escrito, (breed, active, finished, onStep, objectiveDone) =>
                 escrito.OpeningsThatHold(breed, active, finished, onStep, objectiveDone,
                                          quest => diario != null && diario.CanStart(quest, out _),
-                                         item => Managers.Equipment.HowMany(item) > 0,
+                                         item => Managers.Equipment.HowMany(SessionContext.Current, item) > 0,
                                          criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapId),
                                          SessionContext.State.CellId,
                                          element => SessionContext.State.ElementsUsed.Contains(element)).ToList());
@@ -1102,7 +1100,7 @@ namespace Jondo.Unity.Server.Handlers
             var gone = Npcs.Of(map).Where(s => ids.Contains(s.NpcId) && !Npcs.VisibleNow(s))
                 .Select(s => s.ContextualId).Distinct().ToArray();
             foreach (long actor in gone)
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.BuildActorRemoved(actor));
+                await session.SendAsync(new Game.ContextRemoveElementEvent(actor));
         }
 
         /// <summary>
@@ -1180,8 +1178,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (!VulkaniaWager.Available(session, choice)) return "Vulkania wager";
+            if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(session, choice))
+                return "shell collection unavailable";
             if (!HasTradeCurrency(choice)) return "trade (currency unavailable)";
-            if (choice.QualityTrade != null && choice.ResolveTrade(Managers.Equipment.HowMany) == null) return "trade (nothing to trade)";
+            if (choice.QualityTrade != null && choice.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid)) == null) return "trade (nothing to trade)";
             var state = session.State;
             var diario = state.Quests;
             if (diario == null) return choice.Always ? null : "quest log unavailable";
@@ -1197,7 +1198,7 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.StillWaiting.Count == 2
                 && (!diario.ObjectiveDone(choice.StillWaiting[0])
                     || diario.WaitedSince(choice.StillWaiting[0], choice.StillWaiting[1]))) return $"stillWaiting {string.Join(",", choice.StillWaiting)}";
-            if (choice.Holds != 0 && Managers.Equipment.HowMany(choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(choice.Holds)})";
+            if (choice.Holds != 0 && Managers.Equipment.HowMany(session, choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(session, choice.Holds)})";
             if (!Managers.Quests.HandsOverEnough(choice.Objectives(), choice.Partial)) return $"objective handover {string.Join(",", choice.Objectives())} (missing items or souls)";
             if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, state.MapId)) return $"criterion {choice.Criterion}";
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
@@ -1222,10 +1223,10 @@ namespace Jondo.Unity.Server.Handlers
                     return $"{q} (active={diario.Active(q)}, finished={diario.Finished(q)}, criterion={quest?.Criterion ?? "unknown"})";
                 }));
             }
-            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(i) < choice.TakesCount))
-                return $"takesAll missing {string.Join(",", choice.TakesAll.Where(i => Managers.Equipment.HowMany(i) < choice.TakesCount))} x{choice.TakesCount}";
-            if (choice.Takes != 0 && Managers.Equipment.HowMany(choice.Takes) < choice.TakesCount)
-                return $"takes {choice.Takes} x{choice.TakesCount} (have {Managers.Equipment.HowMany(choice.Takes)})";
+            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(session, i) < choice.TakesCount))
+                return $"takesAll missing {string.Join(",", choice.TakesAll.Where(i => Managers.Equipment.HowMany(session, i) < choice.TakesCount))} x{choice.TakesCount}";
+            if (choice.Takes != 0 && Managers.Equipment.HowMany(session, choice.Takes) < choice.TakesCount)
+                return $"takes {choice.Takes} x{choice.TakesCount} (have {Managers.Equipment.HowMany(session, choice.Takes)})";
             return null;
         }
 
@@ -1339,7 +1340,7 @@ namespace Jondo.Unity.Server.Handlers
         /// item as a gift; this way, the worst that can happen is that it is charged and the delivery
         /// fails, and that is said on the console instead of kept quiet.
         /// </remarks>
-        internal static async Task<bool> ComprarAsync(NetworkStream stream, DialogueChoice choice)
+        internal static async Task<bool> ComprarAsync(GameSession session, DialogueChoice choice)
         {
             if (GameState.Kamas < choice.BuysPrice)
             {
@@ -1348,9 +1349,7 @@ namespace Jondo.Unity.Server.Handlers
                 // No capture refuses a payment to an NPC; the client's own «No tienes suficientes
                 // kamas para poder realizar esta acción.» says it, where «No tienes el objeto
                 // necesario.» used to.
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.NotEnoughKamas)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.NotEnoughKamas));
                 return false;
             }
 
@@ -1358,8 +1357,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 GameState.Kamas -= choice.BuysPrice;
                 DatabaseManager.SaveCurrentCharacter();
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
+                await session.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
             }
 
             // A price with nothing to hand over is a fee: Nacf Virgilio's hundred kamas to be
@@ -1367,14 +1365,12 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.BuysItem == 0)
             {
                 if (choice.BuysPrice > 0)
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            Managers.InfoMessages.KamasLost, choice.BuysPrice.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, choice.BuysPrice.ToString(CultureInfo.InvariantCulture)));
                 Console.WriteLine($"[NPC] Charged a fee of {choice.BuysPrice} kamas; {GameState.Kamas} left.");
                 return true;
             }
 
-            if (!await Managers.Equipment.GiveAsync(stream, choice.BuysItem, choice.BuysCount))
+            if (!await Managers.Equipment.GiveAsync(session, choice.BuysItem, choice.BuysCount))
             {
                 Console.WriteLine($"[NPC] {choice.BuysPrice} kamas charged and " +
                                   $"{choice.BuysCount}x{choice.BuysItem} could not be handed over.");
@@ -1384,15 +1380,8 @@ namespace Jondo.Unity.Server.Handlers
             // What the chat says, as Grobid's lemonade in «Matarratas»' capture: after the kld,
             // lqn 46 with the kamas and lqn 21 with the item.
             if (choice.BuysPrice > 0)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        Managers.InfoMessages.KamasLost, choice.BuysPrice.ToString(System.Globalization.CultureInfo.InvariantCulture))));
-            }
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    Managers.InfoMessages.ItemGained, choice.BuysCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    choice.BuysItem.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, choice.BuysPrice.ToString(CultureInfo.InvariantCulture)));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, choice.BuysCount, choice.BuysItem));
 
             Console.WriteLine($"[NPC] Sold {choice.BuysCount}x{choice.BuysItem} for " +
                               $"{choice.BuysPrice} kamas; {GameState.Kamas} left.");
@@ -1416,22 +1405,18 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
-        private static async Task TakeAllAsync(NetworkStream stream, DialogueChoice choice)
+        private static async Task TakeAllAsync(GameSession session, DialogueChoice choice)
         {
             foreach (var (item, quantity) in choice.TakesAll.Select(item => (item, choice.TakesCount)).Concat(choice.TradeCosts))
             {
                 // A disguise or a follower among them leaves its slot, and the map draws him without it.
-                if (!await Managers.QuestFollowers.TakeAsync(stream, item, quantity)) continue;
-                string count = quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        Managers.InfoMessages.ItemLost, count,
-                        item.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                if (!await Managers.QuestFollowers.TakeAsync(session.Stream, item, quantity)) continue;
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, item));
             }
         }
 
         /// <summary>What a reply hands over (DialogueChoice.Gives), with the chat's line.</summary>
-        private static async Task GiveFromReplyAsync(NetworkStream stream, DialogueChoice choice)
+        private static async Task GiveFromReplyAsync(GameSession session, DialogueChoice choice)
         {
             // The reply's item, then the others it hands over with it, one of each: Gobriel's two
             // stones for whoever wishes him a better life.
@@ -1445,28 +1430,25 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int drawn in choice.DrawGifts(Random.Shared))
             {
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
-                                     && Managers.Equipment.HowMany(drawn) > 0;
+                                     && Managers.Equipment.HowMany(session, drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
             }
             // And the kamas it pays: the mulou's 10,000 for a goblin.
             if (choice.GivesKamas > 0)
             {
-                await Managers.CharacterRewards.GiveKamasAsync(stream, choice.GivesKamas);
+                await Managers.CharacterRewards.GiveKamasAsync(session.Stream, choice.GivesKamas);
                 // A continuing reply returns before any later character save. Its one-time
                 // mark is already durable, so persist the purse before sending the next question.
                 DatabaseManager.SaveCurrentCharacter();
             }
             foreach (var (item, count) in items)
             {
-                if (!await Managers.QuestFollowers.GiveAsync(stream, item, count))
+                if (!await Managers.QuestFollowers.GiveAsync(session.Stream, item, count))
                 {
                     Console.WriteLine($"[NPC] Reply {choice.Reply} could not hand over {count}x{item}.");
                     continue;
                 }
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        Managers.InfoMessages.ItemGained, count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        item.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
             }
         }
 
@@ -1484,13 +1466,10 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>What a reply hands to the NPC («takes»), with the «Has perdido» line after it.</summary>
-        private static async Task TakeFromReplyAsync(NetworkStream stream, DialogueChoice choice)
+        private static async Task TakeFromReplyAsync(GameSession session, DialogueChoice choice)
         {
-            await Managers.QuestFollowers.TakeAsync(stream, choice.Takes, choice.TakesCount);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    Managers.InfoMessages.ItemLost, choice.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    choice.Takes.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+            await Managers.QuestFollowers.TakeAsync(session.Stream, choice.Takes, choice.TakesCount);
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, choice.TakesCount, choice.Takes));
         }
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
@@ -1533,7 +1512,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!CanShareQuestReply(npcId, choice) || !await Quests.StartAsync(companion, choice.StartsQuest)) return;
 
-                await GiveFromReplyAsync(companion.Stream!, choice);
+                await GiveFromReplyAsync(companion, choice);
                 if (completed)
                 {
                     int stepId = Quests.Book?.Of(choice.StartsQuest)?.Steps.FirstOrDefault()?.Id ?? 0;
@@ -1567,7 +1546,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (!CanShareQuestReply(npcId, choice) || !Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _))
                     return;
                 if (await Quests.CompleteByReplyAsync(companion, step.QuestId, objectiveId) && giveFromReply)
-                    await GiveFromReplyAsync(companion.Stream!, choice);
+                    await GiveFromReplyAsync(companion, choice);
             },
             quests: new[] { step.QuestId },
             explain: companion => !CanShareQuestReply(npcId, choice)
@@ -1729,7 +1708,7 @@ namespace Jondo.Unity.Server.Handlers
             if (SessionContext.State.OpenDialogueNpcId == Luminomachine.NpcId &&
                 Luminomachine.Owns(reply))
             {
-                await MachineReplyAsync(stream, reply);
+                await MachineReplyAsync(session, reply);
                 return;
             }
 
@@ -1866,13 +1845,13 @@ namespace Jondo.Unity.Server.Handlers
                     // What it takes and hands over goes with it too: the Despedazadora's «leave» is
                     // also the one that gives her scarlet tablet. A gift tied to an objective comes
                     // only with that objective, so leaving twice does not give it twice.
-                    if (exitChoice.Takes != 0) await TakeFromReplyAsync(stream, exitChoice);
-                    if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(stream, exitChoice);
+                    if (exitChoice.Takes != 0) await TakeFromReplyAsync(session, exitChoice);
+                    if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(session, exitChoice);
                     bool earned = exitChoice.Completes == 0
                         || await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
                     if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0 || exitChoice.GiftStacks.Count > 0
                                    || exitChoice.GivesOneOf.Count > 0 || exitChoice.GivesKamas > 0))
-                        await GiveFromReplyAsync(stream, exitChoice);
+                        await GiveFromReplyAsync(session, exitChoice);
                 }
                 await CloseAsync(session);
                 await TeleportHandler.ToMapAsync(session, dungeonExit);
@@ -1903,13 +1882,18 @@ namespace Jondo.Unity.Server.Handlers
 
             if (elegidaAhora?.QualityTrade != null)
             {
-                elegidaAhora = elegidaAhora.ResolveTrade(Managers.Equipment.HowMany);
+                elegidaAhora = elegidaAhora.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid));
                 if (elegidaAhora == null)
                 {
                     await CloseAsync(stream);
                     return;
                 }
             }
+
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1527 && reply is 14855 or 11836)
+                await KwismasRace.StopAsync(session);
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1232 && reply == 7608)
+                await KwismasOrders.IssueAsync(session, exchange: true);
 
             // Crocuzko's native sacrificial dance charges energy only after this
             // exact reply has been selected and accepted by the dialogue tree.
@@ -1928,7 +1912,7 @@ namespace Jondo.Unity.Server.Handlers
             // What the reply hands over all at once (Nibe Lula's samples): check all of them before
             // charging kamas or leaving any mark, so a refused payment never consumes items or marks.
             if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0
-                && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(i) < elegidaAhora.TakesCount))
+                && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(session, i) < elegidaAhora.TakesCount))
             {
                 var falta = elegidaAhora.RefusedNext == 0 ? null
                     : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
@@ -1948,7 +1932,7 @@ namespace Jondo.Unity.Server.Handlers
             // A reply that both charges kamas and takes an item must verify the item (and its quest
             // gate, if any) before charging kamas.
             if (elegidaAhora != null && elegidaAhora.Takes != 0
-                && (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount
+                && (Managers.Equipment.HowMany(session, elegidaAhora.Takes) < elegidaAhora.TakesCount
                     || (elegidaAhora.StartsQuest != 0 && !ItsQuestIsOpenToHim(elegidaAhora))))
             {
                 return;
@@ -1976,7 +1960,7 @@ namespace Jondo.Unity.Server.Handlers
             bool sinPagar = false;
             if (elegidaAhora != null && (elegidaAhora.BuysItem != 0 || elegidaAhora.BuysPrice > 0))
             {
-                sinPagar = !await ComprarAsync(stream, elegidaAhora);
+                sinPagar = !await ComprarAsync(session, elegidaAhora);
                 // Unpaid, the conversation stops here: its next line is the one that takes the money
                 // («*se embolsa discretamente tu dinero y te indica que pases*»), and following it
                 // would hand over for nothing what the reply was buying -- the old chapel's way in.
@@ -2004,7 +1988,7 @@ namespace Jondo.Unity.Server.Handlers
             // the two relics with the key, and a door that stays shut -- no key, the week's
             // keyring entry spent -- must not keep them.
             if (elegidaAhora != null && (elegidaAhora.TakesAll.Count > 0 || elegidaAhora.TradeCosts.Count > 0) && elegidaAhora.Door.Length == 0)
-                await TakeAllAsync(stream, elegidaAhora);
+                await TakeAllAsync(session, elegidaAhora);
 
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             // Who comes and goes by the mark alone is drawn here, as a quest step draws whom it
@@ -2089,13 +2073,13 @@ namespace Jondo.Unity.Server.Handlers
             bool takesAfterStart = false;
             if (elegidaAhora != null && elegidaAhora.Takes != 0)
             {
-                if (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount) return;
+                if (Managers.Equipment.HowMany(session, elegidaAhora.Takes) < elegidaAhora.TakesCount) return;
                 if (elegidaAhora.StartsQuest != 0)
                 {
                     if (!ItsQuestIsOpenToHim(elegidaAhora)) return;
                     takesAfterStart = true;
                 }
-                else await TakeFromReplyAsync(stream, elegidaAhora);
+                else await TakeFromReplyAsync(session, elegidaAhora);
             }
 
             // A reply that swears the character to a city: Amayiro's ten swords. The item handover
@@ -2130,7 +2114,7 @@ namespace Jondo.Unity.Server.Handlers
                     completesAfterClosing = elegidaAhora.Completes;
                 else if (await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora, elegidaAhora.Completes, giveFromReply: true))
                 {
-                    await GiveFromReplyAsync(stream, elegidaAhora);
+                    await GiveFromReplyAsync(session, elegidaAhora);
                     // And whoever comes in as it is said (Abel Hoz at the bank).
                     if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
                 }
@@ -2138,7 +2122,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0 || elegidaAhora.GiftStacks.Count > 0
                                               || elegidaAhora.GivesOneOf.Count > 0 || elegidaAhora.GivesKamas > 0))
             {
-                await GiveFromReplyAsync(stream, elegidaAhora);
+                await GiveFromReplyAsync(session, elegidaAhora);
             }
 
             if (completesAfterClosing == 0)
@@ -2154,7 +2138,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The alteration the reply puts on: Max Ymillán's «Supercaptura» for a medium soul stone.
             if (elegidaAhora != null && elegidaAhora.GivesAlteration != 0 && !sinPagar)
-                await AlterationHandler.GainAsync(stream, elegidaAhora.GivesAlteration);
+                await AlterationHandler.GainAsync(session, elegidaAhora.GivesAlteration);
             if (elegidaAhora != null && elegidaAhora.SizeOnMap != 0 && !sinPagar)
                 await WardrobeHandler.ShowSizeAsync(session, elegidaAhora.SizeOnMap);
             if (elegidaAhora != null && !sinPagar
@@ -2169,7 +2153,7 @@ namespace Jondo.Unity.Server.Handlers
             // And the ones it takes: the captured Kabombz handed to Goblasto.
             if (elegidaAhora != null && !sinPagar)
                 foreach (int alteration in elegidaAhora.TakesAlterations)
-                    await AlterationHandler.LoseAsync(stream, alteration);
+                    await AlterationHandler.LoseAsync(session, alteration);
 
             // The trail the reply starts over: Ave Centura's new sheets of paper (25043).
             if (elegidaAhora != null && elegidaAhora.Rearms != 0 && !sinPagar)
@@ -2180,12 +2164,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // The spell the reply teaches for good: the Sadida priestess's Nécronyx.
             if (elegidaAhora != null && elegidaAhora.TeachesSpell != 0 && !sinPagar)
-                await SpellItemHandler.TeachAsync(stream, elegidaAhora.TeachesSpell);
+                await SpellItemHandler.TeachAsync(session, elegidaAhora.TeachesSpell);
 
             // What the reply prints in the chat: the orbalantir's visions, its figures turned wrong.
             if (elegidaAhora != null && elegidaAhora.Says != 0 && !sinPagar)
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(Managers.InfoMessages.Info, elegidaAhora.Says)));
+                await session.SendAsync(Managers.InfoMessages.Message(elegidaAhora.Says));
 
             // Effect 509: the optional third content value selects the quest marker.
             if (elegidaAhora != null && elegidaAhora.Compass.Count >= 2 && !sinPagar)
@@ -2193,6 +2176,16 @@ namespace Jondo.Unity.Server.Handlers
                     elegidaAhora.Compass.Count > 2 && elegidaAhora.Compass[2] == 4 ? Game.CompassType.Quest : Game.CompassType.Simple));
             // A pact of Pandala points it at the next resource of its region (NpcHarvests).
             if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, reply);
+
+            if (elegidaAhora != null && !sinPagar && questNpcId == VulkaniaShells.Thomas && reply is 12683 or 12684 or 9129)
+                await VulkaniaShells.SettleAsync(session, elegidaAhora.Quest, (int)reply);
+
+            if (elegidaAhora?.Quest == VulkaniaWager.Quest && !sinPagar && questNpcId == VulkaniaWager.Bo)
+            {
+                if (reply == 13127) await Managers.Quests.RenewWagerAsync(session);
+                if (reply is 13135 or 13202) await VulkaniaWager.ClearAsync(session, false);
+                if (reply == 13144) await VulkaniaWager.ClearAsync(session, true);
+            }
 
             // A wrong reply the NPC sulks at: Gorco's cauldron.
             if (elegidaAhora != null && elegidaAhora.Sulks > 0)
@@ -2219,7 +2212,7 @@ namespace Jondo.Unity.Server.Handlers
                 else
                 {
                     await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora);
-                    if (takesAfterStart) await TakeFromReplyAsync(stream, elegidaAhora);
+                    if (takesAfterStart) await TakeFromReplyAsync(session, elegidaAhora);
                 }
             }
             else if (frase == null)
@@ -2248,7 +2241,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 CerrarConversacion();
                 if (elegidaAhora != null && elegidaAhora.Door.Length > 0 && elegidaAhora.TakesAll.Count > 0)
-                    await TakeAllAsync(stream, elegidaAhora);
+                    await TakeAllAsync(session, elegidaAhora);
                 // Going in can be what hands a quest over: Klasmor's «Criptología», at Kardorim's
                 // crypt. To the companions too: they went in with him, each by his own way in
                 // and reached Kardorim without the quest his fight moves.
@@ -2334,7 +2327,7 @@ namespace Jondo.Unity.Server.Handlers
                         Console.WriteLine($"[NPC] Reply {reply}: could not reload map {adonde}.");
                 }
                 else
-                    await WorldMoveHandler.TeleportAsync(stream, adonde, elegidaAhora.TeleportCell);
+                    await WorldMoveHandler.TeleportAsync(session, adonde, elegidaAhora.TeleportCell);
                 Console.WriteLine($"[NPC] Reply {reply}: leads to map {adonde}.");
                 if (elegidaAhora.PhantomPhoenix != 0) await PhantomHandler.TellAsync(SessionContext.Current);
 
@@ -2366,7 +2359,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     var gone = Npcs.Of(spokenOn).FirstOrDefault(s => s.NpcId == npc);
                     if (gone != null)
-                        await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.BuildActorRemoved(gone.ContextualId));
+                        await session.SendAsync(new Game.ContextRemoveElementEvent(gone.ContextualId));
                 }
             }
 
@@ -2382,7 +2375,7 @@ namespace Jondo.Unity.Server.Handlers
                 && (closedByReply.Contains(completesAfterClosing)
                     || await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, completesAfterClosing, giveFromReply: true)))
             {
-                await GiveFromReplyAsync(stream, elegidaAhora);
+                await GiveFromReplyAsync(session, elegidaAhora);
                 gaveAfterClosing = true;
                 // Whoever comes in once it is said and the window is shut: Selim Llenneb back in
                 // the vault on «Respaldar a Becky y dirigirte hacia la puerta».
@@ -2399,7 +2392,7 @@ namespace Jondo.Unity.Server.Handlers
             if (startsAfterClosing != 0)
             {
                 await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora!);
-                if (takesAfterStart) await TakeFromReplyAsync(stream, elegidaAhora!);
+                if (takesAfterStart) await TakeFromReplyAsync(session, elegidaAhora!);
                 return;
             }
 
@@ -2421,12 +2414,8 @@ namespace Jondo.Unity.Server.Handlers
             GameState.Kamas += KamasMountainReward;
             DatabaseManager.SaveCurrentCharacter();
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    ConnectionProtocol.KamasReceivedMessage, KamasMountainReward.ToString())));
+            await session.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
+            await session.SendAsync(InfoMessages.Message(ConnectionProtocol.KamasReceivedMessage, KamasMountainReward.ToString()));
 
             Console.WriteLine($"[NPC] The mountain of kamas pays {KamasMountainReward}; " +
                               $"they now have {GameState.Kamas}.");
@@ -2612,7 +2601,7 @@ namespace Jondo.Unity.Server.Handlers
             if (tokenShop != null)
             {
                 // Out of the live inventory: tokens won after logging in were not in the login's list.
-                foreach (var item in Equipment.All)
+                foreach (var item in Equipment.All(session))
                 {
                     if (item.Template != tokenShop.TokenGid || item.Position != Equipment.Bag) continue;
                     tokenUid = item.Uid;
@@ -2645,7 +2634,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            Equipment.Add(uid, gid, quantity, Equipment.Bag, effects);
+            Equipment.Add(session, uid, gid, quantity, Equipment.Bag, effects);
 
             if (tokenShop == null)
             {
@@ -2655,7 +2644,7 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 // SQLite has already paid for the item. Bring the session's two inventory views up to date.
-                Equipment.Remove(tokenUid, (int)price);
+                Equipment.Remove(session, tokenUid, (int)price);
                 tokenLeft -= (int)price;
                 GameState.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
@@ -2734,13 +2723,13 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (wanted, uid) in request.Objects)
             {
                 if (uid <= 0 || wanted <= 0) continue;
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag
                     || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)) continue;
                 int quantity = Math.Min(wanted, item.Quantity);
                 int left = item.Quantity - quantity;
                 if (!DatabaseManager.DestroyCharacterItem(GameState.CharacterId, uid, quantity)) continue;
-                Equipment.Remove(uid, quantity);
+                Equipment.Remove(session, uid, quantity);
 
                 long price = NpcShops.BuyBackOf(item.Template, quantity);
                 GameState.Kamas += price;

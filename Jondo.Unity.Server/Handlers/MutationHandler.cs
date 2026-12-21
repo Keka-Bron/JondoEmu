@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -26,7 +25,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task UpdateMapMutationAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            int current = Equipment.InSlot(Mutations.Slot)?.Template ?? 0;
+            int current = Equipment.InSlot(session, Mutations.Slot)?.Template ?? 0;
             int expected = session.MapId switch
             {
                 64227328 when CanEnterIncarnationCave(608) => 11897,
@@ -50,7 +49,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> GiveAsync(NetworkStream stream, int template)
         {
-            var me = SessionContext.State;
+            var session = SessionContext.Current;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return false;
             if (!DatabaseManager.TryGetItemTemplateEffects(template, out string json)
                 || Mutations.Of(Equipment.ParseEffects(json)) == null)
@@ -60,16 +60,15 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // One at a time: the old one goes quietly, the new one's messages say everything.
-            foreach (var old in Equipment.All.Where(i => i.Position == Mutations.Slot).ToList())
-                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, old);
+            foreach (var old in Equipment.All(session).Where(i => i.Position == Mutations.Slot).ToList())
+                await AlterationHandler.RemoveSlotItemAsync(session, old);
 
-            var placed = await BonusItemHandler.PlaceAsync(stream, template, new[] { Mutations.Slot });
+            var placed = await BonusItemHandler.PlaceAsync(session, template, new[] { Mutations.Slot });
             if (placed == null) return false;
             var mutation = Mutations.Current();
 
             await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", template.ToString())));
+            await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, template));
             await ItemUseHandler.WeighAsync(stream);
             await LookChangedAsync(SessionContext.Current);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
@@ -83,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> EndAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            var item = Equipment.InSlot(Mutations.Slot);
+            var item = Equipment.InSlot(session, Mutations.Slot);
             if (item == null) return false;
             if (!AlterationHandler.TakeSlotItem(session, item)) return false;
             Mutations.Current();
@@ -106,12 +105,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             var character = DatabaseManager.GetCharacterById(session.CharacterId);
             if (character == null) return;
-            var look = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(character), session.CharacterId);
+            var look = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(session, character), session.CharacterId);
             await session.SendAsync(look);
             await SessionRegistry.BroadcastToMapAsync(session.MapId, look, session.Id);
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

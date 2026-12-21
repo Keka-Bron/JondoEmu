@@ -75,208 +75,7 @@ namespace Jondo.Unity.Server
             DatabaseBackups.CreateBeforeMigration();
 
             // 3. Initialize auth.db
-            using (var authConnection = new SqliteConnection(AuthConnectionString))
-            {
-                authConnection.Open();
-
-                using (var pragmaCmd = authConnection.CreateCommand())
-                {
-                    pragmaCmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
-                    pragmaCmd.ExecuteNonQuery();
-                }
-
-                var createAccounts = authConnection.CreateCommand();
-                createAccounts.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS Accounts (
-                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        Login TEXT NOT NULL UNIQUE,
-                        Password TEXT NOT NULL,
-                        Nickname TEXT NOT NULL,
-                        GameToken TEXT,
-                        Role INTEGER NOT NULL DEFAULT 1
-                    );
-                ";
-                createAccounts.ExecuteNonQuery();
-
-                // The Role column, for databases that already existed before there were roles.
-                //
-                // SQLite has no ADD COLUMN IF NOT EXISTS, so the table is looked at first. Without
-                // this, whoever already had his auth.db could not sign in: every account query
-                // already asks for the column.
-                bool tieneRol = false;
-                var mirar = authConnection.CreateCommand();
-                mirar.CommandText = "PRAGMA table_info(Accounts);";
-                using (var lector = mirar.ExecuteReader())
-                {
-                    while (lector.Read())
-                    {
-                        if (string.Equals(lector.GetString(1), "Role", StringComparison.OrdinalIgnoreCase))
-                        {
-                            tieneRol = true;
-                            break;
-                        }
-                    }
-                }
-                if (!tieneRol)
-                {
-                    var anadir = authConnection.CreateCommand();
-                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN Role INTEGER NOT NULL DEFAULT 1;";
-                    anadir.ExecuteNonQuery();
-                    Console.WriteLine("[DatabaseManager] Role column added to Accounts; everybody starts as a player.");
-                }
-
-                // The role scale stopped at 4, which meant administrator. Giny and Dofus's rights
-                // criteria use the whole scale from 1 to 5: 3 is padawan, 4 game master and 5
-                // administrator.
-                //
-                // Renumbering changes what TWO values mean, so both have to be moved. 4 becomes 5 --
-                // those who were administrators still are -- and 3 becomes 4, because whoever was game
-                // master with 3 would otherwise be left as padawan. The order matters: first 4 and then
-                // 3, or those going up from 3 would go up again.
-                //
-                // And it is done ONCE, noted in JondoMigrations. A loose UPDATE on every start would
-                // silently promote every future game master to administrator.
-                var createMigrations = authConnection.CreateCommand();
-                createMigrations.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS JondoMigrations (
-                        Name TEXT PRIMARY KEY,
-                        AppliedAt TEXT NOT NULL
-                    );
-                ";
-                createMigrations.ExecuteNonQuery();
-
-                const string roleScaleMigration = "roles-giny-1-to-5";
-                var migrationDone = authConnection.CreateCommand();
-                migrationDone.CommandText = "SELECT 1 FROM JondoMigrations WHERE Name = $name LIMIT 1;";
-                migrationDone.Parameters.AddWithValue("$name", roleScaleMigration);
-                if (migrationDone.ExecuteScalar() == null)
-                {
-                    using var transaction = authConnection.BeginTransaction();
-
-                    var migrarAdministradores = authConnection.CreateCommand();
-                    migrarAdministradores.Transaction = transaction;
-                    migrarAdministradores.CommandText =
-                        "UPDATE Accounts SET Role = $admin WHERE Role = 4;";
-                    migrarAdministradores.Parameters.AddWithValue("$admin", Roles.Administrador);
-                    int administradores = migrarAdministradores.ExecuteNonQuery();
-
-                    var migrarGameMasters = authConnection.CreateCommand();
-                    migrarGameMasters.Transaction = transaction;
-                    migrarGameMasters.CommandText =
-                        "UPDATE Accounts SET Role = $gm WHERE Role = 3;";
-                    migrarGameMasters.Parameters.AddWithValue("$gm", Roles.GameMaster);
-                    int gameMasters = migrarGameMasters.ExecuteNonQuery();
-
-                    var rememberMigration = authConnection.CreateCommand();
-                    rememberMigration.Transaction = transaction;
-                    rememberMigration.CommandText =
-                        "INSERT INTO JondoMigrations (Name, AppliedAt) VALUES ($name, $when);";
-                    rememberMigration.Parameters.AddWithValue("$name", roleScaleMigration);
-                    rememberMigration.Parameters.AddWithValue("$when", DateTimeOffset.UtcNow.ToString("O"));
-                    rememberMigration.ExecuteNonQuery();
-
-                    transaction.Commit();
-                    Console.WriteLine($"[DatabaseManager] Role scale 1..5 applied: " +
-                                      $"{administradores} administrator(s) from 4 to 5 and " +
-                                      $"{gameMasters} game master(s) from 3 to 4.");
-                }
-
-                // The LAUNCHER's session, which until now was the same token as the game's.
-                //
-                // And that broke by itself: on starting a client, the Zaap and the HAAPI give the
-                // account a new GameToken, so the one the launcher had stored stopped being valid.
-                // The next time the launcher opened with the account set, the server no longer
-                // recognised its token, and on pressing play «the server does not respond» came up --
-                // which was a lie too, the server answered perfectly well that the session was not
-                // valid --. With a column of its own, rotating the game's no longer touches the launcher's.
-                bool tieneSesion = false;
-                var mirarSesion = authConnection.CreateCommand();
-                mirarSesion.CommandText = "PRAGMA table_info(Accounts);";
-                using (var lector = mirarSesion.ExecuteReader())
-                {
-                    while (lector.Read())
-                    {
-                        if (string.Equals(lector.GetString(1), "LauncherToken", StringComparison.OrdinalIgnoreCase))
-                        {
-                            tieneSesion = true;
-                            break;
-                        }
-                    }
-                }
-                if (!tieneSesion)
-                {
-                    var anadir = authConnection.CreateCommand();
-                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN LauncherToken TEXT;";
-                    anadir.ExecuteNonQuery();
-                    Console.WriteLine("[DatabaseManager] LauncherToken column added to Accounts.");
-                }
-
-                // Until when each account is subscribed. It did not exist before: the date was worked
-                // out on the fly, the same for all, and that was the same as having the data written in
-                // the code. With a column of its own, one account can expire and another not, which is
-                // what the client expects to be able to tell apart.
-                //
-                // It is stored in the format that travels -- ISO 8601 with a numeric offset, never with
-                // Z -- so that what is in the database is exactly what is sent and there is no
-                // conversion in between to lose it in.
-                bool tieneAbono = false;
-                var mirarAbono = authConnection.CreateCommand();
-                mirarAbono.CommandText = "PRAGMA table_info(Accounts);";
-                using (var lector = mirarAbono.ExecuteReader())
-                {
-                    while (lector.Read())
-                    {
-                        if (string.Equals(lector.GetString(1), "SubscriptionEnd", StringComparison.OrdinalIgnoreCase))
-                        {
-                            tieneAbono = true;
-                            break;
-                        }
-                    }
-                }
-                if (!tieneAbono)
-                {
-                    var anadir = authConnection.CreateCommand();
-                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN SubscriptionEnd TEXT;";
-                    anadir.ExecuteNonQuery();
-                    Console.WriteLine("[DatabaseManager] SubscriptionEnd column added to Accounts.");
-                }
-
-                // And those without a date -- the ones from before the column, and those created before
-                // this start -- begin with a year. Only the empty ones: a date already written, even if
-                // expired, is data and is not overwritten.
-                var rellenar = authConnection.CreateCommand();
-                rellenar.CommandText =
-                    "UPDATE Accounts SET SubscriptionEnd = $hasta " +
-                    "WHERE SubscriptionEnd IS NULL OR SubscriptionEnd = '';";
-                rellenar.Parameters.AddWithValue("$hasta", Network.Subscription.DefaultEndDate());
-                int puestas = rellenar.ExecuteNonQuery();
-                if (puestas > 0)
-                    Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
-                                      $"they are given a year.");
-
-                // The test account, keka / test, administrator, on every installation (kept on purpose,
-                // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
-                // whoever downloads the emulator can try the administration commands and the admin
-                // window. Its password is published in this repository (README, "The test account").
-                // It is made an administrator only when it is created, and no other login is promoted
-                // at start: whoever runs a server for others lowers its role or changes its password by
-                // hand, and that stays (a deleted one comes back at the next start).
-                if (!AccountExists(TestAccountLogin))
-                {
-                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
-                                           id: TestAccountId))
-                    {
-                        var admin = authConnection.CreateCommand();
-                        admin.CommandText = "UPDATE Accounts SET Role = $admin WHERE Id = $id;";
-                        admin.Parameters.AddWithValue("$admin", Roles.Administrador);
-                        admin.Parameters.AddWithValue("$id", TestAccountId);
-                        admin.ExecuteNonQuery();
-                        Console.WriteLine("[DatabaseManager] Test account created, administrator.");
-                    }
-                    else
-                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {reason}");
-                }
-            }
+            EnsureAuthDatabase();
 
             using (var worldConnection = new SqliteConnection(WorldConnectionString))
             {
@@ -816,19 +615,12 @@ namespace Jondo.Unity.Server
                 ";
                 createNpcSpawns.ExecuteNonQuery();
 
-                // Seed Noken Okuto spawn if empty
-                var checkNpc = worldConnection.CreateCommand();
-                checkNpc.CommandText = "SELECT COUNT(*) FROM NpcSpawns WHERE NpcId = 2892 AND MapId = 154010883;";
-                long npcCount = (long)checkNpc.ExecuteScalar();
-                if (npcCount == 0)
-                {
-                    var seedNpc = worldConnection.CreateCommand();
-                    seedNpc.CommandText = @"
-                        INSERT INTO NpcSpawns (MapId, NpcId, CellId, Orientation, BoneId, Look)
-                        VALUES (154010883, 2892, 329, 3, 231, '{231|||95}');
-                    ";
-                    seedNpc.ExecuteNonQuery();
-                }
+                // Incarnam's first NPC (2892 on 154010883, cell 329) was seeded here before the official
+                // spawns came from content/npcs/official.json, which has him too: both stood on the
+                // same cell, two actors offering the same quest. The old seed row goes.
+                var dropSeededNpc = worldConnection.CreateCommand();
+                dropSeededNpc.CommandText = "DELETE FROM NpcSpawns WHERE NpcId = 2892 AND MapId = 154010883 AND CellId = 329;";
+                dropSeededNpc.ExecuteNonQuery();
 
                 // 4. Initialize Monsters and MapMobs tables
                 var createMonsters = worldConnection.CreateCommand();
@@ -961,6 +753,216 @@ namespace Jondo.Unity.Server
             }
 
             Console.WriteLine("[SQLite] Databases initialized successfully.");
+        }
+
+        /// <summary>
+        /// Creates auth.db's tables and runs its migrations when missing (the test account included); the server does it at
+        /// start, and the tests that log in through a frontend call it on a fresh base.
+        /// </summary>
+        public static void EnsureAuthDatabase()
+        {
+            using (var authConnection = new SqliteConnection(AuthConnectionString))
+            {
+                authConnection.Open();
+
+                using (var pragmaCmd = authConnection.CreateCommand())
+                {
+                    pragmaCmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
+                    pragmaCmd.ExecuteNonQuery();
+                }
+
+                var createAccounts = authConnection.CreateCommand();
+                createAccounts.CommandText = @"
+                    CREATE TABLE IF NOT EXISTS Accounts (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        Login TEXT NOT NULL UNIQUE,
+                        Password TEXT NOT NULL,
+                        Nickname TEXT NOT NULL,
+                        GameToken TEXT,
+                        Role INTEGER NOT NULL DEFAULT 1
+                    );
+                ";
+                createAccounts.ExecuteNonQuery();
+
+                // The Role column, for databases that already existed before there were roles.
+                //
+                // SQLite has no ADD COLUMN IF NOT EXISTS, so the table is looked at first. Without
+                // this, whoever already had his auth.db could not sign in: every account query
+                // already asks for the column.
+                bool tieneRol = false;
+                var mirar = authConnection.CreateCommand();
+                mirar.CommandText = "PRAGMA table_info(Accounts);";
+                using (var lector = mirar.ExecuteReader())
+                {
+                    while (lector.Read())
+                    {
+                        if (string.Equals(lector.GetString(1), "Role", StringComparison.OrdinalIgnoreCase))
+                        {
+                            tieneRol = true;
+                            break;
+                        }
+                    }
+                }
+                if (!tieneRol)
+                {
+                    var anadir = authConnection.CreateCommand();
+                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN Role INTEGER NOT NULL DEFAULT 1;";
+                    anadir.ExecuteNonQuery();
+                    Console.WriteLine("[DatabaseManager] Role column added to Accounts; everybody starts as a player.");
+                }
+
+                // The role scale stopped at 4, which meant administrator. Giny and Dofus's rights
+                // criteria use the whole scale from 1 to 5: 3 is padawan, 4 game master and 5
+                // administrator.
+                //
+                // Renumbering changes what TWO values mean, so both have to be moved. 4 becomes 5 --
+                // those who were administrators still are -- and 3 becomes 4, because whoever was game
+                // master with 3 would otherwise be left as padawan. The order matters: first 4 and then
+                // 3, or those going up from 3 would go up again.
+                //
+                // And it is done ONCE, noted in JondoMigrations. A loose UPDATE on every start would
+                // silently promote every future game master to administrator.
+                var createMigrations = authConnection.CreateCommand();
+                createMigrations.CommandText = @"
+                    CREATE TABLE IF NOT EXISTS JondoMigrations (
+                        Name TEXT PRIMARY KEY,
+                        AppliedAt TEXT NOT NULL
+                    );
+                ";
+                createMigrations.ExecuteNonQuery();
+
+                const string roleScaleMigration = "roles-giny-1-to-5";
+                var migrationDone = authConnection.CreateCommand();
+                migrationDone.CommandText = "SELECT 1 FROM JondoMigrations WHERE Name = $name LIMIT 1;";
+                migrationDone.Parameters.AddWithValue("$name", roleScaleMigration);
+                if (migrationDone.ExecuteScalar() == null)
+                {
+                    using var transaction = authConnection.BeginTransaction();
+
+                    var migrarAdministradores = authConnection.CreateCommand();
+                    migrarAdministradores.Transaction = transaction;
+                    migrarAdministradores.CommandText =
+                        "UPDATE Accounts SET Role = $admin WHERE Role = 4;";
+                    migrarAdministradores.Parameters.AddWithValue("$admin", Roles.Administrador);
+                    int administradores = migrarAdministradores.ExecuteNonQuery();
+
+                    var migrarGameMasters = authConnection.CreateCommand();
+                    migrarGameMasters.Transaction = transaction;
+                    migrarGameMasters.CommandText =
+                        "UPDATE Accounts SET Role = $gm WHERE Role = 3;";
+                    migrarGameMasters.Parameters.AddWithValue("$gm", Roles.GameMaster);
+                    int gameMasters = migrarGameMasters.ExecuteNonQuery();
+
+                    var rememberMigration = authConnection.CreateCommand();
+                    rememberMigration.Transaction = transaction;
+                    rememberMigration.CommandText =
+                        "INSERT INTO JondoMigrations (Name, AppliedAt) VALUES ($name, $when);";
+                    rememberMigration.Parameters.AddWithValue("$name", roleScaleMigration);
+                    rememberMigration.Parameters.AddWithValue("$when", DateTimeOffset.UtcNow.ToString("O"));
+                    rememberMigration.ExecuteNonQuery();
+
+                    transaction.Commit();
+                    Console.WriteLine($"[DatabaseManager] Role scale 1..5 applied: " +
+                                      $"{administradores} administrator(s) from 4 to 5 and " +
+                                      $"{gameMasters} game master(s) from 3 to 4.");
+                }
+
+                // The LAUNCHER's session, which until now was the same token as the game's.
+                //
+                // And that broke by itself: on starting a client, the Zaap and the HAAPI give the
+                // account a new GameToken, so the one the launcher had stored stopped being valid.
+                // The next time the launcher opened with the account set, the server no longer
+                // recognised its token, and on pressing play «the server does not respond» came up --
+                // which was a lie too, the server answered perfectly well that the session was not
+                // valid --. With a column of its own, rotating the game's no longer touches the launcher's.
+                bool tieneSesion = false;
+                var mirarSesion = authConnection.CreateCommand();
+                mirarSesion.CommandText = "PRAGMA table_info(Accounts);";
+                using (var lector = mirarSesion.ExecuteReader())
+                {
+                    while (lector.Read())
+                    {
+                        if (string.Equals(lector.GetString(1), "LauncherToken", StringComparison.OrdinalIgnoreCase))
+                        {
+                            tieneSesion = true;
+                            break;
+                        }
+                    }
+                }
+                if (!tieneSesion)
+                {
+                    var anadir = authConnection.CreateCommand();
+                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN LauncherToken TEXT;";
+                    anadir.ExecuteNonQuery();
+                    Console.WriteLine("[DatabaseManager] LauncherToken column added to Accounts.");
+                }
+
+                // Until when each account is subscribed. It did not exist before: the date was worked
+                // out on the fly, the same for all, and that was the same as having the data written in
+                // the code. With a column of its own, one account can expire and another not, which is
+                // what the client expects to be able to tell apart.
+                //
+                // It is stored in the format that travels -- ISO 8601 with a numeric offset, never with
+                // Z -- so that what is in the database is exactly what is sent and there is no
+                // conversion in between to lose it in.
+                bool tieneAbono = false;
+                var mirarAbono = authConnection.CreateCommand();
+                mirarAbono.CommandText = "PRAGMA table_info(Accounts);";
+                using (var lector = mirarAbono.ExecuteReader())
+                {
+                    while (lector.Read())
+                    {
+                        if (string.Equals(lector.GetString(1), "SubscriptionEnd", StringComparison.OrdinalIgnoreCase))
+                        {
+                            tieneAbono = true;
+                            break;
+                        }
+                    }
+                }
+                if (!tieneAbono)
+                {
+                    var anadir = authConnection.CreateCommand();
+                    anadir.CommandText = "ALTER TABLE Accounts ADD COLUMN SubscriptionEnd TEXT;";
+                    anadir.ExecuteNonQuery();
+                    Console.WriteLine("[DatabaseManager] SubscriptionEnd column added to Accounts.");
+                }
+
+                // And those without a date -- the ones from before the column, and those created before
+                // this start -- begin with a year. Only the empty ones: a date already written, even if
+                // expired, is data and is not overwritten.
+                var rellenar = authConnection.CreateCommand();
+                rellenar.CommandText =
+                    "UPDATE Accounts SET SubscriptionEnd = $hasta " +
+                    "WHERE SubscriptionEnd IS NULL OR SubscriptionEnd = '';";
+                rellenar.Parameters.AddWithValue("$hasta", Network.Subscription.DefaultEndDate());
+                int puestas = rellenar.ExecuteNonQuery();
+                if (puestas > 0)
+                    Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
+                                      $"they are given a year.");
+
+                // The test account, keka / test, administrator, on every installation (kept on purpose,
+                // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
+                // whoever downloads the emulator can try the administration commands and the admin
+                // window. Its password is published in this repository (README, "The test account").
+                // It is made an administrator only when it is created, and no other login is promoted
+                // at start: whoever runs a server for others lowers its role or changes its password by
+                // hand, and that stays (a deleted one comes back at the next start).
+                if (!AccountExists(TestAccountLogin))
+                {
+                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
+                                           id: TestAccountId))
+                    {
+                        var admin = authConnection.CreateCommand();
+                        admin.CommandText = "UPDATE Accounts SET Role = $admin WHERE Id = $id;";
+                        admin.Parameters.AddWithValue("$admin", Roles.Administrador);
+                        admin.Parameters.AddWithValue("$id", TestAccountId);
+                        admin.ExecuteNonQuery();
+                        Console.WriteLine("[DatabaseManager] Test account created, administrator.");
+                    }
+                    else
+                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {reason}");
+                }
+            }
         }
 
         /// <summary>
@@ -3018,6 +3020,18 @@ namespace Jondo.Unity.Server
             command.Parameters.AddWithValue("$points", CharacteristicRules.TotalCapitalForLevel(level));
             command.Parameters.AddWithValue("$id", characterId);
             command.ExecuteNonQuery();
+        }
+
+        /// <summary>The map and cell a character out of the world is kept on; (0, -1) if there is no such character.</summary>
+        public static (long MapId, int CellId) PlaceOfOffline(long characterId)
+        {
+            using var connection = new SqliteConnection(WorldConnectionString);
+            connection.Open();
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT MapId, CellId FROM Characters WHERE Id = $id;";
+            command.Parameters.AddWithValue("$id", characterId);
+            using var reader = command.ExecuteReader();
+            return reader.Read() ? (reader.GetInt64(0), reader.IsDBNull(1) ? -1 : reader.GetInt32(1)) : (0, -1);
         }
 
         /// <summary>The map a character out of the world is kept on; 0 if there is no such character.</summary>

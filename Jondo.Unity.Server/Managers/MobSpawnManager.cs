@@ -240,6 +240,9 @@ namespace Jondo.Unity.Server.Managers
         public class MobGroup
         {
             public long MobId { get; set; }
+
+            /// <summary>A quest supplied the whole group, including the companions.</summary>
+            public bool QuestSpawn { get; set; }
             public int CellId { get; set; }
 
             /// <summary>Which way it faces, 1 to 7. Generated ones face south-east.</summary>
@@ -1897,6 +1900,7 @@ namespace Jondo.Unity.Server.Managers
         private static MobGroup CloneOf(MobGroup group) => new MobGroup
         {
             MobId = group.MobId,
+            QuestSpawn = group.QuestSpawn,
             CellId = group.CellId,
             Orientation = group.Orientation,
             PlayerTurn = group.PlayerTurn,
@@ -2086,6 +2090,7 @@ namespace Jondo.Unity.Server.Managers
                     MobId = PrimerGrupoDeMision - _siguienteDeMision++,
                     CellId = celda,
                     Members = miembros,
+                    QuestSpawn = true,
                 };
 
                 mobs.Add(grupo);
@@ -2274,6 +2279,17 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether <see cref="PlaceOnWalkableCells"/> has run: a group put back later goes through it too.</summary>
         private static bool _spreadDone;
 
+        /// <summary>The maps with a group of MapMobs standing where nobody can, sea or wall, although they have floor to spare.</summary>
+        internal static List<long> MapsWithGroupsOffTheFloor()
+        {
+            lock (_candado)
+                return _mapMobs.Where(m => MapManager.WalkableCells.TryGetValue(m.Key, out var floor) && floor.Count > m.Value.Count * 2
+                    && m.Value.Any(g => _fromTable.Contains(g.MobId) && !floor.Contains(g.CellId))).Select(m => m.Key).ToList();
+        }
+
+        /// <summary>Whether a cell is so near the map's edge that a group there would hide its exits.</summary>
+        private static bool OnTheBorder(int cell) => cell / 14 is < 8 or > 28 || cell % 14 is < 2 or > 11;
+
         /// <summary>One map's part of <see cref="PlaceOnWalkableCells"/>, under the lock: how many of its groups moved.</summary>
         private static int Spread(long mapId, List<MobGroup> groups)
         {
@@ -2293,6 +2309,14 @@ namespace Jondo.Unity.Server.Managers
                 cells ??= GetGroupCells(mapId);
                 var choices = cells.Where(c => !used.Contains(c) && !FallbackCells.Contains(c)).ToList();
                 if (choices.Count == 0) choices = cells.Where(c => !used.Contains(c)).ToList();
+                // A narrow map has fewer roomy cells than groups: the shore of Kwismas Island has one, and its
+                // other two groups were left standing in the sea. Any free floor is better than no floor.
+                if (choices.Count == 0 && !standable.Contains(group.CellId))
+                {
+                    choices = standable.Where(c => !used.Contains(c) && !npcs.Contains(c)).ToList();
+                    var clear = choices.Where(c => !OnTheBorder(c) && npcs.All(n => MapGeometry.Distance(c, n) > NpcClearance)).ToList();
+                    if (clear.Count > 0) choices = clear;
+                }
                 if (choices.Count == 0) { used.Add(group.CellId); continue; }
                 var draw = new Random(unchecked((int)(group.MobId ^ mapId)));
                 for (int i = choices.Count - 1; i > 0; i--)
@@ -2424,11 +2448,7 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (var cell in cells)
             {
-                int row = cell / 14;
-                int col = cell % 14;
-
-                // Exclude map borders
-                if (row < 8 || row > 28 || col < 2 || col > 11) continue;
+                if (OnTheBorder(cell)) continue;
 
                 // Verify all 12 cells in a radius of 2 steps are 100% walkable
                 bool allWalkable = true;

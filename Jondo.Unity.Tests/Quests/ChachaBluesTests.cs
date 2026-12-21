@@ -39,7 +39,7 @@ namespace Jondo.Unity.Tests.Quests
                 run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != capture).Select(o => o.Id));
                 Assert.True(log.ObjectiveDone(14206));
                 Assert.False(log.ObjectiveDone(capture));
-                Assert.Equal(0, Equipment.HowMany(mouse));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, mouse));
 
                 var encounter = Assert.IsType<NpcFights.Fight>(NpcFights.For(4465, cellar, 38192));
                 var fight = new FightInstance(Character, cellar, encounter.ArenaMapId);
@@ -54,7 +54,7 @@ namespace Jondo.Unity.Tests.Quests
 
                 Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
                 Assert.True(log.ObjectiveDone(capture));
-                Assert.Equal(1, Equipment.HowMany(mouse));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, mouse));
 
                 pipe.Session.State.MapId = sokiMap;
                 pipe.Session.State.OpenDialogueNpcId = 4467;
@@ -63,7 +63,7 @@ namespace Jondo.Unity.Tests.Quests
                 await NpcHandler.ReplyAsync(pipe.Session, new(38183));
                 Assert.True(log.ObjectiveDone(handOver));
                 Assert.True(log.Run(quest)!.Finished);
-                Assert.Equal(0, Equipment.HowMany(mouse));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, mouse));
             }
             finally
             {
@@ -95,7 +95,7 @@ namespace Jondo.Unity.Tests.Quests
                 pipe.Session.State.CharacterLevel = 30;
                 QuestEngine.LoadFrom(Character);
                 QuestEngine.Log!.Restore(quest, stepId, null, false).Done.Add(fed);
-                Assert.Equal(0, Equipment.HowMany(follower));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, follower));
 
                 var spot = Assert.Single(Npcs.Of(sokiMap), n => n.NpcId == soki);
                 Assert.True(Npcs.VisibleNow(spot));
@@ -106,7 +106,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Equal(31597L, pipe.Session.State.OpenDialogueMessage);
                 await NpcHandler.ReplyAsync(pipe.Session, new(38175));
 
-                Assert.Equal(1, Equipment.HowMany(follower));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, follower));
                 Assert.False(Npcs.VisibleNow(spot));
             }
             finally

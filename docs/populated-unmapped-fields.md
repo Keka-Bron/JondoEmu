@@ -30,6 +30,16 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Social and staff
+
+The former August player-card writer populated `kzu` tags 2 and 4 as account and character IDs.
+Both have indeterminate native use. The equipment writer also sent an empty second characteristics
+message (`kyu` tag 4). `EquipmentViewData` at `0x6134370` reads the mapped characteristics at
+tag 3; no consumer was confirmed for tag 4. The typed builder always supplies tag 3, even offline.
+
+Whois omits the former account ID (`lqe` tag 9). The console omits the echoed command and print kind
+(`mez` tags 1 and 3). All three profiles use the reviewed fields without a compatibility write.
+
 ## Lobby applications
 
 **Code (3.6.10.10):** The old lobby writer populated three extra identifiers. Native

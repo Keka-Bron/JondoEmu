@@ -1077,7 +1077,7 @@ namespace Jondo.Unity.Launcher.UI
             {
                 Title = Textos.WhereIsTheClient(_idioma),
                 AllowMultiple = false,
-                FileTypeFilter = TiposDeCliente(),
+                FileTypeFilter = juego.IsFlash ? TiposDeClienteFlash() : TiposDeCliente(),
             };
 
             string actual = LauncherService.ResolveClient();
@@ -1103,7 +1103,19 @@ namespace Jondo.Unity.Launcher.UI
             if (string.IsNullOrEmpty(ruta)) return;
             // Linux clients are often pointed at by their start script; the launcher starts what it runs.
             ruta = Setup.ClientCdn.ExecutableChosen(ruta);
-            if (!Setup.ClientCdn.RunsHere(Setup.ClientCdn.PlatformOf(ruta))) { Avisar(SetupTexts.ClientCannotRunHere(_idioma)); return; }
+            if (juego.IsFlash && Path.GetExtension(ruta).ToLowerInvariant() is ".rar" or ".zip" or ".7z")
+            {
+                await InstalarFlashDesdeAsync(ruta);
+                return;
+            }
+            if (juego.IsFlash)
+            {
+                // Any file of its folder will do: the client is the folder with DofusInvoker.swf.
+                string swf = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ruta))!, GameVersion.FlashContent);
+                if (!File.Exists(swf)) { Avisar(VersionTexts.FlashClientHow(_idioma)); return; }
+                ruta = swf;
+            }
+            else if (!Setup.ClientCdn.RunsHere(Setup.ClientCdn.PlatformOf(ruta))) { Avisar(SetupTexts.ClientCannotRunHere(_idioma)); return; }
 
             string suVersion = Packs.ClientVersion.Read(Path.GetDirectoryName(Path.GetFullPath(ruta))!) ?? "";
             if (suVersion.Length > 0 && !juego.Supports(suVersion))

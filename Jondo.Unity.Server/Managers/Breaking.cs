@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 
@@ -43,58 +44,194 @@ namespace Jondo.Unity.Server.Managers
     /// ─── The coefficient ────────────────────────────────────────────────────────────────────
     ///
     /// On the official servers it is per item and moves with how much the whole server breaks it,
-    /// between 1% and 4000%; nobody outside Ankama knows the rule. Here each template starts at
-    /// 100%, every unit broken takes 1% of what it has, and it grows back 2 points an hour up to
-    /// 100%. It lives in memory, like the resources' regrowth.
+    /// between 1% and 4000%, and an item nobody breaks keeps rising (the Broche Heta of the
+    /// capture was at 236%). Nobody outside Ankama knows the rule, so this is this server's own:
+    ///
+    ///     - a template nobody has broken yet starts at 100% the first time it is asked for;
+    ///     - every unit broken takes 1% of what it has, never below 1%;
+    ///     - below 100% it grows back 3 points an hour;
+    ///     - from 100% on it keeps growing 1 point an hour (24 a day), up to 4000%: an item left
+    ///       alone at 100% reaches the capture's 236% in under six days.
+    ///
+    /// Each template's coefficient and the time it was last set are kept in world.db
+    /// (BreakingCoefficients), written whenever they change; the growth since then is worked out
+    /// on every read, so time keeps passing while the server is down.
     /// </remarks>
     public static class Breaking
     {
         /// <summary>"Romper objetos", the grinder's second skill.</summary>
         public const int Skill = 181;
 
+        /// <summary>100%: where a template starts, and where recovery turns into growth.</summary>
         public const double FullCoefficient = 1.0;
+
+        /// <summary>1%: the floor breaking never goes under.</summary>
         public const double LeastCoefficient = 0.01;
+
+        /// <summary>4000%: the ceiling growth never goes over.</summary>
+        public const double MostCoefficient = 40.0;
 
         /// <summary>What a unit broken takes off its template's coefficient, as a share of it.</summary>
         public const double DropPerUnit = 0.01;
 
-        /// <summary>What the coefficient grows back each hour, up to full.</summary>
-        public const double RecoveryPerHour = 0.02;
+        /// <summary>What the coefficient grows back each hour while it is under full (3 points).</summary>
+        public const double RecoveryPerHour = 0.03;
 
+        /// <summary>What the coefficient keeps growing each hour from full on (1 point, 24 a day).</summary>
+        public const double GrowthPerHour = 0.01;
+
+        /// <summary>A template's coefficient as it was last set, and when.</summary>
         private sealed class Coefficient
         {
-            public double Value = FullCoefficient;
-            public DateTime At = DateTime.UtcNow;
+            public double Value;
+            public DateTime At;
+            public Coefficient(double value, DateTime at) { Value = value; At = at; }
         }
 
         private static readonly ConcurrentDictionary<int, Coefficient> _coefficients = new ConcurrentDictionary<int, Coefficient>();
+        private static readonly object _loading = new object();
+        private static bool _tableReady;
         private static Dictionary<int, Forgemagic.Rune>? _baseRunes;
         private static readonly object _lock = new object();
+
+        /// <summary>
+        /// Where a coefficient set to <paramref name="value"/> stands <paramref name="hours"/>
+        /// later: 3 points an hour up to full, then 1 point an hour up to the ceiling. Adding the
+        /// hours in one go or in pieces gives the same value.
+        /// </summary>
+        public static double Advance(double value, double hours)
+        {
+            if (hours <= 0) return value;
+            if (value < FullCoefficient)
+            {
+                double toFull = (FullCoefficient - value) / RecoveryPerHour;
+                if (hours <= toFull) return value + hours * RecoveryPerHour;
+                hours -= toFull;
+                value = FullCoefficient;
+            }
+            return Math.Min(MostCoefficient, value + hours * GrowthPerHour);
+        }
 
         /// <summary>The coefficient an item template breaks at right now.</summary>
         public static double CoefficientOf(int gid, DateTime? now = null)
         {
-            var c = _coefficients.GetOrAdd(gid, _ => new Coefficient());
-            lock (c)
-            {
-                var when = now ?? DateTime.UtcNow;
-                double hours = Math.Max(0, (when - c.At).TotalHours);
-                if (c.Value < FullCoefficient)
-                    c.Value = Math.Min(FullCoefficient, c.Value + hours * RecoveryPerHour);
-                c.At = when;
-                return c.Value;
-            }
+            var when = now ?? DateTime.UtcNow;
+            var c = Load(gid, when);
+            lock (c) return Advance(c.Value, (when - c.At).TotalHours);
         }
 
         /// <summary>Some units of a template have just been broken.</summary>
-        public static void Broke(int gid, int units)
+        public static void Broke(int gid, int units, DateTime? now = null)
         {
-            var c = _coefficients.GetOrAdd(gid, _ => new Coefficient());
-            lock (c) c.Value = Math.Max(LeastCoefficient, c.Value * Math.Pow(1 - DropPerUnit, units));
+            if (units <= 0) return;
+            var when = now ?? DateTime.UtcNow;
+            var c = Load(gid, when);
+            lock (c)
+            {
+                double current = Advance(c.Value, (when - c.At).TotalHours);
+                c.Value = Math.Max(LeastCoefficient, current * Math.Pow(1 - DropPerUnit, units));
+                c.At = when > c.At ? when : c.At;
+                Store(gid, c.Value, c.At, replace: true);
+            }
         }
 
-        /// <summary>For tests: forget every coefficient.</summary>
+        /// <summary>
+        /// A template's coefficient from memory or, the first time since the start, from world.db.
+        /// Without a row it is full from <paramref name="now"/>, and that row is written at once so
+        /// a restart does not move the start.
+        /// </summary>
+        private static Coefficient Load(int gid, DateTime now)
+        {
+            if (_coefficients.TryGetValue(gid, out var known)) return known;
+            lock (_loading)
+            {
+                if (_coefficients.TryGetValue(gid, out known)) return known;
+                var c = Read(gid);
+                if (c == null)
+                {
+                    c = new Coefficient(FullCoefficient, now);
+                    Store(gid, c.Value, c.At, replace: false);
+                }
+                _coefficients[gid] = c;
+                return c;
+            }
+        }
+
+        private static Coefficient? Read(int gid)
+        {
+            try
+            {
+                using var connection = Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Coefficient, UpdatedAt FROM BreakingCoefficients WHERE Template = $gid;";
+                command.Parameters.AddWithValue("$gid", gid);
+                using var reader = command.ExecuteReader();
+                if (!reader.Read()) return null;
+                var at = DateTime.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                double value = Math.Clamp(reader.GetDouble(0), LeastCoefficient, MostCoefficient);
+                return new Coefficient(value, at.ToUniversalTime());
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Breaking] Could not read the coefficient of {gid}: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>Writes a template's coefficient; <paramref name="replace"/> false only adds a missing row.</summary>
+        private static void Store(int gid, double value, DateTime at, bool replace)
+        {
+            try
+            {
+                using var connection = Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = (replace ? "INSERT OR REPLACE" : "INSERT OR IGNORE") +
+                                      " INTO BreakingCoefficients (Template, Coefficient, UpdatedAt) VALUES ($gid, $value, $at);";
+                command.Parameters.AddWithValue("$gid", gid);
+                command.Parameters.AddWithValue("$value", value);
+                command.Parameters.AddWithValue("$at", at.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+                command.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Breaking] Could not store the coefficient of {gid}: {ex.Message}");
+            }
+        }
+
+        /// <summary>A connection to world.db, with the table made the first time.</summary>
+        private static SqliteConnection Open()
+        {
+            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            if (_tableReady) return connection;
+            using var create = connection.CreateCommand();
+            create.CommandText = "CREATE TABLE IF NOT EXISTS BreakingCoefficients (" +
+                                 "Template INTEGER PRIMARY KEY, Coefficient REAL NOT NULL, UpdatedAt TEXT NOT NULL);";
+            create.ExecuteNonQuery();
+            _tableReady = true;
+            return connection;
+        }
+
+        /// <summary>For tests: forget every coefficient held in memory, as a restart would.</summary>
         internal static void Forget() => _coefficients.Clear();
+
+        /// <summary>For tests: drop a template's coefficient from memory and from world.db.</summary>
+        internal static void Erase(int gid)
+        {
+            _coefficients.TryRemove(gid, out _);
+            try
+            {
+                using var connection = Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM BreakingCoefficients WHERE Template = $gid;";
+                command.Parameters.AddWithValue("$gid", gid);
+                command.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Breaking] Could not erase the coefficient of {gid}: {ex.Message}");
+            }
+        }
 
         /// <summary>For tests: the base runes declared by hand.</summary>
         internal static void Declare(params Forgemagic.Rune[] runes)

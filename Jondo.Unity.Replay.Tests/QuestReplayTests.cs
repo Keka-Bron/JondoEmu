@@ -40,6 +40,9 @@ namespace Jondo.Unity.Replay.Tests
 
         private static void LoadTheWorld()
         {
+            // A seasonal event's quests are played while it runs or the operator holds it open; the
+            // replay's clock sits in June, so every event is held open here, as on the Events page.
+            foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
             DungeonManager.Initialize();
             MapManager.Initialize();
@@ -213,7 +216,7 @@ namespace Jondo.Unity.Replay.Tests
                 // And each with a draw of its own, in turn: «To Follow One's Instinct» draws one prey of nine
                 // from its run's seed (OsavoraSeasons.HuntApplies), and left to chance three tries
                 // missed one of its three crafts (19382-19384) more often than not.
-                using var draw = QuestReplay.Drawing(5 + 4 * again);
+                using var draw = QuestReplay.Drawing(5 + 4 * again, turn: again + 1);
                 var other = await TryAsync();
                 best = new QuestReplay.Outcome(quest, best.Taken || other.Taken, Better(best.Objectives, other.Objectives), other.Trouble,
                                                best.Leans.Intersect(other.Leans).ToHashSet());

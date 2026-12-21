@@ -15,11 +15,13 @@ namespace Jondo.Unity.Launcher.UI
 
         public static string Name(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "Estable", "Stable", "Stable", "Estável")
+            : game.IsFlash ? T(i, "Clásica", "Classic", "Classique", "Clássica")
             : T(i, "Experimental", "Experimental", "Expérimentale", "Experimental");
 
         /// <summary>What it is in two words, beside its number.</summary>
         public static string Tagline(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "la más completa", "the most complete", "la plus complète", "a mais completa")
+            : game.IsFlash ? T(i, "el cliente Flash", "the Flash client", "le client Flash", "o cliente Flash")
             : T(i, "nueva raza y mapas", "new class and maps", "nouvelle classe et cartes", "nova classe e mapas");
 
         /// <summary>The call beside the dropdown while the newer version has never been set up.</summary>
@@ -28,10 +30,52 @@ namespace Jondo.Unity.Launcher.UI
 
         /// <summary>What to know before choosing it; empty for the usual one.</summary>
         public static string Note(Language i, GameVersion game) => game == GameVersion.Stable ? "" :
+            game.IsFlash ? T(i, "En construcción: se entra, se camina y se habla; aún no hay PNJ, monstruos ni combates. Tus cuentas son las mismas; los personajes van aparte. El cliente pide tu cuenta y contraseña.",
+                                "Under construction: you can log in, walk and talk; there are no NPCs, monsters or fights yet. Your accounts are the same; the characters are separate. The client asks for your account and password.",
+                                "En construction : on peut entrer, marcher et parler ; pas encore de PNJ, de monstres ni de combats. Tes comptes sont les mêmes ; les personnages sont à part. Le client demande ton compte et ton mot de passe.",
+                                "Em construção: dá para entrar, andar e conversar; ainda não há NPCs, monstros nem combates. Suas contas são as mesmas; os personagens são separados. O cliente pede sua conta e senha.") :
             T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
                  "Being tried out: some things may fail. Your accounts are the same; the characters are separate.",
                  "En test : certaines choses peuvent échouer. Tes comptes sont les mêmes ; les personnages sont à part.",
                  "Em testes: algumas coisas podem falhar. Suas contas são as mesmas; os personagens são separados.");
+
+        /// <summary>What the card says while the Flash client is not pointed at: Ankama no longer serves it.</summary>
+        public static string FlashClientHow(Language i) => T(i,
+            "Ankama ya no lo sirve. El botón abre en tu navegador la copia de archivo de la comunidad (MediaFire, 2017; no es de Ankama): descarga Release_2.7.6.rar y vuelve a pulsarlo. Cada fichero se comprueba antes de instalarlo. Si ya tienes el cliente o el .rar, elígelo con «Ya lo tengo».",
+            "Ankama no longer serves it. The button opens the community's archived copy in your browser (MediaFire, 2017; not Ankama's): download Release_2.7.6.rar and press it again. Every file is checked before it is installed. If you already have the client or the .rar, choose it with «I have it».",
+            "Ankama ne le distribue plus. Le bouton ouvre dans ton navigateur la copie archivée par la communauté (MediaFire, 2017 ; pas celle d'Ankama) : télécharge Release_2.7.6.rar et appuie de nouveau. Chaque fichier est vérifié avant l'installation. Si tu as déjà le client ou le .rar, choisis-le avec « Je l'ai ».",
+            "A Ankama não o distribui mais. O botão abre no navegador a cópia arquivada pela comunidade (MediaFire, 2017; não é da Ankama): baixe Release_2.7.6.rar e aperte de novo. Cada arquivo é verificado antes de ser instalado. Se você já tem o cliente ou o .rar, escolha com «Já tenho».");
+
+        /// <summary>The card once the archive is in the downloads folder.</summary>
+        public static string FlashArchiveFound(Language i, string size) => T(i,
+            $"Release_2.7.6.rar está en Descargas: pulsa el botón para comprobarlo e instalarlo ({size}).",
+            $"Release_2.7.6.rar is in Downloads: press the button to check and install it ({size}).",
+            $"Release_2.7.6.rar est dans Téléchargements : appuie sur le bouton pour le vérifier et l'installer ({size}).",
+            $"Release_2.7.6.rar está em Downloads: aperte o botão para verificá-lo e instalá-lo ({size}).");
+
+        /// <summary>Said once the page is open in the browser.</summary>
+        public static string FlashDownloadInBrowser(Language i) => T(i,
+            "Descarga Release_2.7.6.rar en el navegador y vuelve a pulsar el botón.",
+            "Download Release_2.7.6.rar in the browser and press the button again.",
+            "Télécharge Release_2.7.6.rar dans le navigateur et appuie de nouveau sur le bouton.",
+            "Baixe Release_2.7.6.rar no navegador e aperte o botão de novo.");
+
+        /// <summary>The card's title while the AIR it runs on is missing.</summary>
+        public static string FlashRuntimeMissing(Language i) => T(i, "Falta el motor del cliente Flash", "The Flash client's engine is missing",
+            "Il manque le moteur du client Flash", "Falta o motor do cliente Flash");
+
+        public static string FlashRuntimeHow(Language i) => T(i,
+            "El lanzador descarga AIR (8 MB) para que no tengas que instalar nada.",
+            "The launcher downloads AIR (8 MB) so that you do not have to install anything.",
+            "Le lanceur télécharge AIR (8 Mo) pour que tu n'aies rien à installer.",
+            "O launcher baixa o AIR (8 MB) para que você não precise instalar nada.");
+
+        public static string FlashRunsOnlyOnWindows(Language i) => T(i,
+            "Por ahora el cliente 2.07 solo se juega en Windows.", "For now the 2.07 client plays only on Windows.",
+            "Pour l'instant le client 2.07 ne se joue que sous Windows.", "Por enquanto o cliente 2.07 só roda no Windows.");
+
+        public static string StepFlashRuntime(Language i) => T(i, "Motor del cliente Flash (AIR)", "Flash client engine (AIR)",
+            "Moteur du client Flash (AIR)", "Motor do cliente Flash (AIR)");
 
         public static string Ready(Language i) => T(i, "Lista", "Ready", "Prête", "Pronta");
         public static string ToDownload(Language i) => T(i, "Por descargar", "To download", "À télécharger", "Para baixar");

@@ -245,7 +245,8 @@ namespace Jondo.Unity.Server.Managers
                 if (session.State.IsInFight) continue;
                 bool counts;
                 using (SessionContext.Push(session))
-                    counts = gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId);
+                    counts = (gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId))
+                        && (mapId != KwismasPrison.Hall || KwismasPrison.MeetsPlate(session, at));
                 if (counts) standing[at] = session.State.CharacterName;
             }
 

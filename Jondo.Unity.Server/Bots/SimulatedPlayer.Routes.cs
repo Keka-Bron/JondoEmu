@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -139,7 +139,7 @@ namespace Jondo.Unity.Server.Bots
                         break;
                     }
                     // The map loads, as the client's does, before the next step: the server puts it
-                    // on its cell only after the jrh.
+                    // on its cell only after requesting map information.
                     await Task.Delay(800, stop);
                 }
                 if (went) return goal(session.State.MapId);
@@ -182,7 +182,7 @@ namespace Jondo.Unity.Server.Bots
                     await UseInteractiveAsync(step.Instance, step.Element);
                     await Task.Delay(800, stop);
                     ThrowIfAutonomousPartyPriority();
-                    await WriteFrameAsync(GameCodec.Encode(new(new Jondo.Unity.Protocol.Game.TeleportRequest(step.To), -1)));
+                    await SendAsync(new Game.TeleportRequest(step.To));
                     return await WithinAsync(_arrived.Task) == step.To;
             }
         }

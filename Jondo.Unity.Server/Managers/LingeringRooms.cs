@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -71,7 +72,7 @@ namespace Jondo.Unity.Server.Managers
             var since = DateTime.UtcNow;
             _inside[characterId] = (found.Dungeon, since, 0);
             foreach (var (seconds, _) in found.Rule.Steps) Remind(characterId, since, seconds);
-            if (found.Rule.Warning != 0 && Equipment.HowMany(found.Rule.Warning) == 0)
+            if (found.Rule.Warning != 0 && Equipment.HowMany(SessionContext.Current, found.Rule.Warning) == 0)
             {
                 await QuestFollowers.GiveAsync(stream, found.Rule.Warning, 1);
                 Console.WriteLine($"[Dungeon] {characterId} comes into the rooms of dungeon {found.Dungeon} not to linger in: " +
@@ -96,7 +97,7 @@ namespace Jondo.Unity.Server.Managers
             await TakeIfHeldAsync(stream, found.Rule.Warning);
             foreach (var (_, earlier) in found.Rule.Steps.Take(step - 1)) await TakeIfHeldAsync(stream, earlier);
             int curse = found.Rule.Steps[step - 1].Item;
-            if (Equipment.HowMany(curse) == 0) await QuestFollowers.GiveAsync(stream, curse, 1);
+            if (Equipment.HowMany(SessionContext.Current, curse) == 0) await QuestFollowers.GiveAsync(stream, curse, 1);
             Console.WriteLine($"[Dungeon] {characterId} lingered in the rooms of dungeon {found.Dungeon}: cursed with {curse}.");
         }
 
@@ -126,7 +127,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static async Task TakeIfHeldAsync(NetworkStream stream, int template)
         {
-            if (template != 0 && Equipment.HowMany(template) > 0) await QuestFollowers.TakeAsync(stream, template, 1);
+            if (template != 0 && Equipment.HowMany(SessionContext.Current, template) > 0) await QuestFollowers.TakeAsync(stream, template, 1);
         }
 
         /// <summary>For the tests: forget who is where.</summary>

@@ -38,9 +38,11 @@ internal static class MapHouseMessages
         if (mapId == 0 || !Houses.TryGetDoor(mapId, elementId, out var door) || !door.IsOwnable) return null;
         var house = HouseStore.Of(mapId, elementId, instance);
         if (!house.Owned) return null;
-        var street = MapManager.GetMapInfo(mapId);
+        // «MI CASA» > «Vender» reads this: the house where its lists place it, with its rooms and
+        // chests, the same as the door's sale window and the account list (jaa) say.
+        var street = MapManager.GetMapInfo(house.Street);
         return new(new(Houses.HouseIdOf(mapId, elementId), door.Model,
-            new HouseInformationCaseHouseInside(new(new(street?.PosX ?? 0, street?.PosY ?? 0), Instance(house, door)))));
+            new HouseInformationCaseHouseInside(new(new(street?.PosX ?? 0, street?.PosY ?? 0), Instance(house, door, full: true)))));
     }
 
     internal static GuildInformation? GuildOf(HouseStore.House house)

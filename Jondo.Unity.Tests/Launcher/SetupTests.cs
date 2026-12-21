@@ -318,6 +318,31 @@ namespace Jondo.Unity.Tests.Launcher
         }
 
         [Fact]
+        public void An_empty_file_with_no_asset_does_not_send_the_update_to_the_full_zip()
+        {
+            var (root, state) = Installed(("datos/a.json", "aaa"));
+            try
+            {
+                var release = new ReleaseManifest
+                {
+                    Files =
+                    {
+                        new ManifestFile { Path = "datos/a.json", Size = 3, Sha256 = state.Files["datos/a.json"], Raw = true },
+                        Entry("Dofus 2.07/Dofus.exe", 1000, 'e', raw: false, asset: "flash-runtime-win-x64-Dofus.exe"),
+                        Entry("Dofus 2.07/Adobe AIR/empty.vch", 0, 'f', raw: false),
+                    },
+                };
+                var plan = UpdatePlan.For(release, state, root, fullZipSize: 1_000_000);
+                Assert.False(plan.Full);
+                Assert.Equal(2, plan.Fetch.Count);
+                // Any other file with neither still comes only in the full zip.
+                release.Files.Add(Entry("Dofus 2.07/lost.dll", 5, 'a', raw: false));
+                Assert.True(UpdatePlan.For(release, state, root, fullZipSize: 1_000_000).Full);
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
+        [Fact]
         public void A_file_changed_by_hand_on_the_disk_is_fetched_again()
         {
             var (root, state) = Installed(("datos/a.json", "aaa"));

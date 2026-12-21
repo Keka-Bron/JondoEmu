@@ -7557,7 +7557,15 @@ namespace Jondo.Unity.Server.Managers
             // there are effects of «one or two AP» (1 and 2) and of «two or three» (2 and 3) --, and
             // here the minimum was always taken, so a spell that can remove up to three always
             // removed two. When diceSide is zero, the quantity is fixed and there is nothing to roll.
-            var (caracteristica, signo) = DatabaseManager.EffectMeta(efecto.EffectId);
+            // Category 2 is intentionally absent from passive equipment stats. In an
+            // actual attack (spell 0), 101 and 127 still roll AP/MP loss and fire the
+            // usual loss triggers, including Rasage in the Rasboul dungeon.
+            var (caracteristica, signo) = (hechizo, efecto.EffectId) switch
+            {
+                (0, 101) => (PuntosDeAccion, -1),
+                (0, 127) => (PuntosDeMovimiento, -1),
+                _ => DatabaseManager.EffectMeta(efecto.EffectId),
+            };
             int cantidad = caracteristica != 0 && signo != 0
                 ? DelDado(efecto.DiceNum, efecto.DiceSide, efecto.Value) * signo
                 : 0;

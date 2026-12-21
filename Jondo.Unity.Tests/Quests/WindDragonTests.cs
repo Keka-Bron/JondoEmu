@@ -45,7 +45,7 @@ public sealed class WindDragonTests
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, crate);
         }
         Assert.All(new[] { 11593, 11594, 11595 }, o => Assert.True(log.ObjectiveDone(o)));
-        Assert.Equal(3, Equipment.HowMany(Scale));
+        Assert.Equal(3, Equipment.HowMany(p.Session, Scale));
     });
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class WindDragonTests
         await QuestEngine.OnInteractiveUsedAsync(p.Session, 153880835, 509478);
         At(p, 221249538);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, 221249538, 524309);
-        Assert.Equal((1, 1), (Equipment.HowMany(MistyKey), Equipment.HowMany(CloudyKey)));
+        Assert.Equal((1, 1), (Equipment.HowMany(p.Session, MistyKey), Equipment.HowMany(p.Session, CloudyKey)));
         Assert.False(log.ObjectiveDone(11600));                // handed over, not only found
 
         Assert.Null(NpcFights.For(3481, Summit, 31218));
@@ -109,11 +109,11 @@ public sealed class WindDragonTests
         Assert.True(log.ObjectiveDone(11610));
         At(p, 165154826);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, 165154826, 509480);
-        Assert.Equal(1, Equipment.HowMany(Leaf));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Leaf));
         At(p, Camp);
         await Talk(p, 2956, 30997, 30996, 30995, 30994, 30993, 30992);
         Assert.True(log.ObjectiveDone(11612));
-        Assert.Equal((0, 1), (Equipment.HowMany(Leaf), Equipment.HowMany(Cage)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Leaf), Equipment.HowMany(p.Session, Cage)));
     });
 
     /// <summary>500 kamas for a spearhead she sells once; who has not got them only hears the price.</summary>
@@ -126,7 +126,7 @@ public sealed class WindDragonTests
         await Talk(p, 3626, 31010, 31009);
         Assert.Equal(new[] { (long)reply }, p.Session.State.LastNpcReplies);
         await NpcHandler.ReplyAsync(p.Session, new(reply));
-        Assert.Equal(points, Equipment.HowMany(Point));
+        Assert.Equal(points, Equipment.HowMany(p.Session, Point));
         Assert.Equal(points == 0 ? 499 : 0, p.Session.State.Kamas);
         await NpcHandler.CloseAsync(p.Session);
         await Talk(p, 3626, 31010);
@@ -138,7 +138,7 @@ public sealed class WindDragonTests
     {
         await Talk(p, 3485, 31006, 31005, 31004);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Crate, 509481);
-        Assert.Equal(0, Equipment.HowMany(Potato));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Potato));
         Assert.DoesNotContain(Seen(Crate), n => n.NpcId == 3484);
 
         At(p, Grave);
@@ -148,7 +148,7 @@ public sealed class WindDragonTests
         At(p, Crate);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Crate, 509481);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Crate, 509481);
-        Assert.Equal(1, Equipment.HowMany(Potato));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Potato));
         Assert.Equal(new[] { 3485 }, Seen(Crate).Select(n => n.NpcId).Where(n => n is 3484 or 3485));
     });
 
@@ -167,8 +167,8 @@ public sealed class WindDragonTests
     {
         foreach (int part in new[] { Point, Potato, Branch }) Add(part, 1);
         await Talk(p, 3483, 30974, 30973);
-        Assert.Equal(1, Equipment.HowMany(Conductor));
-        Assert.All(new[] { Point, Potato, Branch }, part => Assert.Equal(0, Equipment.HowMany(part)));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Conductor));
+        Assert.All(new[] { Point, Potato, Branch }, part => Assert.Equal(0, Equipment.HowMany(p.Session, part)));
         Assert.Equal(new[] { 30977L }, p.Session.State.LastNpcReplies);
         await NpcHandler.CloseAsync(p.Session);
 
@@ -201,7 +201,7 @@ public sealed class WindDragonTests
         Add(Storm, 1);
         await Talk(p, 3482, 30960, 30959, 30958);
         Assert.True(log.Run(Quest)!.Finished);
-        Assert.Equal((0, 1), (Equipment.HowMany(Storm), Equipment.HowMany(Blood)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Storm), Equipment.HowMany(p.Session, Blood)));
     });
 
     /// <summary>Jennifer names her hair and her eyes; the rest is her breed's, not grey.</summary>
@@ -257,7 +257,7 @@ public sealed class WindDragonTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, position, ""));
-        Equipment.Add(uid, template, quantity, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, position, "");
     }
 
     static void Empty(int template)
@@ -266,7 +266,7 @@ public sealed class WindDragonTests
         using var cmd = db.CreateCommand();
         cmd.CommandText = "DELETE FROM CharacterItems WHERE CharacterId=$c AND Gid=$t;";
         cmd.Parameters.AddWithValue("$c", Character); cmd.Parameters.AddWithValue("$t", template); cmd.ExecuteNonQuery();
-        Equipment.LoadFrom(Character);
+        Equipment.LoadFrom(SessionContext.Current);
     }
 
     static void Clean()

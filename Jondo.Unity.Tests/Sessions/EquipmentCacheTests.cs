@@ -20,19 +20,19 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 123456;
-                Equipment.Add(uid, template: 1, quantity: 1, Equipment.Bag,
+                Equipment.Add(session, uid, template: 1, quantity: 1, Equipment.Bag,
                     "[[111,3,0,0],[128,2,0,0]]");
 
-                Assert.True(Equipment.Move(uid, 0));
-                Equipment.RememberWorn(uid, 0, Equipment.ByUid(uid)!.Effects);
+                Assert.True(Equipment.Move(session, uid, 0));
+                Equipment.RememberWorn(session, uid, 0, Equipment.ByUid(session, uid)!.Effects);
 
                 var worn = session.State.GetEquippedItemsCopy();
                 Assert.Equal(0, worn[uid].Slot);
                 Assert.Equal(3, worn[uid].Stats[111]);
                 Assert.Equal(2, worn[uid].Stats[128]);
 
-                Assert.True(Equipment.Move(uid, Equipment.Bag));
-                Equipment.RememberWorn(uid, Equipment.Bag, Equipment.ByUid(uid)!.Effects);
+                Assert.True(Equipment.Move(session, uid, Equipment.Bag));
+                Equipment.RememberWorn(session, uid, Equipment.Bag, Equipment.ByUid(session, uid)!.Effects);
 
                 Assert.DoesNotContain(uid, session.State.GetEquippedItemsCopy());
             }
@@ -47,8 +47,8 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 888_096;
-                Equipment.Add(uid, template: 14289, quantity: 1, 1, "[[96,0,46,60],[125,350,0,0]]");
-                Equipment.RememberWorn(uid, 1, Equipment.ByUid(uid)!.Effects);
+                Equipment.Add(session, uid, template: 14289, quantity: 1, 1, "[[96,0,46,60],[125,350,0,0]]");
+                Equipment.RememberWorn(session, uid, 1, Equipment.ByUid(session, uid)!.Effects);
 
                 Assert.Equal(0, session.Combat.GetEquipBonus(EffectEngine.ShieldCharacteristic));
                 Assert.Equal(350, session.Combat.GetEquipBonus(11));
@@ -72,12 +72,12 @@ namespace Jondo.Unity.Tests.Sessions
             {
                 foreach (var (uid, template, slot) in worn)
                 {
-                    Equipment.Add(uid, template, quantity: 1, slot, "[]");
+                    Equipment.Add(session, uid, template, quantity: 1, slot, "[]");
                     session.State.AddInventoryItem(new Jondo.Unity.Server.PlayerItem { Uid = uid, ItemId = template, Quantity = 1, Position = slot });
-                    Equipment.RememberWorn(uid, slot, Equipment.ByUid(uid)!.Effects);
+                    Equipment.RememberWorn(session, uid, slot, Equipment.ByUid(session, uid)!.Effects);
                 }
 
-                var sheet = Equipment.Bonuses();
+                var sheet = Equipment.Bonuses(session);
                 Assert.NotEmpty(sheet);
                 foreach (var (characteristic, value) in sheet)
                     Assert.Equal(value, session.Combat.GetEquipBonus(characteristic));
@@ -93,13 +93,13 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 555_001;
-                Equipment.Add(uid, template: 18018, quantity: 1, Equipment.Bag, "[[100,0,52,60]]");
+                Equipment.Add(session, uid, template: 18018, quantity: 1, Equipment.Bag, "[[100,0,52,60]]");
                 session.State.AddInventoryItem(new Jondo.Unity.Server.PlayerItem { Uid = uid, ItemId = 18018, Quantity = 1, Position = Equipment.Bag });
 
-                Assert.True(Equipment.Move(uid, 1));
+                Assert.True(Equipment.Move(session, uid, 1));
 
                 Assert.Equal(1, session.State.GetInventoryItem(uid)!.Position);
-                Assert.Equal(18018, Equipment.InSlot(1)!.Template);
+                Assert.Equal(18018, Equipment.InSlot(session, 1)!.Template);
             }
         }
 
@@ -111,10 +111,10 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 654322;
-                Equipment.Add(uid, template: 1, quantity: 1, 35, "[]");
-                Assert.False(Equipment.HoldsWeapon);
-                Equipment.Add(uid + 1, template: 2, quantity: 1, Equipment.WeaponSlot, "[]");
-                Assert.True(Equipment.HoldsWeapon);
+                Equipment.Add(session, uid, template: 1, quantity: 1, 35, "[]");
+                Assert.False(Equipment.HoldsWeapon(session));
+                Equipment.Add(session, uid + 1, template: 2, quantity: 1, Equipment.WeaponSlot, "[]");
+                Assert.True(Equipment.HoldsWeapon(session));
             }
         }
 
@@ -129,8 +129,8 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 654321;
-                Equipment.Add(uid, template: 1, quantity: 1, 35, "[[111,9,0,0]]");
-                Equipment.RememberWorn(uid, 35, Equipment.ByUid(uid)!.Effects);
+                Equipment.Add(session, uid, template: 1, quantity: 1, 35, "[[111,9,0,0]]");
+                Equipment.RememberWorn(session, uid, 35, Equipment.ByUid(session, uid)!.Effects);
 
                 Assert.DoesNotContain(uid, session.State.GetEquippedItemsCopy());
                 Assert.False(Equipment.IsWorn(35));
@@ -148,16 +148,16 @@ namespace Jondo.Unity.Tests.Sessions
             using (SessionContext.Push(session))
             {
                 const long uid = 777;
-                Equipment.Add(uid, template: 1, quantity: 1, 0, "[[111,4,0,0]]");
-                Equipment.RememberWorn(uid, 0, Equipment.ByUid(uid)!.Effects);
+                Equipment.Add(session, uid, template: 1, quantity: 1, 0, "[[111,4,0,0]]");
+                Equipment.RememberWorn(session, uid, 0, Equipment.ByUid(session, uid)!.Effects);
                 Assert.Equal(4, session.State.GetEquippedItemsCopy()[uid].Stats[111]);
 
-                Equipment.RememberWorn(uid, 0, (System.Collections.Generic.IEnumerable<Equipment.ItemEffect>?)null);
+                Equipment.RememberWorn(session, uid, 0, (System.Collections.Generic.IEnumerable<Equipment.ItemEffect>?)null);
                 Assert.Equal(4, session.State.GetEquippedItemsCopy()[uid].Stats[111]);
 
                 // But an unknown item leaving a worn slot is still forgotten, which is the case
                 // that would otherwise let somebody fight in stats they had taken off.
-                Equipment.RememberWorn(uid, Equipment.Bag, (System.Collections.Generic.IEnumerable<Equipment.ItemEffect>?)null);
+                Equipment.RememberWorn(session, uid, Equipment.Bag, (System.Collections.Generic.IEnumerable<Equipment.ItemEffect>?)null);
                 Assert.DoesNotContain(uid, session.State.GetEquippedItemsCopy());
             }
         }

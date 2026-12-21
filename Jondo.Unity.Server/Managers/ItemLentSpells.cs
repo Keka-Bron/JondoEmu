@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +30,7 @@ namespace Jondo.Unity.Server.Managers
         {
             Ensure();
             if (_rows.Count == 0) return Array.Empty<(int, int)>();
-            var worn = Equipment.WornTemplates().ToHashSet();
+            var worn = Equipment.WornTemplates(SessionContext.Current).ToHashSet();
             return _rows.Where(r => worn.Contains(r.Item)).Select(r => (r.Spell, r.Grade)).ToList();
         }
 

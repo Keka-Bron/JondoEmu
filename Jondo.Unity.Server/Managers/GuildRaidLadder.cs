@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -99,7 +100,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     foreach (var item in reward.Items)
                     {
-                        if (!await Equipment.GiveAsync(stream, item.Id, Math.Max(1, item.Quantity)))
+                        if (!await Equipment.GiveAsync(SessionContext.Current, item.Id, Math.Max(1, item.Quantity)))
                             Console.WriteLine($"[Raids] Ladder item {item.Id} of reward {reward.Id} could not be given.");
                     }
                 }

@@ -58,7 +58,15 @@ namespace Jondo.Unity.Launcher.UI
                 if (clientExecutable.Length > 0)
                 {
                     string carpeta = PacksFolder(clientExecutable);
-                    if (Directory.Exists(carpeta))
+                    // The Flash client keeps one i18n_{code}.d2i per language in data/i18n.
+                    string flash = Path.Combine(Path.GetDirectoryName(clientExecutable) ?? "", "data", "i18n");
+                    if (clientExecutable.EndsWith(".swf", StringComparison.OrdinalIgnoreCase) && Directory.Exists(flash))
+                    {
+                        enDisco.AddRange(Directory.EnumerateFiles(flash, "i18n_*.d2i")
+                            .Select(f => Path.GetFileNameWithoutExtension(f)["i18n_".Length..].ToLowerInvariant())
+                            .Where(EsCodigo));
+                    }
+                    else if (Directory.Exists(carpeta))
                     {
                         enDisco.AddRange(Directory.EnumerateFiles(carpeta, "*.bin")
                             .Select(f => Path.GetFileNameWithoutExtension(f).ToLowerInvariant())

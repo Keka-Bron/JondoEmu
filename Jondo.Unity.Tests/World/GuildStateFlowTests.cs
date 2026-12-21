@@ -51,18 +51,18 @@ public sealed class GuildStateFlowTests : IDisposable
         using var turn = await session.EnterTurnAsync();
         await GuildHandler.SendMembershipAtEntryAsync(session).WaitAsync(TimeSpan.FromSeconds(5));
         if (!guilded) { Assert.Empty(packets); return; }
-        Assert.Equal(4, packets.Count);
-        Assert.IsType<GuildRanksEvent>(Codec.Decode(packets[0]).Content);
-        var membership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(packets[1]).Content);
+        // The ranks went in the initial state; the membership does not repeat them.
+        Assert.Equal(3, packets.Count);
+        var membership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(packets[0]).Content);
         Assert.Equal(new GuildMembershipEvent(new GuildInformation(checked((int)guild.Id), "BeforeGuild", 1,
             new GuildSocialInformation(new SocialEmblem(101, 202, 0x123456, 0xabcdef))), custom.Id, 20, 0), membership);
-        var header = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(packets[2]).Content);
+        var header = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(packets[1]).Content);
         Assert.Equal(83_003, header.HallId);
         Assert.Equal(20, header.GuildKamas);
         Assert.Equal(2, header.MembersCount);
         Assert.Equal(guild.FoundedUtc, header.CreationDate);
         Assert.Equal(0, header.Score);
-        Assert.IsType<GuildMembersEvent>(Codec.Decode(packets[3]).Content);
+        Assert.IsType<GuildMembersEvent>(Codec.Decode(packets[2]).Content);
         Assert.All(packets, packet => Assert.Null(Codec.ReadEnvelope(packet).Uid));
     }
 
@@ -185,24 +185,28 @@ public sealed class GuildStateFlowTests : IDisposable
             using var context = SessionContext.Push(wrong);
             using var turn = await pipe.Session.EnterTurnAsync();
 
-            var action = GuildHandler.ContributeAsync(pipe.Session, ConnectionProtocol.Push(Op.Jlb, []));
+            var action = GuildHandler.ContributeAsync(pipe.Session, new GuildContributionRequest(0));
             if (fail) Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => action));
             else await action.WaitAsync(TimeSpan.FromSeconds(5));
 
             await UntilLegacy(pipe, Op.Jle);
-            // The tokens into the bag and its weight come typed before the jle, in the capture's order.
-            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[0].Content);
+            // The balance, token award, notice and weight precede the contribution result.
+            Assert.Equal(new KamasUpdateEvent(GuildStore.ContributionKamas), codec.Frames[0].Content);
+            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[1].Content);
             Assert.Equal(GuildMissionWatcher.TokenItem, tokens.Object.Item.Gid);
-            Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
-            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[2].Content);
+            var notice = Assert.IsType<TextInformationEvent>(codec.Frames[2].Content);
+            Assert.Equal(InfoMessages.ItemGained, notice.MessageId);
+            Assert.Equal(new[] { tokens.Object.Item.Quantity.ToString(), GuildMissionWatcher.TokenItem.ToString() }, notice.Parameters);
+            Assert.IsType<InventoryWeightEvent>(codec.Frames[3].Content);
+            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[4].Content);
             Assert.All(codec.Frames, frame => Assert.Null(frame.Uid));
-            if (fail) Assert.Equal(3, codec.Frames.Count);
+            if (fail) Assert.Equal(5, codec.Frames.Count);
             else
             {
-                Assert.Equal(RecordingCodec.Token(3), await Packet(pipe));
-                Assert.Equal(RecordingCodec.Token(4), await Packet(pipe));
-                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[3].Content).Experience);
-                Assert.Equal(4, codec.Frames.Count);
+                Assert.Equal(RecordingCodec.Token(5), await Packet(pipe));
+                Assert.Equal(RecordingCodec.Token(6), await Packet(pipe));
+                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[5].Content).Experience);
+                Assert.Equal(6, codec.Frames.Count);
             }
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.Equal(GuildStore.ContributionKamas, pipe.Session.State.Kamas);
@@ -254,8 +258,8 @@ public sealed class GuildStateFlowTests : IDisposable
             using var context = SessionContext.Push(leader.Session);
             using var turn = await leader.Session.EnterTurnAsync();
             int template = emblem ? GuildHandler.ReEmblemPotionTemplate : GuildHandler.RenamePotionTemplate;
-            Assert.True(await Equipment.GiveAsync(leader.ToClient, template, 1));
-            Assert.True(await GuildHandler.TryUsePotionAsync(leader.ToClient, Equipment.All.Single(item => item.Template == template)));
+            Assert.True(await Equipment.GiveAsync(leader.Session, template, 1));
+            Assert.True(await GuildHandler.TryUsePotionAsync(leader.ToClient, Equipment.All(leader.Session).Single(item => item.Template == template)));
             await UntilLegacy(leader, Op.Jje);
             if (emblem)
                 await GuildHandler.ReEmblemAsync(leader.ToClient, ConnectionProtocol.Push(Op.Jhz,
@@ -310,7 +314,7 @@ public sealed class GuildStateFlowTests : IDisposable
             else
             {
                 pipe.Session.State.Kamas = GuildStore.ContributionKamas * 2;
-                await GuildHandler.ContributeAsync(pipe.Session, ConnectionProtocol.Push(Op.Jlb, []));
+                await pipe.DispatchAsync(new GuildContributionRequest(1), uid: -1);
             }
             var prefix = new List<byte[]>();
             GuildGeneralInformationEvent? header = null;

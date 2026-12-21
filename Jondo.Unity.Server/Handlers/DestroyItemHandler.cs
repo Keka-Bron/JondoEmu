@@ -29,7 +29,7 @@ namespace Jondo.Unity.Server.Handlers
             var (uid, quantity) = request.Object;
             if (uid == 0) return;
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null)
             {
                 Console.WriteLine($"[Inventory] Asked to destroy {uid}, which is not ours.");
@@ -40,7 +40,7 @@ namespace Jondo.Unity.Server.Handlers
             int remaining = item.Quantity - destruye;
 
             if (!DatabaseManager.DestroyCharacterItem(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, uid, destruye)) return;
-            Equipment.Remove(uid, destruye);
+            Equipment.Remove(session, uid, destruye);
 
             await session.SendAsync(InventoryMessages.StackRemaining(uid, remaining));
             await InventoryMessages.WeighAsync(session);

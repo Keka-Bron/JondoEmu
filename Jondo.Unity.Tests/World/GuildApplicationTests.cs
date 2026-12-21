@@ -120,9 +120,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(GuildProtocol.StatusInvited, Field(Assert.Single(told, f => f.Op == Op.Jin).Payload, 3));
             Assert.Contains(await invited.Drain(), f => f.Op == Op.Jiq);
 
-            using (SessionContext.Push(invited.Session))
-                await GuildHandler.AnswerInvitationAsync(invited.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jiz, Pb.New().Var(1, 1).Build()));
+            await GuildRequestTests.Dispatch(invited.Session, new Jondo.Unity.Protocol.Game.GuildInvitationAnswerRequest(true));
 
             Assert.Equal(guild.Id, GuildStore.GuildOf(Applicant)?.Id);
             var after = await leader.Drain();

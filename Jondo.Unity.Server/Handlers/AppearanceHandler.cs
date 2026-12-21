@@ -9,7 +9,7 @@ internal static class AppearanceHandler
 {
     internal static Task PreviewAsync(GameSession owner)
         => DatabaseManager.GetCharacterById(owner.CharacterId) is { } character
-            ? owner.SendAsync(WardrobeMessages.LookChanged(character)) : Task.CompletedTask;
+            ? owner.SendAsync(WardrobeMessages.LookChanged(owner, character)) : Task.CompletedTask;
 
     // Both targets currently show the live outfit. The preview precedes the draft event,
     // which has no request UID despite its name.
@@ -17,8 +17,8 @@ internal static class AppearanceHandler
     {
         var character = DatabaseManager.GetCharacterById(owner.CharacterId);
         if (character == null) return;
-        await owner.SendAsync(WardrobeMessages.LookChanged(character));
-        await owner.SendAsync(new OutfitDraftResponse(WardrobeMessages.Live.Draft(character)));
+        await owner.SendAsync(WardrobeMessages.LookChanged(owner, character));
+        await owner.SendAsync(new OutfitDraftResponse(WardrobeMessages.Live.Draft(owner, character)));
     }
 
     internal static async Task FaceAsync(GameSession owner, OutfitEquipFaceRequest request, int uid)
@@ -144,8 +144,8 @@ internal static class AppearanceHandler
             character = DatabaseManager.GetCharacterById(owner.CharacterId);
             if (character == null) return;
         }
-        await owner.SendAsync(WardrobeMessages.LookChanged(character));
-        await owner.SendAsync(new OutfitEquipResponse(true, WardrobeMessages.Live.Draft(character)), uid);
+        await owner.SendAsync(WardrobeMessages.LookChanged(owner, character));
+        await owner.SendAsync(new OutfitEquipResponse(true, WardrobeMessages.Live.Draft(owner, character)), uid);
     }
 
     internal static Task CreateOutfitAsync(GameSession owner, OutfitCreateEmptyRequest request, int uid)
@@ -176,7 +176,7 @@ internal static class AppearanceHandler
 
     private static Task AnswerNewOutfitAsync(GameSession owner, int uid, DbCharacter? character, Outfits.Outfit? outfit)
     {
-        var created = character != null && outfit != null ? WardrobeMessages.Live.Outfit(character, outfit) : null;
+        var created = character != null && outfit != null ? WardrobeMessages.Live.Outfit(owner, character, outfit) : null;
 #if JONDO_MODERN_PROTOCOL
         return owner.SendAsync(new OutfitCreationResponse(created != null, created), uid);
 #else

@@ -153,13 +153,33 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether a resource can be gathered from a cell: no further than its skill's own «range» in the client's
         /// skills, ten cells for fishing and one for nearly everything else. A diagonal step counts one, so a player
         /// who stops at the corner of a resource still gathers it. A skill the catalogue lacks sets no limit.
+        ///
+        /// A neighbour's resource drawn over this map's border (the top of a tree growing on the map below) is
+        /// measured where it stands, its home cell on that map's grid laid next to this one's, not at the cell the
+        /// client clamped it to (559 for a map below, whatever the column). From the edge it hangs over, a tree
+        /// just past it is in reach; one growing in the middle of the next map is not.
         /// </summary>
         internal static bool InReach(int cell, Resources.Resource resource)
         {
             if (!SkillManager.TryGet(resource.SkillId, out var skill)) return true;
             var (x, y) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(cell);
-            var (rx, ry) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(resource.Cell);
-            return Math.Max(Math.Abs((long)x - rx), Math.Abs((long)y - ry)) <= Math.Max(1, skill.Range);
+            var (rx, ry) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(resource.IsCopy ? resource.HomeCell : resource.Cell);
+            if (x == int.MinValue || rx == int.MinValue) return false;
+            var (dx, dy) = MapOffset(resource.HomeDx, resource.HomeDy);
+            return Math.Max(Math.Abs((long)x - rx - dx), Math.Abs((long)y - ry - dy)) <= Math.Max(1, skill.Range);
+        }
+
+        /// <summary>
+        /// Where the grid of the map so many maps right and down starts, in this map's point coordinates
+        /// (<see cref="Jondo.Unity.World.Maps.MapGeometry.CellToPoint"/>: x = column + (row + 1) / 2,
+        /// y = column - row / 2). A map is 14 columns across and 40 rows down: one to the right adds 14 to both,
+        /// one below adds 20 to x and takes 20 from y.
+        /// </summary>
+        internal static (int X, int Y) MapOffset(int across, int down)
+        {
+            const int width = Jondo.Unity.World.Maps.MapGeometry.MapWidth;
+            const int half = Jondo.Unity.World.Maps.MapGeometry.MapHeight / 2;
+            return (width * across + half * down, width * across - half * down);
         }
 
         // A map transfer must close the client's use before discarding the source map.
@@ -172,7 +192,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
-            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.PerGather,
+            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.ForGathering(r.LevelMin),
                 Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
 
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
@@ -188,8 +208,12 @@ namespace Jondo.Unity.Server.Handlers
         /// whole again. A resource is one for everybody (Resources keeps a single state), so a player who stood there
         /// before still saw it whole and could not gather it. Whether it can be gathered depends on each one's job.
         /// </summary>
-        private static Task TellTheMapAsync(GameSession harvester, Resources.Resource r, int instance)
-            => TellAsync(SessionRegistry.OnMap(r.MapId).Where(s => s != harvester).ToList(), r, instance);
+        private static async Task TellTheMapAsync(GameSession harvester, Resources.Resource r, int instance)
+        {
+            // A tree hanging over a neighbour's border is drawn there too, and it is the same tree.
+            foreach (var same in Resources.SameOnMaps(r))
+                await TellAsync(SessionRegistry.OnMap(same.MapId).Where(s => s != harvester).ToList(), same, instance);
+        }
 
         private static async Task TellAsync(IReadOnlyList<GameSession> viewers, Resources.Resource r, int instance)
         {
@@ -217,7 +241,8 @@ namespace Jondo.Unity.Server.Handlers
                 var wait = at - DateTime.UtcNow;
                 if (wait > TimeSpan.Zero) await Task.Delay(wait + TimeSpan.FromMilliseconds(50));
                 if (!Resources.Regrown(r.MapId, r.ElementId, at)) return;
-                await TellAsync(SessionRegistry.OnMap(r.MapId), r, instance);
+                foreach (var same in Resources.SameOnMaps(r))
+                    await TellAsync(SessionRegistry.OnMap(same.MapId), same, instance);
                 await CriterionActors.CropChangedAsync(r, harvested: false);
             }
             catch (Exception ex) { Console.WriteLine($"[Jobs] Element {r.ElementId} grew back unannounced: {ex.Message}"); }
@@ -284,8 +309,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Full inventory refreshes (including workshops) read Equipment, while other
                 // handlers read the session inventory. Keep both in step with the stored total.
                 SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
-                Equipment.Remove(item.Uid, int.MaxValue);
-                Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                Equipment.Remove(session, item.Uid, int.MaxValue);
+                Equipment.Add(session, item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
                 await CriterionActors.CropChangedAsync(resource, harvested: true);
 
                 if (pilaNueva)
@@ -337,7 +362,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{(teaches ? JobExperience.PerGather : 0)} exp, level {nivel}" +
+                                  $"+{(teaches ? ExperienceFor(resource) : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)

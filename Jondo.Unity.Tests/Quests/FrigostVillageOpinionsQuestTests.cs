@@ -59,13 +59,13 @@ public sealed class FrigostVillageOpinionsQuestTests
             await Open(pipe, 1406, GabyMap);
             await Choose(pipe, 8566);
             Assert.True(log.Finished(Quest));
-            Assert.Equal(1, Equipment.HowMany(11196));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11196));
             Assert.True(pipe.Session.State.Experience > experience);
             Assert.True(pipe.Session.State.Kamas > kamas);
 
             await Open(pipe, 1406, GabyMap);
             Assert.DoesNotContain(8566L, pipe.Session.State.LastNpcReplies);
-            Assert.Equal(1, Equipment.HowMany(11196));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11196));
         }
         finally
         {

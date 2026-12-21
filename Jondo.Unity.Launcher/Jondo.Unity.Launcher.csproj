@@ -51,6 +51,7 @@
     <!-- The background and the theme inside the executable: the setup is downloaded alone. -->
     <EmbeddedResource Include="../launcher_assets/dofus_bg_upscaled.jpg" LogicalName="JondoAssets.dofus_bg_upscaled.jpg" />
     <EmbeddedResource Include="../launcher_assets/theme.mp3" LogicalName="JondoAssets.theme.mp3" />
+    <EmbeddedResource Include="Setup/Flash207Client.txt.gz" LogicalName="JondoAssets.Flash207Client.txt.gz" />
   </ItemGroup>
 
   <ItemGroup>

@@ -84,8 +84,7 @@ public sealed partial class MapFightPresenceTests
             e => Assert.Equal(new ContextCreationEvent(GameContext.Fight), e),
             e => Assert.Equal(new MapCurrentEvent(Arena), e),
             e => Assert.IsType<TimeEvent>(e),
-            e => Assert.IsType<UpdateLifePointsEvent>(e),
-            e => Assert.IsType<ZaapKnownListEvent>(e));
+            e => Assert.IsType<UpdateLifePointsEvent>(e));
         Assert.Empty(challenged.Raw);
         Assert.All(challenged.Delivered, frame => Assert.Null(frame.Uid));
     }

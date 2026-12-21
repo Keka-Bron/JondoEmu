@@ -56,6 +56,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (await VulkaniaShells.TryGatherAsync(session, mapId, elementId)) return;
+
             // A configured encounter harvest owns its click before any quest/scenery credit.
             if (await ScriptedElementHarvests.TryUseAsync(session, mapId, elementId)) return;
 
@@ -428,7 +430,8 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId}: «{said.Criterion}» not met.");
                 return;
             }
-            var gifts = InteractiveMessages.HandOut(said, Equipment.HowMany);
+            if (said.AfterElement != 0 && !session.State.ElementsUsed.Contains(said.AfterElement)) return;
+            var gifts = InteractiveMessages.HandOut(said, gid => Equipment.HowMany(session, gid));
             if (gifts.Length == 0) return;
             if (session.State.Kamas < said.KamasCost)
             {
@@ -441,7 +444,7 @@ namespace Jondo.Unity.Server.Handlers
             // Verify all before taking any; repeated clicks while carrying the result do
             // nothing. Ordinary message interactives have no Takes and remain unchanged.
             foreach (var (ingredient, quantity) in said.Takes)
-                if (Equipment.HowMany(ingredient) < quantity)
+                if (Equipment.HowMany(session, ingredient) < quantity)
                 {
                     Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId}: missing {quantity}x{ingredient}.");
                     return;

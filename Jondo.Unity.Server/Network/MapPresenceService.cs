@@ -85,7 +85,7 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
     {
         public DbCharacter? FindCharacter(long characterId) => DatabaseManager.GetCharacterById(characterId);
         public GameRolePlayShowActorsEvent Refreshed(GameSession session, DbCharacter character)
-            => MapActorMessages.Refreshed(character, session.State.CellId, session.State.Orientation, session.AccountId);
+            => MapActorMessages.Refreshed(session, character, session.State.CellId, session.State.Orientation, session.AccountId);
         public Parties.Party? PartyOf(long characterId) => Parties.Of(characterId);
         public Task LeaderMovedAsync(GameSession session) => PartyFollowHandler.MapChangedAsync(session);
     }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -29,9 +29,6 @@ namespace Jondo.Unity.Server.Handlers
         public const int NotEnoughKamas = 82;
 
         private static readonly Random _dice = new();
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
@@ -66,28 +63,30 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task TakeAlongAsync(NetworkStream stream, WantedPosters.Criminal criminal)
         {
-            if (criminal.Follower == 0 || Equipment.HowMany(criminal.Follower) > 0) return;
+            var session = SessionContext.Current;
+            if (criminal.Follower == 0 || Equipment.HowMany(session, criminal.Follower) > 0) return;
             var slots = BonusSlots.SlotsFor(BonusSlots.FollowerType);
-            bool free = slots.Any(s => !Equipment.All.Any(i => i.Position == s));
-            if (free && await BonusItemHandler.PlaceAsync(stream, criminal.Follower, slots) != null) return;
-            await Equipment.GiveAsync(stream, criminal.Follower, 1);
+            bool free = slots.Any(s => Equipment.InSlot(session, s) == null);
+            if (free && await BonusItemHandler.PlaceAsync(session, criminal.Follower, slots) != null) return;
+            await Equipment.GiveAsync(session, criminal.Follower, 1);
         }
 
         /// <summary>The criminal handed over: out of the follower's slot, and the captor drawn again without him.</summary>
         internal static async Task LetGoAsync(NetworkStream stream, WantedPosters.Criminal criminal)
         {
             if (criminal.Follower == 0) return;
-            var worn = Equipment.All.Where(i => i.Template == criminal.Follower
+            var session = SessionContext.Current;
+            var worn = Equipment.All(session).Where(i => i.Template == criminal.Follower
                 && BonusSlots.IsBonusSlot(i.Position)).ToList();
             foreach (var item in worn)
-                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, item);
+                await AlterationHandler.RemoveSlotItemAsync(session, item);
 
             // A capture made before the loot filter may have left another copy in the bag.
-            int remaining = Equipment.HowMany(criminal.Follower);
+            int remaining = Equipment.HowMany(session, criminal.Follower);
             if (remaining > 0)
-                await Equipment.TakeAsync(stream, criminal.Follower, remaining);
+                await Equipment.TakeAsync(session, criminal.Follower, remaining);
             if (worn.Count > 0)
-                await SlotLookHandler.RedrawAsync(SessionContext.Current);
+                await SlotLookHandler.RedrawAsync(session);
         }
 
         /// <summary>Whether this character is after him: the quest in hand, and he is not caught yet.</summary>
@@ -171,16 +170,14 @@ namespace Jondo.Unity.Server.Handlers
                 if (!Wants(log, criminal)) return close;
                 if (GameState.Kamas < WantedPosters.InformationPrice)
                 {
-                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotEnoughKamas)));
+                    await SessionContext.Current.SendAsync(InfoMessages.Error(NotEnoughKamas));
                     return close;
                 }
 
                 GameState.Kamas -= WantedPosters.InformationPrice;
                 DatabaseManager.SaveCurrentCharacter();
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString())));
+                await SessionContext.Current.SendAsync(new KamasUpdateEvent(GameState.Kamas));
+                await SessionContext.Current.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString()));
                 SessionContext.State.WantedAskedAbout = criminal.Monster;
                 return (report.Found, new long[] { jailer.Listen });
             }

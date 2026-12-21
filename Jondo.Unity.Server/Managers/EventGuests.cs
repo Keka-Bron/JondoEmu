@@ -170,7 +170,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 foreach (var group in groups)
                 {
-                    if (group.Modular || group.Leaders > 0 || group.Members.Count == 0 || fighting(group.MobId)) continue;
+                    if (group.QuestSpawn || group.Modular || group.Leaders > 0 || group.Members.Count == 0 || fighting(group.MobId)) continue;
 
                     bool wearing = false;
                     if (Worn.TryGetValue(group.MobId, out var worn))

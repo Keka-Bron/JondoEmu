@@ -12,6 +12,9 @@ internal interface IFriendListBackend
     AccountTag Tag(long accountId);
     long HoursOffline(long accountId);
     bool SharesHavenBag(long characterId);
+    GuildInformation? Guild(long characterId);
+    AllianceInformation? Alliance(long characterId);
+    int AchievementPoints(long characterId);
 }
 
 internal sealed class FriendListService(IFriendListBackend backend)
@@ -27,9 +30,10 @@ internal sealed class FriendListService(IFriendListBackend backend)
             var playing = backend.Playing(other);
             var state = playing?.State;
             FriendOnlineInformation? online = state == null ? null : new(
-                Status: SocialStatusMessages.Status(state), LadderPosition: 0, Alliance: null,
-                CharacterLevel: Math.Max(1, state.CharacterLevel), Guild: null, AchievementPoints: 0,
-                BreedId: state.Breed, MoodSmileyId: 0, CharacterId: state.CharacterId,
+                Status: SocialStatusMessages.Status(state), LadderPosition: 0, Alliance: backend.Alliance(state.CharacterId),
+                CharacterLevel: Math.Max(1, state.CharacterLevel), Guild: backend.Guild(state.CharacterId),
+                AchievementPoints: backend.AchievementPoints(state.CharacterId),
+                BreedId: state.Breed, MoodSmileyId: Math.Max(0, state.MoodSmileyId), CharacterId: state.CharacterId,
                 HavenBagShared: backend.SharesHavenBag(state.CharacterId),
                 Gender: SocialStatusMessages.Gender(state.Sex), CharacterName: state.CharacterName ?? "");
             friends.Add(new(other, -1, state == null ? backend.HoursOffline(other) : 0, online,
@@ -77,13 +81,13 @@ internal sealed class FriendListService(IFriendListBackend backend)
     {
         public IReadOnlyList<long> Contacts(long id) => Managers.Contacts.ContactsOf(id);
         public bool IsContact(long id, long other) => Managers.Contacts.IsContact(id, other);
-        public GameSession? Playing(long id) => SessionRegistry.InWorld().FirstOrDefault(s => s.AccountId == id);
-        public AccountTag Tag(long id)
-        {
-            var (name, tag) = HouseHandler.AccountTagOf(id);
-            return new(name, tag);
-        }
+        public GameSession? Playing(long id) => SocialLookup.Playing(id);
+        public AccountTag Tag(long id) => SocialLookup.Tag(id);
         public bool SharesHavenBag(long id) => (HavenBagStore.SharedOf(id) & HavenBagStore.SharedWithFriends) != 0;
+        // The same sources as the player card (PlayerCardMessages.General).
+        public GuildInformation? Guild(long id) => GuildStore.GuildOf(id) is { } g ? GuildStateMessages.Information(g) : null;
+        public AllianceInformation? Alliance(long id) => AllianceStore.AllianceOf(id) is { } a ? MapActorMessages.Alliance(a) : null;
+        public int AchievementPoints(long id) => Achievements.PointsOf(id);
         public long HoursOffline(long id)
         {
             DateTimeOffset? last = null;

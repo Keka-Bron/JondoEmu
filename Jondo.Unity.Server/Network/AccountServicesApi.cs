@@ -118,20 +118,19 @@ internal sealed class AccountServicesBackend : IAccountServicesBackend
             return AccountServicesStore.Live.Purchase(account, quoteId, currency, amount);
         var session = ShopService.ActiveCharacter(account) ?? throw new ShopException(409, "active_character_required");
         using var turn = await session.EnterTurnAsync().ConfigureAwait(false);
-        using var context = SessionContext.Push(session);
         if (!Current(session, account)) throw new ShopException(409, "active_character_changed");
         if (session.State.Trade is not null || session.State.Commission is not null || session.State.Barter is not null)
             throw new ShopException(409, "inventory_busy");
-        var before = Equipment.All.Where(i => i.Template == JondoCoin.TemplateId && i.Position == Equipment.Bag)
+        var before = Equipment.All(session).Where(i => i.Template == JondoCoin.TemplateId && i.Position == Equipment.Bag)
             .ToDictionary(i => i.Uid, i => i.Quantity);
         var receipt = AccountServicesStore.Live.Purchase(account, quoteId, currency, amount, session.CharacterId);
         try
         {
             var inventory = DatabaseManager.LoadInventory(session.CharacterId);
-            GameState.SetInventory(inventory);
-            foreach (long uid in before.Keys) Equipment.Remove(uid, 0);
+            session.State.SetInventory(inventory);
+            foreach (long uid in before.Keys) Equipment.Remove(session, uid, 0);
             foreach (var item in inventory.Where(i => i.ItemId == JondoCoin.TemplateId && i.Position == Equipment.Bag))
-                Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                Equipment.Add(session, item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
         }
         catch (Exception ex)
         {
@@ -143,7 +142,7 @@ internal sealed class AccountServicesBackend : IAccountServicesBackend
         {
             foreach (var (uid, previous) in before)
             {
-                var current = Equipment.ByUid(uid);
+                var current = Equipment.ByUid(session, uid);
                 if (current is null) await session.SendAsync(new ObjectDeletedEvent(checked((int)uid))).ConfigureAwait(false);
                 else if (current.Quantity != previous)
                     await session.SendAsync(new ObjectQuantityEvent(ObjectOrigin.OriginUndefined,

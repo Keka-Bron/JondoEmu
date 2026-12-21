@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -43,11 +42,11 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Pacifist (state 218) may never be applied to an ally in Klim or Nileza.</summary>
-        public static async Task LateSpecialStateAddedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task LateSpecialStateAddedAsync(FightInstance fight,
                                                              Fighter target, int state)
         {
             if (state == PacifistState && target.TeamId == 0)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoPacifistAllies,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoPacifistAllies,
                                      $"{target.Name} enters Pacifist state");
 
             // Challenge spell 29357 removes the player's pending marker on EON952.
@@ -61,24 +60,24 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int id in WithRule(fight, Challenges.BossRule.NoEarlyNecronyx))
                 {
                     if (OtherThanLivingBoss(fight, target, id))
-                        await BreakOneAsync(stream, fight, id, $"{target.Name} enters Necronyx before the boss dies");
+                        await BreakOneAsync(fight, id, $"{target.Name} enters Necronyx before the boss dies");
                 }
             }
         }
 
-        private static async Task CheckDiseaseDamageAsync(NetworkStream stream, FightInstance fight,
+        private static async Task CheckDiseaseDamageAsync(FightInstance fight,
                                                           Fighter source, Fighter target)
         {
             if (!RuleInPlay(fight, Challenges.BossRule.NoDiseasedAllyDamage)) return;
 
             // The original check (spell 26047) uses the seven disease states 1615–1621.
             if (source.Buffs.Estados.Any(state => state is >= 1615 and <= 1621))
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoDiseasedAllyDamage,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoDiseasedAllyDamage,
                                      $"{source.Name} damages {target.Name} while diseased");
         }
 
         /// <summary>Counts successful enemy resurrections; a third resurrection breaks challenge 1083.</summary>
-        public static async Task LateSpecialEnemyResurrectedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task LateSpecialEnemyResurrectedAsync(FightInstance fight,
                                                                    Fighter revived)
         {
             if (revived.TeamId != 1 || revived.MonsterId == 4744
@@ -91,7 +90,7 @@ namespace Jondo.Unity.Server.Handlers
                 count = notes.EnemyResurrections[revived.Id] = count + 1;
             }
             if (count > 2)
-                await BreakOneAsync(stream, fight, NeverResurrectAnEnemyMoreThanTwice,
+                await BreakOneAsync(fight, NeverResurrectAnEnemyMoreThanTwice,
                                 $"{revived.Name} is resurrected for the {count}th time");
         }
 
@@ -99,12 +98,12 @@ namespace Jondo.Unity.Server.Handlers
         /// At each enemy turn start after its first completed turn, challenge 1081 requires that enemy
         /// to have swapped cells with an ally during the interval since its previous turn.
         /// </summary>
-        public static async Task LateSpecialEnemyTurnStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task LateSpecialEnemyTurnStartedAsync(FightInstance fight,
                                                                     Fighter enemy)
         {
             if (enemy.TeamId == 0 || !enemy.IsAlive) return;
             if (enemy.MonsterId == MalamebaMonsterId && LateSpecialInPlay(fight, MalamebaDeadline))
-                await BreakOneAsync(stream, fight, MalamebaDeadline,
+                await BreakOneAsync(fight, MalamebaDeadline,
                                     $"{enemy.Name} starts its next turn before being defeated");
 
             if (!LateSpecialInPlay(fight, EnemyAllySwapBetweenTurns)) return;
@@ -119,7 +118,7 @@ namespace Jondo.Unity.Server.Handlers
                 cycle.InTurn = true;
             }
             if (failed)
-                await BreakOneAsync(stream, fight, EnemyAllySwapBetweenTurns,
+                await BreakOneAsync(fight, EnemyAllySwapBetweenTurns,
                                 $"{enemy.Name} starts its turn without swapping with an ally since its previous turn");
         }
 

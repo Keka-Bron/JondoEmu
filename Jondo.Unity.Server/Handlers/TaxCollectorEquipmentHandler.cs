@@ -377,13 +377,13 @@ namespace Jondo.Unity.Server.Handlers
 
             if (quantity > 0) await PutOnAsync(stream, tc, uid);
             else await TakeOffAsync(stream, tc, uid);
-            await SendAsync(stream, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State)));
+            await InventoryMessages.WeighAsync(SessionContext.Current);
             return true;
         }
 
         private static async Task PutOnAsync(NetworkStream stream, TaxCollectorStore.TaxCollector tc, long uid)
         {
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (item == null) return;
             int type = Forgemagic.TemplateOf(item.Template)?.Type ?? 0;
             if (!TaxCollectorProtocol.SlotOfType.ContainsKey(type)) return;
@@ -394,11 +394,9 @@ namespace Jondo.Unity.Server.Handlers
             long me = SessionContext.State.CharacterId;
             var deposit = StorageStacks.Put(TaxCollectorStore.EquipmentPlace(tc), me, uid, 1);
             if (deposit == null) return;
-            Equipment.Remove(deposit.FromUid, deposit.Moved);
+            Equipment.Remove(SessionContext.Current, deposit.FromUid, deposit.Moved);
             RefreshInventory(me);
-            await SendAsync(stream, deposit.LeftInBag == 0
-                ? ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(deposit.FromUid))
-                : ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(deposit.FromUid, deposit.LeftInBag)));
+            await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(deposit.FromUid, deposit.LeftInBag));
             await SendAsync(stream, Op.Hkh, TaxCollectorProtocol.BuildEquipmentChanged(tc.Uuid, true,
                 TaxCollectorProtocol.Worn(deposit.InStorage), SheetOf(TaxCollectorStore.EquipmentOf(tc))));
         }
@@ -410,11 +408,12 @@ namespace Jondo.Unity.Server.Handlers
             var worn = StorageStacks.Find(place, uid);
             var withdrawal = worn == null ? null : StorageStacks.Take(place, me, uid, Math.Max(1, worn.Quantity));
             if (withdrawal == null) return;
-            Equipment.Add(withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
+            Equipment.Add(SessionContext.Current, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
             RefreshInventory(me);
-            await SendAsync(stream, withdrawal.Merged
-                ? ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(withdrawal.InBag.Uid, withdrawal.InBag.Quantity))
-                : ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3, withdrawal.InBag)));
+            await SessionContext.Current.SendAsync(withdrawal.Merged
+                ? InventoryMessages.StackRemaining(withdrawal.InBag.Uid, withdrawal.InBag.Quantity)
+                : new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
+                    InventoryMessages.FromCatalogue.StoredItem(withdrawal.InBag)));
             await SendAsync(stream, Op.Hkh, TaxCollectorProtocol.BuildEquipmentChanged(tc.Uuid, false,
                 TaxCollectorProtocol.Worn(worn), SheetOf(TaxCollectorStore.EquipmentOf(tc))));
         }

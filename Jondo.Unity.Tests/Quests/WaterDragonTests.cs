@@ -42,17 +42,17 @@ public sealed class WaterDragonTests
         Assert.Equal(new[] { 30843L }, p.Session.State.LastNpcReplies);
         await NpcHandler.CloseAsync(p.Session);
         Add(Pearl, 1);
-        await ItemUseHandler.UseAsync(p.Session, new(checked((int)Equipment.All.Single(i => i.Template == Pearl).Uid)));
-        Assert.Equal(0, Equipment.HowMany(Pearl));
+        await ItemUseHandler.UseAsync(p.Session, new(checked((int)Equipment.All(p.Session).Single(i => i.Template == Pearl).Uid)));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Pearl));
         Assert.True(ItemCriteria.Holds("POE" + Song));
         await Talk(p, 3463, 30845, 30844);
-        Assert.Equal(1, Equipment.HowMany(Comb));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Comb));
 
         log.Restore(Quest, Step, "11573,11574", finished: false);
         At(p, Hall);
         await Talk(p, 3011, 30840, 30841);
         Assert.True(log.ObjectiveDone(11575));
-        Assert.Equal(0, Equipment.HowMany(Comb));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Comb));
         Assert.DoesNotContain(Seen(Hall), n => n.NpcId == 3011);
     });
 
@@ -134,7 +134,7 @@ public sealed class WaterDragonTests
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, plant);
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, plant);
         }
-        Assert.All(Roses, rose => Assert.Equal(1, Equipment.HowMany(rose)));
+        Assert.All(Roses, rose => Assert.Equal(1, Equipment.HowMany(p.Session, rose)));
         Assert.False(log.ObjectiveDone(11588));                // handed over, not only gathered
     });
 
@@ -154,14 +154,14 @@ public sealed class WaterDragonTests
         Add(Roses[0], 1);
         await Talk(p, 3465, 30891, 30892);
         Assert.All(new[] { 11586, 11587, 11588 }, o => Assert.True(log.ObjectiveDone(o)));
-        Assert.All(Roses.Concat(new[] { 18272, 18273 }), i => Assert.Equal(0, Equipment.HowMany(i)));
-        Assert.Equal(0, Equipment.HowMany(Wand));
+        Assert.All(Roses.Concat(new[] { 18272, 18273 }), i => Assert.Equal(0, Equipment.HowMany(p.Session, i)));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Wand));
         await NpcHandler.CloseAsync(p.Session);
 
         // Left before the last word: the wand is still his to give.
         await Talk(p, 3465, 30898, 30897, 30896);
         Assert.True(log.ObjectiveDone(11943));
-        Assert.Equal(1, Equipment.HowMany(Wand));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Wand));
     });
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class WaterDragonTests
         Empty(Wand); Add(Wand, 1, 1);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, MotherCactus, 509470);
         Assert.True(log.ObjectiveDone(11589));
-        Assert.Equal((0, 1), (Equipment.HowMany(Wand), Equipment.HowMany(Blessed)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Wand), Equipment.HowMany(p.Session, Blessed)));
 
         At(p, Well);
         await Open(p, 3609);
@@ -194,7 +194,7 @@ public sealed class WaterDragonTests
         Add(Water, 1);
         await Talk(p, 2953, 30853, 30852, 30851);
         Assert.True(log.Run(Quest)!.Finished);
-        Assert.Equal((0, 1), (Equipment.HowMany(Water), Equipment.HowMany(Blood)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Water), Equipment.HowMany(p.Session, Blood)));
     });
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class WaterDragonTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, position, ""));
-        Equipment.Add(uid, template, quantity, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, position, "");
     }
 
     static void Empty(int template)
@@ -255,7 +255,7 @@ public sealed class WaterDragonTests
         using var cmd = db.CreateCommand();
         cmd.CommandText = "DELETE FROM CharacterItems WHERE CharacterId=$c AND Gid=$t;";
         cmd.Parameters.AddWithValue("$c", Character); cmd.Parameters.AddWithValue("$t", template); cmd.ExecuteNonQuery();
-        Equipment.LoadFrom(Character);
+        Equipment.LoadFrom(SessionContext.Current);
     }
 
     static void Clean()

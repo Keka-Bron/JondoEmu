@@ -156,7 +156,7 @@ public sealed class HouseListFlowTests : IDisposable
             session.State.MapId = Street;
             session.State.CharacterLevel = 200;
             Assert.True(DatabaseManager.InsertCharacterItem(uid, who, template, 1, Equipment.Bag, ""));
-            using (SessionContext.Push(session)) Equipment.Add(uid, template, 1, Equipment.Bag, "");
+            Equipment.Add(session, uid, template, 1, Equipment.Bag, "");
             var other = GameSession.SinSocket();
             other.State.IsInFight = true;
             using var context = SessionContext.Push(other);

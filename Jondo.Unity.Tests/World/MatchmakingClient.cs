@@ -34,7 +34,7 @@ internal sealed class MatchmakingClient : IGameCodec, IDisposable
         _keyUid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(_keyUid, Id, 8143, 1, Equipment.Bag, null));
         using var actor = SessionContext.Push(Session);
-        Equipment.Add(_keyUid, 8143, 1, Equipment.Bag, null);
+        Equipment.Add(Session, _keyUid, 8143, 1, Equipment.Bag, null);
     }
 
     internal void AssertKeyKept()

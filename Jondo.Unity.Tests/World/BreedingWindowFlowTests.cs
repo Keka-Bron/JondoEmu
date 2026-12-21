@@ -30,9 +30,6 @@ public sealed class BreedingWindowFlowTests
             Assert.Equal(6, window.PaddockContent!.GaugeValues.Count);
             await breeder.DispatchAsync(new PaddockTabOpenRequest(), entry);
             Assert.True((await breeder.NextEvent<PaddockAccessibleListEvent>()).AccessiblePaddocks[paddock.Id]);
-#if !JONDO_MODERN_PROTOCOL
-            await breeder.NextEvent<PaddockSelectedEvent>();
-#endif
             await breeder.DispatchAsync(new PaddockSelectRequest(new PaddockSelectionCasePaddockNumber(paddock.Id)), entry, -23);
 #if JONDO_MODERN_PROTOCOL
             var selected = (await breeder.NextResponse<PaddockSelectedResponse>(-23)).Result;
@@ -57,6 +54,8 @@ public sealed class BreedingWindowFlowTests
             var move = new PaddockRideMoveRequest([ride], PaddockLine.Paddock);
             await breeder.DispatchAsync(move, entry, 0);
             Assert.Equal(PaddockRideMoveResult.Unknown1, (await breeder.NextResponse<PaddockRideMoveResponse>(0)).Results[ride]);
+            // The client draws nothing for a refused hur: the reason comes as an info message.
+            Assert.Equal(InfoMessages.Error(BreedingHandler.NotAuthorisedOnPaddock), await breeder.NextEvent<TextInformationEvent>());
             Assert.Equal(Stable.StablePlace, Stable.Get(id, uid)!.Place);
             breeder.Session.State.MapId = paddock.MapId;
             await breeder.DispatchAsync(move, entry, int.MinValue);
@@ -91,9 +90,6 @@ public sealed class BreedingWindowFlowTests
         {
             await breeder.DispatchAsync(new PaddockTabOpenRequest(), entry);
             await breeder.NextEvent<PaddockAccessibleListEvent>();
-#if !JONDO_MODERN_PROTOCOL
-            await breeder.NextEvent<PaddockSelectedEvent>();
-#endif
             void SetDue()
             {
                 var gauges = new Stable.Gauges { TickedMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Breeding.TickSeconds * 1000L };
@@ -182,9 +178,6 @@ public sealed class BreedingWindowFlowTests
             {
                 await BreedingHandler.PaddockTabShownAsync(breeder.Session);
                 await breeder.NextEvent<PaddockAccessibleListEvent>();
-#if !JONDO_MODERN_PROTOCOL
-                await breeder.NextEvent<PaddockSelectedEvent>();
-#endif
             }
             using var wrongActor = SessionContext.Push(other.Session);
             await CommandHandler.PaddockStatsAsync(breeder.Session, $"{paddock.Id} {value}");

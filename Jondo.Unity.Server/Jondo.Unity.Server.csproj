@@ -60,6 +60,8 @@
     <ProjectReference Include="..\Jondo.Unity.Protocol.Connection.Wire\Jondo.Unity.Protocol.Connection.Wire.csproj" />
     <ProjectReference Include="..\Jondo.Unity.Protocol.Game.Wire\Jondo.Unity.Protocol.Game.Wire.csproj" />
     <ProjectReference Include="..\Jondo.Unity.World\Jondo.Unity.World.csproj" />
+    <ProjectReference Include="..\Jondo.Dofus2.Protocol\Jondo.Dofus2.Protocol.csproj" />
+    <ProjectReference Include="..\Jondo.Dofus2.Data\Jondo.Dofus2.Data.csproj" />
     <ProjectReference Include="..\Jondo.Unity.Sprites\Jondo.Unity.Sprites.csproj" />
   </ItemGroup>
 
@@ -107,7 +109,7 @@
       <TestProtocolArgument Condition="'$(JondoProtocolTarget)' != ''">-p:JondoProtocolTarget=$(JondoProtocolTarget)</TestProtocolArgument>
       <BreedingCodecFilter>FullyQualifiedName~BreedingRequestTests</BreedingCodecFilter>
       <BreedingFlowFilter>FullyQualifiedName~LookHooksTests|FullyQualifiedName~BreedingWindowFlowTests|FullyQualifiedName~Preview_leaves_the_parents</BreedingFlowFilter>
-      <ProfileCodecFilter>$(BreedingCodecFilter)|FullyQualifiedName~PropertyAndExchangeRequestTests</ProfileCodecFilter>
+      <ProfileCodecFilter>$(BreedingCodecFilter)|FullyQualifiedName~PropertyAndExchangeRequestTests|FullyQualifiedName~SocialMappingTests</ProfileCodecFilter>
       <PropertyFlowFilter>FullyQualifiedName~Typed_sharing_echoes_stored_permissions|FullyQualifiedName~The_room_is_kept_whatever_the_order|FullyQualifiedName~Rooms_are_gone_to_and_themed|FullyQualifiedName~Leaving_goes_back_where_one_came_in|FullyQualifiedName~Kicking_a_visitor_returns|FullyQualifiedName~House_teleport_checks|FullyQualifiedName~Trade_invitation_reaches_both_players|FullyQualifiedName~An_invited_guest_comes_in|FullyQualifiedName~Guild_sharing_refreshes|FullyQualifiedName~Estate_search_and_paging</PropertyFlowFilter>
       <AppearanceFlowFilter>FullyQualifiedName~Social.AppearanceDraftTests|FullyQualifiedName~Social.AppearanceUnlockTests|FullyQualifiedName~Social.AuraTests|FullyQualifiedName~Social.OutfitTests|FullyQualifiedName~Social.MimicryTests|FullyQualifiedName~World.CosmeticCollectionTests|FullyQualifiedName~World.WardrobeFlowTests</AppearanceFlowFilter>
       <ProfileFlowFilter>$(BreedingFlowFilter)|$(PropertyFlowFilter)|$(AppearanceFlowFilter)|FullyQualifiedName~World.Matchmaking|FullyQualifiedName~World.LobbyTests|FullyQualifiedName~World.LobbyFlowTests|FullyQualifiedName~Social.LadderTests|FullyQualifiedName~KoliseoEnrolTests|FullyQualifiedName~Friendly_duel_acceptance|FullyQualifiedName~An_item_goes_to_another_tab|FullyQualifiedName~Selling_takes_the_stack_and_pays_the_kamas|FullyQualifiedName~Market_history_returns|FullyQualifiedName~An_ankla_choice|FullyQualifiedName~The_window_opens_and_closes_with_what_each_carries|FullyQualifiedName~Action11ShopTests</ProfileFlowFilter>
@@ -115,8 +117,10 @@
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Network.PartyDetailsTests|FullyQualifiedName~Network.PartyCancelTests|FullyQualifiedName~Network.PartyFollowTests.Live_follow|FullyQualifiedName~In_solo_a_party_invitation</ProfileFlowFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.CompassItemTests|FullyQualifiedName~World.ArchmonsterFairyTests</ProfileFlowFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Movement.ZaapFareTests</ProfileFlowFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Social.SocialDispatchTests|FullyQualifiedName~Social.FriendsTests|FullyQualifiedName~Social.EntityPingTests|FullyQualifiedName~Social.PlayerCardTests|FullyQualifiedName~Social.WhoisTests|FullyQualifiedName~In_private_only_his_contacts|FullyQualifiedName~The_pvp_switch|FullyQualifiedName~The_juggler_plays|FullyQualifiedName~An_aura_from_the_attitudes</ProfileFlowFilter>
       <ProfileServerFilter>FullyQualifiedName~ArenaDispatchTests|FullyQualifiedName~ArenaPlayerInformationTests|FullyQualifiedName~AppearanceDispatchTests|FullyQualifiedName~LobbyBotPolicyTests|FullyQualifiedName~PlayerbotDungeonQueueTests</ProfileServerFilter>
-      <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~PlayerbotPartyPolicyTests</ProfileServerFilter>
+      <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~PlayerbotPartyPolicyTests|FullyQualifiedName~PlayerbotEntryTests|FullyQualifiedName~ClientGameProtocolTests</ProfileServerFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.GuildRequestTests|FullyQualifiedName~World.PlayerbotQuestTests</ProfileFlowFilter>
       <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>
       <ServerTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~MovementDispatchTests|FullyQualifiedName~ShortcutRowsMigrationTests|FullyQualifiedName~ConnectionTests|FullyQualifiedName~GameEntryInitialMessagesTests|FullyQualifiedName~BreedingDispatchTests|$(ProfileServerFilter)&quot;</ServerTestFilter>
        <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">--filter &quot;FullyQualifiedName~NovemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>

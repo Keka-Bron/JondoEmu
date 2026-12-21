@@ -52,18 +52,18 @@ public sealed class SidimoteCandyTests
             // Exercise the actual victory/drop path rather than inserting the hair.
             p.Session.State.MapId=Relay;
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient,Fight(Relay,4913)));
-            Assert.Equal(1,Equipment.HowMany(18856));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 18856));
             await Talk(p,3927,Walter,27932);await Choose(p,33654);
-            Assert.True(log.ObjectiveDone(12499));Assert.Equal(0,Equipment.HowMany(18856));
-            Assert.All(new[]{18857,18858,18859},i=>Assert.Equal(1,Equipment.HowMany(i)));
+            Assert.True(log.ObjectiveDone(12499));Assert.Equal(0,Equipment.HowMany(p.Session, 18856));
+            Assert.All(new[]{18857,18858,18859},i=>Assert.Equal(1,Equipment.HowMany(p.Session, i)));
             // Closing this conversation must not lose the three already-created balloons.
             await Talk(p,3934,Second,27936);Assert.DoesNotContain(33679L,p.Session.State.LastNpcReplies);
             await Talk(p,3934,First,28069);await Choose(p,33677,33676);
-            Assert.True(log.ObjectiveDone(12500));Assert.Equal(0,Equipment.HowMany(18857));
+            Assert.True(log.ObjectiveDone(12500));Assert.Equal(0,Equipment.HowMany(p.Session, 18857));
             await Talk(p,3934,Second,28071);await Choose(p,33679,33678);
-            Assert.True(log.ObjectiveDone(12501));Assert.Equal(0,Equipment.HowMany(18858));
+            Assert.True(log.ObjectiveDone(12501));Assert.Equal(0,Equipment.HowMany(p.Session, 18858));
             await Talk(p,3934,Third,28069);await Choose(p,33681);
-            Assert.True(log.ObjectiveDone(12502));Assert.Equal(0,Equipment.HowMany(18859));
+            Assert.True(log.ObjectiveDone(12502));Assert.Equal(0,Equipment.HowMany(p.Session, 18859));
             Assert.Contains(33680L,p.Session.State.LastNpcReplies);
             var finalFight=Assert.IsType<NpcFights.Fight>(NpcFights.For(3934,Third,33680));
             Assert.Equal(VictoryMark,finalFight.Marks);
@@ -79,12 +79,12 @@ public sealed class SidimoteCandyTests
             Assert.Contains(VictoryMark,p.Session.State.ElementsUsed);
             Assert.Null(NpcFights.For(3934,Third,33680));
             await Talk(p,3927,Walter,27932);await Choose(p,33659,33660);
-            Assert.True(log.ObjectiveDone(12503));Assert.Equal(1,Equipment.HowMany(18858));
+            Assert.True(log.ObjectiveDone(12503));Assert.Equal(1,Equipment.HowMany(p.Session, 18858));
             await Talk(p,3928,Gradibus,28059);await Choose(p,33670,33668);
-            Assert.True(log.ObjectiveDone(12504));Assert.Equal(0,Equipment.HowMany(18858));
+            Assert.True(log.ObjectiveDone(12504));Assert.Equal(0,Equipment.HowMany(p.Session, 18858));
             await Talk(p,3927,Walter,27932);await Choose(p,33663,33662,33661);
             Assert.True(log.Finished(Q));
-            Assert.All(new[]{1610,1614,1611,2316},i=>Assert.Equal(1,Equipment.HowMany(i)));
+            Assert.All(new[]{1610,1614,1611,2316},i=>Assert.Equal(1,Equipment.HowMany(p.Session, i)));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(Q));
             Assert.Contains(VictoryMark,DatabaseManager.LoadElementsUsed(Character));
         }finally{Clean();}

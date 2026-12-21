@@ -40,9 +40,9 @@ public sealed class ValoniaFollowerHarvestTests
         int[] done = marthos ? [18823, 18827, 18825, 18826] : [18816];
         await using var pipe = await fixture.Open(map, done);
         using var context = SessionContext.Push(pipe.Session);
-        if (!marthos) Assert.True(await Equipment.GiveAsync(pipe.ToClient, 27745, 1));
+        if (!marthos) Assert.True(await Equipment.GiveAsync(pipe.Session, 27745, 1));
         if (occupied) Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, 27750, 1));
-        var existingItem = occupied ? Equipment.All.Single(x => x.Template == 27750) : null;
+        var existingItem = occupied ? Equipment.All(pipe.Session).Single(x => x.Template == 27750) : null;
         long actor = Npcs.Of(map).Single(n => n.NpcId == (marthos ? 6953 : 6952)).ContextualId;
         long original = Npcs.Of(map).Single(n => n.NpcId == npc).ContextualId;
         Assert.Contains(Npcs.OnMap(map), n => n.ContextualId == original);
@@ -59,8 +59,8 @@ public sealed class ValoniaFollowerHarvestTests
         await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(last));
         var frames = await Frames(pipe);
         Assert.True(QuestEngine.Log!.ObjectiveDone(objective));
-        Assert.Equal(1, Equipment.HowMany(item));
-        if (!marthos) Assert.Equal(0, Equipment.HowMany(27745));
+        Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
+        if (!marthos) Assert.Equal(0, Equipment.HowMany(pipe.Session, 27745));
         Assert.False(QuestEngine.Log.ObjectiveDone(marthos ? 18829 : 18818));
         Assert.False(QuestEngine.Log.Finished(2482));
         Assert.Equal(economy, (pipe.Session.State.Experience, pipe.Session.State.Kamas));
@@ -84,12 +84,12 @@ public sealed class ValoniaFollowerHarvestTests
         else Assert.True(remove >= 0 && remove > show);
         if (occupied)
         {
-            Assert.Equal(existingItem!.Uid, Equipment.All.Single(x => x.Template == 27750).Uid);
+            Assert.Equal(existingItem!.Uid, Equipment.All(pipe.Session).Single(x => x.Template == 27750).Uid);
             var slots = BonusSlots.SlotsFor(Forgemagic.TemplateOf(27750)!.Type);
             Assert.Contains(existingItem!.Position, slots);
-            Assert.DoesNotContain(Equipment.All.Single(x => x.Template == 27751).Position, slots);
+            Assert.DoesNotContain(Equipment.All(pipe.Session).Single(x => x.Template == 27751).Position, slots);
         }
-        int before = Equipment.HowMany(item);
+        int before = Equipment.HowMany(pipe.Session, item);
         var objectives = QuestEngine.Log.Run(2482)!.Done.Order().ToArray();
         // An adversarial stale reply, not another native interaction.
         pipe.Session.State.OpenDialogueNpcId = npc;
@@ -99,7 +99,7 @@ public sealed class ValoniaFollowerHarvestTests
         pipe.Session.State.LastNpcReplies = [last];
         await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(last));
         await Frames(pipe);
-        Assert.Equal(before, Equipment.HowMany(item));
+        Assert.Equal(before, Equipment.HowMany(pipe.Session, item));
         Assert.Equal(objectives, QuestEngine.Log.Run(2482)!.Done.Order().ToArray());
     }
 
@@ -111,14 +111,14 @@ public sealed class ValoniaFollowerHarvestTests
         using var fixture = new Fixture();
         await using var pipe = await fixture.Open(224658181, previous ? [18816] : []);
         using var context = SessionContext.Push(pipe.Session);
-        if (serpe) Assert.True(await Equipment.GiveAsync(pipe.ToClient, 27745, 1));
+        if (serpe) Assert.True(await Equipment.GiveAsync(pipe.Session, 27745, 1));
         var actor = Npcs.OnMap(224658181).Single(x => x.NpcId == 6951);
         await NpcHandler.InteractAsync(pipe.Session, new NpcGenericActionRequest(Npcs.Talk, 224658181, checked((int)actor.ContextualId)));
         await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(69818));
         await Frames(pipe);
         Assert.False(QuestEngine.Log!.ObjectiveDone(18819));
-        Assert.Equal(0, Equipment.HowMany(27751));
-        Assert.Equal(serpe ? 1 : 0, Equipment.HowMany(27745));
+        Assert.Equal(0, Equipment.HowMany(pipe.Session, 27751));
+        Assert.Equal(serpe ? 1 : 0, Equipment.HowMany(pipe.Session, 27745));
     }
 
     [Theory]
@@ -135,7 +135,7 @@ public sealed class ValoniaFollowerHarvestTests
         var output = await Frames(pipe);
         Assert.Contains(output, x => x.Content is InteractiveUseErrorEvent && HasInt(x.Content, 529508));
         Assert.Equal(0, pipe.Session.State.FightId);
-        Assert.Equal(0, Equipment.HowMany(27748));
+        Assert.Equal(0, Equipment.HowMany(pipe.Session, 27748));
         Assert.DoesNotContain(529508, pipe.Session.State.ElementsUsed);
     }
 
@@ -155,14 +155,14 @@ public sealed class ValoniaFollowerHarvestTests
         var before = (pipe.Session.State.Experience, pipe.Session.State.Kamas);
         await Harvest.UseAsync(pipe.Session, site, fight, state, _ => roll,
             () => ScriptedFightHandler.StartAsync(pipe.Session, fight, site.Map),
-            () => Equipment.GiveAsync(pipe.ToClient, site.Item, 1));
+            () => Equipment.GiveAsync(pipe.Session, site.Item, 1));
         await Frames(pipe);
         AssertFight(pipe.Session);
-        Assert.Equal(quantity, Equipment.HowMany(27748));
+        Assert.Equal(quantity, Equipment.HowMany(pipe.Session, 27748));
         Assert.Equal(ResourceState.Depleted, state.StateOf(site, pipe.Session.CharacterId));
         Assert.False(QuestEngine.Log!.ObjectiveDone(18825));
         Assert.False(QuestEngine.Log.Finished(2482));
-        Assert.Equal(0, Equipment.HowMany(27746));
+        Assert.Equal(0, Equipment.HowMany(pipe.Session, 27746));
         Assert.Equal(before, (pipe.Session.State.Experience, pipe.Session.State.Kamas));
     }
 
@@ -189,7 +189,7 @@ public sealed class ValoniaFollowerHarvestTests
         }
         async Task<bool> Give()
         {
-            await Equipment.GiveAsync(pipe.ToClient, site.Item, 1);
+            await Equipment.GiveAsync(pipe.Session, site.Item, 1);
             throw new IOException("Private notification failure after delivery");
         }
         if (fault == "false-before-start")
@@ -199,7 +199,7 @@ public sealed class ValoniaFollowerHarvestTests
         bool created = fault.StartsWith("throw-after", StringComparison.Ordinal);
         Assert.Equal(created, pipe.Session.State.FightId != 0);
         Assert.Equal(created ? ResourceState.Depleted : ResourceState.Full, state.StateOf(site, pipe.Session.CharacterId));
-        Assert.Equal(fault == "throw-after-delivery" ? 1 : 0, Equipment.HowMany(27748));
+        Assert.Equal(fault == "throw-after-delivery" ? 1 : 0, Equipment.HowMany(pipe.Session, 27748));
         var output = await Frames(pipe);
         if (fault == "false-before-start")
             Assert.Contains(output, x => x.Content is InteractiveUseErrorEvent && HasInt(x.Content, site.Element));
@@ -230,18 +230,18 @@ public sealed class ValoniaFollowerHarvestTests
                 await InteractiveActionHandler.UseAsync(pipe.Session,
                     new InteractiveUseRequest(Interactives.SkillInstanceOf(element) + 1, element, null));
                 Assert.Equal(0, pipe.Session.State.FightId);
-                Assert.Equal(0, Equipment.HowMany(site.Item));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, site.Item));
             }
             await Click(pipe.Session, element);
             await Frames(pipe);
             AssertFight(pipe.Session);
-            int bonus = Equipment.HowMany(site.Item);
+            int bonus = Equipment.HowMany(pipe.Session, site.Item);
             Assert.InRange(bonus, 0, 1);
             EndPlacement(pipe.Session, site.Map);
             await Click(pipe.Session, element);
             Assert.Contains(await Frames(pipe), x => x.Content is InteractiveUseErrorEvent && HasInt(x.Content, element));
             Assert.Equal(0, pipe.Session.State.FightId);
-            Assert.Equal(bonus, Equipment.HowMany(site.Item));
+            Assert.Equal(bonus, Equipment.HowMany(pipe.Session, site.Item));
             var snapshot = MapInteractiveMessages.Snapshot(site.Map, pipe.Session.AccountId);
             Assert.Empty(snapshot.Elements.Single(x => x.ElementId == element).EnabledSkills);
             Assert.Equal(1, snapshot.States.Single(x => x.ElementId == element).State);

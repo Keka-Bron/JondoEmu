@@ -144,10 +144,22 @@ jobs:
       # JondoEmu/ at its root), the server and Studio as assets of their own and the manifest the
       # launcher updates from -- every file with its hash, the versioned ones fetched from the
       # repository at the tag. See the script.
+      # The 2.07 Flash client plays on a captive AIR runtime (HARMAN's AIR SDK; nothing of Ankama's). Its
+      # executables stay out of git: they come from the repository's own «dofus-2.07-runtime» release, checked
+      # against the hash the launcher knows too (Setup/FlashClient.cs), and go in every release beside the rest.
+      - name: Fetch the 2.07 client's AIR runtime
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'dofus207-air-win64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/${{ github.repository }}/releases/download/dofus-2.07-runtime/dofus207-air-win64.zip' -OutFile $zip
+          $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          if ($sha -ne '1d682f2503f57e5a06467ab0a9598cdd950ac104cb227732900ec35b80413270') { throw "Unexpected 2.07 runtime: $sha" }
+          Expand-Archive -Path $zip -DestinationPath flash-runtime -Force
+
       - name: Package
         shell: pwsh
         run: |
-          ./.github/scripts/New-JondoRelease.ps1 -Tag '${{ steps.version.outputs.tag }}' -Platform win-x64 -OutDir release -BundleServerMods `
+          ./.github/scripts/New-JondoRelease.ps1 -Tag '${{ steps.version.outputs.tag }}' -Platform win-x64 -OutDir release -BundleServerMods -FlashRuntime flash-runtime `
             -Executables @{
               'Jondo Emulator Launcher.exe' = 'Jondo Emulator Launcher.exe'
               'Jondo Server.exe' = 'Jondo Server.exe'
@@ -215,7 +227,9 @@ jobs:
 
             The setup and platform ZIPs include Heroes and Headhunters. For a manual server-only installation or update, extract their `*-server-mod.zip` archives into `mods/` at the emulator root. The same mod archives work with the Windows and Linux servers.
 
-          artifacts: release/*.zip,release/*.exe,release/*.json,release/client-mod-*.dll,release/server-mod-*.dll
+          # The executables by their platform suffix: the 2.07 runtime's own .exe files are among flash-runtime-*,
+          # and a name matched by two patterns is uploaded twice, which fails the release (v1.0.85's first run).
+          artifacts: release/*.zip,release/*-win-x64.exe,release/*.json,release/client-mod-*.dll,release/server-mod-*.dll,release/flash-runtime-*
           artifactErrorsFailBuild: true
 
       # The test results stay with the run, not among the files players see.

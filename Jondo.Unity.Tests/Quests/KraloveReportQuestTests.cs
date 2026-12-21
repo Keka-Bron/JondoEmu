@@ -57,17 +57,17 @@ public sealed class KraloveReportQuestTests
             await Answer(19573);
             Assert.True(log.ObjectiveDone(7990));
             Assert.False(log.Finished(918));
-            int ink = Equipment.HowMany(8812);
+            int ink = Equipment.HowMany(pipe.Session, 8812);
             await Talk(1577, Astrub);
             Assert.False(log.Finished(918));
             await Answer(19556);
             Assert.True(log.Finished(918));
-            Assert.Equal(1, Equipment.HowMany(13192));
-            Assert.Equal(1, Equipment.HowMany(13193));
-            Assert.Equal(ink + 1, Equipment.HowMany(8812));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13192));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13193));
+            Assert.Equal(ink + 1, Equipment.HowMany(pipe.Session, 8812));
             await Talk(1577, Astrub);
             Assert.DoesNotContain(19556L, pipe.Session.State.LastNpcReplies);
-            Assert.Equal(1, Equipment.HowMany(13192));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13192));
 
             async Task Talk(int npc, long map)
             {

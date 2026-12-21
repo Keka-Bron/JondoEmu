@@ -3,7 +3,7 @@ using Jondo.Unity.Server.Handlers;
 
 namespace Jondo.Unity.Server.Network;
 
-/// <summary>Current map state, spell book, shortcut snapshots and channel policy.</summary>
+/// <summary>Current map state, spell book and shortcut snapshots.</summary>
 internal sealed class GameEntryMapMessages(TimeProvider clock, Func<int> regenerationRate, Func<GameSession, SpellsEvent> spells,
     Func<GameSession, (ShortcutBarContentEvent Spell, ShortcutBarContentEvent General)> shortcuts)
 {
@@ -34,10 +34,9 @@ internal sealed class GameEntryMapMessages(TimeProvider clock, Func<int> regener
         await SendAsync(bars.Spell);
         await SendAsync(bars.General);
 
-        // Only the message identity is reviewed; the captured scalar has no semantic binding.
-        await SendAsync(new CommunityChannelEvent());
-        foreach (var update in ChatChannelMessages.Updates(session.State))
-            await SendAsync(update);
+        // No community or channel updates here: in every captured entry the official server
+        // sends them only as its answers to the client's own ChatCommunitySelectionRequest (hos)
+        // and ChatChannelSubscriptionRequest (ktn), which follow this block.
         // Use the same validated launch key as an explicit refresh, so map entry
         // cannot erase a key received just before this initial state block.
         await SendAsync(ShopApiKeyHandler.SnapshotFor(session));

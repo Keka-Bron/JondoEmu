@@ -298,11 +298,11 @@ namespace Jondo.Unity.Tests.World
             var first = DatabaseManager.MapsOfSubArea(Raids.Of(Raids.Gigalodon).Floors[0]);
             if (second.Count == 0 || first.Count == 0) return;      // no world base on this machine
 
-            Assert.True(await GuildRaidManager.KeepsOutAsync(null, 7001, second.First()));
-            Assert.False(await GuildRaidManager.KeepsOutAsync(null, 7001, first.First()));
-            Assert.False(await GuildRaidManager.KeepsOutAsync(null, 7002, second.First()));     // not inside
+            Assert.NotNull(GuildRaidManager.ClosedFloorNotice(7001, second.First(), "es"));
+            Assert.Null(GuildRaidManager.ClosedFloorNotice(7001, first.First(), "es"));
+            Assert.Null(GuildRaidManager.ClosedFloorNotice(7002, second.First(), "es"));     // not inside
             raid.Open(2);
-            Assert.False(await GuildRaidManager.KeepsOutAsync(null, 7001, second.First()));
+            Assert.Null(GuildRaidManager.ClosedFloorNotice(7001, second.First(), "es"));
         }
 
         /// <summary>

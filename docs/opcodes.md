@@ -399,7 +399,7 @@ not a zero inside.
 | `ktm` | C→S | 16 / 5 files | A line the player typed. | `GameNodeProxy` | `f2: text, f3: channel` |
 | `kti` | S→C | 1940 / 143 files | The line coming back. With one player on the server there is nobody else to hand it to, which is also what the real server does with your own lines — and what makes them appear in the window. Channels, from the capture that walks through all of them: 0 general (omitted, being zero), 1 team, 2 guild, 3 alliance, 4 party, 5 trade, 6 recruitment, and 9, 11, 16, 18, 19 for the rest. | `BuildChatLine` | `f3: timestamp, f4: who, f5: character, f6: account, f7: text, f8: {}, f9: channel` |
 
-A private message is a different message, `ktb`, and it carries its recipient. Not implemented.
+A private message is a different message, `ktb`, and it carries its recipient. See the [whisper audit](legacy-protobuf-audit.md#social-and-staff).
 
 ### 2.13.1 Ignore player (`kpa`)
 
@@ -423,7 +423,7 @@ All addresses below are hexadecimal module-relative RVAs:
   branch or a two-part name/tag branch. `AddFriendUi.SendInvite` (`0x5fcb970`)
   splits input on `#`, validates a four-digit tag and can publish the same action.
 
-`IgnoredAddRequest` is an inferred semantic name without a reviewed binding.
+The reviewed request is `IgnoreRequest`.
 Tag 1 (`kpa.fymh`, backing field `evnf`) is client-used. Tag 2
 (`kpa.fymi`, enum `kpa.koz.koy`) remains at its default in the inspected sends;
 field-use analysis classifies it as **indeterminate**, so its purpose and enum

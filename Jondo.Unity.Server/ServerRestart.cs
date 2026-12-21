@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 
@@ -61,7 +61,7 @@ namespace Jondo.Unity.Server
             {
                 if (!session.HasCharacter) continue;
                 string text = CommandTexts.Get(session.State.Language, "server.restart", seconds);
-                try { await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text))); }
+                try { await session.SendAsync(InfoMessages.Notice(text)); }
                 catch (Exception) { }
             }
             Console.WriteLine($"[Settings] The server restarts in {seconds} s to apply its new settings.");

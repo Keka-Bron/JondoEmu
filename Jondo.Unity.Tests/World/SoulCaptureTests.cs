@@ -121,16 +121,16 @@ namespace Jondo.Unity.Tests.World
                 pipe.Session.State.CharacterLevel = 20;
                 Assert.True(LearnedSpells.Learn(character, SoulCapture.Spell));
                 var effects = new[] { new Equipment.ItemEffect(SoulCapture.PowerEffect, 50, 100, 0) };
-                var empty = Equipment.Create(9686, equippedCount, effects);
+                var empty = Equipment.Create(pipe.Session, 9686, equippedCount, effects);
                 Assert.NotNull(empty);
-                Assert.True(Equipment.Move(empty!.Uid, SoulCapture.Slot));
+                Assert.True(Equipment.Move(pipe.Session, empty!.Uid, SoulCapture.Slot));
                 DatabaseManager.SaveItemPosition(empty.Uid, SoulCapture.Slot, character);
-                if (spareCount > 0) Assert.NotNull(Equipment.Create(9686, spareCount, effects));
-                var different = Equipment.Create(9687, 1, effects);
+                if (spareCount > 0) Assert.NotNull(Equipment.Create(pipe.Session, 9686, spareCount, effects));
+                var different = Equipment.Create(pipe.Session, 9687, 1, effects);
                 Assert.NotNull(different);
                 if (duplicateSlot)
                 {
-                    Assert.True(Equipment.Move(different.Uid, SoulCapture.Slot));
+                    Assert.True(Equipment.Move(pipe.Session, different.Uid, SoulCapture.Slot));
                     DatabaseManager.SaveItemPosition(different.Uid, SoulCapture.Slot, character);
                 }
                 var fight = new FightInstance(character, bossRoom);
@@ -146,12 +146,12 @@ namespace Jondo.Unity.Tests.World
                 var finish = typeof(FightHandler).GetMethod("TerminarParaUnoAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
                 await (Task)finish.Invoke(null, new object[] { pipe.Session, fight, true, true })!;
 
-                var stone = Assert.Single(Equipment.All, i => i.Effects.Any(SoulCapture.IsSoulEffect));
+                var stone = Assert.Single(Equipment.All(pipe.Session), i => i.Effects.Any(SoulCapture.IsSoulEffect));
                 Assert.Equal(33681, stone.Template);
                 Assert.Equal(1, stone.Quantity);
-                if (equippedCount == 1) Assert.Null(Equipment.ByUid(empty.Uid));
+                if (equippedCount == 1) Assert.Null(Equipment.ByUid(pipe.Session, empty.Uid));
                 int remainingEmpty = spareCount + equippedCount - 1;
-                var replacement = Equipment.InSlot(SoulCapture.Slot);
+                var replacement = Equipment.InSlot(pipe.Session, SoulCapture.Slot);
                 if (remainingEmpty == 0) Assert.Null(replacement);
                 else
                 {
@@ -162,7 +162,7 @@ namespace Jondo.Unity.Tests.World
                         i => i.Uid == replacement.Uid).Position);
                 }
                 Assert.Equal(Math.Max(0, remainingEmpty - 1),
-                    Equipment.All.Where(i => i.Template == 9686 && i.Position == Equipment.Bag).Sum(i => i.Quantity));
+                    Equipment.All(pipe.Session).Where(i => i.Template == 9686 && i.Position == Equipment.Bag).Sum(i => i.Quantity));
                 Assert.Equal(Equipment.Bag, different!.Position);
                 var stored = DatabaseManager.LoadInventory(character);
                 Assert.Equal(remainingEmpty, stored.Where(i => i.ItemId == 9686).Sum(i => i.Quantity));
@@ -170,7 +170,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(remainingEmpty > 0 ? 1 : 0, stored.Count(i => i.Position == SoulCapture.Slot));
                 var soul = Assert.Single(stone.Effects, SoulCapture.IsSoulEffect);
                 Assert.Equal((4058, 799L, 1L, 0L), (soul.Effect, soul.Value, soul.DiceNum, soul.DiceSide));
-                Assert.Null(await SoulCaptureHandler.FightEndedAsync(pipe.ToClient, fight, true));
+                Assert.Null(await SoulCaptureHandler.FightEndedAsync(pipe.Session, fight, true));
 
                 var codec = new GameCodec();
                 FightEndEvent? result = null;

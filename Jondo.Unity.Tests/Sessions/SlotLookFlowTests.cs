@@ -28,9 +28,9 @@ public class SlotLookFlowTests
     private static int Place(GameSession owner, int template, int slot, params Equipment.ItemEffect[] effects)
     {
         using var scope = SessionContext.Push(owner);
-        var item = Assert.IsType<Equipment.Item>(Equipment.Create(template, 1, effects));
+        var item = Assert.IsType<Equipment.Item>(Equipment.Create(owner, template, 1, effects));
         Assert.True(DatabaseManager.SaveItemPosition(item.Uid, slot, owner.CharacterId));
-        Assert.True(Equipment.Move(item.Uid, slot));
+        Assert.True(Equipment.Move(owner, item.Uid, slot));
         return checked((int)item.Uid);
     }
 
@@ -53,7 +53,7 @@ public class SlotLookFlowTests
             int fight = Place(owner, 732, SlotLooks.RoleplayBuffer);
             using var ambient = SessionContext.Push(peer);
             // Same UID in the ambient cache makes a wrong-owner removal observable.
-            Equipment.Add(step, 732, 1, Equipment.Bag, null);
+            Equipment.Add(peer, step, 732, 1, Equipment.Bag, null);
             await SlotLookHandler.OnMovingAsync(owner);
             // The weight between the two: the client redraws its row of icons on it, not on the deletion.
             Assert.Collection(own, e => Assert.Equal(new ObjectDeletedEvent(step), e),
@@ -61,7 +61,7 @@ public class SlotLookFlowTests
                 e => Assert.IsType<GameRolePlayShowActorsEvent>(e));
             Assert.IsType<GameRolePlayShowActorsEvent>(Assert.Single(seen));
             Assert.False(owner.State.EquipmentItems.ContainsKey(step));
-            Assert.NotNull(Equipment.ByUid(step));
+            Assert.NotNull(Equipment.ByUid(peer, step));
 
             own.Clear();
             seen.Clear();

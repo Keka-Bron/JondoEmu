@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -155,6 +156,7 @@ namespace Jondo.Unity.Launcher.Setup
                 try
                 {
                     if (!Directory.Exists(path)) return;
+                    RemoveLinks(path);
                     foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", SearchOption.AllDirectories)
                                                                  .Where(f => f.IsReadOnly))
                         file.IsReadOnly = false;
@@ -166,6 +168,22 @@ namespace Jondo.Unity.Launcher.Setup
                     System.Threading.Thread.Sleep(1000);
                 }
             }
+        }
+
+        /// <summary>
+        /// The links inside, alone: the 2.07 client's folder links to the player's copy of it, which a walk through
+        /// every subfolder would reach and is not the emulator's to touch.
+        /// </summary>
+        private static void RemoveLinks(string path)
+        {
+            var pending = new Stack<string>();
+            pending.Push(path);
+            while (pending.Count > 0)
+                foreach (string folder in Directory.EnumerateDirectories(pending.Pop()))
+                {
+                    if (new DirectoryInfo(folder).LinkTarget != null) Directory.Delete(folder);
+                    else pending.Push(folder);
+                }
         }
 
         /// <summary>The temporary copy cannot delete itself while it runs: a shell does it a moment after.</summary>

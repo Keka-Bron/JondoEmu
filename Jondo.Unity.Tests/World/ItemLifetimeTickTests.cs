@@ -38,22 +38,22 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(account, character, 990_100_177, "Marca-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, Marker, 1));
-                    var marker = Equipment.All.Single(i => i.Template == Marker);
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, Marker, 1));
+                    var marker = Equipment.All(pipe.Session).Single(i => i.Template == Marker);
                     long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     Assert.Contains(marker.Effects, e => e.Effect == Equipment.ReceivedOn);
 
                     // Still held within its hour...
                     await AlterationHandler.TickAsync(pipe.Session);
-                    Assert.Contains(Equipment.All, i => i.Template == Marker);
+                    Assert.Contains(Equipment.All(pipe.Session), i => i.Template == Marker);
 
                     // ...and gone once it is up, by the server's own clock: a client in the background
                     // sends no heartbeat.
                     var old = marker.Effects.Select(e => e.Effect == Equipment.ReceivedOn
                         ? new Equipment.ItemEffect(e.Effect, now - 3601, 0, 0) : e).ToList();
-                    Assert.True(Equipment.Rewrite(marker, marker.Quantity, old));
+                    Assert.True(Equipment.Rewrite(pipe.Session, marker, marker.Quantity, old));
                     await AlterationHandler.TickAllAsync();
-                    Assert.DoesNotContain(Equipment.All, i => i.Template == Marker);
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == Marker);
                 }
             }
             finally

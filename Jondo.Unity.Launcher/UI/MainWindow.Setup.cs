@@ -405,6 +405,13 @@ namespace Jondo.Unity.Launcher.UI
             };
         }
 
+        /// <summary>The 2.07 client is chosen by its game file, or any file beside it.</summary>
+        private static FilePickerFileType[] TiposDeClienteFlash() => new[]
+        {
+            new FilePickerFileType(GameVersion.FlashContent + ", " + Setup.FlashClient.ArchiveName) { Patterns = new[] { GameVersion.FlashContent, "*.rar", "*.zip", "*.7z" } },
+            FilePickerFileTypes.All,
+        };
+
         private async void AlPulsarClienteInstalar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
             var elegidos = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

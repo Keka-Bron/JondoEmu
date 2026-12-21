@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -53,7 +52,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The net equipped in the consumables' slot of the character being served, and its data.</summary>
         public static (Equipment.Item Item, Breeding.CaptureNet Net)? EquippedNet()
         {
-            foreach (var item in Equipment.All)
+            foreach (var item in Equipment.All(SessionContext.Current))
             {
                 if (item.Position != ConsumableSlot) continue;
                 if (Breeding.NetByItem(item.Template) is { } net) return (item, net);
@@ -86,14 +85,14 @@ namespace Jondo.Unity.Server.Managers
         /// A domestication spell cast: the caster's net spent, and the wild rides it reached his.
         /// What it caught.
         /// </summary>
-        public static async Task<List<Fighter>> CastAsync(NetworkStream stream, FightInstance fight, Fighter caster, int spell, int cell)
+        public static async Task<List<Fighter>> CastAsync(GameSession session, FightInstance fight, Fighter caster, int spell, int cell)
         {
             var net = Breeding.NetBySpell(spell);
             if (net == null || caster.IsMonster) return new List<Fighter>();
             var catches = _fights.GetOrAdd(fight.FightId, _ => new Catches());
             if (!catches.Used.TryAdd(caster.Id, 0)) return new List<Fighter>();
 
-            if (EquippedNet() is { } equipped && equipped.Net.Spell == spell) await SpendAsync(stream, equipped.Item);
+            if (EquippedNet() is { } equipped && equipped.Net.Spell == spell) await SpendAsync(session, equipped.Item);
 
             var reached = Reached(fight, net, cell);
             foreach (var wild in reached)
@@ -134,7 +133,7 @@ namespace Jondo.Unity.Server.Managers
                 if (ride == null || ride.Item <= 0) continue;
                 for (int i = 0; i < count; i++)
                 {
-                    if (!await Equipment.GiveAsync(stream, ride.Item, 1)) continue;
+                    if (!await Equipment.GiveAsync(session, ride.Item, 1)) continue;
                     caught++;
                     await Achievements.CountAsync(session, "HD", ride.Item, defer: true);   // «Cazamonturas», back on the map
                 }
@@ -158,17 +157,13 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>A net spent: one unit of the slot's stack.</summary>
-        private static async Task SpendAsync(NetworkStream stream, Equipment.Item net)
+        private static async Task SpendAsync(GameSession session, Equipment.Item net)
         {
-            long character = SessionContext.State.CharacterId;
-            bool whole = net.Quantity <= 1;
-            if (!DatabaseManager.DestroyCharacterItem(character, net.Uid, 1)) return;
-            Equipment.Remove(net.Uid, 1);
-            if (stream == null) return;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, whole
-                ? ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Ium, ConnectionProtocol.BuildItemGone(net.Uid))
-                : ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Ivj, ConnectionProtocol.BuildItemQuantity(net.Uid, net.Quantity)));
-            await Handlers.ItemUseHandler.WeighAsync(stream);
+            int left = Math.Max(0, net.Quantity - 1);
+            if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, net.Uid, 1)) return;
+            Equipment.Remove(session, net.Uid, 1);
+            await session.SendAsync(InventoryMessages.StackRemaining(net.Uid, left));
+            await InventoryMessages.WeighAsync(session);
         }
     }
 }

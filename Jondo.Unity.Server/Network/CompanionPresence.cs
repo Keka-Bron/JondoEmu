@@ -7,7 +7,7 @@ namespace Jondo.Unity.Server.Network
     internal static class CompanionPresence
     {
         /// <summary>A companion drawn on a map: who, where, facing where, and his account.</summary>
-        internal readonly record struct Shown(DbCharacter Character, int Cell, int Facing, long AccountId);
+        internal readonly record struct Shown(DbCharacter Character, int Cell, int Facing, long AccountId, GameSession? Session);
 
         /// <summary>The companions standing on a map: those of the people on it, out of any fight.</summary>
         public static IEnumerable<Shown> On(long mapId)
@@ -21,7 +21,8 @@ namespace Jondo.Unity.Server.Network
                 {
                     var position = companion.Session.Position;
                     var character = DatabaseManager.GetCharacterById(companion.CharacterId);
-                    if (character != null) yield return new Shown(character, position.CellId, position.Orientation, master.AccountId);
+                    if (character != null) yield return new Shown(character, position.CellId, position.Orientation,
+                        master.AccountId, companion.Session as GameSession);
                 }
             }
         }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -77,21 +76,12 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Slots that count as being worn.</summary>
         public const int LastWornSlot = 15;
 
-        private static Dictionary<long, Item> Items => SessionContext.State.EquipmentItems;
-
-        public static System.Collections.Generic.IEnumerable<Item> All => Items.Values;
+        public static IEnumerable<Item> All(GameSession session) => session.State.EquipmentItems.Values;
 
         /// <summary>The templates of what the character in session wears: the Almanax's «lleven equipado».</summary>
-        public static List<int> WornTemplates() => Items.Values.Where(i => IsWorn(i.Position)).Select(i => i.Template).ToList();
-        public static int Worn
-        {
-            get
-            {
-                int n = 0;
-                foreach (var item in Items.Values) if (IsWorn(item.Position)) n++;
-                return n;
-            }
-        }
+        public static List<int> WornTemplates(GameSession session)
+            => All(session).Where(i => IsWorn(i.Position)).Select(i => i.Template).ToList();
+        public static int Worn(GameSession session) => All(session).Count(i => IsWorn(i.Position));
 
         public static bool IsWorn(int position) => position >= 0 && position <= LastWornSlot;
 
@@ -99,7 +89,7 @@ namespace Jondo.Unity.Server.Managers
         public const int WeaponSlot = 1;
 
         /// <summary>Whether the character in session holds a weapon.</summary>
-        public static bool HoldsWeapon => Items.Values.Any(i => i.Position == WeaponSlot);
+        public static bool HoldsWeapon(GameSession session) => All(session).Any(i => i.Position == WeaponSlot);
 
         /// <summary>
         /// The companion's slot, past the worn ones: the client sends iuk { f3: 28 } when one is
@@ -178,27 +168,15 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsDofus(int template)
             => RandomLoot.FamilyOf(Forgemagic.TemplateOf(template)?.Type ?? 0) == DofusFamily;
 
-        /// <summary>What a character is wearing, by slot, for ANY character and not only for the
-        /// one playing.</summary>
-        /// <remarks>
-        /// <see cref="All"/> reads the session, so it only ever knew about the character at the
-        /// other end of that socket. Every other place that has to draw somebody -- the character
-        /// selection screen, the other players on a map, the opponent in a fight, the portraits in
-        /// the launcher -- is asking about a character who is NOT the one in session, and got an
-        /// empty list back: all of them were drawn wearing nothing.
-        ///
-        /// A position is written to CharacterItems the moment the item is moved, so the database
-        /// is current. The session is still preferred when it is its own character: same answer
-        /// and no query.
-        /// </remarks>
-        public static IReadOnlyList<(int Slot, int Template)> WornOf(long characterId)
+        /// <summary>Read the selected character's gear from memory and other characters' gear from storage.</summary>
+        public static IReadOnlyList<(int Slot, int Template)> WornOf(GameSession? session, long characterId)
         {
             var worn = new List<(int Slot, int Template)>();
             if (characterId == 0) return worn;
 
-            if (characterId == SessionContext.State.CharacterId)
+            if (session != null && characterId == session.CharacterId)
             {
-                foreach (var item in All)
+                foreach (var item in All(session))
                 {
                     if (IsWorn(item.Position)) worn.Add((item.Position, item.Template));
                 }
@@ -283,9 +261,10 @@ namespace Jondo.Unity.Server.Managers
         /// them belonged to another account. This reads CharacterItems, and what the client sees
         /// is what the database says.
         /// </summary>
-        public static void LoadFrom(long characterId)
+        public static void LoadFrom(GameSession session)
         {
-            Items.Clear();
+            var items = session.State.EquipmentItems;
+            items.Clear();
             try
             {
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
@@ -295,7 +274,7 @@ namespace Jondo.Unity.Server.Managers
                 var command = connection.CreateCommand();
                 command.CommandText = "SELECT Uid, Gid, Quantity, Position, Effects " +
                                       "FROM CharacterItems WHERE CharacterId = $id;";
-                command.Parameters.AddWithValue("$id", characterId);
+                command.Parameters.AddWithValue("$id", session.CharacterId);
 
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
@@ -310,23 +289,23 @@ namespace Jondo.Unity.Server.Managers
 
                     if (!reader.IsDBNull(4)) ReadEffects(reader.GetString(4), item);
 
-                    if (item.Uid != 0) Items[item.Uid] = item;
+                    if (item.Uid != 0) items[item.Uid] = item;
                 }
 
-                var doubled = RepairDoubledSlots();
+                var doubled = RepairDoubledSlots(session);
                 if (doubled.Count > 0)
                 {
                     Console.WriteLine($"[Equipment] {doubled.Count} items were sharing a slot " +
                                       "with another; they have been sent back to the bag.");
                 }
-                var taxCollectors = RepairTaxCollectorPieces();
+                var taxCollectors = RepairTaxCollectorPieces(session);
                 if (taxCollectors.Count > 0)
                 {
                     Console.WriteLine($"[Equipment] {taxCollectors.Count} tax collector piece(s) were worn " +
                                       "by the character; they have been sent back to the bag.");
                 }
 
-                Console.WriteLine($"[Equipment] {Items.Count} items from the database, {Worn} worn.");
+                Console.WriteLine($"[Equipment] {items.Count} items from the database, {Worn(session)} worn.");
             }
             catch (Exception ex)
             {
@@ -335,6 +314,11 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The effects of a stored string, loose, with no item to hold them.</summary>
+        /// <remarks>
+        /// "[]", "" and NULL all read as an item with no effects, and that is what it is: every
+        /// road that makes an item rolls it as it is made, so there is no "not rolled yet" row to
+        /// fill from the template later. An item smithmagic wiped is stored as "[]" and stays so.
+        /// </remarks>
         public static IReadOnlyList<ItemEffect> ParseEffects(string? json)
         {
             if (string.IsNullOrEmpty(json)) return Array.Empty<ItemEffect>();
@@ -388,11 +372,12 @@ namespace Jondo.Unity.Server.Managers
         /// Reads the inventory out of an ivx as it goes past. Kept for the capture's own inventory;
         /// <see cref="LoadFrom"/> is what the emulator uses now.
         /// </summary>
-        public static void LearnFrom(byte[] ivx)
+        public static void LearnFrom(GameSession session, byte[] ivx)
         {
             if (ivx == null || ivx.Length == 0) return;
 
-            if (Items.Count > 0) return;   // the database rules over the capture
+            var items = session.State.EquipmentItems;
+            if (items.Count > 0) return;   // the database rules over the capture
             var found = new Dictionary<long, Item>();
             foreach (var entry in ProtoMessage.Parse(ivx).Fields)
             {
@@ -412,11 +397,11 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (found.Count == 0) return;
-            Items.Clear();
-            foreach (var pair in found) Items[pair.Key] = pair.Value;
+            items.Clear();
+            foreach (var pair in found) items[pair.Key] = pair.Value;
 
-            Console.WriteLine($"[Equipment] {Items.Count} items read from the inventory, " +
-                              $"{Worn} of them worn.");
+            Console.WriteLine($"[Equipment] {items.Count} items read from the inventory, " +
+                              $"{Worn(session)} of them worn.");
         }
 
         private static void ReadBody(byte[] body, Item item)
@@ -460,32 +445,29 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Moves an item, and says whether we knew about it at all.</summary>
-        public static bool Move(long uid, int position)
+        public static bool Move(GameSession session, long uid, int position)
         {
             // The session's older list follows, which some readers still go by: an equip from the
             // client moved this one and the base only, and the hammer put in the hand after
             // logging in was still in the bag there -- its hit went out as «Puñetazo».
-            var legacy = GameState.GetInventoryItem(uid);
+            var legacy = session.State.GetInventoryItem(uid);
             if (legacy != null) legacy.Position = position;
-            if (!Items.TryGetValue(uid, out var item)) return false;
+            if (!session.State.EquipmentItems.TryGetValue(uid, out var item)) return false;
             item.Position = position;
             return true;
         }
 
         /// <summary>The item with that identifier, if we have it.</summary>
-        public static Item? ByUid(long uid) => Items.TryGetValue(uid, out var item) ? item : null;
+        public static Item? ByUid(GameSession session, long uid) => session.State.EquipmentItems.GetValueOrDefault(uid);
 
         /// <summary>The item worn in a slot, or null.</summary>
-        public static Item? InSlot(int position) => Items.Values.FirstOrDefault(i => i.Position == position);
+        public static Item? InSlot(GameSession session, int position) => All(session).FirstOrDefault(i => i.Position == position);
 
         /// <summary>
         /// Removes from the in-memory inventory what has gone somewhere else -- into the haven bag chest, for
         /// instance --. If units remain, they are subtracted; if not, it disappears.
         /// </summary>
-        public static void Remove(long uid, int quantity)
-            => Remove(SessionContext.Current, uid, quantity);
-
-        internal static void Remove(GameSession session, long uid, int quantity)
+        public static void Remove(GameSession session, long uid, int quantity)
         {
             var items = session.State.EquipmentItems;
             if (!items.TryGetValue(uid, out var item)) return;
@@ -495,9 +477,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Puts into the in-memory inventory something that comes from outside.</summary>
-        public static Item Add(long uid, int template, int quantity, int position, string? effects)
+        public static Item Add(GameSession session, long uid, int template, int quantity, int position, string? effects)
         {
-            if (Items.TryGetValue(uid, out var existing))
+            var items = session.State.EquipmentItems;
+            if (items.TryGetValue(uid, out var existing))
             {
                 existing.Quantity += Math.Max(1, quantity);
                 return existing;
@@ -512,7 +495,7 @@ namespace Jondo.Unity.Server.Managers
             };
             if (!string.IsNullOrEmpty(effects)) ReadEffects(effects, item);
 
-            Items[uid] = item;
+            items[uid] = item;
             return item;
         }
 
@@ -527,25 +510,18 @@ namespace Jondo.Unity.Server.Managers
         ///
         /// The bag does not count: a thousand-odd fit there.
         /// </summary>
-        public static List<Item> Occupants(int position, long exceptUid = 0)
+        public static List<Item> Occupants(GameSession session, int position, long exceptUid = 0)
         {
             var busy = new List<Item>();
             if (!HoldsOne(position)) return busy;
 
-            foreach (var item in Items.Values)
+            foreach (var item in All(session))
             {
                 if (item.Position == position && item.Uid != exceptUid) busy.Add(item);
             }
             return busy;
         }
 
-        /// <summary>
-        /// Leaves a single item per slot, and returns the ones it had to send to the bag.
-        ///
-        /// It is to repair what was left stored while the slot was not being emptied: whoever has three mounts
-        /// on in slot 8 will not be able to take them off one by one, because the client only knows about the
-        /// last. It is done when loading the inventory and written to the database, so it is paid once.
-        /// </summary>
         /// <summary>
         /// Whether an item is a tax collector's equipment: the seven types of superType 69 (tunic,
         /// plate, banner, daggers, saddlebags, chests, horseshoes). The client's data gives that
@@ -555,7 +531,6 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsTaxCollectorPiece(int template)
             => Network.TaxCollectorProtocol.SlotOfType.ContainsKey(Forgemagic.TemplateOf(template)?.Type ?? 0);
 
-        /// <summary>A tax collector's piece worn by the character goes back to the bag, out of the worn cache.</summary>
         /// <summary>
         /// What the character wears but may not, among the items kept for somebody in particular
         /// (ItemCriteria.IsReserved): back to the bag, on entering the world, once his quests and
@@ -563,42 +538,43 @@ namespace Jondo.Unity.Server.Managers
         /// doing so, worn by a player, stops counting here. Other criteria are asked when putting
         /// on, not again: a character keeps what he once could wear.
         /// </summary>
-        public static List<Item> TakeOffReserved()
+        public static List<Item> TakeOffReserved(GameSession session, Func<string, bool> meetsCriterion)
         {
-            var moved = Items.Values.Where(i => IsWorn(i.Position)).Where(i =>
+            var moved = All(session).Where(i => IsWorn(i.Position)).Where(i =>
             {
                 string criterion = DatabaseManager.GetItemTemplateCriterion(i.Template);
-                return ItemCriteria.IsReserved(criterion) && !ItemCriteria.Holds(criterion);
+                return ItemCriteria.IsReserved(criterion) && !meetsCriterion(criterion);
             }).ToList();
             foreach (var item in moved)
             {
-                Move(item.Uid, Bag);
-                DatabaseManager.SaveItemPosition(item.Uid, Bag, SessionContext.State.CharacterId);
-                RememberWorn(item.Uid, Bag, (string?)null);
-                Console.WriteLine($"[Equipment] {SessionContext.State.CharacterName} may not wear item {item.Uid} " +
+                ReturnToBag(session, item);
+                Console.WriteLine($"[Equipment] {session.State.CharacterName} may not wear item {item.Uid} " +
                                   $"(template {item.Template}); back to the bag.");
             }
             return moved;
         }
 
-        private static List<Item> RepairTaxCollectorPieces()
+        private static void ReturnToBag(GameSession session, Item item)
         {
-            var moved = Items.Values.Where(i => IsWorn(i.Position) && IsTaxCollectorPiece(i.Template)).ToList();
-            foreach (var item in moved)
-            {
-                Move(item.Uid, Bag);
-                DatabaseManager.SaveItemPosition(item.Uid, Bag, SessionContext.State.CharacterId);
-                RememberWorn(item.Uid, Bag, (string?)null);
-            }
+            Move(session, item.Uid, Bag);
+            DatabaseManager.SaveItemPosition(item.Uid, Bag, session.CharacterId);
+            RememberWorn(session, item.Uid, Bag, item.Effects);
+        }
+
+        private static List<Item> RepairTaxCollectorPieces(GameSession session)
+        {
+            var moved = All(session).Where(i => IsWorn(i.Position) && IsTaxCollectorPiece(i.Template)).ToList();
+            foreach (var item in moved) ReturnToBag(session, item);
             return moved;
         }
 
-        private static List<Item> RepairDoubledSlots()
+        /// <summary>Leave a single item per slot, returning the others to the bag on load.</summary>
+        private static List<Item> RepairDoubledSlots(GameSession session)
         {
             var moved = new List<Item>();
             var taken = new HashSet<int>();
 
-            foreach (var item in Items.Values)
+            foreach (var item in All(session))
             {
                 if (!HoldsOne(item.Position)) continue;
                 if (taken.Add(item.Position)) continue;
@@ -608,9 +584,7 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (var item in moved)
             {
-                if (MergeIntoBag(item) != null) continue;
-                Move(item.Uid, Bag);
-                DatabaseManager.SaveItemPosition(item.Uid, Bag, SessionContext.State.CharacterId);
+                if (MergeIntoBag(session, item) == null) ReturnToBag(session, item);
             }
             return moved;
         }
@@ -625,8 +599,8 @@ namespace Jondo.Unity.Server.Managers
         /// them the sheet was short by a fixed amount everywhere: the captured account's strength
         /// came out at 575 against the 745 the real server sends.
         /// </summary>
-        public static Dictionary<int, long> Bonuses()
-            => BonusesOf(Items.Values.Select(i => (i.Position, i)));
+        public static Dictionary<int, long> Bonuses(GameSession session)
+            => BonusesOf(All(session).Select(i => (i.Position, i)));
 
         /// <summary>
         /// The same for items placed in slots of somebody's choosing: a build's (CharacterPresets),
@@ -682,9 +656,6 @@ namespace Jondo.Unity.Server.Managers
         /// carry one. Two copies of this would be two answers to "was the client told", and the one
         /// that forgot would show an inventory that only fills in after a relog.
         /// </remarks>
-        public static Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
-            => GiveAsync(SessionContext.Current, gid, quantity);
-
         public static async Task<bool> GiveAsync(GameSession session, int gid, int quantity)
             => await GrantAsync(session, gid, quantity) != null;
 
@@ -692,26 +663,26 @@ namespace Jondo.Unity.Server.Managers
         /// The bag's stack an item handed over joins, or null for a new one: the same template with
         /// the same effects, unless it is a pet or a piece worn, each of which is its own.
         /// </summary>
-        internal static Item? StackFor(int gid, string effects, long exceptUid = 0)
+        internal static Item? StackFor(GameSession session, int gid, string effects, long exceptUid = 0)
         {
             if (Pets.IsPet(gid)) return null;
             var template = Forgemagic.TemplateOf(gid);
             if (template != null && RandomLoot.IsWorn(template.Type)) return null;
 
             string same = Forgemagic.Serialize(ParseEffects(effects));
-            return Items.Values.FirstOrDefault(i => i.Uid != exceptUid && i.Position == Bag && i.Template == gid
+            return All(session).FirstOrDefault(i => i.Uid != exceptUid && i.Position == Bag && i.Template == gid
                                                     && Forgemagic.Serialize(i.Effects) == same);
         }
 
         /// <summary>Returns an item to a compatible bag stack, atomically, or null when none exists.</summary>
-        internal static Item? MergeIntoBag(Item item, long exceptUid = 0)
+        internal static Item? MergeIntoBag(GameSession session, Item item, long exceptUid = 0)
         {
             if (item.Position == Bag) return null;
-            var onto = StackFor(item.Template, Forgemagic.Serialize(item.Effects), exceptUid);
+            var onto = StackFor(session, item.Template, Forgemagic.Serialize(item.Effects), exceptUid);
             if (onto == null) return null;
 
             int total = checked(onto.Quantity + item.Quantity);
-            long character = SessionContext.State.CharacterId;
+            long character = session.CharacterId;
             using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
@@ -744,10 +715,10 @@ namespace Jondo.Unity.Server.Managers
             transaction.Commit();
 
             onto.Quantity = total;
-            if (GameState.GetInventoryItem(onto.Uid) is { } legacy) legacy.Quantity = total;
-            GameState.SetInventory(GameState.GetInventoryCopy().Where(i => i.Uid != item.Uid).ToList());
-            Remove(item.Uid, 0);
-            RememberWorn(item.Uid, Bag, item.Effects);
+            if (session.State.GetInventoryItem(onto.Uid) is { } legacy) legacy.Quantity = total;
+            session.State.SetInventory(session.State.GetInventoryCopy().Where(i => i.Uid != item.Uid).ToList());
+            Remove(session, item.Uid, 0);
+            RememberWorn(session, item.Uid, Bag, item.Effects);
             return onto;
         }
 
@@ -761,7 +732,6 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
         {
-            using var context = SessionContext.Push(session);
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) return null;
 
             // A pet comes into the world at level 0, and grows (Pets).
@@ -771,22 +741,22 @@ namespace Jondo.Unity.Server.Managers
             // six Tamiter larvae caught one by one are one stack of six, told to the client as its
             // new total (ivj, the client adds an iua's quantity to a stack it already shows). Not a
             // pet nor a piece worn, which are each their own.
-            var onto = StackFor(gid, effects);
-            if (onto != null && Rewrite(onto, onto.Quantity + quantity, onto.Effects))
+            var onto = StackFor(session, gid, effects);
+            if (onto != null && Rewrite(session, onto, onto.Quantity + quantity, onto.Effects))
             {
                 if (!InvisibleItems.Conceal(gid, onto.Uid))
-                    await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectQuantityEvent(
-                        Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, new(checked((int)onto.Uid), onto.Quantity), []));
-                Arrived(gid);
+                    await session.SendAsync(new Game.ObjectQuantityEvent(
+                        Game.ObjectOrigin.OriginUndefined, new(checked((int)onto.Uid), onto.Quantity), []));
+                Arrived(session, gid);
                 return new HavenBagStore.StoredItem { Uid = onto.Uid, Gid = gid, Quantity = quantity, Effects = effects };
             }
 
             long uid = DatabaseManager.NextItemUid();
-            if (!DatabaseManager.InsertCharacterItem(uid, SessionContext.State.CharacterId, gid, quantity,
+            if (!DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity,
                                                      Bag, effects))
                 return null;
 
-            Add(uid, gid, quantity, Bag, effects);
+            var item = Add(session, uid, gid, quantity, Bag, effects);
 
             var legacy = new PlayerItem
             {
@@ -796,12 +766,12 @@ namespace Jondo.Unity.Server.Managers
                 Position = Bag,
                 RawEffects = effects,
             };
-            foreach (var effect in ParseEffects(effects))
+            foreach (var effect in item.Effects)
             {
                 legacy.Effects.TryGetValue(effect.Effect, out int had);
                 legacy.Effects[effect.Effect] = had + (int)effect.Value;
             }
-            GameState.AddInventoryItem(legacy);
+            session.State.AddInventoryItem(legacy);
 
             var granted = new HavenBagStore.StoredItem
             {
@@ -812,35 +782,35 @@ namespace Jondo.Unity.Server.Managers
             };
 
             if (!InvisibleItems.Conceal(gid, uid))
-                await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(
-                    Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.InventoryItem(Items[uid])));
-            Arrived(gid);
+                await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                    InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
+            Arrived(session, gid);
             return granted;
         }
 
         /// <summary>Notes the moment a template came into the bag, for an item with no date of its own.</summary>
-        private static void Arrived(int gid) => SessionContext.State.ItemsArrived[gid] = DateTimeOffset.UtcNow;
+        private static void Arrived(GameSession session, int gid) => session.State.ItemsArrived[gid] = DateTimeOffset.UtcNow;
 
         /// <summary>
         /// Creates an item in the bag, with the effects given, and tells nobody: the caller owns
         /// the wire. The database and both inventory caches get it, the way <see cref="GrantAsync"/>
         /// does it.
         /// </summary>
-        public static Item? Create(int gid, int quantity, IReadOnlyList<ItemEffect> effects)
+        public static Item? Create(GameSession session, int gid, int quantity, IReadOnlyList<ItemEffect> effects)
         {
             string stored = Forgemagic.Serialize(effects);
             long uid = DatabaseManager.NextItemUid();
-            if (!DatabaseManager.InsertCharacterItem(uid, SessionContext.State.CharacterId, gid, quantity,
+            if (!DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity,
                                                      Bag, stored))
                 return null;
 
-            return CacheCreatedItem(uid, gid, quantity, Bag, effects, stored);
+            return CacheCreatedItem(session, uid, gid, quantity, Bag, effects, stored);
         }
 
-        private static Item CacheCreatedItem(long uid, int gid, int quantity, int position,
+        private static Item CacheCreatedItem(GameSession session, long uid, int gid, int quantity, int position,
                                              IReadOnlyList<ItemEffect> effects, string stored)
         {
-            var item = Add(uid, gid, quantity, position, stored);
+            var item = Add(session, uid, gid, quantity, position, stored);
             var legacy = new PlayerItem
             {
                 Uid = uid,
@@ -855,7 +825,7 @@ namespace Jondo.Unity.Server.Managers
                 legacy.Effects.TryGetValue(effect.Effect, out int had);
                 legacy.Effects[effect.Effect] = had + (int)effect.Value;
             }
-            GameState.AddInventoryItem(legacy);
+            session.State.AddInventoryItem(legacy);
             return item;
         }
 
@@ -863,24 +833,24 @@ namespace Jondo.Unity.Server.Managers
         /// Rewrites how many there are of an item and what it carries -- a stack a craft adds to, an
         /// item a rune changed, a signature -- in the database and in both caches.
         /// </summary>
-        public static bool Rewrite(Item item, int quantity, IReadOnlyList<ItemEffect> effects)
+        public static bool Rewrite(GameSession session, Item item, int quantity, IReadOnlyList<ItemEffect> effects)
         {
             string stored = Forgemagic.Serialize(effects);
-            if (!DatabaseManager.UpdateCharacterItem(SessionContext.State.CharacterId, item.Uid, quantity, stored))
+            if (!DatabaseManager.UpdateCharacterItem(session.CharacterId, item.Uid, quantity, stored))
                 return false;
 
-            ApplyCachedRewrite(item, quantity, effects, stored);
+            ApplyCachedRewrite(session, item, quantity, effects, stored);
             return true;
         }
 
-        private static void ApplyCachedRewrite(Item item, int quantity, IReadOnlyList<ItemEffect> effects, string stored)
+        private static void ApplyCachedRewrite(GameSession session, Item item, int quantity, IReadOnlyList<ItemEffect> effects, string stored)
         {
             item.Quantity = quantity;
             var copy = new List<ItemEffect>(effects);
             item.Effects.Clear();
             item.Effects.AddRange(copy);
 
-            var legacy = GameState.GetInventoryItem(item.Uid);
+            var legacy = session.State.GetInventoryItem(item.Uid);
             if (legacy != null)
             {
                 legacy.Quantity = quantity;
@@ -895,22 +865,22 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        internal static void ApplySoulStoneChanges(IReadOnlyList<SoulCapture.StoneChange> changes)
+        internal static void ApplySoulStoneChanges(GameSession session, IReadOnlyList<SoulCapture.StoneChange> changes)
         {
             foreach (var change in changes)
             {
                 var original = change.Original;
                 if (change.Remaining.Count == 0)
                 {
-                    Remove(original.Uid, original.Quantity);
-                    GameState.SetInventory(GameState.GetInventoryCopy().Where(i => i.Uid != original.Uid).ToList());
+                    Remove(session, original.Uid, original.Quantity);
+                    session.State.SetInventory(session.State.GetInventoryCopy().Where(i => i.Uid != original.Uid).ToList());
                     continue;
                 }
 
                 var first = change.Remaining[0];
-                ApplyCachedRewrite(original, first.Quantity, first.Effects, Forgemagic.Serialize(first.Effects));
+                ApplyCachedRewrite(session, original, first.Quantity, first.Effects, Forgemagic.Serialize(first.Effects));
                 foreach (var part in change.Remaining.Skip(1))
-                    CacheCreatedItem(part.Uid, original.Template, part.Quantity, part.Position, part.Effects,
+                    CacheCreatedItem(session, part.Uid, original.Template, part.Quantity, part.Position, part.Effects,
                         Forgemagic.Serialize(part.Effects));
             }
         }
@@ -919,13 +889,13 @@ namespace Jondo.Unity.Server.Managers
         /// One taken off a stack as an item of its own, in the bag; the stack keeps the rest. A slot
         /// holds one: equipping a ring from a stack of two put both on the finger.
         /// </summary>
-        public static Item? SplitOne(Item stack)
+        public static Item? SplitOne(GameSession session, Item stack)
         {
             if (stack.Quantity <= 1) return stack;
             var effects = new List<ItemEffect>(stack.Effects);
-            var one = Create(stack.Template, 1, effects);
+            var one = Create(session, stack.Template, 1, effects);
             if (one == null) return null;
-            Rewrite(stack, stack.Quantity - 1, effects);
+            Rewrite(session, stack, stack.Quantity - 1, effects);
             return one;
         }
 
@@ -953,11 +923,11 @@ namespace Jondo.Unity.Server.Managers
         /// <c>Sheet</c> is the right one: it is what <see cref="Bonuses"/> uses, so the combat
         /// sheet and the characteristic sheet finally agree about the same item.
         /// </remarks>
-        public static void RememberWorn(long uid, int position, IEnumerable<ItemEffect>? effects)
+        public static void RememberWorn(GameSession session, long uid, int position, IEnumerable<ItemEffect>? effects)
         {
             if (!CountsOnSheet(position))
             {
-                SessionContext.State.RemoveEquippedItem(uid);
+                session.State.RemoveEquippedItem(uid);
                 return;
             }
 
@@ -975,7 +945,7 @@ namespace Jondo.Unity.Server.Managers
                 worn.Stats[effect.Effect] = had + (int)Math.Clamp(effect.Sheet, int.MinValue, int.MaxValue);
             }
 
-            SessionContext.State.SetEquippedItem(uid, worn);
+            session.State.SetEquippedItem(uid, worn);
         }
 
         /// <summary>The same, from the effects as the database stored them.</summary>
@@ -985,8 +955,8 @@ namespace Jondo.Unity.Server.Managers
         /// than an <see cref="Item"/>. It parses the raw json so that they arrive at the same
         /// numbers as everybody else instead of at the summed parameter.
         /// </remarks>
-        public static void RememberWorn(long uid, int position, string? rawEffects)
-            => RememberWorn(uid, position, string.IsNullOrEmpty(rawEffects) ? null : ParseEffects(rawEffects));
+        public static void RememberWorn(GameSession session, long uid, int position, string? rawEffects)
+            => RememberWorn(session, uid, position, string.IsNullOrEmpty(rawEffects) ? null : ParseEffects(rawEffects));
 
         /// <summary>
         /// How many of a template the character is carrying, counting every stack of it.
@@ -1007,17 +977,20 @@ namespace Jondo.Unity.Server.Managers
         /// the latest one; 0 when he holds none. One with no date at all was received before the
         /// dates were kept, so long ago.
         /// </summary>
-        public static long DaysSinceReceived(int template, DateTimeOffset now) => (long)SinceReceived(template, now).TotalDays;
+        public static long DaysSinceReceived(GameSession session, int template, DateTimeOffset now)
+            => (long)SinceReceived(session, template, now).TotalDays;
 
         /// <summary>The same in hours, «DH&gt;12,32105», and in minutes, «DM&gt;29,32113».</summary>
-        public static long HoursSinceReceived(int template, DateTimeOffset now) => (long)SinceReceived(template, now).TotalHours;
+        public static long HoursSinceReceived(GameSession session, int template, DateTimeOffset now)
+            => (long)SinceReceived(session, template, now).TotalHours;
 
-        public static long MinutesSinceReceived(int template, DateTimeOffset now) => (long)SinceReceived(template, now).TotalMinutes;
+        public static long MinutesSinceReceived(GameSession session, int template, DateTimeOffset now)
+            => (long)SinceReceived(session, template, now).TotalMinutes;
 
-        private static TimeSpan SinceReceived(int template, DateTimeOffset now)
+        private static TimeSpan SinceReceived(GameSession session, int template, DateTimeOffset now)
         {
             long? latest = null;
-            foreach (var item in Items.Values)
+            foreach (var item in All(session))
             {
                 if (item.Template != template) continue;
                 long seconds = item.Effects.Where(e => e.Effect == ReceivedOn).Select(e => e.Value).DefaultIfEmpty(0).Max();
@@ -1027,7 +1000,7 @@ namespace Jondo.Unity.Server.Managers
             var received = DateTimeOffset.FromUnixTimeSeconds(latest.Value);
             // What came in this session is as old as its arrival, even with no 805 of its own: the
             // Second Clue of «L'allégorie de la taverne» is fresh for two minutes («DM<2,18322»).
-            if (SessionContext.State.ItemsArrived.TryGetValue(template, out var arrived) && arrived > received)
+            if (session.State.ItemsArrived.TryGetValue(template, out var arrived) && arrived > received)
                 received = arrived;
             return now - received;
         }
@@ -1037,13 +1010,13 @@ namespace Jondo.Unity.Server.Managers
         /// look stays -- «Nativo del signo Bworka» (13347) is what the Trool fair's restless goblin
         /// asks to see on («POE13347»).
         /// </summary>
-        public static int HowManyWorn(int template)
-            => Items.Values.Where(i => i.Template == template && (CountsOnSheet(i.Position) || i.Position == RideCapture.ConsumableSlot)).Sum(i => i.Quantity);
+        public static int HowManyWorn(GameSession session, int template)
+            => All(session).Where(i => i.Template == template && (CountsOnSheet(i.Position) || i.Position == RideCapture.ConsumableSlot)).Sum(i => i.Quantity);
 
-        public static int HowMany(int template)
+        public static int HowMany(GameSession session, int template)
         {
             int total = 0;
-            foreach (var item in Items.Values)
+            foreach (var item in All(session))
             {
                 if (item.Template == template) total += item.Quantity;
             }
@@ -1052,34 +1025,20 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// Takes a number of one template away and tells the client, or takes nothing at all.
-        /// </summary>
-        /// <remarks>
-        /// All or nothing on purpose. A quest handover that ate three of the five ortie it wanted
-        /// and then found there was no fifth would leave the player poorer and the quest where it
-        /// was, so the count is checked before anything is touched.
-        ///
-        /// The wire half mirrors <see cref="Handlers.DestroyItemHandler"/> rather than inventing a
-        /// second answer to "was the client told": a stack that goes entirely is <c>ium</c>, one
-        /// that is only reduced is sent again with its new quantity. Getting that backwards leaves
-        /// a phantom in the bag until the next relog.
-        /// </remarks>
-        /// <summary>
         /// A single ordinary item template deposited by an explicit useMarks binding.
         /// Inventory and mark commit together. A notification failure cannot erase that
         /// committed state: a new session reloads both before offering the follow-up reply.
         /// </summary>
         internal static async Task<bool> TakeAndRememberUseAsync(GameSession session, int template, int count, int mark)
         {
-            using var context = SessionContext.Push(session);
             if (template <= 0 || count <= 0 || mark >= 0 || QuestFollowers.IsFollower(template) ||
                 CarriedFollowers.IsCarried(template) || session.State.ElementsUsed.Contains(mark) ||
-                HowMany(template) < count)
+                HowMany(session, template) < count)
                 return false;
 
             var taking = new List<(long Uid, int Quantity)>();
             int left = count;
-            foreach (var item in Items.Values.Where(i => i.Template == template && i.Quantity > 0).ToList())
+            foreach (var item in All(session).Where(i => i.Template == template && i.Quantity > 0))
             {
                 int amount = Math.Min(left, item.Quantity);
                 taking.Add((item.Uid, amount));
@@ -1090,61 +1049,44 @@ namespace Jondo.Unity.Server.Managers
                 return false;
 
             // All memory changes precede the first await/packet, matching the committed DB.
-            foreach (var item in taking) Remove(item.Uid, item.Quantity);
+            foreach (var item in taking) Remove(session, item.Uid, item.Quantity);
             session.State.ElementsUsed.Add(mark);
             foreach (var item in taking)
-            {
-                if (!Items.ContainsKey(item.Uid))
-                    await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
-                else
-                {
-                    var rest = HavenBagStore.FromInventory(session.CharacterId, item.Uid);
-                    if (rest != null)
-                        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
-                            InventoryMessages.FromCatalogue.StoredItem(rest)));
-                }
-            }
+                await NotifyTakenAsync(session, item.Uid);
             return true;
         }
 
-        public static Task<bool> TakeAsync(NetworkStream stream, int template, int count)
-            => TakeAsync(SessionContext.Current, template, count);
-
-        public static Task<bool> TakeAsync(GameSession session, int template, int count)
-            => TakeAsync(session, template, count, uid => session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid))),
-                rest => session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(rest))));
-
-        private static async Task<bool> TakeAsync(GameSession session, int template, int count, Func<long, Task> removed, Func<HavenBagStore.StoredItem, Task> reduced)
+        // A whole stack disappears; a reduced stack is sent again with its new quantity.
+        private static Task NotifyTakenAsync(GameSession session, long uid)
         {
-            using var context = SessionContext.Push(session);
+            if (!session.State.EquipmentItems.ContainsKey(uid))
+                return session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid)));
+            var rest = HavenBagStore.FromInventory(session.CharacterId, uid);
+            return rest == null ? Task.CompletedTask : session.SendAsync(new Game.ObjectAddedEvent(
+                Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(rest)));
+        }
+
+        /// <summary>Check the full count before taking any items, then notify the owner for each stack.</summary>
+        public static async Task<bool> TakeAsync(GameSession session, int template, int count)
+        {
             if (count <= 0) return true;
-            if (HowMany(template) < count) return false;
+            if (HowMany(session, template) < count) return false;
 
             long characterId = session.CharacterId;
             int left = count;
 
             // A copy, because the loop removes from the dictionary it would otherwise be walking.
-            var stacks = new List<Item>(Items.Values);
+            var stacks = All(session).ToList();
             foreach (var item in stacks)
             {
                 if (left <= 0) break;
                 if (item.Template != template) continue;
 
                 int taking = Math.Min(left, item.Quantity);
-                bool whole = taking >= item.Quantity;
-
                 if (!DatabaseManager.DestroyCharacterItem(characterId, item.Uid, taking)) return false;
-                Equipment.Remove(item.Uid, taking);
+                Remove(session, item.Uid, taking);
                 left -= taking;
-
-                if (whole)
-                {
-                    await removed(item.Uid);
-                    continue;
-                }
-
-                var rest = HavenBagStore.FromInventory(characterId, item.Uid);
-                if (rest != null) await reduced(rest);
+                await NotifyTakenAsync(session, item.Uid);
             }
 
             return left == 0;

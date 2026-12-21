@@ -454,9 +454,9 @@ namespace Jondo.Unity.Tests.World
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7004);
             using (SessionContext.Push(wire.Session))
             {
-                await GuildHandler.JoinDirectlyAsync(wire.Session.Stream!, ConnectionProtocol.Push(Op.Jhn, Pb.New().Var(4, closed.Id).Build()));
+                await GuildRequestTests.Dispatch(wire.Session, new Jondo.Unity.Protocol.Game.GuildJoinAutomaticallyRequest((int)closed.Id));
                 Assert.Null(GuildStore.GuildOf(7004));
-                await GuildHandler.JoinDirectlyAsync(wire.Session.Stream!, ConnectionProtocol.Push(Op.Jhn, Pb.New().Var(4, open.Id).Build()));
+                await GuildRequestTests.Dispatch(wire.Session, new Jondo.Unity.Protocol.Game.GuildJoinAutomaticallyRequest((int)open.Id));
             }
             Assert.Equal(open.Id, GuildStore.GuildOf(7004)?.Id);
             Assert.Contains(Op.Jij, (await wire.Drain()).Select(f => f.Op));

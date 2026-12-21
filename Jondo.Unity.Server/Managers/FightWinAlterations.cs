@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
@@ -94,20 +93,19 @@ namespace Jondo.Unity.Server.Managers
             => subArea == 0 ? Array.Empty<int>() : All.Where(w => w.LostEntering == subArea).Select(w => w.Alteration).Distinct().ToList();
 
         /// <summary>A subarea entered: the alterations it takes away go, if the character has them.</summary>
-        public static async Task OnSubAreaEnteredAsync(NetworkStream stream, int subArea)
+        public static async Task OnSubAreaEnteredAsync(GameSession session, int subArea)
         {
-            if (stream == null) return;
             foreach (int alteration in LostEntering(subArea))
             {
-                if (await Handlers.AlterationHandler.LoseAsync(stream, alteration))
-                    Console.WriteLine($"[Alterations] {SessionContext.State.CharacterName} loses {alteration} on entering subarea {subArea}.");
+                if (await Handlers.AlterationHandler.LoseAsync(session, alteration))
+                    Console.WriteLine($"[Alterations] {session.State.CharacterName} loses {alteration} on entering subarea {subArea}.");
             }
         }
 
-        public static async Task FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             if (!won || All.Count == 0) return;
-            var state = SessionContext.State;
+            var state = session.State;
             if (fight.Buscar(state.CharacterId) == null) return;
 
             long map = fight.RoleplayMapId;
@@ -117,13 +115,13 @@ namespace Jondo.Unity.Server.Managers
             foreach (int alteration in Gained(beaten, subArea))
             {
                 if (Alterations.Has(state.CharacterId, alteration)) continue;
-                if (await Handlers.AlterationHandler.GainAsync(stream, alteration) != null)
+                if (await Handlers.AlterationHandler.GainAsync(session, alteration) != null)
                     Console.WriteLine($"[Alterations] {state.CharacterName} gains {alteration} for a win on {map}.");
             }
 
             foreach (int alteration in Lost(map))
             {
-                if (await Handlers.AlterationHandler.LoseAsync(stream, alteration))
+                if (await Handlers.AlterationHandler.LoseAsync(session, alteration))
                     Console.WriteLine($"[Alterations] {state.CharacterName} loses {alteration} with the win on {map}.");
             }
         }

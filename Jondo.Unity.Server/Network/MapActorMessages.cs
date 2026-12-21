@@ -7,29 +7,27 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>Shared roleplay actor snapshots for map contents and presence updates.</summary>
 internal static class MapActorMessages
 {
-    internal static GameRolePlayShowActorsEvent Refreshed(DbCharacter character, int cell, int facing, long accountId)
-        => new([Player(character, cell, facing, accountId)]);
+    internal static GameRolePlayShowActorsEvent Refreshed(GameSession? session, DbCharacter character, int cell, int facing, long accountId)
+        => new([Player(character, cell, facing, accountId, session)]);
 
-    internal static ActorPositionInformation Player(DbCharacter character, int cell, int facing, long accountId)
+    internal static ActorPositionInformation Player(DbCharacter character, int cell, int facing, long accountId, GameSession? session = null)
     {
-        var mutation = Mutations.OfCharacter(character.Id);
+        var mutation = Mutations.OfCharacter(session, character.Id);
         var alignment = Alignments.Of(character.Id);
-        return Player(character, cell, facing, accountId, CharacterLookBuilder.SemanticMapLook(character),
+        return Player(character, cell, facing, accountId, CharacterLookBuilder.SemanticMapLook(session, character),
             mutation == null ? new(0, Side(alignment.Side), alignment.PvpOn
                 ? new(0, AttackableStatus.PvpEnabledAttackable, 0, 0) : null,
                 alignment.ShownGrade, CharacteristicRules.StatLevel(character.Level)) : null,
-            mutation == null ? null : new(mutation.Grade, mutation.Monster), Options(character.Id, character.Level));
+            mutation == null ? null : new(mutation.Grade, mutation.Monster), Options(session, character.Id, character.Level));
     }
 
     internal static ActorPositionInformation Player(DbCharacter character, int cell, int facing, long accountId,
         EntityLook look, AlignmentInformation? alignment, MutantInformation? mutation, IReadOnlyList<HumanOption> options)
         => Roleplay(character.Id, cell, facing, look, new RolePlayActorCaseNamedActor(new(character.Name,
             new NamedActorCaseHumanoidInformation(new(alignment, mutation, accountId, options.ToArray(),
-                Hierarchy.RolePlayer, Handlers.OverloadRestriction.RememberActorOverload(character.Id)
-                    ? [Restriction.CannotRun, Restriction.CannotAttackAsMutant]
-                    : [Restriction.CannotAttackAsMutant], Gender.Male)))));
+                Hierarchy.RolePlayer, Handlers.OverloadRestriction.ForActor(character.Id), Gender.Male)))));
 
-    private static HumanOption[] Options(long characterId, int level)
+    private static HumanOption[] Options(GameSession? session, long characterId, int level)
     {
         var options = new List<HumanOption>();
         int aura = Wardrobe.ShownBy(characterId);
@@ -38,7 +36,7 @@ internal static class MapActorMessages
             options.Add(new(new HumanOptionCaseGuildInformation(GuildStateMessages.Information(guild))));
         if (AllianceStore.AllianceOf(characterId) is { } alliance)
             options.Add(new(new HumanOptionCaseAllianceInformation(new(AvaStatus(AllianceProtocol.AggressableStatus(characterId)), Alliance(alliance)))));
-        var followers = SlotLooks.FollowerLooks(SlotLooks.Of(characterId));
+        var followers = SlotLooks.FollowerLooks(SlotLooks.Of(session, characterId));
         if (followers.Count > 0)
             options.Add(new(new HumanOptionCaseFollowers(new(followers.Select((look, index) =>
                 new HumanIndexedEntityLook(MonsterMessages.Look(look, false), index)).ToArray()))));

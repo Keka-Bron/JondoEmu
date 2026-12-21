@@ -19,7 +19,7 @@ public sealed class GameEntryInitialMessagesTests
         nameof(TagStoragesRefreshEvent), nameof(SetUpdateEvent), nameof(InventoryWeightEvent), nameof(SpouseStatusEvent),
         nameof(StorageKamasUpdateEvent), nameof(BonusesEvent), nameof(CharacterLoadingCompleteEvent),
         nameof(SequenceNumberEvent), nameof(CharacterCapabilitiesEvent), nameof(ConfigurationEvent),
-        nameof(CharacterAppearanceCollectionEvent), nameof(OutfitAuraChangedEvent), nameof(OrnamentSelectedEvent), nameof(OutfitLookUpdatedEvent)];
+        nameof(CharacterAppearanceCollectionEvent)];
     private static readonly string[] DirectSequence = [nameof(QueueStatusEvent), nameof(HavenBagRoomUpdateEvent),
         nameof(CharacterExperienceGainEvent), nameof(NotificationsEvent), nameof(CharacterSelectionEvent),
         nameof(ArenaUpdatePlayerInformationEvent), nameof(InventoryContentEvent), nameof(TagStoragesRefreshEvent),
@@ -28,7 +28,7 @@ public sealed class GameEntryInitialMessagesTests
         nameof(InventoryWeightEvent), nameof(SequenceNumberEvent), nameof(TextInformationEvent), nameof(SpouseStatusEvent),
         nameof(AlterationsEvent), nameof(ServerExperienceModifierEvent), nameof(CharacterCapabilitiesEvent), nameof(AlmanachCalendarDateEvent), nameof(HavenBagPackListEvent), nameof(HavenBagRoomUpdateEvent),
         nameof(StorageKamasUpdateEvent), nameof(ConfigurationEvent), nameof(BonusesEvent), nameof(CharacterLoadingCompleteEvent),
-        nameof(CharacterAppearanceCollectionEvent), nameof(OutfitAuraChangedEvent), nameof(OrnamentSelectedEvent), nameof(OutfitLookUpdatedEvent)];
+        nameof(CharacterAppearanceCollectionEvent)];
 
     private static bool Included(string name) => GameCodec.JondoVersion == "3.6.10.10" ||
         name is not (nameof(TagStoragesRefreshEvent) or nameof(ConfigurationEvent));
@@ -122,7 +122,7 @@ public sealed class GameEntryInitialMessagesTests
             new ServerExperienceModifierEvent(105, 105, limit),
             new CharacterCapabilitiesEvent(0), new AlmanachCalendarDateEvent(81_001), new HavenBagPackListEvent([lastTheme, firstTheme]), rooms,
             new StorageKamasUpdateEvent(0), new ConfigurationEvent(null), new BonusesEvent([]), new CharacterLoadingCompleteEvent(),
-            new CharacterAppearanceCollectionEvent(null), new OutfitAuraChangedEvent(null), new OrnamentSelectedEvent(), new OutfitLookUpdatedEvent("", null)];
+            new CharacterAppearanceCollectionEvent(null)];
         AssertEvents(expected, packets);
     }
 
@@ -141,8 +141,30 @@ public sealed class GameEntryInitialMessagesTests
             new AlterationsEvent([]),
             new ServerExperienceModifierEvent(105, 105, 0), new CharacterCapabilitiesEvent(0), new AlmanachCalendarDateEvent(81_001), new HavenBagPackListEvent([]), rooms,
             new StorageKamasUpdateEvent(0), new ConfigurationEvent(null), new BonusesEvent([]), new CharacterLoadingCompleteEvent(),
-            new CharacterAppearanceCollectionEvent(null), new OutfitAuraChangedEvent(null), new OrnamentSelectedEvent(), new OutfitLookUpdatedEvent("", null)];
+            new CharacterAppearanceCollectionEvent(null)];
         AssertEvents(expected, packets);
+    }
+
+    [Fact]
+    public async Task Initial_state_sends_repeated_state_once_except_the_official_double_room_dispatch()
+    {
+        var (packets, _, _) = await CaptureAsync(EmptyState());
+        var names = packets.Select(MessageName).ToList();
+        int Count(string name) => names.Count(sent => sent == name);
+        // Every captured entry sends the same jbf twice, identical bytes; that one is kept.
+        Assert.Equal(2, Count(nameof(HavenBagRoomUpdateEvent)));
+        var rooms = packets.Where(packet => MessageName(packet) == nameof(HavenBagRoomUpdateEvent)).ToArray();
+        Assert.Equal(rooms[0], rooms[1]);
+        // Ranks, enabled channels and known zaaps go once, here; the wardrobe owns the aura,
+        // ornament and look; community and channel updates only answer the client's requests.
+        Assert.Equal(1, Count(nameof(GuildRanksEvent)));
+        Assert.Equal(1, Count(nameof(ChatChannelsEnabledEvent)));
+        Assert.Equal(1, Count(nameof(ZaapKnownListEvent)));
+        Assert.Equal(0, Count(nameof(OutfitAuraChangedEvent)));
+        Assert.Equal(0, Count(nameof(OrnamentSelectedEvent)));
+        Assert.Equal(0, Count(nameof(OutfitLookUpdatedEvent)));
+        Assert.Equal(0, Count(nameof(CommunityChannelEvent)));
+        Assert.Equal(0, Count(nameof(ChannelUpdateEvent)));
     }
 
     [Fact]
@@ -338,8 +360,9 @@ public sealed class GameEntryInitialMessagesTests
 
     private static ChatChannelsEnabledEvent DefaultChannels() => new(
         [ChatChannel.General, ChatChannel.Team, ChatChannel.Guild, ChatChannel.Alliance, ChatChannel.Group,
-            ChatChannel.Admin, ChatChannel.Private, ChatChannel.Information, ChatChannel.Fight, ChatChannel.Arena],
-        [ChatChannel.Trade, ChatChannel.Recruitment, ChatChannel.Noob, ChatChannel.Promotional, ChatChannel.Community,
+            ChatChannel.Trade, ChatChannel.Recruitment, ChatChannel.Admin, ChatChannel.Private, ChatChannel.Information,
+            ChatChannel.Fight, ChatChannel.Arena, ChatChannel.Community],
+        [ChatChannel.Noob, ChatChannel.Promotional,
             ChatChannel.Unknown15, ChatChannel.Unknown16, ChatChannel.Unknown17, ChatChannel.Unknown18, ChatChannel.Unknown19]);
 
     private static async Task<(List<byte[]> Packets, GameMessagingTests.CountingCodec Codec, int Sent)> CaptureAsync(

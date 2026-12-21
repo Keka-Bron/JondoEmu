@@ -143,22 +143,21 @@ public sealed class MappedWorldMovementTests
 
         await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(3 << 12) | 100, (5 << 12) | 114], false));
         // The local client is told it cannot run.
-        var told = ProtoMessage.Parse(Codec.ReadEnvelope(mover.Packets.Single(p => Codec.ReadEnvelope(p).Alias == "kur")).Content.Value.ToByteArray());
-        Assert.Equal(mover.Session.CharacterId, (long)told.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
-        Assert.Equal(new byte[] { OverloadRestriction.CannotRun, OverloadRestriction.CannotAttackAsMutant },
-                     told.Fields.Single(f => f.FieldNumber == 2).BytesValue);
+        var told = Assert.Single(mover.Packets.Select(p => Codec.Decode(p).Content).OfType<CharacterRestrictionsEvent>());
+        Assert.Equal(mover.Session.CharacterId, told.CharacterId);
+        Assert.Equal(new[] { Restriction.CannotRun, Restriction.CannotAttackAsMutant }, told.Restrictions);
 
         // Once told, not again for the next step.
         mover.Packets.Clear();
         await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(7 << 12) | 114, (7 << 12) | 100], false));
-        Assert.DoesNotContain(mover.Packets, p => Codec.ReadEnvelope(p).Alias == "kur");
+        Assert.DoesNotContain(mover.Packets, p => Codec.Decode(p).Content is CharacterRestrictionsEvent);
 
         mover.Session.State.EquipmentItems.Clear();
         mover.Packets.Clear();
         await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(3 << 12) | 100, (5 << 12) | 114], false));
         // Under again: told he can run, with every player's restriction left -- the whole list.
-        var free = ProtoMessage.Parse(Codec.ReadEnvelope(mover.Packets.Single(p => Codec.ReadEnvelope(p).Alias == "kur")).Content.Value.ToByteArray());
-        Assert.Equal(new byte[] { OverloadRestriction.CannotAttackAsMutant }, free.Fields.Single(f => f.FieldNumber == 2).BytesValue);
+        var free = Assert.Single(mover.Packets.Select(p => Codec.Decode(p).Content).OfType<CharacterRestrictionsEvent>());
+        Assert.Equal(new[] { Restriction.CannotAttackAsMutant }, free.Restrictions);
     }
 
     /// <summary>
@@ -168,9 +167,7 @@ public sealed class MappedWorldMovementTests
     [Fact]
     public void The_actor_block_carries_cannot_run_while_overloaded()
     {
-        Assert.Equal(new long[] { OverloadRestriction.CannotAttackAsMutant }, OverloadRestriction.RestrictionsOf(false));
-        Assert.Equal(new long[] { OverloadRestriction.CannotRun, OverloadRestriction.CannotAttackAsMutant }, OverloadRestriction.RestrictionsOf(true));
-        Assert.Equal(new byte[] { 0x0b }, OverloadRestriction.PackedOf(-424242));   // nobody's session: the plain list
+        Assert.Equal(new[] { Restriction.CannotAttackAsMutant }, OverloadRestriction.ForActor(-424242));
 
         LoadWorld();
         using var mover = new Peer(MapId);
@@ -193,15 +190,25 @@ public sealed class MappedWorldMovementTests
         Assert.False(mover.Session.State.ToldOverloaded);
     }
 
-    /// <summary>
-    /// A pods refresh pushed by the server is seen as one, whatever writes it: the type url read
-    /// for the log missed the pushes, and a haven bag chest's deposit never let him run again.
-    /// </summary>
     [Fact]
-    public void A_pushed_pods_refresh_is_recognised()
+    public async Task A_weight_refresh_only_clears_the_recipients_overload_after_sending_weight()
     {
-        Assert.True(Jondo.Protocol.NetworkMessage.IsPods(ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Iun, Pb.New().Var(1, 1769).Var(3, 1765).Build())));
-        Assert.False(Jondo.Protocol.NetworkMessage.IsPods(ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jsn, Pb.New().Var(1, 1).Build())));
+        LoadWorld();
+        using var mover = new Peer(MapId);
+        using var other = new Peer(MapId);
+        mover.Session.State.ToldOverloaded = other.Session.State.ToldOverloaded = true;
+        using (SessionContext.Push(other.Session))
+        {
+            await InventoryMessages.WeighAsync(mover.Session);
+            await InventoryMessages.WeighAsync(mover.Session);
+        }
+        Assert.Collection(mover.Packets.Select(p => Codec.Decode(p).Content),
+            e => Assert.IsType<InventoryWeightEvent>(e),
+            e => Assert.Equal(new[] { Restriction.CannotAttackAsMutant }, Assert.IsType<CharacterRestrictionsEvent>(e).Restrictions),
+            e => Assert.IsType<InventoryWeightEvent>(e));
+        Assert.False(mover.Session.State.ToldOverloaded);
+        Assert.True(other.Session.State.ToldOverloaded);
+        Assert.Empty(other.Packets);
     }
 
     [Fact]

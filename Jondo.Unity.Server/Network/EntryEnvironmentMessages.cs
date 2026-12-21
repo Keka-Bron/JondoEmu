@@ -24,13 +24,16 @@ internal sealed class EntryEnvironmentMessages(Func<long, IEnumerable<long>> des
 
     /// <summary>
     /// A zaap is memorised by arriving on its map; the player is told so in the chat, as the real
-    /// server does («Acabas de memorizar un nuevo zaap.», information message 24).
+    /// server does («Acabas de memorizar un nuevo zaap.», information message 24), and then gets
+    /// the known list. An arrival that teaches nothing sends neither: the captures show no hjk
+    /// across hundreds of map changes, and the notice followed by the list, in that order, on
+    /// the map where a zaap was memorised.
     /// </summary>
     internal async Task RecordArrivalAsync(GameSession session, long mapId)
     {
-        bool learned = recordDiscovery?.Invoke(session.CharacterId, mapId) == true;
+        if (recordDiscovery?.Invoke(session.CharacterId, mapId) != true) return;
+        await session.SendAsync(ZaapMemorized());
         await SendKnownAsync(session);
-        if (learned) await session.SendAsync(ZaapMemorized());
     }
 
     internal static TextInformationEvent ZaapMemorized()

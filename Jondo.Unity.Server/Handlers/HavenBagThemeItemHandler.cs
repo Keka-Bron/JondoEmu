@@ -24,9 +24,9 @@ internal static class HavenBagThemeItemHandler
             item.Uid, item.Template, item.Quantity, themes[0])) return true;
 
         // Both database changes have committed. Update caches before any notification can fail.
-        Equipment.Remove(item.Uid, 1);
+        Equipment.Remove(session, item.Uid, 1);
         GameState.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
-        if (Equipment.ByUid(item.Uid) is { } remaining)
+        if (Equipment.ByUid(session, item.Uid) is { } remaining)
             await session.SendAsync(new ObjectQuantityEvent(ObjectOrigin.OriginUndefined,
                 new(checked((int)item.Uid), remaining.Quantity), []));
         else await session.SendAsync(new ObjectDeletedEvent(checked((int)item.Uid)));

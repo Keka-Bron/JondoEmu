@@ -123,7 +123,7 @@ public sealed class ShopGiftDeliveryTests
             Assert.Empty(Gifts.Of(Account));
             Assert.Equal(3, Count(character));
             using (SessionContext.Push(session))
-                Assert.Equal(3, Equipment.All.Where(i => i.Template == Rune).Sum(i => i.Quantity));
+                Assert.Equal(3, Equipment.All(session).Where(i => i.Template == Rune).Sum(i => i.Quantity));
             var retry = Assert.IsType<Gifts.Delivery>(Gifts.Claim(Account, gift, character));
             Assert.True(retry.Replayed);
             Assert.Equal(3, Count(character));
@@ -161,9 +161,9 @@ public sealed class ShopGiftDeliveryTests
             await GiftHandler.ClaimAsync(pipe.Session, gift, hero);
             Assert.Equal(gift, (await pipe.NextEvent<GameActionItemConsumedEvent>()).ActionId);
             using (SessionContext.Push(companion))
-                Assert.Equal(2, Equipment.All.Where(i => i.Template == Rune).Sum(i => i.Quantity));
+                Assert.Equal(2, Equipment.All(companion).Where(i => i.Template == Rune).Sum(i => i.Quantity));
             using (SessionContext.Push(pipe.Session))
-                Assert.DoesNotContain(Equipment.All, i => i.Template == Rune);
+                Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == Rune);
             Assert.Equal(2, Count(hero));
             Assert.Equal(0, Count(master));
         }

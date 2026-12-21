@@ -14,6 +14,13 @@ High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11-Stable an
 > 🧪 **Experimental: client 3.8.2.5.** Choose it in the launcher, above the play button: it downloads that
 > client and sets up its server beside the usual one, with the same accounts and separate characters. Expect
 > things that do not work yet.
+>
+> 🧪 **Experimental: Dofus 2.07 (August 2012, Flash).** Choose «2.07 (August 2012)» in the launcher. Ankama no
+> longer serves this client and the emulator does not host it: the launcher opens the community's archived copy
+> in your browser, then finds the downloaded `Release_2.7.6.rar` and unpacks it, checking every file. Its server
+> runs beside the usual one, with the same accounts and separate characters. So far: the world with its
+> monsters, NPCs, doors, zaaps and zaapis, fights, experience, characteristics and spells, inventory, equipment
+> and drops, the Kolizeum, and the first Incarnam quest.
 
 ## 🧙 Class spells: debug status
 
@@ -235,6 +242,7 @@ Built with **Avalonia**, the same toolkit as the Studio.
 - ✅ HD and 4K scenery packs from Ankama's own CDN for the client's version: resumable and verified downloads
 - ✅ The Windows or Linux client from Ankama's CDN in *Settings*: downloads it whole, or checks the one in use and fetches only what is missing or damaged; on Windows the Linux client can be saved to take to another computer
 - ✅ *News* page: the notes of the latest configured release, kept for offline starts, and the roadmap
+- 🟡 Dofus 2.07 (August 2012, Flash): the client from the archive the player downloads, every file checked, with the AIR runtime included and the language picked in the launcher
 - ✅ Animated neon sign and falling stars
 - 🟡 Sign-in through the website (browser, PKCE), for servers that have one configured
 
@@ -654,11 +662,11 @@ played through.
 | Ohwymi | `██████████` **100%** | 36/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
-| Archipelago of Vulkania | `█████░░░░░` **48%** | 29/60 |
+| Archipelago of Vulkania | `██████████` **100%** | 60/60 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Bonta Alignment | `███░░░░░░░` **26%** | 30/115 |
-| Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
+| Kwismas | `██████████` **100%** | 79/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
 | Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
@@ -675,11 +683,14 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **74.8%** | **1478/1976** |
+| **All quests** | **79.9%** | **1578/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
+[Kwismas quest validation](docs/kwismas-quest-validation.md) covers 69 additional client runs, rewards and test limits.
 World Quests is complete at 145/145. See the [native runs, rewards and count reconciliation](docs/world-quests-native-validation.md).
+
+[Vulkania client runs and rewards](docs/vulkania-quest-validation.md) cover all 60 quests, including the four boss pairs, Tarad Bay, Bo Peye's wager and the final delivery.
 
 [Ecaflipus client replays and reward checks](docs/ecaflipus-quest-validation.md) document the 24th entry and the corrected routes.
 

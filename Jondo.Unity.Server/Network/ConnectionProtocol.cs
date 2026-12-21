@@ -327,23 +327,6 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildActorRemoved(long contextualId)
             => Push(Op.Kmu, Pb.New().Var(2, contextualId).Build());
 
-        /// <summary>"Load this map" (jru).</summary>
-        public static byte[] BuildLoadMap(long mapId)
-            => Push(Op.Jru, Pb.New().Var(2, mapId).Build());
-
-        /// <summary>
-        /// The two that travel with jru on every map change of the capture: lqu, which carries a
-        /// 120 and the server clock in milliseconds, and hjk, which carries the map id in a packed
-        /// list. lqn goes out between them in the capture and does not go out here: its one field
-        /// is a number we have not been able to explain (197 on entering the world, 24 on changing
-        /// map, 470 after a characteristics reset), and inventing it is worse than leaving it out.
-        /// </summary>
-        public static byte[] BuildMapClock()
-            => Push(Op.Lqu, Pb.New()
-                .Var(1, 120)
-                .Var(2, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
-                .Build());
-
         // ─── World: inventory ───────────────────────────────────────────────────
 
         /// <summary>An item going into a place (itd for the chest, iua for the bag).</summary>
@@ -379,46 +362,6 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>An item that leaves (itc from the chest, ium from the bag): only its identifier.</summary>
         public static byte[] BuildItemGone(long uid) => Pb.New().Var(1, uid).Build();
-
-        /// <summary>
-        /// The lottery machine says no (jbs): the reason in f3 and no prize. The capture of a refused
-        /// draw, for having already used it that day, carries f3: 1.
-        /// </summary>
-        public static byte[] BuildLotteryRefused(int reason = LotteryAlreadyUsed)
-            => Pb.New().Var(3, reason).Build();
-
-        /// <summary>The one refusal reason captured: the machine was already used that day.</summary>
-        public const int LotteryAlreadyUsed = 1;
-
-        /// <summary>
-        /// A private message (kth): { f1: date, f4: empty, f5: the other's id, f6: his name,
-        /// f7: the text }.
-        ///
-        /// Measured from the guild capture, where the whisper to «Player-Alpha» DID arrive:
-        ///
-        ///   0a19 «2026-08-12T22:54:29+02:00»  2200  28 8590d8c69e05
-        ///   320c «Player-Alpha»  3a04 «hola»
-        ///
-        /// Mind two things. It carries no CHANNEL: the client knows it is private by the message
-        /// itself, and that is why sending it as a kti through channel 9 draws nothing. And what it carries is
-        /// not who speaks but THE OTHER —in your copy, whom you are saying it to—, so the same
-        /// message serves both sides by changing whose identity is put in.
-        /// </summary>
-        public static byte[] BuildPrivateMessage(string when, long otherId, string otherName,
-                                                 string text)
-            => Pb.New()
-                .Str(1, when)
-                .EmptyMsg(4)
-                .Var(5, otherId)
-                .Str(6, otherName ?? "")
-                .Str(7, text ?? "")
-                .Build();
-
-        /// <summary>
-        /// The chat could not manage something (ktl), with the reason in its only field. Measured: 0802 is
-        /// what the real server answers on whispering to oneself.
-        /// </summary>
-        public static byte[] BuildChatError(int reason) => Pb.New().Var(1, reason).Build();
 
         // ─── Envelope for answers ───────────────────────────────────────────────
 

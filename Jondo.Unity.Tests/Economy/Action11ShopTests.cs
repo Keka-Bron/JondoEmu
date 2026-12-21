@@ -45,14 +45,14 @@ public sealed class Action11ShopTests
             Give(character, SoulCapture.DivineTruk, 6);
             QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[0].Id, null, false);
             await Buy(pipe, box);
-            Assert.Equal(6, Equipment.HowMany(SoulCapture.DivineTruk));
-            Assert.Equal(0, Equipment.HowMany(box));
+            Assert.Equal(6, Equipment.HowMany(pipe.Session, SoulCapture.DivineTruk));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, box));
             QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[^1].Id, null, true);
             await Open(pipe, npc, map);
             await Buy(pipe, box);
-            Assert.Equal(0, Equipment.HowMany(SoulCapture.DivineTruk));
-            Assert.Equal(1, Equipment.HowMany(box));
-            Assert.False(ItemBinding.BlocksTransfer(Equipment.All.Single(item => item.Template == box).Effects,
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, SoulCapture.DivineTruk));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, box));
+            Assert.False(ItemBinding.BlocksTransfer(Equipment.All(pipe.Session).Single(item => item.Template == box).Effects,
                 DateTimeOffset.UtcNow));
         }
         finally
@@ -99,8 +99,8 @@ public sealed class Action11ShopTests
             update.Parameters.AddWithValue("$n", cost);
             Assert.Equal(1, update.ExecuteNonQuery());
         }
-        Equipment.Remove(stack, cost - 1);
-        Equipment.Add(stack, Badge, cost, Equipment.Bag, "[]");
+        Equipment.Remove(pipe.Session, stack, cost - 1);
+        Equipment.Add(pipe.Session, stack, Badge, cost, Equipment.Bag, "[]");
 
         var before = DateTimeOffset.UtcNow;
         await Buy(pipe, Hat);
@@ -113,7 +113,7 @@ public sealed class Action11ShopTests
         Assert.Equal(Hat, bought.ItemId);
         Assert.Equal(1, bought.Quantity);
         Assert.Equal(50_000, pipe.Session.State.Kamas);
-        Assert.Equal(0, Equipment.HowMany(Badge));
+        Assert.Equal(0, Equipment.HowMany(pipe.Session, Badge));
         var effects = Equipment.ParseEffects(bought.RawEffects);
         var expiry = Assert.Single(effects, e => e.Effect is 981 or 982 or 983);
         Assert.Equal(983, expiry.Effect);
@@ -122,7 +122,7 @@ public sealed class Action11ShopTests
         Assert.Equal(EffectFields.AsDate, EffectFields.Shape(expiry.Effect, expiry.Value, 0, 0).Field);
         Assert.True(ItemBinding.BlocksTransfer(effects, before));
         Assert.False(ItemBinding.BlocksTransfer(effects, DateTimeOffset.FromUnixTimeSeconds(expiry.Value)));
-        Assert.Null(TradeHandler.Give(bought.Uid, 1));
+        Assert.Null(TradeHandler.Give(pipe.Session, bought.Uid, 1));
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class Action11ShopTests
         long uid = Give(character, certificate, 1);
         Assert.False(NpcShops.CanBuy(rhia, certificate, Meets));
         Assert.True(DatabaseManager.DestroyCharacterItem(character, uid, 1));
-        Equipment.Remove(uid, 1);
+        Equipment.Remove(session, uid, 1);
         Titles.Grant(character, new[] { title });
         Assert.DoesNotContain(certificate, NpcShops.CatalogueFor(rhia, Meets));
         Assert.False(NpcShops.CanBuy(rhia, certificate, Meets));
@@ -280,7 +280,7 @@ public sealed class Action11ShopTests
     {
         long uid = DatabaseManager.InsertNewCharacterItem(character, gid, quantity, Equipment.Bag, "[]");
         Assert.True(uid > 0);
-        Equipment.Add(uid, gid, quantity, Equipment.Bag, "[]");
+        Equipment.Add(SessionContext.Current, uid, gid, quantity, Equipment.Bag, "[]");
         return uid;
     }
 }

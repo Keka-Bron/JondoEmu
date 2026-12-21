@@ -39,7 +39,7 @@ namespace Jondo.Unity.Tests.World
                     const string effects = "[[971,1,0,0],[972,1,0,0]]";
                     int uid = checked((int)DatabaseManager.NextItemUid());
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, Ring, 1, Equipment.Bag, effects));
-                    Equipment.Add(uid, Ring, 1, Equipment.Bag, effects);
+                    Equipment.Add(pipe.Session, uid, Ring, 1, Equipment.Bag, effects);
 
                     // Into the collection: gone from the bag, kept with a new uid.
                     await pipe.DispatchAsync(new CosmeticInventoryAddObjectsRequest([uid]), entry, -1);
@@ -53,7 +53,7 @@ namespace Jondo.Unity.Tests.World
                     await pipe.NextEvent<InventoryWeightEvent>();
                     var result = await pipe.NextEvent<CosmeticInventoryAddObjectsResponse>();
                     Assert.Equal(CosmeticInventoryAddResult.Success, result.ResultByUid[uid]);
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
                     Assert.True(CosmeticCollection.Has(Account, Ring));
 
                     // The entry's lwt carries it, effects and all.
@@ -63,9 +63,9 @@ namespace Jondo.Unity.Tests.World
                     // A second ring of the same template stays in the bag.
                     long second = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(second, character, Ring, 1, Equipment.Bag, null));
-                    Equipment.Add(second, Ring, 1, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, second, Ring, 1, Equipment.Bag, null);
                     await pipe.DispatchAsync(new CosmeticInventoryAddObjectsRequest([checked((int)second)]), entry);
-                    Assert.NotNull(Equipment.ByUid(second));
+                    Assert.NotNull(Equipment.ByUid(pipe.Session, second));
 
                     // Worn as an appearance, then taken out: back in the bag, and off the character.
                     await pipe.DispatchAsync(new OutfitEquipObjectRequest(ObjectSlot.RingLeft, Ring, null), entry, -2);
@@ -90,7 +90,7 @@ namespace Jondo.Unity.Tests.World
                     await observer.Quiet();
                     Assert.False(CosmeticCollection.Has(Account, Ring));
                     Assert.DoesNotContain(Wardrobe.AppearanceOf(character), w => w.Gid == Ring);
-                    var back = Equipment.All.Single(i => i.Template == Ring && i.Uid != second);
+                    var back = Equipment.All(pipe.Session).Single(i => i.Template == Ring && i.Uid != second);
                     Assert.Contains(back.Effects, e => e.Effect == 971);
                 }
             }

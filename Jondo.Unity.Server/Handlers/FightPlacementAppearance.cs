@@ -66,7 +66,8 @@ public static partial class FightHandler
         var character = model.IsBot ? null : DatabaseManager.GetCharacterById(isDouble ? fighter.DoubleOf : fighter.Id);
         var appearance = model.IsBot && KoliseoBots.PlacementLook(model) is { } botLook ? botLook
             : !string.IsNullOrEmpty(model.IncarnationLook) ? MonsterMessages.Look(model.IncarnationLook, false)
-            : character != null ? CharacterLookBuilder.SemanticLook(character) : new EntityLook([], 0, fighter.LookBoneId, [], [], []);
+            : character != null ? CharacterLookBuilder.SemanticLook(SessionRegistry.PlayerOrCompanion(character.Id), character)
+            : new EntityLook([], 0, fighter.LookBoneId, [], [], []);
         var info = new FightNamedFighterCharacterInformation(character?.Breed ?? model.Breed,
             (character?.Sex ?? model.Sex) == 1 ? Gender.Female : Gender.Male, fighter.Level,
             new(100, Alignment.Angel, null, 0, 200)); // Historical placement alignment snapshot.
@@ -98,7 +99,8 @@ public static partial class FightHandler
         if (fighter.IsBot) return KoliseoBots.PlacementLook(fighter, onFoot);
         if (!string.IsNullOrEmpty(fighter.IncarnationLook)) return MonsterMessages.Look(fighter.IncarnationLook, false);
         var character = DatabaseManager.GetCharacterById(fighter.DoubleOf != 0 ? fighter.DoubleOf : fighter.Id);
-        return character == null ? null : CharacterLookBuilder.SemanticLook(character, onFoot: onFoot);
+        return character == null ? null : CharacterLookBuilder.SemanticLook(
+            SessionRegistry.PlayerOrCompanion(character.Id), character, onFoot: onFoot);
     }
 
     private static GameActionFightEvent SummonEvent(FightInstance fight, Fighter owner, Fighter spawned, int effect, int grade, bool isDouble = false)

@@ -29,7 +29,10 @@ param(
     [Parameter(Mandatory)] [hashtable] $Executables,
     [string] $Ref = 'HEAD',
     [string[]] $Data = @('.jondo-root', 'datos', 'content', 'launcher_assets'),
-    [switch] $BundleServerMods
+    [switch] $BundleServerMods,
+    # The folder of the 2.07 Flash client's captive AIR runtime (Dofus.exe, Adobe AIR/, META-INF/, mimetype),
+    # unpacked from its release; it goes in «Dofus 2.07/», where the launcher plays that client from.
+    [string] $FlashRuntime
 )
 
 $ErrorActionPreference = 'Stop'
@@ -104,13 +107,28 @@ if ($BundleServerMods) {
     }
 }
 
+$madeEmpty = @{}
+if ($FlashRuntime) {
+    $flash = Join-Path $stage 'Dofus 2.07'
+    New-Item -ItemType Directory -Force $flash | Out-Null
+    Copy-Item -Path (Join-Path $FlashRuntime '*') -Destination $flash -Recurse -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $flash 'Dofus.exe') -PathType Leaf)) { throw 'The 2.07 runtime has no Dofus.exe.' }
+    $flashPrefix = $flash.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    # An empty file is no asset (a release holds none) nor in git: the launcher makes it.
+    foreach ($file in Get-ChildItem -LiteralPath $flash -Recurse -File -Force) {
+        $inside = $file.FullName.Substring($flashPrefix.Length).Replace('\', '/')
+        if ($file.Length -eq 0) { $madeEmpty["Dofus 2.07/$inside"] = $true; continue }
+        $assets["Dofus 2.07/$inside"] = "flash-runtime-$Platform-" + ($inside -replace '[^A-Za-z0-9._-]+', '-')
+    }
+}
+
 # The manifest.
 $prefix = $stage.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 $files = foreach ($file in (Get-ChildItem -LiteralPath $stage -Recurse -File -Force | Sort-Object FullName)) {
     $relative = $file.FullName.Substring($prefix.Length).Replace('\', '/')
     $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
     $entry = [ordered]@{ path = $relative; size = $file.Length; sha256 = $sha }
-    if ($assets.ContainsKey($relative)) { $entry.asset = $assets[$relative] } else { $entry.raw = $true }
+    if ($assets.ContainsKey($relative)) { $entry.asset = $assets[$relative] } elseif (-not $madeEmpty.ContainsKey($relative)) { $entry.raw = $true }
     [pscustomobject]$entry
 }
 

@@ -250,7 +250,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
                 await SendDelayedUseAsync(session, item);
                 if (await ItemUseHandler.SpendOneAsync(session, item.Uid))
-                    await HouseHandler.GoHomeAsync(session, door, house.Instance);
+                    await HouseHandler.GoHomeAsync(session, HouseHandler.StreetDoorOf(house, door), house.Instance);
                 return;
             }
             await RefuseAsync(session);

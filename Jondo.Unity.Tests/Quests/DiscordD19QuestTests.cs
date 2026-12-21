@@ -66,7 +66,7 @@ public sealed class DiscordD19QuestTests
     public Task Bworknroll_hands_over_the_recipe_at_the_end_of_his_lines() => With(161, 319, 104858117, "665,666", async (p, log) =>
     {
         await Talk(p, 6711, 67699, 67698);
-        Assert.Equal(1, Equipment.HowMany(8509));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 8509));
         Assert.NotEqual(319, log.Run(161)!.StepId);
     });
 
@@ -88,12 +88,12 @@ public sealed class DiscordD19QuestTests
     {
         await using var sadida = await ClientPipe.OpenAsync(Other, Other, Tavern);
         sadida.Session.State.Breed = 10;
-        long uid = Add(19740, 1);
+        long uid = Add(p.Session, 19740, 1);
 
         await ItemOnCharacterHandler.UseAsync(p.Session, new Game.ObjectUseOnCharacterRequest(Character, (int)uid));
-        Assert.Equal(0, Equipment.HowMany(6688));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 6688));
         await ItemOnCharacterHandler.UseAsync(p.Session, new Game.ObjectUseOnCharacterRequest(Other, (int)uid));
-        Assert.Equal(1, Equipment.HowMany(6688));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 6688));
     });
 
     [Fact]
@@ -149,11 +149,11 @@ public sealed class DiscordD19QuestTests
         }
     }
 
-    static long Add(int template, int quantity)
+    static long Add(GameSession session, int template, int quantity)
     {
         long uid = DatabaseManager.NextItemUid();
-        Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Assert.True(DatabaseManager.InsertCharacterItem(uid, session.CharacterId, template, quantity, Equipment.Bag, ""));
+        Equipment.Add(session, uid, template, quantity, Equipment.Bag, "");
         return uid;
     }
 

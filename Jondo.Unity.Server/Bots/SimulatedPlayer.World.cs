@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -29,8 +29,7 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>The ways out of each map, worked out once: the map past each border, and its cells.</summary>
         private static readonly ConcurrentDictionary<long, List<(long To, int[] Cells)>> Exits = new();
 
-        /// <summary>The kum's field of the characteristic its capital goes to: intelligence, chance, agility or strength.</summary>
-        private static readonly int[] Elements = { 1, 2, 5, 6 };
+        private static readonly Outfitter.Element[] Elements = Enum.GetValues<Outfitter.Element>();
 
         /// <summary>Since when it waits in a Koliseo queue; null when it is in none.</summary>
         private DateTime? _queuedSince;
@@ -57,7 +56,7 @@ namespace Jondo.Unity.Server.Bots
                 }
                 if (_leaving && (!IsPlayerbotManaged || !HasPartyCommitment))
                 {
-                    if (_queuedSince != null) await SendAsync(Op.Lsi);
+                    if (_queuedSince != null) await SendAsync(new Game.ArenaUnregisterRequest());
                     Console.WriteLine($"[Bots] {_name} leaves the world.");
                     return;
                 }
@@ -85,7 +84,7 @@ namespace Jondo.Unity.Server.Bots
             // A queue waited in long enough is left, as a player gives up on it.
             if (_queuedSince is DateTime since && DateTime.UtcNow - since > TimeSpan.FromMinutes(6))
             {
-                await SendAsync(Op.Lsi);
+                await SendAsync(new Game.ArenaUnregisterRequest());
                 _queuedSince = null;
             }
 
@@ -159,8 +158,7 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>
-        /// Walks to a cell: the jrw with the path's corners, the time the walk takes, then the jqi
-        /// that says it has arrived. The path keeps to the map's floor.
+        /// Send the path's corners, wait for the walk, then confirm arrival.
         /// </summary>
         private async Task<bool> WalkToAsync(GameSession session, int target, CancellationToken stop)
         {
@@ -170,9 +168,9 @@ namespace Jondo.Unity.Server.Bots
             var path = MapGeometry.FindShortestPath(from, target, WalkableOf(map));
             if (path.Count < 2 || path[0] != from || path[^1] != target) return false;
 
-            await SendAsync(Op.Jrw, Pb.New().Var(1, map).Packed(2, Corners(path)).Build());
+            await MoveAsync(map, path);
             await Task.Delay(path.Count * 280, stop);
-            await SendAsync("jqi");
+            await SendAsync(new Game.MapMovementConfirmRequest());
             await Task.Delay(300, stop);
             return session.State.MapId == map && session.State.CellId == target;
         }
@@ -181,9 +179,9 @@ namespace Jondo.Unity.Server.Bots
         /// A path as the client sends it: its start, the cells it turns on and its end, each with
         /// the way it faces there in the bits above the cell's twelve.
         /// </summary>
-        internal static List<long> Corners(IReadOnlyList<int> path)
+        internal static List<int> Corners(IReadOnlyList<int> path)
         {
-            var corners = new List<long>();
+            var corners = new List<int>();
             if (path.Count == 1)
             {
                 corners.Add(path[0]);
@@ -198,10 +196,13 @@ namespace Jondo.Unity.Server.Bots
                 // each run using the preceding key; an incoming facing at a bend would
                 // continue straight past it and reject an otherwise reachable destination.
                 // Only the final key describes the arrival facing, with no outgoing run.
-                if (turns) corners.Add((long)path[i] | ((long)outgoing << 12));
+                if (turns) corners.Add(path[i] | (outgoing << 12));
             }
             return corners;
         }
+
+        private Task MoveAsync(long map, IReadOnlyList<int> path)
+            => SendAsync(new Game.MapMovementRequest(map, Corners(path), false));
 
         /// <summary>
         /// The way one cell looks at the next, in the client's eight: 0 right, then clockwise -- 1
@@ -220,8 +221,7 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>
-        /// To the next map: a border with a map past it in the bot's area, walked to, and the jqk
-        /// that asks for that map; the server answers with the map to load (jru). Out of its area
+        /// Walk to a border in the bot's area and request the adjoining map. Out of its area
         /// -- after a hunt -- any way out, until it is back.
         /// </summary>
         private async Task<bool> ChangeMapAsync(GameSession session, CancellationToken stop)
@@ -245,7 +245,7 @@ namespace Jondo.Unity.Server.Bots
             if (!there) return false;
 
             _arrived = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-            await SendAsync(Op.Jqk, Pb.New().Var(2, way.To).Build());
+            await SendAsync(new Game.MapChangeRequest(checked((int)way.To), false));
             return await WithinAsync(_arrived.Task) == way.To;
         }
 
@@ -295,7 +295,7 @@ namespace Jondo.Unity.Server.Bots
 
         /// <summary>
         /// A group of the map it can beat -- their levels together no more than half again its own
-        /// -- walked up to and attacked (hqa), as a click on it does.
+        /// -- walked up to and attacked, as a click on it does.
         /// </summary>
         private async Task<bool> FightMonstersAsync(GameSession session, CancellationToken stop)
         {
@@ -310,7 +310,7 @@ namespace Jondo.Unity.Server.Bots
 
             await WalkNextToAsync(session, group.CellId, stop);
             if (session.State.MapId != map) return false;
-            await SendAsync(Op.Hqa, Pb.New().Var(1, group.MobId).Build());
+            await SendAsync(new Game.AttackMonsterRequest(group.MobId));
             for (int waited = 0; waited < 50 && !session.State.IsInFight; waited++) await Task.Delay(100, stop);
             return session.State.IsInFight;
         }
@@ -331,14 +331,16 @@ namespace Jondo.Unity.Server.Bots
         // ─── Gathering ───────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// A full resource of the map its profession reaches, walked up to and used (iwo); the
+        /// A full resource of the map its profession reaches, walked up to and used; the
         /// server does the rest, the three seconds of the gesture and the harvest, as for anybody.
         /// </summary>
         private async Task<bool> GatherAsync(GameSession session, CancellationToken stop)
         {
             long map = session.State.MapId;
             var ripe = Resources.On(map)
-                .Where(r => Resources.StateOf(map, r.ElementId) == ResourceState.Full
+                // A neighbour's plant drawn over the border: its cell is of its own map, not of this one.
+                .Where(r => !r.IsCopy
+                            && Resources.StateOf(map, r.ElementId) == ResourceState.Full
                             && session.State.JobLevel(r.JobId) >= r.LevelMin)
                 .ToList();
             if (ripe.Count == 0) return false;
@@ -354,15 +356,14 @@ namespace Jondo.Unity.Server.Bots
         // ─── The Koliseo and duels ───────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Into the Koliseo's queue (lsm with the mode): mostly the 1 against 1, now and then the
-        /// 2 or 3 against 2 or 3. The match it is offered is accepted when it comes (lsh).
+        /// Enter the Koliseo queue, usually solo and sometimes in teams of two or three.
         /// </summary>
         private async Task<bool> EnrolAsync()
         {
             if (IsPlayerbotManaged && (IsReservedForParty || !MayStartAutonomousFight())) return false;
             if (KoliseoOffers.MinutesLeft(_characterId) > 0 || KoliseoQueue.Waits(_characterId)) return false;
             int mode = _dice.Next(10) < 7 ? 0 : _dice.Next(1, 3);
-            await SendAsync(Op.Lsm, Pb.New().VarIfNotZero(1, mode).Build());
+            await SendAsync(new Game.ArenaRegisterRequest(ArenaMessages.TypeFor(mode)));
             _queuedSince = DateTime.UtcNow;
             return true;
         }
@@ -373,17 +374,17 @@ namespace Jondo.Unity.Server.Bots
             if (_closed) return;
             if (IsPlayerbotManaged && (PlayerbotOptions?.EnableKoliseum != true || IsReservedForParty || !MayStartAutonomousFight()))
             {
-                await SendAsync(Op.Luy, Pb.New().Var(2, 0).Build());
+                await SendAsync(new Game.ArenaFightAnswerRequest(false));
                 _queuedSince = null;
                 return;
             }
-            await SendAsync(Op.Luy, Pb.New().Var(2, 1).Build());
+            await SendAsync(new Game.ArenaFightAnswerRequest(true));
             if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
             _queuedSince = null;
         }
 
         /// <summary>
-        /// A duel offered to another bot on its map (hph, friendly). Only to the bots: a player is
+        /// A friendly duel offered to another bot on its map. Only to the bots: a player is
         /// never pestered with one, but whoever offers one to a bot always gets a yes.
         /// </summary>
         private async Task<bool> ChallengeAsync(GameSession session)
@@ -396,7 +397,7 @@ namespace Jondo.Unity.Server.Bots
                 .ToList();
             if (others.Count == 0) return false;
             var other = others[_dice.Next(others.Count)];
-            await SendAsync(Op.Hph, Pb.New().Var(1, other.CharacterId).Var(2, 1).Build());
+            await SendAsync(new Game.PlayerFightRequest(other.CharacterId, Friendly: true, TargetCellId: 0));
             if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
             return true;
         }
@@ -407,23 +408,23 @@ namespace Jondo.Unity.Server.Bots
             if (_closed) return;
             if (IsPlayerbotManaged && (PlayerbotOptions?.EnableDuels != true || IsReservedForParty || !MayStartAutonomousFight()))
             {
-                await SendAsync(Op.Hpu, Pb.New().Var(1, duel).Var(2, 0).Build());
+                await SendAsync(new Game.PlayerFightFriendlyAnswerRequest(duel, false));
                 return;
             }
             // Out of the Koliseo's queue first: a match found in the middle would be lost.
             if (_queuedSince != null)
             {
-                await SendAsync(Op.Lsi);
+                await SendAsync(new Game.ArenaUnregisterRequest());
                 _queuedSince = null;
             }
-            await SendAsync(Op.Hpu, Pb.New().Var(1, duel).Var(2, 1).Build());
+            await SendAsync(new Game.PlayerFightFriendlyAnswerRequest(duel, true));
             if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
         }
 
         // ─── Its sheet ───────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Its capital, all of it, into its element (kum is the sheet as it should be, not an
+        /// Its capital, all of it, into its element (the request is the desired sheet, not an
         /// increment): the element is its number's, so each bot keeps one.
         /// </summary>
         private async Task SpendCapitalAsync()
@@ -434,7 +435,12 @@ namespace Jondo.Unity.Server.Bots
             // Once per total: the server takes a moment to put the points down.
             if (capital <= _capitalSent) return;
             _capitalSent = capital;
-            await SendAsync(Op.Kum, Pb.New().Var(Elements[(int)MyElement], capital).Build());
+            var element = MyElement;
+            await SendAsync(new Game.CharacterCharacteristicUpgradeRequest(
+                Intelligence: element == Outfitter.Element.Intelligence ? capital : 0,
+                Chance: element == Outfitter.Element.Chance ? capital : 0, Vitality: 0, Wisdom: 0,
+                Agility: element == Outfitter.Element.Agility ? capital : 0,
+                Strength: element == Outfitter.Element.Strength ? capital : 0));
         }
 
         /// <summary>The capital it last asked to have spent.</summary>

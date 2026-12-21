@@ -189,7 +189,7 @@ namespace Jondo.Unity.Server.Managers
                     && HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, (int)key) ? 1 : 0,
 
                 // An item worn: «POE15990,1», the rikiki wand in hand.
-                "POE" => Equipment.HowManyWorn((int)key),
+                "POE" => Equipment.HowManyWorn(SessionContext.Current, (int)key),
 
                 // A switch no event and no quest of ours sets: unanswered, so let through. The
                 // Multygely's «Pz=0&Sc!336» would otherwise be refused for good, since an Sc we do not

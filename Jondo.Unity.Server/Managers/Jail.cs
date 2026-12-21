@@ -2,10 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Maps;
@@ -141,15 +139,6 @@ namespace Jondo.Unity.Server.Managers
         /// requests that would spend something before it (a dungeon key, a zaap's kamas) -- so a
         /// prisoner loses nothing by trying.
         /// </remarks>
-        public static async Task<bool> KeepsInAsync(NetworkStream? stream)
-        {
-            if (HoldNotice(SessionContext.Current) is not { } notice) return false;
-
-            if (stream != null)
-                await TellAsync(stream, notice);
-            return true;
-        }
-
         internal static async Task<bool> KeepsInAsync(GameSession session)
         {
             if (HoldNotice(session) is not { } notice) return false;
@@ -277,7 +266,7 @@ namespace Jondo.Unity.Server.Managers
                 _prisoners[sentence.CharacterId] = sentence;
                 Save(sentence);
                 await EscortAsync(prisoner, MapId, inside);
-                await TellAsync(prisoner.Stream!, CommandTexts.Get("jail.in", Minutes(Sentence)));
+                await prisoner.SendAsync(InfoMessages.Notice(CommandTexts.Get("jail.in", Minutes(Sentence))));
                 return Refusal.None;
             });
             if (refused != Refusal.None) return (refused, null);
@@ -315,7 +304,7 @@ namespace Jondo.Unity.Server.Managers
                     if (session.State.IsInFight) return Refusal.InFight;
                     Forget(characterId);
                     await EscortAsync(session, sentence.ReturnMapId, sentence.ReturnCellId);
-                    await TellAsync(session.Stream!, CommandTexts.Get("jail.out"));
+                    await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("jail.out")));
                     return Refusal.None;
                 });
                 if (refused != Refusal.None) return refused;
@@ -387,10 +376,6 @@ namespace Jondo.Unity.Server.Managers
                 session.UnoCadaVez.Release();
             }
         }
-
-        private static async Task TellAsync(NetworkStream stream, string text)
-            => await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text)));
 
         /// <summary>Minutes, rounded up: "1" for the last thirty seconds rather than "0".</summary>
         private static int Minutes(TimeSpan time) => Math.Max(1, (int)Math.Ceiling(time.TotalMinutes));

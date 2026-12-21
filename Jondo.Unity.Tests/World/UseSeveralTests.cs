@@ -26,10 +26,10 @@ namespace Jondo.Unity.Tests.World
             await using var pipe = await ClientPipe.OpenAsync(Account, 8900100513, 1);
             using var context = SessionContext.Push(pipe.Session);
             const int uid = 123, book = 12360;
-            Equipment.Add(uid, book, 1, Equipment.Bag, null);
+            Equipment.Add(pipe.Session, uid, book, 1, Equipment.Bag, null);
             await ItemUseHandler.UseSeveralAsync(pipe.Session, new(uid, 3));
             Assert.Equal(217, (await pipe.NextEvent<Jondo.Unity.Protocol.Game.DocumentReadingBeginEvent>()).DocumentId);
-            Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+            Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)!.Quantity);
             Assert.True(await ReadingItemHandler.CloseAsync(pipe.Session));
             await pipe.NextEvent<Jondo.Unity.Protocol.Game.DialogLeaveEvent>();
         }
@@ -50,17 +50,17 @@ namespace Jondo.Unity.Tests.World
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, Purse1000, 5, Equipment.Bag, ""));
-                    Equipment.Add(uid, Purse1000, 5, Equipment.Bag, "");
+                    Equipment.Add(pipe.Session, uid, Purse1000, 5, Equipment.Bag, "");
                     long kamas = pipe.Session.State.Kamas;
 
                     // Three of five: two left, three thousand kamas.
                     await ItemUseHandler.UseSeveralAsync(pipe.Session, new(checked((int)uid), 3));
-                    Assert.Equal(2, Equipment.ByUid(uid)!.Quantity);
+                    Assert.Equal(2, Equipment.ByUid(pipe.Session, uid)!.Quantity);
                     Assert.Equal(kamas + 3000, pipe.Session.State.Kamas);
 
                     // Ten asked of the two left: both, and the stack is gone.
                     await ItemUseHandler.UseSeveralAsync(pipe.Session, new(checked((int)uid), 10));
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
                     Assert.Equal(kamas + 5000, pipe.Session.State.Kamas);
                 }
             }

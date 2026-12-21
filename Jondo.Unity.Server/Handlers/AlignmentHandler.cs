@@ -116,9 +116,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (!Alignments.MayChange(mine, Now) || SessionContext.State.Kamas < fee) return Close;
                 SessionContext.State.Kamas -= fee;
                 DatabaseManager.SaveCurrentCharacter();
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(SessionContext.State.Kamas)));
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost, fee.ToString())));
+                await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(SessionContext.State.Kamas));
+                await SessionContext.Current.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, fee.ToString()));
                 await SwitchAsync(stream, Alignments.Neutral);
                 return (FirstSigned + 2 * step + (brakmar ? 1 : 0), new[] { FirstFree + 4 * step + (brakmar ? 2 : 0) });
             }
@@ -157,7 +156,7 @@ namespace Jondo.Unity.Server.Handlers
             PlayerPolicies.AlignmentChanged(Me);
             await SlotLookHandler.RedrawAsync(SessionContext.Current);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hod, BuildRank(Alignments.Rank())));
+            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.AlignmentRankUpdateEvent(Alignments.Rank()));
             Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName} is now " +
                               (side == Alignments.Bonta ? "Bontarian" : side == Alignments.Brakmar ? "Brakmarian" : "neutral") + ".");
         }
@@ -173,24 +172,21 @@ namespace Jondo.Unity.Server.Handlers
         /// tab reads the status back from the sheet (OnCharacterStatsList), so the sheet is sent.
         /// A neutral one has no PvP to switch.
         /// </remarks>
-        public static async Task PvpAsync(NetworkStream stream, byte[] payload)
+        public static async Task PvpAsync(GameSession owner, Jondo.Unity.Protocol.Game.PvpEnableSetRequest request)
         {
-            byte[]? hnu = ConnectionProtocol.ReadPayload(payload, "hnu");
-            if (hnu == null || !Alignments.Of(Me).Sworn) return;
-            bool on = ProtoMessage.Parse(hnu).Fields.Any(f => f.FieldNumber == 1 && f.WireType == 0 && f.VarIntValue != 0);
+            if (!Alignments.Of(owner.CharacterId).Sworn) return;
+            using var actor = SessionContext.Push(owner);
             // A rejected PvP change sends the current sheet to restore the client's switch.
-            if (!on && PlayerPolicies.BlocksAutomaticEncounter(Me, AutomaticEncounter.TurnOffPvp))
+            if (!request.Enable && PlayerPolicies.BlocksAutomaticEncounter(owner.CharacterId, AutomaticEncounter.TurnOffPvp))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, CannotDisablePvp)));
-                await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+                await owner.SendAsync(InfoMessages.Error(CannotDisablePvp));
+                await CharacteristicsMessages.Live.SendAsync(owner);
                 return;
             }
 
-            Alignments.SetPvp(Me, on);
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await SlotLookHandler.RedrawAsync(SessionContext.Current);
-            Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName} switches PvP {(on ? "on" : "off")}.");
+            Alignments.SetPvp(owner.CharacterId, request.Enable);
+            await CharacteristicsMessages.Live.SendAsync(owner);
+            await SlotLookHandler.RedrawAsync(owner);
         }
 
         /// <summary>
@@ -212,13 +208,5 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>
-        /// The rank (hod): f1 the client's AlignmentRanks id, left out at 0 as on a new character.
-        /// f2, a map of bool to int, and f3, a bool, never travel in the captures; fhc reads f1 alone.
-        /// </summary>
-        public static byte[] BuildRank(int rank) => Pb.New().VarIfNotZero(1, rank).Build();
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

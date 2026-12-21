@@ -68,7 +68,7 @@ public sealed class ReviewedCandidateMappingsTests
     public void Contact_removal_keeps_the_boolean_and_account_tag_distinct_after_rotation()
     {
         var wire = Frame(Contact, Convert.FromHexString(ContactPayload));
-        var expected = new ContactRemovedEvent(true, new AccountTag("Test", "0042"));
+        var expected = new FriendDeletionResultEvent(true, new AccountTag("Test", "0042"));
         Assert.Equal(expected, codec.Decode(wire).Content);
         Assert.Equal(wire, codec.Encode(new(expected)));
     }
@@ -76,7 +76,7 @@ public sealed class ReviewedCandidateMappingsTests
     [Fact]
     public void Failed_contact_removal_can_omit_the_account_tag()
     {
-        var expected = new ContactRemovedEvent(false, null);
+        var expected = new FriendDeletionResultEvent(false, null);
         Assert.Equal(expected, codec.Decode(Frame(Contact, [])).Content);
         Assert.Equal(Frame(Contact, []), codec.Encode(new(expected)));
     }

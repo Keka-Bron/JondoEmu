@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -113,12 +114,11 @@ namespace Jondo.Unity.Tests.Combat
         {
             if (!Available) return;
             Load();
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_001, 8_960_100_001, 191105026, "Uno");
             var (fight, a, _, enemy) = Fight(ChallengeWatcher.ManosLimpias, 8_960_100_000);
 
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1, direct: false);   // a trap, a poison
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a, direct: false);   // a trap, a poison
             Assert.DoesNotContain(ChallengeWatcher.ManosLimpias, fight.ChallengesBroken);
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1, direct: true);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a, direct: true);
             Assert.Contains(ChallengeWatcher.ManosLimpias, fight.ChallengesBroken);
         }
 
@@ -127,7 +127,6 @@ namespace Jondo.Unity.Tests.Combat
         {
             if (!Available) return;
             Load();
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_091, 8_960_100_091, 191105026, "Uno");
             var (fight, a, _, enemy) = Fight(ChallengeWatcher.Versatil, 8_960_100_090);
             var summon = new Fighter
             {
@@ -137,9 +136,9 @@ namespace Jondo.Unity.Tests.Combat
             fight.AddPlayer(summon);
             Assert.True(summon.EsInvocado);
 
-            await ChallengeWatcher.CastAsync(pipe.ToClient, fight, summon, 31154, enemy, 2);
+            await ChallengeWatcher.CastAsync(fight, summon, 31154, enemy, 2);
             Assert.DoesNotContain(ChallengeWatcher.Versatil, fight.ChallengesBroken);
-            await ChallengeWatcher.CastAsync(pipe.ToClient, fight, a, 161, enemy, 2);
+            await ChallengeWatcher.CastAsync(fight, a, 161, enemy, 2);
             Assert.Contains(ChallengeWatcher.Versatil, fight.ChallengesBroken);
         }
 
@@ -148,13 +147,12 @@ namespace Jondo.Unity.Tests.Combat
         {
             if (!Available) return;
             Load();
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_011, 8_960_100_011, 191105026, "Uno");
             var (fight, a, b, enemy) = Fight(ChallengeWatcher.CadaUnoConSuMonstruo, 8_960_100_010);
 
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1);
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, 1);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, 1);
             Assert.DoesNotContain(ChallengeWatcher.CadaUnoConSuMonstruo, fight.ChallengesBroken);
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, b, 1);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, b, 1);
             Assert.Contains(ChallengeWatcher.CadaUnoConSuMonstruo, fight.ChallengesBroken);
         }
 
@@ -163,18 +161,17 @@ namespace Jondo.Unity.Tests.Combat
         {
             if (!Available) return;
             Load();
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_021, 8_960_100_021, 191105026, "Uno");
 
             var (fight, a, b, enemy) = Fight(ChallengeWatcher.Espejo, 8_960_100_020);
             b.CellId = MapGeometry.Reflejar(a.CellId, enemy.CellId);
             Assert.True(b.CellId >= 0);
             enemy.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
             Assert.DoesNotContain(ChallengeWatcher.Espejo, fight.ChallengesBroken);
 
             var (lonely, a2, _, enemy2) = Fight(ChallengeWatcher.Espejo, 8_960_100_030);
             enemy2.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, lonely, enemy2, false, a2);
+            await ChallengeWatcher.DiedAsync(lonely, enemy2, false, a2);
             Assert.Contains(ChallengeWatcher.Espejo, lonely.ChallengesBroken);
         }
 
@@ -191,36 +188,94 @@ namespace Jondo.Unity.Tests.Combat
             await using var killer = await ClientPipe.OpenAsync(a.Id, a.Id, fight.MapId, a.Name);
             await using var teammate = await ClientPipe.OpenAsync(b.Id, b.Id, fight.MapId, b.Name);
             if (mirrored) b.CellId = MapGeometry.Reflejar(a.CellId, enemy.CellId);
+            fight.StartFight();
 
             try
             {
                 if (won)
                 {
                     enemy.CurrentHP = 0;
-                    using (SessionContext.Push(killer.Session))
-                        await ChallengeWatcher.DiedAsync(killer.ToClient, fight, enemy, false, a);
+                    await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
                     if (!mirrored)
                     {
-                        var early = await killer.NextEvent<Jondo.Unity.Protocol.Game.ChallengeResultEvent>();
-                        Assert.Equal(ChallengeWatcher.Espejo, early.ChallengeId);
-                        Assert.False(early.Success);
-                        await killer.NextEvent<Jondo.Unity.Protocol.Game.TextInformationEvent>();
+                        foreach (var client in new[] { killer, teammate })
+                        {
+                            var early = await client.NextEvent<Game.ChallengeResultEvent>();
+                            Assert.Equal(ChallengeWatcher.Espejo, early.ChallengeId);
+                            Assert.False(early.Success);
+                            var notice = await client.NextEvent<Game.TextInformationEvent>();
+                            Assert.Equal([a.Name, ChallengeWatcher.Espejo.ToString()], notice.Parameters);
+                        }
                     }
                 }
                 Assert.Equal(bonus, ChallengeWatcher.EndBonus(fight, won));
 
-                using (SessionContext.Push(killer.Session))
-                    Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(killer.ToClient, fight, won));
-                using (SessionContext.Push(teammate.Session))
-                    Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(teammate.ToClient, fight, won));
+                Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(killer.Session, fight, won));
+                Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(teammate.Session, fight, won));
 
                 foreach (var client in new[] { killer, teammate })
                 {
-                    var verdict = await client.NextEvent<Jondo.Unity.Protocol.Game.ChallengeResultEvent>();
+                    var verdict = await client.NextEvent<Game.ChallengeResultEvent>();
                     Assert.Equal(ChallengeWatcher.Espejo, verdict.ChallengeId);
                     Assert.Equal(success, verdict.Success);
                 }
                 Assert.Equal(success, ChallengeWatcher.WonIn(fight).Contains(ChallengeWatcher.Espejo));
+            }
+            finally { ChallengeWatcher.Forget(fight); }
+        }
+
+        [Fact]
+        public async Task Live_results_and_new_targets_are_shared_but_hover_and_settlement_use_the_recipient()
+        {
+            if (Available) Load();
+            var (fight, a, b, enemy) = Fight(ChallengeWatcher.Primero, 8_960_102_000);
+            fight.ChallengesFixed.AddRange([(ChallengeWatcher.AsesinoASueldo, 70), (ChallengeWatcher.Reparto, 50)]);
+            fight.ChallengeTargets[ChallengeWatcher.Primero] = enemy.Id;
+            fight.ChallengeTargets[ChallengeWatcher.AsesinoASueldo] = enemy.Id;
+            fight.StartFight();
+
+            var received = new List<Game.GameFrame>();
+            await using var first = await ClientPipe.OpenAsync(a.Id, a.Id, fight.MapId, a.Name);
+            await using var second = await ClientPipe.OpenAsync(b.Id, b.Id, fight.MapId, b.Name,
+                new CombatRecordingCodec(received.Add));
+            await using var outsider = await ClientPipe.OpenAsync(b.Id + 1, b.Id + 1, fight.MapId, "Outsider");
+            using var ambient = SessionContext.Push(outsider.Session);
+            try
+            {
+                enemy.CurrentHP = 0;
+                await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
+                var early = new Game.ChallengeResultEvent(ChallengeWatcher.Primero, true);
+                Assert.Equal(early, await first.NextEvent<Game.ChallengeResultEvent>());
+                var next = fight.Rojo[1].Id;
+                var target = await first.NextEvent<Game.ChallengeTargetsEvent>();
+                Assert.Equal(next, Assert.Single(target.Challenge!.Targets).FighterId);
+                Assert.Equal(2, received.Count);
+                Assert.Equal(early, received[0].Content);
+                var shared = Assert.IsType<Game.ChallengeTargetsEvent>(received[1].Content);
+                Assert.Equal(next, Assert.Single(shared.Challenge!.Targets).FighterId);
+                received.Clear();
+
+                await ChallengeWatcher.ShowTargetAsync(first.Session, fight, ChallengeWatcher.AsesinoASueldo);
+                await first.NextEvent<Game.ChallengeTargetsEvent>();
+                Assert.Empty(received);
+
+                // Only Uno killed an enemy. Distribution fails at settlement, once per player.
+                Assert.Equal(120, await ChallengeWatcher.FightEndedAsync(first.Session, fight, won: true));
+                Assert.Empty(received);
+                Assert.Equal(120, await ChallengeWatcher.FightEndedAsync(second.Session, fight, won: true));
+                var failure = new Game.ChallengeResultEvent(ChallengeWatcher.Reparto, false);
+                var hitman = new Game.ChallengeResultEvent(ChallengeWatcher.AsesinoASueldo, true);
+                Assert.Equal(failure, await first.NextEvent<Game.ChallengeResultEvent>());
+                var notice = await first.NextEvent<Game.TextInformationEvent>();
+                Assert.Equal(b.Name, notice.Parameters[0]);
+                Assert.Equal(early, await first.NextEvent<Game.ChallengeResultEvent>());
+                Assert.Equal(hitman, await first.NextEvent<Game.ChallengeResultEvent>());
+                Assert.Equal(4, received.Count);
+                Assert.Equal(failure, received[0].Content);
+                Assert.Equal(notice.Parameters, Assert.IsType<Game.TextInformationEvent>(received[1].Content).Parameters);
+                Assert.Equal(early, received[2].Content);
+                Assert.Equal(hitman, received[3].Content);
+                await Task.WhenAll(first.Quiet(), outsider.Quiet());
             }
             finally { ChallengeWatcher.Forget(fight); }
         }
@@ -239,14 +294,14 @@ namespace Jondo.Unity.Tests.Combat
             fight.ChallengeTargets[ChallengeWatcher.Primero] = enemy.Id;
 
             enemy.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
             Assert.Contains(ChallengeWatcher.Primero, fight.ChallengesMet);
             Assert.Contains(ChallengeWatcher.Primero, fight.ChallengesBroken);
 
             try
             {
                 Assert.Equal(50, ChallengeWatcher.EndBonus(fight, won: true));
-                Assert.Equal(50, await ChallengeWatcher.FightEndedAsync(pipe.ToClient, fight, won: true));
+                Assert.Equal(50, await ChallengeWatcher.FightEndedAsync(pipe.Session, fight, won: true));
                 Assert.Contains(ChallengeWatcher.Primero, ChallengeWatcher.WonIn(fight));
             }
             finally { ChallengeWatcher.Forget(fight); }
@@ -257,12 +312,11 @@ namespace Jondo.Unity.Tests.Combat
         {
             if (!Available) return;
             Load();
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_051, 8_960_100_051, 191105026, "Uno");
             var (fight, a, _, enemy) = Fight(ChallengeWatcher.Primero, 8_960_100_050);
             fight.ChallengeTargets[ChallengeWatcher.Primero] = -2;
 
             enemy.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
             Assert.Contains(ChallengeWatcher.Primero, fight.ChallengesBroken);
             Assert.DoesNotContain(ChallengeWatcher.Primero, fight.ChallengesMet);
             Assert.Equal(0, ChallengeWatcher.EndBonus(fight, won: true));
@@ -276,18 +330,17 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int chadalidFirst = 117;
             Assert.Equal(new[] { 4051 }, Challenges.Get(chadalidFirst)!.KillFirst);
-            await using var pipe = await ClientPipe.OpenAsync(8_960_100_061, 8_960_100_061, 191105026, "Uno");
 
             var (fight, a, _, enemy) = Fight(chadalidFirst, 8_960_100_060);
             enemy.MonsterId = 4051;
             enemy.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, a);
             Assert.Contains(chadalidFirst, fight.ChallengesMet);
 
             var (other, a2, _, enemy2) = Fight(chadalidFirst, 8_960_100_070);
             enemy2.MonsterId = 31;
             enemy2.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, other, enemy2, false, a2);
+            await ChallengeWatcher.DiedAsync(other, enemy2, false, a2);
             Assert.Contains(chadalidFirst, other.ChallengesBroken);
             Assert.DoesNotContain(chadalidFirst, other.ChallengesMet);
         }
@@ -306,7 +359,6 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 977;
             const long characterId = 8_960_100_081;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, player, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 4051;
             var chadarib = new Fighter
@@ -320,29 +372,29 @@ namespace Jondo.Unity.Tests.Combat
             {
                 case "boss ends beside a player":
                     player.CellId = MapGeometry.GetNeighbors(boss.CellId).First();
-                    await ChallengeWatcher.TurnEndedAsync(pipe.ToClient, fight, boss);
+                    await ChallengeWatcher.TurnEndedAsync(fight, boss);
                     break;
                 case "boss ends beside a monster":
                     chadarib.CellId = MapGeometry.GetNeighbors(boss.CellId).First();
-                    await ChallengeWatcher.TurnEndedAsync(pipe.ToClient, fight, boss);
+                    await ChallengeWatcher.TurnEndedAsync(fight, boss);
                     break;
                 case "boss ends alone":
-                    await ChallengeWatcher.TurnEndedAsync(pipe.ToClient, fight, boss);
+                    await ChallengeWatcher.TurnEndedAsync(fight, boss);
                     break;
                 case "Chadarib takes damage":
-                    await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, chadarib, 10, player, 1);
+                    await ChallengeWatcher.DamagedAsync(fight, chadarib, 10, player, 1);
                     break;
                 case "Chadarib loses shields":
-                    await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, chadarib, 0, player, 1, shieldLoss: 10);
+                    await ChallengeWatcher.DamagedAsync(fight, chadarib, 0, player, 1, shieldLoss: 10);
                     break;
                 case "boss takes damage":
-                    await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, boss, 10, player, 1);
+                    await ChallengeWatcher.DamagedAsync(fight, boss, 10, player, 1);
                     break;
                 case "Chadarib is pushed":
-                    await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, chadarib, player, pushed: true);
+                    await ChallengeWatcher.DisplacedAsync(fight, chadarib, player, pushed: true);
                     break;
                 case "Chadarib is pulled":
-                    await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, chadarib, player, pulled: true);
+                    await ChallengeWatcher.DisplacedAsync(fight, chadarib, player, pulled: true);
                     break;
             }
 
@@ -355,22 +407,21 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1015;
             const long characterId = 8_960_100_091;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, first, second, enemy) = Fight(special, characterId - 1);
 
             try
             {
                 for (int i = 0; i < 3; i++)
-                    await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, first, 1);
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, fight.Rojo[1], 10, first, 1);
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, second, 1);
+                    await ChallengeWatcher.DamagedAsync(fight, enemy, 10, first, 1);
+                await ChallengeWatcher.DamagedAsync(fight, fight.Rojo[1], 10, first, 1);
+                await ChallengeWatcher.DamagedAsync(fight, enemy, 10, second, 1);
                 Assert.DoesNotContain(special, fight.ChallengesBroken);
 
                 ChallengeWatcher.TurnStarted(fight, first);
                 for (int i = 0; i < 3; i++)
-                    await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, first, 1);
+                    await ChallengeWatcher.DamagedAsync(fight, enemy, 10, first, 1);
                 Assert.DoesNotContain(special, fight.ChallengesBroken);
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 0, first, 1, shieldLoss: 10);
+                await ChallengeWatcher.DamagedAsync(fight, enemy, 0, first, 1, shieldLoss: 10);
                 Assert.Contains(special, fight.ChallengesBroken);
             }
             finally { ChallengeWatcher.Forget(fight); }
@@ -382,22 +433,21 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1051;
             const long characterId = 8_960_100_101;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, first, second, enemy) = Fight(special, characterId - 1);
             fight.StartFight();
 
             try
             {
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, first, 1);
+                await ChallengeWatcher.DamagedAsync(fight, enemy, 10, first, 1);
                 int firstRound = fight.RoundNumber;
                 for (int i = 0; i < fight.TurnOrder.Count; i++) fight.NextTurn();
                 Assert.Equal(firstRound + 1, fight.RoundNumber);
-                await ChallengeWatcher.RoundStartedAsync(pipe.ToClient, fight);
+                await ChallengeWatcher.RoundStartedAsync(fight);
 
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, first, 1);
+                await ChallengeWatcher.DamagedAsync(fight, enemy, 10, first, 1);
                 Assert.DoesNotContain(special, fight.ChallengesBroken);
                 ChallengeWatcher.TurnStarted(fight, second);
-                await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, second, 1);
+                await ChallengeWatcher.DamagedAsync(fight, enemy, 10, second, 1);
                 Assert.Contains(special, fight.ChallengesBroken);
             }
             finally { ChallengeWatcher.Forget(fight); }
@@ -409,7 +459,6 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 978;
             const long characterId = 8_960_100_111;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, _, _, sunflower) = Fight(special, characterId - 1);
             sunflower.MonsterId = 799;
             var first = fight.Rojo[1];
@@ -417,10 +466,10 @@ namespace Jondo.Unity.Tests.Combat
             var second = new Fighter { Id = -3, TeamId = 1, Invocador = sunflower.Id, CurrentHP = 100 };
             fight.AddMonster(second);
 
-            await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, first);
-            await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, second);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, first);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, second);
             Assert.DoesNotContain(special, fight.ChallengesBroken);
-            await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, first);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, first);
             Assert.Contains(special, fight.ChallengesBroken);
         }
 
@@ -432,7 +481,6 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 979;
             long characterId = pushed ? 8_960_100_121 : 8_960_100_131;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 928;
             fight.StartFight();
@@ -441,9 +489,9 @@ namespace Jondo.Unity.Tests.Combat
 
             try
             {
-                await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, boss, ally, pushed: pushed);
+                await ChallengeWatcher.DisplacedAsync(fight, boss, ally, pushed: pushed);
                 boss.CurrentHP = 0;
-                await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, boss, false, ally);
+                await ChallengeWatcher.DiedAsync(fight, boss, false, ally);
                 Assert.Equal(!pushed, fight.ChallengesBroken.Contains(special));
             }
             finally { ChallengeWatcher.Forget(fight); }
@@ -455,7 +503,6 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1031;
             const long characterId = 8_960_100_141;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, _, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 854;
             var shell = fight.Rojo[1];
@@ -464,11 +511,11 @@ namespace Jondo.Unity.Tests.Combat
             try
             {
                 for (int i = 0; i < 3; i++)
-                    await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, boss);
+                    await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
                 for (int i = 0; i < 2; i++)
-                    await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, shell);
+                    await ChallengeWatcher.EnemyTurnStartedAsync(fight, shell);
                 Assert.DoesNotContain(special, fight.ChallengesBroken);
-                await ChallengeWatcher.EnemyTurnStartedAsync(pipe.ToClient, fight, shell);
+                await ChallengeWatcher.EnemyTurnStartedAsync(fight, shell);
                 Assert.Contains(special, fight.ChallengesBroken);
             }
             finally { ChallengeWatcher.Forget(fight); }
@@ -482,15 +529,14 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1280;
             long characterId = 8_960_100_150 + templateId;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 1194;
             var other = fight.Rojo[1];
             other.MonsterId = templateId;
             other.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, other, false, ally);
+            await ChallengeWatcher.DiedAsync(fight, other, false, ally);
             boss.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, boss, false, ally);
+            await ChallengeWatcher.DiedAsync(fight, boss, false, ally);
             Assert.Equal(broken, fight.ChallengesBroken.Contains(special));
         }
 
@@ -500,21 +546,20 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1086;
             const long characterId = 8_960_100_161;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 5110;
             var other = fight.Rojo[1];
 
-            await ChallengeWatcher.LateSpecialStateAddedAsync(pipe.ToClient, fight, ally, 571);
-            await ChallengeWatcher.LateSpecialStateAddedAsync(pipe.ToClient, fight, boss, 571);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, ally, 571);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, boss, 571);
             Assert.DoesNotContain(special, fight.ChallengesBroken);
-            await ChallengeWatcher.LateSpecialStateAddedAsync(pipe.ToClient, fight, other, 571);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, other, 571);
             Assert.Contains(special, fight.ChallengesBroken);
 
             var (after, _, _, defeatedBoss) = Fight(special, characterId + 1);
             defeatedBoss.MonsterId = 5110;
             defeatedBoss.CurrentHP = 0;
-            await ChallengeWatcher.LateSpecialStateAddedAsync(pipe.ToClient, after, after.Rojo[1], 571);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(after, after.Rojo[1], 571);
             Assert.DoesNotContain(special, after.ChallengesBroken);
         }
 
@@ -528,9 +573,9 @@ namespace Jondo.Unity.Tests.Combat
             var (fight, ally, _, enemy) = Fight(special, characterId - 1);
             enemy.MonsterId = 670;
 
-            await ChallengeWatcher.AppearanceChangedAsync(pipe.ToClient, fight, enemy, 607, 876);
-            await ChallengeWatcher.AppearanceChangedAsync(pipe.ToClient, fight, ally, 607, 0);
-            await ChallengeWatcher.AppearanceChangedAsync(pipe.ToClient, fight, ally, 606, 876);
+            await ChallengeWatcher.AppearanceChangedAsync(fight, enemy, 607, 876);
+            await ChallengeWatcher.AppearanceChangedAsync(fight, ally, 607, 0);
+            await ChallengeWatcher.AppearanceChangedAsync(fight, ally, 606, 876);
             Assert.DoesNotContain(special, fight.ChallengesBroken);
 
             var transformation = SpellEffects.De(607, 1).Single(row => row.EffectId == 149);
@@ -547,7 +592,6 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1019;
             long characterId = reversed ? 8_960_100_181 : 8_960_100_191;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, boss) = Fight(special, characterId - 1);
             boss.MonsterId = 3476;
             var first = new Fighter { Id = -3, MonsterId = 3478, CurrentHP = 100 };
@@ -559,7 +603,7 @@ namespace Jondo.Unity.Tests.Combat
 
             var victim = reversed ? second : first;
             victim.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, victim, false, ally);
+            await ChallengeWatcher.DiedAsync(fight, victim, false, ally);
             Assert.Equal(reversed, fight.ChallengesBroken.Contains(special));
             ChallengeWatcher.Forget(fight);
         }
@@ -570,16 +614,15 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1088;
             const long characterId = 8_960_100_201;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, enemy) = Fight(special, characterId - 1);
             enemy.Buffs.PonerEstado(695);
             enemy.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, ally);
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, ally);
             Assert.DoesNotContain(special, fight.ChallengesBroken);
 
             var other = fight.Rojo[1];
             other.CurrentHP = 0;
-            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, other, false, ally);
+            await ChallengeWatcher.DiedAsync(fight, other, false, ally);
             Assert.Contains(special, fight.ChallengesBroken);
             ChallengeWatcher.Forget(fight);
         }
@@ -592,23 +635,22 @@ namespace Jondo.Unity.Tests.Combat
             Load();
             const int special = 1093;
             long characterId = killed ? 8_960_100_211 : 8_960_100_221;
-            await using var pipe = await ClientPipe.OpenAsync(characterId, characterId, 191105026, "Uno");
             var (fight, ally, _, weapon) = Fight(special, characterId - 1);
             weapon.MonsterId = 6010;
             var other = fight.Rojo[1];
 
-            await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, weapon, other);
-            await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, other, ally);
+            await ChallengeWatcher.DisplacedAsync(fight, weapon, other);
+            await ChallengeWatcher.DisplacedAsync(fight, other, ally);
             Assert.DoesNotContain(special, fight.ChallengesBroken);
 
             if (killed)
             {
                 weapon.CurrentHP = 0;
-                await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, weapon, false, ally);
+                await ChallengeWatcher.DiedAsync(fight, weapon, false, ally);
             }
             else
             {
-                await ChallengeWatcher.DisplacedAsync(pipe.ToClient, fight, weapon, ally);
+                await ChallengeWatcher.DisplacedAsync(fight, weapon, ally);
             }
 
             Assert.Contains(special, fight.ChallengesBroken);

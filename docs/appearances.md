@@ -184,8 +184,12 @@ tool that reads a character's skins has to check for that first, otherwise it re
 
 ### Server composition pipeline
 
-`CharacterLookBuilder.Build(character, purpose, overrides)` returns an `EntityLook` before any
-serialization. `CharacterLookPurpose` and `CharacterLookOverrides` live in
+`CharacterLookBuilder.Build(session, character, purpose, overrides)` returns an `EntityLook` before
+serialization. Pass the session of the character being drawn. A matching session supplies live
+equipment and bonus slots; a null or mismatched session uses stored equipment and the character's
+known slots. The sessionless overload is for stored looks such as selection lists and portraits.
+Only an explicit session can supply the selected character for an ID-less preview.
+`CharacterLookPurpose` and `CharacterLookOverrides` live in
 `Jondo.Unity.Server/Characters/CharacterLookOptions.cs`.
 
 | purpose | body inputs | attachments and replacements |

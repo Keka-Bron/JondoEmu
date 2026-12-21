@@ -70,7 +70,7 @@ namespace Jondo.Unity.Tests.Economy
                 worn.Position = 0;
                 worn.RawEffects = "[[118,5,0,0]]";
                 DatabaseManager.SaveInventoryItem(Character, worn);
-                Equipment.Add(worn.Uid, worn.ItemId, 1, 0, worn.RawEffects);
+                Equipment.Add(pipe.Session, worn.Uid, worn.ItemId, 1, 0, worn.RawEffects);
 
                 long resourceUid = 0;
                 if (stored > 0)
@@ -78,7 +78,7 @@ namespace Jondo.Unity.Tests.Economy
                     var existing = DatabaseManager.AddItemToInventory(Character, ResourceItem, stored);
                     resourceUid = existing.Uid;
                     if (cached >= 0)
-                        Equipment.Add(existing.Uid, ResourceItem, cached, Equipment.Bag, null);
+                        Equipment.Add(pipe.Session, existing.Uid, ResourceItem, cached, Equipment.Bag, null);
                 }
                 pipe.Session.State.SetInventory(DatabaseManager.LoadInventory(Character));
 
@@ -97,7 +97,7 @@ namespace Jondo.Unity.Tests.Economy
                 var saved = Assert.Single(DatabaseManager.LoadInventory(Character), i => i.ItemId == ResourceItem);
                 Assert.Equal(stored + delta, saved.Quantity);
                 if (stored > 0) Assert.Equal(resourceUid, saved.Uid);
-                Assert.Equal(saved.Quantity, Equipment.ByUid(saved.Uid)!.Quantity);
+                Assert.Equal(saved.Quantity, Equipment.ByUid(pipe.Session, saved.Uid)!.Quantity);
                 Assert.Equal(saved.Quantity, pipe.Session.State.GetInventoryItem(saved.Uid)!.Quantity);
 
                 await WorkshopHandler.InventoryAsync(pipe.Session);
@@ -113,14 +113,14 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(worn.Uid, equipped.Item.Uid);
                 Assert.Equal(new ObjectEffect(118, new ObjectEffectCaseValueInt(5)), Assert.Single(equipped.Item.Effects));
                 Assert.Null(frame.Uid);
-                Assert.Equal(0, Equipment.ByUid(worn.Uid)!.Position);
-                Assert.Equal(5, Assert.Single(Equipment.ByUid(worn.Uid)!.Effects).Value);
+                Assert.Equal(0, Equipment.ByUid(pipe.Session, worn.Uid)!.Position);
+                Assert.Equal(5, Assert.Single(Equipment.ByUid(pipe.Session, worn.Uid)!.Effects).Value);
 #if !JONDO_MODERN_PROTOCOL
                 await pipe.NextEvent<TagStoragesRefreshEvent>();
 #endif
 
                 // Updating this character's views must not populate another session's bag.
-                using (SessionContext.Push(GameSession.SinSocket())) Assert.Empty(Equipment.All);
+                Assert.Empty(Equipment.All(GameSession.SinSocket()));
             }
             finally
             {
@@ -254,5 +254,19 @@ namespace Jondo.Unity.Tests.Economy
             command.Parameters.AddWithValue("$id", character);
             command.ExecuteNonQuery();
         }
+
+        /// <summary>
+        /// A harvest is worth ten plus one for every five levels of the resource: the job window's own
+        /// resource list (ash 10, chestnut 14, level 60 22, level 70 24), which the client computes.
+        /// </summary>
+        [Theory]
+        [InlineData(1, 10)]
+        [InlineData(20, 14)]
+        [InlineData(40, 18)]
+        [InlineData(60, 22)]
+        [InlineData(70, 24)]
+        [InlineData(200, 50)]
+        public void A_harvest_is_worth_ten_plus_a_fifth_of_the_resource_level(int resourceLevel, int expected)
+            => Assert.Equal(expected, Server.Managers.JobExperience.ForGathering(resourceLevel));
     }
 }

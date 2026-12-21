@@ -64,11 +64,11 @@ public sealed class SleepingBeastTests
             await NpcHandler.ReplyAsync(pipe.Session, new(68248));
             Give(16460, 2);
             await Talk(Forest, 6687, 68251, 68250, 68249);
-            Assert.Equal(1, Equipment.HowMany(16460));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 16460));
             Assert.False(log.ObjectiveDone(18593));
             await Talk(Forest, 6687, 68302, 68301, 68300, 68299, 68298, 68297, 68296, 68295, 68294);
             Assert.True(log.ObjectiveDone(18593));
-            Assert.Equal(1, Equipment.HowMany(16460));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 16460));
             await Talk(221250562, 2217, 68005);
             Assert.Contains(68004L, pipe.Session.State.LastNpcReplies);
             pipe.Session.State.MapId = Prison;
@@ -81,14 +81,14 @@ public sealed class SleepingBeastTests
             await Talk(Prison, 6742, 68286, 68285, 68284, 68289, 68288, 68287);
             Assert.True(log.Finished(2449));
             Assert.Equal(kamas + 52776, pipe.Session.State.Kamas);
-            Assert.Equal(1, Equipment.HowMany(7754));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 7754));
             Assert.DoesNotContain(Npcs.OnMap(Prison), n => n.NpcId == 6742);
 
             void Give(int item, int count)
             {
                 long uid = DatabaseManager.NextItemUid();
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, count, Equipment.Bag, ""));
-                Equipment.Add(uid, item, count, Equipment.Bag, "");
+                Equipment.Add(pipe.Session, uid, item, count, Equipment.Bag, "");
             }
 
             async Task Talk(long map, int npc, params int[] replies)

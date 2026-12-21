@@ -1,0 +1,165 @@
+{
+ "_comment": "Dofus 2.07 teleporters: the map and the interactive element of each zaap and zaapi. The zaaps are the ones the 2.07 client marks on its world map (Hints.d2o, picture 410), with the element taken from the Stump 2.10 world data or, where it has none, the only element drawn like a zaap on that map. The zaapis are Sufokia's, the only element drawn like a zaapi in the 2.07 map files. Four zaap markers (68552706, 95422468, 147768, 68419587) are left out until their element is known.",
+ "zaaps": [
+  {
+   "map": 800,
+   "element": 57531
+  },
+  {
+   "map": 8991,
+   "element": 1246
+  },
+  {
+   "map": 12054,
+   "element": 149940
+  },
+  {
+   "map": 13060,
+   "element": 1254
+  },
+  {
+   "map": 13605,
+   "element": 1261
+  },
+  {
+   "map": 15153,
+   "element": 159227
+  },
+  {
+   "map": 15654,
+   "element": 60101
+  },
+  {
+   "map": 17932,
+   "element": 458282
+  },
+  {
+   "map": 133896,
+   "element": 443366
+  },
+  {
+   "map": 138012,
+   "element": 463609
+  },
+  {
+   "map": 138543,
+   "element": 57534
+  },
+  {
+   "map": 141588,
+   "element": 437118
+  },
+  {
+   "map": 143372,
+   "element": 437117
+  },
+  {
+   "map": 144419,
+   "element": 58211
+  },
+  {
+   "map": 148744,
+   "element": 406477
+  },
+  {
+   "map": 154642,
+   "element": 443686
+  },
+  {
+   "map": 14419207,
+   "element": 52836
+  },
+  {
+   "map": 54172489,
+   "element": 458520
+  },
+  {
+   "map": 54172969,
+   "element": 456126
+  },
+  {
+   "map": 73400320,
+   "element": 461166
+  },
+  {
+   "map": 80216580,
+   "element": 463686
+  },
+  {
+   "map": 80217096,
+   "element": 463687
+  },
+  {
+   "map": 80219137,
+   "element": 463689
+  },
+  {
+   "map": 80220164,
+   "element": 463688
+  },
+  {
+   "map": 84674563,
+   "element": 465379
+  },
+  {
+   "map": 84806401,
+   "element": 475744
+  },
+  {
+   "map": 88082704,
+   "element": 472656
+  },
+  {
+   "map": 88085249,
+   "element": 472658
+  },
+  {
+   "map": 88212481,
+   "element": 472735
+  },
+  {
+   "map": 88212746,
+   "element": 472655
+  },
+  {
+   "map": 88213271,
+   "element": 472654
+  },
+  {
+   "map": 100270593,
+   "element": 475642
+  }
+ ],
+ "zaapis": [
+  {
+   "map": 90704643,
+   "element": 473036
+  },
+  {
+   "map": 90708226,
+   "element": 473638
+  },
+  {
+   "map": 95422468,
+   "element": 473035
+  },
+  {
+   "map": 95424512,
+   "element": 473034
+  },
+  {
+   "map": 95424516,
+   "element": 473037
+  }
+ ],
+ "warps": [
+  {
+   "map": 81270787,
+   "element": 463555,
+   "skill": 187,
+   "toMap": 80216068,
+   "toCell": 283,
+   "why": "The light at the end of the Incarnam temple (map -2,2) is its only way out; the temple's three maps have no neighbour towards the rest of the island. It leads to the first map of the temple's exit (0,3), where later emulators of this version also put new characters (cell 283). Skill 187 is the base 'Exit' skill of the generic interactive 129."
+  }
+ ]
+}

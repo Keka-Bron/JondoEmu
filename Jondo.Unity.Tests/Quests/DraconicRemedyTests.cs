@@ -44,17 +44,17 @@ public sealed class DraconicRemedyTests
     {
         await Talk(p, 3450, 30709);
         Assert.True(log.ObjectiveDone(11548));
-        Assert.Equal(1, Equipment.HowMany(18260));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18260));
         Assert.DoesNotContain(Npcs.OnMap(Camp).Where(n => ItemCriteria.Holds(n.Criterion)), n => n.NpcId == 3450);
 
         await QuestFollowers.TakeAsync(p.Session.Stream!, 18260, 1);
         await Talk(p, 3450, 30709);
-        Assert.Equal(1, Equipment.HowMany(18260));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18260));
 
         p.Session.State.MapId = Siluate;
         await Talk(p, 3449, 30661, 30660, 30659);
         Assert.True(log.ObjectiveDone(11549));
-        Assert.Equal(0, Equipment.HowMany(18260));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18260));
     });
 
     /// <summary>The four quests' first steps name the same line of Rosal's, so its one reply starts them all.</summary>
@@ -64,7 +64,7 @@ public sealed class DraconicRemedyTests
         Add(18262, 1);
         await Talk(p, 3456, 30743, 30742, 30741, 30753, 30752, 30751, 30750, 30749, 30748, 30747, 30746, 30745);
         Assert.True(log.ObjectiveDone(11555));
-        Assert.Equal(0, Equipment.HowMany(18262));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18262));
         Assert.All(Dragons, quest => Assert.Null(log.Run(quest)));
         await NpcHandler.CloseAsync(p.Session);
 
@@ -99,7 +99,7 @@ public sealed class DraconicRemedyTests
         var boar = Assert.Single(Npcs.OnMap(Field), x => x.NpcId == 3459);
         p.Session.State.PendingSlotItems.Add(18270);
         await BonusItemHandler.PlacePendingAsync(p.Session.Stream!);
-        Assert.Equal(1, Equipment.HowMany(18270));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18270));
         Assert.False(Npcs.VisibleNow(boar));
         await UntilGone(p, boar.ContextualId);
     });
@@ -116,7 +116,7 @@ public sealed class DraconicRemedyTests
         Add(18268, 1);
         await Talk(p, 3456, 30740, 30738, 30737);
         Assert.All(Enumerable.Range(11565, 6), objective => Assert.True(log.ObjectiveDone(objective)));
-        Assert.All(Enumerable.Range(18263, 6), item => Assert.Equal(0, Equipment.HowMany(item)));
+        Assert.All(Enumerable.Range(18263, 6), item => Assert.Equal(0, Equipment.HowMany(p.Session, item)));
     });
 
     /// <summary>Kalisto's blind look comes back with every fight, from her arrow until the remedy is drunk.</summary>
@@ -126,10 +126,10 @@ public sealed class DraconicRemedyTests
         Assert.Equal(new[] { 18257 }, RecurringCurses.Due());
         var fight = new FightInstance(9_100_786, Field);
         FightHandler.BuildPlayerFighter(fight);
-        Assert.Equal(1, Equipment.HowMany(18257));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18257));
         Assert.Empty(RecurringCurses.Due());                   // one at a time
 
-        Clean(); Equipment.LoadFrom(Character);
+        Clean(); Equipment.LoadFrom(p.Session);
         log.Restore(Quest, Step, ToRosal + ",11555,11565,11566,11567,11568,11569,11570,11819,11571", finished: false);
         Assert.Empty(RecurringCurses.Due());
         return Task.CompletedTask;
@@ -192,7 +192,7 @@ public sealed class DraconicRemedyTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, position, ""));
-        Equipment.Add(uid, template, quantity, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, position, "");
     }
 
     static void Clean()

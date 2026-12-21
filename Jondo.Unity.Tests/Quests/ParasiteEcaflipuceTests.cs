@@ -37,7 +37,7 @@ public sealed class ParasiteEcaflipuceTests
         Assert.Empty(Alterations.FightAttitudes(Character));
         await Use(p, GnawedMap);
         Assert.True(QuestEngine.Log!.Active(Quest));
-        Assert.Equal(0, Equipment.HowMany(GnawedMap));
+        Assert.Equal(0, Equipment.HowMany(p.Session, GnawedMap));
         Assert.True(Alterations.Has(Character, Parasites));
         Assert.Contains(Hatching, Alterations.FightAttitudes(Character));
     });
@@ -46,10 +46,10 @@ public sealed class ParasiteEcaflipuceTests
     [Fact]
     public Task The_remedy_needs_parasites_and_fizik_sells_them() => With(Outpost, UpTo(10697), async (p, log) =>
     {
-        Assert.True(await Equipment.GiveAsync(p.ToClient, Biscuit, 2));
+        Assert.True(await Equipment.GiveAsync(p.Session, Biscuit, 2));
         await Use(p, Remedy);
         Assert.False(log.ObjectiveDone(10698));
-        Assert.Equal(1, Equipment.HowMany(Remedy));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Remedy));
 
         var fizik = Npcs.OnMap(Outpost).Single(n => n.NpcId == Fizik);
         await NpcHandler.InteractAsync(p.Session, new Game.NpcGenericActionRequest(Npcs.Talk, Outpost, (int)fizik.ContextualId));
@@ -58,12 +58,12 @@ public sealed class ParasiteEcaflipuceTests
             Assert.Contains((long)reply, p.Session.State.LastNpcReplies);
             await NpcHandler.ReplyAsync(p.Session, new(reply));
         }
-        Assert.Equal(0, Equipment.HowMany(Biscuit));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Biscuit));
         Assert.True(Alterations.Has(Character, Parasites));
 
         await Use(p, Remedy);
         Assert.True(log.ObjectiveDone(10698));
-        Assert.Equal(0, Equipment.HowMany(Remedy));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Remedy));
         Assert.False(Alterations.Has(Character, Parasites));
     });
 
@@ -145,8 +145,8 @@ public sealed class ParasiteEcaflipuceTests
 
     static async Task Use(ClientPipe p, int item)
     {
-        if (Equipment.HowMany(item) == 0) Assert.True(await Equipment.GiveAsync(p.ToClient, item, 1));
-        await ItemUseHandler.UseAsync(p.Session, new(checked((int)Equipment.All.First(i => i.Template == item).Uid)));
+        if (Equipment.HowMany(p.Session, item) == 0) Assert.True(await Equipment.GiveAsync(p.Session, item, 1));
+        await ItemUseHandler.UseAsync(p.Session, new(checked((int)Equipment.All(p.Session).First(i => i.Template == item).Uid)));
     }
 
     static async Task With(long map, string? done, Func<ClientPipe, QuestLog, Task> play)

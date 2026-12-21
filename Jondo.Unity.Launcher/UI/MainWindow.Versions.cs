@@ -28,7 +28,7 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>A row of the dropdown: its name, the client's number and how it stands.</summary>
         private sealed record OpcionDeVersion(GameVersion Juego, string Nombre, string Estado, bool Lista)
         {
-            public override string ToString() => $"{Nombre} {Juego.Client}, {Estado}";
+            public override string ToString() => $"{Nombre} {Juego.Title}, {Estado}";
         }
 
         private bool _rellenandoVersiones;
@@ -47,8 +47,9 @@ namespace Jondo.Unity.Launcher.UI
             {
                 if (opcion == null) return new Grid();
                 bool nueva = opcion.Juego != GameVersion.Stable;
-                var claro = nueva ? Color.Parse("#A78BFA") : LauncherSkin.Gold;
-                var oscuro = nueva ? Color.Parse("#5B21B6") : Color.Parse("#7A5B12");
+                bool flash = opcion.Juego.IsFlash;
+                var claro = flash ? Color.Parse("#FDBA74") : nueva ? Color.Parse("#A78BFA") : LauncherSkin.Gold;
+                var oscuro = flash ? Color.Parse("#9A3412") : nueva ? Color.Parse("#5B21B6") : Color.Parse("#7A5B12");
 
                 var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
                 var insignia = new Border
@@ -62,7 +63,7 @@ namespace Jondo.Unity.Launcher.UI
                     },
                     Child = new Icon
                     {
-                        Kind = nueva ? "flask" : "shield", Width = 22, Height = 22, Foreground = Brushes.White,
+                        Kind = flash ? "clock" : nueva ? "flask" : "shield", Width = 22, Height = 22, Foreground = Brushes.White,
                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     },
                 };
@@ -73,7 +74,7 @@ namespace Jondo.Unity.Launcher.UI
                     FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis,
                     Inlines =
                     [
-                        new Run(opcion.Juego.Client) { FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(nueva ? Color.Parse("#C4B5FD") : LauncherSkin.LightGold) },
+                        new Run(opcion.Juego.Title) { FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(flash ? Color.Parse("#FED7AA") : nueva ? Color.Parse("#C4B5FD") : LauncherSkin.LightGold) },
                         new Run(" · " + VersionTexts.Tagline(_idioma, opcion.Juego)) { Foreground = new SolidColorBrush(LauncherSkin.TextSecondary) },
                     ],
                 });
@@ -128,7 +129,7 @@ namespace Jondo.Unity.Launcher.UI
             // Somebody else's server has the version it has.
             SelectorVersion.IsEnabled = local;
             SelectorVersion.Classes.Set("experimental", _estadoVersion.Game != GameVersion.Stable);
-            var porProbar = estados.FirstOrDefault(e => e.Game != GameVersion.Stable && !e.ServerThere);
+            var porProbar = estados.FirstOrDefault(e => e.Game != GameVersion.Stable && !e.Game.IsFlash && !e.ServerThere);
             BotonNovedad.IsVisible = local && _estadoVersion.Game == GameVersion.Stable && porProbar != null;
             if (porProbar != null) BotonNovedad.Content = VersionTexts.Novelty(_idioma, porProbar.Game);
 
@@ -144,6 +145,7 @@ namespace Jondo.Unity.Launcher.UI
         private void RellenarTarjetaDeVersion()
         {
             var estado = _estadoVersion;
+            if (estado.Game.IsFlash) { RellenarTarjetaFlash(estado); return; }
             string cual = estado.Game.Client, carpeta = estado.ClientReady ? "" : PlanearCdn(PlataformaCdn, estado.Game).Folder;
             bool aMedias = estado.Halfway || (carpeta.Length > 0 && !estado.WrongClient && Directory.Exists(Path.Combine(carpeta, ClientCdn.WorkFolder)));
             TituloFalta.Text = estado.WrongClient ? VersionTexts.AnotherClient(_idioma, estado.ClientVersion.Length > 0 ? estado.ClientVersion : "?", cual)
@@ -162,6 +164,38 @@ namespace Jondo.Unity.Launcher.UI
             string tamano = _tamanoDelCliente.TryGetValue(estado.Game, out long bytes) ? Format.Bytes(bytes) : "";
             TextoFalta.Text = VersionTexts.ClientHow(_idioma, tamano, CarpetaCorta(carpeta));
             if (tamano.Length == 0) _ = MedirElClienteDeLaVersionAsync(estado.Game);
+        }
+
+        /// <summary>The Flash client is never downloaded: the player points at theirs, and the AIR it runs on comes.</summary>
+        private void RellenarTarjetaFlash(VersionState estado)
+        {
+            string cual = estado.Game.Client;
+            TextoBotonYaLoTengo.Text = VersionTexts.IHaveIt(_idioma);
+            BotonYaLoTengo.IsVisible = !estado.ClientReady;
+            ToolTip.SetTip(TextoFalta, null);
+            if (!Setup.FlashClient.RunsHere)
+            {
+                TituloFalta.Text = VersionTexts.NoClient(_idioma, cual);
+                TextoFalta.Text = VersionTexts.FlashRunsOnlyOnWindows(_idioma);
+                BotonYaLoTengo.IsVisible = false;
+            }
+            else if (estado.WrongClient)
+            {
+                TituloFalta.Text = VersionTexts.AnotherClient(_idioma, estado.ClientVersion.Length > 0 ? estado.ClientVersion : "?", cual);
+                TextoFalta.Text = VersionTexts.FlashClientHow(_idioma);
+            }
+            else if (!estado.ClientReady)
+            {
+                TituloFalta.Text = VersionTexts.NoClient(_idioma, cual);
+                TextoFalta.Text = Setup.FlashClient.DownloadedArchive() != null
+                    ? VersionTexts.FlashArchiveFound(_idioma, Format.Bytes(Setup.FlashClient.ClientSize))
+                    : VersionTexts.FlashClientHow(_idioma);
+            }
+            else
+            {
+                TituloFalta.Text = VersionTexts.FlashRuntimeMissing(_idioma);
+                TextoFalta.Text = VersionTexts.FlashRuntimeHow(_idioma);
+            }
         }
 
         /// <summary>A folder in a line of the card: a deep one keeps its drive and where it ends; the tip has it whole.</summary>
@@ -213,7 +247,7 @@ namespace Jondo.Unity.Launcher.UI
         private async Task<bool> AbrirElServidorDeLaVersionAsync()
         {
             var juego = LauncherPreferences.GameVersion;
-            if (!LauncherPreferences.ServerIsLocal || (_servidorEnLinea && _protocoloDelServidor == juego.Protocol)) return true;
+            if (!LauncherPreferences.ServerIsLocal || (_servidorEnLinea && (_protocoloDelServidor == juego.Protocol || juego.IsFlash))) return true;
             if (!await ConfirmarElCambioAsync(juego)) return false;
 
             bool abierto;
@@ -237,7 +271,7 @@ namespace Jondo.Unity.Launcher.UI
         private async Task<bool> ConfirmarElCambioAsync(GameVersion juego)
         {
             int dentro = LauncherService.ActiveCount;
-            return dentro == 0 || _protocoloDelServidor == juego.Protocol
+            return dentro == 0 || _protocoloDelServidor == juego.Protocol || (juego.IsFlash && _servidorEnLinea)
                    || await Dialogs.ConfirmAsync(this, VersionTexts.ChangeTitle(_idioma), VersionTexts.ChangeQuestion(_idioma, juego.Client, dentro),
                                                  VersionTexts.Change(_idioma), SetupTexts.Cancel(_idioma));
         }
@@ -258,6 +292,11 @@ namespace Jondo.Unity.Launcher.UI
             var juego = estado.Game;
             if (estado.Ready) { await AbrirElServidorDeLaVersionAsync(); return; }
 
+            if (juego.IsFlash)
+            {
+                await PrepararFlashAsync(estado);
+                return;
+            }
             string plataforma = PlataformaCdn;
             var plan = PlanearCdn(plataforma, juego);
             if (!estado.ClientReady && plan.Folder.Length == 0)
@@ -297,6 +336,55 @@ namespace Jondo.Unity.Launcher.UI
             RefrescarRutaDelCliente();
             RefrescarPacks();
             MirarElEstado();
+        }
+
+        /// <summary>The Flash client: the player's copy pointed at, then the AIR it runs on, then a server open.</summary>
+        private async Task PrepararFlashAsync(VersionState estado, string? archivo = null)
+        {
+            var juego = estado.Game;
+            if (!Setup.FlashClient.RunsHere) { Avisar(VersionTexts.FlashRunsOnlyOnWindows(_idioma)); return; }
+            if (!estado.ClientReady)
+            {
+                archivo ??= Setup.FlashClient.DownloadedArchive();
+                if (archivo == null)
+                {
+                    // The archive's host lets only a browser download it: the player does, and the launcher takes it from there.
+                    try { Setup.FlashClient.OpenArchivePage(); }
+                    catch (Exception ex) { Console.WriteLine($"[Version] The browser could not be opened: {ex.Message}"); }
+                    Avisar(VersionTexts.FlashDownloadInBrowser(_idioma), Tono.Atencion);
+                    return;
+                }
+            }
+            else archivo = null;
+            bool local = LauncherPreferences.ServerIsLocal;
+            var trabajo = new VersionInstaller(juego, server: false, startServer: local && !_servidorEnLinea, client: null, _idioma, archivo);
+            EmpezarTrabajo(VersionTexts.Preparing(_idioma, juego.Client), trabajo.Steps, () => trabajo.Fraction, () => trabajo.Remaining);
+            _alReintentar = () => _ = PrepararLaVersionAsync();
+            var cancelar = _cancelarTrabajo!.Token;
+            try { await Task.Run(() => trabajo.RunAsync(cancelar)); }
+            catch (Exception ex)
+            {
+                if (trabajo.Client.Length > 0) LauncherPreferences.SetClientExecutable(trabajo.Client, juego);
+                FallarTrabajo(ex);
+                return;
+            }
+            if (trabajo.Client.Length > 0) LauncherPreferences.SetClientExecutable(trabajo.Client, juego);
+            TerminarTrabajo(VersionTexts.Prepared(_idioma, juego.Client), VersionTexts.Note(_idioma, juego), SetupTexts.BackToLauncher(_idioma), () =>
+            {
+                MostrarVista(Vista.Normal);
+                Recolocar();
+            });
+            RefrescarIdiomasDelJuego();
+            RefrescarRutaDelCliente();
+            MirarElEstado();
+        }
+
+        /// <summary>The 2.07 client from an archive the player chose: checked and unpacked, then the rest it lacks.</summary>
+        private async Task InstalarFlashDesdeAsync(string archivo)
+        {
+            if (_trabajando || _ocupado) return;
+            RefrescarVersion();
+            await PrepararFlashAsync(_estadoVersion with { Client = "" }, archivo);
         }
 
         /// <summary>For the tests: the dropdown and the card as they would be with those versions on the machine.</summary>

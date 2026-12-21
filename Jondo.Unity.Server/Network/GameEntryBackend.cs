@@ -67,12 +67,12 @@ internal sealed class GameEntryBackend : IGameEntryBackend
 
     public void LoadCharacterState(GameSession session, DbCharacter character)
     {
-        Managers.Equipment.LoadFrom(character.Id);
+        Managers.Equipment.LoadFrom(session);
         Managers.SpellChoices.LoadFrom(character.Id);
         Managers.Quests.LoadFrom(character.Id);
         Managers.Achievements.LoadFrom(character.Id);
         Managers.Emotes.LoadFrom(character.Id);
-        Managers.Equipment.TakeOffReserved();
+        Managers.Equipment.TakeOffReserved(session, Managers.ItemCriteria.Holds);
         session.State.ElementsUsed = DatabaseManager.LoadElementsUsed(character.Id);
     }
 
@@ -147,7 +147,11 @@ internal sealed class GameEntryBackend : IGameEntryBackend
             }
         }
 
-        if ((request is MapInformationRequest or ContextReadyRequest)
+        // A jrh for map 0 is not the fight asking: the open-world mod sends it on leaving a map, to
+        // end its neighbour views. Taken as the fight's request, it sent the whole placement before
+        // the client had entered the fight, which then never built its timeline (no turn carousel,
+        // no turn counter) and once dropped to the login screen. It goes on to the entry service.
+        if ((request is MapInformationRequest { MapId: not 0 } or ContextReadyRequest)
             && FightHandler.PendingPreparation(session) is { } prepared)
         {
             long requestedMap = request switch

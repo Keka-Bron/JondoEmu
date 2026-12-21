@@ -36,9 +36,6 @@ namespace Jondo.Unity.Tests.World
     {
         private const long HunterAccount = 8_980_000_001, PreyAccount = 8_980_000_002;
         private const long Map = 191105026;
-        // Raw handlers receive canonical bytes after the modern dictionary bridge.
-        private static byte[] CanonicalPvpOffRequest() => Pb.New().Msg(2,
-            Pb.New().Var(2, 1).Msg(1, Pb.New().Str(1, ConnectionProtocol.UriPrefix + "hnu"))).Build();
         private static string Packages => Path.Combine(AppContext.BaseDirectory, "ServerModFixtures");
 
         private static ServerSettings HuntEnabled() => ServerSettings.Read("""
@@ -119,7 +116,7 @@ namespace Jondo.Unity.Tests.World
             {
                 // While the hunt is open the prey cannot fold his wings.
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, CanonicalPvpOffRequest());
+                    await AlignmentHandler.PvpAsync(p.Session, new(false));
                 Assert.True(Alignments.Of(prey).PvpOn);
 
                 int bounty = hunts.Bounty(prey, 110, 100);
@@ -343,7 +340,7 @@ namespace Jondo.Unity.Tests.World
                 // A due order with both characters present stays closed without the package.
                 p.Session.State.IsInFight = false;
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, CanonicalPvpOffRequest());
+                    await AlignmentHandler.PvpAsync(p.Session, new(false));
                 Assert.False(Alignments.Of(prey).PvpOn);
                 Assert.Empty(ServerModHooks.All<IPlayerActivityPolicy>());
                 await Task.Delay(TimeSpan.FromSeconds(6));

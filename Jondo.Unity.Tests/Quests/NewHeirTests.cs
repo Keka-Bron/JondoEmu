@@ -161,7 +161,7 @@ public sealed class NewHeirTests
             {
                 long id = DatabaseManager.NextItemUid();
                 Assert.True(DatabaseManager.InsertCharacterItem(id, Character, item, count, Equipment.Bag, ""));
-                Equipment.Add(id, item, count, Equipment.Bag, "");
+                Equipment.Add(pipe.Session, id, item, count, Equipment.Bag, "");
             }
             Give(20213);
             Give(20205);
@@ -172,16 +172,16 @@ public sealed class NewHeirTests
             Give(20685, 19);
             async Task UseSouls()
             {
-                var one = Equipment.All.First(i => i.Template == 20685);
+                var one = Equipment.All(pipe.Session).First(i => i.Template == 20685);
                 await ItemUseHandler.UseAsync(pipe.Session, new Game.ObjectUseRequest(checked((int)one.Uid)));
             }
             await UseSouls();
             Assert.False(log.ObjectiveDone(14563));
-            Assert.Equal(19, Equipment.HowMany(20685));
+            Assert.Equal(19, Equipment.HowMany(pipe.Session, 20685));
             Give(20685);
             await UseSouls();
             Assert.True(log.ObjectiveDone(14563));
-            Assert.Equal(0, Equipment.HowMany(20685));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 20685));
             await Victory(Tower, 5100);
             Assert.True(log.ObjectiveDone(14574));
             await Talk(Forge, 3923, 40933, 40932, 40931);
@@ -194,7 +194,7 @@ public sealed class NewHeirTests
             Assert.Null(NpcFights.For(4779, Pond, 40939));
             await InteractiveActionHandler.UseAsync(pipe.Session, new Game.InteractiveUseRequest(
                 Interactives.SkillInstanceOf(516759), 516759, null));
-            Assert.Equal(0, Equipment.HowMany(20205));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 20205));
             Assert.True(log.ObjectiveDone(14567));
             var gloots = Assert.IsType<NpcFights.Fight>(NpcFights.For(4779, Pond, 40939));
             Assert.True(gloots.Solo);
@@ -206,10 +206,10 @@ public sealed class NewHeirTests
             await Victory(Pond, 5446, 5446);
             Assert.True(log.ObjectiveDone(14568));
             await Talk(Pond, 4632, 40941, 40940);
-            Assert.Equal(1, Equipment.HowMany(20681));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20681));
             await Talk(Forge, 3923, 40935, 40934);
             Assert.True(log.ObjectiveDone(14570));
-            Assert.Equal(0, Equipment.HowMany(20213));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 20213));
             log.Restore(2044, 2696, "14562,14563,14574,14575,14564,14565,14566,14567,14568,14569,14570,14571", false);
             await Talk(Square, 4700, 40949, 40948, 40947, 40946, 40945, 40944, 40943);
             Assert.False(log.ObjectiveDone(14572));

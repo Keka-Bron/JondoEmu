@@ -3,7 +3,6 @@ using Jondo.Unity.ServerMods;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
@@ -378,6 +377,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static bool Revealed(QuestLog? log, QuestStep step, QuestObjective objective, QuestRun run)
         {
+            if (!run.IncludesObjective(objective.Id)) return false;
             // What its binding asks to come first: the castle's gate of «Jamais deux sans trois» is
             // gone to once the three wabbits have been heard out, though the catalogue lists it
             // after three conversations, which never hold anything back -- a walk past the castle
@@ -391,7 +391,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var before in step.Objectives)
             {
                 if (before.Id == objective.Id) return true;
-                if (run.Done.Contains(before.Id)) continue;
+                if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
                 if (anyOrder && Bindings.Of(before.Id)?.AnyOrder == true) continue;
                 if (objective.TypeId == QuestCatalogue.GoBackToSee) return false;
                 if (before.TypeId != QuestCatalogue.GoToSee) return false;
@@ -459,12 +459,12 @@ namespace Jondo.Unity.Server.Managers
             if (objective == null) return true;
             if (objective.SoulMonster != 0) return SoulsCarried(objective.SoulMonster) >= objective.SoulCount;
             if (objective.ItemId == 0) return true;
-            return Equipment.HowMany(objective.ItemId) >= Math.Max(1, objective.ItemCount);
+            return Equipment.HowMany(SessionContext.Current, objective.ItemId) >= Math.Max(1, objective.ItemCount);
         }
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
         private static long SoulsCarried(int monster)
-            => Equipment.All.Sum(stone => (long)stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
+            => Equipment.All(SessionContext.Current).Sum(stone => (long)stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
                                           * Math.Max(0, stone.Quantity));
 
         /// <summary>
@@ -483,7 +483,7 @@ namespace Jondo.Unity.Server.Managers
                 if (objective == null) return false;
                 if (objective.SoulMonster != 0) return SoulsCarried(objective.SoulMonster) >= objective.SoulCount;
                 return objective.ItemId != 0
-                       && Equipment.HowMany(objective.ItemId) >= Math.Max(1, objective.ItemCount);
+                       && Equipment.HowMany(SessionContext.Current, objective.ItemId) >= Math.Max(1, objective.ItemCount);
             });
         }
 
@@ -491,7 +491,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var stream = session.Stream;
             int wanted = Math.Max(1, objective.ItemCount);
-            if (Equipment.HowMany(objective.ItemId) < wanted) return false;
+            if (Equipment.HowMany(session, objective.ItemId) < wanted) return false;
 
             if (!objective.ConsumesItems) return true;
 
@@ -522,7 +522,7 @@ namespace Jondo.Unity.Server.Managers
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
             int monster = objective.SoulMonster, wanted = objective.SoulCount;
-            var changes = SoulCapture.PlanHandOver(Equipment.All, monster, wanted, DatabaseManager.NextItemUid);
+            var changes = SoulCapture.PlanHandOver(Equipment.All(session), monster, wanted, DatabaseManager.NextItemUid);
             if (changes == null) return false;
             if (!DatabaseManager.ApplySoulStoneChanges(session.CharacterId, changes))
             {
@@ -531,7 +531,7 @@ namespace Jondo.Unity.Server.Managers
             }
             var removed = changes.Select(c => (c.Original.Template,
                 Count: c.Original.Quantity - c.Remaining.Sum(p => p.Quantity))).ToList();
-            Equipment.ApplySoulStoneChanges(changes);
+            Equipment.ApplySoulStoneChanges(session, changes);
             foreach (var change in changes)
             {
                 if (change.Remaining.Count == 0)
@@ -542,7 +542,7 @@ namespace Jondo.Unity.Server.Managers
                         InventoryMessages.FromCatalogue.InventoryItem(change.Original)));
                     foreach (var part in change.Remaining.Skip(1))
                         await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
-                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(part.Uid)!)));
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(session, part.Uid)!)));
                 }
             }
             foreach (var (template, count) in removed)
@@ -703,8 +703,17 @@ namespace Jondo.Unity.Server.Managers
                     if (binding.DepleteOnGather)
                     {
                         if (!InHand(binding)) continue;
-                        if (!await QuestHarvests.UseAsync(session, binding, mapId, elementId,
-                                () => GiveEachAsync(session, binding, mapId, elementId))) return true;
+                        Task<bool> Give() => GiveEachAsync(session, binding, mapId, elementId);
+                        // A bag that already holds all it may is told so at once, without the gesture.
+                        if (WouldGiveEach(session, binding, mapId, elementId))
+                            await QuestHarvests.GatherAsync(session, binding, mapId, elementId, async () =>
+                            {
+                                if (!await Give()) return false;
+                                await AfterGivingEachAsync(session, binding, mapId, elementId);
+                                return true;
+                            });
+                        else await QuestHarvests.UseAsync(session, binding, mapId, elementId, Give);
+                        return true;
                     }
                     else
                     {
@@ -722,12 +731,7 @@ namespace Jondo.Unity.Server.Managers
                         if (binding.RepeatGives) await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
                         else SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                     }
-                    // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
-                    if (binding.SpawnAt(mapId, elementId) is { } wakes
-                        && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
-                        await SpawnAsync(session, binding, wakes);
-                    if (!binding.OnlyGives && CarriesEveryOne(binding))
-                        await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                    await AfterGivingEachAsync(session, binding, mapId, elementId);
                     moved = true;
                     break;
                 }
@@ -873,7 +877,9 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} consequence: item={outcome.Item}, monster={outcome.Monster}, map={outcome.ToMap}.");
             if (outcome.Item > 0)
             {
-                if (Equipment.HowMany(outcome.Item) == 0)
+                // The frozen present awards a shop consumable on each eligible
+                // completion, even if a previous day's reward is still in the bag.
+                if (binding.QuestId == KwismasPrison.Quest || Equipment.HowMany(session, outcome.Item) == 0)
                     await QuestFollowers.GiveAsync(session.Stream, outcome.Item, 1);
             }
             else if (outcome.Monster > 0)
@@ -911,7 +917,7 @@ namespace Jondo.Unity.Server.Managers
                     : waits != 0 ? $"waits for objective {waits}"
                     : binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)
                         ? $"waits for element {binding.AfterElement}"
-                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) >= (binding.GivesEach ? g.Count : 1)) ? "what it gives is already carried"
+                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(SessionContext.Current, g.Item) >= (binding.GivesEach ? g.Count : 1)) ? "what it gives is already carried"
                     : "refused further on";
                 Console.WriteLine($"[Quests] Element {elementId} of map {mapId} pressed for objective {binding.ObjectiveId} " +
                                   $"of quest {binding.QuestId}: {why}.");
@@ -944,8 +950,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> UseDistinctElementAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
         {
-            if (!InHand(binding) || binding.Requires.Any(r => Equipment.HowMany(r.Item) < r.Count)
-                || binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) return false;
+            if (!InHand(binding) || binding.Requires.Any(r => Equipment.HowMany(session, r.Item) < r.Count)
+                || binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) return false;
             var run = Log?.Run(binding.QuestId);
             if (run == null) return false;
             var elements = binding.Elements.Distinct().OrderBy(e => e.MapId).ThenBy(e => e.ElementId).ToArray();
@@ -988,10 +994,27 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
+        /// <summary>Whether a press on a «givesEach» row's element has something left to hand over.</summary>
+        private static bool WouldGiveEach(GameSession session, QuestBinding binding, long mapId, int elementId)
+            => binding.Requires.All(r => Equipment.HowMany(session, r.Item) >= r.Count)
+               && (binding.ElementItems.TryGetValue((mapId, elementId), out int own)
+                   ? Equipment.HowMany(session, own) < 1
+                   : binding.Gives.Any(g => Equipment.HowMany(session, g.Item) < g.Count));
+
+        private static async Task AfterGivingEachAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
+        {
+            // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
+            if (binding.SpawnAt(mapId, elementId) is { } wakes
+                && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
+                await SpawnAsync(session, binding, wakes);
+            if (!binding.OnlyGives && CarriesEveryOne(binding))
+                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+        }
+
         private static bool CarriesEveryOne(QuestBinding binding)
             => binding.ElementItems.Count > 0
-                ? binding.ElementItems.Values.Distinct().All(item => Equipment.HowMany(item) >= 1)
-                : binding.Gives.All(g => Equipment.HowMany(g.Item) >= g.Count);
+                ? binding.ElementItems.Values.Distinct().All(item => Equipment.HowMany(SessionContext.Current, item) >= 1)
+                : binding.Gives.All(g => Equipment.HowMany(SessionContext.Current, g.Item) >= g.Count);
 
         /// <summary>
         /// One of a «givesEach» row's items, when its objective is the character's to do and fewer
@@ -1011,7 +1034,7 @@ namespace Jondo.Unity.Server.Managers
             // What the gathering is done with: the eternales' powder comes off with Dlim's dust catcher.
             foreach (var (needed, count) in binding.Requires)
             {
-                if (Equipment.HowMany(needed) >= count) continue;
+                if (Equipment.HowMany(session, needed) >= count) continue;
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.MissingItem, []));
                 return false;
             }
@@ -1021,7 +1044,7 @@ namespace Jondo.Unity.Server.Managers
                 : binding.Gives.ToArray();
             foreach (var (item, count) in gives)
             {
-                int amount = Math.Min(binding.EachCount, count - Equipment.HowMany(item));
+                int amount = Math.Min(binding.EachCount, count - Equipment.HowMany(session, item));
                 if (amount <= 0) continue;
                 if (!await QuestFollowers.GiveAsync(stream, item, amount)) continue;
                 await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, amount, item));
@@ -1047,7 +1070,9 @@ namespace Jondo.Unity.Server.Managers
         private static async Task<bool> FollowTrailAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
         {
             if (!InHand(binding)) return false;
-            var verdict = binding.Trail(mapId, elementId, Equipment.HowMany, Fresh);
+            int Held(int gid) => Equipment.HowMany(session, gid);
+            long Age(int gid) => Equipment.MinutesSinceReceived(session, gid, DateTimeOffset.UtcNow);
+            var verdict = binding.Trail(mapId, elementId, Held, Age);
             if (verdict != QuestTrail.Next)
             {
                 Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail element {elementId} of map {mapId} is {verdict}.");
@@ -1058,13 +1083,10 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail followed at element {elementId} of map {mapId}.");
             // Without «onlyGives» the last clue is the objective; with it, something else closes it
             // (the arrival in the cave of «L'allégorie de la taverne»).
-            if (!binding.OnlyGives && binding.TrailWarm(Equipment.HowMany, Fresh))
+            if (!binding.OnlyGives && binding.TrailWarm(Held, Age))
                 await TickAsync(session, binding.QuestId, binding.ObjectiveId);
             return true;
         }
-
-        /// <summary>Whole minutes since the latest item of that template came in, as «DM» counts them.</summary>
-        private static long Fresh(int template) => Equipment.MinutesSinceReceived(template, DateTimeOffset.UtcNow);
 
         /// <summary>
         /// Starts the trail of that objective over: its clues are taken back, the session forgets the
@@ -1081,18 +1103,16 @@ namespace Jondo.Unity.Server.Managers
             for (int step = 0; step < binding.TrailMaps.Count; step++)
             {
                 int clue = binding.TrailItem(step);
-                int carried = clue == 0 ? 0 : Equipment.HowMany(clue);
+                int carried = clue == 0 ? 0 : Equipment.HowMany(session, clue);
                 if (carried > 0) await QuestFollowers.TakeAsync(stream, clue, carried);
             }
             SessionContext.State.QuestElementsTaken.RemoveWhere(taken => taken.Objective == objectiveId);
             foreach (var (item, count) in binding.Requires)
             {
-                int carried = Equipment.HowMany(item);
+                int carried = Equipment.HowMany(session, item);
                 if (carried > 0) await QuestFollowers.TakeAsync(stream, item, carried);
                 if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
             }
             Console.WriteLine($"[Quests] Objective {objectiveId}: trail rearmed.");
             return true;
@@ -1231,8 +1251,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (objective.ItemId == 0) return null;
             int wanted = Math.Max(1, objective.ItemCount);
-            int has;
-            using (SessionContext.Push(companion)) has = Equipment.HowMany(objective.ItemId);
+            int has = Equipment.HowMany(companion, objective.ItemId);
             return has < wanted
                 ? new LagCause(QuestLagReason.MissingItems, objective.ItemId, wanted - has)
                 : null;
@@ -1241,13 +1260,10 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The same for an element or a binding that asks to carry items: the first one he lacks.</summary>
         internal static LagCause? MissingFor(GameSession companion, QuestBinding binding)
         {
-            using (SessionContext.Push(companion))
+            foreach (var (item, count) in binding.Requires)
             {
-                foreach (var (item, count) in binding.Requires)
-                {
-                    int has = Equipment.HowMany(item);
-                    if (has < count) return new LagCause(QuestLagReason.MissingItems, item, count - has);
-                }
+                int has = Equipment.HowMany(companion, item);
+                if (has < count) return new LagCause(QuestLagReason.MissingItems, item, count - has);
             }
             return null;
         }
@@ -1303,7 +1319,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 foreach (var (item, count) in binding.Requires)
                 {
-                    if (Equipment.HowMany(item) >= count) continue;
+                    if (Equipment.HowMany(session, item) >= count) continue;
 
                     Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} asks for {count}x{item} " +
                                       $"and it is not being carried.");
@@ -1315,7 +1331,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 foreach (var (item, count) in binding.Worn)
                 {
-                    if (Equipment.HowManyWorn(item) >= count) continue;
+                    if (Equipment.HowManyWorn(session, item) >= count) continue;
                     Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} asks for {item} worn and it is not.");
                     // Silent on a hello or on arriving, as for what is carried.
                     if (binding.Kind != QuestBindingKind.Talk && binding.Kind != QuestBindingKind.Enter)
@@ -1340,7 +1356,7 @@ namespace Jondo.Unity.Server.Managers
                 // the wreck's books.
                 foreach (var (item, count) in binding.Gives)
                 {
-                    if (Equipment.HowMany(item) > 0 || !await QuestFollowers.GiveAsync(stream, item, count)) continue;
+                    if (Equipment.HowMany(session, item) > 0 || !await QuestFollowers.GiveAsync(stream, item, count)) continue;
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
 
@@ -1396,7 +1412,7 @@ namespace Jondo.Unity.Server.Managers
             // A well fed lot by lot: the last lot falls through and closes the objective.
             if (binding.Lots != null && !await FeedLotAsync(session, binding)) return true;
 
-            int says = binding.SaysFor(Equipment.HowMany);
+            int says = binding.SaysFor(gid => Equipment.HowMany(session, gid));
             if (says != 0)
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, says, []));
@@ -1431,7 +1447,7 @@ namespace Jondo.Unity.Server.Managers
                 bool gave = false;
                 foreach (var (item, count) in binding.Gives)
                 {
-                    if (Equipment.HowMany(item) > 0) continue;
+                    if (Equipment.HowMany(session, item) > 0) continue;
                     if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
                     gave = true;
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
@@ -1447,7 +1463,7 @@ namespace Jondo.Unity.Server.Managers
                 if (binding.SpawnsMonster != 0 && !gave)
                 {
                     var aimed = step.Objectives.First(o => o.Id == binding.ObjectiveId);
-                    if (aimed.ItemId != 0 && Equipment.HowMany(aimed.ItemId) >= Math.Max(1, aimed.ItemCount)) return false;
+                    if (aimed.ItemId != 0 && Equipment.HowMany(session, aimed.ItemId) >= Math.Max(1, aimed.ItemCount)) return false;
                     if (MobSpawnManager.GetMobsForMap(SessionContext.State.MapId)
                         .Any(g => g.Members.Any(m => m.Monster != null && m.Monster.Id == binding.SpawnsMonster)))
                         return false;
@@ -1463,7 +1479,10 @@ namespace Jondo.Unity.Server.Managers
             // step already in hand.
             bool talkFirst = binding.Kind == QuestBindingKind.Talk || binding.Kind == QuestBindingKind.Reply;
             if (talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-            foreach (var (item, count) in binding.Gives)
+            var gifts = binding.QuestId == 748 && binding.ObjectiveId == 4731
+                ? VulkaniaInvestigation.Analysis(log.Run(748)!.Seed, gid => Equipment.HowMany(session, gid))
+                : binding.Gives;
+            foreach (var (item, count) in gifts)
             {
                 if (await QuestFollowers.GiveAsync(stream, item, count))
                 {
@@ -1692,7 +1711,8 @@ namespace Jondo.Unity.Server.Managers
                         if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                         // An arrival at the end of a trail counts only with its last clue fresh: the
                         // White Shadow's cave, reached with the Second Clue under two minutes old.
-                        if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(Equipment.HowMany, Fresh)) continue;
+                        if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(gid => Equipment.HowMany(session, gid),
+                            gid => Equipment.MinutesSinceReceived(session, gid, DateTimeOffset.UtcNow))) continue;
 
                         await CloseSharedAsync(session, binding);
                     }
@@ -1764,7 +1784,7 @@ namespace Jondo.Unity.Server.Managers
                     if (binding == null || binding.Kind != QuestBindingKind.Emote || binding.MapId != mapId) continue;
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!binding.Emotes.All(state.MapEmotes.Contains)) continue;
-                    if (!binding.Wears.All(item => Equipment.All.Any(i => i.Template == item && Equipment.IsWorn(i.Position)))) continue;
+                    if (!binding.Wears.All(item => Equipment.All(session).Any(i => i.Template == item && Equipment.IsWorn(i.Position)))) continue;
                     await CloseAsync(session, binding);
                 }
             }
@@ -1863,11 +1883,11 @@ namespace Jondo.Unity.Server.Managers
                     int stepId = run.StepId;
                     await QuestSharing.ShareQuestActionAsync(async companion =>
                     {
-                        if (Equipment.HowMany(itemId) > 0 && SharedObjective(binding.QuestId, stepId, binding.ObjectiveId, out _))
+                        if (Equipment.HowMany(companion, itemId) > 0 && SharedObjective(binding.QuestId, stepId, binding.ObjectiveId, out _))
                             await CloseAsync(companion, binding);
                     },
                     quests: new[] { binding.QuestId },
-                    explain: companion => Equipment.HowMany(itemId) > 0 ? null
+                    explain: companion => Equipment.HowMany(companion, itemId) > 0 ? null
                         : new LagCause(QuestLagReason.MissingItems, itemId, 1));
                 }
             }
@@ -1965,7 +1985,6 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> UsedWithWhatItTakesAsync(GameSession session, int objectiveId)
         {
-            var stream = session.Stream;
             var binding = Bindings.Of(objectiveId);
             if (binding == null || binding.Kind != QuestBindingKind.Use) return true;
             // Where the objective says, when it names a place the item carries no condition for:
@@ -1974,18 +1993,14 @@ namespace Jondo.Unity.Server.Managers
             {
                 Console.WriteLine($"[Quests] Objective {objectiveId} is done on map {binding.MapId}, " +
                                   $"not on {SessionContext.State.MapId}.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return false;
             }
             foreach (var (item, count) in binding.Requires)
             {
-                if (Equipment.HowMany(item) >= count) continue;
+                if (Equipment.HowMany(session, item) >= count) continue;
                 Console.WriteLine($"[Quests] Objective {objectiveId} asks for {count}x{item} and it is not being carried.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.MissingItem));
                 return false;
             }
             if (binding.SpendsRequired) await SpendAsync(session, binding);
@@ -2002,19 +2017,16 @@ namespace Jondo.Unity.Server.Managers
         {
             var stream = session.Stream;
             var lots = binding.Lots!;
-            int tokens = Equipment.HowMany(lots.Token);
+            int tokens = Equipment.HowMany(session, lots.Token);
             if (tokens == 0)
             {
                 if (await QuestFollowers.GiveAsync(stream, lots.Token, lots.Count))
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, lots.Count.ToString(CultureInfo.InvariantCulture),
-                            lots.Token.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, lots.Count, lots.Token));
                 return false;
             }
 
             var held = lots.AnyOf.Distinct()
-                .Select(item => (Item: item, Count: Equipment.HowMany(item)))
+                .Select(item => (Item: item, Count: Equipment.HowMany(session, item)))
                 .Where(h => h.Count > 0)
                 .OrderByDescending(h => h.Count)
                 .ToList();
@@ -2022,9 +2034,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} takes a lot of {lots.Each} " +
                                   $"of {string.Join("/", lots.AnyOf)} and fewer are carried.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.MissingItem));
                 return false;
             }
 
@@ -2035,16 +2045,11 @@ namespace Jondo.Unity.Server.Managers
                 int take = Math.Min(left, count);
                 if (!await QuestFollowers.TakeAsync(stream, item, take)) continue;
                 left -= take;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemLost, take.ToString(CultureInfo.InvariantCulture),
-                        item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, take, item));
             }
             if (left > 0 || !await QuestFollowers.TakeAsync(stream, lots.Token, 1)) return false;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.ItemLost, "1", lots.Token.ToString(CultureInfo.InvariantCulture))));
-            return Equipment.HowMany(lots.Token) == 0;
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, 1, lots.Token));
+            return Equipment.HowMany(session, lots.Token) == 0;
         }
 
         /// <summary>
@@ -2113,7 +2118,7 @@ namespace Jondo.Unity.Server.Managers
                     if (binding == null || binding.Kind != QuestBindingKind.Gather || binding.ItemId != itemId) continue;
                     if (binding.MapId != 0 && binding.MapId != mapId) continue;
                     // Wait for the complete stack before closing a collection objective.
-                    if (Equipment.HowMany(itemId) < binding.GatherCount) continue;
+                    if (Equipment.HowMany(session, itemId) < binding.GatherCount) continue;
                     if (!run.Done.Contains(objective.Id) && await CloseAsync(session, binding)) left--;
                 }
             }
@@ -2194,6 +2199,10 @@ namespace Jondo.Unity.Server.Managers
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;
+            if (finishedQuestId == KwismasRace.Quest)
+                await KwismasRace.ClearAsync(session);
+            if (KwismasOrders.IsOrder(finishedQuestId))
+                await KwismasOrders.DeliveredAsync(session, finishedQuestId);
             foreach (var binding in Bindings.ClosedByQuest(finishedQuestId))
             {
                 if (binding.QuestId == finishedQuestId) continue;
@@ -2270,7 +2279,7 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (int item in tutorial.Items)
             {
-                if (Equipment.HowMany(item) > 0) continue;
+                if (Equipment.HowMany(session, item) > 0) continue;
                 if (await Equipment.GiveAsync(session, item, 1) && !Equipment.IsInvisible(item))
                     await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                         InfoMessages.ItemGained, ["1", item.ToString(CultureInfo.InvariantCulture)]));
@@ -2431,10 +2440,30 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
+            int interview = questId == 750 ? VulkaniaInvestigation.Interview(gid => Equipment.HowMany(session, gid)) : 0;
+            if (questId == 750 && interview == 0 && !ignoreCriteria) return false;
+
+            // Do not replace a previous, completed hunt if the new ticket cannot be issued.
+            if (QuestLog.IsShellHunt(questId) && !await VulkaniaShells.IssueTicketAsync(session)) return false;
+            var wagerTime = questId == VulkaniaWager.Quest ? QuestLog.Clock() : default;
+            if (questId == VulkaniaWager.Quest && !await VulkaniaWager.PrepareAsync(session, wagerTime)) return false;
+            var previous = log.Run(questId);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
-            if (questId == SnowmanContestQuest)
+            if (interview != 0) run.Seed = interview;
+            // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.
+            if (questId == 936) run.Seed = Equipment.HowMany(session, 12524) > 0 ? 1453 : 1451;
+            if (questId == VulkaniaWager.Quest)
+            {
+                run.Seed = VulkaniaWager.Sheet(wagerTime);
+                run.AttemptStartedAt = new DateTimeOffset(wagerTime).ToUnixTimeSeconds();
+            }
+            if (questId is SnowmanContestQuest or KwismasRace.Quest || KwismasOrders.IsOrder(questId))
+            {
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+                if (previous is { Finished: true } && previous.FinishedAt != default)
+                    run.PreviousCompletion = new DateTimeOffset(previous.FinishedAt).ToUnixTimeSeconds();
+            }
             // 2528's only pick is the recipe. Keep the actual choice, including an
             // operator's season override. Zero is reserved for old saves. The season is read on
             // the server's clock, the one the season's world event of its start condition (WE=228,
@@ -2467,6 +2496,19 @@ namespace Jondo.Unity.Server.Managers
 
             Save(questId, run);
 
+            if (QuestLog.IsVulkaniaDen(questId))
+            {
+                // A return to Malikila before victory changes the chosen fight. Keep prior
+                // victories intact and remove only an unfinished attempt at another tier.
+                var otherDens = log.Doing().Where(q => q.QuestId != questId && QuestLog.IsVulkaniaDen(q.QuestId)).ToList();
+                foreach (var other in otherDens)
+                {
+                    Forget(other.QuestId);
+                    FollowedQuests.Unfollow(session.State.CharacterId, other.QuestId);
+                }
+                if (otherDens.Count != 0 && session.HasTransport) await SendJournalAsync(session);
+            }
+
             await TellAsync(session, QuestStartedMessage, questId);
             await QuestStateService.SendProgressAsync(session, new Game.QuestStartedEvent(questId));
 
@@ -2474,6 +2516,13 @@ namespace Jondo.Unity.Server.Managers
             // (SendStepAsync writes nothing without a stream): «Consejo de clase» started for a
             // companion by his master's talk asks his own class's master only.
             await SendStepAsync(session, questId, progressUpdate: true);
+
+            if (QuestLog.IsShellHunt(questId) && MayTake(VulkaniaShells.Stamp))
+                await StartAsync(session, VulkaniaShells.Stamp);
+            if (questId == KwismasRace.Quest)
+                await KwismasRace.StartAsync(session);
+            if (questId == KwismasOrders.Daily)
+                await KwismasOrders.IssueAsync(session, exchange: false);
 
             // Companion quests that launch automatically alongside this one
             // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
@@ -2614,8 +2663,8 @@ namespace Jondo.Unity.Server.Managers
                 previousListed = isListed;
             }
 
-            var shown = objectives.Where(listed.Contains).ToList();
-            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.ToList();
+            var shown = objectives.Where(run.IncludesObjective).Where(listed.Contains).ToList();
+            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.Where(run.IncludesObjective).ToList();
         }
 
         /// <summary>
@@ -2794,7 +2843,7 @@ namespace Jondo.Unity.Server.Managers
                 (quest, step) => log.Run(quest)?.StepId == step,
                 (quest, objective) => log.ObjectiveDone(objective),
                 quest => log.CanStart(quest, out _),
-                item => Equipment.HowMany(item) > 0,
+                item => Equipment.HowMany(SessionContext.Current, item) > 0,
                 criterion => PlayerCriteria.Met(criterion, SessionContext.State.MapId),
                 SessionContext.State.CellId,
                 element => SessionContext.State.ElementsUsed.Contains(element));
@@ -2821,7 +2870,8 @@ namespace Jondo.Unity.Server.Managers
         /// the same one be taken again the moment it was handed in.
         /// </summary>
         private static bool OfferedAlreadyToday(int questId)
-            => Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
+            => QuestLog.IsShellHunt(questId) ? VulkaniaShells.TicketCoolingDown(SessionContext.Current)
+                : Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
 
         /// <summary>Whether this character may take that quest now: not in hand, allowed, and not an offering already made today.</summary>
         public static bool MayTake(int questId)
@@ -3108,6 +3158,10 @@ namespace Jondo.Unity.Server.Managers
 
             await AfterMoveAsync(session, questId, move);
 
+            if (move.TickedObjective == objectiveId && KwismasOrders.IsOrder(questId)
+                && Book?.Objective(objectiveId)?.MonsterId > 0)
+                await KwismasOrders.WonAsync(session);
+
             // What an «order» row says comes of the objective once done: Escualo El Rojo's
             // boot-licking potion, brewed from the ingredients handed over on a hello. And what a
             // fight wins: the burnt book saved from the forge's fire, the sniffing tofu's feather.
@@ -3131,7 +3185,7 @@ namespace Jondo.Unity.Server.Managers
         {
             foreach (int item in binding.Takes)
             {
-                int held = Equipment.HowMany(item);
+                int held = Equipment.HowMany(session, item);
                 if (held > 0 && await QuestFollowers.TakeAsync(session.Stream, item, held))
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
             }
@@ -3200,7 +3254,7 @@ namespace Jondo.Unity.Server.Managers
                     // A page of the calendar for whoever is on «El año del dragón».
                     var dragon = Almanax.Dragon;
                     if (dragon.Quest != 0 && Log?.Run(dragon.Quest) is { Finished: false }
-                        && !await Equipment.GiveAsync(stream, dragon.Page, 1))
+                        && !await Equipment.GiveAsync(session, dragon.Page, 1))
                         Console.WriteLine($"[Almanax] The calendar page {dragon.Page} could not be given.");
                 }
 
@@ -3283,7 +3337,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 foreach (var (item, count) in items)
                 {
-                    bool given = await Equipment.GiveAsync(stream, item, Math.Max(1, count));
+                    bool given = await Equipment.GiveAsync(session, item, Math.Max(1, count));
                     if (!given)
                     {
                         Console.WriteLine($"[Quests] Item {item} of step {stepId} could not " +
@@ -3303,6 +3357,21 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (levelled) await Achievements.AfterLevelAsync(session);
+        }
+
+        internal static async Task AbandonAttemptAsync(GameSession session, int questId)
+        {
+            if (Log is not { } log || log.Run(questId) is not { Finished: false } run) return;
+            await QuestAdmin.DropFromTheBoxAsync(session.Stream, questId);
+            if (run.PreviousCompletion > 0)
+            {
+                // All exchangeable assignments have a single step. Restore only the old
+                // completion, with no reward or completion callbacks for this attempt.
+                var previous = DateTimeOffset.FromUnixTimeSeconds(run.PreviousCompletion).UtcDateTime;
+                Save(questId, log.Restore(questId, run.StepId, null, true, previous));
+            }
+            else Forget(questId);
+            await SendJournalAsync(session);
         }
 
         /// <summary>A finished quest taken out of the character's log, so that it is offered again.</summary>
@@ -3346,6 +3415,21 @@ namespace Jondo.Unity.Server.Managers
             if (run == null || run.Finished || !run.Done.Remove(objectiveId)) return false;
             Save(questId, run);
             return true;
+        }
+
+        internal static async Task RenewWagerAsync(GameSession session)
+        {
+            var run = Log?.Run(VulkaniaWager.Quest);
+            var now = QuestLog.Clock();
+            if (run == null || run.Finished || VulkaniaWager.Current(run, now)) return;
+            if (!await VulkaniaWager.PrepareAsync(session, now)) return;
+            run.Done.Clear();
+            run.DoneAt.Clear();
+            run.Counted.Clear();
+            run.Seed = VulkaniaWager.Sheet(now);
+            run.AttemptStartedAt = new DateTimeOffset(now).ToUnixTimeSeconds();
+            Save(run.QuestId, run);
+            await SendStepAsync(session, run.QuestId, progressUpdate: true);
         }
 
         private const int SnowmanContestQuest = 642;

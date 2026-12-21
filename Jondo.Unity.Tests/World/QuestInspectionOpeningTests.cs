@@ -300,20 +300,26 @@ public sealed class QuestInspectionOpeningTests
             var earliest = DateTime.UtcNow.Add(Resources.Regrowth);
             await InteractiveActionHandler.UseAsync(pipe.Session,
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(mushroom), mushroom, null));
+            // The gesture takes its three seconds before anything is in the bag.
+            Assert.Equal(ResourceState.Busy, Resources.StateOf(map, mushroom));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
+            await GatheredAsync(pipe.Session);
+            Assert.True(DateTime.UtcNow.Add(Resources.Regrowth) - earliest >= TimeSpan.FromMilliseconds(Resources.GatherTenths * 100 - 50));
             var latest = DateTime.UtcNow.Add(Resources.Regrowth);
             var frames = await FramesThroughSentinel(pipe);
             var peerFrames = await FramesThroughSentinel(peer);
             var spectatorFrames = await FramesThroughSentinel(spectator);
-            Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
             var source = Interactives.ByElementId(map, mushroom);
-            Assert.Equal(1, Count(frames, InteractiveUseMessages.Started(pipe.Session, mushroom, binding.SkillId)));
+            Assert.Equal(1, Count(frames, new InteractiveUsedEvent(false, mushroom, Resources.GatherTenths, binding.SkillId, Character)));
             Assert.Equal(1, Count(frames, InteractiveUseMessages.Ended(mushroom)));
             Assert.Equal(1, Count(frames, new StatedElementUpdatedEvent(new(mushroom, source.Cell, 1, true))));
             var after = MapInteractiveMessages.Snapshot(map, pipe.Session.AccountId);
             var depleted = Assert.Single(after.Elements, e => e.ElementId == mushroom);
             Assert.Empty(depleted.EnabledSkills);
             Assert.Single(depleted.DisabledSkills);
-            Assert.Equal(1, Count(frames, new InteractiveElementUpdatedEvent(depleted)));
+            // Declared without its skill twice: while it is being gathered and once it is taken.
+            Assert.Equal(2, Count(frames, new InteractiveElementUpdatedEvent(depleted)));
             Assert.Equal(1, Assert.Single(after.States, s => s.ElementId == mushroom).State);
             Assert.Equal(1, Count(peerFrames, new StatedElementUpdatedEvent(new(mushroom, source.Cell, 1, true))));
             Assert.Equal(1, Count(spectatorFrames, new StatedElementUpdatedEvent(new(mushroom, source.Cell, 1, true))));
@@ -326,7 +332,7 @@ public sealed class QuestInspectionOpeningTests
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(mushroom), mushroom, null));
             var repeated = await FramesThroughSentinel(peer);
             Assert.Equal(1, Count(repeated, new InteractiveUseErrorEvent(mushroom)));
-            Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
 
             var fresh = MapInteractiveMessages.Snapshot(otherMap, pipe.Session.AccountId);
             Assert.Single(Assert.Single(fresh.Elements, e => e.ElementId == mushroom).EnabledSkills);
@@ -340,27 +346,66 @@ public sealed class QuestInspectionOpeningTests
             Assert.False(await QuestHarvests.RegrowAsync(map, mushroom, at, at));
             await InteractiveActionHandler.UseAsync(pipe.Session,
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(mushroom), mushroom, null));
+            await GatheredAsync(pipe.Session);
             await FramesThroughSentinel(pipe);
             await FramesThroughSentinel(peer);
             await FramesThroughSentinel(spectator);
-            Assert.Equal(2, Equipment.HowMany(item));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, item));
             Assert.DoesNotContain((objective, mushroom), pipe.Session.State.QuestElementsTaken);
             Assert.False(await QuestHarvests.RegrowAsync(map, mushroom, at, at.AddMinutes(10)));
             Assert.Equal(ResourceState.Depleted, Resources.StateOf(map, mushroom));
 
             var uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, 8, Equipment.Bag, ""));
-            Equipment.Add(uid, item, 8, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, uid, item, 8, Equipment.Bag, "");
             const int freshAtCap = 484020;
             await InteractiveActionHandler.UseAsync(pipe.Session,
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(freshAtCap), freshAtCap, null));
             Assert.Equal(1, Count(await FramesThroughSentinel(pipe), new InteractiveUseErrorEvent(freshAtCap)));
-            Assert.Equal(10, Equipment.HowMany(item));
+            Assert.Equal(10, Equipment.HowMany(pipe.Session, item));
             Assert.DoesNotContain((objective, freshAtCap), pipe.Session.State.QuestElementsTaken);
             var capped = MapInteractiveMessages.Snapshot(map, pipe.Session.AccountId);
             Assert.Single(Assert.Single(capped.Elements, e => e.ElementId == freshAtCap).EnabledSkills);
         }
         finally { Clean(); }
+    }
+
+    private static async Task GatheredAsync(GameSession session)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(20);
+        while (session.State.Harvest != null)
+        {
+            Assert.True(DateTime.UtcNow < limit, "the gathering never ended");
+            await Task.Delay(50);
+        }
+        using var turn = await session.EnterTurnAsync();
+    }
+
+    [Fact]
+    public async Task Leaving_the_map_before_the_gesture_ends_gives_nothing()
+    {
+        const long map = 88084237;
+        const int mushroom = 484019, objective = 8123;
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Interactives.Initialize();
+        TeleportManager.Initialize();
+        Resources.Initialize();
+        InteractiveRegistry.Initialize();
+        await using var pipe = await ClientPipe.OpenAsync(Character, Character, map);
+        var binding = QuestEngine.Bindings.At(map, mushroom).Single(row => row.ObjectiveId == objective);
+        bool given = false;
+        await QuestHarvests.GatherAsync(pipe.Session, binding, map, mushroom, () =>
+        {
+            given = true;
+            return Task.FromResult(true);
+        });
+        Assert.Equal(ResourceState.Busy, Resources.StateOf(map, mushroom));
+        await GatheringHandler.CancelAsync(pipe.Session);
+        await Task.Delay(Resources.GatherTenths * 100 + 300);
+        using var turn = await pipe.Session.EnterTurnAsync();
+        Assert.False(given);
+        Assert.Equal(ResourceState.Full, Resources.StateOf(map, mushroom));
     }
 
     [Fact]
@@ -423,7 +468,7 @@ public sealed class QuestInspectionOpeningTests
             var session = pipe.Session;
             session.State.CharacterLevel = 200;
             using var context = SessionContext.Push(session);
-            Equipment.LoadFrom(Character);
+            Equipment.LoadFrom(session);
             var log = new QuestLog(QuestEngine.Book!, () => 200, () => session.State.MapId);
             session.State.Quests = log;
             var step = QuestEngine.Book!.Of(quest)!.Steps.Single(s => s.Objectives.Any(o => o.Id == inspect));
@@ -438,7 +483,7 @@ public sealed class QuestInspectionOpeningTests
             var first = await FramesThroughSentinel(pipe);
             Assert.True(log.ObjectiveDone(inspect));
             Assert.False(log.ObjectiveDone(lure));
-            Assert.Equal(2, Equipment.HowMany(lemonade));
+            Assert.Equal(2, Equipment.HowMany(session, lemonade));
             Assert.False(Npcs.VisibleNow(rat));
             Assert.Equal(cellar, session.MapId);
             // The client cannot submit the second click while the first use is pending.
@@ -448,7 +493,7 @@ public sealed class QuestInspectionOpeningTests
             var second = await FramesThroughSentinel(pipe);
             Assert.True(log.ObjectiveDone(lure));
             Assert.False(log.ObjectiveDone(9770));
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(cellar, session.MapId);
             Assert.True(Npcs.VisibleNow(rat));
             Assert.Equal(1, Count(second, MapActorMessages.NpcShown(rat, cellar)));
@@ -461,7 +506,7 @@ public sealed class QuestInspectionOpeningTests
 
             await InteractiveActionHandler.UseAsync(session, request);
             var repeated = await FramesThroughSentinel(pipe);
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(0, Count(repeated, new QuestObjectiveValidatedEvent(quest, lure)));
             Assert.Equal(0, Count(repeated, MapActorMessages.NpcShown(rat, cellar)));
         }

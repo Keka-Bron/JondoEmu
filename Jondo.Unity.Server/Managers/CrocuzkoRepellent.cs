@@ -64,7 +64,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (interactive.MapId == RockMap && interactive.Element.Id == Rock)
             {
-                if (!Preparing || Equipment.HowMany(FullVial) != 0)
+                if (!Preparing || Equipment.HowMany(SessionContext.Current, FullVial) != 0)
                     return Array.Empty<InteractiveAction>();
                 int stage = Stage(SessionContext.State.ElementsUsed.Contains);
                 // Offer both sides rather than revealing the solution; collection only after all five.
@@ -76,7 +76,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (interactive.MapId != egg.Map || interactive.Element.Id != egg.Element) continue;
                 bool ready = Quests.Log?.Active(Quest) == true && Quests.Log.ObjectiveDone(Preparation)
-                    && Quests.Log.ObjectivePending(egg.Objective) && Equipment.HowMany(FullVial) > 0;
+                    && Quests.Log.ObjectivePending(egg.Objective) && Equipment.HowMany(SessionContext.Current, FullVial) > 0;
                 return ready ? interactive.Actions.Where(a => a.Kind == InteractiveActionKind.RepellentEgg).ToArray()
                     : Array.Empty<InteractiveAction>();
             }
@@ -93,7 +93,7 @@ namespace Jondo.Unity.Server.Managers
             await session.SendAsync(InteractiveUseMessages.Started(session, Rock, action.SkillId));
             try
             {
-                if (CanMix(stage, name, Equipment.HowMany))
+                if (CanMix(stage, name, gid => Equipment.HowMany(session, gid)))
                 {
                     var ingredient = Recipe[stage];
                     if (!await Equipment.TakeAsync(session, ingredient.Item, ingredient.Count)) return;
@@ -102,7 +102,7 @@ namespace Jondo.Unity.Server.Managers
                     session.State.ElementsUsed.Add(mark);
                     DatabaseManager.RememberElement(session.CharacterId, mark);
                 }
-                else if (name == Collect && CanCollect(stage, Equipment.HowMany))
+                else if (name == Collect && CanCollect(stage, gid => Equipment.HowMany(session, gid)))
                 {
                     if (!await Equipment.TakeAsync(session, EmptyVial, 1)) return;
                     if (!await Equipment.GiveAsync(session, FullVial, 1))

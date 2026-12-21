@@ -190,7 +190,7 @@ namespace Jondo.Unity.Server.Network
             long uid = 0;
             var lines = RunInSession(session, async stream =>
             {
-                uid = Managers.Equipment.All.FirstOrDefault(i => i.Template == template && i.Quantity > 0)?.Uid ?? 0;
+                uid = Managers.Equipment.All(session).FirstOrDefault(i => i.Template == template && i.Quantity > 0)?.Uid ?? 0;
                 if (uid != 0)
                     await ItemUseHandler.UseAsync(session, new(checked((int)uid)));
             });
@@ -213,9 +213,9 @@ namespace Jondo.Unity.Server.Network
             int[] positions = Array.Empty<int>();
             RunInSession(session, _ =>
             {
-                var mine = Managers.Equipment.All.Where(i => i.Template == template && i.Quantity > 0).ToList();
+                var mine = Managers.Equipment.All(session).Where(i => i.Template == template && i.Quantity > 0).ToList();
                 count = mine.Sum(i => i.Quantity);
-                worn = Managers.Equipment.HowManyWorn(template);
+                worn = Managers.Equipment.HowManyWorn(session, template);
                 uid = mine.OrderByDescending(i => i.Position).FirstOrDefault()?.Uid ?? 0;
                 positions = mine.Select(i => i.Position).ToArray();
                 return Task.CompletedTask;
@@ -278,6 +278,58 @@ namespace Jondo.Unity.Server.Network
         /// closed by hand leaves behind. { item, souls: [monster, ...] }: a full soul stone holding
         /// those souls, as a capture leaves it -- the Professor's soul of Thor Pestruz.
         /// </summary>
+        private static Respuesta TestDofus2Give(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            int item = (int)Numero(cuerpo, "item");
+            int quantity = Math.Max(1, (int)Numero(cuerpo, "quantity"));
+            bool given = Dofus2.Dofus2Inventory.GiveAsync(player, item, quantity).GetAwaiter().GetResult();
+            return given ? Bien(new { item, quantity }) : Mal(404, $"item {item}");
+        }
+
+        private static Respuesta TestDofus2Experience(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            long amount = Math.Max(0, Numero(cuerpo, "amount"));
+            Dofus2.Dofus2World.GainExperienceAsync(player, amount).GetAwaiter().GetResult();
+            return Bien(new { amount, level = player.Level });
+        }
+
+        private static Respuesta TestDofus2Cinematic(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            uint id = (uint)Numero(cuerpo, "id");
+            player.Connection.SendAsync(new Jondo.Dofus2.Protocol.CinematicMessage { CinematicId = id }).GetAwaiter().GetResult();
+            return Bien(new { cinematic = id });
+        }
+
+        private static Respuesta TestDofus2Kamas(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            player.Progress.Kamas = Math.Max(0, player.Progress.Kamas + Numero(cuerpo, "amount"));
+            player.Progress.Save();
+            player.Connection.SendAsync(new Jondo.Dofus2.Protocol.KamasUpdateMessage
+            {
+                KamasTotal = (int)Math.Min(player.Progress.Kamas, int.MaxValue),
+            }).GetAwaiter().GetResult();
+            return Bien(new { kamas = player.Progress.Kamas });
+        }
+
+        private static Respuesta TestDofus2Goto(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            long map = Numero(cuerpo, "map");
+            int cell = (int)Numero(cuerpo, "cell");
+            if (!Dofus2.Dofus2Maps.Exists(map)) return Mal(404, "no such map");
+            Dofus2.Dofus2World.TeleportAsync(player, map, cell).GetAwaiter().GetResult();
+            return Bien(new { map = player.MapId, cell = player.CellId });
+        }
+
         private static Respuesta TestGive(string cuerpo)
         {
             var session = TestSessionOnline();
@@ -299,7 +351,7 @@ namespace Jondo.Unity.Server.Network
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(m => new Managers.SoulCapture.Soul(int.Parse(m), 1, 0, false, false)).ToList());
                 bool filled = false;
-                RunInSession(session, async stream => filled = await Handlers.SoulCaptureHandler.GrantAsync(stream, stone));
+                RunInSession(session, async _ => filled = await Handlers.SoulCaptureHandler.GrantAsync(session, stone));
                 return filled ? Bien(new { item, souls = stone.Souls.Count }) : Mal(422, "not given");
             }
             bool given = false;

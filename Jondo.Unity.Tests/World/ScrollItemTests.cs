@@ -73,7 +73,7 @@ namespace Jondo.Unity.Tests.World
             const int uid = 7502, smallAgilityScroll = 798;
             await using var pipe = await ClientPipe.OpenAsync(8_500_752, 8_510_752, 8_520_752);
             using var context = SessionContext.Push(pipe.Session);
-            Equipment.Add(uid, smallAgilityScroll, 1, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, uid, smallAgilityScroll, 1, Equipment.Bag, "");
             pipe.Session.State.ScrolledAgility = 25;
 
             await pipe.DispatchAsync(new ObjectUseRequest(uid), new(pipe.Session, new GameEntryBackend()));
@@ -82,7 +82,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(TextInformationType.TextInformationError, refusal.MessageType);
             Assert.Equal(InfoMessages.CharacteristicsForbid, refusal.MessageId);
             Assert.Empty(refusal.Parameters);
-            Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+            Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)!.Quantity);
             Assert.Equal(25, pipe.Session.State.ScrolledAgility);
             await pipe.Quiet();
         }

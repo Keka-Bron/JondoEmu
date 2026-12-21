@@ -33,6 +33,8 @@ public sealed record Alteration(long CreationTime, long AlterationId, IReadOnlyL
 
 public enum AlterationExpirationType { Unknown, Infinite, Date, FightCount, FightsWonCount, FightsLostCount }
 
+public sealed record AlterationAddedEvent(Alteration? Alteration) : GameEvent;
+
 public sealed record AlterationsEvent(IReadOnlyList<Alteration> Alterations) : GameEvent;
 
 public sealed record AlterationsUpdateEvent(IReadOnlyList<Alteration> Alterations) : GameEvent;
@@ -189,6 +191,8 @@ public sealed record CharacterNameSuggestionRequest() : GameRequest;
 /// <param name="LineageId">Which lineage a Beliade is made in (3.8).</param>
 public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId, int? LineageId = null);
 
+public sealed record CharacterRestrictionsEvent(long CharacterId, IReadOnlyList<Restriction> Restrictions) : GameEvent;
+
 public sealed record CharacterSelectionError();
 
 [JsonDerivedType(typeof(CharacterSelectionEventCaseSuccess), "Success")]
@@ -228,7 +232,16 @@ public sealed record ChatPrivateMessageRequestCaseNone : ChatPrivateMessageReque
 public sealed record ChatPrivateMessageRequestCaseName(string Value) : ChatPrivateMessageRequestCase;
 public sealed record ChatPrivateMessageRequestCaseTag(AccountTag Value) : ChatPrivateMessageRequestCase;
 public sealed record ChatPrivateCopyMessageEvent(string Date, ChatLinks? Links, long TargetCharacterId, string TargetName, string Content) : GameEvent;
-public sealed record ChatErrorEvent : GameEvent;
+public enum ChatErrorReason
+{
+    Unknown, ReceiverNotFound, InteriorMonologue, NoGuild, NoParty, Alliance, InvalidMap,
+    NoPartyArena, NoTeam, MalformedContent, NoExchange, Unknown11,
+#if JONDO_MODERN_PROTOCOL
+    Unknown12,
+#endif
+}
+
+public sealed record ChatErrorEvent(ChatErrorReason Error) : GameEvent;
 public sealed record PlayerStatusUpdateRequest(CharacterStatus? Status) : GameRequest;
 public sealed record PlayerStatusUpdatedEvent(long PlayerId, CharacterStatus? Status) : GameEvent;
 public sealed record PlayerStatusUpdateErrorEvent : GameEvent;
@@ -324,6 +337,8 @@ public sealed record ExchangeCraftStartedEvent(int? SkillId) : GameEvent;
 public sealed record ExchangeLeaveEvent(bool Success, DialogType DialogType) : GameEvent;
 
 public sealed record ExchangeNpcShopStartedEvent(IReadOnlyList<ItemMinimalInformation> Objects, long SellerId, int TokenId = 0) : GameEvent;
+
+public sealed record ExchangeNpcTradeStartedEvent(long NpcId) : GameEvent;
 public sealed record ExchangeKamaModifiedEvent(long Quantity, bool Remote) : GameEvent;
 public sealed record ExchangePodsModifiedEvent(int CurrentWeight, int MaxWeight, bool Remote) : GameEvent;
 public sealed record DelayedActionEvent(long CharacterId, DelayedActionType DelayedActionType, long DelayedEndTime, int? ObjectGid) : GameEvent;
@@ -825,6 +840,8 @@ public enum ForgettableSpellAction { Forget, Equip, Remove }
 
 public sealed record ForgettableSpellActionRequest(int SpellId, ForgettableSpellAction Action) : GameRequest;
 
+public sealed record FriendAddRequest(PlayerSearch? Target) : GameRequest;
+
 public sealed record FriendSetStatusShareRequest(bool Share) : GameRequest;
 
 public sealed record FriendSetWarnOnConnectionRequest(bool Enable) : GameRequest;
@@ -1204,6 +1221,8 @@ public sealed record PlayerFightFriendlyRequestedEvent(long SourceId, long Targe
 
 public sealed record PlayerFightRequest(long TargetId, bool Friendly, int TargetCellId) : GameRequest;
 
+public sealed record PvpEnableSetRequest(bool Enable) : GameRequest;
+
 public sealed record PongEvent(bool Quiet) : GameEvent;
 
 public sealed record PortalInformation(int PortalId, int AreaId);
@@ -1507,6 +1526,8 @@ public sealed record ConfigurationEvent(GuildConfiguration? GuildConfiguration) 
 public sealed record CosmeticInventoryLoadedEvent(IReadOnlyList<int> Heads, IReadOnlyList<int> Idles, IReadOnlyList<int> Bodies, IReadOnlyList<ObjectItem> Objects) : GameEvent;
 
 public sealed record EmoteAddedEvent(int EmoteId) : GameEvent;
+
+public sealed record EmotePlayRequest(int EmoteId, bool Automatic) : GameRequest;
 
 public sealed record EmotesEvent(IReadOnlyList<int> EmotesId) : GameEvent;
 

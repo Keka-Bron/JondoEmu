@@ -1,7 +1,6 @@
 using System;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Emotes;
 
@@ -54,6 +53,7 @@ namespace Jondo.Unity.Server.Managers
             state.Emotes = owned;
             state.LastEmoteUtc = DateTime.MinValue;
             state.LastSmileyUtc = DateTime.MinValue;
+            state.MoodSmileyId = 0;
         }
 
         /// <summary>
@@ -69,9 +69,10 @@ namespace Jondo.Unity.Server.Managers
         /// The player asks to play an emote (khl). Played for everybody on the map, or refused in
         /// silence, as the real server does.
         /// </summary>
-        public static async Task PlayAsync(NetworkStream stream, int emoteId, bool automatic = false)
+        public static async Task PlayAsync(GameSession owner, EmotePlayRequest request)
         {
-            var state = SessionContext.State;
+            var (emoteId, automatic) = request;
+            var state = owner.State;
             if (state.IsInFight) return;
 
             var emote = _book?.Of(emoteId);
@@ -88,11 +89,11 @@ namespace Jondo.Unity.Server.Managers
                 if (!state.Emotes.Contains(emoteId)) return;
                 if (automatic && emoteId != Wardrobe.AuraOf(state.CharacterId)) return;
                 Wardrobe.Show(state.CharacterId, emoteId);
-                await Handlers.SlotLookHandler.RedrawAsync(SessionContext.Current);
+                await Handlers.SlotLookHandler.RedrawAsync(owner);
                 Program.LogDebug($"[Attitudes] {state.CharacterName} shows aura {emoteId}.");
                 return;
             }
-            bool mounted = Mounts.Ridden() != null;
+            bool mounted = Mounts.Ridden(owner) != null;
             var now = DateTime.UtcNow;
 
             var refusal = EmoteRules.Check(emote, state.Emotes.Contains(emoteId), mounted, now, state.LastEmoteUtc);
@@ -105,22 +106,22 @@ namespace Jondo.Unity.Server.Managers
             state.LastEmoteUtc = now;
             state.LastCacaoEmote = state.MapId == FleasterCacao.MarmotMap
                 ? (emoteId, state.CellId, state.Orientation) : null;
-            byte[] frame = ConnectionProtocol.Push(Op.Khh, EmoteProtocol.BuildPlayed(
-                state.CharacterId, emoteId, SessionContext.Current.AccountId, emote!.Anim));
+            var played = new EmotePlayEvent(state.CharacterId, emoteId, checked((int)owner.AccountId), emote!.Anim);
 
             // To the whole map, the player included: the captures send the khh back to whoever
             // asked, and that is what makes their own character move.
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, frame, fightId: 0);
-            await Quests.OnEmoteAsync(SessionContext.Current, state.MapId, emoteId);
+            await SessionRegistry.SendToAsync(owner.Map.Recipients(fightId: 0), played);
+            await Quests.OnEmoteAsync(owner, state.MapId, emoteId);
         }
 
         /// <summary>
         /// A smiley over the head (hov), for everybody on the map. The same silence as the emotes
         /// when asked again too soon: the capture answers one hov in two when they come in pairs.
         /// </summary>
-        public static async Task SmileyAsync(NetworkStream stream, int smileyId)
+        public static async Task SmileyAsync(GameSession owner, SmileyRequest request)
         {
-            var state = SessionContext.State;
+            var state = owner.State;
+            int smileyId = request.SmileyId;
             if (smileyId <= 0) return;
 
             var now = DateTime.UtcNow;
@@ -131,15 +132,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             state.LastSmileyUtc = now;
-            byte[] frame = ConnectionProtocol.Push(Op.Hoc, EmoteProtocol.BuildSmiley(
-                state.CharacterId, SessionContext.Current.AccountId, smileyId));
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, frame, fightId: state.IsInFight ? state.FightId : 0);
+            await SessionRegistry.SendToAsync(owner.Map.Recipients(fightId: state.IsInFight ? state.FightId : 0),
+                new SmileyEvent(null, state.CharacterId, owner.AccountId, smileyId));
         }
 
         /// <summary>The mood smiley (hor), set or cleared, confirmed with hns as the capture does.</summary>
-        public static Task MoodAsync(NetworkStream stream, int smileyId)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hns, EmoteProtocol.BuildMood(Math.Max(0, smileyId))));
+        public static Task MoodAsync(GameSession owner, SetMoodRequest request)
+        {
+            int smileyId = Math.Max(0, request.SmileyId);
+            owner.State.MoodSmileyId = smileyId;
+            return owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, smileyId));
+        }
 
         /// <summary>
         /// A new emote for this character: kept, and announced with khi. Returns false when it was

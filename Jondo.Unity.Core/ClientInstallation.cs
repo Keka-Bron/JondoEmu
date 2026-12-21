@@ -99,8 +99,11 @@ public sealed record ClientInstallation(string Executable)
         File.Move(temporary, VersionFile, overwrite: true);
     }
 
-    public static ClientInstallation? InDirectory(string root)
+    public static ClientInstallation? InDirectory(string root, GameVersion? game = null)
     {
+        // A Flash client is its game file: AIR, not an executable of its own, runs it.
+        if (game is { IsFlash: true })
+            return File.Exists(Path.Combine(root, GameVersion.FlashContent)) ? new(Path.GetFullPath(Path.Combine(root, GameVersion.FlashContent))) : null;
         foreach (string name in new[] { ExecutableName, "Dofus.x64", "Dofus.exe" }.Distinct())
         {
             string executable = Path.Combine(root, name);
@@ -140,14 +143,14 @@ public sealed record ClientInstallation(string Executable)
         if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
             return new(Path.GetFullPath(configured));
         foreach (string parent in parents)
-            foreach (string version in game.Clients)
+            foreach (string version in game.IsFlash ? [game.Client, "2.7.6"] : game.Clients)
             {
                 // The launcher downloads the Linux client beside the Windows one, under a name of
                 // its own; on Linux it is the one preferred.
                 if (!OperatingSystem.IsWindows() && InDirectory(Path.Combine(parent, "Cliente " + version + " Linux")) is { } native)
                     return native;
-                if (InDirectory(Path.Combine(parent, "Cliente " + version)) is { } installation) return installation;
+                if (InDirectory(Path.Combine(parent, "Cliente " + version), game) is { } installation) return installation;
             }
-        return fallbackDirectory.Length > 0 ? InDirectory(fallbackDirectory) : null;
+        return fallbackDirectory.Length > 0 ? InDirectory(fallbackDirectory, game) : null;
     }
 }

@@ -61,6 +61,22 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>What the guild may do there: the client's bits, see <see cref="GuildRights"/>.</summary>
             public int GuildRights { get; init; }
 
+            /// <summary>
+            /// The street door the house was bought through; zero for a house bought before it was
+            /// kept, or nobody's. A door that crosses a map edge stands on two to four maps and the
+            /// house is kept under the lowest (<see cref="MapId"/>), but its owner bought it at one of
+            /// them: that is where his lists, the inside of the house and the sale place it.
+            /// </summary>
+            public long StreetMapId { get; init; }
+
+            /// <summary>
+            /// The map the house is placed on, the same everywhere it is shown: the street it was
+            /// bought through when that map still has its door, the map it is kept under otherwise.
+            /// </summary>
+            public long Street => StreetMapId > 0 && StreetMapId != MapId && Houses.TryGetDoor(StreetMapId, ElementId, out _)
+                ? StreetMapId
+                : MapId;
+
             public bool SharedWithGuild => GuildId > 0;
 
             public bool Owned => AccountId > 0;
@@ -130,7 +146,7 @@ namespace Jondo.Unity.Server.Managers
             => _gates.GetOrAdd((mapId, elementId, instance), _ => new SemaphoreSlim(1, 1));
 
         /// <summary>The columns a house is read with, in the order <see cref="Read"/> takes them.</summary>
-        private const string Columns = "MapId, ElementId, Instance, AccountId, Price, AccessCode, GuildId, GuildRights";
+        private const string Columns = "MapId, ElementId, Instance, AccountId, Price, AccessCode, GuildId, GuildRights, StreetMapId";
 
         private static House Read(SqliteDataReader reader) => new House
         {
@@ -142,6 +158,7 @@ namespace Jondo.Unity.Server.Managers
             AccessCode = reader.IsDBNull(5) ? "" : reader.GetString(5),
             GuildId = reader.GetInt64(6),
             GuildRights = reader.GetInt32(7),
+            StreetMapId = reader.IsDBNull(8) ? 0 : reader.GetInt64(8),
         };
 
         // ─── Tables ─────────────────────────────────────────────────────────────
@@ -173,6 +190,7 @@ namespace Jondo.Unity.Server.Managers
                             AccessCode  TEXT NOT NULL DEFAULT '',
                             GuildId     INTEGER NOT NULL DEFAULT 0,
                             GuildRights INTEGER NOT NULL DEFAULT 0,
+                            StreetMapId INTEGER NOT NULL DEFAULT 0,
                             PRIMARY KEY (MapId, ElementId, Instance));
 
                         CREATE TABLE IF NOT EXISTS HouseChestCodes (
@@ -184,9 +202,9 @@ namespace Jondo.Unity.Server.Managers
                             PRIMARY KEY (MapId, ElementId, Instance, ChestElementId));";
                     command.ExecuteNonQuery();
 
-                    // Tables made before the guild sharing, and before the copies.
+                    // Tables made before the guild sharing, the copies and the street a house was bought at.
                     var houses = ColumnsOf(connection, "Houses");
-                    foreach (var column in new[] { "GuildId", "GuildRights" })
+                    foreach (var column in new[] { "GuildId", "GuildRights", "StreetMapId" })
                     {
                         if (houses.Contains(column)) continue;
                         using var alter = connection.CreateCommand();
@@ -205,9 +223,10 @@ namespace Jondo.Unity.Server.Managers
                                 AccessCode  TEXT NOT NULL DEFAULT '',
                                 GuildId     INTEGER NOT NULL DEFAULT 0,
                                 GuildRights INTEGER NOT NULL DEFAULT 0,
+                                StreetMapId INTEGER NOT NULL DEFAULT 0,
                                 PRIMARY KEY (MapId, ElementId, Instance));
-                            INSERT INTO HousesByCopy (MapId, ElementId, Instance, AccountId, Price, AccessCode, GuildId, GuildRights)
-                                SELECT MapId, ElementId, 1, AccountId, Price, AccessCode, GuildId, GuildRights FROM Houses;
+                            INSERT INTO HousesByCopy (MapId, ElementId, Instance, AccountId, Price, AccessCode, GuildId, GuildRights, StreetMapId)
+                                SELECT MapId, ElementId, 1, AccountId, Price, AccessCode, GuildId, GuildRights, StreetMapId FROM Houses;
                             DROP TABLE Houses;
                             ALTER TABLE HousesByCopy RENAME TO Houses;");
                     }
@@ -267,6 +286,7 @@ namespace Jondo.Unity.Server.Managers
         /// Houses kept under a map their door is not kept under any more -- bought from the second
         /// map a door stands on, before a door was one house -- go to their door's map, chest codes
         /// and chests with them. One already there wins: two owners of one copy cannot both stay.
+        /// The map they were kept under is the street they were bought at, and stays as such.
         /// </summary>
         private static void MoveToTheirDoors()
         {
@@ -289,7 +309,8 @@ namespace Jondo.Unity.Server.Managers
                     using var move = connection.CreateCommand();
                     move.Transaction = transaction;
                     move.CommandText = @"
-                        UPDATE OR IGNORE Houses SET MapId = $k WHERE MapId = $m AND ElementId = $e;
+                        UPDATE OR IGNORE Houses SET MapId = $k, StreetMapId = CASE WHEN StreetMapId > 0 THEN StreetMapId ELSE $m END
+                            WHERE MapId = $m AND ElementId = $e;
                         DELETE FROM Houses WHERE MapId = $m AND ElementId = $e;
                         UPDATE OR IGNORE HouseChestCodes SET MapId = $k WHERE MapId = $m AND ElementId = $e;
                         DELETE FROM HouseChestCodes WHERE MapId = $m AND ElementId = $e;
@@ -718,6 +739,7 @@ namespace Jondo.Unity.Server.Managers
             long mapId, int elementId, int instance, long modelPrice, long buyerAccountId, long buyerCharacterId,
             long buyerKamas, long expectedPrice)
         {
+            long street = mapId;   // the door clicked: where the house is placed for its new owner
             mapId = Houses.CanonicalMapOf(mapId, elementId);
             if (buyerAccountId <= 0 || buyerCharacterId <= 0) return (null, Refusal.Failed);
             EnsureTables();
@@ -738,7 +760,7 @@ namespace Jondo.Unity.Server.Managers
                     if (buyerKamas < price) return (null, Refusal.NotEnoughKamas);
 
                     using var transaction = connection.BeginTransaction();
-                    WriteOwner(connection, transaction, mapId, elementId, instance, buyerAccountId);
+                    WriteOwner(connection, transaction, mapId, elementId, instance, buyerAccountId, street);
                     using (var codes = connection.CreateCommand())
                     {
                         codes.Transaction = transaction;
@@ -798,12 +820,13 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static void WriteOwner(SqliteConnection connection, SqliteTransaction transaction,
-                                       long mapId, int elementId, int instance, long accountId)
+                                       long mapId, int elementId, int instance, long accountId, long street)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO Houses (MapId, ElementId, Instance, AccountId, Price, AccessCode) VALUES ($m, $e, $i, $a, 0, '') " +
-                                  "ON CONFLICT(MapId, ElementId, Instance) DO UPDATE SET AccountId = $a, Price = 0, AccessCode = '', GuildId = 0, GuildRights = 0;";
+            command.CommandText = "INSERT INTO Houses (MapId, ElementId, Instance, AccountId, Price, AccessCode, StreetMapId) VALUES ($m, $e, $i, $a, 0, '', $s) " +
+                                  "ON CONFLICT(MapId, ElementId, Instance) DO UPDATE SET AccountId = $a, Price = 0, AccessCode = '', GuildId = 0, GuildRights = 0, StreetMapId = $s;";
+            command.Parameters.AddWithValue("$s", street == mapId || !Houses.TryGetDoor(street, elementId, out _) ? 0 : street);
             command.Parameters.AddWithValue("$m", mapId);
             command.Parameters.AddWithValue("$e", elementId);
             command.Parameters.AddWithValue("$i", instance);
@@ -822,7 +845,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     house.Transaction = transaction;
                     house.CommandText = before.Owned
-                        ? "UPDATE Houses SET AccountId = $a, Price = $p, AccessCode = $c WHERE MapId = $m AND ElementId = $e AND Instance = $i;"
+                        ? "UPDATE Houses SET AccountId = $a, Price = $p, AccessCode = $c, StreetMapId = $s WHERE MapId = $m AND ElementId = $e AND Instance = $i;"
                         : "DELETE FROM Houses WHERE MapId = $m AND ElementId = $e AND Instance = $i;";
                     house.Parameters.AddWithValue("$m", before.MapId);
                     house.Parameters.AddWithValue("$e", before.ElementId);
@@ -832,6 +855,7 @@ namespace Jondo.Unity.Server.Managers
                         house.Parameters.AddWithValue("$a", before.AccountId);
                         house.Parameters.AddWithValue("$p", before.Price);
                         house.Parameters.AddWithValue("$c", before.AccessCode);
+                        house.Parameters.AddWithValue("$s", before.StreetMapId);
                     }
                     house.ExecuteNonQuery();
                 }

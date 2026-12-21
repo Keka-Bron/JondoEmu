@@ -122,7 +122,7 @@ namespace Jondo.Unity.Tests.World
             {
                 using var turn = await pipe.Session.EnterTurnAsync();
                 using var context = SessionContext.Push(pipe.Session);
-                Equipment.LoadFrom(master);
+                Equipment.LoadFrom(pipe.Session);
                 foreach (long hero in new[] { payer, guest, ring, fighting })
                     Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
                 CompanionSessions.SessionOf(fighting)!.State.IsInFight = true;
@@ -132,7 +132,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.All(members, session => Assert.Equal(entrance, session.MapId));
                     Assert.All(members, session => Assert.Equal(0, DungeonProgress.SavedRoom(session.CharacterId, dungeon)));
-                    Assert.Equal(2, Equipment.ByUid(masterKey)!.Quantity);
+                    Assert.Equal(2, Equipment.ByUid(pipe.Session, masterKey)!.Quantity);
                     Assert.Equal(2, Assert.Single(DatabaseManager.LoadInventory(master), item => item.Uid == masterKey).Quantity);
                     Assert.True(DungeonKeyring.FreeEntryLeft(ring, dungeonId, DateTime.Now));
                 }
@@ -143,12 +143,11 @@ namespace Jondo.Unity.Tests.World
                 // The planner can see a key in the follower's live bag. If it disappeared from
                 // storage, the master's earlier debit must roll back with the failed final debit.
                 long payerKey = DatabaseManager.NextItemUid();
-                using (SessionContext.Push(CompanionSessions.SessionOf(payer)!))
-                    Equipment.Add(payerKey, key, 1, Equipment.Bag, null);
+                var payerSession = CompanionSessions.SessionOf(payer)!;
+                Equipment.Add(payerSession, payerKey, key, 1, Equipment.Bag, null);
                 Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.Session, entrance));
                 AssertRejected();
-                using (SessionContext.Push(CompanionSessions.SessionOf(payer)!))
-                    Assert.Equal(1, Equipment.ByUid(payerKey)!.Quantity);
+                Assert.Equal(1, Equipment.ByUid(payerSession, payerKey)!.Quantity);
 
                 Assert.True(DatabaseManager.InsertCharacterItem(payerKey, payer, key, 1, Equipment.Bag, null));
                 using (SessionContext.Push(CompanionSessions.SessionOf(fighting)!))
@@ -157,9 +156,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.All(members, session => Assert.Equal(room, DungeonProgress.SavedRoom(session.CharacterId, dungeon)));
                 Assert.Equal(entrance, CompanionSessions.SessionOf(fighting)!.MapId);
                 Assert.Equal(0, DungeonProgress.SavedRoom(fighting, dungeon));
-                Assert.Null(Equipment.ByUid(masterKey));
-                using (SessionContext.Push(CompanionSessions.SessionOf(payer)!))
-                    Assert.Null(Equipment.ByUid(payerKey));
+                Assert.Null(Equipment.ByUid(pipe.Session, masterKey));
+                Assert.Null(Equipment.ByUid(payerSession, payerKey));
                 Assert.DoesNotContain(DatabaseManager.LoadInventory(master), item => item.Uid == masterKey);
                 Assert.DoesNotContain(DatabaseManager.LoadInventory(payer), item => item.Uid == payerKey);
                 Assert.False(DungeonKeyring.FreeEntryLeft(ring, dungeonId, DateTime.Now));

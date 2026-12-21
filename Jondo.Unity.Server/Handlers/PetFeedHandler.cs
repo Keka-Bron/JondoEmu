@@ -30,7 +30,7 @@ namespace Jondo.Unity.Server.Handlers
             var (petUid, meals) = request;
             string who = SessionContext.State.CharacterName;
 
-            var pet = Equipment.ByUid(petUid);
+            var pet = Equipment.ByUid(session, petUid);
             if (pet == null || !Pets.IsPet(pet.Template))
             {
                 Console.WriteLine($"[Pets] {who} feeds {petUid}, which is no pet of his.");
@@ -48,7 +48,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (uid, quantity) in meals.Where(m => m.ObjectUid != 0 && m.Quantity > 0)
                 .GroupBy(m => m.ObjectUid).Select(g => (g.Key, g.Sum(m => m.Quantity))))
             {
-                var food = Equipment.ByUid(uid);
+                var food = Equipment.ByUid(session, uid);
                 if (food == null || uid == petUid || food.Position != EquipmentHandler.Bag || quantity > food.Quantity)
                 {
                     Console.WriteLine($"[Pets] {who} feeds {quantity} of {uid}, which he has not.");
@@ -78,7 +78,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 int left = food.Quantity - quantity;
                 if (!DatabaseManager.DestroyCharacterItem(characterId, food.Uid, quantity)) return;
-                Equipment.Remove(food.Uid, quantity);
+                Equipment.Remove(session, food.Uid, quantity);
                 await session.SendAsync(InventoryMessages.StackRemaining(food.Uid, left));
             }
 
@@ -87,7 +87,7 @@ namespace Jondo.Unity.Server.Handlers
             pet.Effects.Clear();
             pet.Effects.AddRange(fed);
             bool worn = Equipment.IsWorn(pet.Position);
-            if (worn) Equipment.RememberWorn(pet.Uid, pet.Position, pet.Effects);
+            if (worn) Equipment.RememberWorn(session, pet.Uid, pet.Position, pet.Effects);
 
             await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(pet)));
             if (worn && after != before)

@@ -44,7 +44,7 @@ public sealed class RebirthTests
             pipe.Session.State.CharacterLevel = 200;
             QuestEngine.LoadFrom(Character);
             QuestEngine.Log!.Restore(2420, 3077, "18298,18299,18300,18301,18302,18303,18304,18305,18306,18307,18308", false);
-            Equipment.Add(DatabaseManager.NextItemUid(), 26070, 1, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, DatabaseManager.NextItemUid(), 26070, 1, Equipment.Bag, "");
             var riders = Assert.IsType<NpcFights.Fight>(NpcFights.For(6512, Descendre, 66183));
             Assert.True(await ScriptedFightHandler.StartAsync(pipe.Session, riders, Descendre));
             fightId = pipe.Session.State.FightId;
@@ -109,24 +109,24 @@ public sealed class RebirthTests
             Assert.True(log.ObjectiveDone(18304));
             await Talk(Chapel, 6531, 66217, 66216, 66215, 66214, 66213, 66212, 66211, 66222, 66221, 66220, 66219);
             Assert.True(log.ObjectiveDone(18305));
-            Assert.Equal(1, Equipment.HowMany(26069));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 26069));
             pipe.Session.State.MapId = Gates;
             log.Restore(2420, 3077, "18298,18299,18300,18301,18302,18303,18304,18305,18306", false);
             Assert.DoesNotContain(Npcs.OnMap(Gates), n => n.NpcId == 6400);
             long uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, 25276, 1, Equipment.Bag, ""));
-            Equipment.Add(uid, 25276, 1, Equipment.Bag, "");
-            long medal = Equipment.All.Single(i => i.Template == 26069).Uid;
+            Equipment.Add(pipe.Session, uid, 25276, 1, Equipment.Bag, "");
+            long medal = Equipment.All(pipe.Session).Single(i => i.Template == 26069).Uid;
             await ItemUseHandler.UseAsync(pipe.Session, new Game.ObjectUseRequest(checked((int)medal)));
             Assert.True(log.ObjectiveDone(18307));
-            Assert.Equal(1, Equipment.HowMany(26069));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 26069));
             await Talk(Gates, 6400, 66250, 66249, 66248, 66247, 66246, 66245, 66255, 66254, 66253, 66252, 66251);
             Assert.Equal(450, CharacterSize.Of(Character));
             Assert.False(log.ObjectiveDone(18308));
             await Talk(Gates, 6400, 66243, 66242, 66241, 66240, 66239);
             Assert.True(log.ObjectiveDone(18308));
-            Assert.Equal(0, Equipment.HowMany(25276));
-            Assert.Equal(1, Equipment.HowMany(26070));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 25276));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 26070));
             pipe.Session.State.MapId = Descendre;
             var encounter = Assert.IsType<NpcFights.Fight>(NpcFights.For(6512, Descendre, 66183));
             Assert.True(encounter.Solo);
@@ -140,7 +140,7 @@ public sealed class RebirthTests
             await Talk(188745223, 4338, 66259, 66258, 66257, 66256, 66263, 66262, 66261, 66260);
             Assert.True(log.Finished(2420));
             Assert.Equal(kamas + 52776, pipe.Session.State.Kamas);
-            Assert.Equal(0, Equipment.HowMany(26069));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 26069));
 
             async Task Talk(long map, int npc, params int[] replies)
             {

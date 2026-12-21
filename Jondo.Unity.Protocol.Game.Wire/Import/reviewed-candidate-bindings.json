@@ -30,7 +30,7 @@
       "evidence": "Both native bodies enumerate the inventory objects at offset 0x18 and call Inventory.ModifyItem followed by Inventory.ReleaseHooks."
     },
     {
-      "name": "ContactRemovedEvent",
+      "name": "FriendDeletionResultEvent",
       "oldAlias": "kpi",
       "newAlias": "krx",
       "fields": {

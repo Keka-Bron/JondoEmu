@@ -284,7 +284,7 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(first.Session))
                 {
                     four = Give(thrower, 392, 4);
-                    Equipment.Add(four, 392, 4, Equipment.Bag, null);
+                    Equipment.Add(first.Session, four, 392, 4, Equipment.Bag, null);
 
                     // Frames 11-13: iwn, kci 17, the content -- empty.
                     await BinHandler.OpenAsync(first.Session, element, Bins.UseSkill);
@@ -318,7 +318,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 3, inBin)), await first.Next(Op.Itd));
 
                     // Frames 35-38: the next joins the bag's stack, ivj 2, and two are left.
-                    long bagStack = Equipment.All.Single(i => i.Template == 392).Uid;
+                    long bagStack = Equipment.All(second.Session).Single(i => i.Template == 392).Uid;
                     Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(bagStack, 2), await second.Next(Op.Ivj));
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 2, inBin)), await second.Next(Op.Itd));
@@ -363,7 +363,7 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     long three = Give(character, 17626, 3);
-                    Equipment.Add(three, 17626, 3, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, three, 17626, 3, Equipment.Bag, null);
 
                     await ChestHandler.OpenAsync(pipe.Session, 516924, Merkasako.ChestSkill);
                     await pipe.Next(Op.Iwn);
@@ -418,13 +418,13 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     long one = Give(character, 17626, 1);
-                    Equipment.Add(one, 17626, 1, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, one, 17626, 1, Equipment.Bag, null);
                     long three = Give(character, 17626, 3);
-                    Equipment.Add(three, 17626, 3, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, three, 17626, 3, Equipment.Bag, null);
                     long two = Give(character, 17627, 2);
-                    Equipment.Add(two, 17627, 2, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, two, 17627, 2, Equipment.Bag, null);
                     long seven = Give(character, 17628, 7);
-                    Equipment.Add(seven, 17628, 7, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, seven, 17628, 7, Equipment.Bag, null);
 
                     // No chest open: not the storage's.
                     var entry = new GameEntryService(pipe.Session, new GameEntryBackend());

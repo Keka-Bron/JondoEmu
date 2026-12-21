@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
@@ -169,8 +168,7 @@ internal sealed partial class SimulatedPlayer
             // Different bots are on foot; a bot's mount can change with the day,
             // without deleting or selling the existing mount.
             if (worn != null && Mounts.IsRideable(worn.Template))
-                await SendAsync(Op.Iuk, Pb.New().Var(1, 1)
-                    .Var(2, worn.Uid).Var(3, Equipment.Bag).Build());
+                await EquipAsync(worn.Uid, Equipment.Bag);
             return;
         }
         if (worn != null) return; // Do not replace an existing companion pet.
@@ -183,7 +181,6 @@ internal sealed partial class SimulatedPlayer
         if (item == null)
         {
             using (await session.EnterTurnAsync())
-            using (SessionContext.Push(session))
             {
                 var added = await Equipment.GrantAsync(session, gid, 1);
                 if (added != null && !IsLobbyBot && _characterId != 0)
@@ -195,8 +192,7 @@ internal sealed partial class SimulatedPlayer
             item = InBag(session, gid);
         }
         if (item == null || stop.IsCancellationRequested || session.State.IsInFight) return;
-        await SendAsync(Op.Iuk, Pb.New().Var(1, 1)
-            .Var(2, item.Uid).Var(3, Mounts.Slot).Build());
+        await EquipAsync(item.Uid, Mounts.Slot);
     }
 
     private async Task OutfitManagedDungeonStyleAsync(GameSession session, CancellationToken stop)
@@ -221,7 +217,6 @@ internal sealed partial class SimulatedPlayer
             if (item == null)
             {
                 using (await session.EnterTurnAsync())
-                using (SessionContext.Push(session))
                 {
                     var granted = await Equipment.GrantAsync(session, desired.Gid, 1);
                     if (granted != null && _characterId != 0)
@@ -234,7 +229,7 @@ internal sealed partial class SimulatedPlayer
             }
             if (item != null && !session.State.IsInFight)
             {
-                await SendAsync(Op.Iuk, Pb.New().Var(1, 1).Var(2, item.Uid).Var(3, slot).Build());
+                await EquipAsync(item.Uid, slot);
                 await Task.Delay(350, stop);
             }
         }

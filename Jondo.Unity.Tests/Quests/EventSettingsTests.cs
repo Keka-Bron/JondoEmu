@@ -190,6 +190,20 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
+        public void Kwismas_leaves_the_companions_of_a_quest_ambush_in_place()
+            => WithRules(() =>
+            {
+                var settings = new EventSettings { EventMonsterChance = 100 };
+                var running = new HashSet<int> { SeasonalEvents.Kwismas };
+                var quest = Group(1, (500, 100), (500, 110), (500, 120));
+                quest.QuestSpawn = true;
+                var wild = Group(2, (500, 100), (500, 110), (500, 120));
+                Assert.Equal(1, Dress(new[] { quest, wild }, 48, settings, running));
+                Assert.All(quest.Members, m => Assert.Equal(500, m.Monster.Id));
+                Assert.Contains(wild.Members, m => m.Monster.Id == 2819);
+            });
+
+        [Fact]
         public void Al_Howin_puts_a_pumpkin_on_a_Gobball_and_takes_it_off_after()
             => WithRules(() =>
             {
@@ -409,7 +423,7 @@ namespace Jondo.Unity.Tests.Quests
                 .Where(s => s.GetProperty("npc").GetInt32() == 795).ToList();
             var port = hector.Single(s => s.GetProperty("map").GetInt64() == 68420097);
             Assert.Equal("Sc=" + SeasonalEvents.Kwismas, port.GetProperty("criterion").GetString());
-            var shore = hector.Single(s => s.GetProperty("map").GetInt64() == 66060293);
+            var shore = hector.Single(s => s.GetProperty("map").GetInt64() == 66062340);
             Assert.False(shore.TryGetProperty("criterion", out _));
 
             using var passages = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/teleports.json")));

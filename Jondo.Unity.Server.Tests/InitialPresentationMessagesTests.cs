@@ -104,7 +104,7 @@ public sealed class InitialPresentationMessagesTests
     }
 
     [Fact]
-    public async Task Seven_events_use_owned_sources_codec_context_and_positions_without_any_manifest()
+    public async Task Presentation_events_use_owned_sources_codec_context_and_positions_and_leave_aura_ornament_and_look_to_the_wardrobe()
     {
         var own = new Recipient();
         var wrong = new Recipient();
@@ -121,8 +121,10 @@ public sealed class InitialPresentationMessagesTests
         using var context = SessionContext.Push(wrong.Session);
         using var turn = await own.Session.EnterTurnAsync();
         int sent = await Initial(own.Session.State, messages).SendAsync(own.Session).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(32, sent);
-        Assert.Equal(new[] { "capabilities", "configuration", "colors", "aura", "look" }, reads);
+        Assert.Equal(29, sent);
+        // The aura, ornament and look go once per entry, with the wardrobe after the outfits
+        // (the official lwt, lyt, lym, hif, lxc order); the initial state no longer reads them.
+        Assert.Equal(new[] { "capabilities", "configuration", "colors" }, reads);
         Assert.Equal(sent, own.Codec.Frames.Count);
         Assert.Equal(sent, own.Packets.Count);
         Assert.Equal(0, own.Codec.Decodes);
@@ -131,7 +133,7 @@ public sealed class InitialPresentationMessagesTests
         Assert.Same(wrong.Session, SessionContext.Actual);
         var events = own.Codec.Frames.Select(frame => frame.Content).ToArray();
         Assert.Equal(policy, Assert.Single(events.OfType<ConfigurationEvent>()).GuildConfiguration);
-        Assert.Equal(206, Assert.Single(events.OfType<OutfitAuraChangedEvent>()).AuraEmoteId);
+        Assert.DoesNotContain(events, item => item is OutfitAuraChangedEvent or OrnamentSelectedEvent or OutfitLookUpdatedEvent);
         Assert.Equal(unchecked((int)0x80000001), Assert.Single(events.OfType<CharacterCapabilitiesEvent>()).GuildEmblemSymbolCategory);
         int sequence = Array.FindIndex(events, item => item is SequenceNumberEvent);
         Assert.IsType<InventoryWeightEvent>(events[sequence - 1]);
@@ -142,13 +144,13 @@ public sealed class InitialPresentationMessagesTests
         int configuration = Array.FindIndex(events, item => item is ConfigurationEvent);
         Assert.IsType<StorageKamasUpdateEvent>(events[configuration - 1]);
         Assert.Equal(new[] { typeof(ConfigurationEvent), typeof(BonusesEvent), typeof(CharacterLoadingCompleteEvent),
-            typeof(CharacterAppearanceCollectionEvent), typeof(OutfitAuraChangedEvent), typeof(OrnamentSelectedEvent), typeof(OutfitLookUpdatedEvent) },
+            typeof(CharacterAppearanceCollectionEvent) },
             events.Skip(configuration).Select(item => item.GetType()));
         Assert.DoesNotContain(events, item => item is QuestObjectiveUpdatedEvent or TitleSelectionErrorEvent or CosmeticInventoryLoadedEvent);
     }
 
     public static IEnumerable<object[]> DeliveryFailures => new[] { typeof(SequenceNumberEvent), typeof(CharacterCapabilitiesEvent),
-        typeof(ConfigurationEvent), typeof(CharacterAppearanceCollectionEvent), typeof(OutfitAuraChangedEvent), typeof(OrnamentSelectedEvent), typeof(OutfitLookUpdatedEvent) }
+        typeof(ConfigurationEvent), typeof(CharacterAppearanceCollectionEvent) }
         .SelectMany(type => new[] { new object[] { type, false }, new object[] { type, true } });
 
     [Theory]
@@ -173,8 +175,6 @@ public sealed class InitialPresentationMessagesTests
     [InlineData("capabilities")]
     [InlineData("configuration")]
     [InlineData("colors")]
-    [InlineData("aura")]
-    [InlineData("look")]
     public async Task Source_failure_stops_before_its_send_without_retry(string source)
     {
         var failure = new IOException("presentation source failed");
@@ -191,8 +191,7 @@ public sealed class InitialPresentationMessagesTests
         Assert.Equal(1, reads);
         Assert.Same(wrong.Session, SessionContext.Actual);
         Type absent = source switch { "capabilities" => typeof(CharacterCapabilitiesEvent), "configuration" => typeof(ConfigurationEvent),
-            "colors" => typeof(CharacterAppearanceCollectionEvent), "aura" => typeof(OutfitAuraChangedEvent),
-            _ => typeof(OutfitLookUpdatedEvent) };
+            _ => typeof(CharacterAppearanceCollectionEvent) };
         Assert.DoesNotContain(own.Codec.Frames, frame => frame.Content.GetType() == absent);
     }
 

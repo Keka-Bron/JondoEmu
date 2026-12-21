@@ -118,7 +118,7 @@ public sealed class AfterSelectionMessagesTests
             .WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(own.Packets.Count, sent);
         Assert.Equal(new[] { "sets", "weight", "storage" }, reads);
-        Assert.Equal(34, own.Codec.Frames.Count);
+        Assert.Equal(31, own.Codec.Frames.Count);
         Assert.Equal(0, own.Codec.Decodes);
         Assert.All(own.Codec.Frames, frame => Assert.Null(frame.Uid));
         Assert.Empty(wrong.Packets);
@@ -167,7 +167,7 @@ public sealed class AfterSelectionMessagesTests
             _ => 9_000_000_001, Effects);
         var own = new Recipient();
         int sent = await Initial(own.Session.State, messages).SendAsync(own.Session);
-        Assert.Equal(33 + setCount, sent);
+        Assert.Equal(30 + setCount, sent);
         Assert.Equal(sent, own.Codec.Frames.Count);
         Assert.Equal(sent, own.Packets.Count);
         var sets = own.Codec.Frames.Select(frame => frame.Content).OfType<SetUpdateEvent>().ToArray();

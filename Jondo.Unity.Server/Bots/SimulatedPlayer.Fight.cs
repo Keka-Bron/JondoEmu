@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -16,51 +16,23 @@ namespace Jondo.Unity.Server.Bots
     /// client's own messages.
     /// </summary>
     /// <remarks>
-    /// The exchange is the one «combate contra 4 poutchs nivel 25» shows: kaq to be ready in the
-    /// placement, jwz to every jxh before a turn, jti to every jwi that closes a sequence, and on
-    /// its own turn (jzc) the jrw and jwh of what it does and the jxy that passes it. What it does
-    /// is decided by the server's own tactics (<see cref="MonsterTactics.PlanTurn"/>), the ones the
+    /// The shared protocol acknowledges turns and sequences even while the bot is thinking.
+    /// Play is decided by the server's own tactics (<see cref="MonsterTactics.PlanTurn"/>), the ones the
     /// Koliseo's JondoBots play with, over its class's spells at its level; every step and cast then
     /// goes through the socket and is checked by the fight as any player's.
     /// </remarks>
     internal sealed partial class SimulatedPlayer
     {
-        /// <summary>Set while it is playing a turn, so that a second jzc does not start another.</summary>
+        /// <summary>Prevent duplicate turn announcements from starting another worker.</summary>
         private int _playing;
 
-        /// <summary>The fight it is in is the Koliseo's: it says it is back (lte) once it is over.</summary>
+        /// <summary>Acknowledge arena statistics once the fight is over.</summary>
         private volatile bool _koliseoFight;
 
         /// <summary>Its pick of each pair of its class's spells, made once.</summary>
         private Dictionary<int, int>? _choices;
 
         private const int MostStepsPerTurn = 12;
-
-        private async Task OnFightFrameAsync(string op, byte[] payload)
-        {
-            switch (op)
-            {
-                case Op.Jxh:
-                    // "Got it": until a client says so the turn does not start.
-                    await SendAsync("jwz", Pb.New().Var(1, 1).Build());
-                    break;
-                case Op.Jwi:
-                    // Every sequence closed is acknowledged; the end of a fight waits for it.
-                    await SendAsync(Op.Jti, Pb.New().Var(1, 1).Var(2, Var(payload, 1)).Build());
-                    break;
-                case Op.Kam:
-                    // The placement: ready after a moment.
-                    _ = Task.Run(ReadyAsync);
-                    break;
-                case Op.Jzc:
-                    long whose = Var(payload, 1);
-                    _ = Task.Run(() => TurnAsync(whose));
-                    break;
-                case Op.Kuf:
-                    _ = Task.Run(AfterTheFightAsync);
-                    break;
-            }
-        }
 
         private FightInstance? Fight => _characterId == 0 ? null : FightHandler.FightOf(_characterId);
 
@@ -70,7 +42,7 @@ namespace Jondo.Unity.Server.Bots
             var fight = Fight;
             if (fight == null || fight.State != FightState.Placement) return;
             if (fight.KoliseoMode >= 0) _koliseoFight = true;
-            await SendAsync(Op.Kaq, Pb.New().Var(1, 1).Build());
+            await SendAsync(new Game.FightReadyRequest(true));
         }
 
         /// <summary>A turn has started: if it is its own, or a summon's it plays, it plays it.</summary>
@@ -202,7 +174,7 @@ namespace Jondo.Unity.Server.Bots
             var self = fight.Buscar(who);
             if (place != null && place.Count > 1 && self != null) await WalkInFightAsync(fight, self, place);
 
-            if (StillPlaying(fight, who)) await SendAsync("jxy");
+            if (StillPlaying(fight, who)) await SendAsync(new Game.FightTurnFinishRequest(false));
         }
 
         /// <summary>
@@ -229,23 +201,23 @@ namespace Jondo.Unity.Server.Bots
             return FightHandler.TacticsFor(me, known);
         }
 
-        /// <summary>The path's corners in a jrw, and the time to walk it.</summary>
+        /// <summary>Send the path's corners and allow time to walk it.</summary>
         private async Task<bool> WalkInFightAsync(FightInstance fight, Fighter fighter, IReadOnlyList<int> path)
         {
             long arena = fight.ArenaMapId != 0 ? fight.ArenaMapId : fight.MapId;
             int target = path[^1];
-            await SendAsync(Op.Jrw, Pb.New().Var(1, arena).Packed(2, Corners(path)).Build());
+            await MoveAsync(arena, path);
             for (int waited = 0; waited < 40 && fighter.CellId != target && StillPlaying(fight, fighter.Id); waited++)
                 await Task.Delay(100);
             await Task.Delay(path.Count * 250);
             return fighter.CellId == target;
         }
 
-        /// <summary>A cast (jwh: the cell, the spell), and the time to watch it land.</summary>
+        /// <summary>Cast at a cell and allow time for the spell to land.</summary>
         private async Task<bool> CastInFightAsync(FightInstance fight, Fighter fighter, int spell, int cell, bool party, int castsBefore)
         {
             int ap = fighter.CurrentAP;
-            await SendAsync(Op.Jwh, Pb.New().Var(1, cell).Var(4, spell).Build());
+            await SendAsync(new Game.GameActionFightCastRequest(cell, spell));
             // Free and refunded casts do not necessarily change AP. Read the spell
             // counter under the fight lock, never concurrently with the cast handler.
             bool recorded = false;
@@ -274,7 +246,7 @@ namespace Jondo.Unity.Server.Bots
             _koliseoFight = false;
             for (int waited = 0; waited < 150 && Session?.State.IsInFight == true; waited++) await Task.Delay(100);
             await Task.Delay(_dice.Next(1000, 3000));
-            if (koliseo) await SendAsync(Op.Lte);
+            if (koliseo) await SendAsync(new Game.ArenaFightStatisticsAcknowledgementRequest());
             await SpendCapitalAsync();
             if (IsPlayerbotManaged)
             {

@@ -31,7 +31,6 @@ internal sealed partial class SimulatedPlayer
             if (WornIn(session, slot)?.Template == piece.Gid || InBag(session, piece.Gid) != null)
                 continue;
             using (await session.EnterTurnAsync())
-            using (SessionContext.Push(session))
                 await Equipment.GiveAsync(session, piece.Gid, 1);
         }
         if (!session.State.IsInFight)

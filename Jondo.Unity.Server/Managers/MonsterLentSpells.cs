@@ -56,8 +56,7 @@ namespace Jondo.Unity.Server.Managers
                         int personalGrade = grade;
                         if (items.Length > 0 && SessionRegistry.FindByCharacter(character.Id) is { } owner)
                         {
-                            using var scope = SessionContext.Push(owner);
-                            personalGrade = GradeFor(items, grade, Equipment.HowMany);
+                            personalGrade = GradeFor(items, grade, gid => Equipment.HowMany(owner, gid));
                         }
                         character.GrantedSpells.Add((spell, personalGrade));
                         character.TakenSpells.Remove(spell);

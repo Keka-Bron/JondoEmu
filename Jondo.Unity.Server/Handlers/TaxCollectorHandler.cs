@@ -85,8 +85,7 @@ namespace Jondo.Unity.Server.Handlers
             int group = GroupOf(map.MapId, map.SubAreaId);
             if (TaxCollectorStore.OfAlliance(alliance.Id).Count(t => GroupOf(t.MapId, t.SubAreaId) == group) >= PerSubArea)
             {
-                await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, TooManyInZone, PerSubArea.ToString()));
+                await session.SendAsync(InfoMessages.Error(TooManyInZone, PerSubArea.ToString()));
                 return true;
             }
 
@@ -374,8 +373,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var (item, quantity) in items)
                 {
                     if (!await WorkshopHandler.GiveAsync(stream, item, quantity)) continue;
-                    await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemGained, quantity.ToString(), item.ToString()));
+                    await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, item));
                 }
             }
 
@@ -518,7 +516,7 @@ namespace Jondo.Unity.Server.Handlers
                 await GoneAsync(tc, alliance, 0, "");
                 var owner = SessionRegistry.FindByCharacter(tc.OwnerId);
                 if (owner != null)
-                    await owner.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(OneOfYoursDestroyed)));
+                    await owner.SendAsync(InfoMessages.Message(OneOfYoursDestroyed));
                 Program.LogDebug($"[TaxCollector] {tc.Uuid} falls in fight #{fight.FightId}.");
                 return;
             }

@@ -48,7 +48,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
             int left = item.Quantity - 1;
-            Equipment.Remove(item.Uid, 1);
+            Equipment.Remove(session, item.Uid, 1);
             await ItemUseHandler.ReportSpendAsync(session, item.Template, item.Uid, left, 1, weigh: true);
             await PopupAsync(session, change switch
             {

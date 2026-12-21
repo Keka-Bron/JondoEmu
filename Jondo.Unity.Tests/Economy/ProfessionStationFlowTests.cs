@@ -134,8 +134,8 @@ public sealed class ProfessionStationFlowTests
         try
         {
             using var actor = SessionContext.Push(pipe.Session);
-            var boots = Equipment.Create(8229, 1, [])!;
-            var rune = Equipment.Create(Forgemagic.SignatureRune, 2, [])!;
+            var boots = Equipment.Create(pipe.Session, 8229, 1, [])!;
+            var rune = Equipment.Create(pipe.Session, Forgemagic.SignatureRune, 2, [])!;
             pipe.Session.State.Workshop = new() { Magus = true, Item = boots.Uid };
             const int requestUid = -731;
             await pipe.DispatchAsync(new ExchangeSmithMagicRuneRequest(checked((int)rune.Uid)), new(pipe.Session, new GameEntryBackend()), requestUid);
@@ -153,6 +153,9 @@ public sealed class ProfessionStationFlowTests
             Assert.Equal(boots.Uid, description.Object.Uid);
             var changed = Assert.Single((await pipe.NextEvent<ExchangeObjectsModifiedEvent>()).Objects);
             Assert.Contains(changed.Item.Effects, e => e.Action == Forgemagic.ModifiedBy && e.EffectCase is ObjectEffectCaseValueString { Value: "Signer" });
+            var bag = (await pipe.NextEvent<ObjectModifiedEvent>()).Object!.Item;
+            Assert.Equal(boots.Uid, bag.Uid);
+            Assert.Contains(bag.Effects, e => e.Action == Forgemagic.ModifiedBy && e.EffectCase is ObjectEffectCaseValueString { Value: "Signer" });
             await pipe.NextEvent<InventoryWeightEvent>();
             await pipe.NextResponse<ExchangeObjectMoveAndSetReadyResponse>(requestUid);
         }
@@ -167,9 +170,9 @@ public sealed class ProfessionStationFlowTests
         try
         {
             using var actor = SessionContext.Push(pipe.Session);
-            var boots = Equipment.Create(8229, 1, [])!;
+            var boots = Equipment.Create(pipe.Session, 8229, 1, [])!;
             Forgemagic.Initialize();
-            var rune = Equipment.Create(1519, 2, [])!;
+            var rune = Equipment.Create(pipe.Session, 1519, 2, [])!;
             Assert.NotNull(Forgemagic.RuneOf(rune.Template));
             pipe.Session.State.ForgeGod = true;
             pipe.Session.State.Workshop = new() { Magus = true, Item = boots.Uid };
@@ -181,8 +184,60 @@ public sealed class ProfessionStationFlowTests
             await pipe.NextEvent<ExchangeObjectRemovedEvent>();
             Assert.Equal(CraftResult.Success, (await pipe.NextEvent<ExchangeCraftResultEvent>()).Result);
             await pipe.NextEvent<ExchangeObjectsModifiedEvent>();
+            Assert.Equal(boots.Uid, (await pipe.NextEvent<ObjectModifiedEvent>()).Object!.Item.Uid);
             await pipe.NextEvent<InventoryWeightEvent>();
             await pipe.Quiet();
+        }
+        finally { RecyclingTests.ClearBag(id); }
+    }
+
+    [Fact]
+    public async Task A_rune_on_a_stack_changes_one_item_and_leaves_the_rest_as_it_was()
+    {
+        // A stack of identical items on the magus table: the rune changes the one on the table,
+        // which keeps the uid the table shows, and the rest stays a stack with the old effects.
+        // The whole stack used to take the rune's result, and the bag was never told of it.
+        const long id = 8_810_100_101;
+        await using var pipe = await ClientPipe.OpenAsync(id, id, 54530069);
+        try
+        {
+            using var actor = SessionContext.Push(pipe.Session);
+            var boots = Equipment.Create(pipe.Session, 8229, 3, [])!;
+            Forgemagic.Initialize();
+            var rune = Equipment.Create(pipe.Session, 1519, 1, [])!;
+            var stat = Forgemagic.RuneOf(rune.Template)!.Value;
+            pipe.Session.State.ForgeGod = true;
+            pipe.Session.State.Workshop = new() { Magus = true, Item = boots.Uid };
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)rune.Uid)), entry);
+            await pipe.NextEvent<ExchangeObjectsAddedEvent>();
+            await pipe.DispatchAsync(new ExchangeReadyRequest(true), entry);
+            await pipe.NextEvent<ObjectDeletedEvent>();
+            await pipe.NextEvent<ExchangeObjectRemovedEvent>();
+            Assert.Equal(CraftResult.Success, (await pipe.NextEvent<ExchangeCraftResultEvent>()).Result);
+            await pipe.NextEvent<ExchangeObjectsModifiedEvent>();
+
+            var rest = (await pipe.NextEvent<ObjectAddedEvent>()).Object.Item;
+            Assert.NotEqual(boots.Uid, rest.Uid);
+            Assert.Equal(2, rest.Quantity);
+            Assert.Empty(rest.Effects);
+            var changed = (await pipe.NextEvent<ObjectModifiedEvent>()).Object!.Item;
+            Assert.Equal(boots.Uid, changed.Uid);
+            Assert.Equal(1, changed.Quantity);
+            Assert.Contains(changed.Effects, e => e.Action == stat.Effect);
+            await pipe.NextEvent<InventoryWeightEvent>();
+            await pipe.Quiet();
+
+            // The database says the same: two rows, one changed item and the untouched rest.
+            Equipment.LoadFrom(pipe.Session);
+            var stored = Equipment.All(pipe.Session).Where(i => i.Template == 8229).ToList();
+            Assert.Equal(2, stored.Count);
+            var one = Assert.Single(stored, i => i.Uid == boots.Uid);
+            Assert.Equal(1, one.Quantity);
+            Assert.Contains(one.Effects, e => e.Effect == stat.Effect);
+            var others = Assert.Single(stored, i => i.Uid == rest.Uid);
+            Assert.Equal(2, others.Quantity);
+            Assert.Empty(others.Effects);
         }
         finally { RecyclingTests.ClearBag(id); }
     }

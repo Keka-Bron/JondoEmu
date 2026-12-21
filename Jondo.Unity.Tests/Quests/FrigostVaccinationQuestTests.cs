@@ -47,12 +47,12 @@ public sealed class FrigostVaccinationQuestTests
             GiveTestItem(11201, 6);
             await Talk(pipe, 1251, Hospital, 7765);
             Assert.True(log.ObjectiveDone(3720));
-            Assert.Equal(0, Equipment.HowMany(11201));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11201));
 
             await Talk(pipe, 1243, Lighthouse, 7766);
             await Talk(pipe, 1260, Workshop, 7794);
             await Talk(pipe, 1243, Lighthouse, 7773, 7776, 7782, 7783);
-            Assert.Equal(1, Equipment.HowMany(11205));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11205));
             Assert.False(log.ObjectiveDone(3724));
             pipe.Session.State.MapId = Tavern;
             Assert.DoesNotContain(Npcs.OnMap(Tavern), npc => npc.NpcId == 1243);
@@ -63,12 +63,12 @@ public sealed class FrigostVaccinationQuestTests
             Assert.DoesNotContain(Npcs.OnMap(Tavern), npc => npc.NpcId == 1243);
 
             await Talk(pipe, 1260, Workshop, 7767);
-            Assert.Equal(1, Equipment.HowMany(11203));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11203));
             await Talk(pipe, 1243, Lighthouse, 7795);
-            Assert.Equal(0, Equipment.HowMany(11203));
-            Assert.Equal(1, Equipment.HowMany(11202));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11203));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11202));
             await Talk(pipe, 1251, Hospital, 7796);
-            Assert.Equal(0, Equipment.HowMany(11202));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11202));
             Assert.False(log.Finished(Quest));
             Assert.DoesNotContain(7797L, pipe.Session.State.LastNpcReplies);
 
@@ -78,8 +78,8 @@ public sealed class FrigostVaccinationQuestTests
             await Talk(pipe, 1251, Hospital, 7797);
             Assert.True(log.Finished(Quest));
             Assert.True(log.ObjectiveDone(4064));
-            Assert.Equal(0, Equipment.HowMany(11204));
-            Assert.Equal(1, Equipment.HowMany(11198));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11204));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11198));
             Assert.True(pipe.Session.State.Experience > beforeXp);
             Assert.True(pipe.Session.State.Kamas > beforeKamas);
         }
@@ -106,7 +106,7 @@ public sealed class FrigostVaccinationQuestTests
     {
         var uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, count, Equipment.Bag, ""));
-        Equipment.Add(uid, item, count, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, item, count, Equipment.Bag, "");
     }
 
     private static void Clean()

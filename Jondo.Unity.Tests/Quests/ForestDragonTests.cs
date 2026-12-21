@@ -46,7 +46,7 @@ public sealed class ForestDragonTests
         Add(Follower);
         await QuestEngine.OnMapEnteredAsync(p.Session, Lake, 271);
         Assert.True(log.ObjectiveDone(11642));
-        Assert.Equal(0, Equipment.HowMany(Follower));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Follower));
 
         await Talk(p, 2218, 31271, 31270, 31269, 31268, 31267);
         Assert.Equal((Lilies, 357), (p.Session.MapId, p.Session.State.CellId));
@@ -60,18 +60,18 @@ public sealed class ForestDragonTests
         int[] flowers = { 509488, 509489, 509490, 509491 }, perfumes = { 18302, 18303, 18304, 18305 };
         foreach (int early in flowers.Skip(1)) await Press(p, early);
         await Press(p, 509429);
-        Assert.All(perfumes, i => Assert.Equal(0, Equipment.HowMany(i)));
+        Assert.All(perfumes, i => Assert.Equal(0, Equipment.HowMany(p.Session, i)));
         Assert.Equal(Flowers, p.Session.MapId);
 
         for (int k = 0; k < flowers.Length; k++)
         {
             await Press(p, flowers[k]);
             await Press(p, flowers[k]);
-            Assert.Equal(1, Equipment.HowMany(perfumes[k]));
+            Assert.Equal(1, Equipment.HowMany(p.Session, perfumes[k]));
         }
         await Press(p, 509429);
         Assert.Equal(Clearing, p.Session.MapId);
-        Assert.All(perfumes, i => Assert.Equal(0, Equipment.HowMany(i)));
+        Assert.All(perfumes, i => Assert.Equal(0, Equipment.HowMany(p.Session, i)));
     });
 
     /// <summary>The polter wants the earthy key first, then the other two together, whichever is found first.</summary>
@@ -84,21 +84,21 @@ public sealed class ForestDragonTests
         await Offers(p, 3498, 31282, not: new[] { 31283 });
         await Talk(p, 3498, 31282);
         Assert.True(log.ObjectiveDone(11648));
-        Assert.Equal(0, Equipment.HowMany(Earthy));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Earthy));
 
         foreach (var (map, element, key) in new[] { (156500481L, 509487, Lush), (161543L, 509486, Muddy) })
         {
             At(p, map);
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, element);
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, element);
-            Assert.Equal(1, Equipment.HowMany(key));
+            Assert.Equal(1, Equipment.HowMany(p.Session, key));
             if (key == Lush) { At(p, Clearing); await Offers(p, 3498, 31280, not: new[] { 31283 }); }
         }
         Assert.False(log.ObjectiveDone(11649) || log.ObjectiveDone(11650));   // handed over, not only found
         At(p, Clearing);
         await Talk(p, 3498, 31283);
         Assert.True(log.ObjectiveDone(11649) && log.ObjectiveDone(11650));
-        Assert.Equal((0, 0), (Equipment.HowMany(Muddy), Equipment.HowMany(Lush)));
+        Assert.Equal((0, 0), (Equipment.HowMany(p.Session, Muddy), Equipment.HowMany(p.Session, Lush)));
     });
 
     /// <summary>A wrong answer closes the talk and the polter asks again; the way stays open once he has led on.</summary>
@@ -120,13 +120,13 @@ public sealed class ForestDragonTests
     {
         await Talk(p, 3498, 31275, 31274);
         Assert.True(log.ObjectiveDone(11654));
-        Assert.Equal(3, Equipment.HowMany(Root));
+        Assert.Equal(3, Equipment.HowMany(p.Session, Root));
         Assert.Equal(Clearing, p.Session.MapId);
 
         At(p, Rosal);
         await Talk(p, 3456, 31209, 31208);
         Assert.True(log.ObjectiveDone(11655));
-        Assert.Equal(1, Equipment.HowMany(Fertiliser));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Fertiliser));
     });
 
     /// <summary>Each tree takes a root and the fertiliser, and is there to be defended until its spirit is beaten.</summary>
@@ -144,7 +144,7 @@ public sealed class ForestDragonTests
         Add(Fertiliser);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, map, element);
         Assert.True(log.ObjectiveDone(plant));
-        Assert.Equal((0, 1), (Equipment.HowMany(Root), Equipment.HowMany(Fertiliser)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Root), Equipment.HowMany(p.Session, Fertiliser)));
 
         await Offers(p, 3500, 31320);
         var row = NpcFights.For(3500, map, 31320);
@@ -169,7 +169,7 @@ public sealed class ForestDragonTests
         log.Restore(Quest, Step, Planted, finished: false);
         await Talk(p, 3499, 31319, 31318, 31317);
         Assert.True(log.Run(Quest)!.Finished);
-        Assert.Equal(1, Equipment.HowMany(Blood));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Blood));
     });
 
     /// <summary>The same dream serves «La colère de Terrakourial» (2082): Toungousa shows the way to whoever helped her.</summary>
@@ -246,7 +246,7 @@ public sealed class ForestDragonTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, 1, Equipment.Bag, ""));
-        Equipment.Add(uid, template, 1, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, 1, Equipment.Bag, "");
     }
 
     static void Clean()

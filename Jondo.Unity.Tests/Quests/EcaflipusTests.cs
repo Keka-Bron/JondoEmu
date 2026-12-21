@@ -278,7 +278,7 @@ public sealed class EcaflipusTests
             var log = QuestEngine.Log!;
             var run = log.Restore(1701, QuestEngine.Book!.Objective(10657)!.StepId, null, false);
             run.Done.UnionWith([10421, 10651, 10652, 10653, 10654, 10655, 10656]);
-            static int Followers() => Equipment.HowMany(17571);
+            int Followers() => Equipment.HowMany(pipe.Session, 17571);
             Assert.Equal(0, Followers());
             await QuestEngine.OnMapEnteredAsync(pipe.Session, refuge, 854);
             Assert.False(log.ObjectiveDone(10657));

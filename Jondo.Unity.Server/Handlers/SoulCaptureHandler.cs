@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -24,17 +23,15 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static volatile bool AlwaysSucceeds;
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
-        public static async Task<int?> FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task<int?> FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             if (!won || fight.SoulStoneFight == true) return null;
-            long who = SessionContext.State.CharacterId;
+            using var context = SessionContext.Push(session);
+            long who = session.CharacterId;
             var me = fight.Buscar(who);
             if (me == null || me.IsMonster || me.EsInvocado || me.IsCompanion || fight.Gone.Contains(who)) return null;
 
-            var stone = Equipment.InSlot(SoulCapture.Slot);
+            var stone = Equipment.InSlot(session, SoulCapture.Slot);
             if (stone == null) return null;
             var (maxLevel, chance) = SoulCapture.PowerOf(stone.Effects);
             if (maxLevel <= 0) return null;
@@ -79,8 +76,8 @@ namespace Jondo.Unity.Server.Handlers
             bool captured = false;
             try
             {
-                if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, stone.Uid)) return null;
-                if (!await GrantAsync(stream, full)) return null;
+                if (!await ItemUseHandler.SpendOneAsync(session, stone.Uid)) return null;
+                if (!await GrantAsync(session, full)) return null;
                 captured = true;
             }
             finally
@@ -90,13 +87,13 @@ namespace Jondo.Unity.Server.Handlers
 
             // Legacy inventories can still have another occupant or a stack in the slot.
             // The equipment path evicts those occupants and equips exactly one stone.
-            var replacement = Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+            var replacement = Equipment.All(session).FirstOrDefault(i => i.Template == stone.Template
                     && i.Position == Equipment.Bag && i.Quantity > 0)
-                ?? Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+                ?? Equipment.All(session).FirstOrDefault(i => i.Template == stone.Template
                     && i.Position == SoulCapture.Slot && i.Quantity > 0);
             if (replacement != null)
             {
-                if (!await EquipmentHandler.MoveItemAsync(SessionContext.Current, replacement.Uid, SoulCapture.Slot, sheet: false))
+                if (!await EquipmentHandler.MoveItemAsync(session, replacement.Uid, SoulCapture.Slot, sheet: false))
                     Console.WriteLine($"[Souls] Could not equip replacement empty soul stone {replacement.Uid}.");
                 else Console.WriteLine($"[Souls] Equipped replacement empty soul stone {stone.Template}.");
             }
@@ -113,7 +110,7 @@ namespace Jondo.Unity.Server.Handlers
                         ? "Qa=592&Qo>3828&Qo<3932&PO!34132"
                         : AsCarried(criterion);
                     if (!FightHandler.SeLoLleva(fight, captureCriterion, monsterId: monster)) continue;
-                    if (await Equipment.GiveAsync(SessionContext.Current, item, 1))
+                    if (await Equipment.GiveAsync(session, item, 1))
                     {
                         await Quests.OnGatheredAsync(SessionContext.Current, item,
                             fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
@@ -178,24 +175,18 @@ namespace Jondo.Unity.Server.Handlers
             });
 
         /// <summary>A full stone into the bag, with its souls, and the «you have gained» line.</summary>
-        public static async Task<bool> GrantAsync(NetworkStream stream, SoulCapture.Stone full)
+        public static async Task<bool> GrantAsync(GameSession session, SoulCapture.Stone full)
         {
-            var item = Equipment.Create(full.Item, 1, full.Effects);
+            using var context = SessionContext.Push(session);
+            var item = Equipment.Create(session, full.Item, 1, full.Effects);
             if (item == null)
             {
                 Console.WriteLine($"[Souls] Could not add captured soul stone {full.Item} to the inventory.");
                 return false;
             }
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3,
-                new HavenBagStore.StoredItem
-                {
-                    Uid = item.Uid,
-                    Gid = full.Item,
-                    Quantity = 1,
-                    Effects = Forgemagic.Serialize(full.Effects),
-                })));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", full.Item.ToString())));
+            await session.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, full.Item));
             return true;
         }
     }

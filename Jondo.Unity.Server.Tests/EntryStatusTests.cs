@@ -41,7 +41,7 @@ public sealed class EntryStatusTests
     }
 
     [Fact]
-    public async Task Arrival_records_only_for_the_recipient_and_sends_the_full_known_list()
+    public async Task Arrival_records_only_for_the_recipient_and_sends_the_notice_then_the_full_known_list_only_when_learning()
     {
         const long discovered = 9_000_000_001;
         var own = new StatusRecipient();
@@ -56,13 +56,15 @@ public sealed class EntryStatusTests
 
         await service.RecordArrivalAsync(own.Session, discovered).WaitAsync(TimeSpan.FromSeconds(5));
         await service.RecordArrivalAsync(own.Session, 99_999).WaitAsync(TimeSpan.FromSeconds(5));
+        await service.RecordArrivalAsync(own.Session, discovered).WaitAsync(TimeSpan.FromSeconds(5));
 
-        // The first arrival memorises the zaap and says so; the second, on a map with none, does not.
-        Assert.Equal(3, own.Codec.Frames.Count);
-        var told = Assert.IsType<TextInformationEvent>(own.Codec.Frames[1].Content);
+        // The first arrival memorises the zaap: the notice, then the list, as the official server
+        // sends them. A map with no zaap, or one already known, sends nothing at all.
+        Assert.Equal(2, own.Codec.Frames.Count);
+        var told = Assert.IsType<TextInformationEvent>(own.Codec.Frames[0].Content);
         Assert.Equal(Jondo.Unity.Server.Handlers.ZaapTravelHandler.ZaapMemorized, told.MessageId);
-        Assert.All(new[] { own.Codec.Frames[0], own.Codec.Frames[2] }, frame => Assert.Equal(new long[] { 71_001, discovered },
-            Assert.IsType<ZaapKnownListEvent>(frame.Content).Destinations.Order()));
+        Assert.Equal(new long[] { 71_001, discovered },
+            Assert.IsType<ZaapKnownListEvent>(own.Codec.Frames[1].Content).Destinations.Order());
         Assert.Empty(service.Zaaps(other.Session.CharacterId).Destinations);
         Assert.Empty(other.Packets);
         Assert.Equal(0, own.Codec.Decodes);
@@ -70,28 +72,39 @@ public sealed class EntryStatusTests
     }
 
     [Fact]
-    public async Task Subscriptions_are_detached_session_owned_full_snapshots_with_disabled_winning_and_opaque_known_slots_retained()
+    public async Task Subscriptions_answer_only_the_changed_channels_with_disabled_winning_and_opaque_known_slots_retained()
     {
         var own = new StatusRecipient();
         var other = new StatusRecipient();
+        var defaults = ChatChannelMessages.Snapshot(own.Session.State).ActiveChannels.ToArray();
         ChatChannel[] active = [ChatChannel.Private, ChatChannel.General, ChatChannel.Private, ChatChannel.Unknown17];
         using var context = SessionContext.Push(other.Session);
         using var turn = await own.Session.EnterTurnAsync();
         await ChatChannelMessages.SubscribeAsync(own.Session, new(active, [ChatChannel.General])).WaitAsync(TimeSpan.FromSeconds(5));
         active[0] = ChatChannel.Trade;
-        var snapshot = Assert.IsType<ChatChannelsEnabledEvent>(own.Codec.Frames[0].Content);
-        Assert.Equal(new[] { ChatChannel.Private, ChatChannel.Unknown17 }, snapshot.ActiveChannels);
-        Assert.Contains(ChatChannel.General, snapshot.DisabledChannels);
-        Assert.DoesNotContain(ChatChannel.Trade, ChatChannelMessages.Snapshot(own.Session.State).ActiveChannels);
-        var updates = own.Codec.Frames.Skip(1).Select(frame => Assert.IsType<ChannelUpdateEvent>(frame.Content)).ToArray();
-        Assert.Equal(20, updates.Length);
-        Assert.Equal(snapshot.ActiveChannels, updates.Where(update => update.Enable).Select(update => update.Channel));
-        Assert.Equal(20, updates.Select(update => update.Channel).Distinct().Count());
+        Assert.Equal(new[] { ChatChannel.Private, ChatChannel.Unknown17 }, ChatChannelMessages.Snapshot(own.Session.State).ActiveChannels);
+        // The official answer to ktn carries no ChatChannelsEnabledEvent (that one goes once, in
+        // the initial state) and one update per channel whose state the request changed.
+        var updates = own.Codec.Frames.Select(frame => Assert.IsType<ChannelUpdateEvent>(frame.Content)).ToArray();
+        Assert.Equal(new[] { ChatChannel.Unknown17 }, updates.Where(update => update.Enable).Select(update => update.Channel));
+        Assert.Equal(defaults.Where(channel => channel != ChatChannel.Private),
+            updates.Where(update => !update.Enable).Select(update => update.Channel));
         Assert.All(own.Codec.Frames, frame => Assert.Null(frame.Uid));
         Assert.Empty(other.Packets);
         Assert.Contains(ChatChannel.General, ChatChannelMessages.Snapshot(other.Session.State).ActiveChannels);
+
+        // The same selection again changes nothing and is answered with nothing; one channel
+        // switched in game is answered with that channel alone, as in the chat captures.
+        int before = own.Codec.Frames.Count;
+        await ChatChannelMessages.SubscribeAsync(own.Session, new([ChatChannel.Unknown17, ChatChannel.Private], []));
+        Assert.Equal(before, own.Codec.Frames.Count);
+        await ChatChannelMessages.SubscribeAsync(own.Session, new([ChatChannel.Private, ChatChannel.Unknown17, ChatChannel.Trade], []));
+        Assert.Equal(new ChannelUpdateEvent(true, ChatChannel.Trade), Assert.Single(own.Codec.Frames.Skip(before)).Content);
+        before = own.Codec.Frames.Count;
         await ChatChannelMessages.SubscribeAsync(own.Session, new([], []));
         Assert.Empty(ChatChannelMessages.Snapshot(own.Session.State).ActiveChannels);
+        Assert.Equal(new[] { new ChannelUpdateEvent(false, ChatChannel.Trade), new ChannelUpdateEvent(false, ChatChannel.Private),
+            new ChannelUpdateEvent(false, ChatChannel.Unknown17) }, own.Codec.Frames.Skip(before).Select(frame => frame.Content));
         Assert.Same(other.Session, SessionContext.Actual);
     }
 
@@ -107,7 +120,7 @@ public sealed class EntryStatusTests
     }
 
     [Fact]
-    public async Task Subscription_snapshot_and_updates_capture_one_selection_before_awaiting_transport()
+    public async Task Subscription_updates_capture_one_selection_before_awaiting_transport()
     {
         StatusRecipient? own = null;
         own = new StatusRecipient(_ =>
@@ -115,10 +128,10 @@ public sealed class EntryStatusTests
             own!.Session.State.ActiveChatChannels = [ChatChannel.General];
             return Task.CompletedTask;
         });
+        own.Session.State.ActiveChatChannels = [ChatChannel.General];
         await ChatChannelMessages.SubscribeAsync(own.Session, new([ChatChannel.Private], []));
-        Assert.Equal(new[] { ChatChannel.Private }, Assert.IsType<ChatChannelsEnabledEvent>(own.Codec.Frames[0].Content).ActiveChannels);
-        var enabled = own.Codec.Frames.Skip(1).Select(frame => Assert.IsType<ChannelUpdateEvent>(frame.Content)).Where(update => update.Enable);
-        Assert.Equal(new[] { ChatChannel.Private }, enabled.Select(update => update.Channel));
+        Assert.Equal(new[] { new ChannelUpdateEvent(false, ChatChannel.General), new ChannelUpdateEvent(true, ChatChannel.Private) },
+            own.Codec.Frames.Select(frame => frame.Content));
     }
 
     [Theory]

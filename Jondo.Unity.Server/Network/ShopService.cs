@@ -41,12 +41,11 @@ internal static class ShopService
         var session = ActiveCharacter(account) ?? throw new ShopException(409, "active_character_required");
         ShopOrder order;
         using (await session.EnterTurnAsync())
-        using (SessionContext.Push(session))
         {
             if (!IsCurrent(session, account)) throw new ShopException(409, "active_character_changed");
             if (session.State.Trade is not null || session.State.Commission is not null || session.State.Barter is not null)
                 throw new ShopException(409, "inventory_busy");
-            var before = Equipment.All.Where(i => i.Template == JondoCoin.TemplateId && i.Position == Equipment.Bag)
+            var before = Equipment.All(session).Where(i => i.Template == JondoCoin.TemplateId && i.Position == Equipment.Bag)
                 .ToDictionary(i => i.Uid, i => i.Quantity);
             order = ShopStore.Live.Purchase(account, session.CharacterId, expectedCart.Id, currency, catalog,
                 expectedCart, expectedAmount);
@@ -56,10 +55,10 @@ internal static class ShopService
             try
             {
                 var inventory = DatabaseManager.LoadInventory(session.CharacterId);
-                GameState.SetInventory(inventory);
-                foreach (long uid in before.Keys) Equipment.Remove(uid, 0);
+                session.State.SetInventory(inventory);
+                foreach (long uid in before.Keys) Equipment.Remove(session, uid, 0);
                 foreach (var item in inventory.Where(i => i.ItemId == JondoCoin.TemplateId && i.Position == Equipment.Bag))
-                    Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                    Equipment.Add(session, item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
             }
             catch (Exception ex)
             {
@@ -73,17 +72,17 @@ internal static class ShopService
             {
                 foreach (var (uid, previous) in before)
                 {
-                    var current = Equipment.ByUid(uid);
+                    var current = Equipment.ByUid(session, uid);
                     if (current is null)
                         await session.SendAsync(new ObjectDeletedEvent(checked((int)uid)));
                     else if (current.Quantity != previous)
                         await session.SendAsync(new ObjectQuantityEvent(ObjectOrigin.OriginUndefined,
                             new(checked((int)uid), current.Quantity), []));
                 }
-                foreach (var item in Equipment.All.Where(i => i.Template == JondoCoin.TemplateId
+                foreach (var item in Equipment.All(session).Where(i => i.Template == JondoCoin.TemplateId
                     && i.Position == Equipment.Bag && !before.ContainsKey(i.Uid)).ToArray())
                     await session.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
-                        InventoryMessages.FromCatalogue.InventoryItem(item)));
+                        InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
                 if (order.Lines.Any(line => line.Deliveries.Any(d => d.Kind is "havenbagTheme" or "havenbagRooms")))
                     await HavenBagAccess.RefreshAsync(session);
             }

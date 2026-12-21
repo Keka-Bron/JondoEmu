@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Jondo.Unity.Launcher.Setup
+{
+    /// <summary>
+    /// Plays the 2.07 Flash client with no AIR installed: a folder of the launcher's own holds a captive AIR runtime
+    /// and the client's files, linked from the player's copy, which is never written to.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The runtime is HARMAN's AIR packaged around the client's <c>DofusInvoker.swf</c> (<c>adt -target bundle</c>):
+    /// <c>Dofus.exe</c>, the <c>Adobe AIR</c> folder and an application descriptor of the emulator's own. It holds
+    /// nothing of Ankama's, and it comes from a release of the emulator's repository, the same for every player.
+    /// </para>
+    /// <para>
+    /// Everything else in the folder is the player's client: its folders are linked (junctions on Windows), its few
+    /// loose files copied, and its <c>config.xml</c> written anew with the server and the language the launcher has.
+    /// </para>
+    /// </remarks>
+    internal static partial class FlashClient
+    {
+        /// <summary>The release of the repository that carries the runtime, kept apart from the emulator's own.</summary>
+        public const string RuntimeTag = "dofus-2.07-runtime";
+        public const string RuntimeAsset = "dofus207-air-win64.zip";
+        private const long RuntimeSize = 7985695;
+        private const string RuntimeSha256 = "1d682f2503f57e5a06467ab0a9598cdd950ac104cb227732900ec35b80413270";
+
+        /// <summary>What the runtime brings; never linked from the client nor removed when it changes.</summary>
+        private static readonly HashSet<string> Runtime = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Dofus.exe", "Adobe AIR", "META-INF", "mimetype",
+        };
+
+        /// <summary>The client's own start, which needs an installed AIR, and its settings, which are written here.</summary>
+        private static readonly HashSet<string> Left = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "DofusMod.exe", "config.xml",
+        };
+
+        /// <summary>The 2.x login port the server listens on for it (Dofus2Settings.AuthPort).</summary>
+        public const int LoginPort = 444;
+
+        /// <summary>Only the Windows runtime is packaged for now.</summary>
+        public static bool RunsHere => OperatingSystem.IsWindows() && Environment.Is64BitOperatingSystem;
+
+        /// <summary>The launcher's folder for it, inside the emulator's.</summary>
+        public static string Folder => Path.Combine(VersionSetup.LayoutOf(GameVersion.Stable).Root, "Dofus " + GameVersion.Flash.Client);
+
+        public static string Executable => Path.Combine(Folder, "Dofus.exe");
+
+        public static bool RuntimeThere => RuntimeIn(Folder);
+
+        internal static bool RuntimeIn(string folder)
+            => File.Exists(Path.Combine(folder, "Dofus.exe")) && Directory.Exists(Path.Combine(folder, "Adobe AIR"))
+               && File.Exists(Path.Combine(folder, "META-INF", "AIR", "application.xml"));
+
+        /// <summary>The runtime from the repository's release into <see cref="Folder"/>, checked against its known hash.</summary>
+        public static async Task DownloadRuntimeAsync(SetupStep step, CancellationToken cancel)
+        {
+            var state = Program.Installation?.Load() ?? new InstallState();
+            string repository = state.Repository.Length > 0 && ReleaseFeed.IsGitHubRepository(state.Repository)
+                ? state.Repository : ReleaseFeed.DefaultRepository;
+            string url = $"https://github.com/{repository}/releases/download/{RuntimeTag}/{RuntimeAsset}";
+            string downloads = Path.Combine(Folder, ".download");
+            Directory.CreateDirectory(downloads);
+            string zip = Path.Combine(downloads, RuntimeAsset);
+            try
+            {
+                await Downloader.DownloadAsync(url, zip, RuntimeSize, RuntimeSha256,
+                    new Progress<Transfer>(t => step.Report(0.9 * t.Fraction, $"{RuntimeAsset} · {Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}")), cancel);
+                await Task.Run(() => ArchiveExtractor.Extract(zip, Folder, ArchiveExtractor.CommonRoot(zip), null, cancel), cancel);
+            }
+            finally
+            {
+                if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true);
+            }
+            if (!RuntimeThere) throw new SetupException($"{RuntimeAsset} did not bring the AIR runtime.");
+        }
+
+        /// <summary>
+        /// The folder made ready to play the client whose <c>DofusInvoker.swf</c> that is: its files there, and its
+        /// settings pointing at <paramref name="host"/> in <paramref name="language"/>. Answers the executable to start.
+        /// </summary>
+        public static string Prepare(string clientContent, string language, string host, string? into = null)
+        {
+            string folder = into ?? Folder;
+            if (!RuntimeIn(folder)) throw new InvalidOperationException("The AIR runtime of the 2.07 client is missing.");
+            string client = Path.GetDirectoryName(Path.GetFullPath(clientContent))!;
+            var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string entry in Directory.EnumerateFileSystemEntries(client))
+            {
+                string name = Path.GetFileName(entry);
+                if (Runtime.Contains(name) || Left.Contains(name)) continue;
+                wanted.Add(name);
+                string here = Path.Combine(folder, name);
+                if (Directory.Exists(entry)) Link(here, entry);
+                else if (!Same(entry, here)) File.Copy(entry, here, overwrite: true);
+            }
+            // What an earlier client left that this one does not have.
+            foreach (string entry in Directory.EnumerateFileSystemEntries(folder))
+            {
+                string name = Path.GetFileName(entry);
+                if (Runtime.Contains(name) || Left.Contains(name) || wanted.Contains(name) || name.StartsWith('.')) continue;
+                if (Directory.Exists(entry))
+                {
+                    // A link goes alone; a real folder there is not the launcher's to empty.
+                    if (new DirectoryInfo(entry).LinkTarget != null) Directory.Delete(entry);
+                }
+                else File.Delete(entry);
+            }
+            string settings = Path.Combine(client, "config.xml");
+            File.WriteAllText(Path.Combine(folder, "config.xml"), Configured(File.ReadAllText(settings), host, LoginPort, language));
+            return Path.Combine(folder, "Dofus.exe");
+        }
+
+        /// <summary>The client's settings with the server and language set; everything else as it came.</summary>
+        internal static string Configured(string xml, string host, int port, string language)
+        {
+            xml = Entry(xml, "connection.host", host);
+            xml = Entry(xml, "connection.port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return Entry(xml, "lang.current", language);
+        }
+
+        private static string Entry(string xml, string key, string value)
+        {
+            var entry = new Regex($"(<entry key=\"{Regex.Escape(key)}\">)[^<]*(</entry>)");
+            string escaped = System.Security.SecurityElement.Escape(value) ?? "";
+            return entry.IsMatch(xml) ? entry.Replace(xml, m => m.Groups[1].Value + escaped + m.Groups[2].Value, 1)
+                                      : xml.Replace("</config>", $"\t<entry key=\"{key}\">{escaped}</entry>\n</config>");
+        }
+
+        private static bool Same(string from, string to)
+        {
+            if (!File.Exists(to)) return false;
+            var a = new FileInfo(from);
+            var b = new FileInfo(to);
+            return a.Length == b.Length && a.LastWriteTimeUtc == b.LastWriteTimeUtc;
+        }
+
+        /// <summary>A link to the client's folder, made again when it points elsewhere.</summary>
+        private static void Link(string link, string target)
+        {
+            if (Directory.Exists(link) || File.Exists(link))
+            {
+                var info = new DirectoryInfo(link);
+                string? now = info.LinkTarget;
+                if (now != null && Path.GetFullPath(now).TrimEnd('\\', '/').Equals(Path.GetFullPath(target).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                    return;
+                // Only a link is taken away: a folder of files there is left and the client plays with it.
+                if (now == null) return;
+                Directory.Delete(link);
+            }
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.CreateSymbolicLink(link, target);
+                return;
+            }
+            // A junction needs no rights a symbolic link would.
+            var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            start.ArgumentList.Add("/c");
+            start.ArgumentList.Add("mklink");
+            start.ArgumentList.Add("/J");
+            start.ArgumentList.Add(link);
+            start.ArgumentList.Add(target);
+            using var mklink = Process.Start(start) ?? throw new IOException("mklink did not start.");
+            string error = mklink.StandardError.ReadToEnd();
+            mklink.WaitForExit();
+            if (mklink.ExitCode != 0 || !Directory.Exists(link))
+                throw new IOException($"The link {link} could not be made: {error.Trim()}");
+        }
+
+        /// <summary>Starts the client from its folder.</summary>
+        /// <param name="ticket">The launcher's session token: the client logs in with it (its own -ticket=), no password typed.</param>
+        public static Process? Start(string executable, string? ticket = null)
+        {
+            var start = new ProcessStartInfo(executable)
+            {
+                WorkingDirectory = Path.GetDirectoryName(executable)!,
+                UseShellExecute = false,
+            };
+            if (!string.IsNullOrWhiteSpace(ticket)) start.ArgumentList.Add("-ticket=" + ticket);
+            var client = Process.Start(start);
+            if (client != null) FitWhenReady(client);
+            return client;
+        }
+
+        // The 2012 client makes its window 80 % of the screen's height in physical pixels, and the AIR of today
+        // scales that window with the screen's DPI: on a scaled screen it grows past the screen's edges, title bar
+        // and all. Maximized it fits any screen, and restored it comes back to 80 % of the screen it is on.
+        private static void FitWhenReady(Process client)
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    // The runtime's own splash ("Adobe AIR") comes first: the game's window is the one called Dofus.
+                    var deadline = DateTime.UtcNow.AddSeconds(90);
+                    while (DateTime.UtcNow < deadline && !client.HasExited)
+                    {
+                        client.Refresh();
+                        if (client.MainWindowHandle != IntPtr.Zero && client.MainWindowTitle.StartsWith("Dofus", StringComparison.Ordinal))
+                            break;
+                        await Task.Delay(250);
+                    }
+                    // The client sizes its window as it starts, and once more when it has loaded: what is done
+                    // before is undone, so it is looked at again for a few seconds.
+                    for (int look = 0; look < 6 && !client.HasExited; look++)
+                    {
+                        await Task.Delay(1500);
+                        client.Refresh();
+                        var window = client.MainWindowHandle;
+                        if (window != IntPtr.Zero && !IsZoomed(window)) Fit(window);
+                    }
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    // The client went before its window was there.
+                }
+            });
+        }
+
+        private static void Fit(IntPtr window)
+        {
+            var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(MonitorFromWindow(window, MonitorDefaultToNearest), ref monitor)) return;
+            var work = monitor.Work;
+            int height = (work.Bottom - work.Top) * 8 / 10, width = Math.Min(work.Right - work.Left, height * 5 / 4);
+            int left = work.Left + (work.Right - work.Left - width) / 2, top = work.Top + (work.Bottom - work.Top - height) / 2;
+            var placement = new WindowPlacement
+            {
+                Length = Marshal.SizeOf<WindowPlacement>(),
+                ShowCommand = ShowMaximized,
+                Normal = new Rect { Left = left, Top = top, Right = left + width, Bottom = top + height },
+            };
+            if (!SetWindowPlacement(window, ref placement)) ShowWindow(window, ShowMaximized);
+            Console.WriteLine("[Launcher] 2.07 client window fitted to the screen.");
+        }
+
+        private const int ShowMaximized = 3;
+        private const uint MonitorDefaultToNearest = 2;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Point { public int X, Y; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WindowPlacement
+        {
+            public int Length, Flags, ShowCommand;
+            public Point Minimized, Maximized;
+            public Rect Normal;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MonitorInfo
+        {
+            public int Size;
+            public Rect Monitor, Work;
+            public uint Flags;
+        }
+
+        [DllImport("user32.dll")] private static extern bool SetWindowPlacement(IntPtr window, ref WindowPlacement placement);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+        [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    }
+}

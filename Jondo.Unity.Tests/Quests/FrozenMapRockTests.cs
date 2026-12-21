@@ -58,11 +58,11 @@ namespace Jondo.Unity.Tests.Quests
                     // Before Cornelia's word the rock is nothing.
                     foreach (int done in new[] { 18914, 18915, 18916, 18986, 18917, 18918 }) log.Tick(Quest, done);
                     Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, Forest, Rock));
-                    Assert.Equal(0, Equipment.HowMany(FrozenMap));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, FrozenMap));
 
                     log.Tick(Quest, 18919);
                     Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, Forest, Rock));
-                    Assert.Equal(1, Equipment.HowMany(FrozenMap));
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, FrozenMap));
                     // The objective is Cornelia's to close, once she has read the map.
                     Assert.DoesNotContain(Explore, log.Run(Quest)!.Done);
                 }

@@ -69,7 +69,7 @@ namespace Jondo.Unity.Server.Network
             }
             int waitMs = (int)Math.Clamp(Numero(body, "waitMs") is var w && w > 0 ? w : 1000, 0, 15000);
             long mark = client.LastFrame;
-            Task.Run(() => client.SendAsync(op, payload)).GetAwaiter().GetResult();
+            Task.Run(() => client.SendRawAsync(op, payload)).GetAwaiter().GetResult();
             System.Threading.Thread.Sleep(waitMs);
             return Bien(new { sent = op, bytes = payload.Length, frames = FramesView(client, mark, 200) });
         }

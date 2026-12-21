@@ -41,13 +41,13 @@ public sealed class XeloriumHourglassLootTests
             {
                 long uid=DatabaseManager.NextItemUid();
                 Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,Pearl,1,Equipment.Bag,""));
-                Equipment.Add(uid,Pearl,1,Equipment.Bag,"");
+                Equipment.Add(p.Session, uid,Pearl,1,Equipment.Bag,"");
             }
             var f=new FightInstance(Character,Map,0);
             f.AddPlayer(new Fighter{Id=Character,Level=200,MaxHP=1000,CurrentHP=1000});
             f.AddMonster(new Fighter{Id=-1,MonsterId=Spirit,IsMonster=true,GradeIndex=0,Level=200,MaxHP=14000,CurrentHP=0});
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient,f));
-            Assert.Equal(expected,Equipment.HowMany(Pearl));
+            Assert.Equal(expected,Equipment.HowMany(p.Session, Pearl));
         }
         finally{Clean();}
     }

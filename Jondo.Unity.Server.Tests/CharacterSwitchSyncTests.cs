@@ -47,7 +47,7 @@ public sealed class CharacterSwitchSyncTests
         };
 
         var wire = new GameCodec();
-        var frame = wire.Decode(wire.Encode(new(WardrobeMessages.LookChanged(character))));
+        var frame = wire.Decode(wire.Encode(new(WardrobeMessages.LookChanged(null, character))));
         Assert.Null(frame.Uid);
         var update = Assert.IsType<Protocol.Game.OutfitLookUpdatedEvent>(frame.Content);
         Assert.Equal(AppearanceIds.Look(character.Id), update.OutfitId);

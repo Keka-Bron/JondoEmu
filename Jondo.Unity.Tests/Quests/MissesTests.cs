@@ -195,7 +195,7 @@ public sealed class MissesTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, 1, position, ""));
-        Equipment.Add(uid, template, 1, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, 1, position, "");
     }
 
     static void Clean()

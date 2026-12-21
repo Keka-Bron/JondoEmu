@@ -115,11 +115,10 @@ namespace Jondo.Unity.Tests.World
             await using var pipe = await ClientPipe.OpenAsync(me, me, 990_100_131, "Alado");
             using (SessionContext.Push(pipe.Session))
             {
-                // hnu { 1 true }: the sheet's honour block says «PvP enabled, aggressable», and a grade.
-                await AlignmentHandler.PvpAsync(pipe.ToClient, ConnectionProtocol.Push("hnu", Pb.New().Var(1, 1).Build()));
-                var sheet = Sub(Sub(ProtoMessage.Parse(await pipe.Next(Op.Kub)), 2), 9);
-                Assert.Equal(1, Sub(sheet, 3).Fields.First(f => f.FieldNumber == 2).VarIntValue);
-                Assert.Equal(1, sheet.Fields.First(f => f.FieldNumber == 4).VarIntValue);
+                await pipe.DispatchAsync(new PvpEnableSetRequest(true));
+                var sheet = (await pipe.NextEvent<CharacterCharacteristicsEvent>()).Stats.AlignmentInformation;
+                Assert.Equal(AttackableStatus.PvpEnabledAttackable, sheet.ExtendedInformation!.Attackable);
+                Assert.Equal(1, sheet.AlignmentGrade);
                 Alignments.Forget(me);
                 Assert.True(Alignments.Of(me).PvpOn);   // kept in the base
 
@@ -131,16 +130,16 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(1, block.AlignmentGrade);
 
                 // hnu {}: off again, the block as every player of the captures has it.
-                await AlignmentHandler.PvpAsync(pipe.ToClient, ConnectionProtocol.Push("hnu", Array.Empty<byte>()));
-                sheet = Sub(Sub(ProtoMessage.Parse(await pipe.Next(Op.Kub)), 2), 9);
-                Assert.DoesNotContain(Sub(sheet, 3).Fields, f => f.FieldNumber == 2);
-                Assert.DoesNotContain(sheet.Fields, f => f.FieldNumber == 4);
+                await pipe.DispatchAsync(new PvpEnableSetRequest(false));
+                sheet = (await pipe.NextEvent<CharacterCharacteristicsEvent>()).Stats.AlignmentInformation;
+                Assert.Equal(AttackableStatus.NonAttackable, sheet.ExtendedInformation!.Attackable);
+                Assert.Equal(0, sheet.AlignmentGrade);
 
                 // A neutral one has nothing to switch; swearing again starts with it off.
                 Alignments.SetPvp(me, true);
                 Alignments.Set(me, Alignments.Neutral, 0);
                 Assert.False(Alignments.Of(me).PvpOn);
-                await AlignmentHandler.PvpAsync(pipe.ToClient, ConnectionProtocol.Push("hnu", Pb.New().Var(1, 1).Build()));
+                await pipe.DispatchAsync(new PvpEnableSetRequest(true));
                 Assert.False(Alignments.Of(me).Pvp);
             }
         }
@@ -178,7 +177,5 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(Alignment.Evil, MapActorAssertions.Human(actor).AlignmentInformation!.Alignment);
         }
 
-        private static ProtoMessage Sub(ProtoMessage message, int field)
-            => ProtoMessage.Parse(message.Fields.First(f => f.FieldNumber == field && f.WireType == 2).BytesValue);
     }
 }

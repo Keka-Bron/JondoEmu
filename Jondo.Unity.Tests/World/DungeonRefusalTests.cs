@@ -81,8 +81,8 @@ namespace Jondo.Unity.Tests.World
                 session.State.OpenDialogueNpcId = npcId;
                 using (SessionContext.Push(session))
                 {
-                    if (hasKeyring) Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                    if (hasKey) Equipment.Add(2, 999999, 3, Equipment.Bag, null);
+                    if (hasKeyring) Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                    if (hasKey) Equipment.Add(session, 2, 999999, 3, Equipment.Bag, null);
                 }
                 long selectedReply = useKeyring ? keyReply + 1 : keyReply;
                 Assert.Contains(keyReply, DungeonHandler.DoorReplies(npcId, entrance));
@@ -123,16 +123,16 @@ namespace Jondo.Unity.Tests.World
             {
                 var dungeon = new DungeonManager.Dungeon { OnKeyring = true };
                 dungeon.Required.Add((999999, 1));
-                if (hasKeyring) Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                if (hasKey) Equipment.Add(2, 999999, 3, Equipment.Bag, null);
+                if (hasKeyring) Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                if (hasKey) Equipment.Add(session, 2, 999999, 3, Equipment.Bag, null);
                 var method = useKeyring ? DungeonHandler.EntryMethod.Keyring : DungeonHandler.EntryMethod.Key;
 
                 Assert.Equal(accepted, DungeonHandler.TryTakeTheKey(session, dungeon, method, freeEntry,
                     out long uid, out int item));
                 Assert.Equal(accepted && !useKeyring ? 2 : 0, uid);
                 Assert.Equal(accepted ? (useKeyring ? DungeonHandler.Keyring : 999999) : 0, item);
-                Assert.Equal(hasKeyring ? 1 : 0, Equipment.ByUid(1)?.Quantity ?? 0);
-                Assert.Equal(hasKey ? 3 : 0, Equipment.ByUid(2)?.Quantity ?? 0);
+                Assert.Equal(hasKeyring ? 1 : 0, Equipment.ByUid(session, 1)?.Quantity ?? 0);
+                Assert.Equal(hasKey ? 3 : 0, Equipment.ByUid(session, 2)?.Quantity ?? 0);
 
                 dungeon.OnKeyring = false;
                 Assert.False(DungeonHandler.TryTakeTheKey(session, dungeon, DungeonHandler.EntryMethod.Keyring,
@@ -162,7 +162,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyringReply));
                 Assert.False(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyReply));
                 using (SessionContext.Push(session))
-                    Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                    Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
                 Assert.False(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyringReply));
 
                 dungeon.OnKeyring = false;
@@ -199,7 +199,7 @@ namespace Jondo.Unity.Tests.World
                 long[] replies = [keyReply, keyringReply, 11176L];
                 Assert.Equal(new[] { 11176L }, DungeonHandler.WithoutShutDoors(session, npcId, entrance, replies));
                 using (SessionContext.Push(session))
-                    Equipment.Add(1, key, 1, Equipment.Bag, null);
+                    Equipment.Add(session, 1, key, 1, Equipment.Bag, null);
                 Assert.False(DungeonHandler.KeyOfferedForNothing(session, npcId, entrance, keyReply));
                 Assert.Equal(new[] { keyReply, 11176L }, DungeonHandler.WithoutShutDoors(session, npcId, entrance, replies));
             }
@@ -231,7 +231,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, 0, true));
                 Assert.Null(DungeonHandler.Chosen(session, dungeon, asking, other, true));
 
-                Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
                 Assert.Equal(keyring, DungeonHandler.Chosen(session, dungeon, silent, other, true));
                 Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, other, false));
                 Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, asking, keyReply, true));
@@ -301,7 +301,7 @@ namespace Jondo.Unity.Tests.World
 
                 Assert.Equal(missing, DungeonHandler.Refusal(session, dungeon, keyring, true, false, thursday));
 
-                Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
                 string usedUp = DungeonHandler.Refusal(session, dungeon, keyring, true, false, thursday);
                 Assert.Contains("Cripta de Chadalid", usedUp);
                 Assert.Contains("martes 20/10", usedUp);
@@ -338,17 +338,17 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, player.Id, 999999, quantity, Equipment.Bag, null));
                 using (SessionContext.Push(session))
                 {
-                    Equipment.Add(uid, 999999, quantity, Equipment.Bag, null);
-                    Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+                    Equipment.Add(session, uid, 999999, quantity, Equipment.Bag, null);
+                    Equipment.Add(session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
                 }
                 using var context = SessionContext.Push(other.Session);
                 Assert.False(DungeonHandler.CanEnterByMatch(other.Session, dungeon));
                 Assert.True(DungeonHandler.CanEnterByMatch(session, dungeon));
-                Equipment.Add(uid, 999999, quantity + 10, Equipment.Bag, null);
+                Equipment.Add(other.Session, uid, 999999, quantity + 10, Equipment.Bag, null);
                 using var turn = await session.EnterTurnAsync();
                 Assert.True(await DungeonHandler.AtTheDoorAsync(session, entrance, reply));
                 Assert.Same(other.Session, SessionContext.Actual);
-                Assert.Equal(quantity + 10, Equipment.ByUid(uid)!.Quantity);
+                Assert.Equal(quantity + 10, Equipment.ByUid(other.Session, uid)!.Quantity);
                 other.Quiet();
                 Assert.Equal(quantity - 1, session.State.EquipmentItems.GetValueOrDefault(uid)?.Quantity ?? 0);
                 Assert.Equal(1, session.State.EquipmentItems[1].Quantity);

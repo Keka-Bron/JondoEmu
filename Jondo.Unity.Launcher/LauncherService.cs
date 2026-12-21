@@ -356,8 +356,9 @@ namespace Jondo.Unity.Launcher
                         Message = UI.LauncherPreferences.Textos.ClientNotFound
                     };
                 }
-                var installation = new ClientInstallation(clientPath);
                 var game = UI.LauncherPreferences.GameVersion;
+                if (game.IsFlash) return LaunchFlash(clientPath, token);
+                var installation = new ClientInstallation(clientPath);
                 // Without mods to send it here, the client's own settings do.
                 if (!game.UsesClientMods && installation.Setting("ConfigUrl") != ClientInstallation.ConfigUrl) installation.Configure();
                 if (OperatingSystem.IsLinux()) installation.ValidateNativeLaunch(game);
@@ -599,6 +600,27 @@ namespace Jondo.Unity.Launcher
         /// chosen —or what was chosen no longer exists— it is looked for where it has always been looked for, alongside.
         /// </summary>
         /// <param name="game">The version of the game; the one chosen in the launcher when not given.</param>
+        /// <summary>
+        /// The 2.07 Flash client: its folder made ready with the server and the language, and started. It asks for the
+        /// account and password itself, so it takes no launch from the server.
+        /// </summary>
+        private static Result LaunchFlash(string clientPath, string? token)
+        {
+            if (!Setup.FlashClient.RunsHere)
+                return new Result { Success = false, Message = UI.VersionTexts.FlashRunsOnlyOnWindows(UI.LauncherPreferences.Language) };
+            if (!Setup.FlashClient.RuntimeThere)
+                return new Result { Success = false, Message = UI.VersionTexts.FlashRuntimeMissing(UI.LauncherPreferences.Language) };
+            if (UI.LauncherPreferences.ServerIsLocal && !ControlClient.ServidorVivo())
+                return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ServidorSinResponder };
+            string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
+            string host = UI.LauncherPreferences.ServerIsLocal ? "127.0.0.1" : UI.LauncherPreferences.ServerHost;
+            string executable = Setup.FlashClient.Prepare(clientPath, language, host);
+            var client = Setup.FlashClient.Start(executable, token);
+            if (client == null) return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ClientStartFailed };
+            Console.WriteLine($"[Launcher] 2.07 client started ({language}, {host}).");
+            return new Result { Success = true };
+        }
+
         public static string ResolveClient(GameVersion? game = null)
         {
             return ClientInstallation.Find(game ?? UI.LauncherPreferences.GameVersion)?.Executable ?? "";

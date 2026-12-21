@@ -235,11 +235,8 @@ namespace Jondo.Unity.Tests.Economy
             public long Give(GameSession session, int gid, int quantity, string? effects = null)
             {
                 long uid = DatabaseManager.NextItemUid();
-                using (SessionContext.Push(session))
-                {
-                    Assert.True(DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Server.Managers.Equipment.Bag, effects));
-                    Server.Managers.Equipment.Add(uid, gid, quantity, Server.Managers.Equipment.Bag, effects);
-                }
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Server.Managers.Equipment.Bag, effects));
+                Server.Managers.Equipment.Add(session, uid, gid, quantity, Server.Managers.Equipment.Bag, effects);
                 return uid;
             }
 
@@ -267,9 +264,8 @@ namespace Jondo.Unity.Tests.Economy
                 MarketplaceListings.EraseAccount(SystemSeller.AccountId);
                 foreach (var session in _sessions)
                 {
-                    using (SessionContext.Push(session))
-                        foreach (var item in Server.Managers.Equipment.All.ToList())
-                            DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, 0);
+                    foreach (var item in Server.Managers.Equipment.All(session).ToList())
+                        DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, 0);
                     MarketplaceListings.EraseAccount(session.AccountId);
                     SessionRegistry.Unregister(session);
                 }
@@ -360,7 +356,9 @@ namespace Jondo.Unity.Tests.Economy
             await Buy(buyer, added.ObjectUid, 800, 1);
             var receipt = scene.Events(buyer);
             Assert.Equal(added.ObjectUid, Assert.IsType<ExchangeBidHouseInListRemovedEvent>(receipt.First()).ObjectUid);
-            scene.AssertLastPacket(buyer, new ExchangeBidHouseBuyResultEvent(true));
+            Assert.Equal(new ExchangeBidHouseBuyResultEvent(true), Assert.Single(receipt.OfType<ExchangeBidHouseBuyResultEvent>()));
+            // And the average prices again, since this sale changed them.
+            Assert.IsType<ObjectAveragePricesEvent>(receipt.Last());
             Assert.Equal((853, 1), (Assert.Single(Bag(buyer)).Template, Assert.Single(Bag(buyer)).Quantity));
             Assert.Equal(1200, buyer.State.Kamas);
             Assert.Equal(972, seller.State.Kamas);
@@ -507,12 +505,89 @@ namespace Jondo.Unity.Tests.Economy
             }
         }
 
+        /// <summary>
+        /// A seller cannot buy back his own lot: it cost him only the tax, and its sale went into the
+        /// averages. It is still in the offer he sees, as the real server sends a seller his own lot (kgp, E 257).
+        /// </summary>
+        [Fact]
+        public async Task A_seller_cannot_buy_his_own_lot_which_stays_in_the_offer()
+        {
+            using var scene = new Scene();
+            var seller = scene.Player(9_000_000_176, 9_000_000_176, 5_000);
+            long ring = scene.Give(seller, 853, 1, "[[123,71,0,0]]");
+            await OpenToSell(seller, 522691);
+            await Sell(seller, 997, ring, 1);
+            var listing = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            long kamas = seller.State.Kamas, bank = Bank.KamasOf(seller.AccountId);
+
+            await As(seller, async () => Assert.True(await MarketplaceHandler.ModeAsync(seller,
+                new(MarketplaceProtocol.BuyAction, 212600837, (int)MarketplaceProtocol.NoNpc))));
+            await Follow(seller, 853);
+            var shown = Assert.IsType<ExchangeBidHouseItemListEvent>(scene.Events(seller).Last());
+            var row = Assert.Single(shown.ItemDescriptions, o => o.Prices[0] == 997);
+
+            scene.ClearMessages();
+            await Buy(seller, row.ObjectUid, 997, 1);
+            var refusal = Assert.IsType<TextInformationEvent>(Assert.Single(scene.Events(seller)));
+            Assert.Equal((TextInformationType.TextInformationError, InfoMessages.MarketplaceOwnLot), (refusal.MessageType, refusal.MessageId));
+            Assert.Equal((kamas, bank), (seller.State.Kamas, Bank.KamasOf(seller.AccountId)));
+            Assert.Empty(Bag(seller));
+            Assert.Equal(listing.Id, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Id);
+            Assert.Empty(MarketplaceListings.HistoryOf(seller.AccountId, DateTime.UtcNow.AddDays(-1)));
+        }
+
+        /// <summary>
+        /// The buy window's average prices are the ivi table the client asked for at world entry: sent
+        /// again on opening to buy when a sale has changed them since, and to the buyer after a purchase.
+        /// </summary>
+        [Fact]
+        public async Task The_average_prices_are_sent_again_once_a_sale_has_changed_them()
+        {
+            using var scene = new Scene();
+            var seller = scene.Player(9_000_000_177, 9_000_000_177, 1_000);
+            var buyer = scene.Player(9_000_000_178, 9_000_000_178, 5_000);
+            long ring = scene.Give(seller, 853, 1, "[[123,72,0,0]]");
+
+            // A client that never got the table gets it on opening to buy.
+            await MarketplaceHandler.OpenAsync(buyer, 522691, Marketplaces.Skill);
+            Assert.Single(scene.Events(buyer).OfType<ObjectAveragePricesEvent>());
+            Assert.Equal(MarketplaceListings.SalesVersion, buyer.State.AveragePricesVersion);
+
+            // Up to date, opening to buy again sends nothing more (unless a test beside sold something).
+            long version = MarketplaceListings.SalesVersion;
+            scene.ClearMessages();
+            await As(buyer, async () => Assert.True(await MarketplaceHandler.ModeAsync(buyer,
+                new(MarketplaceProtocol.BuyAction, 212600837, (int)MarketplaceProtocol.NoNpc))));
+            if (MarketplaceListings.SalesVersion == version)
+                Assert.Empty(scene.Events(buyer).OfType<ObjectAveragePricesEvent>());
+
+            await OpenToSell(seller, 522691);
+            await Sell(seller, 777, ring, 1);
+            await Follow(buyer, 853);
+            var row = Assert.Single(Assert.IsType<ExchangeBidHouseItemListEvent>(scene.Events(buyer).Last()).ItemDescriptions,
+                o => o.Prices[0] == 777);
+            scene.ClearMessages();
+            await Buy(buyer, row.ObjectUid, 777, 1);
+            Assert.True(MarketplaceListings.AveragePrice(853) > 0);
+            var after = scene.Events(buyer).SkipWhile(e => e is not ExchangeBidHouseBuyResultEvent).ToList();
+            var table = Assert.IsType<ObjectAveragePricesEvent>(Assert.Single(after.OfType<ObjectAveragePricesEvent>()));
+            Assert.Contains(new ObjectAveragePrice(853, MarketplaceListings.AveragePrice(853)), table.ObjectsAveragePrices);
+            Assert.Equal(MarketplaceListings.SalesVersion, buyer.State.AveragePricesVersion);
+
+            // A sale made while a client was elsewhere: its copy is old, opening to buy refreshes it.
+            buyer.State.AveragePricesVersion = MarketplaceListings.SalesVersion - 1;
+            scene.ClearMessages();
+            await As(buyer, async () => Assert.True(await MarketplaceHandler.ModeAsync(buyer,
+                new(MarketplaceProtocol.BuyAction, 212600837, (int)MarketplaceProtocol.NoNpc))));
+            Assert.Single(scene.Events(buyer).OfType<ObjectAveragePricesEvent>());
+        }
+
         private static Task Follow(GameSession session, int gid)
             => Dispatch(session, new ExchangeBidHouseSearchRequest(gid, true));
 
         private static List<Server.Managers.Equipment.Item> Bag(GameSession session)
         {
-            using (SessionContext.Push(session)) return Server.Managers.Equipment.All.ToList();
+            return Server.Managers.Equipment.All(session).ToList();
         }
 
         /// <summary>
@@ -598,9 +673,10 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(bankBefore + 2150, Bank.KamasOf(seller.AccountId));
             Assert.Equal(new long[] { 198, 2200, 21760, 0 }, MarketplaceListings.OffersOf(House(RuneHouse), 1523).Single().Prices);
 
-            // What the buyer was told, in the capture's order: kgp, ivf, iua, iun, lqn 252, kcx.
+            // What the buyer was told, in the capture's order: kgp, ivf, iua, iun, lqn 252, kcx; then
+            // the average prices this sale changed (ivi), which the capture's server does not send.
             var told = scene.To(buyer).SkipWhile(s => s.Opcode != Op.Kgp).Select(s => s.Opcode).ToList();
-            Assert.Equal(new[] { Op.Kgp, Op.Ivf, Op.Iua, Op.Iun, Op.Lqn, Op.Kcx }, told);
+            Assert.Equal(new[] { Op.Kgp, Op.Ivf, Op.Iua, Op.Iun, Op.Lqn, Op.Kcx, Op.Ivi }, told);
             Assert.Contains(scene.To(buyer), s => s.Opcode == Op.Lqn
                 && s.Body.SequenceEqual(MarketplaceProtocol.BuildPurchaseNotice(1523, got.Uid, 10, 2150)));
             // And the seller, who is here, that his bank got it: lqn 65, "venta" a link to the

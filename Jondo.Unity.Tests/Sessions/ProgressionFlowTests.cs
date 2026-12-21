@@ -326,13 +326,13 @@ namespace Jondo.Unity.Tests.Sessions
                     foreach (var objective in QuestEngine.Book!.Of(965)!.Steps[0].Objectives)
                         await QuestEngine.TickAsync(at.Player, 965, objective.Id);
                     Assert.False(QuestEngine.Log!.Active(965));
-                    Assert.Equal(1, Equipment.HowMany(13345));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, 13345));
 
                     // A year of them, brought to Ontoral: the pages go and the achievement is earned.
-                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 363));
+                    Assert.True(await Equipment.GiveAsync(at.Player, 13345, 363));
                     Assert.DoesNotContain(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
                     Assert.True(QuestEngine.Log!.Active(954));
-                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 1));
+                    Assert.True(await Equipment.GiveAsync(at.Player, 13345, 1));
                     await QuestEngine.OnTalkingToAsync(at.Player, 1625);
                     Assert.True(QuestEngine.Log!.Active(954));   // a hello hands nothing over
                     Assert.Contains(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
@@ -342,12 +342,12 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.Equal(AlmanaxOfferingHandler.DolmanaxGiven,
                                  (await AlmanaxOfferingHandler.ReplyAsync(at.ToClient, AlmanaxOfferingHandler.Accept)).Question);
                     Assert.False(QuestEngine.Log!.Active(954));
-                    Assert.Equal(0, Equipment.HowMany(13345));
+                    Assert.Equal(0, Equipment.HowMany(at.Player, 13345));
 
                     // The client awards the Dolmanax through achievement 568, not twice via the
                     // quest hand-in and then the achievement's claimable reward.
                     const int DragonAchievement = 568;
-                    Assert.Equal(0, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(0, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.True(Achievements.Log!.Has(DragonAchievement));
                     Assert.False(Achievements.Log.WasClaimed(DragonAchievement));
                     var payout = Achievements.Log.Payout(DragonAchievement, at.Player.State.CharacterLevel,
@@ -358,7 +358,7 @@ namespace Jondo.Unity.Tests.Sessions
                     long kamasBefore = at.Player.State.Kamas;
 
                     await Achievements.ClaimAsync(at.Player, DragonAchievement);
-                    Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
                     Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
                     Assert.True(Achievements.Log.WasClaimed(DragonAchievement));
@@ -367,7 +367,7 @@ namespace Jondo.Unity.Tests.Sessions
 
                     // Duplicate network requests must not pay the item, XP or kamas again.
                     await Achievements.ClaimAsync(at.Player, DragonAchievement);
-                    Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
                     Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
                 }
@@ -390,27 +390,29 @@ namespace Jondo.Unity.Tests.Sessions
 
             try
             {
-                await using var at = await Connected.OpenAsync();
-                using (SessionContext.Push(at.Player))
+                await using var at = await ClientPipe.OpenAsync(Account, Character, 990_100_193, "Juggler");
+                await using var peer = await ClientPipe.OpenAsync(60000193, 300000000193, at.Session.MapId, "Audience");
+                using (SessionContext.Push(at.Session))
                 {
                     Emotes.LoadFrom(Character);
 
                     // Not learned yet: silence, whatever the client asks.
-                    await EmoteHandler.PlayAsync(at.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("081d")));
-                    await at.NothingAsync();
+                    await at.DispatchAsync(new EmotePlayRequest(29, false));
+                    Assert.Equal(DateTime.MinValue, at.Session.State.LastEmoteUtc);
 
                     // Learned — as an achievement reward would teach it — and announced with khi.
-                    Assert.True(await Emotes.LearnAsync(at.Player, 29));
-                    Assert.Equal(new EmoteAddedEvent(29), await at.NextEventAsync());
+                    Assert.True(await Emotes.LearnAsync(at.Session, 29));
+                    Assert.Equal(new EmoteAddedEvent(29), await at.NextEvent<EmoteAddedEvent>());
 
-                    // Emotes\usar emote malabares, frames 4-5, byte for byte.
-                    await EmoteHandler.PlayAsync(at.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("081d")));
-                    Assert.Equal(Hex("0881f092cbdd08181d28818ece1c320f416e696d456d6f74654a7567676c65"),
-                        await at.NextAsync(Op.Khh));
+                    await at.DispatchAsync(new EmotePlayRequest(29, false));
+                    var played = new EmotePlayEvent(Character, 29, (int)Account, "AnimEmoteJuggle");
+                    Assert.Equal(played, await at.NextEvent<EmotePlayEvent>());
+                    Assert.Equal(played, await peer.NextEvent<EmotePlayEvent>());
 
                     // Sitting straight after is refused as the capture refuses it: no answer.
-                    await EmoteHandler.PlayAsync(at.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("0801")));
-                    await at.NothingAsync();
+                    at.Session.State.LastEmoteUtc = DateTime.UtcNow;
+                    await at.DispatchAsync(new EmotePlayRequest(1, false));
+                    await at.Quiet();
 
                     Assert.Contains(29, DatabaseManager.LoadEmotes(Character));
                 }
@@ -442,8 +444,8 @@ namespace Jondo.Unity.Tests.Sessions
             long character = DatabaseManager.CreateCharacter(Account, 1, "Aura-Uno", 8, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, 990_100_191, 200, 0, 0, Array.Empty<(int, int)>());
             Assert.True(character > 0);
-            byte[] option = Pb.New().Msg(5, Pb.New().Msg(1, Pb.New().Var(1, Septango))).Build();
-            bool Carries(byte[] jsn) => Convert.ToHexString(jsn).Contains(Convert.ToHexString(option));
+            bool Carries(GameRolePlayShowActorsEvent shown) => World.MapActorAssertions.Human(Assert.Single(shown.Actors))
+                .Options.Any(option => option.OptionCase is HumanOptionCaseEmoteOption { Value.EmoteId: Septango });
 
             try
             {
@@ -452,26 +454,26 @@ namespace Jondo.Unity.Tests.Sessions
                 {
                     Emotes.LoadFrom(character);
                     // Owned already when the account is the server's administrator, who has them all.
-                    if (await Emotes.LearnAsync(pipe.Session, Septango)) await pipe.Next(Op.Khi);
+                    if (await Emotes.LearnAsync(pipe.Session, Septango)) await pipe.NextEvent<EmoteAddedEvent>();
                     Assert.Contains(Septango, pipe.Session.State.Emotes);
 
                     // The client's own, f2 set: it draws that one itself, and nothing is shown for it.
-                    await EmoteHandler.PlayAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("08ce011001")));
+                    await pipe.DispatchAsync(new EmotePlayRequest(Septango, true));
                     Assert.Equal(Wardrobe.None, Wardrobe.ShownBy(character));
 
                     // Clicked: the character with the aura.
-                    await EmoteHandler.PlayAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("08ce01")));
-                    Assert.True(Carries(await pipe.Next(Op.Jsn)));
+                    await pipe.DispatchAsync(new EmotePlayRequest(Septango, false));
+                    Assert.True(Carries(await pipe.NextEvent<GameRolePlayShowActorsEvent>()));
 
                     // A step: without it.
                     await SlotLookHandler.OnMovingAsync(pipe.Session);
-                    Assert.False(Carries(await pipe.Next(Op.Jsn)));
+                    Assert.False(Carries(await pipe.NextEvent<GameRolePlayShowActorsEvent>()));
 
                     // Once it is the main aura, the client's own khl facing the screen shows it.
                     Wardrobe.SaveAura(character, Septango);
-                    await EmoteHandler.PlayAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Khl, Hex("08ce011001")));
+                    await pipe.DispatchAsync(new EmotePlayRequest(Septango, true));
                     Assert.Equal(Septango, Wardrobe.ShownBy(character));
-                    Assert.True(Carries(await pipe.Next(Op.Jsn)));
+                    Assert.True(Carries(await pipe.NextEvent<GameRolePlayShowActorsEvent>()));
                 }
             }
             finally

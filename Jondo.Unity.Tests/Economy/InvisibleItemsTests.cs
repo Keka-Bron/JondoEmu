@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -134,26 +135,27 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, 990_100_186, "Flag");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Equipment.LoadFrom(Character);
+                    Equipment.LoadFrom(pipe.Session);
                     var flag = await Equipment.GrantAsync(pipe.Session, QuestFlag, 2);
                     if (flag == null) return;   // no item data
+                    await pipe.Session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 2, QuestFlag));
                     await Equipment.GrantAsync(pipe.Session, QuestFlag, 1);   // onto the stack: an ivj
 
                     // Stored and counted, and a quest criterion finds it: PO=26687.
-                    Assert.Equal(3, Equipment.HowMany(QuestFlag));
-                    var facts = new PlayerCriteria.Facts(null, null, null, 0, Equipment.HowMany);
+                    Assert.Equal(3, Equipment.HowMany(pipe.Session, QuestFlag));
+                    var facts = new PlayerCriteria.Facts(null, null, null, 0, gid => Equipment.HowMany(pipe.Session, gid));
                     Assert.True(Criterion.Met($"PO={QuestFlag}", c => PlayerCriteria.Resolve(c, facts)));
                     Assert.False(Criterion.Met($"PO!{QuestFlag}", c => PlayerCriteria.Resolve(c, facts)));
 
                     // Taken back in two goes, the second being the whole stack: an ivj or an itd, then an ium.
-                    Assert.True(await Equipment.TakeAsync(pipe.ToClient, QuestFlag, 1));
-                    Assert.True(await Equipment.TakeAsync(pipe.ToClient, QuestFlag, 2));
-                    Assert.Equal(0, Equipment.HowMany(QuestFlag));
+                    Assert.True(await Equipment.TakeAsync(pipe.Session, QuestFlag, 1));
+                    Assert.True(await Equipment.TakeAsync(pipe.Session, QuestFlag, 2));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, QuestFlag));
                     Assert.True(Criterion.Met($"PO!{QuestFlag}", c => PlayerCriteria.Resolve(c, facts)));
 
                     // Nothing went out for any of it: the first thing the client hears is the larva.
                     await Equipment.GrantAsync(pipe.Session, Larva, 1);
-                    Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(Larva, (await pipe.NextEvent<Game.ObjectAddedEvent>()).Object.Item.Gid);
                     await pipe.Quiet();
                 }
             }

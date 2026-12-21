@@ -23,6 +23,20 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public int Seed { get; set; }
 
+        // Resolution has five mutually exclusive interviews in a single step.
+        // Store the selected objective in the existing persisted choice, as for other branches.
+        public bool IncludesObjective(int id)
+            => QuestId switch
+            {
+                750 => id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id,
+                // The two employers in 936 ask to see the same supplies. The prior
+                // choice in Tarad Bay determines which half of each pair is listed.
+                936 when id is 5665 or 5675 or 5677 or 5679 or 5684 => Seed != 1451,
+                936 when id is 5666 or 5676 or 5678 or 5680 or 5685 => Seed != 1453,
+                _ => true
+            };
+
+
         /// <summary>The step being worked on. Zero once the quest is over.</summary>
         public int StepId { get; internal set; }
 
@@ -37,6 +51,9 @@ namespace Jondo.Unity.World.Quests
 
         /// <summary>The saved start of a timed attempt, in Unix seconds.</summary>
         public long AttemptStartedAt { get; set; }
+
+        /// <summary>A previous win to retain if a repeatable assignment is returned unfinished.</summary>
+        public long PreviousCompletion { get; set; }
 
         /// <summary>
         /// The objectives ticked off on the step in hand.
@@ -270,6 +287,12 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool Forget(int questId) => _runs.Remove(questId);
 
+        public static bool IsShellHunt(int questId) => questId is >= 727 and <= 730;
+        public const int ShellHuntSeconds = 15 * 60;
+        public const int ShellTicketSeconds = 20 * 60 * 60;
+
+        public static bool IsVulkaniaDen(int questId) => questId is 732 or 921 or 922 or 923;
+
         /// <summary>The quests under way, for the list the client asks for on login.</summary>
         public IEnumerable<QuestRun> Doing()
         {
@@ -298,10 +321,31 @@ namespace Jondo.Unity.World.Quests
             var quest = _book.Of(questId);
             if (quest == null || quest.Steps.Count == 0) return false;
 
+            // All four levels share the ticket. Its twenty hours start at acceptance,
+            // even if the hunter changes level or waits overnight before cashing in.
+            if (IsShellHunt(questId))
+            {
+                long now = new DateTimeOffset(Clock()).ToUnixTimeSeconds();
+                foreach (var hunt in _runs.Values)
+                    if (IsShellHunt(hunt.QuestId) && (!hunt.Finished ||
+                        (hunt.AttemptStartedAt > 0 && now - hunt.AttemptStartedAt < ShellTicketSeconds)))
+                        return false;
+            }
+
+            // Malikila offers four versions of the same daily fight. The return pad lets
+            // players change difficulty until one of them has paid out.
+            if (IsVulkaniaDen(questId))
+            {
+                var reset = QuestResets.Daily(Clock());
+                foreach (var other in _runs.Values)
+                    if (IsVulkaniaDen(other.QuestId) && other.Finished && other.FinishedAt >= reset)
+                        return false;
+            }
+
             if (_runs.TryGetValue(questId, out var run))
             {
                 if (!run.Finished) return false;
-                if (!quest.OpensAgain(run.FinishedAt, Clock())) return false;
+                if ((!IsShellHunt(questId) || run.AttemptStartedAt == 0) && !quest.OpensAgain(run.FinishedAt, Clock())) return false;
             }
 
             verdict = ignoreCriteria
@@ -319,6 +363,7 @@ namespace Jondo.Unity.World.Quests
 
             var quest = _book.Of(questId)!;
             var run = new QuestRun(questId, quest.Steps[0].Id) { Seed = SeedSource() };
+            if (IsShellHunt(questId)) run.AttemptStartedAt = new DateTimeOffset(Clock()).ToUnixTimeSeconds();
             _runs[questId] = run;
             return run;
         }
@@ -367,7 +412,7 @@ namespace Jondo.Unity.World.Quests
                 if (objective.Id == objectiveId) { wanted = objective; break; }
             }
 
-            if (wanted == null || run.Done.Contains(objectiveId)) return QuestMove.None;
+            if (wanted == null || !run.IncludesObjective(objectiveId) || run.Done.Contains(objectiveId)) return QuestMove.None;
 
             // An objective that wants several of something is not finished by one of them. The
             // count comes from the objective itself, so a caller cannot get it wrong by passing
@@ -391,7 +436,7 @@ namespace Jondo.Unity.World.Quests
 
             foreach (var objective in step.Objectives)
             {
-                if (!run.Done.Contains(objective.Id))
+                if (run.IncludesObjective(objective.Id) && !run.Done.Contains(objective.Id))
                 {
                     return new QuestMove(true, 0, run.StepId, false, objectiveId);
                 }
@@ -495,7 +540,11 @@ namespace Jondo.Unity.World.Quests
             }
 
             if (run.Seed != 0 || run.AttemptStartedAt > 0) text.Append('|').Append(run.Seed);
-            if (run.AttemptStartedAt > 0) text.Append('|').Append(run.AttemptStartedAt);
+            if (run.AttemptStartedAt > 0)
+            {
+                text.Append('|').Append(run.AttemptStartedAt);
+                if (!run.Finished && run.PreviousCompletion > 0) text.Append('|').Append(run.PreviousCompletion);
+            }
 
             return text.ToString();
         }
@@ -524,6 +573,10 @@ namespace Jondo.Unity.World.Quests
 
             if (halves.Length >= 4 && long.TryParse(halves[3], out long started) && started > 0)
                 into.AttemptStartedAt = started;
+
+            if (into.AttemptStartedAt > 0 && halves.Length >= 5 && long.TryParse(halves[4], out long previous)
+                && previous > 0 && previous <= DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+                into.PreviousCompletion = previous;
 
             foreach (string piece in halves[1].Split(','))
             {

@@ -233,7 +233,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var ingredient in recipe.Ingredients)
             {
                 int left = ingredient.Quantity;
-                foreach (var stack in BagStacksOf(ingredient.ItemId))
+                foreach (var stack in BagStacksOf(session, ingredient.ItemId))
                 {
                     if (left <= 0) break;
                     int take = Math.Min(left, stack.Quantity);
@@ -263,7 +263,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (bench.Magus)
             {
                 await MoveOnTableAsync(session, bench, item, uid, delta);
@@ -340,7 +340,7 @@ namespace Jondo.Unity.Server.Handlers
             bool signs = false;
             foreach (var (uid, quantity) in bench.Slots)
             {
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 if (item.Template == Forgemagic.SignatureRune) { signs = true; continue; }
                 ingredients[item.Template] = ingredients.TryGetValue(item.Template, out int had) ? had + quantity : quantity;
@@ -352,7 +352,7 @@ namespace Jondo.Unity.Server.Handlers
             int count = bench.Count;
             if (recipe != null)
             {
-                foreach (var i in recipe.Ingredients) count = Math.Min(count, BagCount(i.ItemId) / i.Quantity);
+                foreach (var i in recipe.Ingredients) count = Math.Min(count, BagCount(session, i.ItemId) / i.Quantity);
             }
 
             string? refusal = recipe == null ? "the ingredients make no recipe of this workshop"
@@ -378,22 +378,24 @@ namespace Jondo.Unity.Server.Handlers
                 int units = g.Sum(i => i.Quantity) * count;
                 return units - Managers.Almanax.ChancesMet(units, spared, Dice);
             });
-            int signatures = signs ? Math.Min(count, BagCount(Forgemagic.SignatureRune)) : 0;
+            int signatures = signs ? Math.Min(count, BagCount(session, Forgemagic.SignatureRune)) : 0;
             if (signatures > 0) owed[Forgemagic.SignatureRune] = signatures;
             foreach (var (uid, _) in bench.Slots.ToList())
             {
-                var item = Equipment.ByUid(uid);
+                // Off the bench first: once a stack is used up the client has dropped it, and a bench
+                // removal after that made it mask an item it no longer had («not existing item»).
+                await session.SendAsync(WorkshopMessages.Removed(uid));
+                var item = Equipment.ByUid(session, uid);
                 if (item != null && owed.TryGetValue(item.Template, out int left) && left > 0)
                 {
                     int take = Math.Min(left, item.Quantity);
                     if (await ConsumeAsync(session, item, take)) owed[item.Template] = left - take;
                 }
-                await session.SendAsync(WorkshopMessages.Removed(uid));
             }
             bench.Slots.Clear();
             foreach (var gid in owed.Keys.ToList())
             {
-                foreach (var stack in BagStacksOf(gid).ToList())
+                foreach (var stack in BagStacksOf(session, gid).ToList())
                 {
                     if (owed[gid] <= 0) break;
                     int take = Math.Min(owed[gid], stack.Quantity);
@@ -459,7 +461,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task WrapAsync(GameSession session, Bench bench)
         {
             var laid = bench.Slots
-                .Select(s => (Item: Equipment.ByUid(s.Uid), s.Quantity))
+                .Select(s => (Item: Equipment.ByUid(session, s.Uid), s.Quantity))
                 .Where(s => s.Item != null && s.Item.Position == Equipment.Bag)
                 .ToList();
             var paper = laid.Select(s => s.Item).FirstOrDefault(i => GiftWrapping.PresentOf(i!.Template) != 0);
@@ -490,7 +492,7 @@ namespace Jondo.Unity.Server.Handlers
             bench.Slots.Clear();
 
             var effects = Forgemagic.Signed(Forgemagic.Roll(template!, Dice), GiftWrapping.WrappedBy, SessionContext.State.CharacterName);
-            var created = Equipment.Create(present, 1, effects);
+            var created = Equipment.Create(session, present, 1, effects);
             if (created != null)
                 await session.SendAsync(new Game.ObjectsAddedEvent([InventoryMessages.FromCatalogue.InventoryItem(created)]));
             await session.SendAsync(WorkshopMessages.Crafted(present, effects, 1, created?.Uid ?? 0));
@@ -518,14 +520,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var effects = Mods.ItemCraftEvents.Effects(gid, template.Type, Forgemagic.Roll(template, Dice));
                 string key = Forgemagic.Serialize(effects);
-                var stack = BagStacksOf(gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
-                if (stack != null && Equipment.Rewrite(stack, stack.Quantity + count, stack.Effects.ToList()))
+                var stack = BagStacksOf(session, gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
+                if (stack != null && Equipment.Rewrite(session, stack, stack.Quantity + count, stack.Effects.ToList()))
                 {
                     await session.SendAsync(new Game.ObjectsQuantityEvent([new(checked((int)stack.Uid), stack.Quantity)]));
                     return (effects, stack.Uid);
                 }
 
-                var created = Equipment.Create(gid, count, effects);
+                var created = Equipment.Create(session, gid, count, effects);
                 if (created == null) return (effects, 0);
                 await session.SendAsync(new Game.ObjectsAddedEvent([InventoryMessages.FromCatalogue.InventoryItem(created)]));
                 return (effects, created.Uid);
@@ -536,7 +538,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var effects = Forgemagic.Roll(template, Dice, quality);
                 if (i < signatures) effects = Forgemagic.Signed(effects, Forgemagic.CraftedBy, name);
-                var created = Equipment.Create(gid, 1, Mods.ItemCraftEvents.Effects(gid, template.Type, effects));
+                var created = Equipment.Create(session, gid, 1, Mods.ItemCraftEvents.Effects(gid, template.Type, effects));
                 if (created != null) arrived.Add(created);
             }
             if (arrived.Count == 0) return (Array.Empty<Equipment.ItemEffect>(), 0);
@@ -607,7 +609,7 @@ namespace Jondo.Unity.Server.Handlers
             var bench = SessionContext.State.Workshop;
             if (bench == null || !bench.Magus) return;
 
-            var rune = Equipment.ByUid(objectUid);
+            var rune = Equipment.ByUid(session, objectUid);
             if (rune == null || rune.Position != Equipment.Bag)
             {
                 Console.WriteLine("[Workshop] Rune refused: no such rune in the bag.");
@@ -624,7 +626,7 @@ namespace Jondo.Unity.Server.Handlers
                 ? SessionRegistry.FindByCharacter(bench.Commission.CustomerId)
                 : session;
             if (owner == null) return;
-            var rune = CommissionHandler.As(owner, () => Equipment.ByUid(slot.Uid));
+            var rune = Equipment.ByUid(owner, slot.Uid);
             if (rune == null || rune.Position != Equipment.Bag)
             {
                 bench.RuneSlot = null;
@@ -649,7 +651,7 @@ namespace Jondo.Unity.Server.Handlers
                 var itemOwner = commission == null ? crafter : customer;
                 if (itemOwner == null || (commission != null && commission.Ended)) return;
 
-                var item = CommissionHandler.As(itemOwner, () => Equipment.ByUid(bench.Item));
+                var item = Equipment.ByUid(itemOwner, bench.Item);
                 if (item == null || item.Position != Equipment.Bag)
                 {
                     Console.WriteLine("[Workshop] Rune refused: no item on the table.");
@@ -720,7 +722,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (!signatureRune && bench.SignatureSlot is { } sig)
                 {
                     signatureOwner = sig.Customers ? customer : crafter;
-                    signature = signatureOwner == null ? null : CommissionHandler.As(signatureOwner, () => Equipment.ByUid(sig.Uid));
+                    signature = signatureOwner == null ? null : Equipment.ByUid(signatureOwner, sig.Uid);
                     if (signature != null && result.Succeeded)
                         result = new Forgemagic.Result
                         {
@@ -776,13 +778,37 @@ namespace Jondo.Unity.Server.Handlers
                     bench.SignatureSlot = null;
                 }
 
-                // 5. The item, in its owner's bag and on both screens.
-                CommissionHandler.As(itemOwner, () => Equipment.Rewrite(item, item.Quantity, result.Effects));
+                // 5. The item, in its owner's bag and on both screens. A rune changes the one item
+                // on the table: on a stack, the rest keeps its effects as a stack of its own, and
+                // the changed one keeps the uid the table shows. Rewriting the whole stack gave
+                // every copy the rune's result -- a cape wiped by one failure wiped all four.
+                bool changed = Forgemagic.Serialize(result.Effects) != Forgemagic.Serialize(item.Effects);
+                var rest = changed && item.Quantity > 1
+                    ? Equipment.Create(itemOwner, item.Template, item.Quantity - 1, item.Effects.ToList())
+                    : null;
+                if (!Equipment.Rewrite(itemOwner, item, rest != null ? 1 : item.Quantity, result.Effects) && rest != null)
+                {
+                    // The item could not be written: the rest goes back where it came from.
+                    DatabaseManager.DestroyCharacterItem(itemOwner.CharacterId, rest.Uid, rest.Quantity);
+                    Equipment.Remove(itemOwner, rest.Uid, rest.Quantity);
+                    itemOwner.State.SetInventory(itemOwner.State.GetInventoryCopy().Where(i => i.Uid != rest.Uid).ToList());
+                    rest = null;
+                }
                 var craftResult = WorkshopMessages.RuneResult(result, item);
                 await crafter.SendAsync(craftResult);
                 await crafter.SendAsync(new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], false));
                 await SendAsync(customer, craftResult);
                 await SendAsync(customer, new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], true));
+
+                // The owner's bag is told too. kex changes only the table's copy: taken back off
+                // the table, the bag showed the item as it was before the first rune (all its
+                // lines again) until the table closed and the inventory was sent whole.
+                if (rest != null)
+                    await itemOwner.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                        InventoryMessages.FromCatalogue.InventoryItem(rest, itemOwner.State.Language)));
+                if (changed)
+                    await itemOwner.SendAsync(new Game.ObjectModifiedEvent(
+                        InventoryMessages.FromCatalogue.InventoryItem(item, itemOwner.State.Language)));
                 if (ReferenceEquals(runeOwner, crafter) || ReferenceEquals(signatureOwner, crafter))
                     await SendPodsAsync(crafter);
                 if (directRequestUid is int uid)
@@ -840,7 +866,7 @@ namespace Jondo.Unity.Server.Handlers
             int brokenUnits = 0;
             foreach (var (uid, quantity) in bench.Slots.ToList())
             {
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 var template = Forgemagic.TemplateOf(item.Template);
                 if (template == null) continue;
@@ -878,34 +904,35 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
         {
+            var session = SessionContext.Current;
             var template = Forgemagic.TemplateOf(gid);
             if (template == null || quantity <= 0) return false;
             if (Forgemagic.Stacks(template))
             {
                 var effects = Forgemagic.Roll(template, Dice);
                 string key = Forgemagic.Serialize(effects);
-                var stack = BagStacksOf(gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
-                if (stack != null && Equipment.Rewrite(stack, stack.Quantity + quantity, stack.Effects.ToList()))
+                var stack = BagStacksOf(session, gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
+                if (stack != null && Equipment.Rewrite(session, stack, stack.Quantity + quantity, stack.Effects.ToList()))
                 {
-                    await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
+                    await session.SendAsync(InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
                     return true;
                 }
-                return await ArriveAsync(stream, gid, quantity, effects);
+                return await ArriveAsync(session, gid, quantity, effects);
             }
 
             bool any = false;
             for (int i = 0; i < quantity; i++)
-                any |= await ArriveAsync(stream, gid, 1, Forgemagic.Roll(template, Dice));
+                any |= await ArriveAsync(session, gid, 1, Forgemagic.Roll(template, Dice));
             return any;
         }
 
         /// <summary>A new stack in the bag, and the iua that shows it.</summary>
-        private static async Task<bool> ArriveAsync(NetworkStream stream, int gid, int quantity, IReadOnlyList<Equipment.ItemEffect> effects)
+        private static async Task<bool> ArriveAsync(GameSession session, int gid, int quantity, IReadOnlyList<Equipment.ItemEffect> effects)
         {
-            var created = Equipment.Create(gid, quantity, effects);
+            var created = Equipment.Create(session, gid, quantity, effects);
             if (created == null) return false;
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
-                InventoryMessages.FromCatalogue.InventoryItem(created)));
+            await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(created, session.State.Language)));
             return true;
         }
 
@@ -954,13 +981,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             long uid = item.Uid;
             int left = item.Quantity - quantity;
-            bool done = CommissionHandler.As(owner, () =>
-            {
-                if (!DatabaseManager.DestroyCharacterItem(owner.CharacterId, uid, quantity)) return false;
-                Equipment.Remove(uid, quantity);
-                return true;
-            });
-            if (!done) return false;
+            if (!DatabaseManager.DestroyCharacterItem(owner.CharacterId, uid, quantity)) return false;
+            Equipment.Remove(owner, uid, quantity);
             await owner.SendAsync(left > 0 && inWorkshop
                 ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)uid), left),
                     [new(left, Game.ObjectStorage.Inventory)])
@@ -979,11 +1001,11 @@ namespace Jondo.Unity.Server.Handlers
             => InventoryMessages.WeighAsync(session);
 
         /// <summary>The bag's stacks of a template, oldest first. Worn items never go into a workshop.</summary>
-        private static IEnumerable<Equipment.Item> BagStacksOf(int gid)
-            => Equipment.All.Where(i => i.Template == gid && i.Position == Equipment.Bag && i.Quantity > 0)
+        private static IEnumerable<Equipment.Item> BagStacksOf(GameSession session, int gid)
+            => Equipment.All(session).Where(i => i.Template == gid && i.Position == Equipment.Bag && i.Quantity > 0)
                             .OrderBy(i => i.Uid).ToList();
 
-        private static int BagCount(int gid) => BagStacksOf(gid).Sum(i => i.Quantity);
+        private static int BagCount(GameSession session, int gid) => BagStacksOf(session, gid).Sum(i => i.Quantity);
 
         /// <summary>
         /// Whether the result's own craft criterion holds: the idols of Harmonie Daule's bench ask

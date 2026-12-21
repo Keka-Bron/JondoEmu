@@ -54,26 +54,26 @@ public sealed class CrocabuliaEggQuestTests
             var hunters = Assert.IsType<NpcFights.Fight>(NpcFights.For(4783, Passage, 40926));
             Assert.Equal(new[] { 5642, 5642 }, hunters.Monsters.Select(m => m.Monster));
             await Victory(Passage, 5642, 5642);
-            Assert.Equal(1, Equipment.HowMany(20716));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20716));
             Assert.Null(NpcFights.For(4783, Passage, 40926));
             if (tavernFirst) await ReportToSissipie();
             else await ReportToBlak();
             Assert.False(log.ObjectiveDone(14556));
-            Assert.Equal(1, Equipment.HowMany(20716));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20716));
             if (tavernFirst) await ReportToBlak();
             else await ReportToSissipie();
             Assert.True(log.ObjectiveDone(14556));
             foreach (int item in new[] { 20689, 20690, 20714, 20715, 20716 })
-                Assert.Equal(0, Equipment.HowMany(item));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             await Talk(Heights, 2454, 40903, 40902, 40901);
             Assert.True(log.ObjectiveDone(14557));
             Assert.Null(NpcFights.For(2454, Heights, 40904));
             await Victory(137101312, 3726);
             Assert.True(log.ObjectiveDone(14558));
-            Assert.Equal(1, Equipment.HowMany(20204));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20204));
             await Talk(Heights, 2454, 40906, tavernFirst ? 40905 : 40908);
             Assert.True(log.ObjectiveDone(14559));
-            Assert.Equal(tavernFirst ? 0 : 1, Equipment.HowMany(20204));
+            Assert.Equal(tavernFirst ? 0 : 1, Equipment.HowMany(pipe.Session, 20204));
             var ambush = Assert.IsType<NpcFights.Fight>(NpcFights.For(2454, Heights, tavernFirst ? 40904 : 40907));
             Assert.Equal(new[] { 5441, 5442, 5443, 5444 }, ambush.Monsters.Select(m => m.Monster));
             if (tavernFirst)
@@ -85,16 +85,16 @@ public sealed class CrocabuliaEggQuestTests
             }
             await Victory(Heights, 5441, 5442, 5443, 5444);
             Assert.True(log.ObjectiveDone(14560));
-            Assert.Equal(1, Equipment.HowMany(20205));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20205));
             Assert.Null(NpcFights.For(2454, Heights, 40904));
             var kamas = pipe.Session.State.Kamas;
             // The Dark Court fight can also drop 15444. Measure only the hand-in.
-            int skulls = Equipment.HowMany(15444);
+            int skulls = Equipment.HowMany(pipe.Session, 15444);
             await Talk(122421248, 2205, 40878);
             Assert.True(log.Finished(2043));
             Assert.Equal(kamas + 105552, pipe.Session.State.Kamas);
-            Assert.Equal(skulls + 3, Equipment.HowMany(15444));
-            Assert.Equal(1, Equipment.HowMany(20205));
+            Assert.Equal(skulls + 3, Equipment.HowMany(pipe.Session, 15444));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 20205));
 
             Task ReportToSissipie() => Talk(Tavern, 4708, 40925, 40924, 40922);
             Task ReportToBlak() => Talk(Quarter, 4707, 40918, 40917, 40916, 40914);

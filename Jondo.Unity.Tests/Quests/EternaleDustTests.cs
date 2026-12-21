@@ -88,7 +88,7 @@ namespace Jondo.Unity.Tests.Quests
                     }
 
                     // With the cloth already in the bag, the crate keeps its spirit.
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, SpiritualCloth, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, SpiritualCloth, 1));
                     Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, CrateMap, Crate));
                     Assert.False(OnTheMap(CrateMap));
 
@@ -97,14 +97,14 @@ namespace Jondo.Unity.Tests.Quests
                     var (map, element, item) = Eternales[0];
                     pipe.Session.State.MapId = map;
                     Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element));
-                    Assert.Equal(0, Equipment.HowMany(item));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
 
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, DustCatcher, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, DustCatcher, 1));
                     foreach (var (m, e, i) in Eternales)
                     {
                         pipe.Session.State.MapId = m;
                         Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, m, e));
-                        Assert.Equal(1, Equipment.HowMany(i));
+                        Assert.Equal(1, Equipment.HowMany(pipe.Session, i));
                     }
                     // The last of the step: the five powders end the quest.
                     Assert.True(log.Finished(Quest) || log.Run(Quest)!.Done.Contains(Powder));

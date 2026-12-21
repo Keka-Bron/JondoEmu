@@ -169,21 +169,22 @@ namespace Jondo.Unity.Server.Managers
         // ─── Level and rank ───────────────────────────────────────────────────
 
         /// <summary>The character in session's alignment level, «Pa».</summary>
-        public static int Level() => Index().Level(CriterionSide(SessionContext.State.CharacterId), FinishedQuests());
+        public static int Level() => Level(SessionContext.Current);
+        public static int Level(GameSession session) => Index().Level(CriterionSide(session.CharacterId), FinishedQuests(session));
 
         /// <summary>The character in session's rank, «Pr»: one of the client's AlignmentRanks.</summary>
-        public static int Rank() => Index().Rank(CriterionSide(SessionContext.State.CharacterId), FinishedQuests());
+        public static int Rank() => Index().Rank(CriterionSide(SessionContext.State.CharacterId), FinishedQuests(SessionContext.Current));
 
         /// <summary>The alignment and order quests of a side he has finished: what leaving it forgets.</summary>
         public static List<int> QuestsOfSide(int criterionSide)
-            => FinishedQuests().Where(q => Index().SideOf(q) == criterionSide).ToList();
+            => FinishedQuests(SessionContext.Current).Where(q => Index().SideOf(q) == criterionSide).ToList();
 
         /// <summary>Whether finishing a quest moves the alignment level, the rank, or neither.</summary>
         public static (bool Level, bool Rank) Moves(int questId)
             => (Index().Levels.ContainsKey(questId), Index().Ranks.ContainsKey(questId));
 
-        private static IEnumerable<int> FinishedQuests()
-            => SessionContext.State.Quests?.Runs.Values.Where(r => r.Finished).Select(r => r.QuestId)
+        private static IEnumerable<int> FinishedQuests(GameSession session)
+            => session.State.Quests?.Runs.Values.Where(r => r.Finished).Select(r => r.QuestId)
                ?? Enumerable.Empty<int>();
 
         private static volatile Progression? _progressionByCatalogue;

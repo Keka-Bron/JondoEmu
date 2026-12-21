@@ -153,13 +153,13 @@ namespace Jondo.Unity.Tests.World
         {
             pipe.Session.State.CharacterLevel = 50;
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
-            Assert.Equal(1, Equipment.ByUid(uid)?.Quantity);
-            Assert.Equal(0, Equipment.HowMany(inside));
+            Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)?.Quantity);
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, inside));
 
             pipe.Session.State.CharacterLevel = 60;
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
-            Assert.Null(Equipment.ByUid(uid));
-            Assert.Equal(1, Equipment.HowMany(inside));
+            Assert.Null(Equipment.ByUid(pipe.Session, uid));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, inside));
         });
 
         /// <summary>
@@ -173,8 +173,8 @@ namespace Jondo.Unity.Tests.World
         {
             Assert.Equal(34990, inside);
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
-            Assert.Equal(1, Equipment.ByUid(uid)?.Quantity);
-            Assert.Equal(0, Equipment.HowMany(inside));
+            Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)?.Quantity);
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, inside));
         });
 
         /// <summary>
@@ -202,7 +202,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, box, 1, Equipment.Bag, ""));
-                    Equipment.Add(uid, box, 1, Equipment.Bag, "");
+                    Equipment.Add(pipe.Session, uid, box, 1, Equipment.Bag, "");
                     await use(pipe, uid, inside);
                 }
             }

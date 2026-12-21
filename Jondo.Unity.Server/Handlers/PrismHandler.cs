@@ -73,8 +73,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (refusal > 0)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, refusal)));
+                await session.SendAsync(InfoMessages.Error(refusal));
                 return true;
             }
 
@@ -84,8 +83,7 @@ namespace Jondo.Unity.Server.Handlers
             if (priority != null && priority.AllianceId != alliance.Id)
             {
                 long minutes = Math.Max(1, (priority.UntilUtcMs - now + 59_999) / 60_000);
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, PriorityOfAnother, minutes.ToString())));
+                await session.SendAsync(InfoMessages.Error(PriorityOfAnother, minutes.ToString()));
                 return true;
             }
             var (state, nextChange) = ConquestHandler.BirthOf(alliance.Id, map.SubAreaId, now);
@@ -93,8 +91,7 @@ namespace Jondo.Unity.Server.Handlers
             var prism = PrismStore.Place(alliance.Id, map.SubAreaId, me.MapId, me.CellId, me.Orientation, state, nextChange);
             if (prism == null)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ZoneTaken)));
+                await session.SendAsync(InfoMessages.Error(ZoneTaken));
                 return true;
             }
             if (priority != null) Conquests.TakePriority(map.SubAreaId);
@@ -274,13 +271,13 @@ namespace Jondo.Unity.Server.Handlers
             var prism = PrismStore.OnMap(me.MapId);
             if (prism == null)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NoPrismHere)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(NoPrismHere));
                 return;
             }
             var alliance = AllianceStore.ById(prism.AllianceId);
             if (alliance == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != alliance.Id)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotYourPrism)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(NotYourPrism));
                 return;
             }
             if (!AllianceStore.HasRight(me.CharacterId, AllianceData.PlacePrism))
@@ -290,7 +287,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (prism.State == PrismStore.Vulnerable)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, StateForbids)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
                 return;
             }
 
@@ -312,20 +309,19 @@ namespace Jondo.Unity.Server.Handlers
             if (uid <= 0 || quantity <= 0) return true;
 
             var prism = PrismStore.All().FirstOrDefault(p => p.Id == me.OpenPrismCrystals);
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (prism == null || item == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != prism.AllianceId) return true;
             int hours = CrystalHours(item.Template);
             if (hours <= 0) return true;
 
             if (prism.CrystalsUsed >= PrismProtocol.MaxCrystals)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning,
-                    CrystalLimitReached, PrismProtocol.MaxCrystals.ToString())));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(CrystalLimitReached, PrismProtocol.MaxCrystals.ToString()));
                 return true;
             }
             if (prism.State == PrismStore.Weakened || prism.State == PrismStore.Vulnerable)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, StateForbids)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
                 return true;
             }
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, uid)) return true;
@@ -367,15 +363,13 @@ namespace Jondo.Unity.Server.Handlers
             // one is being conquered, a pacified one is protected (Translations 1149320).
             if (prism.State != PrismStore.Normal)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, StateForbids)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
                 return;
             }
             if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - prism.PlacedUtcMs
                 < Math.Max(0, ServerSettings.Current.PrismProtectionMinutes) * 60_000L)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, TooYoungToAttack)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(TooYoungToAttack));
                 return;
             }
 

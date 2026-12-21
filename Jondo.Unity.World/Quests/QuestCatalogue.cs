@@ -273,6 +273,8 @@ namespace Jondo.Unity.World.Quests
             1 => finishedAt < QuestResets.Daily(now),
             2 => finishedAt < QuestResets.Weekly(now),
             3 => finishedAt < QuestResets.Yearly(now),
+            // The reconciliation cells have a rolling 24-hour cooldown.
+            _ when Id == 712 => now - finishedAt >= TimeSpan.FromDays(1),
             _ => Repeatable,
         };
 
@@ -584,7 +586,9 @@ namespace Jondo.Unity.World.Quests
                     TypeId = (int)Long(row, "type"),
                     DungeonOnly = Long(row, "dungeonOnly") != 0,
                     // A map 3.6 moved reads as where it stands now (content/maps/moved.json).
-                    MapId = Jondo.Unity.World.Maps.MovedMaps.Now(Long(row, "map")),
+                    // Both Groocse markers point outside. Only the second names
+                    // the interior, reached through the locked door after finding its key.
+                    MapId = id == 14744 ? 195298316 : Jondo.Unity.World.Maps.MovedMaps.Now(Long(row, "map")),
                     Coords = coordinates.Count == 2 ? (coordinates[0], coordinates[1]) : null,
                     Parameters = Numbers(row, "params"),
                 };
@@ -721,9 +725,13 @@ namespace Jondo.Unity.World.Quests
                     Dungeon = Long(row, "dungeon") != 0,
                     Party = Long(row, "party") != 0,
                     Event = Long(row, "event") != 0,
-                    Repeatable = Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
-                                 || AlmanaxActivities.RepeatsDuringEvent(id),
-                    RepeatType = (int)Long(row, "repeatType"),
+                    // The sunflower order omits the daily flag of its 33 siblings.
+                    // Oranges pressées is immediately repeatable (twenty runs for 874).
+                    Repeatable = id is 496 or 712 or 857 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
+                                 || AlmanaxActivities.RepeatsDuringEvent(id)
+                                 // Both clan leaders offer another crater, forest or crystal task immediately.
+                                 || id is >= 926 and <= 933 or 937,
+                    RepeatType = id == 496 ? 1 : (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     CatalogueCriterion = catalogueCriterion,
                     Givers = givers,

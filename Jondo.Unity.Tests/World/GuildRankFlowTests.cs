@@ -38,7 +38,7 @@ public sealed class GuildRankFlowTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Entry_uses_actual_ranks_at_both_positions_before_silent_membership_or_the_unguilded_template(bool guilded)
+    public async Task Entry_sends_actual_ranks_once_before_silent_membership_or_the_unguilded_template(bool guilded)
     {
         var guild = CreateGuild();
         var custom = GuildStore.CreateRank(guild.Id, "Custom member", 91_001, 2);
@@ -59,7 +59,8 @@ public sealed class GuildRankFlowTests : IDisposable
         int membershipStart = packets.Count;
         await GuildHandler.SendMembershipAtEntryAsync(session).WaitAsync(TimeSpan.FromSeconds(5));
         var snapshots = packets.Where(IsRanks).Select(packet => Assert.IsType<GuildRanksEvent>(Codec.Decode(packet).Content)).ToArray();
-        Assert.Equal(guilded ? 2 : 1, snapshots.Length);
+        // Every captured entry sends jco once, in the initial state; the membership does not repeat it.
+        Assert.Single(snapshots);
         Assert.All(snapshots, snapshot =>
         {
             if (guilded) Assert.Equal("Custom member", Assert.Single(snapshot.Ranks, rank => rank.Id == custom.Id).Name);
@@ -67,7 +68,6 @@ public sealed class GuildRankFlowTests : IDisposable
         });
         var membership = packets.Skip(membershipStart).Select(packet => Codec.Decode(packet).Content).ToArray();
         if (guilded) Assert.Collection(membership,
-            message => Assert.IsType<GuildRanksEvent>(message),
             message => Assert.Equal(custom.Id, Assert.IsType<GuildMembershipEvent>(message).RankId),
             message => Assert.IsType<GuildGeneralInformationEvent>(message),
             message => Assert.IsType<GuildMembersEvent>(message));

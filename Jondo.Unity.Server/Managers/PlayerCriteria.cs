@@ -59,21 +59,22 @@ namespace Jondo.Unity.Server.Managers
         public static Criterion.Resolver ResolverFor(long mapId, Func<int, int>? held = null, int monsterId = 0,
                                                      bool? playerAlive = null, bool? soulStoneFight = null)
         {
-            var state = SessionContext.State;
-            held ??= Equipment.HowMany;
-            var facts = new Facts(state, Quests.Log, Quests.Book, mapId, held, state.JobLevel, HuntingWeaponInHand,
-                                  Equipment.HowManyWorn, monsterId, playerAlive, soulStoneFight,
+            var session = SessionContext.Current;
+            var state = session.State;
+            held ??= gid => Equipment.HowMany(session, gid);
+            var facts = new Facts(state, Quests.Log, Quests.Book, mapId, held, state.JobLevel, () => HuntingWeaponInHand(session),
+                                  gid => Equipment.HowManyWorn(session, gid), monsterId, playerAlive, soulStoneFight,
                                   titleId => Titles.Knows(state.CharacterId, titleId),
-                                  slot => Equipment.InSlot(slot) is { Quantity: > 0 },
-                                  () => Equipment.Worn == 0,
+                                  slot => Equipment.InSlot(session, slot) is { Quantity: > 0 },
+                                  () => Equipment.Worn(session) == 0,
                                   MobSpawnManager.IsMonsterAliveInSubarea,
-                                  () => SessionContext.Actual is { IsAuthenticated: true } session
+                                  () => session.IsAuthenticated
                                       && DatabaseManager.TryGetAccountRole(session.AccountId, out int role)
                                           ? role >= Jondo.Unity.Launcher.Roles.Administrador
                                           : null,
                                   KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel),
-                                  HavenBagTheme: id => SessionContext.Current.AccountId > 0
-                                      ? HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, id) : null,
+                                  HavenBagTheme: id => session.AccountId > 0
+                                      ? HavenBagAccess.OwnsTheme(session.AccountId, id) : null,
                                   FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed));
             return condition => Resolve(condition, facts);
         }
@@ -84,8 +85,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The weapon's slot.</summary>
         private const int WeaponSlot = 1;
 
-        private static bool HuntingWeaponInHand()
-            => Equipment.InSlot(WeaponSlot)?.Effects.Any(e => e.Effect == HuntingWeaponEffect) ?? false;
+        private static bool HuntingWeaponInHand(GameSession session)
+            => Equipment.InSlot(session, WeaponSlot)?.Effects.Any(e => e.Effect == HuntingWeaponEffect) ?? false;
 
         /// <summary>Whether the roleplay map is one of the Bonta or Brakmar arenas.</summary>
         private static bool? IsBontaOrBrakmarArena(long mapId)
@@ -346,10 +347,11 @@ namespace Jondo.Unity.Server.Managers
                     Answer objectiveState = facts.State.Achievements.ObjectiveState((int)value);
                     return objectiveState == Answer.Unknown ? Answer.Unknown : Truth(objectiveState == Answer.True, op);
 
-                // Sv is the server-wide, week-long world quest where players gather items to open
-                // the Grozilla and Grasmera door. Its event ID and state are not mapped yet, so keep
-                // it Unknown until both are authoritative.
-                case "Sv": return Answer.Unknown;
+                // Only 970 is identified, by quest 758 and its three note sheets.
+                case "Sv":
+                    if (condition.Args.Count != 2 || condition.Args[0] != "970" || value is < 1 or > 3)
+                        return Answer.Unknown;
+                    return Compare(VulkaniaWager.Sheet(QuestLog.Clock()), op, value);
 
                 // A yearly event or a content switch, the client's StaticCriterion, which only the
                 // real server judges: answered only where its meaning is known (SeasonalEvents.IsKnown),
@@ -490,7 +492,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 var step = facts.Book.Step(run.StepId);
                 if (step == null) continue;
-                pending.AddRange(step.Objectives.Select(o => o.Id).Where(id => !run.Done.Contains(id)));
+                pending.AddRange(step.Objectives.Select(o => o.Id).Where(id => run.IncludesObjective(id) && !run.Done.Contains(id)));
             }
             return op switch
             {

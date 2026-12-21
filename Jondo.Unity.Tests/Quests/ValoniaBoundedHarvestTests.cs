@@ -78,7 +78,7 @@ public sealed class ValoniaBoundedHarvestTests
     {
         var uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,character,Item,count,Equipment.Bag,""));
-        Equipment.Add(uid,Item,count,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,Item,count,Equipment.Bag,"");
     }
     private static void Clean(long character)
     {
@@ -97,29 +97,29 @@ public sealed class ValoniaBoundedHarvestTests
             await using var pipe=await ClientPipe.OpenAsync(First,First,Props[0].map,"HarvestFixture");
             using var scope=SessionContext.Push(pipe.Session);
             var log=Journal(pipe.Session);
-            Assert.True(await Click(pipe,0));Assert.Equal(2,Equipment.HowMany(Item));
-            Assert.False(await Click(pipe,0));Assert.Equal(2,Equipment.HowMany(Item));
-            Assert.True(await Click(pipe,1));Assert.Equal(4,Equipment.HowMany(Item));
+            Assert.True(await Click(pipe,0));Assert.Equal(2,Equipment.HowMany(pipe.Session, Item));
+            Assert.False(await Click(pipe,0));Assert.Equal(2,Equipment.HowMany(pipe.Session, Item));
+            Assert.True(await Click(pipe,1));Assert.Equal(4,Equipment.HowMany(pipe.Session, Item));
             QuestEngine.LoadFrom(First);log=QuestEngine.Log!;
             Assert.False(await Click(pipe,0));Assert.False(await Click(pipe,1));
-            Assert.Equal(4,Equipment.HowMany(Item));
+            Assert.Equal(4,Equipment.HowMany(pipe.Session, Item));
             for(int i=2;i<Props.Length;i++)Assert.True(await Click(pipe,i));
-            Assert.Equal(12,Equipment.HowMany(Item));
+            Assert.Equal(12,Equipment.HowMany(pipe.Session, Item));
             Assert.Equal(63,log.Run(Quest)!.Counted[Objective]);
             Assert.False(log.ObjectiveDone(Objective));
             QuestEngine.LoadFrom(First);log=QuestEngine.Log!;
             for(int i=0;i<Props.Length;i++)Assert.False(await Click(pipe,i));
-            Assert.Equal(12,Equipment.HowMany(Item));Assert.Equal(63,log.Run(Quest)!.Counted[Objective]);
+            Assert.Equal(12,Equipment.HowMany(pipe.Session, Item));Assert.Equal(63,log.Run(Quest)!.Counted[Objective]);
             Assert.False(QuestEngine.CanHandOver(Objective));
             // The NPC contribution is an explicit unit-test inventory fixture,
             // not a claim that the NPC dialogue was played.
-            Add(First,8);Assert.Equal(20,Equipment.HowMany(Item));
+            Add(First,8);Assert.Equal(20,Equipment.HowMany(pipe.Session, Item));
             Assert.False(log.ObjectiveDone(Objective));Assert.True(QuestEngine.CanHandOver(Objective));
             pipe.Session.State.MapId=223348994;
             Assert.True(await QuestEngine.CompleteByReplyAsync(pipe.Session,Quest,Objective));
-            Assert.True(log.ObjectiveDone(Objective));Assert.Equal(0,Equipment.HowMany(Item));
+            Assert.True(log.ObjectiveDone(Objective));Assert.Equal(0,Equipment.HowMany(pipe.Session, Item));
             Assert.False(await QuestEngine.CompleteByReplyAsync(pipe.Session,Quest,Objective));
-            Assert.Equal(0,Equipment.HowMany(Item));
+            Assert.Equal(0,Equipment.HowMany(pipe.Session, Item));
         }
         finally{Clean(First);Clean(Second);}
     }
@@ -133,10 +133,10 @@ public sealed class ValoniaBoundedHarvestTests
             await using var pipe=await ClientPipe.OpenAsync(First,First,Props[0].map,"HarvestCapFixture");
             using var scope=SessionContext.Push(pipe.Session);var log=Journal(pipe.Session);
             Add(First,19);
-            Assert.True(await Click(pipe,0));Assert.Equal(20,Equipment.HowMany(Item));
+            Assert.True(await Click(pipe,0));Assert.Equal(20,Equipment.HowMany(pipe.Session, Item));
             int firstMask=log.Run(Quest)!.Counted[Objective];
             Assert.True(firstMask>0 && (firstMask&(firstMask-1))==0);
-            Assert.False(await Click(pipe,1));Assert.Equal(20,Equipment.HowMany(Item));
+            Assert.False(await Click(pipe,1));Assert.Equal(20,Equipment.HowMany(pipe.Session, Item));
             Assert.Equal(firstMask,log.Run(Quest)!.Counted[Objective]);
             Assert.False(log.ObjectiveDone(Objective));
         }
@@ -154,18 +154,18 @@ public sealed class ValoniaBoundedHarvestTests
             int firstMask;
             using(SessionContext.Push(one.Session))
             {
-                var log=Journal(one.Session);Assert.True(await Click(one,0));Assert.Equal(2,Equipment.HowMany(Item));
+                var log=Journal(one.Session);Assert.True(await Click(one,0));Assert.Equal(2,Equipment.HowMany(one.Session, Item));
                 firstMask=log.Run(Quest)!.Counted[Objective];
                 Assert.True(firstMask>0 && (firstMask&(firstMask-1))==0);
             }
             using(SessionContext.Push(two.Session))
             {
-                var log=Journal(two.Session);Assert.True(await Click(two,0));Assert.Equal(2,Equipment.HowMany(Item));
+                var log=Journal(two.Session);Assert.True(await Click(two,0));Assert.Equal(2,Equipment.HowMany(two.Session, Item));
                 Assert.Equal(firstMask,log.Run(Quest)!.Counted[Objective]);
             }
             using(SessionContext.Push(one.Session))
             {
-                QuestEngine.LoadFrom(First);Assert.False(await Click(one,0));Assert.Equal(2,Equipment.HowMany(Item));
+                QuestEngine.LoadFrom(First);Assert.False(await Click(one,0));Assert.Equal(2,Equipment.HowMany(one.Session, Item));
             }
         }
         finally{Clean(First);Clean(Second);}
@@ -191,12 +191,12 @@ public sealed class ValoniaBoundedHarvestTests
             {
                 var prop=binding.Elements[i];pipe.Session.State.MapId=prop.MapId;
                 Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,prop.MapId,prop.ElementId));
-                Assert.Equal(i+1,Equipment.HowMany(21258));
+                Assert.Equal(i+1,Equipment.HowMany(pipe.Session, 21258));
                 if(i==1)
                 {
                     QuestEngine.LoadFrom(First);log=QuestEngine.Log!;
                     Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,prop.MapId,prop.ElementId));
-                    Assert.Equal(2,Equipment.HowMany(21258));
+                    Assert.Equal(2,Equipment.HowMany(pipe.Session, 21258));
                 }
                 Assert.Equal(i==binding.Elements.Count-1,log.ObjectiveDone(15116));
             }

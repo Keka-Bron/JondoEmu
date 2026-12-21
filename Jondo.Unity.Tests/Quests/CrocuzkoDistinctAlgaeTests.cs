@@ -42,19 +42,19 @@ public sealed class CrocuzkoDistinctAlgaeTests
                 return await QuestEngine.OnInteractiveUsedAsync(pipe.Session, element.MapId, element.ElementId);
             }
             Assert.True(await Click(elements[0]));
-            Assert.Equal(1, Equipment.HowMany(21258));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 21258));
             Assert.False(QuestEngine.Log!.ObjectiveDone(15116));
             QuestEngine.LoadFrom(Character);
             Assert.False(await Click(elements[0]));
-            Assert.Equal(1, Equipment.HowMany(21258));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 21258));
             foreach (var element in elements.Skip(1))
                 Assert.True(await Click(element));
-            Assert.Equal(5, Equipment.HowMany(21258));
+            Assert.Equal(5, Equipment.HowMany(pipe.Session, 21258));
             Assert.True(QuestEngine.Log!.ObjectiveDone(15116));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.ObjectiveDone(15116));
             Assert.False(await Click(elements[0]));
-            Assert.Equal(5, Equipment.HowMany(21258));
+            Assert.Equal(5, Equipment.HowMany(pipe.Session, 21258));
         }
         finally { Clean(); }
     }

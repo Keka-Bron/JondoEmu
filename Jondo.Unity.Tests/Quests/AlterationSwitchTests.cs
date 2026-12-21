@@ -51,12 +51,12 @@ namespace Jondo.Unity.Tests.Quests
 
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, Switch, 1, Equipment.Bag, ""));
-                    Equipment.Add(uid, Switch, 1, Equipment.Bag, "");
+                    Equipment.Add(pipe.Session, uid, Switch, 1, Equipment.Bag, "");
 
                     await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
 
                     Assert.True(Alterations.Has(Character, Alteration));
-                    Assert.NotNull(Equipment.ByUid(uid));
+                    Assert.NotNull(Equipment.ByUid(pipe.Session, uid));
                 }
             }
             finally

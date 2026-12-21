@@ -56,8 +56,8 @@ namespace Jondo.Unity.Tests.World
             var path = MapGeometry.FindShortestPath(arrival, inland, floor);
             Assert.True(path.Count > 1, $"No route from native arrival {map}:{arrival} to {inland}");
             Assert.All(path, cell => Assert.Contains(cell, MapManager.GetStandable(map)));
-            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
-            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+            var keys = SimulatedPlayer.Corners(path).ToArray();
+            Assert.Equal(path, DecodeNative(keys));
 
             var frames = new List<GameFrame>();
             var session = new GameSession(new CombatRecordingCodec(frames.Add), _ => Task.CompletedTask);
@@ -99,8 +99,8 @@ namespace Jondo.Unity.Tests.World
             Assert.All(doors, cell => Assert.NotEmpty(MapGeometry.FindShortestPath(arrival, cell, floor)));
 
             var path = MapGeometry.FindShortestPath(arrival, doors[0], floor);
-            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
-            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+            var keys = SimulatedPlayer.Corners(path).ToArray();
+            Assert.Equal(path, DecodeNative(keys));
             var frames = new List<GameFrame>();
             await using var pipe = await ClientPipe.OpenAsync(9_900_300_003, 9_900_300_004, from,
                 codec: new CombatRecordingCodec(frames.Add));
@@ -115,6 +115,37 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(target, session.State.MapId);
             Assert.Equal(target, Assert.Single(frames.Select(frame => frame.Content).OfType<MapCurrentEvent>()).MapId);
             Assert.DoesNotContain(frames, frame => frame.Content is MapMovementRefusedEvent);
+        }
+
+        /// <summary>
+        /// Walking off a map with a marketplace open closes it on the client too: it used to be only
+        /// forgotten on the server, the window stayed up, and every sale made in it was dropped unanswered.
+        /// </summary>
+        [Fact]
+        public async Task Walking_off_a_map_closes_an_open_marketplace_on_the_client()
+        {
+            Maps();
+            const long from = 191104002, target = 191105026;
+            const int arrival = 224;
+            var way = Assert.Single(SimulatedPlayer.WaysOut(from), exit => exit.To == target);
+            var floor = MapManager.GetStandable(from)!;
+            int door = SimulatedPlayer.ReachableBorderCells(from, arrival, way.Cells)[0];
+            var path = MapGeometry.FindShortestPath(arrival, door, floor);
+            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
+            var frames = new List<GameFrame>();
+            await using var pipe = await ClientPipe.OpenAsync(9_900_300_005, 9_900_300_006, from,
+                codec: new CombatRecordingCodec(frames.Add));
+            var session = pipe.Session;
+            session.State.CellId = arrival;
+            using var turn = await session.EnterTurnAsync();
+            await WorldMoveHandler.ConfirmMovementAsync(session, new(from, keys, false));
+            session.State.Marketplace = new() { House = 1262, Selling = true };
+            await WorldMoveHandler.AllowMapExitAsync(session, 1);
+            await WorldMoveHandler.ChangeMapAsync(session, new(checked((int)target), false));
+
+            Assert.Equal(target, session.State.MapId);
+            Assert.Null(session.State.Marketplace);
+            Assert.Contains(new ExchangeLeaveEvent(false, DialogType.DialogExchange), frames.Select(frame => frame.Content));
         }
 
         /// <summary>
@@ -183,10 +214,10 @@ namespace Jondo.Unity.Tests.World
 
         // Invoke the actual production decoder, not a second implementation of its rules.
         // Keeping its visibility private avoids adding a gameplay API only for a regression test.
-        private static List<int> DecodeNative(IEnumerable<long> keys)
+        private static List<int> DecodeNative(IEnumerable<int> keys)
             => (List<int>)typeof(WorldMoveHandler)
                 .GetMethod("ExpandRoleplayPath", BindingFlags.Static | BindingFlags.NonPublic)!
-                .Invoke(null, new object[] { keys.Select(checkedKey => checked((int)checkedKey)).ToArray() })!;
+                .Invoke(null, new object[] { keys.ToArray() })!;
 
         private static readonly (int X, int Y)[] ScreenDirections =
             [(1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1)];

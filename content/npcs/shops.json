@@ -63,6 +63,10 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+    {"npc": 1524, "currency": 12838, "items": [{"gid": 29476, "price": 100}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},
+    {"npc": 1525, "currency": 12839, "items": [{"gid": 29477, "price": 100}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},
+    {"npc": 1526, "currency": 12840, "items": [{"gid": 29478, "price": 100}, {"gid": 20669, "price": 100, "criterion": "OA=2005"}, {"gid": 29456, "price": 200, "criterion": "OA=6271&OA=6272&OA=6273"}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},
+    {"npc": 1457, "items": [{"gid": 12609, "price": 99}, {"gid": 12611, "price": 49}], "why": "DPLN Des Kœurs du tonnerre ! Food sold at the bar [-44,44], Pikie's greeting 9503."},
     {
       "npc": 3816,
       "currency": 31434,

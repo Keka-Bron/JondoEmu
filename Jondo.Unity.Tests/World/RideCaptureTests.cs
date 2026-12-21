@@ -142,16 +142,16 @@ namespace Jondo.Unity.Tests.World
             {
                 int spell = Breeding.NetByItem(MultiplierDragoturkeys)!.Spell;
                 Assert.True(RideCapture.MayCast(fight, breeder, spell));
-                var caught = await RideCapture.CastAsync(null!, fight, breeder, spell, centre);
+                var caught = await RideCapture.CastAsync(player, fight, breeder, spell, centre);
                 Assert.Equal(almond, Assert.Single(caught));
                 Assert.False(RideCapture.MayCast(fight, breeder, spell));
                 Assert.True(RideCapture.MayCast(fight, breeder, 0));   // anything else still goes
-                Assert.Empty(await RideCapture.CastAsync(null!, fight, breeder, spell, centre));
+                Assert.Empty(await RideCapture.CastAsync(player, fight, breeder, spell, centre));
 
                 // The ally's net finds it marked already.
                 int universal = Breeding.NetByItem(Universal)!.Spell;
                 Assert.True(RideCapture.MayCast(fight, ally, universal));
-                Assert.Empty(await RideCapture.CastAsync(null!, fight, ally, universal, centre));
+                Assert.Empty(await RideCapture.CastAsync(player, fight, ally, universal, centre));
 
                 var rides = RideCapture.RidesOf(fight.FightId, breeder.Id);
                 Assert.Equal(2, rides[Breeding.RideOfWild(AlmondDragoturkey)!.Id]);
@@ -177,11 +177,11 @@ namespace Jondo.Unity.Tests.World
             player.State.CharacterId = 9_100_300;
             using (SessionContext.Push(player))
             {
-                Equipment.Add(9_100_301, ReinforcedDragoturkeys, 2, Equipment.Bag, null);
+                Equipment.Add(player, 9_100_301, ReinforcedDragoturkeys, 2, Equipment.Bag, null);
                 Assert.Equal(0, RideCapture.SpellOfEquippedNet());
 
-                Equipment.Remove(9_100_301, 2);
-                Equipment.Add(9_100_302, ReinforcedDragoturkeys, 2, RideCapture.ConsumableSlot, null);
+                Equipment.Remove(player, 9_100_301, 2);
+                Equipment.Add(player, 9_100_302, ReinforcedDragoturkeys, 2, RideCapture.ConsumableSlot, null);
                 Assert.Equal(32270, RideCapture.SpellOfEquippedNet());
 
                 var layout = FightSpellLayout.ForFight(1, 1, 0);

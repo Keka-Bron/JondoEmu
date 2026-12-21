@@ -88,7 +88,7 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
-        public void Only_the_ten_calendar_activities_gain_immediate_repetition()
+        public void Only_calendar_activities_Vulkania_clan_tasks_and_documented_Kwismas_exceptions_override_repetition()
         {
             if (!File.Exists(Paths.QuestsJson)) return;
             var book = new QuestCatalogue();
@@ -100,8 +100,11 @@ namespace Jondo.Unity.Tests.Quests
                 var row = raw.GetProperty(quest.Id.ToString());
                 int type = row.TryGetProperty("repeatType", out var rt) ? rt.GetInt32() : 0;
                 int limit = row.TryGetProperty("repeatLimit", out var rl) ? rl.GetInt32() : 0;
-                Assert.Equal(type, quest.RepeatType);
-                Assert.Equal(type > 0 || limit > 1 || activities.Contains(quest.Id), quest.Repeatable);
+                // 496 follows the daily orders, 712 waits 24 hours and 857 is a repeatable race.
+                Assert.Equal(quest.Id == 496 ? 1 : type, quest.RepeatType);
+                bool clanTask = quest.Id is 926 or 927 or 928 or 929 or 930 or 931 or 932 or 933 or 937;
+                Assert.Equal(type > 0 || limit > 1 || activities.Contains(quest.Id) || clanTask
+                    || quest.Id is 496 or 712 or 857, quest.Repeatable);
             }
             foreach (int id in activities)
             {
@@ -267,7 +270,7 @@ namespace Jondo.Unity.Tests.Quests
                     var won = Victory(map, members);
                     await QuestWatcher.FightEndedAsync(pipe.Session, won, won: false);
                     Assert.False(QuestEngine.Log.ObjectiveDone(objective));
-                    Assert.Equal(0, Equipment.HowMany(item));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
 
                     foreach (int level in new[] { 20, 30, 39, 50, 109, 110, 200 })
                     {
@@ -279,7 +282,7 @@ namespace Jondo.Unity.Tests.Quests
                     pipe.Session.State.CharacterLevel = 200;
                     var loot = Loot(won);
                     Assert.Equal(2, loot[item]);
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, item, loot[item]));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, item, loot[item]));
                     await QuestWatcher.FightEndedAsync(pipe.Session, won, won: true);
                     Assert.True(QuestEngine.Log.ObjectiveDone(objective));
                     Assert.Null(NpcFights.For(npc, map, reply));
@@ -292,7 +295,7 @@ namespace Jondo.Unity.Tests.Quests
                         Talk(pipe.Session, npc, e.GetProperty("opening").GetInt64());
                         await Reply(pipe, e.GetProperty("healReply").GetInt64());
                         Assert.Equal(0, RestingLife.MissingAt(Character, DateTime.UtcNow));
-                        Assert.Equal(2, Equipment.HowMany(item));
+                        Assert.Equal(2, Equipment.HowMany(pipe.Session, item));
                     }
                 }
 
@@ -308,7 +311,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.True(QuestEngine.Log.Finished(quest));
                 Assert.Equal(experience + expected, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
-                foreach (var e in p.GetProperty("encounters").EnumerateArray()) Assert.Equal(0, Equipment.HowMany(e.GetProperty("item").GetInt32()));
+                foreach (var e in p.GetProperty("encounters").EnumerateArray()) Assert.Equal(0, Equipment.HowMany(pipe.Session, e.GetProperty("item").GetInt32()));
 
                 long paid = pipe.Session.State.Experience;
                 Talk(pipe.Session, giverNpc, finish.GetProperty("opening").GetInt64());

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -35,11 +36,7 @@ namespace Jondo.Unity.Tests.Social
             }
         }
 
-        private static byte[] ByName(string op, int field, string name)
-            => ConnectionProtocol.Push(op, Pb.New().Msg(field, Pb.New().Msg(4, Pb.New().Str(1, name))).Build());
-
-        private static byte[] ById(string op, int field, long account)
-            => ConnectionProtocol.Push(op, Pb.New().Var(field, account).Build());
+        private static PlayerSearch ByName(string name) => new(new PlayerSearchCaseSearchByCharacterName(new(name)));
 
         [Fact]
         public async Task Live_lists_use_the_explicit_account_and_framed_codec_on_repeated_and_empty_refreshes()
@@ -92,7 +89,7 @@ namespace Jondo.Unity.Tests.Social
                 Contacts.Add(AccountB, AccountA, Contacts.Contact);
                 using var context = SessionContext.Push(b.Session);
                 using var turn = await a.Session.EnterTurnAsync();
-                await Assert.ThrowsAsync<System.IO.IOException>(() => FriendsHandler.AddContactAsync(a.Session, ByName("koq", 2, "Failed-Dos")));
+                await Assert.ThrowsAsync<System.IO.IOException>(() => FriendsHandler.AddContactAsync(a.Session, new(ByName("Failed-Dos"))));
                 Assert.True(Contacts.AreMutual(AccountA, AccountB));
                 Assert.IsType<FriendListEvent>(Assert.Single(codec.Frames).Content);
                 Assert.False(a.FromServer.DataAvailable);
@@ -128,28 +125,26 @@ namespace Jondo.Unity.Tests.Social
             Forget();
             try
             {
-                await using var b = await ClientPipe.OpenAsync(AccountB, 8_870_100_002, Map, "Amigo-Dos");
+                await using var b = await ClientPipe.OpenAsync(AccountB, 8_870_100_002, Map, "Amigo-Dos", enterWorld: false);
                 await using var c = await ClientPipe.OpenAsync(AccountC, 8_870_100_003, Map, "Amigo-Tres");
                 Contacts.Add(AccountA, AccountB, Contacts.Contact);
                 Contacts.Add(AccountB, AccountA, Contacts.Contact);
                 Contacts.Add(AccountC, AccountA, Contacts.Contact);   // A never listed C: one-way
 
-                using (SessionContext.Push(b.Session))
-                    FriendsHandler.SetConnectionWarnings(ConnectionProtocol.Push("koe", Pb.New().Var(1, 1).Build()));
-                using (SessionContext.Push(c.Session))
-                    FriendsHandler.SetConnectionWarnings(ConnectionProtocol.Push("koe", Pb.New().Var(1, 1).Build()));
+                await b.DispatchAsync(new FriendSetWarnOnConnectionRequest(true));
+                b.Session.EnterWorld();
+                await c.DispatchAsync(new FriendSetWarnOnConnectionRequest(true));
                 Assert.True(Contacts.WarnsOnConnection(AccountB));
 
                 await using var a = await ClientPipe.OpenAsync(AccountA, 8_870_100_001, Map, "Amigo-Uno");
                 await FriendsHandler.OnWorldEntryAsync(a.Session);
-                Assert.Equal(ConnectionProtocol.BuildSystemMessage(FriendsHandler.FriendOnline,
-                                 HouseHandler.AccountTagOf(AccountA).Name, "Amigo-Uno", "8870100001"),
-                             await b.Next(Jondo.Unity.Protocol.Op.Lqn));
+                var warning = await b.NextEvent<TextInformationEvent>();
+                Assert.Equal(FriendsHandler.FriendOnline, warning.MessageId);
+                Assert.Equal(new[] { HouseHandler.AccountTagOf(AccountA).Name, "Amigo-Uno", "8870100001" }, warning.Parameters);
                 await c.Quiet();
 
                 // Switched off, B hears nothing the next time.
-                using (SessionContext.Push(b.Session))
-                    FriendsHandler.SetConnectionWarnings(ConnectionProtocol.Push("koe", Pb.New().Build()));
+                await b.DispatchAsync(new FriendSetWarnOnConnectionRequest(false));
                 Assert.False(Contacts.WarnsOnConnection(AccountB));
                 await FriendsHandler.OnWorldEntryAsync(a.Session);
                 await b.Quiet();
@@ -162,17 +157,43 @@ namespace Jondo.Unity.Tests.Social
             }
         }
 
-        private static ProtoMessage Parse(byte[] payload) => ProtoMessage.Parse(payload);
+        /// <summary>
+        /// The two contact warnings of Options' game category, kpb { 1 enable } and koc { 2 enable }: kept
+        /// per account, as koe is, and nothing goes back -- the real server answers neither. The
+        /// login capture's frames carry both empty, that is off; koc's f1 is not the switch.
+        /// </summary>
+        [Fact]
+        public async Task The_options_contact_warnings_are_kept_per_account()
+        {
+            static byte[] Typed(GameRequest request) => new GameCodec().Encode(new(request, -1));
+            static async Task Dispatch(GameSession owner, byte[] frame)
+                => Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(owner, frame,
+                    new(owner, new GameEntryBackend()), () => throw new System.InvalidOperationException("reached legacy dispatch")));
+            try
+            {
+                await using var b = await ClientPipe.OpenAsync(AccountB, 8_870_100_002, Map, "Amigo-Dos");
+                await Dispatch(b.Session, Typed(new ContactWarnOnAchievementCompleteSetRequest(true)));
+                await Dispatch(b.Session, Typed(new ContactWarnOnPermanentDeathSetRequest(true)));
+                Assert.True(Contacts.WarnsOnAchievement(AccountB));
+                Assert.True(Contacts.WarnsOnPermanentDeath(AccountB));
+                Assert.False(Contacts.WarnsOnAchievement(AccountC));
+                Assert.False(Contacts.WarnsOnConnection(AccountB));   // three settings, apart
+                await b.Quiet();
 
-        private static ProtoMessage Sub(ProtoMessage message, int field)
-            => ProtoMessage.Parse(message.Fields.First(f => f.FieldNumber == field).BytesValue);
-
-        private static long Var(ProtoMessage message, int field)
-            => message.Fields.Single(f => f.FieldNumber == field).VarIntValue;
-
-        private static long[] Accounts(byte[] list, int listField, int accountField)
-            => Parse(list).Fields.Where(f => f.FieldNumber == listField)
-                .Select(f => Var(ProtoMessage.Parse(f.BytesValue), accountField)).ToArray();
+                // The login capture («desde eleccion servidor a eleccion personaje y carga en world») sends both
+                // empty, id -1: what a false setting encodes to, under every protocol profile.
+                await Dispatch(b.Session, Typed(new ContactWarnOnAchievementCompleteSetRequest(false)));
+                await Dispatch(b.Session, Typed(new ContactWarnOnPermanentDeathSetRequest(false)));
+                Assert.False(Contacts.WarnsOnAchievement(AccountB));
+                Assert.False(Contacts.WarnsOnPermanentDeath(AccountB));
+                await b.Quiet();
+            }
+            finally
+            {
+                Contacts.SetWarnsOnAchievement(AccountB, false);
+                Contacts.SetWarnsOnPermanentDeath(AccountB, false);
+            }
+        }
 
         [Fact]
         public async Task A_contact_is_one_way_until_both_add_each_other()
@@ -183,50 +204,30 @@ namespace Jondo.Unity.Tests.Social
             b.Session.State.CharacterLevel = 57;
             b.Session.State.Breed = 8;
 
-            using (SessionContext.Push(a.Session))
-            {
-                await FriendsHandler.AddContactAsync(a.Session, ByName("koq", 2, "amigo-dos"));
-                var kpr = Sub(Parse(await a.Next("koh")), 1);
-                Assert.Equal(AccountB, Var(kpr, 2));
-                Assert.Equal(3, Var(kpr, 5));
+            using var ambient = SessionContext.Push(b.Session);
+            await a.DispatchAsync(new FriendAddRequest(ByName("amigo-dos")));
+            var contact = (await a.NextEvent<AcquaintanceAddedEvent>()).Acquaintance!;
+            Assert.Equal((AccountB, CharacterState.UnknownState), (contact.AccountId, contact.State));
+            await a.DispatchAsync(new FriendListRequest());
+            Assert.Empty((await a.NextEvent<FriendListEvent>()).Friends);
+            await a.DispatchAsync(new AcquaintanceListRequest());
+            Assert.Equal(contact, Assert.Single((await a.NextEvent<AcquaintanceListEvent>()).Acquaintances));
+            await a.DispatchAsync(new FriendAddRequest(ByName("Amigo-Dos")));
+            Assert.Equal(AddFailureReason.IsDouble, (await a.NextEvent<FriendAddFailureEvent>()).Reason);
 
-                await FriendsHandler.SendMutualAsync(a.Session);
-                Assert.Empty(Accounts(await a.Next("kqg"), 1, 1));
-                await FriendsHandler.SendContactsAsync(a.Session);
-                Assert.Equal(new[] { AccountB }, Accounts(await a.Next("koj"), 2, 2));
+            await b.DispatchAsync(new FriendAddRequest(ByName("Amigo-Uno")));
+            Assert.Equal(AccountA, Assert.Single((await b.NextEvent<FriendListEvent>()).Friends).AccountId);
+            Assert.Empty((await b.NextEvent<AcquaintanceListEvent>()).Acquaintances);
+            var friend = Assert.Single((await a.NextEvent<FriendListEvent>()).Friends);
+            Assert.Equal((AccountB, CharacterState.InRolePlay), (friend.AccountId, friend.State));
+            var playing = friend.OnlineInformation!;
+            Assert.Equal((57, 8, 8_870_100_002L), (playing.CharacterLevel, playing.BreedId, playing.CharacterId));
+            Assert.Empty((await a.NextEvent<AcquaintanceListEvent>()).Acquaintances);
 
-                // Twice is refused: already in the list.
-                await FriendsHandler.AddContactAsync(a.Session, ByName("koq", 2, "Amigo-Dos"));
-                Assert.Equal(FriendsHandler.AlreadyInList, Var(Parse(await a.Next("kqc")), 2));
-            }
-
-            using (SessionContext.Push(b.Session))
-            {
-                await FriendsHandler.AddContactAsync(b.Session, ByName("koq", 2, "Amigo-Uno"));
-                Assert.Equal(new[] { AccountA }, Accounts(await b.Next("kqg"), 1, 1));
-                Assert.Empty(Accounts(await b.Next("koj"), 2, 2));
-            }
-
-            // A sees B playing: his character, level and class.
-            var kqg = await a.Next("kqg");
-            var friend = Sub(Parse(kqg), 1);
-            Assert.Equal(AccountB, Var(friend, 1));
-            Assert.Equal(1, Var(friend, 6));
-            var playing = Sub(friend, 5);
-            Assert.Equal(57, Var(playing, 5));
-            Assert.Equal(8, Var(playing, 9));
-            Assert.Equal(8_870_100_002, Var(playing, 11));
-            Assert.Empty(Accounts(await a.Next("koj"), 2, 2));
-
-            // A takes B away: B keeps his own contact, one-way again.
-            using (SessionContext.Push(a.Session))
-            {
-                await FriendsHandler.RemoveContactAsync(a.ToClient, ById("kog", 2, AccountB));
-                var kpi = Parse(await a.Next("kpi"));
-                Assert.Equal(1, Var(kpi, 1));
-            }
-            Assert.Empty(Accounts(await b.Next("kqg"), 1, 1));
-            Assert.Equal(new[] { AccountA }, Accounts(await b.Next("koj"), 2, 2));
+            await a.DispatchAsync(new FriendDeleteRequest(AccountB));
+            Assert.Equal(new FriendDeletionResultEvent(true, contact.AccountTag), await a.NextEvent<FriendDeletionResultEvent>());
+            Assert.Empty((await b.NextEvent<FriendListEvent>()).Friends);
+            Assert.Equal(AccountA, Assert.Single((await b.NextEvent<AcquaintanceListEvent>()).Acquaintances).AccountId);
             Forget();
         }
 
@@ -237,31 +238,26 @@ namespace Jondo.Unity.Tests.Social
             await using var a = await ClientPipe.OpenAsync(AccountA, 8_870_100_011, Map, "Bloquea-Uno");
             await using var c = await ClientPipe.OpenAsync(AccountC, 8_870_100_013, Map, "Bloquea-Tres");
 
-            using (SessionContext.Push(a.Session))
+            await a.DispatchAsync(new BlockRequest(ByName("Bloquea-Tres")));
+            var blocked = Assert.IsType<BlockEventCaseSuccess>((await a.NextEvent<BlockEvent>()).ResultCase).Value.Blocked!;
+            Assert.Equal(AccountC, blocked.AccountId);
+            foreach (var (name, reason) in new[]
             {
-                await FriendsHandler.BlockAsync(a.ToClient, ByName("kok", 1, "Bloquea-Tres"));
-                var kph = Sub(Sub(Parse(await a.Next("knv")), 2), 1);
-                Assert.Equal(AccountC, Var(kph, 4));
-
-                await FriendsHandler.BlockAsync(a.ToClient, ByName("kok", 1, "Bloquea-Tres"));
-                Assert.Equal(FriendsHandler.AlreadyInList, Var(Sub(Parse(await a.Next("knv")), 1), 3));
-                await FriendsHandler.BlockAsync(a.ToClient, ByName("kok", 1, "Bloquea-Uno"));
-                Assert.Equal(FriendsHandler.Egocentric, Var(Sub(Parse(await a.Next("knv")), 1), 3));
-                await FriendsHandler.BlockAsync(a.ToClient, ByName("kok", 1, "Nadie-Se-Llama-Asi"));
-                Assert.Equal(FriendsHandler.NotFound, Var(Sub(Parse(await a.Next("knv")), 1), 3));
-
-                // A blocked player cannot be a contact as well.
-                await FriendsHandler.AddContactAsync(a.Session, ByName("koq", 2, "Bloquea-Tres"));
-                Assert.Equal(FriendsHandler.Conflicting, Var(Parse(await a.Next("kqc")), 2));
-
-                await FriendsHandler.SendBlockedAsync(a.ToClient);
-                Assert.Equal(new[] { AccountC }, Accounts(await a.Next("koi"), 2, 4));
-
-                await FriendsHandler.UnblockAsync(a.ToClient, ById("kqd", 1, AccountC));
-                Assert.Contains(Parse(await a.Next("knk")).Fields, f => f.FieldNumber == 3);
-                await FriendsHandler.SendBlockedAsync(a.ToClient);
-                Assert.Empty(Accounts(await a.Next("koi"), 2, 4));
+                ("Bloquea-Tres", AddFailureReason.IsDouble), ("Bloquea-Uno", AddFailureReason.Egocentric),
+                ("Nadie-Se-Llama-Asi", AddFailureReason.NotFound),
+            })
+            {
+                await a.DispatchAsync(new BlockRequest(ByName(name)));
+                Assert.Equal(reason, Assert.IsType<BlockEventCaseError>((await a.NextEvent<BlockEvent>()).ResultCase).Value.Reason);
             }
+            await a.DispatchAsync(new FriendAddRequest(ByName("Bloquea-Tres")));
+            Assert.Equal(AddFailureReason.IsConflictingDouble, (await a.NextEvent<FriendAddFailureEvent>()).Reason);
+            await a.DispatchAsync(new BlockListRequest());
+            Assert.Equal(blocked, Assert.Single((await a.NextEvent<BlockListEvent>()).Blocked));
+            await a.DispatchAsync(new UnBlockRequest(AccountC));
+            Assert.Equal(blocked.AccountTag, Assert.IsType<UnBlockEventCaseSuccess>((await a.NextEvent<UnBlockEvent>()).ResultCase).Value.Tag);
+            await a.DispatchAsync(new BlockListRequest());
+            Assert.Empty((await a.NextEvent<BlockListEvent>()).Blocked);
             Forget();
         }
 
@@ -272,34 +268,22 @@ namespace Jondo.Unity.Tests.Social
             await using var a = await ClientPipe.OpenAsync(AccountA, 8_870_100_021, Map, "Oye-Uno");
             await using var b = await ClientPipe.OpenAsync(AccountB, 8_870_100_022, Map, "Oye-Dos");
 
-            using (SessionContext.Push(b.Session))
-            {
-                await FriendsHandler.IgnoreAsync(b.ToClient, ByName("kpa", 1, "Oye-Uno"));
-                var kph = Sub(Sub(Parse(await b.Next("kpy")), 1), 1);
-                Assert.Equal(AccountA, Var(kph, 4));
-            }
-
-            // A whispers to B, who ignores him: refused, and B gets nothing.
-            using (SessionContext.Push(a.Session))
-            {
-                await PrivateMessageHandler.WhisperAsync(a.ToClient,
-                    ConnectionProtocol.Push("ktb", Pb.New().Str(1, "hola").Str(5, "Oye-Dos").Build()));
-                await a.Next("ktl");
-            }
-            using (SessionContext.Push(b.Session))
-            {
-                // The first thing B gets is his own answer: the whisper never reached him.
-                await FriendsHandler.UnignoreAsync(b.ToClient, ById("kpl", 1, AccountA));
-                Assert.Contains(Parse(await b.Next("kox")).Fields, f => f.FieldNumber == 1);
-                Assert.False(Contacts.IsIgnored(AccountB, AccountA));
-
-                await FriendsHandler.BlockAsync(b.ToClient, ByName("kok", 1, "Oye-Uno"));
-                await b.Next("knv");
-            }
-
-            // Blocked: the map's chat does not reach him either.
-            Assert.Equal(0, await SessionRegistry.BroadcastToMapAsync(Map,
-                ConnectionProtocol.Push("kti", new byte[0]), a.Session.Id, null, AccountA));
+            await b.DispatchAsync(new IgnoreRequest(ByName("Oye-Uno")));
+            var ignored = Assert.IsType<IgnoreEventCaseSuccess>((await b.NextEvent<IgnoreEvent>()).ResultCase).Value.Ignored!;
+            Assert.Equal(AccountA, ignored.AccountId);
+            var whisper = new ChatPrivateMessageRequest("hola", null, new ChatPrivateMessageRequestCaseName("Oye-Dos"));
+            await a.DispatchAsync(whisper);
+            Assert.Equal(ChatErrorReason.ReceiverNotFound, (await a.NextEvent<ChatErrorEvent>()).Error);
+            await b.DispatchAsync(new UnIgnoreRequest(AccountA));
+            Assert.Equal(ignored.AccountTag, Assert.IsType<UnIgnoreEventCaseSuccess>((await b.NextEvent<UnIgnoreEvent>()).ResultCase).Value.IgnoredTag);
+            Assert.False(Contacts.IsIgnored(AccountB, AccountA));
+            await b.DispatchAsync(new BlockRequest(ByName("Oye-Uno")));
+            await b.NextEvent<BlockEvent>();
+            await a.DispatchAsync(whisper);
+            Assert.Equal(ChatErrorReason.ReceiverNotFound, (await a.NextEvent<ChatErrorEvent>()).Error);
+            await a.DispatchAsync(new ChatChannelMessageRequest("hola", ChatChannel.General, null));
+            await a.NextEvent<ChatChannelMessageEvent>();
+            await b.Quiet();
             Forget();
         }
     }

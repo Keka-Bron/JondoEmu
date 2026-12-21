@@ -35,6 +35,32 @@ namespace Jondo.Unity.Tests.Combat
             EffectEngine.DadoDeRetirada = () => queue.Count > 0 ? queue.Dequeue() : 0.999;
         }
 
+        [Theory]
+        [InlineData(101, 1)]
+        [InlineData(127, Fighter.CaracteristicaDePuntosDeMovimiento)]
+        public void A_weapon_side_line_removes_points_only_when_it_lands(int effect, int characteristic)
+        {
+            var fight = new FightInstance(1, 1);
+            var caster = Person(10, 0, 300, wisdom: 100);
+            var target = Person(20, 1, 301, wisdom: 100);
+            fight.AddPlayer(caster);
+            fight.AddOpponent(target);
+            // Weapon attacks use spell 0, even when the item also has passive stats.
+            var line = new SpellEffect
+            {
+                EffectId = effect, EffectUid = -101, DiceNum = 1, Duration = 1, TargetMask = "g,A",
+            };
+            List<Outcome> Swing() => EffectEngine.Resolver(fight, caster, 0, 0, target,
+                EffectEngine.AlLanzar, fight.RoundNumber, celdaApuntada: 301, efectosSorteados: [line]);
+
+            Dice(0.99);
+            Assert.Single(Swing(), result => result.PuntosEsquivados == 1);
+            Assert.Empty(target.Buffs.Puestos);
+            Dice(0.01);
+            Assert.Single(Swing(), result => result.Caracteristica == characteristic && result.Cuanto == -1);
+            Assert.Equal(-1, target.Buffs.De(characteristic, fight.RoundNumber));
+        }
+
         [Fact]
         public async Task Removal_dice_overrides_are_isolated_between_parallel_fights()
         {

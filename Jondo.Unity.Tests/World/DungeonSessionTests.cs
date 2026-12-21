@@ -66,7 +66,6 @@ public sealed class DungeonSessionTests
         player.Next<MapChangeOrientationEvent>();
         Assert.Equal(_dungeon.FirstRoom, player.Next<MapCurrentEvent>().MapId);
         player.Next<TimeEvent>();
-        player.Next<ZaapKnownListEvent>();
         Assert.Equal(uid, player.Next<ObjectDeletedEvent>().ObjectUid);
         player.Next<InventoryWeightEvent>();
         Assert.Equal(_dungeon.FirstRoom, DungeonProgress.SavedRoom(player.Id, _dungeon));
@@ -106,7 +105,7 @@ public sealed class DungeonSessionTests
         foreach (var client in new[] { owner, other })
         {
             using var setup = SessionContext.Push(client.Session);
-            Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
+            Equipment.Add(client.Session, 1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
         }
         using var context = SessionContext.Push(other.Session);
         using var turn = await owner.Session.EnterTurnAsync();
