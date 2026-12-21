@@ -14,13 +14,14 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int PendingCell { get; set; } = -1;
     public bool InWorld { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
+    public Dofus2Progress Progress { get; } = Dofus2Progress.Of(character);
     public int Level => Math.Max(1, Character.Level);
-    public int MaxLife => 50 + 5 * (Level - 1);
+    public int MaxLife => 50 + 5 * (Level - 1) + Progress.Vitality;
     public int ActionPoints => Level >= 100 ? 7 : 6;
     public int MovementPoints => 3;
 
     /// <summary>Life left after the last fight; it is back to full when the character logs in again.</summary>
-    public int Life { get; set; } = 50 + 5 * (Math.Max(1, character.Level) - 1);
+    public int Life { get; set; }
 
     public Dofus2Fight? Fight { get; set; }
 }
@@ -45,7 +46,9 @@ internal static class Dofus2World
         var (map, cell) = DatabaseManager.PlaceOfOffline(character.Id);
         if (map <= 0 || !Dofus2Maps.Exists(map)) (map, cell) = Dofus2Maps.Start;
         if (!Dofus2Maps.IsWalkable(map, cell)) cell = Dofus2Maps.NearestWalkable(map, cell);
-        return new Dofus2Player(connection, character) { MapId = map, CellId = cell };
+        var player = new Dofus2Player(connection, character) { MapId = map, CellId = cell };
+        player.Life = player.MaxLife;
+        return player;
     }
 
     public static Task SendCharacterStateAsync(Dofus2Connection connection)
@@ -54,13 +57,33 @@ internal static class Dofus2World
         // Position 63 is "in the spell book" (the client refuses anything lower); the spell bar is its own message,
         // with the class spells from its first slot.
         var known = Dofus2Spells.Known(player.Character.Breed, player.Level);
-        var spells = known.Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = 1 }).ToList();
+        var spells = known.Select(id => new SpellItem
+        {
+            Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id),
+        }).ToList();
         var bar = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList();
         return connection.SendAsync(
-            new InventoryContentMessage { Kamas = 0 },
+            new InventoryContentMessage { Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue) },
             new SpellListMessage { SpellPrevisualization = true, Spells = spells },
             new ShortcutBarContentMessage { BarType = 1, Shortcuts = bar },
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+    }
+
+    /// <summary>The spell book and bar again, after a level or a spell point changed them.</summary>
+    public static Task SendSpellsAsync(Dofus2Player player)
+    {
+        var known = Dofus2Spells.Known(player.Character.Breed, player.Level);
+        return player.Connection.SendAsync(
+            new SpellListMessage
+            {
+                SpellPrevisualization = true,
+                Spells = known.Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id) }).ToList(),
+            },
+            new ShortcutBarContentMessage
+            {
+                BarType = 1,
+                Shortcuts = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList(),
+            });
     }
 
     /// <summary>The character sheet: life, AP and MP now (in a fight, what is left of them this turn).</summary>
@@ -68,6 +91,23 @@ internal static class Dofus2World
     {
         Stats = new CharacterCharacteristicsInformations
         {
+            Experience = player.Progress.Experience,
+            ExperienceLevelFloor = Dofus2Experience.Floor(player.Level),
+            ExperienceNextLevelFloor = Dofus2Experience.NextFloor(player.Level),
+            Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue),
+            StatsPoints = (uint)player.Progress.StatsPoints,
+            SpellsPoints = (uint)player.Progress.SpellsPoints,
+            Vitality = new CharacterBaseCharacteristic { Base = player.Progress.Vitality },
+            Wisdom = new CharacterBaseCharacteristic { Base = player.Progress.Wisdom },
+            Strength = new CharacterBaseCharacteristic { Base = player.Progress.Strength },
+            Intelligence = new CharacterBaseCharacteristic { Base = player.Progress.Intelligence },
+            Chance = new CharacterBaseCharacteristic { Base = player.Progress.Chance },
+            Agility = new CharacterBaseCharacteristic { Base = player.Progress.Agility },
+            // Initiative: the four element characteristics added up (the client scales it by life left).
+            Initiative = new CharacterBaseCharacteristic
+            {
+                Base = player.Progress.Strength + player.Progress.Intelligence + player.Progress.Chance + player.Progress.Agility,
+            },
             LifePoints = (uint)Math.Max(0, life),
             MaxLifePoints = (uint)player.MaxLife,
             EnergyPoints = 10000,
@@ -95,6 +135,8 @@ internal static class Dofus2World
             GameMapMovementCancelMessage cancel => CancelMoveAsync(player, (int)cancel.CellId),
             ChangeMapMessage change => ChangeMapAsync(player, change.MapId),
             ChatClientMultiMessage chat => ChatAsync(player, chat),
+            StatsUpgradeRequestMessage boost => BoostStatAsync(player, (int)boost.StatId, (int)boost.BoostPoint),
+            SpellUpgradeRequestMessage upgrade => UpgradeSpellAsync(player, (int)upgrade.SpellId),
             _ => Task.CompletedTask,
         };
     }
@@ -103,7 +145,9 @@ internal static class Dofus2World
     {
         await player.Connection.SendAsync(
             new GameContextDestroyMessage(),
-            new GameContextCreateMessage { Context = GameContextEnum.ROLE_PLAY });
+            new GameContextCreateMessage { Context = GameContextEnum.ROLE_PLAY },
+            // The banner shows life, AP and MP from the sheet it gets once it exists, not the one sent at selection.
+            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
         await SendCurrentMapAsync(player);
     }
 
@@ -175,6 +219,95 @@ internal static class Dofus2World
         return Dofus2Monsters.At(player.MapId, player.CellId) is { } group
             ? Dofus2Fight.StartAsync(player, group)
             : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Adds experience; each level reached gives 5 characteristic points and 1 spell point, and the character's
+    /// level is saved with it. Returns how many levels were gained.
+    /// </summary>
+    public static int AddExperience(Dofus2Player player, long amount)
+    {
+        var progress = player.Progress;
+        int before = player.Level;
+        progress.Experience = Math.Min(progress.Experience + Math.Max(0, amount), Dofus2Experience.Floor(Dofus2Experience.MaxLevel));
+        int after = Math.Max(before, Dofus2Experience.LevelFor(progress.Experience));
+        int gained = after - before;
+        if (gained > 0)
+        {
+            progress.StatsPoints += 5 * gained;
+            progress.SpellsPoints += gained;
+            player.Character.Level = after;
+            DatabaseManager.SetLevelOffline(player.Character.Id, after);
+            player.Life = player.MaxLife;
+        }
+        progress.Save();
+        return gained;
+    }
+
+    /// <summary>
+    /// Spends characteristic points as the class's table says (Breeds.d2o): the price of each step depends on the
+    /// characteristic's base value. Answers how much the characteristic went up.
+    /// </summary>
+    private static async Task BoostStatAsync(Dofus2Player player, int stat, int points)
+    {
+        var progress = player.Progress;
+        int gained = 0;
+        if (Dofus2Spells.StatFields.ContainsKey(stat) && points > 0 && points <= progress.StatsPoints)
+        {
+            ref int value = ref StatRef(progress, stat);
+            int left = points;
+            while (true)
+            {
+                var (cost, gain) = Dofus2Spells.StatCost(player.Character.Breed, stat, value);
+                if (left < cost) break;
+                left -= cost;
+                value += gain;
+                gained += gain;
+            }
+            progress.StatsPoints -= points - left;
+            if (stat == 11) player.Life += gained;
+            progress.Save();
+        }
+        await player.Connection.SendAsync(
+            new StatsUpgradeResultMessage { NbCharacBoost = (uint)gained },
+            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+    }
+
+    private static ref int StatRef(Dofus2Progress progress, int stat)
+    {
+        switch (stat)
+        {
+            case 10: return ref progress.StrengthRef;
+            case 11: return ref progress.VitalityRef;
+            case 12: return ref progress.WisdomRef;
+            case 13: return ref progress.ChanceRef;
+            case 14: return ref progress.AgilityRef;
+            default: return ref progress.IntelligenceRef;
+        }
+    }
+
+    /// <summary>
+    /// Raises a class spell one level: level N to N+1 costs N spell points, the last level waits for character
+    /// level 100, and each level asks the character level SpellLevels.d2o gives it.
+    /// </summary>
+    private static async Task UpgradeSpellAsync(Dofus2Player player, int spellId)
+    {
+        var progress = player.Progress;
+        int current = progress.SpellLevel(spellId);
+        var next = Dofus2Spells.Level(spellId, current + 1);
+        bool known = Dofus2Spells.Known(player.Character.Breed, player.Level).Contains(spellId);
+        int top = Math.Min(Dofus2Spells.LevelCount(spellId), player.Level >= 100 ? 6 : 5);
+        if (!known || next is null || current + 1 > top || progress.SpellsPoints < current || next.MinPlayerLevel > player.Level)
+        {
+            await player.Connection.SendAsync(new SpellUpgradeFailureMessage());
+            return;
+        }
+        progress.SpellsPoints -= current;
+        progress.SpellLevels[spellId] = current + 1;
+        progress.Save();
+        await player.Connection.SendAsync(
+            new SpellUpgradeSuccessMessage { SpellId = spellId, SpellLevel = current + 1 },
+            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
     }
 
     /// <summary>The player and the group it attacked leave the role-play map for the fight.</summary>

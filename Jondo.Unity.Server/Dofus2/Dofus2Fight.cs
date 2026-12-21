@@ -325,7 +325,7 @@ internal sealed class Dofus2Fight
 
     private async Task CastAsync(int spellId, int cell)
     {
-        var spell = Dofus2Spells.Level(spellId, 1);
+        var spell = Dofus2Spells.Level(spellId, _player.Progress.SpellLevel(spellId));
         bool known = spellId == Dofus2Spells.Punch || Dofus2Spells.Known(_player.Character.Breed, Me.Level).Contains(spellId);
         int distance = Dofus2Maps.Distance(Me.Cell, cell);
         if (spell is null || !known || spell.ApCost > Me.Ap || distance < spell.MinRange || distance > spell.Range)
@@ -371,6 +371,14 @@ internal sealed class Dofus2Fight
             foreach (var damage in spell.Damages)
             {
                 int roll = Random.Shared.Next(damage.Min, damage.Max + 1);
+                // A character's characteristic raises its blows: strength for earth and neutral, intelligence
+                // fire, chance water, agility air (base damage * (100 + characteristic) / 100).
+                if (caster.Player is { } attacker)
+                {
+                    var p = attacker.Progress;
+                    int stat = damage.EffectId switch { 96 => p.Chance, 98 => p.Agility, 99 => p.Intelligence, _ => p.Strength };
+                    roll = roll * (100 + Math.Max(0, stat)) / 100;
+                }
                 int resist = damage.EffectId switch
                 {
                     96 => target.Resist.Water, 97 => target.Resist.Earth, 98 => target.Resist.Air, 99 => target.Resist.Fire,
@@ -462,19 +470,32 @@ internal sealed class Dofus2Fight
         _phase = Phase.Ended;
         _player.Life = lost ? 1 : Me.Life;
         _player.Fight = null;
-        var results = new List<FightResultListEntry>
+
+        // A win gives the monsters' experience (their grade's, from the client's data), raised by wisdom.
+        long experience = won
+            ? _fighters.Where(f => f.Team == 1).Sum(f => Dofus2Monsters.GradeOf(f.Kind!, f.Grade).Experience)
+              * (100 + Math.Max(0, _player.Progress.Wisdom)) / 100
+            : 0;
+        int levels = Dofus2World.AddExperience(_player, experience);
+        int level = _player.Level;
+        var me = new FightResultPlayerListEntry
         {
-            new FightResultPlayerListEntry
-            {
-                Outcome = (uint)(won ? 2 : 0), Rewards = new FightLoot(), Id = Me.Id, Alive = Me.Alive,
-                Level = (uint)Math.Clamp(Me.Level, 1, 200),
-            },
+            Outcome = (uint)(won ? 2 : 0), Rewards = new FightLoot(), Id = Me.Id, Alive = Me.Alive,
+            Level = (uint)Math.Clamp(level, 1, 200),
         };
+        me.Additional.Add(new FightResultExperienceData
+        {
+            Experience = _player.Progress.Experience, ShowExperience = true,
+            ExperienceLevelFloor = Dofus2Experience.Floor(level), ShowExperienceLevelFloor = true,
+            ExperienceNextLevelFloor = Dofus2Experience.NextFloor(level), ShowExperienceNextLevelFloor = true,
+            ExperienceFightDelta = (int)Math.Min(experience, int.MaxValue), ShowExperienceFightDelta = true,
+        });
+        var results = new List<FightResultListEntry> { me };
         results.AddRange(_fighters.Where(f => f.Team == 1).Select(f => (FightResultListEntry)new FightResultFighterListEntry
         {
             Outcome = (uint)(won ? 0 : 2), Rewards = new FightLoot(), Id = f.Id, Alive = f.Alive,
         }));
-        Dofus2Log.Info(Tag, $"{_player.Character.Name} {(won ? "wins" : "loses")} on {MapId} after {_round} rounds");
+        Dofus2Log.Info(Tag, $"{_player.Character.Name} {(won ? "wins" : "loses")} on {MapId} after {_round} rounds, +{experience} xp");
         await _player.Connection.SendAsync(
             new GameFightEndMessage
             {
@@ -486,6 +507,12 @@ internal sealed class Dofus2Fight
             new CurrentMapMessage { MapId = (uint)MapId, MapKey = Dofus2World.MapKey },
             // The client spent AP and MP on its own side during the fight: the sheet comes back full.
             Dofus2World.StatsOf(_player, _player.Life, _player.ActionPoints, _player.MovementPoints));
+        if (levels > 0)
+        {
+            await _player.Connection.SendAsync(new CharacterLevelUpMessage { NewLevel = (uint)level });
+            // Spells that open at the new level join the book and the bar.
+            await Dofus2World.SendSpellsAsync(_player);
+        }
         return true;
     }
 

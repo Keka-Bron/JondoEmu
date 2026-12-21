@@ -38,12 +38,20 @@ internal static class Dofus2Looks
         return look;
     }
 
+    /// <summary>
+    /// A character: its class's look from Breeds.d2o (bones, skin, scale), and five colours -- the ones chosen at
+    /// creation, the class's default for any left as "default".
+    /// </summary>
     public static EntityLook Character(int breed, bool female, CharacterColors colors)
     {
-        var look = new EntityLook { BonesId = 1, Skins = [(uint)(breed * 10 + (female ? 1 : 0))], Scales = [125] };
+        var (text, defaults) = Dofus2Spells.BreedLook(breed, female);
+        var look = Parse(text);
+        if (look.BonesId == 0) look = new EntityLook { BonesId = 1, Skins = [(uint)(breed * 10 + (female ? 1 : 0))], Scales = [125] };
+        look.IndexedColors.Clear();
         for (int slot = 1; slot <= 5; slot++)
         {
-            if (colors[slot] is int rgb) look.IndexedColors.Add(slot << 24 | (rgb & 0xFFFFFF));
+            int? rgb = colors[slot] ?? (slot <= defaults.Length ? defaults[slot - 1] : null);
+            if (rgb is int color) look.IndexedColors.Add(slot << 24 | (color & 0xFFFFFF));
         }
         return look;
     }
