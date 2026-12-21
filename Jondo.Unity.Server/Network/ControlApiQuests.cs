@@ -297,6 +297,30 @@ namespace Jondo.Unity.Server.Network
             return Bien(new { amount, level = player.Level });
         }
 
+        private static Respuesta TestDofus2Kamas(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            player.Progress.Kamas = Math.Max(0, player.Progress.Kamas + Numero(cuerpo, "amount"));
+            player.Progress.Save();
+            player.Connection.SendAsync(new Jondo.Dofus2.Protocol.KamasUpdateMessage
+            {
+                KamasTotal = (int)Math.Min(player.Progress.Kamas, int.MaxValue),
+            }).GetAwaiter().GetResult();
+            return Bien(new { kamas = player.Progress.Kamas });
+        }
+
+        private static Respuesta TestDofus2Goto(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            long map = Numero(cuerpo, "map");
+            int cell = (int)Numero(cuerpo, "cell");
+            if (!Dofus2.Dofus2Maps.Exists(map)) return Mal(404, "no such map");
+            Dofus2.Dofus2World.TeleportAsync(player, map, cell).GetAwaiter().GetResult();
+            return Bien(new { map = player.MapId, cell = player.CellId });
+        }
+
         private static Respuesta TestGive(string cuerpo)
         {
             var session = TestSessionOnline();

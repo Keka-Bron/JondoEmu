@@ -24,6 +24,8 @@ public static class Dofus2Frontend
             Dofus2Monsters.Open(client);
             Dofus2Items.Open(client);
             Dofus2Arena.Open(client);
+            Dofus2Interactives.Open(client);
+            Dofus2Npcs.Open(client);
             Dofus2Auth.Listener.Start();
             Dofus2Game.Listener.Start();
             Running = true;

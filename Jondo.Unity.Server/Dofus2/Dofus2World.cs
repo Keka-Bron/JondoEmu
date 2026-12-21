@@ -13,6 +13,8 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int Direction { get; set; } = 1;
     public int PendingCell { get; set; } = -1;
     public bool InWorld { get; set; }
+    /// <summary>The dialog open (DialogTypeEnum), 0 when none.</summary>
+    public uint Dialog { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
     public Dofus2Progress Progress { get; } = Dofus2Progress.Of(character);
     public List<Dofus2Item> Inventory { get; } = Dofus2Items.Load(character.Id);
@@ -180,6 +182,10 @@ internal static class Dofus2World
             SpellUpgradeRequestMessage upgrade => UpgradeSpellAsync(player, (int)upgrade.SpellId),
             ObjectSetPositionMessage set => Dofus2Inventory.SetPositionAsync(player, (long)set.ObjectUID, (int)set.Position, (int)set.Quantity),
             ObjectDeleteMessage delete => Dofus2Inventory.DestroyAsync(player, (long)delete.ObjectUID, (int)delete.Quantity),
+            InteractiveUseRequestMessage use => Dofus2Interactives.UseAsync(player, (int)use.ElemId, use.SkillInstanceUid),
+            TeleportRequestMessage teleport => Dofus2Interactives.TeleportAsync(player, (int)teleport.TeleporterType, teleport.MapId),
+            LeaveDialogRequestMessage => LeaveDialogAsync(player),
+            NpcGenericActionRequestMessage act => Dofus2Npcs.ActAsync(player, act.NpcId, (int)act.NpcActionId),
             GameRolePlayArenaRegisterMessage => Dofus2Arena.RegisterAsync(player),
             GameRolePlayArenaUnregisterMessage => Dofus2Arena.UnregisterAsync(player),
             GameRolePlayArenaFightAnswerMessage answer => Dofus2Arena.AnswerAsync(player, answer.FightId, answer.Accept),
@@ -214,7 +220,8 @@ internal static class Dofus2World
             SubAreaId = (uint)Dofus2Maps.SubAreaOf(player.MapId),
             MapId = (uint)player.MapId,
             SubareaAlignmentSide = 0,
-            Actors = [Actor(player), .. others.Select(Actor), .. Groups(player.MapId)],
+            Actors = [Actor(player), .. others.Select(Actor), .. Groups(player.MapId), .. Dofus2Npcs.On(player.MapId).Select(Dofus2Npcs.Actor)],
+            InteractiveElements = Dofus2Interactives.InteractivesOf(player.MapId),
         };
         await player.Connection.SendAsync(info);
         await BroadcastAsync(player.MapId, new GameRolePlayShowActorMessage { Informations = Actor(player) }, except: player);
@@ -262,16 +269,14 @@ internal static class Dofus2World
         player.CellId = player.PendingCell;
         player.PendingCell = -1;
         Save(player);
+        if (Dofus2Interactives.FloorWarp(player.MapId, player.CellId) is { } warp)
+            return TeleportAsync(player, warp.Map, warp.Cell);
         // Walking onto a group of monsters is how a fight starts in the 2012 client.
         return Dofus2Monsters.At(player.MapId, player.CellId) is { } group
             ? Dofus2Fight.StartAsync(player, group)
             : Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Adds experience; each level reached gives 5 characteristic points and 1 spell point, and the character's
-    /// level is saved with it. Returns how many levels were gained.
-    /// </summary>
     /// <summary>Experience outside a fight (the test route): the sheet, and the level and spells if it went up.</summary>
     public static async Task GainExperienceAsync(Dofus2Player player, long amount)
     {
@@ -282,6 +287,10 @@ internal static class Dofus2World
         await SendSpellsAsync(player);
     }
 
+    /// <summary>
+    /// Adds experience; each level reached gives 5 characteristic points and 1 spell point, and the character's
+    /// level is saved with it. Returns how many levels were gained.
+    /// </summary>
     public static int AddExperience(Dofus2Player player, long amount)
     {
         var progress = player.Progress;
@@ -382,6 +391,26 @@ internal static class Dofus2World
         player.PendingCell = -1;
         if (Dofus2Maps.IsWalkable(player.MapId, cell)) player.CellId = cell;
         return Task.CompletedTask;
+    }
+
+    private static Task LeaveDialogAsync(Dofus2Player player)
+    {
+        uint dialog = player.Dialog;
+        player.Dialog = 0;
+        return player.Connection.SendAsync(new LeaveDialogMessage { DialogType = dialog });
+    }
+
+    /// <summary>Takes a character to a cell of another map (a door, a zaap, a hole in the floor).</summary>
+    public static async Task TeleportAsync(Dofus2Player player, long mapId, int cellId)
+    {
+        if (!Dofus2Maps.Exists(mapId)) return;
+        if (!Dofus2Maps.IsWalkable(mapId, cellId)) cellId = Dofus2Maps.NearestWalkable(mapId, cellId);
+        RemoveFromMap(player);
+        player.MapId = mapId;
+        player.CellId = cellId;
+        player.PendingCell = -1;
+        Save(player);
+        await SendCurrentMapAsync(player);
     }
 
     private static async Task ChangeMapAsync(Dofus2Player player, uint target)

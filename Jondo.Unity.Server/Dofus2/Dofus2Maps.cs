@@ -38,6 +38,9 @@ internal static class Dofus2Maps
 
     public static void Open(string clientFolder) => _store = new MapStore(clientFolder);
 
+    /// <summary>The map file itself, or null when the client has no such map.</summary>
+    public static DlmMap? Map(long mapId) => Get(mapId);
+
     private static DlmMap? Get(long mapId) =>
         _store is not null && mapId is > 0 and <= uint.MaxValue && _store.Contains((uint)mapId) ? _store.GetMap((uint)mapId) : null;
 
