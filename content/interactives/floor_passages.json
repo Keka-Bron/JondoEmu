@@ -48,6 +48,11 @@
     }
   ],
   "passages": [
+    {"map": 184943617, "cell": 353, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},
+    {"map": 184943617, "cell": 423, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},
+    {"map": 184943617, "cell": 481, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},
+    {"map": 184943617, "cell": 344, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},
+    {"map": 184943617, "cell": 372, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},
     {"map": 212992512, "cell": 93, "toMap": 214433798, "toCell": 386, "criterion": "Qa=329&Qo>3028", "why": "DPLN Des recherches sur la corne and Tofus. INFERRED links, route, guard cell, count and barrel. Use the actual floor passage at cell 93, the five distinct two-kama advances and the crate in the second room."},
     {"map": 156500994, "cell": 319, "toMap": 157810690, "toCell": 297, "criterion": "Qa=315&Qo<1170&POE6764&PO=10025", "why": "DPLN Affrontement, Tofus 61-70. Client 4671, 4673-74, 48751-52 and 2.73 cave graph. INFERRED landings, grade and links. The hideaway is a different room this time. The solo fight must be won before the search."},
     {"map": 157810690, "cell": 310, "toMap": 156500994, "toCell": 316, "why": "DPLN Affrontement, Tofus 61-70. Client 4671, 4673-74, 48751-52 and 2.73 cave graph. INFERRED landings, grade and links. The hideaway is a different room this time. The solo fight must be won before the search."},

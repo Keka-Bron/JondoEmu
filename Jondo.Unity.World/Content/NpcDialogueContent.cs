@@ -164,6 +164,9 @@ namespace Jondo.Unity.World.Content
         /// <summary>A timed gate on the speaker's map that must still be open when the player replies.</summary>
         public int RequiresOpenElement { get; init; }
 
+        /// <summary>Temporarily open a shared gate on the speaker’s map.</summary>
+        public int OpensGate { get; init; }
+
         /// <summary>Each listed cell must have a player carrying this item, including the speaker.</summary>
         public int PlateItem { get; init; }
 
@@ -1762,6 +1765,7 @@ namespace Jondo.Unity.World.Content
                             AfterObjectives = Numbers(choice, "afterObjectives").Select(o => (int)o).ToArray(),
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
                             RequiresOpenElement = (int)Number(choice, "requiresOpenElement"),
+                            OpensGate = (int)Number(choice, "opensGate"),
                             PlateItem = (int)Number(choice, "plateItem"),
                             Waited = Numbers(choice, "waited").Select(o => (int)o).ToArray(),
                             StillWaiting = Numbers(choice, "stillWaiting").Select(o => (int)o).ToArray(),
@@ -2014,6 +2018,8 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteNumber("beforeObjective", choice.BeforeObjective);
                             if (choice.RequiresOpenElement != 0)
                                 writer.WriteNumber("requiresOpenElement", choice.RequiresOpenElement);
+                            if (choice.OpensGate != 0)
+                                writer.WriteNumber("opensGate", choice.OpensGate);
                             if (choice.PlateItem != 0)
                                 writer.WriteNumber("plateItem", choice.PlateItem);
                             if (choice.Waited.Count > 0)
@@ -2440,7 +2446,7 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
-            "giftPicks", "plateItem", "requiresOpenElement",
+            "giftPicks", "plateItem", "requiresOpenElement", "opensGate",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door", "dungeon",

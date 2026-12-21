@@ -2075,6 +2075,9 @@ namespace Jondo.Unity.Server.Handlers
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 
+            if (elegidaAhora is { OpensGate: > 0 })
+                await Managers.InteractiveTriggers.OpenGateAsync(session.State.MapId, elegidaAhora.OpensGate);
+
             // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
             // so the actors leave while the original conversation remains open.
             if (elegidaAhora != null && elegidaAhora.HidesNpcs.Count > 0)

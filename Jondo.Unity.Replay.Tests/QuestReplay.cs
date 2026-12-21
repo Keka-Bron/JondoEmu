@@ -253,6 +253,7 @@ namespace Jondo.Unity.Replay.Tests
                 int[] preparation = questId switch
                 {
                     1722 => new[] { 1716, 1718, 1720 },
+                    1896 => new[] { 1894 }, // carry the coded document to Bowisse
                     1725 => new[] { 1988, 1960 },
                     _ => Array.Empty<int>()
                 };

@@ -143,6 +143,11 @@ namespace Jondo.Unity.Server.Handlers
             var said = InteractiveMessages.Of(mapId, elementId);
             session.State.CloseDocument();
 
+            // Maimane's pedestal teaches an emote and also opens a quest document.
+            // Keep the first interaction available while the book is still locked.
+            if (said is { Emote: > 0 } && lectura is { Criterion.Length: > 0 }
+                && !ItemCriteria.Holds(lectura.Criterion)) lectura = null;
+
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))
             {
                 await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,

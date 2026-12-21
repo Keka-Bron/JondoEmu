@@ -12,6 +12,11 @@
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [
+    {"map": 137371652, "element": 511196, "cells": [319, 305], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
+    {"map": 184943617, "element": 511228, "cells": [193, 181], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
+    {"map": 184811521, "element": 511229, "cells": [221, 208], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
+    {"map": 184812545, "element": 511230, "cells": [262, 235], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
+    {"map": 137371650, "element": 485524, "cells": [198], "why": "DPLN Sur la route d'Erazal and JoL. INFERRED routes, choice of witness by class and pricing threshold (1552). The contact charges 3000 or 500. Both ambush outcomes allow returning to Mama Phia. The bomb crate opens the gate to Euph."},
     {"map": 30672658, "element": 496929, "cells": [264, 277], "why": "DPLN Le forgeron and La panoplie du milicien. Shared Porco cave. INFERRED patrols, grades, entrance cells and timers. One character per plate with pieces N, A, R, A."},
     {
       "map": 34340864,
