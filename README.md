@@ -14,6 +14,13 @@ High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11-Stable an
 > 🧪 **Experimental: client 3.8.2.5.** Choose it in the launcher, above the play button: it downloads that
 > client and sets up its server beside the usual one, with the same accounts and separate characters. Expect
 > things that do not work yet.
+>
+> 🧪 **Experimental: Dofus 2.07 (August 2012, Flash).** Choose «2.07 (August 2012)» in the launcher. Ankama no
+> longer serves this client and the emulator does not host it: the launcher opens the community's archived copy
+> in your browser, then finds the downloaded `Release_2.7.6.rar` and unpacks it, checking every file. Its server
+> runs beside the usual one, with the same accounts and separate characters. So far: the world with its
+> monsters, NPCs, doors, zaaps and zaapis, fights, experience, characteristics and spells, inventory, equipment
+> and drops, the Kolizeum, and the first Incarnam quest.
 
 ## 🧙 Class spells: debug status
 
@@ -235,6 +242,7 @@ Built with **Avalonia**, the same toolkit as the Studio.
 - ✅ HD and 4K scenery packs from Ankama's own CDN for the client's version: resumable and verified downloads
 - ✅ The Windows or Linux client from Ankama's CDN in *Settings*: downloads it whole, or checks the one in use and fetches only what is missing or damaged; on Windows the Linux client can be saved to take to another computer
 - ✅ *News* page: the notes of the latest configured release, kept for offline starts, and the roadmap
+- 🟡 Dofus 2.07 (August 2012, Flash): the client from the archive the player downloads, every file checked, with the AIR runtime included and the language picked in the launcher
 - ✅ Animated neon sign and falling stars
 - 🟡 Sign-in through the website (browser, PKCE), for servers that have one configured
 
