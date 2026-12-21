@@ -63,6 +63,23 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 4562, "map": 84936201, "opening": 32266, "lines": [{"message": 32266, "choices": [{"reply": 39123, "next": 32267}, {"reply": 39124, "teleport": 84935177}]}, {"message": 32267, "choices": [{"reply": 39125, "next": 32268}, {"reply": 39124, "teleport": 84935177}]}, {"message": 32268, "choices": [{"reply": 39126, "next": 32269}]}, {"message": 32269, "choices": [{"reply": 39127, "marks": -2046001}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
+    {"npc": 4561, "map": 84936201, "opening": 32264, "lines": [{"message": 32264, "choices": [{"reply": 39120, "next": 32265, "afterElement": -2046001}, {"reply": 39121}]}, {"message": 32265, "choices": [{"reply": 39122, "marks": -2046002}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
+    {"npc": 4559, "map": 84936201, "opening": 32270, "lines": [{"message": 32270, "choices": [{"reply": 39128, "next": 32271}, {"reply": 39130, "next": 32272, "afterElement": -2046002}]}, {"message": 32271, "choices": [{"reply": 39129}]}, {"message": 32272, "choices": [{"reply": 39131, "next": 32273}]}, {"message": 32273, "choices": [{"reply": 39132, "next": 32274}]}, {"message": 32274, "choices": [{"reply": 39133, "gives": 20060, "criterion": "Qa=2046&Qo>14463&Qo<14455&PO!20060&Ue=-2046002", "teleport": 84935177}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
+    {"npc": 1769, "map": 101193728, "opening": 12675, "lines": [{"message": 12675, "choices": [{"reply": 39274, "next": 32364, "criterion": "Qa=2034&Qo>14443&Qo=14442"}]}, {"message": 32364, "choices": [{"reply": 39273, "quest": 2034, "completes": 14442, "params": [[30, 14442]]}]}], "why": "DPLN «Une Citwouille pour Halouine». INFERRED dialogue links from the client's Halouine messages and replies. Ask about the sweets after the Dévhorreur, before fighting the boss."},
+    {"npc": 4618, "map": 101193730, "opening": 32314, "lines": [{"message": 32314, "choices": [{"reply": 39206, "next": 32315, "criterion": "Qa=2034&Qo>14467&Qo=14468"}, {"reply": 39207, "criterion": "Qo!14468", "teleport": 101187584}]}, {"message": 32315, "choices": [{"reply": 39205, "next": 32316}]}, {"message": 32316, "choices": [{"reply": 39203, "next": 32372}]}, {"message": 32372, "choices": [{"reply": 39283, "quest": 2034, "completes": 14468, "params": [[30, 14468]], "gives": 20054, "teleport": 101187584}]}, {"message": 32317, "choices": [{"reply": 39209, "next": 32318, "criterion": "PO=20063"}]}, {"message": 32318, "choices": [{"reply": 39208, "next": 32319}]}, {"message": 32319, "choices": [{"reply": 39207, "quest": 2034, "completes": 14447, "params": [[30, 14447]], "takes": 20063, "teleport": 101187584}]}], "why": "DPLN «Une Citwouille pour Halouine». INFERRED dialogue links from the client's Halouine messages and replies. Objective 14468 names a stale map (1193730, absent from MapPositions). The return visit 14447 names the actual room.", "openings": [{"message": 32317, "criterion": "Qa=2034&Qo>14446&Qo=14447"}]},
+    {"npc": 4558, "map": 222298370, "opening": 32313, "lines": [{"message": 32313, "choices": [{"reply": 39201}, {"reply": 39202, "quest": 2034, "completes": 14445, "params": [[30, 14445]], "criterion": "POE8162,1&Qo=14445"}, {"reply": 39202, "criterion": "POE8162,1&Qo>14445&Qo=14446"}]}], "why": "DPLN «Une Citwouille pour Halouine». INFERRED dialogue links from the client's Halouine messages and replies. Wear the pumpkin head before approaching. Allow another attempt after a defeat."},
+    {"npc": 4557, "map": 101187584, "opening": 32283, "lines": [
+        {"message": 32292, "choices": [{"reply": 39162, "next": 32293, "criterion": "PO=20056"}]},
+        {"message": 32293, "choices": [{"reply": 39166, "quest": 2046, "completes": 14460, "params": [[30, 14460]], "next": 32359, "takes": 20056}, {"reply": 39368, "next": 32438}]},
+        {"message": 32438, "choices": [{"reply": 39367}]},
+        {"message": 32359, "choices": [{"reply": 39266, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32360, "gives": 20146, "takesAll": [20065, 20066], "criterion": "PO=20065"}, {"reply": 39266, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32360, "gives": 20146, "takes": 20066, "criterion": "PO!20065"}, {"reply": 39268, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32361, "gives": 20154, "takesAll": [20065, 20066], "criterion": "PO=20065"}, {"reply": 39268, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32361, "gives": 20154, "takes": 20066, "criterion": "PO!20065"}, {"reply": 39270, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32362, "gives": 20153, "takesAll": [20065, 20066], "criterion": "PO=20065"}, {"reply": 39270, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32362, "gives": 20153, "takes": 20066, "criterion": "PO!20065"}, {"reply": 39272, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32363, "gives": 20155, "takesAll": [20065, 20066], "criterion": "PO=20065"}, {"reply": 39272, "quest": 2046, "completes": 14466, "params": [[30, 14466]], "next": 32363, "gives": 20155, "takes": 20066, "criterion": "PO!20065"}]},
+        {"message": 32360, "choices": [{"reply": 39265}]},
+        {"message": 32361, "choices": [{"reply": 39267}]},
+        {"message": 32362, "choices": [{"reply": 39269}]},
+        {"message": 32363, "choices": [{"reply": 39271}]},{"message": 32283, "choices": [
+            {"reply": 39163, "next": 32292, "criterion": "Qa=2046&Qo>14459&Qo<14460&PO=20056"},{"reply": 39152, "next": 32284, "beforeQuest": 2033, "criterion": "PL>79&Sc=967"}]}, {"message": 32284, "choices": [{"reply": 39153, "next": 32285}]}, {"message": 32285, "choices": [{"reply": 39154, "next": 32286}]}, {"message": 32286, "choices": [{"reply": 39155, "startsQuest": 2033, "params": [[34, 2033]]}]}, {"message": 32287, "choices": [{"reply": 39156, "next": 32288, "criterion": "Qa=2033&Qo=14411&PO=13456,5"}, {"reply": 39159, "next": 32290, "criterion": "PO<13456,5"}]}, {"message": 32290, "choices": [{"reply": 39158}]}, {"message": 32288, "choices": [{"reply": 39157, "next": 32289}]}, {"message": 32289, "choices": [{"reply": 39160, "quest": 2033, "completes": 14411, "params": [[30, 14411]], "next": 32291, "gives": 20066}]}, {"message": 32291, "choices": [{"reply": 39161, "startsQuest": 2034, "params": [[34, 2034]]}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Reveal Asid, lift the curse and award one of the four drinkable disguises. Reopen at the choice if interrupted. DPLN «Des bonbons ou un sort» and «Une Citwouille pour Halouine». INFERRED links from client replies 39135-39161. Diabworktik takes five Zaï sweets and curses the player. Offer the next quest again if the player left the conversation.", "openings": [{"message": 32359, "criterion": "Qa=2046&Qo>14460&Qo<14466"}, {"message": 32287, "criterion": "Qa=2033&Qo>14410&Qo=14411"}, {"message": 32291, "criterion": "Qf=2033&Qa!2034&Qf!2034&Sc=967"}]},
+    {"npc": 1768, "map": 101187584, "opening": 12673, "lines": [{"message": 12673, "choices": [{"reply": 14424, "door": "key", "criterion": "Sc=967&PO=13333"}, {"reply": 14425, "door": "keyring", "criterion": "Sc=967&PO=10207"}, {"reply": 14426, "door": "resume", "dungeon": 66, "criterion": "Sc=967"}, {"reply": 39135, "next": 32275, "criterion": "Qa=2033&Qo=14410"}, {"reply": 39138, "next": 32277, "criterion": "Qa=2034&Qo=14441"}, {"reply": 39151, "teleport": 101193730, "criterion": "Qa=2034&Qo>14446&Qo=14447&PO=20063"}]}, {"message": 32275, "choices": [{"reply": 39136, "next": 32276}]}, {"message": 32276, "choices": [{"reply": 39137, "quest": 2033, "completes": 14410, "params": [[30, 14410]]}]}, {"message": 32277, "choices": [{"reply": 39140, "next": 32278}]}, {"message": 32278, "choices": [{"reply": 39139, "quest": 2034, "completes": 14441, "params": [[30, 14441]], "next": 32279}]}, {"message": 32279, "choices": [{"reply": 39143, "door": "key", "criterion": "PO=13333"}, {"reply": 39146, "door": "keyring", "criterion": "PO=10207"}, {"reply": 39147, "door": "resume", "dungeon": 66}]}], "why": "DPLN «Des bonbons ou un sort» and «Une Citwouille pour Halouine». INFERRED links from client replies 39135-39161. Disciple of Asid, using the dungeon's key or keyring and saved rooms. After the field fight he sends the player straight back with the pumpkin."},
     {"npc": 4768, "map": 195299340, "opening": 33323, "lines": [{"message": 33323, "choices": [{"reply": 40536, "quest": 2055, "completes": 14779, "beforeObjective": 14779, "params": [[30, 14779]]}]}, {"message": 33324, "choices": [{"reply": 40537, "next": 33325, "quest": 2055, "afterObjective": 14781, "beforeObjective": 14782}]}, {"message": 33325, "choices": [{"reply": 40538, "quest": 2055, "completes": 14782, "beforeObjective": 14782, "params": [[30, 14782]], "gives": 20694, "givesCount": 9}]}, {"message": 33446, "choices": [{"reply": 40689, "next": 33447, "quest": 2055, "afterObjective": 14787, "holds": 20695}]}, {"message": 33447, "choices": [{"reply": 40688, "next": 33448, "always": true}]}, {"message": 33448, "choices": [{"reply": 40687, "quest": 2055, "completes": 14788, "beforeObjective": 14788, "params": [[30, 14788]], "takes": 20695}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest.", "openings": [{"message": 33446, "criterion": "Qo>14787"}, {"message": 33324, "criterion": "Qo>14781"}]},
     {"npc": 4734, "map": 195299340, "opening": 33220, "lines": [{"message": 33220, "choices": [{"reply": 40405, "next": 33221, "quest": 2055, "afterObjective": 14779, "beforeObjective": 14781}]}, {"message": 33221, "choices": [{"reply": 40404, "quest": 2055, "completes": 14780, "beforeObjective": 14780, "params": [[30, 14780]], "afterObjective": 14779}, {"reply": 40404, "quest": 2055, "afterObjective": 14780, "beforeObjective": 14781}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest."},
     {"npc": 4759, "map": 195299340, "opening": 33314, "lines": [{"message": 33314, "choices": [{"reply": 40660, "next": 33432, "quest": 2055, "afterObjective": 14782, "beforeObjective": 14787, "takes": 20694, "marks": -2055001, "criterion": "Ue!-2055001&PO>20694,1"}, {"reply": 40662, "next": 33433, "quest": 2055, "afterObjective": 14782, "beforeObjective": 14787, "takes": 20694, "marks": -2055001, "criterion": "Ue!-2055001&PO=20694&PO<20694,2"}]}, {"message": 33432, "choices": []}, {"message": 33433, "choices": [{"reply": 40661, "quest": 2055, "completes": 14787, "beforeObjective": 14787, "params": [[30, 14787]], "afterObjective": 14782, "gives": 20695, "criterion": "PO!20694"}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest.", "openings": [{"message": 33433, "criterion": "Qa=2055&Qo>14782&Qo<14787&PO!20694&Ue=-2055001"}]},
@@ -23542,9 +23559,23 @@
         { "after": 158, "message": 32263 }
       ],
       "lines": [
+        {"message": 32341, "choices": [{"reply": 39242, "next": 32342, "quest": 2046, "completesAll": [14455, 14456, 14457, 14458], "params": [[30, 14458]], "gives": 20056}]},
+        {"message": 32342, "choices": [{"reply": 39243}]},
+        {"message": 32320, "choices": [{"reply": 39210, "startsQuest": 2046, "params": [[34, 2046]], "next": 32321}]},
+        {"message": 32321, "choices": [{"reply": 39215, "next": 32322}]},
+        {"message": 32322, "choices": [{"reply": 39214, "next": 32323}]},
+        {"message": 32323, "choices": [{"reply": 39213, "next": 32324}]},
+        {"message": 32324, "choices": [{"reply": 39212, "quest": 2046, "completes": 14463, "params": [[30, 14463]], "next": 32325}]},
+        {"message": 32325, "choices": [{"reply": 39217, "next": 32326}]},
+        {"message": 32326, "choices": [{"reply": 39216, "teleport": 84936201, "criterion": "Qa=2046&Qo>14463&Qo<14455&PO!20060"}, {"reply": 39218}]},
         {
           "message": 32258,
           "choices": [
+            {"reply": 39239, "next": 32326, "criterion": "Qa=2046&Qo>14463&Qo<14455&PO!20060"},
+            {"reply": 39241, "next": 32341, "criterion": "Qa=2046&Qo>14463&Qo<14455&PO=20060&PO=20057&PO=20058&PO=20059"},
+            {"reply": 39211, "quest": 2045, "completes": 14454, "params": [[30, 14454]], "afterObjective": 14465, "next": 32320},
+            {"reply": 39210, "startsQuest": 2046, "params": [[34, 2046]], "criterion": "Qf=2045&Qa!2046&Qf!2046&Sc=967", "next": 32321},
+            {"reply": 39240, "next": 32324, "criterion": "Qa=2046&Qo<14463"},
             { "reply": 39111, "next": 32259, "quest": 158, "beforeObjective": 643 }
           ]
         },
@@ -23580,7 +23611,7 @@
           ]
         }
       ],
-      "why": "Pandep, in the gingerbread house of the wild dragoturkeys' territory [-12,8]: she likes children... a lot (32258). «Ça est frugal, une fois» of Dofus pour les noobs: «I am looking for children», none seen for so long (32259), «they must have come hunting here», no two little devils (32260), «I never said there were two», she shut them away, something to eat (32261, «Dire que vous ferez ce qu'il faudra pour libérer les enfants»: 643), «not very bright», a dish to fill her (32262); the filtunga, the best she ever ate, she keeps her word (32263: 662)."
+      "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ask to meet the children, then bring all four ingredients at once. DPLN «Le rituel de la bière». INFERRED links from client 50522-50535 and 32320. Face the mage on the walkable SE neighbour of his derived cell 343, as in the placement picture. Paindep starts «Une friandise pas comme les autres» and lists the four ingredients. Pandep, in the gingerbread house of the wild dragoturkeys' territory [-12,8]: she likes children... a lot (32258). «Ça est frugal, une fois» of Dofus pour les noobs: «I am looking for children», none seen for so long (32259), «they must have come hunting here», no two little devils (32260), «I never said there were two», she shut them away, something to eat (32261, «Dire que vous ferez ce qu'il faudra pour libérer les enfants»: 643), «not very bright», a dish to fill her (32262); the filtunga, the best she ever ate, she keeps her word (32263: 662)."
     },
   {
       "npc": 825,
@@ -27972,6 +28003,18 @@
       "map": 0,
       "opening": 50501,
       "lines": [
+        {"message": 50522, "choices": [{"reply": 67737, "next": 50523, "quest": 2045, "completesAll": [14450, 14451, 14452], "params": [[30, 14452]], "criterion": "PO=8145,30&PO=1689,10&PO=20055,5"}]},
+        {"message": 50523, "choices": []},
+        {"message": 50525, "choices": [{"reply": 67735, "next": 50526}]},
+        {"message": 50526, "choices": [{"reply": 67734, "next": 50527}]},
+        {"message": 50527, "choices": [{"reply": 67733, "next": 50528}]},
+        {"message": 50528, "choices": [{"reply": 67732, "next": 50529}]},
+        {"message": 50529, "choices": [{"reply": 67731, "next": 50530}]},
+        {"message": 50530, "choices": [{"reply": 67730, "quest": 2045, "completes": 14465, "params": [[30, 14465]]}]},
+        {"message": 50534, "choices": [{"reply": 67744, "next": 50535}]},
+        {"message": 50535, "choices": [{"reply": 67743, "quest": 2046, "completes": 14459, "params": [[30, 14459]]}]},
+        {"message": 50519, "choices": [{"reply": 67755, "quest": 2034, "completes": 14449, "params": [[30, 14449]], "next": 50520}]},
+        {"message": 50520, "choices": [{"reply": 67754, "startsQuest": 2045, "params": [[34, 2045]]}]},
         {
           "message": 50502,
           "choices": [
@@ -27987,6 +28030,12 @@
         {
           "message": 50501,
           "choices": [
+            {"reply": 67738, "next": 50522, "criterion": "Qa=2045&Qo<14452"},
+            {"reply": 67736, "quest": 2045, "completes": 14453, "params": [[30, 14453]], "cells": [357], "criterion": "Qo>14452&Qo<14453", "next": 50525, "gives": 20065},
+            {"reply": 67742, "next": 50528, "criterion": "Qa=2045&Qo>14453&Qo<14465"},
+            {"reply": 67745, "next": 50534, "criterion": "Qa=2046&Qo>14458&Qo<14459"},
+            {"reply": 67728, "next": 50519, "criterion": "Qa=2034&Qo>14447&Qo=14449"},
+            {"reply": 67755, "next": 50520, "criterion": "Qf=2034&Qa!2045&Qf!2045&Sc=967"},
             { "reply": 67699, "next": 50502, "quest": 161, "afterObjectives": [665, 666], "beforeObjective": 931 },
             { "reply": 67704, "next": 50504, "quest": 167, "step": 376 },
             { "reply": 67712, "next": 50506, "beforeQuest": 166 },
@@ -28125,7 +28174,7 @@
           ]
         }
       ],
-      "why": "Bworknroll, the bwork mage alone in his cave [-5,10] (50501). «Pinta Gone veut se remplir de bière Bwork» (161): «how is bwork beer made?», the recipe if you really want it, only bworks brew it right (50502: «Gracias, ¡hasta luego!», the recipe 8509, 931). «Titi Gobelait le magobelin» (167): «Presentarle a su nuevo alumno», a goblin disciple, why not, his brain will not take many spells (50504: «Dejar a Peke al cuidado de su profesor de magia», Titi left with him, 816). «Titi Gobelait le magobelin» (167): «Presentarle a su nuevo alumno», a goblin disciple, why not, his brain will not take many spells (50504: «Dejar a Peke al cuidado de su profesor de magia», Titi left with him, 816). «Manque de moule» (166) of Dofus pour les noobs, once Titi is his pupil: «tell me more about you», the greatest bwork mage and the only one with a brain, lonely (50506), «move house», he will not leave his village, outside they hit bworks before talking (50507), «adopt a trool», tried, it pooped everywhere, in a pit with goblins (50508), «what are you thinking of?», an intelligent creature to assemble (50509), goblin fangs, sadida tufts and trool bones, the scalpel to debone a trool (50510: «Vale, voy a echarme unas risas con tu hoja afilada», the scalpel 8513; «busy, I'll think about it», come back when you have time, 50505); «here is what you asked» (five canines, ten sadida tufts, five trool bones: 676-678), now the fresh produce, Bworkcelhaine's heart, a vampire's brain, a kanigrou eye, boo mud (50511); «what I got with the scalpel» (680-683), smells of fresh organ, something vital (50512), a mussel, without fries, on the sea Rano's beaches (50513); «carry out his wishes» (the moumoule and the scalpel: 685, 687), thanks, the happiest of bworks once it lives (50514); the scalpel lost, another for 1,000 kamas (50503). «La razón del más fuerte» (2442): Bworknroll's camp holds the survivors of the Forbidden Forest clan; his assistant was sent to the goblins' Akademia (Dofus pour les noobs). Reply order INFERRED from the message ids 50544-50549. «La razón del más fuerte» (2442): the brain of Bwodiguardh delivered to Bworknroll's soup. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Bworknroll (7190); 67720 starts the fight against the Tromatic Killer. Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
+      "why": "DPLN «Le rituel de la bière». INFERRED links from client 50522-50535 and 32320. Face the mage on the walkable SE neighbour of his derived cell 343, as in the placement picture. DPLN «Une Citwouille pour Halouine». INFERRED dialogue links from the client's Halouine messages and replies. Bworknroll identifies the curse, then explains the ingredients for his ritual. Bworknroll, the bwork mage alone in his cave [-5,10] (50501). «Pinta Gone veut se remplir de bière Bwork» (161): «how is bwork beer made?», the recipe if you really want it, only bworks brew it right (50502: «Gracias, ¡hasta luego!», the recipe 8509, 931). «Titi Gobelait le magobelin» (167): «Presentarle a su nuevo alumno», a goblin disciple, why not, his brain will not take many spells (50504: «Dejar a Peke al cuidado de su profesor de magia», Titi left with him, 816). «Titi Gobelait le magobelin» (167): «Presentarle a su nuevo alumno», a goblin disciple, why not, his brain will not take many spells (50504: «Dejar a Peke al cuidado de su profesor de magia», Titi left with him, 816). «Manque de moule» (166) of Dofus pour les noobs, once Titi is his pupil: «tell me more about you», the greatest bwork mage and the only one with a brain, lonely (50506), «move house», he will not leave his village, outside they hit bworks before talking (50507), «adopt a trool», tried, it pooped everywhere, in a pit with goblins (50508), «what are you thinking of?», an intelligent creature to assemble (50509), goblin fangs, sadida tufts and trool bones, the scalpel to debone a trool (50510: «Vale, voy a echarme unas risas con tu hoja afilada», the scalpel 8513; «busy, I'll think about it», come back when you have time, 50505); «here is what you asked» (five canines, ten sadida tufts, five trool bones: 676-678), now the fresh produce, Bworkcelhaine's heart, a vampire's brain, a kanigrou eye, boo mud (50511); «what I got with the scalpel» (680-683), smells of fresh organ, something vital (50512), a mussel, without fries, on the sea Rano's beaches (50513); «carry out his wishes» (the moumoule and the scalpel: 685, 687), thanks, the happiest of bworks once it lives (50514); the scalpel lost, another for 1,000 kamas (50503). «La razón del más fuerte» (2442): Bworknroll's camp holds the survivors of the Forbidden Forest clan; his assistant was sent to the goblins' Akademia (Dofus pour les noobs). Reply order INFERRED from the message ids 50544-50549. «La razón del más fuerte» (2442): the brain of Bwodiguardh delivered to Bworknroll's soup. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Bworknroll (7190); 67720 starts the fight against the Tromatic Killer. Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
     },
   {
       "npc": 834,
@@ -127716,7 +127765,7 @@
           "message": 38743,
           "choices": [
             { "reply": 50453, "next": 38744, "criterion": "Qa!2098" },
-            { "reply": 50542, "next": 38814, "criterion": "Qa=2098&Qo>15694&Qo<15695", "quest": 2098, "completes": 15695, "params": [[30, 15695]] },
+            { "reply": 50542, "next": 38814, "criterion": "Qa=2098&Qo>15694&Qo<15695&(PO=21947|Ue=-2098094)", "quest": 2098, "afterObjective": 15694, "completes": 15695, "params": [[30, 15695]] },
             { "reply": 50561, "next": 38828, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
           ]
         },
@@ -128526,7 +128575,7 @@
           "choices": [
             { "reply": 75215, "next": 55821 },
             { "reply": 75211, "next": 55817, "criterion": "Qa=2098&Qo>15683&Qo=15684" },
-            { "reply": 75213, "next": 55820, "criterion": "Qa=2098&Qo=15714&PO=21923&PO=21924&PO=21925&PO=21926&PO=21927&PO=21928&PO=21929&PO=21930&PO=21931&PO=21932&PO=21933&PO=21934", "takesAll": [21923, 21924, 21925, 21926, 21927, 21928, 21929, 21930, 21931, 21932, 21933, 21934] }
+            { "reply": 75213, "next": 55820, "criterion": "Qa=2098&Qo=15714&PO=21923&PO=21924&PO=21925&PO=21926&PO=21927&PO=21928&PO=21929&PO=21930&PO=21931&PO=21932&PO=21933&PO=21934" }
           ]
         },
         {
@@ -128556,11 +128605,11 @@
         {
           "message": 55820,
           "choices": [
-            { "reply": 75212, "gives": 21877, "quest": 2098, "completes": 15714, "params": [[30, 15714]] }
+            { "reply": 75212, "takesAll": [21923, 21924, 21925, 21926, 21927, 21928, 21929, 21930, 21931, 21932, 21933, 21934], "gives": 21877, "quest": 2098, "completes": 15714, "params": [[30, 15714]] }
           ]
         }
       ],
-      "why": "Hinss Hert (7516, the collector of the Foire du Trool [-11,-37]) (Dofus pour les noobs, «Partie de chasse»: one musical plush only, offered for the twelve maleficent dopeul dolls 21923-21934, which the temple dopeuls drop): the prize question (75215, 55821), «¿Tienes peluches musicales?» (75211, 55817), the little girl (75210, 55818), 75209, 55819 and «Aceptar e irte a golpear dopeuls» (75208) closes 15684; with the twelve dolls, 75213 takes them (55820) and 75212 gives the singing plush 21877 and closes 15714. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Hinss Hert (7516, the collector of the Foire du Trool [-11,-37]) (Dofus pour les noobs, «Partie de chasse»: one musical plush only, offered for the twelve maleficent dopeul dolls 21923-21934, which the temple dopeuls drop): the prize question (75215, 55821), «¿Tienes peluches musicales?» (75211, 55817), the little girl (75210, 55818), 75209, 55819 and «Aceptar e irte a golpear dopeuls» (75208) closes 15684; with the twelve dolls, 75213 takes them (55820) and 75212 gives the singing plush 21877 and closes 15714. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Hinss Hert (7516, the collector of the Foire du Trool [-11,-37]) (Dofus pour les noobs, «Partie de chasse»: one musical plush only, offered for the twelve maleficent dopeul dolls 21923-21934, which the temple dopeuls drop): the prize question (75215, 55821), «¿Tienes peluches musicales?» (75211, 55817), the little girl (75210, 55818), 75209, 55819 and «Aceptar e irte a golpear dopeuls» (75208) closes 15684; with the twelve dolls, 75213 shows the offer (55820). Accepting (75212) both takes all twelve and gives 21877, closing 15714. Closing the dialogue before accepting keeps the collection intact. INFERRED reply order from the guide and the client messages."
     },
     {
       "npc": 5261,
@@ -128824,7 +128873,7 @@
         {
           "message": 38806,
           "choices": [
-            { "reply": 50524, "next": 38807, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+            { "reply": 50524, "next": 38807, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "quest": 2098, "gives": 21947, "marks": -2098094 }
           ]
         },
         {
@@ -128844,7 +128893,7 @@
         {
           "message": 38808,
           "choices": [
-            { "reply": 50529, "next": 38809, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+            { "reply": 50529, "next": 38809, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "quest": 2098, "gives": 21947, "marks": -2098094 }
           ]
         },
         {
@@ -128864,7 +128913,7 @@
         {
           "message": 38810,
           "choices": [
-            { "reply": 50534, "next": 38811, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+            { "reply": 50534, "next": 38811, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "quest": 2098, "gives": 21947, "marks": -2098094 }
           ]
         },
         {
@@ -128884,7 +128933,7 @@
         {
           "message": 38812,
           "choices": [
-            { "reply": 50539, "next": 38813, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+            { "reply": 50539, "next": 38813, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "quest": 2098, "gives": 21947, "marks": -2098094 }
           ]
         },
         {

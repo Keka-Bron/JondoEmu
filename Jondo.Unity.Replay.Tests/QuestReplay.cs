@@ -867,6 +867,34 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
+            // The head is a regular drop, but merely carrying it does not fool the pumpkin.
+            if (objective.Id == 14445 && Dropped.Value.Contains(8162))
+            {
+                await CarryAsync(8162, 1);
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == 8162) is { } head)
+                    await EquipmentHandler.MoveAsync(_session, new ObjectSetPositionRequest(1, checked((int)head.Uid), 6));
+            }
+
+            // Paindep wants four ingredients at once. Only the leg and blood are monster drops.
+            // Collect the other two through the children's dialogue and the grave before hand-in.
+            if (objective.Id == 14455 && Log.ObjectiveDone(14463))
+            {
+                if (Equipment.HowMany(_session, 20060) == 0)
+                {
+                    await TalkAsync(4563, new long[] { 84935177 }, c => c.Reply == 39216, () => State.MapId == 84936201);
+                    if (State.MapId != 84936201) return null;
+                    await TalkAsync(4562, new long[] { 84936201 }, c => c.Reply == 39127, () => State.ElementsUsed.Contains(-2046001));
+                    await TalkAsync(4561, new long[] { 84936201 }, c => c.Reply == 39122, () => State.ElementsUsed.Contains(-2046002));
+                    await TalkAsync(4559, new long[] { 84936201 }, c => c.Reply == 39133, () => Equipment.HowMany(_session, 20060) > 0);
+                }
+                if (Equipment.HowMany(_session, 20059) == 0)
+                {
+                    await GoAsync(83101184);
+                    await ClickAsync(83101184, 516564);
+                }
+                if (Equipment.HowMany(_session, 20059) == 0 || Equipment.HowMany(_session, 20060) == 0) return null;
+            }
+
             // The Was Mages' star now waits for the conversation after G.O. Vans.
             // Replay the linked quest through its fight and last reply. Never tick a
             // missing objective by hand to certify the parent.
