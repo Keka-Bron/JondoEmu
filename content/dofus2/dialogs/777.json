@@ -1,0 +1,20 @@
+{
+  "npc": 777,
+  "why": "Guardian of dungeon 48 (Mazmorra de los Tofus): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3174
+    }
+  ],
+  "messages": {
+    "3174": [
+      {
+        "reply": 2797,
+        "if": "dungeon.keys:48",
+        "do": [
+          "dungeon.enter:48"
+        ]
+      }
+    ]
+  }
+}

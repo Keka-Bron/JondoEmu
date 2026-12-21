@@ -27,8 +27,19 @@ internal sealed class Dofus2Fighter
     /// <summary>A player who left the game during the fight: its turns pass.</summary>
     public bool Gone { get; set; }
 
-    public GameFightMinimalStats Stats() => new()
+    /// <summary>
+    /// Who plays first: a character's is its sheet's (the four element characteristics and the initiative of its
+    /// items); the 2.07 monsters' data has none, so theirs is their level.
+    /// </summary>
+    public int Initiative { get; init; }
+
+    /// <summary>
+    /// The stats with the initiative: the preparation's timeline only lists the fighters whose stats carry it, and
+    /// orders them by it (FightEntitiesFrame.getOrdonnedPreFighters).
+    /// </summary>
+    public GameFightMinimalStats Stats() => new GameFightMinimalStatsPreparation
     {
+        Initiative = (uint)Math.Max(0, Initiative),
         LifePoints = (uint)Math.Max(0, Life),
         MaxLifePoints = (uint)MaxLife,
         BaseMaxLifePoints = (uint)MaxLife,
@@ -129,6 +140,7 @@ internal sealed class Dofus2Fight
             Cell = cell, Direction = team == 0 ? 1 : 5,
             Life = fullLife ? player.MaxLife : Math.Max(1, player.Life), MaxLife = player.MaxLife,
             Ap = player.ActionPoints, MaxAp = player.ActionPoints, Mp = player.MovementPoints, MaxMp = player.MovementPoints,
+            Initiative = Dofus2World.InitiativeOf(player),
         });
         _lifeBefore[player.ActorId] = player.Life;
     }
@@ -140,7 +152,7 @@ internal sealed class Dofus2Fight
         {
             Id = bot.Id, Team = team, Bot = bot, Level = bot.Level, Look = bot.Look,
             Cell = FreeCell(team), Direction = team == 0 ? 1 : 5,
-            Life = life, MaxLife = life, Ap = 6, MaxAp = 6, Mp = 3, MaxMp = 3,
+            Life = life, MaxLife = life, Ap = 6, MaxAp = 6, Mp = 3, MaxMp = 3, Initiative = bot.Level,
         });
     }
 
@@ -165,7 +177,7 @@ internal sealed class Dofus2Fight
                 Cell = fight._defenderCells[(n - 1) % fight._defenderCells.Count], Direction = 5,
                 Life = g.Life, MaxLife = g.Life, Ap = g.ActionPoints, MaxAp = g.ActionPoints,
                 Mp = g.MovementPoints, MaxMp = g.MovementPoints,
-                Resist = (g.Neutral, g.Earth, g.Water, g.Air, g.Fire),
+                Resist = (g.Neutral, g.Earth, g.Water, g.Air, g.Fire), Initiative = g.Level,
             });
         }
         player.Fight = fight;
@@ -369,9 +381,30 @@ internal sealed class Dofus2Fight
         if (Humans.Where(h => !h.Gone).All(h => _ready.Contains(h.Id))) await BeginAsync();
     }
 
+    /// <summary>
+    /// The turn order the client foresaw in the preparation's timeline: each team by initiative scaled by life left
+    /// (ties by the larger id), the teams taking turns, the one with the higher average first.
+    /// </summary>
+    private void OrderByInitiative()
+    {
+        double Init(Dofus2Fighter f) => (double)f.Initiative * Math.Max(0, f.Life) / Math.Max(1, f.MaxLife);
+        var teams = new[] { 0, 1 }.Select(t => _fighters.Where(f => f.Team == t)
+            .OrderByDescending(Init).ThenByDescending(f => f.Id).ToList()).ToArray();
+        bool firstTeamFirst = teams[0].Count > 0 && teams[1].Count > 0
+                              && teams[0].Average(Init) >= teams[1].Average(Init);
+        var (first, second) = firstTeamFirst ? (teams[0], teams[1]) : (teams[1], teams[0]);
+        _fighters.Clear();
+        for (int i = 0; i < Math.Max(first.Count, second.Count); i++)
+        {
+            if (i < first.Count) _fighters.Add(first[i]);
+            if (i < second.Count) _fighters.Add(second[i]);
+        }
+    }
+
     private async Task BeginAsync()
     {
         _phase = Phase.Turn;
+        OrderByInitiative();
         await SendAsync(
             new GameFightStartMessage(),
             new GameFightTurnListMessage { Ids = _fighters.Select(f => f.Id).ToList(), DeadsIds = [] },
@@ -767,6 +800,9 @@ internal sealed class Dofus2Fight
                 // Spells that open at the new level join the book and the bar.
                 await Dofus2World.SendSpellsAsync(player);
             }
+            // A won dungeon room leads on to the next room, the last one out.
+            if (!Arena && !Duel && human.Team == winners && Dofus2Dungeons.IsRoom(_mapId))
+                Dofus2Dungeons.MoveOnLater(player, _mapId);
         }
         return true;
     }

@@ -147,6 +147,41 @@
    "cell": 290,
    "direction": 1,
    "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json)."
+  },
+  {
+   "map": 161295,
+   "npc": 941,
+   "cell": 259,
+   "direction": 1,
+   "why": "Guardian of dungeon 25 (Gruta Grut'Hesqua) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+  },
+  {
+   "map": 162056,
+   "npc": 798,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 31 (Antro del Kralamar Gigante) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+  },
+  {
+   "map": 22546944,
+   "npc": 942,
+   "cell": 272,
+   "direction": 1,
+   "why": "Guardian of dungeon 39 (Cala del Arca de Otomai) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+  },
+  {
+   "map": 88080387,
+   "npc": 781,
+   "cell": 289,
+   "direction": 1,
+   "why": "Guardian of dungeon 45 (Mazmorra de los Escarahojas) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+  },
+  {
+   "map": 96338944,
+   "npc": 777,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 48 (Mazmorra de los Tofus) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
   }
  ]
 }

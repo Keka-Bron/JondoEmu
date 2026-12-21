@@ -55,6 +55,9 @@ internal static class Dofus2Shops
     /// <summary>Whether the NPC on that map keeps a shop.</summary>
     public static bool Sells(long map, int npc) => _shops.ContainsKey((map, npc));
 
+    /// <summary>Whether a seller stands on the map.</summary>
+    public static bool HasShops(long map) => _shops.Keys.Any(k => k.Item1 == map);
+
     /// <summary>The shop's price of an item: its Items.d2o price, one kama for those without one.</summary>
     private static int PriceOf(int gid) => Math.Max(1, Dofus2Items.Template(gid)?.Price ?? 1);
 

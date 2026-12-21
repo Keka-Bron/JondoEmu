@@ -1,0 +1,20 @@
+{
+  "npc": 798,
+  "why": "Guardian of dungeon 31 (Antro del Kralamar Gigante): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3281
+    }
+  ],
+  "messages": {
+    "3281": [
+      {
+        "reply": 2944,
+        "if": "dungeon.keys:31",
+        "do": [
+          "dungeon.enter:31"
+        ]
+      }
+    ]
+  }
+}

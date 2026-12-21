@@ -1,0 +1,20 @@
+{
+  "npc": 946,
+  "why": "Guardian of dungeon 28 (Canopea del Kimbo): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 4206
+    }
+  ],
+  "messages": {
+    "4206": [
+      {
+        "reply": 3685,
+        "if": "dungeon.keys:28",
+        "do": [
+          "dungeon.enter:28"
+        ]
+      }
+    ]
+  }
+}

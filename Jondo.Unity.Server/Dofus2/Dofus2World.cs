@@ -133,6 +133,11 @@ internal static class Dofus2World
         new() { Weight = (uint)Dofus2Items.Weight(player.Inventory), WeightMax = (uint)player.WeightMax };
 
     /// <summary>The character's look with what it wears that has an appearance (anything but a pet).</summary>
+    /// <summary>The initiative of the sheet: the four element characteristics with the items' initiative.</summary>
+    public static int InitiativeOf(Dofus2Player player) =>
+        player.Total("strength") + player.Total("intelligence") + player.Total("chance") + player.Total("agility")
+        + player.Gear.GetValueOrDefault("initiative");
+
     public static EntityLook LookOf(Dofus2Player player) =>
         Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors,
             player.Inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != 8)

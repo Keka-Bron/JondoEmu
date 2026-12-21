@@ -1,0 +1,20 @@
+{
+  "npc": 942,
+  "why": "Guardian of dungeon 39 (Cala del Arca de Otomai): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 4192
+    }
+  ],
+  "messages": {
+    "4192": [
+      {
+        "reply": 3673,
+        "if": "dungeon.keys:39",
+        "do": [
+          "dungeon.enter:39"
+        ]
+      }
+    ]
+  }
+}

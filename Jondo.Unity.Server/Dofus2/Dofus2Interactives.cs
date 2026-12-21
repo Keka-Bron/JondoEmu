@@ -42,6 +42,14 @@ internal static class Dofus2Interactives
 
     /// <summary>A map's place on the world map (MapPositions.d2o), (0, 0) when the client has none.</summary>
     public static (int X, int Y) PositionOf(long mapId) => _positions.GetValueOrDefault(mapId);
+
+    private static HashSet<long> _outdoor = [];
+
+    /// <summary>Whether a map is out of doors (MapPositions.d2o): not a house, a shop, a cave or a dungeon room.</summary>
+    public static bool IsOutdoor(long mapId) => _outdoor.Contains(mapId);
+
+    /// <summary>Whether a zaap or another teleporter stands on the map.</summary>
+    public static bool HasTeleporter(long mapId) => _teleporters.Keys.Any(k => k.Map == mapId);
     private static Dictionary<int, int> _areaOfSubArea = [];
     private static Dictionary<(long Map, int Element), Warp> _warps = [];
     private static Dictionary<(long Map, int Cell), (long Map, int Cell)> _floorWarps = [];
@@ -74,8 +82,9 @@ internal static class Dofus2Interactives
         }
         _skillsOfType = skills;
 
-        _positions = D2oFile.Open(Path.Combine(common, "MapPositions.d2o")).ReadAll()
-            .ToDictionary(p => Convert.ToInt64(p["id"]), p => (Convert.ToInt32(p["posX"]), Convert.ToInt32(p["posY"])));
+        var positions = D2oFile.Open(Path.Combine(common, "MapPositions.d2o")).ReadAll();
+        _positions = positions.ToDictionary(p => Convert.ToInt64(p["id"]), p => (Convert.ToInt32(p["posX"]), Convert.ToInt32(p["posY"])));
+        _outdoor = positions.Where(p => p.GetValueOrDefault("outdoor") is true).Select(p => Convert.ToInt64(p["id"])).ToHashSet();
         _areaOfSubArea = D2oFile.Open(Path.Combine(common, "SubAreas.d2o")).ReadAll()
             .ToDictionary(s => Convert.ToInt32(s["id"]), s => Convert.ToInt32(s["areaId"]));
 

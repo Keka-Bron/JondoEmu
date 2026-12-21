@@ -203,7 +203,7 @@ internal static class Dofus2Npcs
 
     /// <summary>
     /// A condition: terms joined by "&amp;", each one possibly negated with "!": quest.active:Q, quest.finished:Q,
-    /// quest.canStart:Q, objective.done:Q:O. No condition always holds.
+    /// quest.canStart:Q, objective.done:Q:O, dungeon.keys:D (the dungeon's keys in the bag). No condition always holds.
     /// </summary>
     private static bool Holds(Dofus2Player player, string? condition)
     {
@@ -219,6 +219,7 @@ internal static class Dofus2Npcs
                 "quest.finished" => Dofus2Quests.IsFinished(player, Arg(1)),
                 "quest.canStart" => Dofus2Quests.CanStart(player, Arg(1)),
                 "objective.done" => Dofus2Quests.IsObjectiveDone(player, Arg(1), Arg(2)),
+                "dungeon.keys" => Dofus2Dungeons.HasKeys(player, Arg(1)),
                 _ => false,
             };
             if (value == negated) return false;
@@ -226,7 +227,7 @@ internal static class Dofus2Npcs
         return true;
     }
 
-    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N.</summary>
+    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D.</summary>
     private static async Task DoAsync(Dofus2Player player, string action)
     {
         var parts = action.Split(':');
@@ -238,6 +239,9 @@ internal static class Dofus2Npcs
                 break;
             case "quest.objective":
                 await Dofus2Quests.ValidateObjectiveAsync(player, Arg(1), Arg(2));
+                break;
+            case "dungeon.enter":
+                await Dofus2Dungeons.EnterAsync(player, Arg(1));
                 break;
             case "xp" when Arg(1) > 0:
                 await Dofus2World.GainExperienceAsync(player, Arg(1));

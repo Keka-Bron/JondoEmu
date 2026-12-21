@@ -1,0 +1,20 @@
+{
+  "npc": 1300,
+  "why": "Guardian of dungeon 55 (Excavación de Morsagüino Real): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 7834
+    }
+  ],
+  "messages": {
+    "7834": [
+      {
+        "reply": 7848,
+        "if": "dungeon.keys:55",
+        "do": [
+          "dungeon.enter:55"
+        ]
+      }
+    ]
+  }
+}

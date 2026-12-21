@@ -23,6 +23,7 @@ public static class Dofus2Frontend
             Dofus2Spells.Open(client);
             Dofus2SpellRows.Register();
             Dofus2Monsters.Open(client);
+            Dofus2Dungeons.Open();
             Dofus2Items.Open(client);
             Dofus2Arena.Open(client);
             Dofus2Interactives.Open(client);
