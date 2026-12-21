@@ -227,7 +227,9 @@ jobs:
 
             The setup and platform ZIPs include Heroes and Headhunters. For a manual server-only installation or update, extract their `*-server-mod.zip` archives into `mods/` at the emulator root. The same mod archives work with the Windows and Linux servers.
 
-          artifacts: release/*.zip,release/*.exe,release/*.json,release/client-mod-*.dll,release/server-mod-*.dll,release/flash-runtime-*
+          # The executables by their platform suffix: the 2.07 runtime's own .exe files are among flash-runtime-*,
+          # and a name matched by two patterns is uploaded twice, which fails the release (v1.0.85's first run).
+          artifacts: release/*.zip,release/*-win-x64.exe,release/*.json,release/client-mod-*.dll,release/server-mod-*.dll,release/flash-runtime-*
           artifactErrorsFailBuild: true
 
       # The test results stay with the run, not among the files players see.
