@@ -1782,6 +1782,8 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+#if JONDO_PROTOCOL_DECEMBER
+        // Bellaphone and CharacterLineagesEvent belong to 3.8, not the stable 3.6 codec.
         [Theory]
         [InlineData(21, true, false, 1000)]
         [InlineData(8, true, false, 1000)]
@@ -1882,6 +1884,8 @@ namespace Jondo.Unity.Tests.World
                 await drain;
             }
         }
+
+#endif
 
         private static async Task<FightInstance> OpenFightAsync(ClientPipe pipe, bool solo = false)
         {

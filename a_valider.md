@@ -4,7 +4,7 @@
 
 # JondoEmu 3.8.2.5 — ce qu’il reste à compléter et à valider
 
-**Installation suivie au 20 décembre :** serveur Release **`37c48401`** (correctif XP de lignée Heroes, basé sur `1caa6d7a`), publié dans `Serveur` et démarré en **3.8.2.5**. JondoFix v3 reste celui publié au commit `1caa6d7a`. Les validations natives précédentes sont conservées sur leur périmètre et leur ancien build ; la publication du correctif n’ajoute pas de validation en jeu. Les mentions `a474fe47` et les comptages du 19 décembre ci-dessous restent des références historiques. Les nouvelles validations sont limitées aux sous-cas explicitement décrits. Les données de La Source ont été rafraîchies le 20 décembre ; SOURCE-DATA/TECH distinguent cette intégration de son parcours natif encore à jouer.
+**Installation suivie au 21 décembre :** TestRepo utilise le serveur, le launcher et Studio Release **`929906bd`**, après fusion de `upstream/main` (`dedad02c`). Protocole **3.8.2.5**, données La Source et profil portable conservés ; JondoFix v3 inchangé. Les observations natives des 19/20 décembre restent limitées aux builds explicitement indiqués dans leurs preuves : cette publication ne rejoue ni ne ferme leurs parcours. Les contrôles techniques du 21 décembre sont consignés dans [le rapport de synchronisation](docs/main-sync-20261221.md).
 
 **État vérifié de la nouvelle Release du 19 décembre 2026 :** branche `3.8-experimental`, commit **`a474fe47`**, intégrant main `20c6ab43` et upstream `64c9c1ec`. Installation : `TestRepo-3.8.2.5/Serveur`. Client : `D:\Dragonlord\Jeux\dofus-Client-3.8.2.5`.
 
