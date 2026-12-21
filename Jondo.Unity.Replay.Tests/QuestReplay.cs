@@ -429,12 +429,17 @@ namespace Jondo.Unity.Replay.Tests
             if (Trees.Value.GetValueOrDefault((npc, map)) is not { } tree) return;
             var from = new Queue<(long Line, List<DialogueChoice> Path, DialogueOpening? Opening)>();
             from.Enqueue((tree.Opening, new(), null));
-            foreach (var opening in tree.Openings) from.Enqueue((opening.Message, new(), opening));
+            // Both alignments reach the same lines of NPC 4031. The search visits a line
+            // once, so try openings the character already meets before preparing another one.
+            foreach (var opening in tree.Openings.OrderByDescending(o => Ways(o.Criterion)[0].All(Holds)))
+                from.Enqueue((opening.Message, new(), opening));
             var seen = new HashSet<long>();
             while (from.TryDequeue(out var here))
             {
                 if (!seen.Add(here.Line) || tree.Line(here.Line) is not { } line) continue;
-                foreach (var choice in line.Choices)
+                // A shared reply can lead to the same next message with different prerequisites.
+                // Prefer the requested quest's route so we never grant the opposite alignment first.
+                foreach (var choice in line.Choices.OrderByDescending(c => wanted.Quest != 0 && c.Quest == wanted.Quest))
                 {
                     var path = here.Path.Append(choice).ToList();
                     if (!ReferenceEquals(choice, wanted)) { if (choice.Next != 0) from.Enqueue((choice.Next, path, here.Opening)); continue; }
