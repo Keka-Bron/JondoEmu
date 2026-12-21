@@ -58,6 +58,7 @@ namespace Jondo.Unity.Replay.Tests
             TeleportManager.Initialize();
             Resources.Initialize();
             InfoMessages.Initialize();
+            Workshops.Initialize();
             InteractiveRegistry.Initialize();
             Npcs.Initialize();
             DungeonDoor.Initialize();

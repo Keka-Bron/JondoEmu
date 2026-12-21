@@ -16,6 +16,9 @@
     "comes the afterElement condition of the NPCs' replies."
   ],
   "readables": [
+    {"map": 183762958, "element": 517948, "document": 605, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Kikimaîtreur, folded paper on the floor by the left shelves of the Iop temple."},
+    {"map": 99092993, "element": 517919, "document": 606, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Birth register on the rear shelf upstairs in Amakna's library."},
+    {"map": 95685121, "element": 517921, "document": 607, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Noblesse Vagabonde on the royal library shelf behind the librarian."},
     {
       "map": 153878787,
       "element": 489412,

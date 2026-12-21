@@ -63,6 +63,28 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 5328, "map": 201592579, "opening": 39072, "lines": [{"message": 39072, "choices": [{"reply": 50875, "next": 39076, "criterion": "Qa=2116&Qo>15819&Qo<15820"}, {"reply": 50876}]}, {"message": 39076, "choices": [{"reply": 50879, "next": 39077}]}, {"message": 39077, "choices": [{"reply": 50878, "next": 39078}]}, {"message": 39078, "choices": [{"reply": 50877, "quest": 2116, "completes": 15820, "params": [[30, 15820]]}]}, {"message": 39127, "choices": [{"reply": 50931, "next": 39128, "criterion": "PO=22103"}, {"reply": 50932}]}, {"message": 39128, "choices": [{"reply": 50938, "next": 39132}]}, {"message": 39132, "choices": [{"reply": 50937, "next": 39133}]}, {"message": 39133, "choices": [{"reply": 50936, "next": 39135}]}, {"message": 39135, "choices": [{"reply": 50944, "next": 39136}]}, {"message": 39136, "choices": [{"reply": 50943, "next": 39137}]}, {"message": 39137, "choices": [{"reply": 50940, "quest": 2116, "completes": 15823, "params": [[30, 15823]], "takes": 22103}, {"reply": 50942, "next": 39138}]}, {"message": 39138, "choices": [{"reply": 50941, "quest": 2116, "completes": 15823, "params": [[30, 15823]], "takes": 22103}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Ask the smith about a catalyst. Return with the soul, select the mould, pour the blood, cool and release.", "openings": [{"message": 39127, "criterion": "Qa=2116&Qo>15822&Qo<15823"}]},
+    {"npc": 5327, "map": 201589249, "opening": 39106, "lines": [{"message": 39106, "choices": [{"reply": 50913, "next": 39111, "criterion": "Qa=2116&Qo>15845&Qo<15822&PO=21984"}, {"reply": 50914}]}, {"message": 39111, "choices": [{"reply": 50919, "next": 39112}]}, {"message": 39112, "choices": [{"reply": 50920, "quest": 2116, "completes": 15822, "params": [[30, 15822]], "takes": 21984, "gives": 22103}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Capture the soul in the attuned stone."},
+    {"npc": 5392, "map": 201592579, "opening": 39123, "lines": [{"message": 39123, "choices": [{"reply": 50949, "next": 39140}]}, {"message": 39140, "choices": [{"reply": 50948, "next": 39141}]}, {"message": 39141, "choices": [{"reply": 50947, "quest": 2116, "completes": 15824, "params": [[30, 15824]]}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. The knight tries her new body."},
+    {"npc": 5392, "map": 201591809, "opening": 39125, "lines": [{"message": 39125, "choices": [{"reply": 50955, "next": 39145}]}, {"message": 39145, "choices": [{"reply": 50954, "next": 39146}]}, {"message": 39146, "choices": [{"reply": 50953, "quest": 2116, "completes": 15950, "params": [[30, 15950]], "gives": 22172}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Say goodbye and receive the Will of War in addition to the step rewards."},
+    {"npc": 5326, "map": 201589249, "opening": 39889, "lines": [{"message": 39889, "choices": [{"reply": 51884}, {"reply": 51885}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Play the drum at [1,1] before starting the battle. Effect 209 gives 22354."},
+    {"npc": 5298, "map": 201588741, "opening": 39085, "lines": [{"message": 39085, "choices": [{"reply": 50889, "quest": 2116, "completes": 15815, "params": [[30, 15815]], "teleport": 201589765}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. The Valkyr takes the soul to the Hall of the Worthy."},
+    {"npc": 5298, "map": 201589249, "opening": 39086, "lines": [{"message": 39086, "choices": [{"reply": 50890, "teleport": 201589765}, {"reply": 50891}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Let the player retry the duel after a loss."},
+    {"npc": 5298, "map": 201589765, "opening": 39088, "lines": [{"message": 39088, "choices": [{"reply": 50894, "next": 39089}]}, {"message": 39089, "choices": [{"reply": 50896, "next": 39090}]}, {"message": 39090, "choices": [{"reply": 50895, "next": 39091}]}, {"message": 39091, "choices": [{"reply": 50897, "quest": 2116, "completes": 15816, "params": [[30, 15816]]}]}, {"message": 39087, "choices": [{"reply": 50892, "teleport": 201589249}, {"reply": 50893}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Bargain with the Valkyr. She can return the character to the battlefield.", "openings": [{"message": 39087, "criterion": "Qo>15816"}]},
+    {"npc": 5327, "map": 201589765, "opening": 39094, "lines": [{"message": 39094, "choices": [{"reply": 50903}, {"reply": 50904}]}, {"message": 39100, "choices": [{"reply": 50912, "next": 39101}]}, {"message": 39101, "choices": [{"reply": 50911, "next": 39102}]}, {"message": 39102, "choices": [{"reply": 50918, "next": 39108}]}, {"message": 39108, "choices": [{"reply": 50917, "next": 39109}]}, {"message": 39109, "choices": [{"reply": 50916, "next": 39110}]}, {"message": 39110, "choices": [{"reply": 50915, "quest": 2116, "completes": 15818, "params": [[30, 15818]]}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Defeat the Autumn Knight before offering help.", "openings": [{"message": 39100, "criterion": "Qo>15817"}]},
+    {"npc": 5333, "map": 201590018, "opening": 39025, "lines": [{"message": 39025, "choices": [{"reply": 50815, "next": 39026}]}, {"message": 39026, "choices": [{"reply": 50818, "next": 39027}]}, {"message": 39027, "choices": [{"reply": 50817, "next": 39028}]}, {"message": 39028, "choices": [{"reply": 50816, "quest": 2116, "completes": 15803, "params": [[30, 15803]]}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. The strange soldier redirects the player to the hidden camp."},
+    {"npc": 5326, "map": 201588739, "opening": 39030, "lines": [{"message": 39030, "choices": [{"reply": 50825, "next": 39031}]}, {"message": 39031, "choices": [{"reply": 50824, "next": 39032}]}, {"message": 39032, "choices": [{"reply": 50823, "next": 39033}]}, {"message": 39033, "choices": [{"reply": 50822, "next": 39034}]}, {"message": 39034, "choices": [{"reply": 50821, "quest": 2116, "completes": 15804, "params": [[30, 15804]]}]}, {"message": 39035, "choices": [{"reply": 50826, "next": 39046, "criterion": "Qa=2116&Qo>15804&Qo<15805&Ue=-2116001&Ue=-2116002&Ue=-2116003&Ue=-2116004"}, {"reply": 50843, "next": 39048, "criterion": "Qa=2116&Qo>15806&Qo<15993"}, {"reply": 50847, "next": 39052, "criterion": "Qa=2116&Qo>15993&Qo<15807&PO=21986&PO=21987&PO=21988"}, {"reply": 50848, "next": 39055, "criterion": "Qa=2116&Qo>15810&Qo<15812&Qo>15811"}]}, {"message": 39046, "choices": [{"reply": 50842, "next": 39047}]}, {"message": 39047, "choices": [{"reply": 50841, "quest": 2116, "completes": 15805, "params": [[30, 15805]]}]}, {"message": 39048, "choices": [{"reply": 50846, "next": 39049}]}, {"message": 39049, "choices": [{"reply": 50845, "next": 39050}]}, {"message": 39050, "choices": [{"reply": 50844, "quest": 2116, "completes": 15993, "params": [[30, 15993]]}]}, {"message": 39052, "choices": [{"reply": 50851, "next": 39053}]}, {"message": 39053, "choices": [{"reply": 50852, "next": 39054}]}, {"message": 39054, "choices": [{"reply": 50850, "quest": 2116, "completesAll": [15807, 15808, 15809], "criterion": "PO=21986&PO=21987&PO=21988", "gives": 21985}]}, {"message": 39055, "choices": [{"reply": 50854, "next": 39056}]}, {"message": 39056, "choices": [{"reply": 50853, "quest": 2116, "completes": 15812, "params": [[30, 15812]], "gives": 22042}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Commander in the hideout. Meet all four warriors before hunting spies, then bring all three reports.", "openings": [{"message": 39035, "criterion": "Qo>15804"}]},
+    {"npc": 5337, "map": 201588739, "opening": 39036, "lines": [{"message": 39036, "choices": [{"reply": 50828, "next": 39037}]}, {"message": 39037, "choices": [{"reply": 50827, "marks": -2116001}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Introduce yourself to a member of the Iyéros unit."},
+    {"npc": 5338, "map": 201588739, "opening": 39038, "lines": [{"message": 39038, "choices": [{"reply": 50831, "next": 39039}]}, {"message": 39039, "choices": [{"reply": 50830, "marks": -2116002}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Introduce yourself to a member of the Iyéros unit."},
+    {"npc": 5339, "map": 201588739, "opening": 39042, "lines": [{"message": 39042, "choices": [{"reply": 50839, "next": 39043}]}, {"message": 39043, "choices": [{"reply": 50838, "next": 39044}]}, {"message": 39044, "choices": [{"reply": 50837, "next": 39045}]}, {"message": 39045, "choices": [{"reply": 50836, "marks": -2116003}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Introduce yourself to a member of the Iyéros unit."},
+    {"npc": 5340, "map": 201588739, "opening": 39040, "lines": [{"message": 39040, "choices": [{"reply": 50834, "next": 39041}]}, {"message": 39041, "choices": [{"reply": 50833, "marks": -2116004}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Introduce yourself to a member of the Iyéros unit."},
+    {"npc": 5351, "map": 201589761, "opening": 39093, "lines": [{"message": 39093, "choices": [{"reply": 50899}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. One of two spy patrols. A loss leaves it available."},
+    {"npc": 5341, "map": 201588736, "opening": 39092, "lines": [{"message": 39092, "choices": [{"reply": 50901}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. One of two spy patrols. A loss leaves it available."},
+    {"npc": 5332, "map": 201589505, "opening": 39061, "lines": [{"message": 39061, "choices": [{"reply": 50865, "next": 39062}]}, {"message": 39062, "choices": [{"reply": 50864, "gives": 21986}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Recover a report from one of the Dharm brothers."},
+    {"npc": 5331, "map": 201591809, "opening": 39064, "lines": [{"message": 39064, "choices": [{"reply": 50867, "next": 39065}]}, {"message": 39065, "choices": [{"reply": 50866, "gives": 21988}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Recover a report from one of the Dharm brothers."},
+    {"npc": 5329, "map": 201592065, "opening": 39067, "lines": [{"message": 39067, "choices": [{"reply": 50869, "next": 39068}]}, {"message": 39068, "choices": [{"reply": 50868, "gives": 21987}]}], "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Recover a report from one of the Dharm brothers."},
+    {"npc": 5317, "map": 202379266, "opening": 39375, "lines": [{"message": 39375, "choices": [{"reply": 51250, "teleport": 201591809}, {"reply": 51252, "next": 39376, "beforeQuest": 2115, "criterion": "PL>179&Qf=2111"}]}, {"message": 39376, "choices": [{"reply": 51251, "startsQuest": 2115, "params": [[34, 2115]], "teleport": 201591809}]}], "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Promise an immortal opponent after Le jour le plus long."},
+    {"npc": 5336, "map": 172492804, "opening": 39150, "lines": [{"message": 39150, "choices": [{"reply": 50963, "next": 39190}]}, {"message": 39190, "choices": [{"reply": 51011, "next": 39191}]}, {"message": 39191, "choices": [{"reply": 51010, "next": 39192}]}, {"message": 39192, "choices": [{"reply": 51009, "quest": 2115, "completes": 15829, "params": [[30, 15829]]}]}], "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Ask Goultard to face War."},
     {"npc": 4562, "map": 84936201, "opening": 32266, "lines": [{"message": 32266, "choices": [{"reply": 39123, "next": 32267}, {"reply": 39124, "teleport": 84935177}]}, {"message": 32267, "choices": [{"reply": 39125, "next": 32268}, {"reply": 39124, "teleport": 84935177}]}, {"message": 32268, "choices": [{"reply": 39126, "next": 32269}]}, {"message": 32269, "choices": [{"reply": 39127, "marks": -2046001}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
     {"npc": 4561, "map": 84936201, "opening": 32264, "lines": [{"message": 32264, "choices": [{"reply": 39120, "next": 32265, "afterElement": -2046001}, {"reply": 39121}]}, {"message": 32265, "choices": [{"reply": 39122, "marks": -2046002}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
     {"npc": 4559, "map": 84936201, "opening": 32270, "lines": [{"message": 32270, "choices": [{"reply": 39128, "next": 32271}, {"reply": 39130, "next": 32272, "afterElement": -2046002}]}, {"message": 32271, "choices": [{"reply": 39129}]}, {"message": 32272, "choices": [{"reply": 39131, "next": 32273}]}, {"message": 32273, "choices": [{"reply": 39132, "next": 32274}]}, {"message": 32274, "choices": [{"reply": 39133, "gives": 20060, "criterion": "Qa=2046&Qo>14463&Qo<14455&PO!20060&Ue=-2046002", "teleport": 84935177}]}], "why": "DPLN «Une friandise pas comme les autres», JoL Halouine and the 3.6 client. INFERRED links from native replies. Ella, Jethro, Jamy in order. INFERRED placement by the gifts: matched the icing, balloons, present and tiled floor of 84936201 to the pictures."},
@@ -3823,9 +3845,30 @@
         { "after": 1988, "before": 1989, "message": 31240 }
       ],
       "lines": [
+        {"message": 39245, "choices": [{"reply": 51082, "next": 39246}]},
+        {"message": 39246, "choices": [{"reply": 51085, "next": 39247}]},
+        {"message": 39247, "choices": [{"reply": 51084, "next": 39248}]},
+        {"message": 39248, "choices": [{"reply": 51083, "next": 39249}]},
+        {"message": 39249, "choices": [{"reply": 51086, "quest": 2115, "completes": 15837, "params": [[30, 15837]]}]},
+        {"message": 39251, "choices": [{"reply": 51287, "next": 39403}]},
+        {"message": 39403, "choices": [{"reply": 51286, "quest": 2115, "completes": 15839, "params": [[30, 15839]]}]},
+        {"message": 39299, "choices": [{"reply": 51151, "next": 39300}]},
+        {"message": 39300, "choices": [{"reply": 51150, "next": 39301}]},
+        {"message": 39301, "choices": [{"reply": 51149, "quest": 2115, "completes": 15997, "params": [[30, 15997]]}]},
+        {"message": 39339, "choices": [{"reply": 51206, "next": 39340}]},
+        {"message": 39340, "choices": [{"reply": 51205, "next": 39341}]},
+        {"message": 39341, "choices": [{"reply": 51204, "next": 39342}]},
+        {"message": 39342, "choices": [{"reply": 51203, "next": 39343}]},
+        {"message": 39343, "choices": [{"reply": 51202, "next": 39344}]},
+        {"message": 39344, "choices": [{"reply": 51201, "next": 39345}]},
+        {"message": 39345, "choices": [{"reply": 51200, "quest": 2115, "completes": 16001, "params": [[30, 16001]]}]},
         {
           "message": 30925,
           "choices": [
+            {"reply": 51077, "next": 39245, "criterion": "Qa=2115&Qo>15836&Qo<15837"},
+            {"reply": 51087, "next": 39251, "criterion": "Qa=2115&Qo>15838&Qo<15839"},
+            {"reply": 51152, "next": 39299, "criterion": "Qa=2115&Qo>15996&Qo<15997"},
+            {"reply": 51207, "next": 39339, "criterion": "Qa=2115&Qo>16006&Qo<16001"},
             { "criterion": "Qa=2011&Qo>14276&(Qo<14278|Qo<14384)", "next": 31904, "quest": 2011, "reply": 38604 },
             { "criterion": "Qa=2011&Qo>14278&Qo>14384&Qo<14280", "next": 31906, "quest": 2011, "reply": 38611 },
             { "reply": 40545, "next": 33327, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476", "beforeElement": -2039020 },
@@ -4125,7 +4168,7 @@
           ]
         }
       ],
-      "why": "«Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697). «La fin... ou le commencement» (2050): the bwork scroll against the elementals, which she will read on the spot (40256: 14681). Dofus pour les noobs («La fin... ou le commencement»). | «Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697). De Brikke et de Brokke (2011): the guide requires talking to Aisling about the Nimbos, reading both books, then reporting to Aisling, as shown in screenshot 70_9. The client supplies both conversations. INFERRED: intermediate reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Aisling's codex, the wrong grave, the family shield and the identity of the autumn knight. «Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697). «La fin... ou le commencement» (2050): the bwork scroll against the elementals, which she will read on the spot (40256: 14681). Dofus pour les noobs («La fin... ou le commencement»). | «Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697). De Brikke et de Brokke (2011): the guide requires talking to Aisling about the Nimbos, reading both books, then reporting to Aisling, as shown in screenshot 70_9. The client supplies both conversations. INFERRED: intermediate reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"
     },
   {
       "npc": 4311,
@@ -5060,9 +5103,14 @@
       "map": 0,
       "opening": 30380,
       "lines": [
+        {"message": 39320, "choices": [{"reply": 51174, "next": 39321}]},
+        {"message": 39321, "choices": [{"reply": 51178, "next": 39322}]},
+        {"message": 39322, "choices": [{"reply": 51177, "next": 39323}]},
+        {"message": 39323, "choices": [{"reply": 51176, "quest": 2115, "completes": 15999, "params": [[30, 15999]]}]},
         {
           "message": 30380,
           "choices": [
+            {"reply": 51175, "next": 39320, "criterion": "Qa=2115&Qo>15998&Qo<15999"},
             { "reply": 37063, "quest": 716, "completes": 4645, "params": [[30, 4645]], "next": 30699, "takes": 12279 },
             { "reply": 37920, "quest": 1977, "completes": 14120, "params": [[30, 14120]], "next": 31395, "afterObjective": 14119 },
             { "reply": 37503, "quest": 1962, "completes": 13949, "params": [[30, 13949]], "next": 31063, "afterObjective": 13948 },
@@ -5236,7 +5284,7 @@
           "choices": []
         }
       ],
-      "why": "«On marche sur des œufs»: «Entregar el traficante a Bajofrente.» (13855) and his jokes about torture (30696, 30697); the false dofus is the character's to keep (30698). «Balade en forêt»: «Exijo una explicación sobre la emboscada» (13949); they were pandikazes posing as mercenaries (31063), Nowa worked for them (31064), and the council must hear of it (31065). «Tel est pris qui croyait prendre»: «Entregar a Hipo Lítico» (14120): the swindler everybody complains of (31395), Victor, former count of Lustig, who sold King Allister's castle (31396), locked up until he is sent to Amakna (31397). «Bière qui roule n'amasse pas mousse» and «Combat de rue» (Dofus pour les noobs): «Me presento voluntario a hacer misiones de mercenarios» once «Eso va a costar un huevo» is done (30381), the basics of fighting and a frothy beer from the tavern first (30382, the line 1978 names; refused, 30383); the beer handed over (13770), the requests he picked (30387, «De acuerdo.»), and the list (30391, the line 1979 names; later, «Quiero hacer misiones de mercenarios», 30388). The four problems solved, the report (13775, 30393) and other work in town (30394). «Golémancien»: the animated quintain given (13847), ugly but good for the mercenaries (30543). «Le rebelle de la forêt»: where the ruffians were seen, east of the forest's paths (14129, 31446), and Hel Munster's workshop noted. «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Zobal Hibaba et les 40 Roublards»: Hibabá's posters, one of his men will put them up (30699: 4645)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Badufron remembers Sigrid. «On marche sur des œufs»: «Entregar el traficante a Bajofrente.» (13855) and his jokes about torture (30696, 30697); the false dofus is the character's to keep (30698). «Balade en forêt»: «Exijo una explicación sobre la emboscada» (13949); they were pandikazes posing as mercenaries (31063), Nowa worked for them (31064), and the council must hear of it (31065). «Tel est pris qui croyait prendre»: «Entregar a Hipo Lítico» (14120): the swindler everybody complains of (31395), Victor, former count of Lustig, who sold King Allister's castle (31396), locked up until he is sent to Amakna (31397). «Bière qui roule n'amasse pas mousse» and «Combat de rue» (Dofus pour les noobs): «Me presento voluntario a hacer misiones de mercenarios» once «Eso va a costar un huevo» is done (30381), the basics of fighting and a frothy beer from the tavern first (30382, the line 1978 names; refused, 30383); the beer handed over (13770), the requests he picked (30387, «De acuerdo.»), and the list (30391, the line 1979 names; later, «Quiero hacer misiones de mercenarios», 30388). The four problems solved, the report (13775, 30393) and other work in town (30394). «Golémancien»: the animated quintain given (13847), ugly but good for the mercenaries (30543). «Le rebelle de la forêt»: where the ruffians were seen, east of the forest's paths (14129, 31446), and Hel Munster's workshop noted. «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Attention à la Bête !»: the beast, a plague on harvests, stores and cellars (30700), seen everywhere, not enough mercenaries (30701), the offer turned down (30702: 4660). «Zobal Hibaba et les 40 Roublards»: Hibabá's posters, one of his men will put them up (30699: 4645)."
     },
   {
       "npc": 4324,
@@ -16005,9 +16053,16 @@
     "map": 0,
     "opening": 31266,
     "lines": [
+        {"message": 39260, "choices": [{"reply": 51102, "next": 39261}]},
+        {"message": 39261, "choices": [{"reply": 51101, "next": 39262}]},
+        {"message": 39262, "choices": [{"reply": 51100, "next": 39263}]},
+        {"message": 39263, "choices": [{"reply": 51099, "next": 39264}]},
+        {"message": 39264, "choices": [{"reply": 51098, "next": 39265}]},
+        {"message": 39265, "choices": [{"reply": 51097, "quest": 2115, "completes": 16002, "params": [[30, 16002]]}]},
       {
         "message": 31266,
         "choices": [
+            {"reply": 51103, "next": 39260, "criterion": "Qa=2115&Qo>16001&Qo<16002&Qa!2051"},
           {
             "reply": 61634,
             "next": 46499,
@@ -16305,7 +16360,7 @@
         ]
       }
     ],
-    "why": "The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. De Brikke et de Brokke (2011), objective 14276. DPLN requires Legend of Autumn and describes Rathrosk directing the player to Aisling. Client NPC 4443 supplies lines 31899 to 31903 and replies 38596 to 38601. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
+    "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Rathrosk explains the Valkyr. Unavailable during Le silence est d'Aure. The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. De Brikke et de Brokke (2011), objective 14276. DPLN requires Legend of Autumn and describes Rathrosk directing the player to Aisling. Client NPC 4443 supplies lines 31899 to 31903 and replies 38596 to 38601. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
   },
   {
       "npc": 4446,
@@ -18009,9 +18064,17 @@
       "map": 0,
       "opening": 31079,
       "lines": [
+        {"message": 39295, "choices": [{"reply": 51147, "next": 39296}]},
+        {"message": 39296, "choices": [{"reply": 51146, "next": 39297}]},
+        {"message": 39297, "choices": [{"reply": 51145, "next": 39298}]},
+        {"message": 39298, "choices": [{"reply": 51144, "quest": 2115, "completes": 15995, "params": [[30, 15995]], "takes": 12247}]},
+        {"message": 39302, "choices": [{"reply": 51154, "next": 39303}]},
+        {"message": 39303, "choices": [{"reply": 51153, "quest": 2115, "completes": 15998, "params": [[30, 15998]]}]},
         {
           "message": 31079,
           "choices": [
+            {"reply": 51148, "next": 39295, "criterion": "Qa=2115&Qo>15994&Qo<15995&PO=12247"},
+            {"reply": 51155, "next": 39302, "criterion": "Qa=2115&Qo>15997&Qo<15998"},
             { "reply": 37527, "next": 31080, "quest": 1965, "beforeObjective": 14012 }
           ]
         },
@@ -18034,7 +18097,7 @@
           ]
         }
       ],
-      "why": "«La fête de la chocopépite»: the bakers' preparations (31080), why the Enutrofs love the festival (31081), the golden nugget the oldest of Astrub drops into the chocolate (31082: 14012). «La fête de la chocopépite»: the bakers' preparations (31080), why the Enutrofs love the festival (31081), the golden nugget the oldest of Astrub drops into the chocolate (31082: 14012)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Deliver Sirea's flower. Return after learning about the shield. «La fête de la chocopépite»: the bakers' preparations (31080), why the Enutrofs love the festival (31081), the golden nugget the oldest of Astrub drops into the chocolate (31082: 14012). «La fête de la chocopépite»: the bakers' preparations (31080), why the Enutrofs love the festival (31081), the golden nugget the oldest of Astrub drops into the chocolate (31082: 14012)."
     },
   {
       "npc": 4426,
@@ -18376,9 +18439,13 @@
       "map": 0,
       "opening": 31528,
       "lines": [
+        {"message": 39292, "choices": [{"reply": 51142, "next": 39293}]},
+        {"message": 39293, "choices": [{"reply": 51141, "next": 39294}]},
+        {"message": 39294, "choices": [{"reply": 51140, "quest": 2115, "completes": 15994, "params": [[30, 15994]], "gives": 12247}]},
         {
           "message": 31528,
           "choices": [
+            {"reply": 51143, "next": 39292, "criterion": "Qa=2115&Qo>15839&Qo<15994"},
             { "reply": 38411, "next": 31767, "quest": 1968, "beforeObjective": 14252 },
             { "reply": 38414, "quest": 1968, "completes": 14252, "params": [[30, 14252]], "next": 31768, "takes": 19775 }
           ]
@@ -18397,7 +18464,7 @@
           ]
         }
       ],
-      "why": "«Au petit malheur la chance»: a bunch of chrysanthemums, fifty kamas (31767, item 19775), given back to her, flowers for the dead (31768: 14252)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Sirea sends a Rosette flower to Grand-mère. «Au petit malheur la chance»: a bunch of chrysanthemums, fifty kamas (31767, item 19775), given back to her, flowers for the dead (31768: 14252)."
     },
   {
       "npc": 4490,
@@ -24082,9 +24149,14 @@
       "map": 0,
       "opening": 20481,
       "lines": [
+        {"message": 39330, "choices": [{"reply": 51188, "next": 39331}]},
+        {"message": 39331, "choices": [{"reply": 51187, "next": 39332}]},
+        {"message": 39332, "choices": [{"reply": 51186, "next": 39333}]},
+        {"message": 39333, "choices": [{"reply": 51185, "quest": 2115, "completes": 16000, "params": [[30, 16000]]}]},
         {
           "message": 20481,
           "choices": [
+            {"reply": 51189, "next": 39330, "criterion": "Qa=2115&Qo>15999&Qo<16000"},
             { "reply": 24530, "quest": 1618, "completes": 9548, "params": [[30, 9548]], "next": 20501 },
             { "reply": 24497, "next": 20482 },
             { "reply": 24496 }
@@ -24121,7 +24193,7 @@
           ]
         }
       ],
-      "why": "Colonel Rumo of the Amakna militia [5,-6]: war to impose peace (20481), the gangs raiding the temples (20482). «C'est tout simple»: «arakhais invaded part of the treechnid forest» (9548), rumours, anything more precise? (20501), «Sauce's tragic story», worse than he thought, his best scout (20502); «Arak-haï en pagaille» (1619): «ready to work with the foresters», fight the arakhais to watch them (20503, «Luchar no me da ningún miedo»), report to Cornelia, his fastest forester, at the forest's edge (20504)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Ask Colonel Rumo about the swords. Colonel Rumo of the Amakna militia [5,-6]: war to impose peace (20481), the gangs raiding the temples (20482). «C'est tout simple»: «arakhais invaded part of the treechnid forest» (9548), rumours, anything more precise? (20501), «Sauce's tragic story», worse than he thought, his best scout (20502); «Arak-haï en pagaille» (1619): «ready to work with the foresters», fight the arakhais to watch them (20503, «Luchar no me da ningún miedo»), report to Cornelia, his fastest forester, at the forest's edge (20504)."
     },
   {
       "npc": 2852,
@@ -35674,9 +35746,21 @@
       "map": 0,
       "opening": 100,
       "lines": [
+        {"message": 39023, "choices": [{"reply": 50812, "quest": 2115, "completes": 15826, "params": [[30, 15826]], "next": 39024}]},
+        {"message": 39024, "choices": [{"reply": 50810}, {"reply": 50811}]},
+        {"message": 39147, "choices": [{"reply": 50961, "next": 39148}]},
+        {"message": 39148, "choices": [{"reply": 50960, "next": 39149}]},
+        {"message": 39149, "choices": [{"reply": 50959, "quest": 2115, "completes": 15928, "params": [[30, 15928]]}]},
+        {"message": 39201, "choices": [{"reply": 51022}, {"reply": 51023}]},
+        {"message": 39234, "choices": [{"reply": 51058, "quest": 2115, "completes": 16009, "params": [[30, 16009]]}]},
         {
           "message": 100,
           "choices": [
+            {"reply": 50813, "next": 39023, "criterion": "Qa=2115&Qo=15826"},
+            {"reply": 50814, "next": 39024, "criterion": "Qa=2115&Qo=15827&Qo>15826"},
+            {"reply": 50962, "next": 39147, "criterion": "Qa=2115&Qo=15928&Qo>15827"},
+            {"reply": 51024, "next": 39201, "criterion": "Qa=2115&Qo=15829&Qo>15828"},
+            {"reply": 51059, "next": 39234, "criterion": "Qa=2115&Qo=16009&Qo>15829"},
             { "reply": 203, "next": 254 },
             { "reply": 8700, "next": 8661, "beforeQuest": 703 },
             { "reply": 8709, "quest": 703, "completes": 4556, "params": [[30, 4556]], "next": 8670, "afterObjective": 4555 },
@@ -35755,7 +35839,7 @@
           "choices": []
         }
       ],
-      "why": "Rish Claymore, master of the class-8 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 767, objective 4865). «Where Did the 7th Company Go?» (703, Dofus pour les noobs): «Ask for work.» (8700) gets the disappearance of the seventh company in the Sidimote moors (8661) and «Confirm» (8701) starts it; once the laboratory's way out is reached, «Give a report about the Number Anticroist Inn.» (8709) closes the report (4556) and the quest (8670). «Divine Protection» (2194), for the class-8 temple's own: «Say that you're on your way to the Evil Forest.» (52963), madness to go without protection, train against a dopeul and pray to the statue (40661); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40662); then Trimpize at the forest's edge (40663), and «Take careful note of the information and head out to see the Dopple trainer.» (52960) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Mention the Towers of the Brotherhood of the Forgotten.» (36211), the towers' lair (30100), «Reply that you are ready to face the Brotherhood's soldiers.» (36207) starts the quest and sends the character to pray before the class statue (30101, «Find your god's statue.»); under level 50 he is told to wait (30102) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). Quest 76: Rish Claymore of the Iop temple. «Explain the problem with the Holbaid and Zeurg.» (24741) -> 20667 (prove yourself in the Crackler dungeon) ticks 1508. «Hand over the coticule.» (24742, bring objective 9677, item 16359) -> 20668 gives the blade fragment 16360. INFERRED: the pairing. Dofus pour les noobs («La fureur du Holbaïd», Alignement 22)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Rish duels the player before mentioning the list. Ask about Sigrid after speaking to Goultard. Rish Claymore, master of the class-8 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 767, objective 4865). «Where Did the 7th Company Go?» (703, Dofus pour les noobs): «Ask for work.» (8700) gets the disappearance of the seventh company in the Sidimote moors (8661) and «Confirm» (8701) starts it; once the laboratory's way out is reached, «Give a report about the Number Anticroist Inn.» (8709) closes the report (4556) and the quest (8670). «Divine Protection» (2194), for the class-8 temple's own: «Say that you're on your way to the Evil Forest.» (52963), madness to go without protection, train against a dopeul and pray to the statue (40661); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40662); then Trimpize at the forest's edge (40663), and «Take careful note of the information and head out to see the Dopple trainer.» (52960) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Mention the Towers of the Brotherhood of the Forgotten.» (36211), the towers' lair (30100), «Reply that you are ready to face the Brotherhood's soldiers.» (36207) starts the quest and sends the character to pray before the class statue (30101, «Find your god's statue.»); under level 50 he is told to wait (30102) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). Quest 76: Rish Claymore of the Iop temple. «Explain the problem with the Holbaid and Zeurg.» (24741) -> 20667 (prove yourself in the Crackler dungeon) ticks 1508. «Hand over the coticule.» (24742, bring objective 9677, item 16359) -> 20668 gives the blade fragment 16360. INFERRED: the pairing. Dofus pour les noobs («La fureur du Holbaïd», Alignement 22)."
     },
   {
       "npc": 47,
@@ -39911,9 +39995,19 @@
       "map": 0,
       "opening": 402,
       "lines": [
+        {"message": 39236, "choices": [{"reply": 51062, "quest": 2115, "completes": 15830, "params": [[30, 15830]]}]},
+        {"message": 39239, "choices": [{"reply": 51070, "next": 39240}]},
+        {"message": 39240, "choices": [{"reply": 51069, "next": 39241}]},
+        {"message": 39241, "choices": [{"reply": 51068, "quest": 2115, "completes": 15832, "params": [[30, 15832]], "gives": 21982}, {"reply": 51071}]},
+        {"message": 39387, "choices": [{"reply": 51267, "gives": 21982}]},
+        {"message": 39242, "choices": [{"reply": 51073, "quest": 2115, "completes": 15834, "params": [[30, 15834]], "gives": 22054}]},
         {
           "message": 402,
           "choices": [
+            {"reply": 51061, "next": 39236, "criterion": "Qa=2115&Qo=15830&Qo>16009"},
+            {"reply": 51063, "next": 39239, "criterion": "Qa=2115&Qo=15832&Qo>15831"},
+            {"reply": 51268, "next": 39387, "criterion": "Qa=2115&Qo>15832&Qo<15833&PO!21982&PO!21983"},
+            {"reply": 51072, "next": 39242, "criterion": "Qa=2115&Qo=15834&Qo>15833&PO=21983"},
             { "reply": 319, "next": 10326 },
             { "reply": 320, "next": 403 },
             { "reply": 68372, "next": 51022, "quest": 525, "beforeObjective": 3592 },
@@ -39968,7 +40062,7 @@
           ]
         }
       ],
-      "why": "Harry Stóteles and «El hijo pródigo»: «Permanecer impasible y enseñar el documento que habla de la juventud de Gúltar» (68372) gets his 51022 (an old work by H. Manbillin, which the library no longer has), «Vaya, me habría gustado consultarlo» (68374) his 51023 (the book was lent to a great temple master long ago), and «Ir a investigar a los templos de la ciudad de Amakna» (68373) closes «Ve a ver a Harry Stóteles». His other lines belong to other quests and come with them. The four replies of his first line are the ones Dofus pour les noobs' picture of «Le divin enfant» shows: «Gritar» (319, his 403 «¡¡¡Tssssssssst!!!», and «Perdón ya me callo»), «Susurrar» (320, his 678 «*suspira* ¿Qué quieres?», and «Adiós»), the document, and «Informarte sobre la ciudad de Amakna» (11038, his 10212 on the village's temples). «Le livre des Taures», after «Susurrar» (320, 678), Amakna's library [4,1] («Harry vous apprend alors que l'exemplaire du Livre des Taures qu'il avait à disparu il y a maintenant plusieurs années et il vous conseil d'aller voir à Astrub»): 21814, 18201, 21813, 18202, and «Adiós» (21812) is objective 8653."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Harry sends the player upstairs, then gives the book to restore and signs a recommendation. Harry Stóteles and «El hijo pródigo»: «Permanecer impasible y enseñar el documento que habla de la juventud de Gúltar» (68372) gets his 51022 (an old work by H. Manbillin, which the library no longer has), «Vaya, me habría gustado consultarlo» (68374) his 51023 (the book was lent to a great temple master long ago), and «Ir a investigar a los templos de la ciudad de Amakna» (68373) closes «Ve a ver a Harry Stóteles». His other lines belong to other quests and come with them. The four replies of his first line are the ones Dofus pour les noobs' picture of «Le divin enfant» shows: «Gritar» (319, his 403 «¡¡¡Tssssssssst!!!», and «Perdón ya me callo»), «Susurrar» (320, his 678 «*suspira* ¿Qué quieres?», and «Adiós»), the document, and «Informarte sobre la ciudad de Amakna» (11038, his 10212 on the village's temples). «Le livre des Taures», after «Susurrar» (320, 678), Amakna's library [4,1] («Harry vous apprend alors que l'exemplaire du Livre des Taures qu'il avait à disparu il y a maintenant plusieurs années et il vous conseil d'aller voir à Astrub»): 21814, 18201, 21813, 18202, and «Adiós» (21812) is objective 8653."
     },
   {
       "npc": 6383,
@@ -50470,9 +50564,12 @@
       "map": 95685121,
       "opening": 10347,
       "lines": [
+        {"message": 39243, "choices": [{"reply": 51076, "next": 39244}]},
+        {"message": 39244, "choices": [{"reply": 51075, "quest": 2115, "completes": 15835, "params": [[30, 15835]]}]},
         {
           "message": 10347,
           "choices": [
+            {"reply": 51074, "next": 39243, "criterion": "Qa=2115&Qo=15835&Qo>15834&PO=22054"},
             { "reply": 20038, "next": 16823, "quest": 1466, "afterObjective": 8146, "beforeObjective": 8147, "criterion": "PO=14968" },
             { "reply": 40164, "next": 33045, "quest": 2051, "criterion": "Qa=2051&Qo>14709&Qo<14710" }
           ]
@@ -50520,7 +50617,7 @@
           ]
         }
       ],
-      "why": "Jorge de Segrob, the owl of the castle's royal library (Dofus pour les noobs, «L'amour perdu de Nabur», its pictures): the library is not open to the public (10347); asked where the survivors of the ancestral village rest, he notices the chafer following (16823); told it is the famous Nabur, he lets the character into the funeral registers (16824, «Le remercier et fouiller dans les archives»). Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 40164 («¿No me recuerdas?») opens 33045, then 40168 -> 33046, 40167 -> 33047, 40166 -> 33048, 40165 -> 33340 (the legend of the Enutrof and the phoenix) and 40553 («Gracias por tu ayuda») ends 14710. Pairing INFERRED from the descending reply ids."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Show Harry's letter to consult the royal library. Jorge de Segrob, the owl of the castle's royal library (Dofus pour les noobs, «L'amour perdu de Nabur», its pictures): the library is not open to the public (10347); asked where the survivors of the ancestral village rest, he notices the chafer following (16823); told it is the famous Nabur, he lets the character into the funeral registers (16824, «Le remercier et fouiller dans les archives»). Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 40164 («¿No me recuerdas?») opens 33045, then 40168 -> 33046, 40167 -> 33047, 40166 -> 33048, 40165 -> 33340 (the legend of the Enutrof and the phoenix) and 40553 («Gracias por tu ayuda») ends 14710. Pairing INFERRED from the descending reply ids."
     },
   {
       "npc": 2225,
@@ -91719,9 +91816,17 @@
         { "quest": 439, "step": 881, "pending": 2603, "criterion": "PO!9718&PO!9720", "message": 8719 }
       ],
       "lines": [
+        {"message": 39080, "choices": [{"reply": 50883, "next": 39081}]},
+        {"message": 39081, "choices": [{"reply": 50882, "next": 39082}]},
+        {"message": 39082, "choices": [{"reply": 50881, "quest": 2116, "completes": 15844, "params": [[30, 15844]]}]},
+        {"message": 39287, "choices": [{"reply": 51132, "next": 39288}]},
+        {"message": 39288, "choices": [{"reply": 51138, "next": 39291}]},
+        {"message": 39291, "choices": [{"reply": 51137, "quest": 2115, "completes": 16004, "params": [[30, 16004]], "gives": 22138}]},
         {
           "message": 4058,
           "choices": [
+            {"reply": 50884, "next": 39080, "criterion": "Qa=2116&Qo>15820&Qo<15844"},
+            {"reply": 51133, "next": 39287, "criterion": "Qa=2115&Qo>16003&Qo<16004"},
             { "completes": 3915, "criterion": "Qa=640&Qo<3915&PO=11390", "next": 7987, "params": [[30, 3915]], "quest": 640, "reply": 7986 },
             { "reply": 30367, "next": 25308, "criterion": "(Qa=1785&Qo>11539&Qo<11540)|(Qf=1785&Qa!1786&Qf!1786)" },
             { "reply": 30370, "next": 25313, "quest": 1786, "afterObjective": 11571, "completes": 11572, "params": [[30, 11572]] },
@@ -92143,7 +92248,7 @@
           ]
         }
       ],
-      "why": "Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED). The last step of «La eterna cosecha» (439, Dofus pour les noobs, «L'éternelle moisson»: «Pour capturer le Kralamoure Géant, vous aurez une pierre d'âme spéciale qu'il faudra équiper»): he asks for the Giant Kralamoure's soul, which no common stone can hold (6156, 2608), and gives the Gargantuan stone made for it (9718, worn only with 439 in hand; the Kralamoure's own drop row gives his soul, 9720, to whoever wears it); he scolds whoever lost it and gives another (8719); and pays for the soul (6157, 2603) with the Ochre Dofus (7754) he promised when the quest was taken (50362): the client lists no reward for the quest but experience. INFERRED: «Aceptar.» (5343) as the answer to the three lines. «El dragón de los bosques» (1791): how to reach the dead dragon (30632, 25514-25517, 11640), and the polter's demand (30634, 25518), after which he waits in his cellar (30633). Dofus pour les noobs («Le dragon des forêts»)."
+      "why": "DPLN «Voyage au bout de l’Externam». INFERRED cells and links from native step 2771. Otomaï explains how to polish a heroic soul stone. DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Otomaï finds the potion on his shelves. Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED). The last step of «La eterna cosecha» (439, Dofus pour les noobs, «L'éternelle moisson»: «Pour capturer le Kralamoure Géant, vous aurez une pierre d'âme spéciale qu'il faudra équiper»): he asks for the Giant Kralamoure's soul, which no common stone can hold (6156, 2608), and gives the Gargantuan stone made for it (9718, worn only with 439 in hand; the Kralamoure's own drop row gives his soul, 9720, to whoever wears it); he scolds whoever lost it and gives another (8719); and pays for the soul (6157, 2603) with the Ochre Dofus (7754) he promised when the quest was taken (50362): the client lists no reward for the quest but experience. INFERRED: «Aceptar.» (5343) as the answer to the three lines. «El dragón de los bosques» (1791): how to reach the dead dragon (30632, 25514-25517, 11640), and the polter's demand (30634, 25518), after which he waits in his cellar (30633). Dofus pour les noobs («Le dragon des forêts»)."
     },
   {
       "npc": 1458,
@@ -104663,9 +104768,14 @@
       "map": 137371652,
       "opening": 18889,
       "lines": [
+        {"message": 39280, "choices": [{"reply": 51126, "next": 39281}]},
+        {"message": 39281, "choices": [{"reply": 51125, "next": 39282}]},
+        {"message": 39282, "choices": [{"reply": 51124, "next": 39283}]},
+        {"message": 39283, "choices": [{"reply": 51123, "quest": 2115, "completes": 16003, "params": [[30, 16003]]}]},
         {
           "message": 18889,
           "choices": [
+            {"reply": 51127, "next": 39280, "criterion": "Qa=2115&Qo>16002&Qo<16003"},
             { "reply": 35710, "next": 29716, "quest": 1935, "beforeObjective": 13425 },
             { "reply": 22628, "quest": 1554, "criterion": "Qo>9044&Qo<9045", "completes": 9045, "params": [[30, 9045]], "next": 18968 },
             { "reply": 22631, "quest": 1554, "criterion": "Qo>9049&Qo<9050", "holds": 15650, "gives": 15651, "completes": 9050, "params": [[30, 9050]], "next": 18973 },
@@ -104769,7 +104879,7 @@
           "choices": []
         }
       ],
-      "why": "«Sombres desseins» (1935, Dofus pour les noobs): Kreakraneo admits Toxina's visit (29716-29723, 13425). The reply order is INFERRED from the texts.  «Sombres desseins» (1935, Dofus pour les noobs): Kreakraneo admits Toxina's visit (29716-29723, 13425). The reply order is INFERRED from the texts. «La muerta Adela»: «Explicarle tu problema» (22628 = 9045, 18968: bring victims' bones and a spectral elixir); «Aquí están los ingredientes» (22631 = 9050, 18973) hands the ephemeral daggers (15651). Reply-to-line order INFERRED from the client's lines and the walkthrough; Dofus pour les noobs («La morte Adèle»). «Mémoires d'outre-tombe» (1537; Dofus pour les noobs («Mémoires d'outre-tombe»)): Kreakraneo asks for a magic skull of magaman~o (18890, 18891); «Aqui tienes, un craneo magico» (22549) hands over 15450 (8864) and he tells the Bonta-Brakmar tale (18893-18897)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Euph advises finding a Brisâme potion. «Sombres desseins» (1935, Dofus pour les noobs): Kreakraneo admits Toxina's visit (29716-29723, 13425). The reply order is INFERRED from the texts.  «Sombres desseins» (1935, Dofus pour les noobs): Kreakraneo admits Toxina's visit (29716-29723, 13425). The reply order is INFERRED from the texts. «La muerta Adela»: «Explicarle tu problema» (22628 = 9045, 18968: bring victims' bones and a spectral elixir); «Aquí están los ingredientes» (22631 = 9050, 18973) hands the ephemeral daggers (15651). Reply-to-line order INFERRED from the client's lines and the walkthrough; Dofus pour les noobs («La morte Adèle»). «Mémoires d'outre-tombe» (1537; Dofus pour les noobs («Mémoires d'outre-tombe»)): Kreakraneo asks for a magic skull of magaman~o (18890, 18891); «Aqui tienes, un craneo magico» (22549) hands over 15450 (8864) and he tells the Bonta-Brakmar tale (18893-18897)."
     },
     {
       "npc": 4196,
@@ -139124,23 +139234,27 @@
         {
           "message": 38961,
           "choices": [
+            {"reply": 50718, "quest": 2115, "completes": 16005, "params": [[30, 16005]], "afterObjective": 16004, "beforeObjective": 16005},
             { "reply": 50886, "quest": 2111, "afterObjective": 15717, "beforeObjective": 15718, "completes": 15718, "params": [[30, 15718]] },
             { "reply": 50887 }
           ]
         }
       ],
-      "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors under the beam (38960/38961): helping him free closes 15718."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. Free Filco again after meeting Otomaï. INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors under the beam (38960/38961): helping him free closes 15718."
     },
     {
       "npc": 5295,
       "map": 201590018,
       "opening": 38962,
       "openings": [
+        { "criterion": "Qa=2115&Qo>16005&Qo<16007", "message": 39350 },
         { "criterion": "Qa=2111&Qo>15718&Qo<15719", "message": 38962 },
         { "afterElement": -2111001, "criterion": "Qa=2111&Qo>15719&Qo<15721", "message": 38965 },
         { "criterion": "Qa=2111&Qo>15719&Qo<15721", "message": 38964 }
       ],
       "lines": [
+        {"message": 39350, "choices": [{"reply": 50888, "next": 39351, "criterion": "Qa=2115&Qo>16005&Qo<16007"}]},
+        {"message": 39351, "choices": [{"reply": 51212, "quest": 2115, "completes": 16007, "params": [[30, 16007]], "teleport": 201591811}]},
         {
           "message": 38962,
           "choices": [
@@ -139175,16 +139289,18 @@
           ]
         }
       ],
-      "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors freed (38962-38966): the ambush fight starts from 50721; afterwards he asks for his fiancee (50727/50726)."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. The freed Filco has forgotten the player and invites them down to his cellar. INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors freed (38962-38966): the ambush fight starts from 50721; afterwards he asks for his fiancee (50727/50726)."
     },
     {
       "npc": 5295,
       "map": 201591811,
       "opening": 39000,
       "lines": [
+        {"message": 39352, "choices": [{"reply": 51213, "startsQuest": 2116, "params": [[34, 2116]], "teleport": 201590018}]},
         {
           "message": 39000,
           "choices": [
+            {"reply": 51214, "next": 39352, "beforeQuest": 2116, "criterion": "PL>179&Qf=2115"},
             { "reply": 50781, "next": 39001, "criterion": "Qa=2111&Qo>15722&Qo<15723", "completes": 15723, "params": [[30, 15723]] },
             { "reply": 50782 }
           ]
@@ -139214,7 +139330,7 @@
           ]
         }
       ],
-      "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors in the cellar (39000-39004): the faded ring (50781) closes 15723; his story of Denn Kratz."
+      "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from native replies. DPLN «Voyage au bout de l’Externam». Ask Filco about a Valkyr in the cellar. INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors in the cellar (39000-39004): the faded ring (50781) closes 15723; his story of Denn Kratz."
     },
     {
       "npc": 5393,
@@ -139408,14 +139524,25 @@
       "map": 201591809,
       "opening": 39015,
       "openings": [
+        {"criterion": "Qa=2116&Qo>15818&Qo<15819", "message": 39079},
+        {"criterion": "Qa=2116&Qo>15824&Qo<15825", "message": 39079},
         { "criterion": "Qa=2111&Qo>15738&Qo<15739", "message": 39015 },
         { "criterion": "Qa=2111&Qo>15739&Qo<15740", "message": 39022 },
         { "criterion": "Qa=2111&Qo>15740", "message": 39016 }
       ],
       "lines": [
+        {"message": 39079, "choices": [{"reply": 50880, "next": 39120, "criterion": "Qa=2116&Qo>15818&Qo<15819"}, {"reply": 50929, "next": 39142, "criterion": "Qa=2116&Qo>15824&Qo<15825"}, {"reply": 50930}]},
+        {"message": 39120, "choices": [{"reply": 50928, "next": 39121}]},
+        {"message": 39121, "choices": [{"reply": 50927, "next": 39122}]},
+        {"message": 39122, "choices": [{"reply": 50926, "quest": 2116, "completes": 15819, "params": [[30, 15819]]}]},
+        {"message": 39142, "choices": [{"reply": 50952, "next": 39143}]},
+        {"message": 39143, "choices": [{"reply": 50951, "next": 39144}]},
+        {"message": 39144, "choices": [{"reply": 50950, "quest": 2116, "completes": 15825, "params": [[30, 15825]]}]},
+        {"message": 39376, "choices": [{"reply": 51251, "startsQuest": 2115, "params": [[34, 2115]]}]},
         {
           "message": 39015,
           "choices": [
+            {"reply": 51252, "next": 39376, "beforeQuest": 2115, "criterion": "PL>179&Qf=2111"},
             { "reply": 50808, "next": 39021 },
             { "reply": 50807 }
           ]
@@ -139455,11 +139582,11 @@
         {
           "message": 39019,
           "choices": [
-            { "reply": 50801, "quest": 2111, "afterObjective": 15740, "beforeObjective": 16008, "completes": 16008, "params": [[30, 16008]] }
+            { "reply": 50801, "quest": 2111, "afterObjective": 15740, "beforeObjective": 16008, "completes": 16008, "params": [[30, 16008]], "teleport": 202379266 }
           ]
         }
       ],
-      "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Guerra at the Blood Throne door (39015-39022 before the dungeon: the oath and the challenge; 39016-39019 after her defeat: «tú eres inmortal» and her plan; the last reply closes 16008)."
+      "why": "Allow returning to War at the dungeon door if the player left the throne before accepting 2115. INFERRED Dofus pour les noobs («Le jour le plus long»): Guerra at the Blood Throne door (39015-39022 before the dungeon: the oath and the challenge; 39016-39019 after her defeat: «tú eres inmortal» and her plan; the last reply closes 16008)."
     },
     {
       "npc": 1607,

@@ -306,6 +306,9 @@ namespace Jondo.Unity.Replay.Tests
         {
             using var dawn = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
             foreach (int before in quest.Requires) Finish(before);
+            // The sword in 2115 is gated by Légende d'automne. Prepare the library
+            // series through 1990 only. Play 1991 itself when we reach the sword.
+            if (quest.Id == 2115) Finish(1990);
             // A guardian hands his quest over with the door he opens: the key to it.
             foreach (var giver in quest.Givers)
                 foreach (var (key, count) in DungeonManager.AtEntrance(giver.MapId, giver.NpcId)?.Required ?? new())
@@ -866,6 +869,54 @@ namespace Jondo.Unity.Replay.Tests
             _handed = false;
             _stand = 0;
             AgeWaits();
+
+            if (objective.Id == 16006 && !Log.Finished(1991))
+            {
+                if (Book.Of(1991) is not { } autumn || !await TakeAsync(autumn)) return null;
+                foreach (var part in autumn.Steps)
+                foreach (var goal in part.Objectives)
+                    if (!Done(autumn.Id, part.Id, goal.Id) && await DoAsync(autumn, part, goal) == null)
+                        return null;
+                if (!Log.Finished(1991)) return null;
+            }
+
+            // The restored book goes straight back to Harry. Run the station so
+            // both the craft event and the actual copy come from the same recipe.
+            if (objective.Id == 15833)
+            {
+                if (Equipment.HowMany(_session, 21982) == 0) return null;
+                State.Jobs[28] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = 28, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
+                var mill = Interactives.MapIds.SelectMany(map => Workshops.On(map)
+                    .Where(w => w.Station.Skills.Contains(47)).Select(w => (Map: map, w.Element.Id))).FirstOrDefault();
+                if (mill.Id == 0 || !await Produce(mill.Map, mill.Id, 47, 11497, 5)
+                    || !await Produce(99094017, 517920, 381, 21983, 1)
+                    || !Closed() || Equipment.HowMany(_session, 21982) != 0) return null;
+                return _handed ? How.WithItems : How.Played;
+
+                async Task<bool> Produce(long map, int element, int skill, int item, int amount)
+                {
+                    if (!CraftHandler.TryResolveRecipe(skill, item, out var recipe, out _)) return false;
+                    foreach (var part in recipe.Ingredients)
+                    {
+                        int needed = part.Quantity * amount - Equipment.HowMany(_session, part.ItemId);
+                        if (needed <= 0) continue;
+                        if (!Fought(part.ItemId) && !Interactives.MapIds.Any(m => Resources.On(m).Any(res => res.ItemId == part.ItemId)))
+                            return false;
+                        if (!await Equipment.GiveAsync(_session, part.ItemId, needed)) return false;
+                    }
+                    await GoAsync(map);
+                    await ClickAsync(map, element);
+                    if (!WorkshopHandler.IsOpen) return false;
+                    try
+                    {
+                        await WorkshopHandler.SelectRecipeAsync(_session, item);
+                        await WorkshopHandler.CountAsync(_session, amount);
+                        if (!await WorkshopHandler.CraftAsync(_session, true)) return false;
+                    }
+                    finally { await WorkshopHandler.CloseAsync(_session); }
+                    return Equipment.HowMany(_session, item) >= amount;
+                }
+            }
 
             // The head is a regular drop, but merely carrying it does not fool the pumpkin.
             if (objective.Id == 14445 && Dropped.Value.Contains(8162))
