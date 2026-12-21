@@ -6,6 +6,8 @@
     "  { map, element, gfx, type, skills, why }"
   ],
   "stations": [
+    {"map": 104072451, "element": 517501, "gfx": 33401, "type": -1, "skills": [375], "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Goblin cauldron for Haché parlé. Skill 375, sweat and blood."},
+    {"map": 163055618, "element": 502536, "gfx": 50987, "type": -1, "skills": [399], "why": "DPLN «Un héritage tourmenté». INFERRED cells and links from native step 3080. The crusher on Rok offers the harmony rune. Native item 25809 checks the worn totem."},
     {"map": 201851907, "element": 518008, "gfx": 55859, "type": -1, "skills": [382], "why": "DPLN «Tournent les vents». INFERRED cells and links from native step 2773. Mending at the heap of refuse. Skill 382 from recipe 22113."},
     {"map": 99094017, "element": 517920, "gfx": 65082, "type": -1, "skills": [381], "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Basement worktable for the client's restored book recipe, 21983."},
     {"map": 85984768, "element": 465413, "gfx": 34669, "type": -1, "skills": [207], "why": "DPLN Les boutiques de Nowel, machine on the right in the rear workshop. INFERRED skill 207 from the client recipe for toy 12873."},

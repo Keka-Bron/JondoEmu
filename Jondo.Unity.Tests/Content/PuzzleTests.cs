@@ -20,6 +20,18 @@ namespace Jondo.Unity.Tests.Content
         private static PuzzleCase[] Cases(string json)
             => PuzzleCase.Read(JsonDocument.Parse(json).RootElement);
 
+        [Theory]
+        [InlineData("Qa=2422", -2422001)]
+        [InlineData("Qa=2420", -2420002)]
+        public void The_whale_eye_keeps_the_two_quest_reveals_independent(string quest, int mark)
+        {
+            var eye = Assert.IsType<InteractiveMessages.Said>(InteractiveMessages.Of(215220226, 521350));
+            var selected = eye.ForPlayer(c => c.Contains(quest, StringComparison.Ordinal));
+            Assert.Equal(6222, selected.ShowsNpc);
+            Assert.Equal(mark, selected.RevealMark);
+            Assert.Contains(quest, selected.Criterion);
+        }
+
         [Fact]
         public void The_first_case_that_holds_is_played()
         {

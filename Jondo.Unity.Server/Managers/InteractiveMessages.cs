@@ -86,6 +86,18 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The character marker persisted when the actor is revealed.</summary>
             public int RevealMark { get; init; }
 
+            // One prop can reveal an actor in two separate storylines. Only
+            // consider other reveals, never an unrelated gift or teleport.
+            internal Said? EarlierReveal { get; init; }
+
+            internal Said ForPlayer(Func<string, bool> holds)
+            {
+                if (EarlierReveal == null) return this;
+                for (Said? row = this; row is { ShowsNpc: > 0 }; row = row.EarlierReveal)
+                    if (row.Criterion.Length == 0 || holds(row.Criterion)) return row;
+                return this;
+            }
+
             // SkillNamesDataRoot label, separate from the action's Skills ID.
             public int SkillName { get; init; }
             public int AfterElement { get; init; }
@@ -216,6 +228,8 @@ namespace Jondo.Unity.Server.Managers
                         Type = (int)Number(row, "type"),
                         ShowsNpc = (int)Number(row, "showsNpc"),
                         RevealMark = (int)Number(row, "revealMark"),
+                        EarlierReveal = fresh.GetValueOrDefault((map, element)) is { ShowsNpc: > 0 } previous
+                            && previous.ShowsNpc == Number(row, "showsNpc") ? previous : null,
                         SkillName = (int)Number(row, "skillName"),
                         AfterElement = (int)Number(row, "afterElement"),
                         OfferingItem = (int)Number(row, "offeringItem"),

@@ -2108,6 +2108,11 @@ namespace Jondo.Unity.Server.Handlers
             // after the window closes when it ends it -- «He neutralizado a la rata.» is kld, then
             // lqn 56 and ied 1633 in the capture.
             int questNpcId = SessionContext.State.OpenDialogueNpcId;
+            if (questNpcId == 3816 && elegidaAhora?.Quest == KolossiumSouls.Quest)
+            {
+                if (reply == 78021 && !await KolossiumSouls.TradeAsync(session)) return;
+                if (reply == 78024) await KolossiumSouls.AbandonAsync(session);
+            }
             int completesAfterClosing = 0;
             // A «completes» that is one of its own «completesAll» waits behind the others its step
             // lists before it: they go first, so it is open when its turn comes and the reply's gift

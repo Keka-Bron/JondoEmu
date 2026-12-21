@@ -177,6 +177,7 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 150733824, "element": 488214, "cell": 356, "gfx": 20649, "type": 0, "skill": 114, "toMap": 150733824, "toCell": 329, "criterion": "Qa=714&Qo>4626&PO=12254", "why": "DPLN «Le pouvoir des fleurs». INFERRED cells and links from native step 1331. From the first pair of plates to the chest, with the key."},
     {"map": 183763980, "element": 518153, "cell": 226, "gfx": 48663, "type": 0, "skill": 114, "toMap": 204211202, "toCell": 367, "criterion": "Qa=2138&Qo>16154&Qo<16155", "why": "DPLN «Prise de conscience». INFERRED cells and links from native step 2793. The clock behind Maisial."},
     {"map": 203687174, "element": 518178, "cell": 327, "gfx": 65255, "type": 0, "skill": 114, "toMap": 204604416, "toCell": 374, "criterion": "(Qa=2138&Qo>16157)|Qf=2138", "why": "DPLN «Prise de conscience». INFERRED cells and links from native step 2793. The restored portal in the upper-left chamber."},
     {"map": 201327619, "element": 518073, "cell": 442, "gfx": 302005, "type": 0, "skill": 114, "toMap": 202642432, "toCell": 370, "criterion": "Qa=2132&Qo>16109&Qo<16110", "why": "DPLN «Mort et renouveau». Return through the same root after losing to the avatars. Only the first trip advances the objective."},

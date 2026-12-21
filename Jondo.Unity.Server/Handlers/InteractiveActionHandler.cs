@@ -73,7 +73,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await LinkedPlateCircuits.TryUseAsync(session, mapId, elementId)) return;
 
             var lectura = Readables.Of(mapId, elementId);
-            var said = InteractiveMessages.Of(mapId, elementId);
+            var said = InteractiveMessages.Of(mapId, elementId)?.ForPlayer(c => ItemCriteria.Holds(c));
             session.State.CloseDocument();
 
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))

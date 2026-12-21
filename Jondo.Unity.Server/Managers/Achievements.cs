@@ -944,6 +944,9 @@ namespace Jondo.Unity.Server.Managers
                 // A mark among the character's used elements, the server's own («Ue!-1475001»): a
                 // Tamiter larva of «La risueña miaumiena» caught stays gone from its map, the
                 // reply that caught it having left the mark (DialogueChoice.Marks).
+                "Rh" when key == 2047 => TreasureHunts.Get(SessionContext.Current.CharacterId, TreasureHunts.Legendary)?.Legendary is >= 53 and <= 56 ? 1 : 0,
+                "Ks" when key == 2514 => KolossiumSouls.Carried(SessionContext.Current) != null ? 1 : 0,
+                "Bp" when key == 714 => SainBallotin.Paired(S, false) ? 1 : 0,
                 "Ue" => S.ElementsUsed.Contains((int)key) ? 1 : 0,
 
                 AchievementCatalogue.ExploreKey => Tally(AchievementCatalogue.ExploreKey, key),

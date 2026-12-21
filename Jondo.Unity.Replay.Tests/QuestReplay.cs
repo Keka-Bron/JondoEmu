@@ -312,6 +312,7 @@ namespace Jondo.Unity.Replay.Tests
             if (quest.Id == 2138) Finish(2133);
             // The ritual can predate the conversation on Rok.
             if (quest.Id == 2421) Finish(2424);
+            if (quest.Id == 2425 && !Log.Active(2423)) UpTo(18283);
             // Volkaragnar will only accept a request after Le fléau de Burin.
             // Set up the prerequisites, then actually play 1869 at the forge.
             if (quest.Id == 2113) Finish(1868);
@@ -584,6 +585,8 @@ namespace Jondo.Unity.Replay.Tests
             var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
             using var context = SessionContext.Push(session);
             var state = session.State;
+            // Harvest visibility is personal and excludes anonymous sessions.
+            state.CharacterId = int.MaxValue;
             state.CharacterLevel = 200;
             state.MapId = map;
             state.Breed = 8;
@@ -678,6 +681,20 @@ namespace Jondo.Unity.Replay.Tests
         private void Grant(Condition one, int forQuest)
         {
             int value = (int)one.Value;
+            // A visibility check has no persisted inventory. Model absent items and the
+            // age of held timers just as the real inventory would report them.
+            if (_pretended != null && one.Code == "PO" && one.Operator == '!' && one.Args.Count <= 1)
+            {
+                _pretended[("PO", value)] = 0;
+                return;
+            }
+            if (_pretended != null && one.Code is "DM" or "DH" or "DD" && one.Args.Count >= 2 &&
+                int.TryParse(one.Args[0], out int age) && int.TryParse(one.Args[1], out int timer))
+            {
+                _pretended[("PO", timer)] = 1;
+                _pretended[(one.Code, timer)] = age + (one.Operator == '>' ? 1 : one.Operator == '<' ? -1 : 0);
+                return;
+            }
             if (_pretended != null && one.Code is "PO" or "HA" or "WE" && one.Operator is '=' or '>')
             {
                 bool counted = one.Code == "PO" && one.Args.Count > 1;
@@ -876,6 +893,175 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
+            if (quest.Id == 2091 && objective.Id is 15156 or 15161)
+            {
+                var (id, npc, map, reply) = objective.Id == 15161
+                    ? (2106, 5211, 200803332L, 48966) : (2096, 5106, 200802304L, 47918);
+                if (!Log.Active(id) && !await TalkAsync(npc, new[] { map }, c => c.Reply == reply, () => Log.Active(id)))
+                    return null;
+                var mission = Book.Of(id)!;
+                foreach (var stage in mission.Steps)
+                foreach (var goal in stage.Objectives)
+                {
+                    if (Done(id, stage.Id, goal.Id)) continue;
+                    if (await DoAsync(mission, stage, goal) != How.Played) return null;
+                }
+                return Closed() ? How.Played : null;
+            }
+            if (quest.Id is 2106 or 2096 && objective.TypeId == QuestCatalogue.CraftItem)
+            {
+                if (objective.Id == 15184)
+                {
+                    // Wild flowers and jellies drop ten-unit pouches, not loose ingredients.
+                    foreach (var (bag, count) in new[] { (16832, 3), (16827, 1) })
+                    {
+                        if (!await MaterialAsync(bag, count)) return null;
+                        for (int j = 0; j < count; j++)
+                        {
+                            if (Equipment.All(_session).FirstOrDefault(i => i.Template == bag) is not { } pouch) return null;
+                            await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)pouch.Uid)));
+                        }
+                    }
+                }
+                if (!await MaterialAsync(objective.ItemId, objective.ItemCount) || !Closed()) return null;
+                return _handed ? How.WithItems : How.Played;
+            }
+            if (objective.Id is >= 15610 and <= 15614)
+            {
+                var (egg, destination) = objective.Id switch
+                {
+                    15610 => (21705, 88605706L),
+                    15611 => (21701, 34473220L),
+                    15612 => (21695, 4459522L),
+                    15613 => (21698, 134666L),
+                    _ => (21707, 221249538L)
+                };
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == egg) is not { } painted) return null;
+                await GoAsync(destination);
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)painted.Uid)));
+                return Closed() && Equipment.HowMany(_session, egg) == 0 ? How.Played : null;
+            }
+            if (objective.Id is 15153 or 15154)
+            {
+                const long room = 200802308;
+                async Task<bool> Mark(int position, long map, int npc, int reply)
+                {
+                    bool Recorded() => State.ElementsUsed.Contains(-2091000 - position);
+                    return Recorded() || await TalkAsync(npc, new[] { map }, c => c.Reply == reply, Recorded);
+                }
+                if (objective.Id == 15153)
+                {
+                    if (!await Mark(1, room, 5134, 49744) || !await Mark(2, 200804354, 5213, 49754)
+                        || !await Mark(3, room, 5212, 49752) || !await Mark(4, 200803328, 5218, 49765)
+                        || !await Mark(5, 200803328, 5143, 49756) || !await Mark(6, 200802304, 5217, 49761)
+                        || !await Mark(7, 200802304, 5216, 49758) || !await Mark(8, room, 5134, 49769)
+                        || !await Mark(9, 200803328, 5220, 49772)) return null;
+                }
+                else
+                {
+                    State.Emotes.Add(4);
+                    await CarryAsync(311, 1);
+                    if (!await Mark(10, room, 5221, 49780) || !await Mark(11, room, 5213, 49786)) return null;
+                    await ClickAsync(room, 517680);
+                    if (!State.ElementsUsed.Contains(-2091012) || !await Mark(13, room, 5217, 49777)) return null;
+                    _stand = 187;
+                    if (!await Mark(14, room, 5212, 49793)) return null;
+                }
+            }
+            if (objective.Id == 14528)
+            {
+                const int type = TreasureHunts.Legendary;
+                int id = State.CharacterLevel switch { < 100 => 53, < 150 => 54, < 200 => 55, _ => 56 };
+                var chart = LegendaryHunts.Of(id)!;
+                if (!await TalkAsync(4625, new long[] { 128452097 }, c => c.Reply == 50299,
+                    () => Equipment.HowMany(_session, chart.MapItem) == 1)) return null;
+                await TreasureHuntHandler.LegendaryAskedAsync(_session, id);
+                if (TreasureHunts.Get(_character, type) is not { } hunt) return null;
+                var random = new Random(2047);
+                long destination = 0;
+                for (int stage = 0; stage < hunt.Stages; stage++)
+                {
+                    for (int j = 0; j < hunt.Steps.Count; j++)
+                    {
+                        destination = hunt.Steps[j].Target;
+                        if (TreasureHunts.PutFlag(TreasureHunts.World, hunt, j, destination) != TreasureHunts.FlagOk) return null;
+                    }
+                    int expected = hunt.LastCheckpoint ? TreasureHunts.DigFinished : TreasureHunts.DigNewStage;
+                    if (TreasureHunts.Dig(TreasureHunts.World, hunt, destination, random).Result != expected) return null;
+                }
+                if (!hunt.ReadyToFight) return null;
+                await GoAsync(destination);
+                var fight = new FightInstance(8_907_000_000 + objective.Id, destination);
+                fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = chart.Monster, MaxHP = 100 });
+                await TreasureHuntHandler.FightEndedAsync(_session.Stream!, fight, true);
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == chart.Chest) is not { } box) return null;
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)box.Uid)));
+                return Closed() && Equipment.HowMany(_session, 20075) == 1 ? How.Played : null;
+            }
+            if (objective.Id == 19272)
+            {
+                // Bring the traded key, mother-of-pearl and wood artifacts to the Kolossium.
+                await CarryAsync(1568, 1);
+                await CarryAsync(9941, 1);
+                await CarryAsync(23311, 2);
+                if (!await MaterialAsync(31067, 1)) return null;
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == 31067) is not { } stone) return null;
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)stone.Uid)));
+                if (!Closed() || !Alterations.Has(_character, 637) || Equipment.HowMany(_session, 31067) != 0) return null;
+                return _handed ? How.WithItems : How.Played;
+            }
+            if (objective.Id == 19273)
+            {
+                await KolossiumSouls.WonAsync(_session, new Dictionary<int, int> { [147] = 1 });
+                if (Equipment.HowMany(_session, 31189) != 1) return null;
+                if (!await TalkAsync(3816, new long[] { 81789952 }, c => c.Completes == 19273, Closed)) return null;
+                return Equipment.HowMany(_session, 31434) == 1 && Equipment.HowMany(_session, 31189) == 0 ? How.Played : null;
+            }
+            if (quest.Id == 714 && objective.Id is 4626 or 4628)
+            {
+                const long cellar = 150733824;
+                bool chest = objective.Id == 4628;
+                await GoAsync(cellar);
+                var partner = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+                partner.BindAccount(Account + 714, 1);
+                partner.State.CharacterId = int.MaxValue - 714;
+                partner.State.CharacterName = "Ballotin";
+                partner.State.MapId = cellar;
+                partner.State.CellId = chest ? 263 : 426;
+                partner.State.Quests = new QuestLog(Book, () => 200, () => cellar);
+                partner.State.Quests.Restore(714, 1335, chest ? "4625,4626,4627" : "4625", false);
+                partner.EnterWorld();
+                if (!SessionRegistry.Register(partner)) return null;
+                try
+                {
+                    if (chest)
+                    {
+                        State.CellId = 234;
+                        await ClickAsync(cellar, 488211);
+                    }
+                    else
+                    {
+                        _stand = 397;
+                        await TalkAsync(1426, new[] { cellar }, c => c.Completes == 4626, Closed);
+                    }
+                }
+                finally { SessionRegistry.Unregister(partner); }
+                return Closed() ? How.Played : null;
+            }
+            if (objective.Id == 18433)
+            {
+                // A failed offering consumes the gift and leaves the chest ready for another.
+                for (int attempt = 0; attempt < 90 && !Closed(); attempt++)
+                    await TalkAsync(6637, new long[] { 17048580 }, c => c.Completes == 18433, Closed);
+                return Closed() ? How.Played : null;
+            }
+            if (quest.Id == 2439 && binding != null)
+            {
+                bool Anchor(DialogueChoice choice) => State.ElementsUsed.Contains(-2439001)
+                    ? choice.Reply == 66720 : choice.Completes == objective.Id;
+                return await TalkAsync(6611, new[] { binding.MapId }, Anchor, Closed) ? How.Played : null;
+            }
+
             int prerequisite = objective.Id switch { 16006 => 1991, 15763 => 1869, 16049 => 1938, 16155 => 2135, _ => 0 };
             if (prerequisite != 0 && !Log.Finished(prerequisite))
             {
@@ -930,6 +1116,100 @@ namespace Jondo.Unity.Replay.Tests
 
             if (objective.Id == 18258 &&
                 !await TalkAsync(6444, new long[] { 219938819 }, c => c.Reply == 65696, () => State.ElementsUsed.Contains(-2421001))) return null;
+            if (objective.Id == 18272)
+            {
+                await GoAsync(215220226);
+                await ClickAsync(215220226, 521350);
+            }
+            if (objective.Id is 18273 or 18274 or 18275 or 18278 or 18279)
+            {
+                var itinerary = new (int Objective, int Npc, long Map, int Reply, int Mark)[]
+                {
+                    (18273, 6515, 219938826, 65886, -2422002),
+                    (18274, 6515, 219939850, 65884, -2422003),
+                    (18274, 6486, 219939850, 65891, -2422004),
+                    (18275, 6489, 219940874, 65897, -2422007),
+                    (18278, 6390, 219940874, 66042, -2422009),
+                    (18279, 6390, 219938824, 66016, -2422021),
+                    (18279, 6500, 219938824, 66051, -2422022),
+                    (18279, 6501, 219938824, 66054, -2422023),
+                    (18279, 6502, 219938824, 66068, -2422024),
+                    (18279, 6506, 219938824, 66099, -2422025)
+                };
+                foreach (var leg in itinerary.Where(l => l.Objective == objective.Id))
+                    if (!State.ElementsUsed.Contains(leg.Mark) && !await TalkAsync(leg.Npc, new[] { leg.Map },
+                        c => c.Reply == leg.Reply, () => State.ElementsUsed.Contains(leg.Mark))) return null;
+                if (objective.Id == 18275)
+                {
+                    bool first = State.ElementsUsed.Contains(-2422010);
+                    if (!await TalkAsync(first ? 6490 : 6496, new long[] { 219940874 }, c => c.Reply == (first ? 65906 : 65922),
+                                         () => State.ElementsUsed.Contains(-2422008))) return null;
+                }
+            }
+            if (objective.Id == 18283 && !State.ElementsUsed.Contains(-2423001) &&
+                !await TalkAsync(6507, new long[] { 202899462 }, c => c.Reply == 66108, () => State.ElementsUsed.Contains(-2423001))) return null;
+            if (objective.Id == 18284)
+            {
+                if (!Log.Finished(2425))
+                {
+                    if (Book.Of(2425) is not { } totems || !await TakeAsync(totems)) return null;
+                    foreach (var part in totems.Steps)
+                    foreach (var goal in part.Objectives)
+                        if (!Done(totems.Id, part.Id, goal.Id) && await DoAsync(totems, part, goal) == null) return null;
+                }
+                if (Equipment.All(_session).FirstOrDefault(x => x.Template == 26058) is not { } totem) return null;
+                await EquipmentHandler.MoveAsync(_session, new ObjectSetPositionRequest(1, checked((int)totem.Uid), 1));
+                if (Equipment.HowManyWorn(_session, 26058) == 0 || !await MaterialAsync(23342, 5)) return null;
+                if (!await TalkAsync(6245, new long[] { 215221248 }, c => c.Reply == 66711, () => Equipment.HowMany(_session, 26159) > 0)) return null;
+                if (!await MaterialAsync(25809, 1) || !Closed()) return null;
+                return How.Played;
+            }
+            if (objective.Id is 18285 or 18287 or 18291 or 18292 or 18295 or 18296)
+            {
+                var visits = new (int Objective, int Npc, long Map, int Reply, int Mark)[]
+                {
+                    (18285, 6353, 219284740, 66117, -2423002),
+                    (18287, 6510, 216795654, 66148, -2423003),
+                    (18291, 6382, 219938822, 65834, -2423020),
+                    (18292, 4821, 219938824, 65996, -2423021),
+                    (18295, 6513, 219938822, 66508, -2423022),
+                    (18295, 6390, 219938822, 66005, -2423023),
+                    (18295, 6513, 219938822, 66505, -2423024),
+                    (18296, 6512, 219938822, 66169, -2423025)
+                };
+                foreach (var v in visits.Where(l => l.Objective == objective.Id))
+                    if (!State.ElementsUsed.Contains(v.Mark) && !await TalkAsync(v.Npc, new[] { v.Map }, c => c.Reply == v.Reply &&
+                        (v.Reply != 66005 || c.Marks == v.Mark), () => State.ElementsUsed.Contains(v.Mark))) return null;
+            }
+            if (objective.Id is 18328 or 18329)
+            {
+                var leads = new (int Objective, int Npc, long Map, int Reply, int Mark)[]
+                {
+                    (18328, 6540, 219939840, 66385, -2426001),
+                    (18328, 6445, 219938819, 66390, -2426002),
+                    (18328, 6540, 219939840, 66387, -2426003),
+                    (18328, 6533, 219939840, 66369, -2426004),
+                    (18329, 6535, 104072963, 66348, -2426005),
+                    (18329, 6543, 104072449, 66399, -2426006)
+                };
+                foreach (var v in leads.Where(l => l.Objective == objective.Id))
+                    if (!State.ElementsUsed.Contains(v.Mark) && !await TalkAsync(v.Npc, new[] { v.Map }, c => c.Reply == v.Reply,
+                        () => State.ElementsUsed.Contains(v.Mark))) return null;
+            }
+            if (objective.Id == 18330)
+            {
+                if (Equipment.All(_session).FirstOrDefault(x => x.Template == 26085) is not { } catcher) return null;
+                await EquipmentHandler.MoveAsync(_session, new ObjectSetPositionRequest(1, checked((int)catcher.Uid), 1));
+                if (Equipment.HowManyWorn(_session, 26085) == 0) return null;
+            }
+            if (objective.Id == 18331 && Equipment.HowMany(_session, 26094) == 0)
+            {
+                await GoAsync(104072449);
+                if (!Log.ObjectiveDone(18330) || !await MaterialAsync(26101, 1)) return null;
+                var charged = Equipment.All(_session).First(x => x.Template == 26101);
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)charged.Uid)));
+                if (Equipment.HowMany(_session, 26094) == 0) return null;
+            }
             if (objective.Id == 18347 && !await MaterialAsync(26096, 1)) return null;
             if (objective.Id == 18349 &&
                 !await TalkAsync(6557, new long[] { 219939328 }, c => c.Reply == 66443, () => State.ElementsUsed.Contains(-2437001))) return null;
@@ -1320,7 +1600,9 @@ namespace Jondo.Unity.Replay.Tests
             int missing = amount - Equipment.HowMany(_session, item);
             if (missing <= 0) return true;
             if (depth > 6) return false;
-            if (Fought(item) || Interactives.MapIds.Any(m => Resources.On(m).Any(res => res.ItemId == item)))
+            // The alliance recycler produces nuggets outside the recipe system.
+            if (Fought(item) || item == Recycling.Nugget && State.CharacterLevel >= Recycling.MinimumLevel
+                || Interactives.MapIds.Any(m => Resources.On(m).Any(res => res.ItemId == item)))
                 return await Equipment.GiveAsync(_session, item, missing);
             if (!RecipeManager.TryGetByResult(item, out var recipe)) return false;
             foreach (var part in recipe.Ingredients)
@@ -1330,7 +1612,15 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     JobId = recipe.JobId, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200)
                 };
-            var bench = Interactives.MapIds.SelectMany(map => Workshops.On(map)
+            // The five virtues require Terrdala, the harmony rune the Rok crusher.
+            var bench = Interactives.MapIds.Where(map => item switch
+                {
+                    21463 => map == 99352584,
+                    21468 => map == 104072451,
+                    23342 => DatabaseManager.SubAreaOfMap(map) == 944,
+                    25809 => map == 163055618,
+                    _ => true
+                }).SelectMany(map => Workshops.On(map)
                 .Where(w => w.Station.Skills.Contains(recipe.SkillId)).Select(w => (Map: map, w.Element.Id))).FirstOrDefault();
             if (bench.Id == 0) return false;
             await GoAsync(bench.Map);
@@ -1470,6 +1760,11 @@ namespace Jondo.Unity.Replay.Tests
             {
                 await GoAsync(map);
                 if (closed()) return true;
+                if (npcId == 6611 && Log.Active(2439))
+                {
+                    if (Equipment.All(_session).FirstOrDefault(i => i.Template == 26142) is not { } formula) return false;
+                    await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)formula.Uid)));
+                }
                 var spawn = Npcs.OnMap(map).FirstOrDefault(n => n.NpcId == npcId);
                 if (spawn == null) continue;
                 // Twice: what one reply gives can be what the next conversation asks for.

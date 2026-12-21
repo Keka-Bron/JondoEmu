@@ -73,6 +73,7 @@ namespace Jondo.Unity.Server.Handlers
                 fight.Azul.Any(f => f.MonsterId == Gargandias.Titan))
                 beaten[Gargandias.Titan] = 1;
             if (beaten.Count == 0) return;
+            if (log.Active(KolossiumSouls.Quest)) await KolossiumSouls.WonAsync(session, beaten);
 
             // The map the fight was ABOUT, not the arena it was fought in. Type 16 ("on this map")
             // and the Beat bindings name a roleplay map; during the fight State.MapId is the arena

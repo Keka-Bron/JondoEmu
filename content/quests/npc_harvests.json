@@ -1,4 +1,16 @@
 {
+  "memorials": [
+    {"map": 219938816, "npc": 6618, "reply": 66816, "item": 26168, "monster": 6778, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26155, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219940865, "npc": 6618, "reply": 66816, "item": 26168, "monster": 6778, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26156, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219939330, "npc": 6618, "reply": 66816, "item": 26168, "monster": 6778, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26157, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219939843, "npc": 6618, "reply": 66816, "item": 26168, "monster": 6778, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26158, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219940356, "npc": 6618, "reply": 66816, "item": 26168, "monster": 6778, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26170, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219940352, "npc": 6619, "reply": 66820, "item": 26169, "monster": 6779, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26171, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219939841, "npc": 6619, "reply": 66820, "item": 26169, "monster": 6779, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26172, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219938818, "npc": 6619, "reply": 66820, "item": 26169, "monster": 6779, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26173, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219939331, "npc": 6619, "reply": 66820, "item": 26169, "monster": 6779, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26174, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."},
+    {"map": 219940868, "npc": 6619, "reply": 66820, "item": 26169, "monster": 6779, "criterion": "Qa=2440|Qf=2440", "cooldownMinutes": 20, "fightPercent": 35, "memorialTimer": 26175, "why": "DPLN «Ce qui hante les morts». INFERRED cells and links from native step 3096. DPLN estimates the chance of guardians at 35 percent."}
+  ],
   "sites": [
     {
       "map": 205520898,

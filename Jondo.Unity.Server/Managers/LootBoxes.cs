@@ -88,6 +88,17 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (effect.EffectId != OpensIntoEffect) continue;
                 var group = GroupOf(effect.Value);
+                // The four Ripate groups are missing in 3.6.10.11. Prefer extracted rows
+                // whenever available. Native 209 gives the potion. Cosmetic bags and
+                // equal weights inferred from DPLN « Chasse au trésor des pirates ».
+                if (group == null && gid is >= 20196 and <= 20199 && effect.Value == gid - 20123)
+                {
+                    var items = new List<DropItem> { new(20075, -1, 1, 1) };
+                    foreach (int bag in new[] { 20178, 20179, 20180, 20181, 20182, 20183, 20184,
+                                                20185, 20186, 20187, 20188, 20190, 23710 })
+                        items.Add(new DropItem(bag, 1, 1, 1));
+                    group = new Group(effect.Value, false, items);
+                }
                 if (group != null) return (group, Math.Max(1, effect.DiceNum));
             }
             return null;

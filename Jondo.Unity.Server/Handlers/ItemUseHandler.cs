@@ -81,6 +81,11 @@ namespace Jondo.Unity.Server.Handlers
             if (await TaxCollectorHandler.TryPlaceAsync(stream, item)) return;
 
             // An alliance prism: the subarea held by the alliance, the prism where the user stands.
+            if (item.Template == 26142)
+            {
+                await NightmareInvestigation.RevealAnchorAsync(session, item);
+                return;
+            }
             if (await PrismHandler.TryPlaceAsync(stream, item)) return;
             if (await ConquestHandler.UseRolePotionAsync(session, item)) return;
 

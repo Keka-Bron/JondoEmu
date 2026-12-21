@@ -647,6 +647,7 @@ namespace Jondo.Unity.Server.Managers
                     continue;
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
+                if (binding.ObjectiveId == 4628 && !SainBallotin.Paired(session.State, true)) continue;
                 if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
                 if (!binding.AppliesToClick(condition => ItemCriteria.Holds(condition))) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
@@ -1479,7 +1480,9 @@ namespace Jondo.Unity.Server.Managers
             // step already in hand.
             bool talkFirst = binding.Kind == QuestBindingKind.Talk || binding.Kind == QuestBindingKind.Reply;
             if (talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-            var gifts = binding.QuestId == 748 && binding.ObjectiveId == 4731
+            var gifts = binding.ObjectiveId == 4628
+                ? new[] { (Item: SainBallotin.Amulet(session.State.Sex), Count: 1) }
+                : binding.QuestId == 748 && binding.ObjectiveId == 4731
                 ? VulkaniaInvestigation.Analysis(log.Run(748)!.Seed, gid => Equipment.HowMany(session, gid))
                 : binding.Gives;
             foreach (var (item, count) in gifts)
@@ -1642,6 +1645,7 @@ namespace Jondo.Unity.Server.Managers
         public static async Task OnMapEnteredAsync(GameSession session, long mapId, int subAreaId)
         {
             using var context = SessionContext.Push(session);
+            await NightmareInvestigation.LeaveAnchorAsync(session);
             await OldCharacterReachesTheDofusariumAsync(session, mapId);
             var log = Log;
 
@@ -2213,7 +2217,10 @@ namespace Jondo.Unity.Server.Managers
                 if (run == null || run.Finished || run.Done.Contains(binding.ObjectiveId)) continue;
                 if (binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) continue;
                 if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before))) continue;
-                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                // A linked quest may earn a one-time parent reward in addition
+                // to its repeatable step reward (the Met'Hache prototype).
+                if (binding.Gives.Count != 0) await CloseAsync(session, binding);
+                else await TickAsync(session, binding.QuestId, binding.ObjectiveId);
             }
         }
 
