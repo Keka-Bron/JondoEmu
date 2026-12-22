@@ -207,6 +207,29 @@ public class FlashVersionTests
         }
     }
 
+    /// <summary>
+    /// The seal is the one Ankama's program came with, and the program corrected from it has its own. It needs the
+    /// client's files (JONDO_FLASH_CLIENT) and checks nothing without them.
+    /// </summary>
+    [Fact]
+    public void The_seal_is_the_clients_own()
+    {
+        string client = Path.Combine(Environment.GetEnvironmentVariable("JONDO_FLASH_CLIENT") ?? "", GameVersion.FlashContent);
+        if (!File.Exists(client)) return;
+        byte[] program = File.ReadAllBytes(client);
+        Assert.Equal(program[^33..], FlashClient.Seal(program[..^33]));
+
+        string to = Path.GetTempFileName();
+        try
+        {
+            Assert.True(FlashClient.CorrectedProgram(client, to));
+            byte[] made = File.ReadAllBytes(to);
+            Assert.NotEqual(program, made);
+            Assert.Equal(made[^33..], FlashClient.Seal(made[..^33]));
+        }
+        finally { File.Delete(to); }
+    }
+
     /// <summary>The level-up window's portrait: the program's one call is changed in place and the rest stays; another program goes as it came.</summary>
     [Fact]
     public void The_clients_program_draws_a_posed_character()
@@ -224,6 +247,13 @@ public class FlashVersionTests
             using (var inflate = new ZLibStream(new MemoryStream(made, 8, made.Length - 8), CompressionMode.Decompress)) inflate.CopyTo(body);
             int left = FlashClient.DirectionByStep.Length - FlashClient.DirectionAtOnce.Length;
             Assert.Equal([1, 2, 3, .. FlashClient.DirectionAtOnce, .. Enumerable.Repeat((byte)2, left), 4, 5], body.ToArray());
+
+            // It ends sealed over what it now is, read as the client reads it: with another sum it turns the mouse off.
+            int length = made[^1];
+            Assert.Equal(32, length);
+            byte[] key = "A bas les kanigrou "u8.ToArray();
+            string sum = string.Concat(made[^(length + 1)..^1].Select((letter, i) => (char)(letter ^ key[i % key.Length])));
+            Assert.Equal(Convert.ToHexString(System.Security.Cryptography.MD5.HashData(made[..^(length + 1)])).ToLowerInvariant(), sum);
 
             File.Delete(to);
             File.WriteAllBytes(from, Swf([1, 2, 3]));

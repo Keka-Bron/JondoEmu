@@ -147,11 +147,29 @@ namespace Jondo.Unity.Launcher.Setup
             using var corrected = new MemoryStream();
             corrected.Write(packed, 0, 8);
             using (var deflate = new ZLibStream(corrected, CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(program);
+            corrected.Write(Seal(corrected.ToArray()));
             byte[] made = corrected.ToArray();
             // A client already playing from there keeps its file.
             if (!File.Exists(to) || !File.ReadAllBytes(to).AsSpan().SequenceEqual(made)) File.WriteAllBytes(to, made);
             return true;
         }
+
+        /// <summary>
+        /// What the client's program ends with: the MD5 of everything before it in hexadecimal, each letter crossed
+        /// with <see cref="SealKey"/>, and its length in one byte. Once in the world the client works it out again,
+        /// and when it does not match it turns the mouse off for the whole window some seconds later.
+        /// </summary>
+        internal static byte[] Seal(ReadOnlySpan<byte> program)
+        {
+            string sum = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(program)).ToLowerInvariant();
+            var seal = new byte[sum.Length + 1];
+            // The client goes round the key without its last letter.
+            for (int i = 0; i < sum.Length; i++) seal[i] = (byte)(sum[i] ^ SealKey[i % (SealKey.Length - 1)]);
+            seal[^1] = (byte)sum.Length;
+            return seal;
+        }
+
+        private static ReadOnlySpan<byte> SealKey => "A bas les kanigrou !"u8;
 
         /// <summary><c>steps.addStep(new SetDirectionStep(TiphonSprite(_entity), _direction))</c> in <c>EntityDisplayer</c>.</summary>
         internal static ReadOnlySpan<byte> DirectionByStep =>
