@@ -504,7 +504,7 @@ namespace Jondo.Unity.Server.Managers
 
             // A follower handed over leaves his slot and the character is drawn without him:
             // Mimicandy given to Riberico («Tesorfanato») kept walking behind the player.
-            bool taken = await QuestFollowers.TakeAsync(stream, objective.ItemId, wanted);
+            bool taken = await QuestFollowers.TakeAsync(stream, itemId, wanted);
             if (!taken)
             {
                 Console.WriteLine($"[Quests] Could not collect {wanted}x{itemId} " +
@@ -513,7 +513,7 @@ namespace Jondo.Unity.Server.Managers
             }
 
             // What a hand-over takes is said in the chat, as when a conversation takes an item.
-            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, wanted, objective.ItemId));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, wanted, itemId));
             return true;
         }
 
