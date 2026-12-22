@@ -9668,12 +9668,7 @@ namespace Jondo.Unity.Server.Handlers
                     int sePierde = absorcion.Remaining;
                     var umbralDelPorcentaje = UmbralQueFrena(fight, c.Sobre, ref sePierde);
                     c.Sobre.LoseLife(sePierde, (c.Caster ?? quienLanza).Id);
-                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && SeVaAlCruzarlo(umbralDelPorcentaje)
-                        && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
-                    {
-                        await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, umbralDelPorcentaje.Numero));
-                        await DispararAsync(stream, fight, c.Sobre, Managers.EffectEngine.AlCruzarElUmbral(umbralDelPorcentaje.HechizoOrigen));
-                    }
+                    await TriggerCrossedThresholdAsync(stream, fight, c.Sobre, umbralDelPorcentaje);
                     if (c.Sobre.CurrentHP < leQuedaba || c.Sobre.PendingDeath)
                         await ChallengeWatcher.TotemLifeLostAsync(fight, c.Sobre);
                     Program.LogDebug($"[Fight] {c.Sobre.Id} loses {c.VidaQueSeVa} life " +
@@ -12085,11 +12080,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (aplicado > 0 && !fulmina)
                 await DispararLosDelGolpeAsync(stream, fight, caster, target, elemento, deCerca, damage,
                                                deHechizo: spell != 0);
-            if (umbralCruzado != null && target.IsAlive && SeVaAlCruzarlo(umbralCruzado) && target.Buffs.QuitarFila(umbralCruzado))
-            {
-                await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbralCruzado.Numero));
-                await DispararAsync(stream, fight, target, Managers.EffectEngine.AlCruzarElUmbral(umbralCruzado.HechizoOrigen));
-            }
+            await TriggerCrossedThresholdAsync(stream, fight, target, umbralCruzado);
             fight.TriggeringAttacker = null;
             fight.DanoDelDisparo = danoDelDisparoAntes;
             fight.DanoInicialDelDisparo = inicialDelDisparoAntes;
@@ -14105,6 +14096,13 @@ namespace Jondo.Unity.Server.Handlers
                                                              int esperarAcuse = 0, bool alreadyAsked = false,
                                                              bool skipWaves = false)
         {
+            if (await TryEndSourceSistersAsync(stream, fight))
+            {
+                // The native ending adds its own sequences after the player's last
+                // action. Wait for the full scene, not that earlier action's ack.
+                esperarAcuse = 0;
+                alreadyAsked = false;
+            }
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
             if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
                 await AdvanceTempleAsync(stream, fight);

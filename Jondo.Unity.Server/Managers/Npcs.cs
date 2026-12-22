@@ -77,6 +77,10 @@ namespace Jondo.Unity.Server.Managers
             if (NpcSulks.Away(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, spawn.NpcId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
+            // Scene replies persist personal marks. A quest log alone does not know
+            // Ue, so evaluating only that log would leave a departed memory visible.
+            if (spawn.Criterion.Contains("Ue", StringComparison.Ordinal))
+                return ItemCriteria.Holds(spawn.Criterion);
             if (spawn.Criterion.Contains("Rd=", StringComparison.Ordinal))
                 return PlayerCriteria.Met(spawn.Criterion, spawn.MapId);
             if (KeepsItsDoor(spawn)) return true;

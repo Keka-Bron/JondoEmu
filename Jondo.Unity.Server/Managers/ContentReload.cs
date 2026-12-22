@@ -31,6 +31,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.BlessingRule.Forget();
             Handlers.NpcBarterHandler.Forget();
             Managers.MapStagings.Forget();
+            Managers.SourceMemoryFlames.Forget();
             Managers.PlateGates.Forget();
             Managers.InteractiveTriggers.Forget();
             Managers.DimensionDungeons.Forget();

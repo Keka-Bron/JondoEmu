@@ -57,6 +57,8 @@ public sealed class SourceActivationTests
             DatabaseManager.LoadCharacter(character);
             QuestEngine.LoadFrom(character);
             Assert.False(QuestEngine.Log.Active(quest));
+            MapStagings.Forget();
+            Assert.DoesNotContain(107, MapStagings.OnArrival(portal));
             await TeleportHandler.UseAsync(pipe.Session, element, route.SkillId);
             Assert.Equal(portal, pipe.Session.State.MapId);
             await NpcHandler.InteractAsync(pipe.Session, new(Npcs.Talk, portal, checked((int)npc.ContextualId)));
@@ -64,6 +66,8 @@ public sealed class SourceActivationTests
             Assert.Contains(question.VisibleReplies, r => r.ReplyId == 83653);
             await NpcHandler.ReplyAsync(pipe.Session, new(83653));
             Assert.True(QuestEngine.Log.Active(quest));
+            Assert.Contains(codec.Frames.Select(f => f.Content).OfType<StagingEvent>(), e => e.StagingId == 107);
+            Assert.Contains(107, MapStagings.OnArrival(portal));
             await NpcHandler.ReplyAsync(pipe.Session, new(83652));
             await TeleportHandler.UseAsync(pipe.Session, element, route.SkillId);
             Assert.Equal(lake, pipe.Session.State.MapId);

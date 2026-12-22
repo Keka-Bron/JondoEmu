@@ -234,12 +234,26 @@ namespace Jondo.Unity.Server.Handlers
                     && session.State.Quests?.ObjectivePending(fight.AfterClickObjective) == true)
                     pendingAfterClick.Add(fight.AfterClickObjective);
             QuestBinding? inspectedBinding = null;
+            QuestBinding? acceptedInspection = null;
             bool stayOnMap = false, inspectionCompleted = false;
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
-                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; inspectedBinding = binding; },
-                binding => stayOnMap = binding.StayOnMap,
+                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; inspectedBinding = acceptedInspection = binding; },
+                binding => { stayOnMap = binding.StayOnMap; acceptedInspection = binding; },
                 () => stayOnMap = true))
             {
+                if (session.MapId == mapId && acceptedInspection != null &&
+                    MapStagings.OfInspection(mapId, elementId, acceptedInspection.QuestId, acceptedInspection.ObjectiveId) is { } scene)
+                {
+                    await MapStagings.PlayAsync(session, scene.Stagings);
+                    if (scene.Message > 0)
+                        await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, scene.Message, []));
+                    if (inspectionCompleted)
+                    {
+                        await MapStagings.PlayAsync(session, scene.CompletedStagings);
+                        if (scene.ThenNpc > 0 && Npcs.OnMap(mapId).FirstOrDefault(n => n.NpcId == scene.ThenNpc) is { } speaker)
+                            await NpcHandler.InteractAsync(session, new(Npcs.Talk, mapId, checked((int)speaker.ContextualId)));
+                    }
+                }
                 // An inspection can also reveal a native scene opening. Play only that
                 // physical consequence after its objective has validated, including when
                 // StayOnMap suppresses travel; do not replay hand-outs or other effects.
@@ -363,6 +377,8 @@ namespace Jondo.Unity.Server.Handlers
                         Interactives.ByElementId(mapId, elementId).Cell, said.Type);
                 }
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
+                if (said.Stagings.Length > 0 && (said.Criterion.Length == 0 || ItemCriteria.Holds(said.Criterion)))
+                    await MapStagings.PlayAsync(session, said.Stagings);
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} says {said.Message}.");
                 if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
                 return;
@@ -522,7 +538,7 @@ namespace Jondo.Unity.Server.Handlers
         /// .Gives): each one he carries none of, with «Has conseguido» after it (lqn 21), as a quest
         /// element's hand-out. A criterion not met is answered as an item's or a passage's is.
         /// </summary>
-        private static async Task HandOutAsync(GameSession session, long mapId, int elementId, InteractiveMessages.Said said)
+        internal static async Task HandOutAsync(GameSession session, long mapId, int elementId, InteractiveMessages.Said said)
         {
             if (said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
             {

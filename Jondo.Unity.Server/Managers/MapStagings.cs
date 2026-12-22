@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -29,8 +30,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The file, relative to the content root.</summary>
         public const string AuthoredFile = "maps/stagings.json";
 
+        internal sealed record Inspection(long Map, int Element, int Quest, int Objective,
+            int[] Stagings, int[] CompletedStagings, int ThenNpc, int Message);
+
         private sealed record Document(Dictionary<long, List<(int[] Ids, bool Breed, string Criterion)>> Arrivals,
-                                       Dictionary<(long Map, int Element), int[]> Elements);
+                                       Dictionary<(long Map, int Element), int[]> Elements, List<Inspection> Inspections);
 
         private static Document? _document;
         private static readonly object _lock = new();
@@ -42,16 +46,34 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static IReadOnlyList<int> OnArrival(long mapId)
         {
-            if (!Load().Arrivals.TryGetValue(mapId, out var entries)) return Array.Empty<int>();
             var ids = new List<int>();
+            if (Load().Arrivals.TryGetValue(mapId, out var entries))
             foreach (var (entryIds, breed, criterion) in entries)
             {
                 if (criterion.Length > 0 && !PlayerCriteria.Met(criterion, mapId)) continue;
                 ids.AddRange(entryIds);
                 if (breed && SessionContext.State.Breed > 0) ids.Add(SessionContext.State.Breed);
             }
-            return ids;
+            // Restore accepted distinct inspections from the quest journal, never from
+            // ElementsUsed: that also remembers clicks refused before the objective.
+            foreach (var scene in Load().Inspections.Where(s => s.Map == mapId))
+            {
+                var run = SessionContext.State.Quests?.Run(scene.Quest);
+                if (run == null) continue;
+                bool done = run.Finished || run.Done.Contains(scene.Objective);
+                var binding = Quests.Bindings.Of(scene.Objective);
+                var elements = binding?.Elements.Distinct().OrderBy(e => e.MapId).ThenBy(e => e.ElementId).ToArray();
+                int index = elements == null ? -1 : Array.FindIndex(elements, e => e.MapId == mapId && e.ElementId == scene.Element);
+                if (done || (index is >= 0 and < 30 && (run.Counted.GetValueOrDefault(scene.Objective) & (1 << index)) != 0))
+                    ids.AddRange(scene.Stagings);
+                if (done) ids.AddRange(scene.CompletedStagings);
+            }
+            return ids.Distinct().ToArray();
         }
+
+        internal static Inspection? OfInspection(long map, int element, int quest, int objective)
+            => Load().Inspections.FirstOrDefault(s => s.Map == map && s.Element == element
+                && s.Quest == quest && s.Objective == objective);
 
         /// <summary>The stagings using an element of a map plays.</summary>
         public static IReadOnlyList<int> OfElement(long mapId, int elementId)
@@ -85,6 +107,7 @@ namespace Jondo.Unity.Server.Managers
                 if (_document != null) return _document;
                 var arrivals = new Dictionary<long, List<(int[], bool, string)>>();
                 var elements = new Dictionary<(long, int), int[]>();
+                var inspections = new List<Inspection>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
@@ -115,20 +138,27 @@ namespace Jondo.Unity.Server.Managers
                                 if (map > 0 && element > 0 && ids.Length > 0) elements[(map, element)] = ids;
                             }
                         }
+                        if (doc.RootElement.TryGetProperty("inspections", out var inspected))
+                            foreach (var entry in inspected.EnumerateArray())
+                                inspections.Add(new Inspection(entry.GetProperty("map").GetInt64(),
+                                    entry.GetProperty("element").GetInt32(), entry.GetProperty("quest").GetInt32(),
+                                    entry.GetProperty("objective").GetInt32(), Ids(entry), Ids(entry, "completedStagings"),
+                                    entry.TryGetProperty("thenNpc", out var npc) ? npc.GetInt32() : 0,
+                                    entry.TryGetProperty("message", out var message) ? message.GetInt32() : 0));
                     }
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
-                _document = new Document(arrivals, elements);
+                _document = new Document(arrivals, elements, inspections);
                 return _document;
             }
         }
 
-        private static int[] Ids(JsonElement entry)
+        private static int[] Ids(JsonElement entry, string field = "stagings")
         {
-            if (!entry.TryGetProperty("stagings", out var ids) || ids.ValueKind != JsonValueKind.Array)
+            if (!entry.TryGetProperty(field, out var ids) || ids.ValueKind != JsonValueKind.Array)
                 return Array.Empty<int>();
             var list = new List<int>();
             foreach (var id in ids.EnumerateArray())

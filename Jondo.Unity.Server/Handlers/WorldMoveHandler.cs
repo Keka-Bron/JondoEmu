@@ -244,8 +244,12 @@ namespace Jondo.Unity.Server.Handlers
             bool completed = TryTakeCompletedMovement(session.State, out long mapId, out int cellId);
             int[] crossed = session.State.CrossedCells.ToArray();
             session.State.CrossedCells.Clear();
-            if (!completed || stream == null)
+            if (stream == null)
                 return;
+            // Cancelled walks retain only the cells really crossed. A safe endpoint
+            // must not erase a fire crossing earlier in this walk (or before a cancel).
+            if (await SourceMemoryFlames.WalkedAsync(session, completed ? mapId : session.MapId, crossed)) return;
+            if (!completed) return;
             if (InteractiveTriggers.IsBlocked(mapId, cellId))
             {
                 Console.WriteLine($"[Move] Passage on {mapId}:{cellId} is blocked by a closed interactive.");

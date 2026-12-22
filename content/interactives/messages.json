@@ -1793,6 +1793,6 @@
     {"map": 242221059, "element": 542578, "message": 0, "gives": [{"item": 34664, "count": 1}], "criterion": "Qa=2551&Qo>19562", "what": "Open Source 2551: the ceremonial staff in the pyramid [18,64] (DPN 2.1 step 3), item 34664."},
     {"map": 242353155, "element": 542560, "message": 0, "gives": [{"item": 34694, "count": 1}], "criterion": "Qa=2551&Qo>19562", "what": "Open Source 2551: the glowing water of the room [18,63], marker item 34694 «Bassin examiné» that lets the scale be taken (DPN 2.1 step 3)."},
     {"map": 242353155, "element": 542553, "message": 0, "gives": [{"item": 34663, "count": 1}], "criterion": "Qa=2551&PO=34694", "what": "Open Source 2551: the bluish scale of the basin [18,63], item 34663 (DPN 2.1 step 3)."},
-    {"map": 243534848, "element": 542779, "message": 0, "gives": [{"item": 34849, "count": 1}], "criterion": "Qa=2552&Qo=19655", "what": "2552 Ninma's memory: the throne's right armrest hands the client's marker item 34849 «Porte Secrète Ninma» that lets the way behind the waterfall be used (DPN 2.2 memory 3)."}
+    {"map": 243534848, "element": 542779, "stagings": [2, 201], "message": 0, "gives": [{"item": 34849, "count": 1}], "criterion": "Qa=2552&Qo=19655", "what": "2552 Ninma's memory: the throne's right armrest hands the client's marker item 34849 «Porte Secrète Ninma» that lets the way behind the waterfall be used (DPN 2.2 memory 3)."}
   ]
 }
