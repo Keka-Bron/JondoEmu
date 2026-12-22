@@ -1,0 +1,20 @@
+{
+  "npc": 1509,
+  "why": "Guardian of dungeon 64 (Guarida de Daigorobo): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 9945
+    }
+  ],
+  "messages": {
+    "9945": [
+      {
+        "reply": 10728,
+        "if": "dungeon.keys:64",
+        "do": [
+          "dungeon.enter:64"
+        ]
+      }
+    ]
+  }
+}

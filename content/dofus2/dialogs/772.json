@@ -1,0 +1,26 @@
+{
+  "npc": 772,
+  "why": "Guardian of dungeon 18 (Mazmorra de los Crujidores): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3162
+    }
+  ],
+  "messages": {
+    "3162": [
+      {
+        "reply": 2780,
+        "next": 3163
+      }
+    ],
+    "3163": [
+      {
+        "reply": 2781,
+        "if": "dungeon.keys:18",
+        "do": [
+          "dungeon.enter:18"
+        ]
+      }
+    ]
+  }
+}

@@ -156,13 +156,6 @@
    "why": "Guardian of dungeon 25 (Gruta Grut'Hesqua) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
   },
   {
-   "map": 162056,
-   "npc": 798,
-   "cell": 287,
-   "direction": 1,
-   "why": "Guardian of dungeon 31 (Antro del Kralamar Gigante) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
-  },
-  {
    "map": 22546944,
    "npc": 942,
    "cell": 272,
@@ -189,6 +182,307 @@
    "cell": 456,
    "direction": 1,
    "why": "Master Anemé, keeper of the balloon to Astrub, on the map the 2.07 client marks 'Transport to Astrub' (Hints.d2o picture 412). The later world has him on the rebuilt Incarnam; INFERRED: the cell, left of the balloon's basket, facing the player."
+  },
+  {
+   "npc": 1222,
+   "map": 81002496,
+   "cell": 243,
+   "direction": 3,
+   "why": "The tutorial's first platform. INFERRED: the cell."
+  },
+  {
+   "npc": 1222,
+   "map": 81003522,
+   "cell": 287,
+   "direction": 3,
+   "why": "The tutorial's second platform, after the practice fight. INFERRED: the cell."
+  },
+  {
+   "npc": 1222,
+   "map": 81004546,
+   "cell": 271,
+   "direction": 3,
+   "why": "The tutorial's last platform, after the boss. INFERRED: the cell."
+  },
+  {
+   "npc": 173,
+   "map": 1314,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 1 (Mazmorra de los Jalatós) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 774,
+   "map": 141630,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 3 (Biblioteca del Maestro Cuerbok) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 789,
+   "map": 84411904,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 7 (Mazmorra de los Dragohuevos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 780,
+   "map": 3865,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 8 (Mazmorra de los Campos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 797,
+   "map": 135950,
+   "cell": 300,
+   "direction": 1,
+   "why": "Guardian of dungeon 9 (Mazmorra de los Abráknidos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1034,
+   "map": 144145,
+   "cell": 355,
+   "direction": 1,
+   "why": "Guardian of dungeon 11 (Mazmorra de los Blops) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1165,
+   "map": 10006,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 12 (Caverna de las Bulbas) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 775,
+   "map": 133642,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 13 (Mazmorra de los Bworks) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 712,
+   "map": 141836,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 14 (Mazmorra del Bworker) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 779,
+   "map": 143361,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 15 (Mazmorra de los Cánidos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 147,
+   "map": 12557,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 17 (Mazmorra Zanahowia) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 772,
+   "map": 132871,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 18 (Mazmorra de los Crujidores) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 798,
+   "map": 6940,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 19 (Mazmorra Enarenada) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 709,
+   "map": 13613,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 20 (Mazmorra de los Firefux) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1036,
+   "map": 140316,
+   "cell": 260,
+   "direction": 1,
+   "why": "Guardian of dungeon 22 (Mazmorra de los Fongos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 886,
+   "map": 80219654,
+   "cell": 356,
+   "direction": 1,
+   "why": "Guardian of dungeon 26 (Mazmorra de Incarnam) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1384,
+   "map": 61079552,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 27 (Mazmorra Kaníbola) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 707,
+   "map": 16678,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 29 (Mazmorra de los Kitsunes) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 754,
+   "map": 139784,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 30 (Cueva del Trankitronko) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1404,
+   "map": 133383,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 32 (Nido de Kwoknan) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1387,
+   "map": 138025,
+   "cell": 316,
+   "direction": 1,
+   "why": "Guardian of dungeon 34 (Mansión Encantada) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1410,
+   "map": 144913,
+   "cell": 258,
+   "direction": 1,
+   "why": "Guardian of dungeon 35 (Laboratorio de Brumen Tinctorias) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 795,
+   "map": 66061569,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 36 (Mazmorra de Nawidad) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 706,
+   "map": 9508,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 40 (Guarida de los Pandikazes) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 945,
+   "map": 157193,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 41 (Boca del Rasgabola) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 799,
+   "map": 149307,
+   "cell": 286,
+   "direction": 1,
+   "why": "Guardian of dungeon 42 (Mazmorra de las Ratas de Bonta) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 800,
+   "map": 144415,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 43 (Mazmorra de las Ratas de Brakmar) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 818,
+   "map": 3338,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 44 (Mazmorra de las Ratas del Castillo de Amakna) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1163,
+   "map": 87032320,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 47 (Mazmorra de los Esqueletos) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1439,
+   "map": 12557,
+   "cell": 214,
+   "direction": 1,
+   "why": "Guardian of dungeon 52 (Mazmorra Wabbit) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1166,
+   "map": 34473476,
+   "cell": 233,
+   "direction": 1,
+   "why": "Guardian of dungeon 53 (Laberinto del Minotot) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1393,
+   "map": 54164293,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 60 (Cavernas de Tejossus) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1509,
+   "map": 79167488,
+   "cell": 300,
+   "direction": 1,
+   "why": "Guardian of dungeon 64 (Guarida de Daigorobo) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+  },
+  {
+   "npc": 1285,
+   "map": 54176049,
+   "cell": 440,
+   "direction": 1,
+   "why": "Guardian of dungeon 54 (Invernáculo de Jalamut Real) on its entrance map; the cell is INFERRED."
+  },
+  {
+   "npc": 1357,
+   "map": 54163796,
+   "cell": 399,
+   "direction": 1,
+   "why": "Guardian of dungeon 56 (Restos del Roca Negra) on its entrance map; the cell he has in the later world."
+  },
+  {
+   "npc": 1358,
+   "map": 56890883,
+   "cell": 327,
+   "direction": 1,
+   "why": "Guardian of dungeon 57 (Hipogeo del Obsidiantre) on its entrance map; the cell he has in the later world."
+  },
+  {
+   "npc": 1391,
+   "map": 60036612,
+   "cell": 271,
+   "direction": 1,
+   "why": "Guardian of dungeon 59 (Antro del Cil) on its entrance map; the cell is INFERRED."
+  },
+  {
+   "npc": 1394,
+   "map": 62129672,
+   "cell": 259,
+   "direction": 1,
+   "why": "Guardian of dungeon 61 (Antecámara de los Golosotes) on its entrance map; the cell is INFERRED."
+  },
+  {
+   "npc": 1363,
+   "map": 54159661,
+   "cell": 287,
+   "direction": 1,
+   "why": "Guardian of dungeon 62 (Mazmorra de la Mina de Kéfriho) on its entrance map; the cell is INFERRED."
+  },
+  {
+   "npc": 1034,
+   "map": 18874368,
+   "cell": 287,
+   "direction": 1,
+   "why": "The hall of dungeon 11 (Mazmorra de los Blops): his replies here choose one of the four royal rooms or leave. INFERRED: the place."
   }
  ]
 }

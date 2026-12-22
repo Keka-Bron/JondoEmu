@@ -1,0 +1,24 @@
+{
+  "npc": 1036,
+  "why": "Guardian of dungeon 22 (Mazmorra de los Fongos): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 5471
+    }
+  ],
+  "messages": {
+    "5471": [
+      {
+        "reply": 4586,
+        "next": 5476
+      },
+      {
+        "reply": 4580,
+        "if": "dungeon.keys:22",
+        "do": [
+          "dungeon.enter:22"
+        ]
+      }
+    ]
+  }
+}

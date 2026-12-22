@@ -1,5 +1,4 @@
 using System.Globalization;
-using Jondo.Dofus2.Data;
 using Jondo.Dofus2.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -26,8 +25,6 @@ internal static class Dofus2Commands
 
     /// <summary>ConsoleMessageTypeEnum: plain text and errors.</summary>
     private const uint ConsoleText = 0, ConsoleError = 2;
-
-    private static Dictionary<(int X, int Y), long>? _positions;
 
     /// <summary>Whether a chat line is a command (a dot and a word); it is then run, never said aloud.</summary>
     public static bool IsCommand(string text) => text.Length > 1 && text[0] == '.' && char.IsLetter(text[1]);
@@ -83,11 +80,20 @@ internal static class Dofus2Commands
 
             case ".level" when args.Length == 1 && int.TryParse(args[0], out int level) && level > player.Level:
                 await Dofus2World.GainExperienceAsync(player, Dofus2Experience.Floor(level) - player.Progress.Experience);
-                await Say($"{player.Level}");
                 break;
 
-            case ".teleport" when TargetOf(args) is { } target && Dofus2Maps.Exists(target.Map):
-                await Dofus2World.TeleportAsync(player, target.Map, target.Cell);
+            case ".teleport" when CoordinatesOf(string.Join(' ', args), Dofus2Maps.Exists) is { } at:
+                if (Dofus2Maps.MapAt(at.X, at.Y, player.MapId) is { } found)
+                    await Dofus2World.TeleportAsync(player, found, 300);
+                else
+                    await Say(CommandTexts.Get(language, "teleport.no_map", at.X, at.Y), error: true);
+                break;
+
+            case ".teleport" when args.Length > 0 && long.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out long map):
+                if (Dofus2Maps.Exists(map))
+                    await Dofus2World.TeleportAsync(player, map, args.Length > 1 && int.TryParse(args[1], out int cell) ? cell : 300);
+                else
+                    await Say(CommandTexts.Get(language, "teleport.no_such_map", map), error: true);
                 break;
 
             case ".item" when args.Length >= 1 && int.TryParse(args[0], out int gid) && Dofus2Items.Exists(gid):
@@ -168,40 +174,25 @@ internal static class Dofus2Commands
         Dofus2World.Online.FirstOrDefault(p => string.Equals(p.Character.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The 3.x catalogues are Spanish, English and French; Portuguese reads the Spanish one.</summary>
-    private static string LanguageOf(Dofus2Player player) => player.Connection.Language switch
+    internal static string LanguageOf(Dofus2Player player) => player.Connection.Language switch
     {
         "en" => "en",
         "fr" => "fr",
         _ => "es",
     };
 
-    /// <summary>".teleport 88212746 [cell]" or ".teleport [x,y]" (the world map's map at those coordinates).</summary>
-    private static (long Map, int Cell)? TargetOf(string[] args)
+    /// <summary>
+    /// ".teleport 88212746 [cell]", or coordinates: "[x,y]", "x,y", "x y", and "{map,x,y}", which is what the
+    /// client's chat turns a typed "[x,y]" into.
+    /// </summary>
+    internal static (int X, int Y)? CoordinatesOf(string text, Func<long, bool> isMap)
     {
-        string joined = string.Join("", args);
-        if (joined.StartsWith('['))
-        {
-            var xy = joined.Trim('[', ']').Split(',');
-            if (xy.Length != 2 || !int.TryParse(xy[0], out int x) || !int.TryParse(xy[1], out int y)) return null;
-            return Positions().TryGetValue((x, y), out long found) ? (found, 300) : null;
-        }
-        if (args.Length == 0 || !long.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out long map)) return null;
-        return (map, args.Length > 1 && int.TryParse(args[1], out int cell) ? cell : 300);
-    }
-
-    /// <summary>The outdoor maps of the world map by their coordinates (MapPositions.d2o).</summary>
-    private static Dictionary<(int, int), long> Positions()
-    {
-        if (_positions is { } ready) return ready;
-        var positions = new Dictionary<(int, int), long>();
-        if (Dofus2Maps.FindClient() is { } client)
-        {
-            foreach (var p in D2oFile.Open(Path.Combine(client, "data", "common", "MapPositions.d2o")).ReadAll())
-            {
-                if (!Convert.ToBoolean(p.GetValueOrDefault("outdoor") ?? false) || Convert.ToInt32(p.GetValueOrDefault("worldMap") ?? 1) != 1) continue;
-                positions.TryAdd((Convert.ToInt32(p["posX"]), Convert.ToInt32(p["posY"])), Convert.ToInt64(p["id"]));
-            }
-        }
-        return _positions = positions;
+        var match = System.Text.RegularExpressions.Regex.Match(text.Trim(),
+            @"^(?:\{map,\s*(-?\d+)\s*,\s*(-?\d+)[^}]*\}|\[?\s*(-?\d+)\s*(,|\s)\s*(-?\d+)\s*\]?)$");
+        if (!match.Success) return null;
+        int first = match.Groups[1].Success ? 1 : 3;
+        if (!int.TryParse(match.Groups[first].Value, out int x) || !int.TryParse(match.Groups[first == 1 ? 2 : 5].Value, out int y)) return null;
+        // "88212746 300" is a map and a cell.
+        return first == 3 && match.Groups[4].Value != "," && !text.Contains('[') && isMap(x) ? null : (x, y);
     }
 }

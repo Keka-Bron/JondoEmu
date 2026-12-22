@@ -1,0 +1,50 @@
+{
+  "npc": 795,
+  "why": "Guardian of dungeons 36 (Mazmorra de Nawidad) and 37 (Cueva de Nawidad) and 38 (Casa de Chanta Klaus): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 5494,
+      "if": "map:66061569"
+    },
+    {
+      "message": 8686,
+      "if": "map:66192641"
+    },
+    {
+      "message": 8688,
+      "if": "map:66060545"
+    },
+    {
+      "message": 3254
+    }
+  ],
+  "messages": {
+    "5494": [
+      {
+        "reply": 4613,
+        "if": "dungeon.keys:36&map:66061569",
+        "do": [
+          "dungeon.enter:36"
+        ]
+      }
+    ],
+    "8686": [
+      {
+        "reply": 4614,
+        "if": "dungeon.keys:37&map:66192641",
+        "do": [
+          "dungeon.enter:37"
+        ]
+      }
+    ],
+    "8688": [
+      {
+        "reply": 4615,
+        "if": "dungeon.keys:38&map:66060545",
+        "do": [
+          "dungeon.enter:38"
+        ]
+      }
+    ]
+  }
+}

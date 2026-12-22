@@ -1,0 +1,20 @@
+{
+  "npc": 1438,
+  "why": "Guardian of dungeon 33 (Mazmorra de las Larvas): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag. INFERRED: the reply is about taking the dungeon up again; it is the only one of the NPC's that leads in, so it takes the key.",
+  "start": [
+    {
+      "message": 8884
+    }
+  ],
+  "messages": {
+    "8884": [
+      {
+        "reply": 8980,
+        "if": "dungeon.keys:33",
+        "do": [
+          "dungeon.enter:33"
+        ]
+      }
+    ]
+  }
+}

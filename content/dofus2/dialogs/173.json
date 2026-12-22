@@ -1,0 +1,20 @@
+{
+  "npc": 173,
+  "why": "Guardian of dungeon 1 (Mazmorra de los Jalatós): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 646
+    }
+  ],
+  "messages": {
+    "646": [
+      {
+        "reply": 10529,
+        "if": "dungeon.keys:1",
+        "do": [
+          "dungeon.enter:1"
+        ]
+      }
+    ]
+  }
+}

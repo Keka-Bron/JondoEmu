@@ -1,0 +1,20 @@
+{
+  "npc": 1439,
+  "why": "Guardian of dungeon 52 (Mazmorra Wabbit): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag. INFERRED: the reply is about taking the dungeon up again; it is the only one of the NPC's that leads in, so it takes the three keys.",
+  "start": [
+    {
+      "message": 8886
+    }
+  ],
+  "messages": {
+    "8886": [
+      {
+        "reply": 8982,
+        "if": "dungeon.keys:52",
+        "do": [
+          "dungeon.enter:52"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "npc": 779,
+  "why": "Guardian of dungeon 15 (Mazmorra de los Cánidos): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3177
+    }
+  ],
+  "messages": {
+    "3177": [
+      {
+        "reply": 2801,
+        "if": "dungeon.keys:15",
+        "do": [
+          "dungeon.enter:15"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "npc": 799,
+  "why": "Guardian of dungeon 42 (Mazmorra de las Ratas de Bonta): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3292
+    }
+  ],
+  "messages": {
+    "3292": [
+      {
+        "reply": 2947,
+        "if": "dungeon.keys:42",
+        "do": [
+          "dungeon.enter:42"
+        ]
+      }
+    ]
+  }
+}

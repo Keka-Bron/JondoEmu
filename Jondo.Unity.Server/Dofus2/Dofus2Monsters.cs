@@ -126,6 +126,8 @@ internal static class Dofus2Monsters
     /// <summary>Takes a group off its map (into a fight); a new one takes its place later.</summary>
     public static bool Take(Dofus2MonsterGroup group)
     {
+        // The tutorial's foes stay for whoever comes next.
+        if (Dofus2Tutorial.FoeOn(group.MapId) is not null) return true;
         var groups = On(group.MapId);
         lock (groups)
         {
@@ -149,6 +151,14 @@ internal static class Dofus2Monsters
             if (Fixed(room) is { } own) groups.Add(own);
             return groups;
         }
+        if (Dofus2Tutorial.FoeOn(mapId) is { } foe && Kind(foe.Monster) is { } dummy)
+        {
+            groups.Add(new Dofus2MonsterGroup
+            {
+                Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = foe.Cell, Monsters = [(dummy, dummy.Grades[0].Grade)],
+            });
+            return groups;
+        }
         if (!Wild(mapId)) return groups;
         var random = new Random(unchecked((int)mapId));
         int count = 1 + random.Next(Incarnam(mapId) ? 2 : 3);
@@ -168,7 +178,7 @@ internal static class Dofus2Monsters
     /// </summary>
     public static bool Wild(long mapId)
     {
-        if (_quiet.Contains(mapId) || mapId == Dofus2Maps.Start.MapId || Dofus2Shops.HasShops(mapId)) return false;
+        if (_quiet.Contains(mapId) || Dofus2Tutorial.Is(mapId) || mapId == Dofus2Maps.Start.MapId || Dofus2Shops.HasShops(mapId)) return false;
         if (!Dofus2Interactives.IsOutdoor(mapId) || Dofus2Interactives.HasTeleporter(mapId)) return false;
         return _roster.ContainsKey(Dofus2Maps.SubAreaOf(mapId)) || (Incarnam(mapId) && _incarnam.Count > 0);
     }
@@ -237,20 +247,31 @@ internal static class Dofus2Monsters
         ContextualId = group.Id,
         Look = group.Monsters[0].Kind.Look,
         Disposition = new EntityDispositionInformations { CellId = group.CellId, Direction = 1 },
-        StaticInfos = new GroupMonsterStaticInformations
-        {
-            MainCreatureLightInfos = new MonsterInGroupLightInformations
+        StaticInfos = Dofus2Dungeons.IsRoom(group.MapId)
+            ? new GroupMonsterStaticInformationsWithAlternatives
             {
-                CreatureGenericId = group.Monsters[0].Kind.Id, Grade = (uint)group.Monsters[0].Grade,
-            },
-            Underlings = group.Monsters.Skip(1).Select(m => new MonsterInGroupInformations
-            {
-                CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Look,
-            }).ToList(),
-        },
+                MainCreatureLightInfos = Light(group.Monsters[0]), Underlings = Underlings(group),
+                // The group each party size meets: four monsters for one to four players, then one more for each.
+                Alternatives = Enumerable.Range(4, 5).Where(n => n <= Math.Max(4, group.Monsters.Count))
+                    .Select(n => new AlternativeMonstersInGroupLightInformations
+                    {
+                        PlayerCount = n == 4 ? 1 : n,
+                        Monsters = group.Monsters.Take(Dofus2Dungeons.GroupSize(n, group.Monsters.Count)).Select(Light).ToList(),
+                    }).ToList(),
+            }
+            : new GroupMonsterStaticInformations { MainCreatureLightInfos = Light(group.Monsters[0]), Underlings = Underlings(group) },
         AgeBonus = 0,
         LootShare = 0,
         AlignmentSide = -1,
         KeyRingBonus = false,
     };
+
+    private static MonsterInGroupLightInformations Light((Dofus2MonsterKind Kind, int Grade) m) =>
+        new() { CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade };
+
+    private static List<MonsterInGroupInformations> Underlings(Dofus2MonsterGroup group) =>
+        group.Monsters.Skip(1).Select(m => new MonsterInGroupInformations
+        {
+            CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Look,
+        }).ToList();
 }

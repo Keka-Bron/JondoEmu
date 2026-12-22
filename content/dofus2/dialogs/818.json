@@ -1,0 +1,44 @@
+{
+  "npc": 818,
+  "why": "Guardian of dungeon 44 (Mazmorra de las Ratas del Castillo de Amakna): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3415
+    }
+  ],
+  "messages": {
+    "3415": [
+      {
+        "reply": 3026,
+        "next": 3416
+      },
+      {
+        "reply": 3027,
+        "next": 3417
+      },
+      {
+        "reply": 3028,
+        "next": 3418
+      },
+      {
+        "reply": 3029,
+        "next": 3419
+      },
+      {
+        "reply": 3030,
+        "next": 3420
+      },
+      {
+        "reply": 3031,
+        "next": 3421
+      },
+      {
+        "reply": 3032,
+        "if": "dungeon.keys:44",
+        "do": [
+          "dungeon.enter:44"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+ "npc": 1222,
+ "why": "The guide of the client's tutorial (quest 489): greets on the first platform, sends to the last one after the practice fight and lets the character go once the boss has fallen. Which text goes with which step comes from what each one says.",
+ "start": [
+  {
+   "if": "map:81002496",
+   "message": 7548
+  },
+  {
+   "if": "map:81003522",
+   "message": 7549
+  },
+  {
+   "if": "map:81004546",
+   "message": 7569
+  },
+  {
+   "message": 7579
+  }
+ ],
+ "messages": {
+  "7548": [
+   {
+    "reply": 7489,
+    "do": [
+     "quest.objective:489:3501"
+    ]
+   }
+  ],
+  "7549": [
+   {
+    "reply": 7590,
+    "do": [
+     "quest.objective:489:3512"
+    ]
+   }
+  ],
+  "7569": [
+   {
+    "reply": 7542,
+    "do": [
+     "quest.objective:489:3529",
+     "tutorial.quit"
+    ]
+   }
+  ],
+  "7579": [
+   {
+    "reply": 7542,
+    "do": [
+     "tutorial.quit"
+    ]
+   }
+  ]
+ }
+}

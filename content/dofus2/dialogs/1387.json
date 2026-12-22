@@ -1,0 +1,20 @@
+{
+  "npc": 1387,
+  "why": "Guardian of dungeon 34 (Mansión Encantada): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8321
+    }
+  ],
+  "messages": {
+    "8321": [
+      {
+        "reply": 8358,
+        "if": "dungeon.keys:34",
+        "do": [
+          "dungeon.enter:34"
+        ]
+      }
+    ]
+  }
+}

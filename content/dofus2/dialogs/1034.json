@@ -1,0 +1,62 @@
+{
+  "npc": 1034,
+  "why": "Guardian of dungeons 11 (Mazmorra de los Blops) and 49 (Antro del Blop Multicolor Real): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 5402
+    }
+  ],
+  "messages": {
+    "5402": [
+      {
+        "reply": 4531,
+        "if": "dungeon.keys:11&map:144145",
+        "do": [
+          "dungeon.enter:11"
+        ]
+      },
+      {
+        "reply": 4544,
+        "if": "dungeon.keys:49&map:144145",
+        "do": [
+          "dungeon.enter:49"
+        ]
+      },
+      {
+        "reply": 4532,
+        "if": "map:18874368",
+        "do": [
+          "dungeon.room:18877442"
+        ]
+      },
+      {
+        "reply": 4533,
+        "if": "map:18874368",
+        "do": [
+          "dungeon.room:18874372"
+        ]
+      },
+      {
+        "reply": 4534,
+        "if": "map:18874368",
+        "do": [
+          "dungeon.room:18879490"
+        ]
+      },
+      {
+        "reply": 4535,
+        "if": "map:18874368",
+        "do": [
+          "dungeon.room:18878466"
+        ]
+      },
+      {
+        "reply": 4540,
+        "if": "map:18874368",
+        "do": [
+          "dungeon.leave:11"
+        ]
+      }
+    ]
+  }
+}

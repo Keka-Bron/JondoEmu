@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -102,7 +103,7 @@ namespace Jondo.Unity.Launcher.Setup
                 wanted.Add(name);
                 string here = Path.Combine(folder, name);
                 if (Directory.Exists(entry)) Link(here, entry);
-                else if (!Same(entry, here)) File.Copy(entry, here, overwrite: true);
+                else if (!name.Equals("DofusInvoker.swf", StringComparison.OrdinalIgnoreCase) || !CorrectedProgram(entry, here)) CopyIfOther(entry, here);
             }
             // What an earlier client left that this one does not have.
             foreach (string entry in Directory.EnumerateFileSystemEntries(folder))
@@ -117,8 +118,75 @@ namespace Jondo.Unity.Launcher.Setup
                 else File.Delete(entry);
             }
             string settings = Path.Combine(client, "config.xml");
-            File.WriteAllText(Path.Combine(folder, "config.xml"), Configured(File.ReadAllText(settings), host, LoginPort, language));
+            string configured = Configured(File.ReadAllText(settings), host, LoginPort, language);
+            if (CorrectedTexts(client, folder, language)) configured = Entry(configured, "data.path.i18n.list", "[config.root.path].texts/data.meta");
+            File.WriteAllText(Path.Combine(folder, "config.xml"), configured);
             return Path.Combine(folder, "Dofus.exe");
+        }
+
+        /// <summary>
+        /// The client's program with one fault of its own put right. The box a window draws a character in asks for a
+        /// direction through a step that refuses it while the character has no animation yet, so any pose but the
+        /// standing one is never drawn: the level-up window came without its portrait. The direction is set directly
+        /// instead, as the standing pose does, in the same room.
+        /// </summary>
+        /// <returns>False when the program is not the one known, and it goes as it came.</returns>
+        internal static bool CorrectedProgram(string from, string to)
+        {
+            byte[] packed = File.ReadAllBytes(from);
+            // "CWS": the first eight bytes as they are and the rest deflated.
+            if (packed.Length < 8 || packed[0] != 'C' || packed[1] != 'W' || packed[2] != 'S') return false;
+            using var body = new MemoryStream();
+            using (var inflate = new ZLibStream(new MemoryStream(packed, 8, packed.Length - 8), CompressionMode.Decompress)) inflate.CopyTo(body);
+            byte[] program = body.ToArray();
+            int at = program.AsSpan().IndexOf(DirectionByStep);
+            if (at < 0 || program.AsSpan(at + 1).IndexOf(DirectionByStep) >= 0) return false;
+            // 0x02 does nothing: it fills what the shorter call leaves.
+            program.AsSpan(at, DirectionByStep.Length).Fill(0x02);
+            DirectionAtOnce.CopyTo(program.AsSpan(at));
+            using var corrected = new MemoryStream();
+            corrected.Write(packed, 0, 8);
+            using (var deflate = new ZLibStream(corrected, CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(program);
+            byte[] made = corrected.ToArray();
+            // A client already playing from there keeps its file.
+            if (!File.Exists(to) || !File.ReadAllBytes(to).AsSpan().SequenceEqual(made)) File.WriteAllBytes(to, made);
+            return true;
+        }
+
+        /// <summary><c>steps.addStep(new SetDirectionStep(TiphonSprite(_entity), _direction))</c> in <c>EntityDisplayer</c>.</summary>
+        internal static ReadOnlySpan<byte> DirectionByStep =>
+        [
+            0xD3, 0x5D, 0xFF, 0x23, 0x5D, 0x27, 0xD0, 0x66, 0xD6, 0x14, 0x46, 0x27, 0x01, 0xD0, 0x66, 0xD8, 0x14,
+            0x4A, 0xFF, 0x23, 0x02, 0x4F, 0xB8, 0x24, 0x01,
+        ];
+
+        /// <summary><c>TiphonSprite(_entity).setDirection(_direction)</c>, with that program's own names.</summary>
+        internal static ReadOnlySpan<byte> DirectionAtOnce =>
+        [
+            0x5D, 0x27, 0xD0, 0x66, 0xD6, 0x14, 0x46, 0x27, 0x01, 0xD0, 0x66, 0xD8, 0x14, 0x4F, 0x84, 0x16, 0x01,
+        ];
+
+        /// <summary>
+        /// The client's texts with the misprints it came with put right, in a copy beside the links. Only the Spanish
+        /// ones have a known misprint: the tutorial window's title says "Turorial".
+        /// </summary>
+        /// <returns>False when there is nothing to correct and the client reads its own.</returns>
+        private static bool CorrectedTexts(string client, string folder, string language)
+        {
+            string name = $"i18n_{language}.d2i";
+            string from = Path.Combine(client, "data", "i18n", name), list = Path.Combine(client, "data", "i18n", "data.meta");
+            if (language != "es" || !File.Exists(from) || !File.Exists(list)) return false;
+            byte[] texts = File.ReadAllBytes(from);
+            // Every text goes behind its length in two bytes; the same length keeps the file's index right.
+            ReadOnlySpan<byte> wrong = "\0\bTurorial"u8, right = "\0\bTutorial"u8;
+            int at = texts.AsSpan().IndexOf(wrong);
+            if (at < 0) return false;
+            right.CopyTo(texts.AsSpan(at));
+            string corrected = Path.Combine(folder, ".texts");
+            Directory.CreateDirectory(corrected);
+            File.WriteAllBytes(Path.Combine(corrected, name), texts);
+            File.Copy(list, Path.Combine(corrected, "data.meta"), overwrite: true);
+            return true;
         }
 
         /// <summary>The client's settings with the server and language set; everything else as it came.</summary>
@@ -137,6 +205,11 @@ namespace Jondo.Unity.Launcher.Setup
                                       : xml.Replace("</config>", $"\t<entry key=\"{key}\">{escaped}</entry>\n</config>");
         }
 
+        internal static void CopyIfOther(string from, string to)
+        {
+            if (!Same(from, to)) File.Copy(from, to, overwrite: true);
+        }
+
         private static bool Same(string from, string to)
         {
             if (!File.Exists(to)) return false;
@@ -146,7 +219,7 @@ namespace Jondo.Unity.Launcher.Setup
         }
 
         /// <summary>A link to the client's folder, made again when it points elsewhere.</summary>
-        private static void Link(string link, string target)
+        internal static void Link(string link, string target)
         {
             if (Directory.Exists(link) || File.Exists(link))
             {
@@ -187,6 +260,7 @@ namespace Jondo.Unity.Launcher.Setup
                 UseShellExecute = false,
             };
             if (!string.IsNullOrWhiteSpace(ticket)) start.ArgumentList.Add("-ticket=" + ticket);
+            start.ArgumentList.Add("-reg-client-port=" + FlashSound.ClientPort);
             var client = Process.Start(start);
             if (client != null) FitWhenReady(client);
             return client;

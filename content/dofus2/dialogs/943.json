@@ -1,0 +1,38 @@
+{
+  "npc": 943,
+  "why": "Guardian of dungeon 51 (Laboratorio del Tynril): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 4197
+    }
+  ],
+  "messages": {
+    "4197": [
+      {
+        "reply": 3675,
+        "next": 4198
+      }
+    ],
+    "4198": [
+      {
+        "reply": 3676,
+        "next": 4199
+      }
+    ],
+    "4199": [
+      {
+        "reply": 3677,
+        "next": 4200
+      }
+    ],
+    "4200": [
+      {
+        "reply": 3678,
+        "if": "dungeon.keys:51",
+        "do": [
+          "dungeon.enter:51"
+        ]
+      }
+    ]
+  }
+}

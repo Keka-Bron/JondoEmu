@@ -68,6 +68,8 @@ namespace Jondo.Unity.Launcher
             // The part of the setup that needs an administrator: a process of its own, no window.
             if (Array.IndexOf(args, "--elevated-setup") >= 0) return Setup.SystemIntegration.ElevatedMain(args);
             if (Array.IndexOf(args, "--uninstall-run") >= 0) return Setup.Uninstaller.RunMain(args);
+            // The 2.07 client's sound: a process of its own too, which outlives the window.
+            if (args is [Setup.FlashSound.Argument, var reg]) return Setup.FlashSound.RunMain(reg);
 
             // Started again by the one before it (after an update, after the setup): it waits for that one to be gone.
             WaitForThePreviousOne(args);

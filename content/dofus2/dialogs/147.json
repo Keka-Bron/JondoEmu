@@ -1,0 +1,20 @@
+{
+  "npc": 147,
+  "why": "Guardian of dungeon 17 (Mazmorra Zanahowia): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag. INFERRED: the passage the guard speaks of is taken as this dungeon's way in, which has no key; he stands by the Wabbit castle because the client has no place for him.",
+  "start": [
+    {
+      "message": 333
+    }
+  ],
+  "messages": {
+    "333": [
+      {
+        "reply": 438,
+        "if": "dungeon.keys:17",
+        "do": [
+          "dungeon.enter:17"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "npc": 775,
+  "why": "Guardian of dungeon 13 (Mazmorra de los Bworks): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3172
+    }
+  ],
+  "messages": {
+    "3172": [
+      {
+        "reply": 2794,
+        "if": "dungeon.keys:13",
+        "do": [
+          "dungeon.enter:13"
+        ]
+      }
+    ]
+  }
+}

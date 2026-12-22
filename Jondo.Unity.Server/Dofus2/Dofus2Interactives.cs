@@ -285,6 +285,14 @@ internal static class Dofus2Interactives
             if (skill <= 0 || !Dofus2Maps.Exists(toMap) || !SameElement(map, element, cell)) return;
             warps.TryAdd((map, element), new Warp(skill, toMap, Math.Clamp(toCell, 0, 559)));
         }
+        var floor = new Dictionary<(long, int), (long, int)>();
+        void AddFloor(JsonElement p)
+        {
+            long map = p.GetProperty("map").GetInt64(), toMap = p.GetProperty("toMap").GetInt64();
+            int cell = p.GetProperty("cell").GetInt32(), toCell = p.GetProperty("toCell").GetInt32();
+            if (Dofus2Maps.Exists(map) && Dofus2Maps.Exists(toMap) && Dofus2Maps.IsWalkable(map, cell))
+                floor.TryAdd((map, cell), (toMap, Math.Clamp(toCell, 0, 559)));
+        }
         var statues = new Dictionary<int, (long, int)>();
         try
         {
@@ -300,6 +308,8 @@ internal static class Dofus2Interactives
                         w.GetProperty("toMap").GetInt64(), w.GetProperty("toCell").GetInt32());
                     if (w.TryGetProperty("breed", out var breed)) statues[breed.GetInt32()] = (map, CellOf(map, element));
                 }
+            if (own.TryGetProperty("floor", out var ownFloor))
+                foreach (var p in ownFloor.EnumerateArray()) AddFloor(p);
         }
         catch (Exception ex)
         {
@@ -321,7 +331,6 @@ internal static class Dofus2Interactives
             Dofus2Log.Warn(Tag, $"the element teleports could not be read: {ex.Message}");
         }
 
-        var floor = new Dictionary<(long, int), (long, int)>();
         try
         {
             var authored = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/teleports.json"))).RootElement;
@@ -329,13 +338,7 @@ internal static class Dofus2Interactives
                 Add(p.GetProperty("map").GetInt64(), p.GetProperty("element").GetInt32(), p.GetProperty("cell").GetInt32(),
                     p.GetProperty("skill").GetInt32(), p.GetProperty("toMap").GetInt64(), p.GetProperty("toCell").GetInt32());
             var passages = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/floor_passages.json"))).RootElement;
-            foreach (var p in passages.GetProperty("passages").EnumerateArray())
-            {
-                long map = p.GetProperty("map").GetInt64(), toMap = p.GetProperty("toMap").GetInt64();
-                int cell = p.GetProperty("cell").GetInt32(), toCell = p.GetProperty("toCell").GetInt32();
-                if (Dofus2Maps.Exists(map) && Dofus2Maps.Exists(toMap) && Dofus2Maps.IsWalkable(map, cell))
-                    floor.TryAdd((map, cell), (toMap, Math.Clamp(toCell, 0, 559)));
-            }
+            foreach (var p in passages.GetProperty("passages").EnumerateArray()) AddFloor(p);
         }
         catch (Exception ex)
         {

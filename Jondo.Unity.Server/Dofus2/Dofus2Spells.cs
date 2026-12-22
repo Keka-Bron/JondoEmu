@@ -21,6 +21,9 @@ internal sealed record Dofus2SpellLevel(int Id, int SpellId, int Level, int ApCo
     public int CriticalHit { get; init; }
     public int CriticalFailure { get; init; }
     public bool CriticalFailureEndsTurn { get; init; }
+
+    /// <summary>The caster's own range adds to the spell's.</summary>
+    public bool RangeBoosts { get; init; }
 }
 
 /// <summary>The 2.07 client's spells: the classes' own, and the punch everyone has.</summary>
@@ -73,6 +76,7 @@ internal static class Dofus2Spells
                     MaxStack = Convert.ToInt32(l["maxStack"]),
                     CriticalHit = Convert.ToInt32(l["criticalHitProbability"]),
                     CriticalFailure = Convert.ToInt32(l["criticalFailureProbability"]),
+                    RangeBoosts = Convert.ToBoolean(l["rangeCanBeBoosted"]),
                     CriticalFailureEndsTurn = Convert.ToBoolean(l["criticalFailureEndsTurn"]),
                 });
             }

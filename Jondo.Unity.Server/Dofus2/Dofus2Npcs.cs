@@ -192,9 +192,10 @@ internal static class Dofus2Npcs
     {
         player.DialogMessage = message;
         var replies = _dialogs.TryGetValue(player.DialogNpc, out var dialog) ? Visible(player, dialog, message) : [];
+        // The texts that speak to somebody say their name as #1.
         return player.Connection.SendAsync(new NpcDialogQuestionMessage
         {
-            MessageIdValue = (uint)message, DialogParams = [], VisibleReplies = replies.Select(r => (uint)r.Id).ToList(),
+            MessageIdValue = (uint)message, DialogParams = [player.Character.Name], VisibleReplies = replies.Select(r => (uint)r.Id).ToList(),
         });
     }
 
@@ -203,7 +204,8 @@ internal static class Dofus2Npcs
 
     /// <summary>
     /// A condition: terms joined by "&amp;", each one possibly negated with "!": quest.active:Q, quest.finished:Q,
-    /// quest.canStart:Q, objective.done:Q:O, dungeon.keys:D (the dungeon's keys in the bag). No condition always holds.
+    /// quest.canStart:Q, objective.done:Q:O, dungeon.keys:D (the dungeon's keys in the bag),
+    /// map:M (the character stands on that map, for an NPC with several places). No condition always holds.
     /// </summary>
     private static bool Holds(Dofus2Player player, string? condition)
     {
@@ -220,6 +222,7 @@ internal static class Dofus2Npcs
                 "quest.canStart" => Dofus2Quests.CanStart(player, Arg(1)),
                 "objective.done" => Dofus2Quests.IsObjectiveDone(player, Arg(1), Arg(2)),
                 "dungeon.keys" => Dofus2Dungeons.HasKeys(player, Arg(1)),
+                "map" => player.MapId == Arg(1),
                 _ => false,
             };
             if (value == negated) return false;
@@ -227,7 +230,10 @@ internal static class Dofus2Npcs
         return true;
     }
 
-    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D, balloon.astrub.</summary>
+    /// <summary>
+    /// An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D, dungeon.room:M (one of the
+    /// boss rooms chosen in the dungeon's hall), dungeon.leave:D, balloon.astrub, tutorial.quit.
+    /// </summary>
     private static async Task DoAsync(Dofus2Player player, string action)
     {
         var parts = action.Split(':');
@@ -244,8 +250,17 @@ internal static class Dofus2Npcs
                 // The balloon lands by the statue of the character's god.
                 await Dofus2World.TeleportAsync(player, statue.Map, Dofus2Maps.NearestWalkable(statue.Map, statue.Cell));
                 break;
+            case "tutorial.quit":
+                await Dofus2Tutorial.QuitAsync(player);
+                break;
             case "dungeon.enter":
                 await Dofus2Dungeons.EnterAsync(player, Arg(1));
+                break;
+            case "dungeon.room":
+                await Dofus2Dungeons.BranchAsync(player, Arg(1));
+                break;
+            case "dungeon.leave":
+                await Dofus2Dungeons.LeaveAsync(player, Arg(1));
                 break;
             case "xp" when Arg(1) > 0:
                 await Dofus2World.GainExperienceAsync(player, Arg(1));

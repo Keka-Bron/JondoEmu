@@ -1,0 +1,20 @@
+{
+  "npc": 774,
+  "why": "Guardian of dungeon 3 (Biblioteca del Maestro Cuerbok): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3200
+    }
+  ],
+  "messages": {
+    "3200": [
+      {
+        "reply": 2829,
+        "if": "dungeon.keys:3",
+        "do": [
+          "dungeon.enter:3"
+        ]
+      }
+    ]
+  }
+}

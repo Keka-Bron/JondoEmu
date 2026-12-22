@@ -1,5 +1,11 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Launcher.Packs;
 using Jondo.Unity.Launcher.Setup;
@@ -11,6 +17,97 @@ namespace Jondo.Unity.Tests.Launcher;
 public class FlashVersionTests
 {
     private static readonly GameVersion Flash = GameVersion.Flash;
+
+    [Fact]
+    public void Its_Spanish_misprint_is_corrected_in_a_copy_and_its_sound_program_gets_a_folder()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string root = Directory.CreateTempSubdirectory("jondo-flash-").FullName;
+        string folder = Path.Combine(root, "Dofus 2.07"), client = Path.Combine(root, "Cliente 2.07");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "Adobe AIR"));
+            File.WriteAllText(Path.Combine(folder, "Dofus.exe"), "air");
+            Directory.CreateDirectory(Path.Combine(folder, "META-INF", "AIR"));
+            File.WriteAllText(Path.Combine(folder, "META-INF", "AIR", "application.xml"), "<application/>");
+            Directory.CreateDirectory(Path.Combine(client, "data", "i18n"));
+            Directory.CreateDirectory(Path.Combine(client, "reg", "content"));
+            File.WriteAllText(Path.Combine(client, "reg", "Reg.swf"), "reg");
+            File.WriteAllText(Path.Combine(client, "reg", "config.xml"), "sound");
+            byte[] texts = "xx\0\bTurorial\0\u0004Util"u8.ToArray();
+            string spanish = Path.Combine(client, "data", "i18n", "i18n_es.d2i");
+            File.WriteAllBytes(spanish, texts);
+            File.WriteAllText(Path.Combine(client, "data", "i18n", "data.meta"), "<meta/>");
+            File.WriteAllText(Path.Combine(client, GameVersion.FlashContent), "swf");
+            File.WriteAllText(Path.Combine(client, "config.xml"), "<config>\n</config>");
+
+            FlashClient.Prepare(Path.Combine(client, GameVersion.FlashContent), "es", "127.0.0.1", folder);
+            Assert.Equal("xx\0\bTutorial\0\u0004Util"u8.ToArray(), File.ReadAllBytes(Path.Combine(folder, ".texts", "i18n_es.d2i")));
+            Assert.Equal(texts, File.ReadAllBytes(spanish));
+            Assert.Contains("[config.root.path].texts/data.meta", File.ReadAllText(Path.Combine(folder, "config.xml")));
+            FlashClient.Prepare(Path.Combine(client, GameVersion.FlashContent), "fr", "127.0.0.1", folder);
+            Assert.DoesNotContain(".texts", File.ReadAllText(Path.Combine(folder, "config.xml")));
+
+            string reg = FlashSound.Prepare(folder)!;
+            Assert.Equal(reg, FlashSound.Prepare(folder));
+            Assert.Equal("air", File.ReadAllText(reg));
+            Assert.Equal("reg", File.ReadAllText(Path.Combine(folder, ".sound", "Reg.swf")));
+            Assert.True(Directory.Exists(Path.Combine(folder, ".sound", "Adobe AIR")));
+            Assert.Contains("<id>Reg</id>", File.ReadAllText(Path.Combine(folder, ".sound", "META-INF", "AIR", "application.xml")));
+        }
+        finally
+        {
+            foreach (string from in new[] { Path.Combine(folder, ".sound"), folder })
+                foreach (string entry in Directory.Exists(from) ? Directory.GetDirectories(from) : [])
+                    if (new DirectoryInfo(entry).LinkTarget != null) Directory.Delete(entry);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_sound_hub_hands_whole_messages_on_and_ends_after_the_last_client()
+    {
+        var clients = new TcpListener(IPAddress.Loopback, 0);
+        var engine = new TcpListener(IPAddress.Loopback, 0);
+        clients.Start();
+        engine.Start();
+        try
+        {
+            var serving = new FlashSoundHub(clients, engine).ServeAsync(TimeSpan.FromSeconds(20), TimeSpan.FromMilliseconds(200), CancellationToken.None);
+            using var one = new TcpClient();
+            await one.ConnectAsync((IPEndPoint)clients.LocalEndpoint);
+            // Said before the sound program is there, and cut in two.
+            await one.GetStream().WriteAsync("1=>PLAY(a)|1=>ST"u8.ToArray());
+            await Task.Delay(100);
+            using var reg = new TcpClient();
+            await reg.ConnectAsync((IPEndPoint)engine.LocalEndpoint);
+            Assert.Equal("1=>PLAY(a)|", await Read(reg, 11));
+            using var two = new TcpClient();
+            await two.ConnectAsync((IPEndPoint)clients.LocalEndpoint);
+            await two.GetStream().WriteAsync("2=>PLAY(b)|"u8.ToArray());
+            Assert.Equal("2=>PLAY(b)|", await Read(reg, 11));
+            await one.GetStream().WriteAsync("OP()|"u8.ToArray());
+            Assert.Equal("1=>STOP()|", await Read(reg, 10));
+            await reg.GetStream().WriteAsync("1=>END()|"u8.ToArray());
+            Assert.Equal("1=>END()|", await Read(one, 9));
+            Assert.Equal("1=>END()|", await Read(two, 9));
+            one.Close();
+            two.Close();
+            await serving.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            clients.Stop();
+            engine.Stop();
+        }
+
+        static async Task<string> Read(TcpClient from, int length)
+        {
+            var bytes = new byte[length];
+            await from.GetStream().ReadExactlyAsync(bytes).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+            return Encoding.UTF8.GetString(bytes);
+        }
+    }
 
     [Fact]
     public void It_is_offered_as_2_07_with_its_date_and_plays_on_the_usual_servers_folder()
@@ -107,6 +204,40 @@ public class FlashVersionTests
             foreach (string entry in Directory.Exists(folder) ? Directory.GetDirectories(folder) : [])
                 if (new DirectoryInfo(entry).LinkTarget != null) Directory.Delete(entry);
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>The level-up window's portrait: the program's one call is changed in place and the rest stays; another program goes as it came.</summary>
+    [Fact]
+    public void The_clients_program_draws_a_posed_character()
+    {
+        string folder = Directory.CreateTempSubdirectory("jondo-program").FullName;
+        try
+        {
+            string from = Path.Combine(folder, "from.swf"), to = Path.Combine(folder, "to.swf");
+            byte[] program = [1, 2, 3, .. FlashClient.DirectionByStep, 4, 5];
+            File.WriteAllBytes(from, Swf(program));
+            Assert.True(FlashClient.CorrectedProgram(from, to));
+            byte[] made = File.ReadAllBytes(to);
+            Assert.Equal(File.ReadAllBytes(from)[..8], made[..8]);
+            using var body = new MemoryStream();
+            using (var inflate = new ZLibStream(new MemoryStream(made, 8, made.Length - 8), CompressionMode.Decompress)) inflate.CopyTo(body);
+            int left = FlashClient.DirectionByStep.Length - FlashClient.DirectionAtOnce.Length;
+            Assert.Equal([1, 2, 3, .. FlashClient.DirectionAtOnce, .. Enumerable.Repeat((byte)2, left), 4, 5], body.ToArray());
+
+            File.Delete(to);
+            File.WriteAllBytes(from, Swf([1, 2, 3]));
+            Assert.False(FlashClient.CorrectedProgram(from, to));
+            Assert.False(File.Exists(to));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+
+        static byte[] Swf(byte[] program)
+        {
+            using var packed = new MemoryStream();
+            packed.Write("CWS\u000f\0\0\0\0"u8);
+            using (var deflate = new ZLibStream(packed, CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(program);
+            return packed.ToArray();
         }
     }
 }

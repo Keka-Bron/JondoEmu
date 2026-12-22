@@ -1,0 +1,20 @@
+{
+  "npc": 1165,
+  "why": "Guardian of dungeon 12 (Caverna de las Bulbas): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 7072
+    }
+  ],
+  "messages": {
+    "7072": [
+      {
+        "reply": 6638,
+        "if": "dungeon.keys:12",
+        "do": [
+          "dungeon.enter:12"
+        ]
+      }
+    ]
+  }
+}

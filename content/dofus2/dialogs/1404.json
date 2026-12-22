@@ -1,0 +1,20 @@
+{
+  "npc": 1404,
+  "why": "Guardian of dungeon 32 (Nido de Kwoknan): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8508
+    }
+  ],
+  "messages": {
+    "8508": [
+      {
+        "reply": 8552,
+        "if": "dungeon.keys:32",
+        "do": [
+          "dungeon.enter:32"
+        ]
+      }
+    ]
+  }
+}

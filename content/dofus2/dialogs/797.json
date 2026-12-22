@@ -1,0 +1,44 @@
+{
+  "npc": 797,
+  "why": "Guardian of dungeons 9 (Mazmorra de los Abráknidos) and 10 (Mazmorra del Roble Blando): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3272,
+      "if": "dungeon.keys:9"
+    },
+    {
+      "message": 3271
+    }
+  ],
+  "messages": {
+    "3271": [
+      {
+        "reply": 2926,
+        "next": 3277
+      }
+    ],
+    "3272": [
+      {
+        "reply": 2927,
+        "if": "dungeon.keys:9",
+        "do": [
+          "dungeon.enter:9"
+        ]
+      },
+      {
+        "reply": 2930,
+        "if": "dungeon.keys:10",
+        "next": 3277
+      }
+    ],
+    "3277": [
+      {
+        "reply": 2931,
+        "if": "dungeon.keys:10",
+        "do": [
+          "dungeon.enter:10"
+        ]
+      }
+    ]
+  }
+}

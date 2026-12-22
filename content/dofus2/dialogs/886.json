@@ -1,0 +1,40 @@
+{
+  "npc": 886,
+  "why": "Guardian of dungeon 26 (Mazmorra de Incarnam): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3823
+    }
+  ],
+  "messages": {
+    "3823": [
+      {
+        "reply": 3353,
+        "next": 3824
+      },
+      {
+        "reply": 3354,
+        "next": 3824
+      },
+      {
+        "reply": 3355,
+        "next": 3824
+      }
+    ],
+    "3824": [
+      {
+        "reply": 3356,
+        "next": 3828
+      }
+    ],
+    "3828": [
+      {
+        "reply": 3358,
+        "if": "dungeon.keys:26",
+        "do": [
+          "dungeon.enter:26"
+        ]
+      }
+    ]
+  }
+}

@@ -615,6 +615,7 @@ namespace Jondo.Unity.Launcher
             string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
             string host = UI.LauncherPreferences.ServerIsLocal ? "127.0.0.1" : UI.LauncherPreferences.ServerHost;
             string executable = Setup.FlashClient.Prepare(clientPath, language, host);
+            Setup.FlashSound.Start(System.IO.Path.GetDirectoryName(executable)!);
             var client = Setup.FlashClient.Start(executable, token);
             if (client == null) return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ClientStartFailed };
             Console.WriteLine($"[Launcher] 2.07 client started ({language}, {host}).");

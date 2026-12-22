@@ -1,0 +1,20 @@
+{
+  "npc": 1163,
+  "why": "Guardian of dungeon 47 (Mazmorra de los Esqueletos): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 7070
+    }
+  ],
+  "messages": {
+    "7070": [
+      {
+        "reply": 6634,
+        "if": "dungeon.keys:47",
+        "do": [
+          "dungeon.enter:47"
+        ]
+      }
+    ]
+  }
+}

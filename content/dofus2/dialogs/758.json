@@ -1,0 +1,20 @@
+{
+  "npc": 758,
+  "why": "Guardian of dungeon 46 (Guarida de Skonk): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3138
+    }
+  ],
+  "messages": {
+    "3138": [
+      {
+        "reply": 2762,
+        "if": "dungeon.keys:46",
+        "do": [
+          "dungeon.enter:46"
+        ]
+      }
+    ]
+  }
+}

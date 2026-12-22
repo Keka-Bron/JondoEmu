@@ -1,0 +1,20 @@
+{
+  "npc": 709,
+  "why": "Guardian of dungeon 20 (Mazmorra de los Firefux): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 2943
+    }
+  ],
+  "messages": {
+    "2943": [
+      {
+        "reply": 2579,
+        "if": "dungeon.keys:20",
+        "do": [
+          "dungeon.enter:20"
+        ]
+      }
+    ]
+  }
+}

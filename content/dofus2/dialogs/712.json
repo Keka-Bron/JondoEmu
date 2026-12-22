@@ -1,0 +1,20 @@
+{
+  "npc": 712,
+  "why": "Guardian of dungeon 14 (Mazmorra del Bworker): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 7071
+    }
+  ],
+  "messages": {
+    "7071": [
+      {
+        "reply": 6636,
+        "if": "dungeon.keys:14",
+        "do": [
+          "dungeon.enter:14"
+        ]
+      }
+    ]
+  }
+}

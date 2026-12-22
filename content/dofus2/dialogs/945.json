@@ -1,0 +1,26 @@
+{
+  "npc": 945,
+  "why": "Guardian of dungeon 41 (Boca del Rasgabola): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 4203
+    }
+  ],
+  "messages": {
+    "4203": [
+      {
+        "reply": 3681,
+        "next": 4204
+      }
+    ],
+    "4204": [
+      {
+        "reply": 3682,
+        "if": "dungeon.keys:41",
+        "do": [
+          "dungeon.enter:41"
+        ]
+      }
+    ]
+  }
+}

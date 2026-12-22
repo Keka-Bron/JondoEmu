@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Jondo.Dofus2.Protocol;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -81,8 +82,9 @@ internal static partial class Dofus2Game
             new TrustStatusMessage { Trusted = true });
     }
 
+    /// <summary>The last one played first: after creating a character the client enters with the first of the list.</summary>
     private static List<DbCharacter> Characters(Dofus2Connection connection) =>
-        DatabaseManager.GetCharactersByAccountId(connection.AccountId, Dofus2Settings.CharacterServerId);
+        ConnectionProtocol.MostRecentFirst(DatabaseManager.GetCharactersByAccountId(connection.AccountId, Dofus2Settings.CharacterServerId));
 
     private static Task SendCharacterListAsync(Dofus2Connection connection) =>
         connection.SendAsync(new CharactersListMessage
@@ -167,6 +169,7 @@ internal static partial class Dofus2Game
             return;
         }
         connection.CharacterId = character.Id;
+        DatabaseManager.TouchLastConnection(character.Id, connection.RemoteIp);
         connection.Player = Dofus2World.Load(connection, character);
         await connection.SendAsync(new CharacterSelectedSuccessMessage { Infos = BaseInformations(character) });
         await Dofus2World.SendCharacterStateAsync(connection);

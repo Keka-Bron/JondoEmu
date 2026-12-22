@@ -1,0 +1,24 @@
+{
+  "npc": 754,
+  "why": "Guardian of dungeon 30 (Cueva del Trankitronko): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3119
+    }
+  ],
+  "messages": {
+    "3119": [
+      {
+        "reply": 2742,
+        "if": "dungeon.keys:30",
+        "do": [
+          "dungeon.enter:30"
+        ]
+      },
+      {
+        "reply": 2743,
+        "next": 3120
+      }
+    ]
+  }
+}

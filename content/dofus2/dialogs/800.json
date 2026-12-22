@@ -1,0 +1,20 @@
+{
+  "npc": 800,
+  "why": "Guardian of dungeon 43 (Mazmorra de las Ratas de Brakmar): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3294
+    }
+  ],
+  "messages": {
+    "3294": [
+      {
+        "reply": 2950,
+        "if": "dungeon.keys:43",
+        "do": [
+          "dungeon.enter:43"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "npc": 1410,
+  "why": "Guardian of dungeon 35 (Laboratorio de Brumen Tinctorias): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8666
+    }
+  ],
+  "messages": {
+    "8666": [
+      {
+        "reply": 8705,
+        "next": 8669
+      }
+    ],
+    "8669": [
+      {
+        "reply": 8706,
+        "if": "dungeon.keys:35",
+        "do": [
+          "dungeon.enter:35"
+        ]
+      }
+    ]
+  }
+}

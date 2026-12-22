@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Jondo.Dofus2.Protocol;
+using Jondo.Unity.Server.Handlers;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -199,6 +200,9 @@ internal static class Dofus2World
         // The party, its window and its chat, in or out of a fight.
         if (Dofus2Parties.Handles(message)) return Dofus2Parties.HandleAsync(player, message);
         if (message is ChatClientMultiMessage { Channel: Dofus2Parties.PartyChannel } said) return PartyChatAsync(player, said);
+        // The quest book opens in a fight too, and the tutorial goes on through its own.
+        if (message is QuestStepInfoRequestMessage info) return Dofus2Quests.SendStepAsync(player, (int)info.QuestId);
+        if (message is QuestObjectiveValidationMessage done) return Dofus2Tutorial.ValidateAsync(player, (int)done.QuestId, (int)done.ObjectiveId);
         if (player.Fight is { } fight) return fight.HandleAsync(player, message);
         return message switch
         {
@@ -227,7 +231,12 @@ internal static class Dofus2World
             NpcGenericActionRequestMessage act => Dofus2Npcs.ActAsync(player, act.NpcId, (int)act.NpcActionId),
             NpcDialogReplyMessage reply => Dofus2Npcs.ReplyAsync(player, (int)reply.ReplyId),
             QuestListRequestMessage => Dofus2Quests.SendListAsync(player),
-            QuestStepInfoRequestMessage info => Dofus2Quests.SendStepAsync(player, (int)info.QuestId),
+            GuidedModeReturnRequestMessage => Dofus2Tutorial.ReturnAsync(player),
+            GuidedModeQuitRequestMessage => Dofus2Tutorial.QuitAsync(player),
+            // The alignment tab's balance and bonus: no prism has been placed, so there is none.
+            PrismBalanceRequestMessage => player.Connection.SendAsync(new PrismBalanceResultMessage { TotalBalanceValue = 0, SubAreaBalanceValue = 0 }),
+            PrismCurrentBonusRequestMessage => player.Connection.SendAsync(new PrismAlignmentBonusResultMessage
+                { AlignmentBonus = new AlignmentBonusInformations { Pctbonus = 0, Grademult = 1 } }),
             GameRolePlayArenaRegisterMessage => Dofus2Arena.RegisterAsync(player),
             GameRolePlayArenaUnregisterMessage => Dofus2Arena.UnregisterAsync(player),
             GameRolePlayArenaFightAnswerMessage answer => Dofus2Arena.AnswerAsync(player, answer.FightId, answer.Accept),
@@ -242,7 +251,9 @@ internal static class Dofus2World
             new GameContextCreateMessage { Context = GameContextEnum.ROLE_PLAY },
             // The banner shows life, AP and MP from the sheet it gets once it exists, not the one sent at selection.
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
-            Dofus2Arena.InfosOf(player));
+            Dofus2Arena.InfosOf(player),
+            // Without a rank the alignment tab of the 2.07 client fails to open. Rank 0 is the neutral one.
+            new AlignmentRankUpdateMessage { AlignmentRank = 0, Verbose = false });
         if (Jondo.Unity.Launcher.Roles.AlMenos(DatabaseManager.GetAccountRole(player.Connection.AccountId), Jondo.Unity.Launcher.Roles.Moderador))
             await player.Connection.SendAsync(Dofus2Commands.List(player));
         await SendCurrentMapAsync(player);
@@ -327,8 +338,22 @@ internal static class Dofus2World
         int levels = AddExperience(player, amount);
         await player.Connection.SendAsync(StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
         if (levels <= 0) return;
+        await ShowLevelUpAsync(player, levels);
+    }
+
+    /// <summary>The level-up window, and the spells that open at the new level in the book and the bar.</summary>
+    public static async Task ShowLevelUpAsync(Dofus2Player player, int levels)
+    {
         await player.Connection.SendAsync(new CharacterLevelUpMessage { NewLevel = (uint)player.Level });
         await SendSpellsAsync(player);
+        // The client only looks at whether its Kolizeum button may be used as the character comes in
+        // (Banner.checkConquest), so the level that opens it leaves it grey until the character is chosen again.
+        if (player.Level >= Dofus2Arena.MinimumLevel && player.Level - levels < Dofus2Arena.MinimumLevel)
+            await player.Connection.SendAsync(new TextInformationMessage
+            {
+                MsgType = 0, MsgId = 0,
+                Parameters = [CommandTexts.Get(Dofus2Commands.LanguageOf(player), "arena.reselect")],
+            });
     }
 
     /// <summary>
@@ -424,7 +449,8 @@ internal static class Dofus2World
     public static async Task LeaveMapForFightAsync(Dofus2Player player, Dofus2MonsterGroup group)
     {
         RemoveFromMap(player);
-        await BroadcastAsync(player.MapId, new GameContextRemoveElementMessage { Id = group.Id });
+        if (Dofus2Tutorial.FoeOn(player.MapId) is null)
+            await BroadcastAsync(player.MapId, new GameContextRemoveElementMessage { Id = group.Id });
     }
 
     /// <summary>A Kolizeum fight takes the player away from its map.</summary>
@@ -475,7 +501,20 @@ internal static class Dofus2World
             Dofus2Log.Warn(Tag, $"{player.Character.Name}: map {target} is not next to {player.MapId}");
             return;
         }
+        if (target == right && await Dofus2Tutorial.CrossAsync(player)) return;
         if (!Dofus2Maps.Exists(target)) return;
+        if (Dofus2Maps.IsScenery(player.MapId, target))
+        {
+            // The client's map file leads to a piece of scenery drawn for the edge of the screen: the walk goes on to
+            // the map at its other side.
+            int dx = target == right ? 1 : target == left ? -1 : 0, dy = target == bottom ? 1 : target == top ? -1 : 0;
+            if ((Dofus2Maps.BeyondScenery(target, dx, dy) ?? Dofus2Maps.OutdoorNextTo(player.MapId, dx, dy)) is not { } real)
+            {
+                Dofus2Log.Info(Tag, $"{player.Character.Name}: nothing beyond that edge of {player.MapId}");
+                return;
+            }
+            target = (uint)real;
+        }
         next = Math.Clamp(next, 0, 559);
         if (!Dofus2Maps.IsWalkable(target, next)) next = Dofus2Maps.NearestWalkable(target, next);
 

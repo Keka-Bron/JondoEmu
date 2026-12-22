@@ -108,14 +108,18 @@ internal static class Dofus2Auth
         connection.AccountId = account.Id;
         connection.AccountLogin = account.Login;
         connection.AccountNickname = string.IsNullOrEmpty(account.Nickname) ? account.Login : account.Nickname;
+        // «Change character» comes back with this token instead of the account's name and password.
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        ClientLaunchRegistry.RegisterToken(account.Id, token);
         await connection.SendAsync(
-            new IdentificationSuccessMessage
+            new IdentificationSuccessWithLoginTokenMessage
             {
                 Login = account.Login,
                 Nickname = connection.AccountNickname,
                 AccountId = (uint)account.Id,
                 CommunityId = 0,
                 HasRights = account.Role >= Jondo.Unity.Launcher.Roles.Moderador,
+                LoginToken = token,
                 SecretQuestion = "",
                 SubscriptionEndDate = DateTimeOffset.UtcNow.AddYears(10).ToUnixTimeMilliseconds(),
                 WasAlreadyConnected = false,

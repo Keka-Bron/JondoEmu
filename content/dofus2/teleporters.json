@@ -295,6 +295,121 @@
    "toCell": 485,
    "breed": 3,
    "why": "Estatua de Anutrof in Astrub (3): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 72619011,
+   "element": 464084,
+   "skill": 114,
+   "toMap": 72221696,
+   "toCell": 517,
+   "why": "The way into the hall of dungeon 6 (Antro del Dragocerdo): both maps have the same coordinates in the 2.07 client, and this is the element there that no other passage uses. INFERRED: the element and the landing."
+  },
+  {
+   "map": 132357,
+   "element": 446268,
+   "skill": 114,
+   "toMap": 96993793,
+   "toCell": 234,
+   "why": "The way into the hall of dungeon 33 (Mazmorra de las Larvas): both maps have the same coordinates in the 2.07 client, and this is the element there that no other passage uses. INFERRED: the element and the landing."
+  },
+  {
+   "map": 96993793,
+   "element": 472864,
+   "skill": 114,
+   "toMap": 132357,
+   "toCell": 381,
+   "why": "The way out of the hall of dungeon 33 (Mazmorra de las Larvas), back to the door one came in by. INFERRED: the landing."
+  },
+  {
+   "map": 88082705,
+   "element": 472925,
+   "skill": 114,
+   "toMap": 96338944,
+   "toCell": 259,
+   "why": "The way into the hall of dungeon 48 (Mazmorra de los Tofus): both maps have the same coordinates in the 2.07 client, and this is the element there that no other passage uses. INFERRED: the element and the landing."
+  },
+  {
+   "map": 96338944,
+   "element": 473822,
+   "skill": 114,
+   "toMap": 88082705,
+   "toCell": 343,
+   "why": "The way out of the hall of dungeon 48 (Mazmorra de los Tofus), back to the door one came in by. INFERRED: the landing."
+  },
+  {
+   "map": 82314497,
+   "element": 463993,
+   "skill": 114,
+   "toMap": 87032320,
+   "toCell": 330,
+   "why": "The way into the hall of dungeon 47 (Mazmorra de los Esqueletos): both maps have the same coordinates in the 2.07 client, and this is the element there that no other passage uses. INFERRED: the element and the landing."
+  },
+  {
+   "map": 87032320,
+   "element": 468285,
+   "skill": 114,
+   "toMap": 82314497,
+   "toCell": 402,
+   "why": "The way out of the hall of dungeon 47 (Mazmorra de los Esqueletos), back to the door one came in by. INFERRED: the landing."
+  },
+  {
+   "map": 87032320,
+   "element": 468286,
+   "skill": 114,
+   "toMap": 82314497,
+   "toCell": 402,
+   "why": "The way out of the hall of dungeon 47 (Mazmorra de los Esqueletos), back to the door one came in by. INFERRED: the landing."
+  }
+ ],
+ "floor": [
+  {
+   "map": 72221696,
+   "cell": 541,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 542,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 543,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 544,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 555,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 556,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 72221696,
+   "cell": 557,
+   "toMap": 72619011,
+   "toCell": 179,
+   "why": "The way out of the hall of dungeon 6 (Antro del Dragocerdo), which has no element to click: its lowest walkable cells. INFERRED."
   }
  ]
 }

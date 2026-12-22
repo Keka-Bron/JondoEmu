@@ -76,6 +76,9 @@ internal static class Dofus2Quests
             _ => quest.Repeatable,
         };
 
+    /// <summary>The step a quest in progress is on, or 0.</summary>
+    public static int StepOf(Dofus2Player player, int questId) => Of(player, questId)?.StepId ?? 0;
+
     // ----- changes --------------------------------------------------------------------------------------------
 
     public static async Task StartAsync(Dofus2Player player, int questId)
@@ -124,6 +127,19 @@ internal static class Dofus2Quests
         Store(player.Character.Id, questId, progress);
         Dofus2Log.Info(Tag, $"{player.Character.Name} finishes quest {questId}");
         await player.Connection.SendAsync(new QuestValidatedMessage { QuestId = (uint)questId });
+    }
+
+    /// <summary>Validates everything still to do up to a step, that one included; nothing when the quest is past it.</summary>
+    public static async Task CompleteThroughAsync(Dofus2Player player, int questId, int stepId)
+    {
+        if (!_quests.TryGetValue(questId, out var quest)) return;
+        var steps = quest.Steps.ToList();
+        int last = steps.IndexOf(stepId);
+        for (int at = steps.IndexOf(StepOf(player, questId)); at >= 0 && at <= last; at = steps.IndexOf(StepOf(player, questId)))
+        {
+            foreach (int objective in _steps[steps[at]].Objectives.ToList()) await ValidateObjectiveAsync(player, questId, objective);
+            if (StepOf(player, questId) == steps[at]) return;
+        }
     }
 
     private static async Task GiveRewardsAsync(Dofus2Player player, Step step)

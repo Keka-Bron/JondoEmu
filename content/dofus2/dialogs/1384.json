@@ -1,0 +1,20 @@
+{
+  "npc": 1384,
+  "why": "Guardian of dungeon 27 (Mazmorra Kaníbola): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8271
+    }
+  ],
+  "messages": {
+    "8271": [
+      {
+        "reply": 8306,
+        "if": "dungeon.keys:27",
+        "do": [
+          "dungeon.enter:27"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "npc": 707,
+  "why": "Guardian of dungeon 29 (Mazmorra de los Kitsunes): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "start": [
+    {
+      "message": 2941
+    }
+  ],
+  "messages": {
+    "2941": [
+      {
+        "reply": 2577,
+        "if": "dungeon.keys:29",
+        "do": [
+          "dungeon.enter:29"
+        ]
+      }
+    ]
+  }
+}
