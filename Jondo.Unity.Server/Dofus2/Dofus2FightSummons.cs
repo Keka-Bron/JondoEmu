@@ -10,6 +10,9 @@ internal sealed partial class Dofus2Fighter
     /// <summary>A double: its summoner's own looks and stats, and it can walk but not attack.</summary>
     public bool Double { get; init; }
 
+    /// <summary>A Rogue's mirror image: it stands there until something hurts it or its Rogue, or its Rogue plays again.</summary>
+    public bool Image { get; init; }
+
     /// <summary>A summon that never plays (a tree): it stands there, out of the turn order.</summary>
     public bool Still { get; init; }
 
@@ -24,7 +27,7 @@ internal sealed partial class Dofus2Fighter
 internal sealed partial class Dofus2Fight
 {
     /// <summary>Effects that put a new fighter on a cell: a double, a summon, a still one, one in a fighter's place.</summary>
-    private const int SummonDouble = 180, Summon = 181, SummonStill = 185, SummonInstead = 405;
+    private const int SummonDouble = 180, Summon = 181, SummonStill = 185, SummonInstead = 405, MirrorImages = 1097;
 
     /// <summary>Someone came in during the cast: the turn order goes out again after it.</summary>
     private bool _newcomers;
@@ -56,13 +59,14 @@ internal sealed partial class Dofus2Fight
         if (!Free(cell)) return;
         int id = Math.Min(0, _fighters.Min(f => f.Id)) - 1;
         Dofus2Fighter summon;
-        if (row.EffectId == SummonDouble)
+        if (row.EffectId is SummonDouble or MirrorImages)
         {
             summon = new Dofus2Fighter
             {
                 Id = id, Team = caster.Team, Level = caster.Level, Look = caster.Look, Cell = cell, Direction = caster.Direction,
                 Life = caster.Life, MaxLife = caster.MaxLife, MaxAp = caster.MaxAp, MaxMp = caster.MaxMp, Resist = caster.Resist,
                 Initiative = caster.Initiative, Summoner = caster, Double = true,
+                Image = row.EffectId == MirrorImages, Still = row.EffectId == MirrorImages,
             };
         }
         else
@@ -94,6 +98,35 @@ internal sealed partial class Dofus2Fight
         _newcomers = true;
         messages.Add(new GameActionFightSummonMessage { ActionId = (uint)row.EffectId, SourceId = caster.Id, Summon = summon.Informations() });
     }
+
+    /// <summary>
+    /// The Rogue goes to the cell it aimed at, and its images appear as far from where it stood in the other three
+    /// directions, on the cells somebody could stand on.
+    /// </summary>
+    private void Mirror(Dofus2Fighter caster, Dofus2EffectRow row, int from, int cell, List<NetworkMessage> messages)
+    {
+        if (!Free(cell)) return;
+        var (x, y) = Dofus2Maps.Point(from);
+        var (toX, toY) = Dofus2Maps.Point(cell);
+        var (dx, dy) = (toX - x, toY - y);
+        Teleport(caster, caster, cell, messages);
+        foreach (var (imageX, imageY) in new[] { (-dy, dx), (-dx, -dy), (dy, -dx) }.Take(row.DiceNum))
+            SummonAt(caster, row, Dofus2Maps.CellAt(x + imageX, y + imageY), messages);
+    }
+
+    private void Vanish(Dofus2Fighter rogue, IEnumerable<Dofus2Fighter> images, List<NetworkMessage> messages)
+    {
+        foreach (var image in images.ToList())
+        {
+            image.Life = 0;
+            messages.Add(new GameActionFightVanishMessage { ActionId = MirrorImages, SourceId = rogue.Id, TargetId = image.Id });
+            Forget(image);
+        }
+    }
+
+    internal IEnumerable<Dofus2Fighter> Images => _fighters.Where(f => f.Alive && f.Image);
+
+    private IEnumerable<Dofus2Fighter> ImagesOf(Dofus2Fighter rogue) => SummonsOf(rogue).Where(s => s.Image);
 
     /// <summary>The turn order, without what never plays.</summary>
     private GameFightTurnListMessage TurnList()

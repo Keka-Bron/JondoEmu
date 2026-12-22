@@ -39,6 +39,8 @@ internal sealed partial class Dofus2Fight
     /// <summary>The spell just cast ends its caster's turn.</summary>
     private bool _endsTurn;
 
+    internal bool EndsTurn => _endsTurn;
+
     private HashSet<int> Walkable => _walkable ??= Enumerable.Range(0, 560).Where(c => Dofus2Maps.IsWalkableInFight(_mapId, c)).ToHashSet();
 
     private Dofus2Fighter? At(int cell) => _fighters.FirstOrDefault(f => f.Alive && f.Cell == cell);
@@ -119,8 +121,15 @@ internal sealed partial class Dofus2Fight
             case SummonDouble or Summon or SummonStill or SummonInstead:
                 SummonAt(caster, row, cell, messages);
                 return true;
+            case MirrorImages:
+                Mirror(caster, row, from, cell, messages);
+                return true;
             case PutsBomb:
                 PutBomb(caster, row, cell, messages);
+                return true;
+            case 1031:
+                // Every spell with this row aims at an empty cell: the turn that ends is the caster's.
+                _endsTurn = true;
                 return true;
             case 1041 or 1042:
                 // The caster goes towards the cell it aimed at, or steps back from it.
@@ -214,9 +223,6 @@ internal sealed partial class Dofus2Fight
                 break;
             case 202:
                 foreach (var buff in target.Buffs.Where(b => b.EffectId == 150).ToList()) Dispel(caster, target, buff, messages);
-                break;
-            case 1031:
-                _endsTurn |= target == caster;
                 break;
             case Explodes or BombCombo:
                 OnBomb(caster, target, spell, row, messages);
@@ -322,6 +328,11 @@ internal sealed partial class Dofus2Fight
     private int Lose(Dofus2Fighter source, Dofus2Fighter target, int amount, List<NetworkMessage> messages)
     {
         if (!target.Alive || amount <= 0) return 0;
+        if (target.Image)
+        {
+            Vanish(target.Summoner!, [target], messages);
+            return 0;
+        }
         int shield = Math.Min(target.Shield, amount);
         int loss = Math.Min(amount - shield, target.Life);
         int eroded = Math.Min(loss * Math.Clamp(target.Bonus("erosion"), 0, 100) / 100, target.MaxLife - 1);
@@ -341,6 +352,7 @@ internal sealed partial class Dofus2Fight
         // Under Pólvora a bomb that dies goes off: it falls with its explosion.
         if (!target.Alive && target.Bomb is not null && Holds(target, Powder)) _lit.Add(target);
         else if (!target.Alive) Died(source, target, messages);
+        else Vanish(target, ImagesOf(target), messages);
         return loss + shield;
     }
 
@@ -521,11 +533,13 @@ internal sealed partial class Dofus2Fight
     }
 
     /// <summary>The damage and heals that wait for each turn of whoever carries them.</summary>
-    private async Task EachTurnAsync(Dofus2Fighter fighter)
+    internal async Task EachTurnAsync(Dofus2Fighter fighter)
     {
         var waiting = fighter.Buffs.Where(b => Dofus2Effects.DamageElement(b.EffectId) != 0 || Dofus2Effects.Heals(b.EffectId)).ToList();
-        if (waiting.Count == 0) return;
+        var images = ImagesOf(fighter).ToList();
+        if (waiting.Count == 0 && images.Count == 0) return;
         var messages = new List<NetworkMessage> { new SequenceStartMessage { SequenceType = 1, AuthorId = fighter.Id } };
+        Vanish(fighter, images, messages);
         foreach (var buff in waiting)
             if (fighter.Alive && !Decided) Vital(buff.Source, fighter, buff.SpellId, buff.Row, messages);
         messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = fighter.Id, SequenceType = 1 });
