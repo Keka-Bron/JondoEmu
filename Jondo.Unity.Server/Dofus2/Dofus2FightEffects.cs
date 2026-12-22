@@ -79,11 +79,12 @@ internal sealed partial class Dofus2Fight
     {
         // Every row looks at where the fighters stood when the spell landed, not where its other rows left them.
         int from = mark?.Cell ?? caster.Cell;
-        var rows = Dofus2Effects.Draw(Dofus2Effects.RowsOf(spell, critical), Random.Shared.Next);
+        var rows = Rows(Dofus2Effects.Draw(Dofus2Effects.RowsOf(spell, critical), Random.Shared.Next));
         var stood = new Dictionary<int, Dofus2Fighter>();
         foreach (var fighter in _fighters.Where(f => f.Alive)) stood[fighter.Cell] = fighter;
-        foreach (var row in rows)
+        for (int index = 0; index < rows.Count; index++)
         {
+            var row = rows[index];
             if (Decided) return;
             if (row.EffectId is LayTrap or LayGlyph or LayEndGlyph)
             {
@@ -97,7 +98,7 @@ internal sealed partial class Dofus2Fight
             {
                 targets = [.. Dofus2Effects.Cells(row, from, cell)
                     .Select(c => stood.GetValueOrDefault(c)).OfType<Dofus2Fighter>().Distinct()
-                    .Where(f => Dofus2Effects.Takes(row.Mask, caster, f))];
+                    .Where(f => Dofus2Effects.Takes(row.Mask, caster, f) && Meant(rows, index, caster, f))];
                 // Pushes start with the farthest, so that nobody stops the one behind; pulls with the nearest.
                 if (row.EffectId is 5 or 1103) targets = [.. targets.OrderByDescending(f => Dofus2Maps.Distance(cell, f.Cell))];
                 else if (row.EffectId == 6) targets = [.. targets.OrderBy(f => Dofus2Maps.Distance(cell, f.Cell))];
@@ -118,6 +119,9 @@ internal sealed partial class Dofus2Fight
             case SummonDouble or Summon or SummonStill or SummonInstead:
                 SummonAt(caster, row, cell, messages);
                 return true;
+            case PutsBomb:
+                PutBomb(caster, row, cell, messages);
+                return true;
             case 1041 or 1042:
                 // The caster goes towards the cell it aimed at, or steps back from it.
                 if (Zone.DisplacementDirection(from, cell) is not { } way) return true;
@@ -130,7 +134,7 @@ internal sealed partial class Dofus2Fight
                 // Whoever is next to the caster, in the line aimed at, goes back as far as that cell.
                 if (Zone.DisplacementDirection(from, cell) is not { } line) return true;
                 var (x, y) = Dofus2Maps.Point(from);
-                if (At(Dofus2Maps.CellAt(x + line.Dx, y + line.Dy)) is not { } pushed || Holds(pushed, Rooted)) return true;
+                if (At(Dofus2Maps.CellAt(x + line.Dx, y + line.Dy)) is not { } pushed || Fixed(pushed)) return true;
                 var (toX, toY) = Dofus2Maps.Point(cell);
                 int steps = Math.Max(Math.Abs(toX - x), Math.Abs(toY - y)) - 1;
                 Slide(caster, pushed, Zone.PushAlong(pushed.Cell, line.Dx, line.Dy, steps, Walkable, Occupied(pushed)).ToCell, messages);
@@ -174,7 +178,7 @@ internal sealed partial class Dofus2Fight
                 Push(caster, target, row, from, cell, messages);
                 break;
             case 8:
-                if (target != caster && !Holds(target, Rooted)) Swap(caster, target, messages);
+                if (target != caster && !Fixed(target)) Swap(caster, target, messages);
                 break;
             case 1099:
                 if (Free(target.TurnCell)) Teleport(caster, target, target.TurnCell, messages);
@@ -213,6 +217,12 @@ internal sealed partial class Dofus2Fight
                 break;
             case 1031:
                 _endsTurn |= target == caster;
+                break;
+            case Explodes or BombCombo:
+                OnBomb(caster, target, spell, row, messages);
+                break;
+            case 950 when row.Value == Powder || row.Value is >= 121 and <= 123:
+                OnBomb(caster, target, spell, row, messages);
                 break;
             case 950 or 140 or 150 or 293 or 765 or 788:
                 Add(caster, target, spell, row, messages);
@@ -257,10 +267,10 @@ internal sealed partial class Dofus2Fight
             // water, agility air (base * (100 + characteristic + power) / 100, plus the damage bonuses).
             int roll = row.Roll() + caster.Buffs.Where(b => b.BoostedSpell == spellId && spellId != 0).Sum(b => b.Delta);
             int stat = Stat(caster, element switch { 96 => "chance", 98 => "agility", 99 => "intelligence", _ => "strength" });
-            damage = roll * Math.Max(0, 100 + stat + Stat(caster, "power")) / 100 + Stat(caster, "damage")
+            damage = roll * Math.Max(0, 100 + stat + Stat(caster, "power") + (_blast?.Power ?? 0)) / 100 + Stat(caster, "damage")
                      + (element is 97 or 100 ? Stat(caster, "physicalDamage") : 0);
         }
-        int lost = Hit(caster, target, element, damage, messages);
+        int lost = Hit(caster, target, element, Faded(damage, target), messages);
         if (lost > 0 && caster.Alive && Dofus2Effects.StealsLife(effect)) Heal(caster, caster, lost / 2, messages);
     }
 
@@ -328,7 +338,9 @@ internal sealed partial class Dofus2Fight
             {
                 ActionId = 100, SourceId = source.Id, TargetId = target.Id, Loss = (uint)loss, PermanentDamages = (uint)eroded,
             });
-        if (!target.Alive) Died(source, target, messages);
+        // Under Pólvora a bomb that dies goes off: it falls with its explosion.
+        if (!target.Alive && target.Bomb is not null && Holds(target, Powder)) _lit.Add(target);
+        else if (!target.Alive) Died(source, target, messages);
         return loss + shield;
     }
 
@@ -547,7 +559,7 @@ internal sealed partial class Dofus2Fight
 
     private void Push(Dofus2Fighter caster, Dofus2Fighter target, Dofus2EffectRow row, int from, int cell, List<NetworkMessage> messages)
     {
-        if (Holds(target, Rooted)) return;
+        if (Fixed(target)) return;
         var push = Zone.Push(cell, from, target.Cell, row.EffectId == 6 ? -row.DiceNum : row.DiceNum, Walkable, Occupied(target));
         if (!Slide(caster, target, push.ToCell, messages)) return;
         if (row.EffectId != 5 || push.BlockedCells <= 0) return;
@@ -562,7 +574,7 @@ internal sealed partial class Dofus2Fight
     private bool Slide(Dofus2Fighter source, Dofus2Fighter target, int to, List<NetworkMessage> messages)
     {
         if (to == target.Cell || to < 0) return true;
-        int stop = UpToTrap([target.Cell, to])[^1];
+        int stop = UpToTrap([target.Cell, to], target)[^1];
         messages.Add(new GameActionFightSlideMessage { ActionId = 5, SourceId = source.Id, TargetId = target.Id, StartCellId = target.Cell, EndCellId = stop });
         target.Cell = stop;
         _moved.Add(target);

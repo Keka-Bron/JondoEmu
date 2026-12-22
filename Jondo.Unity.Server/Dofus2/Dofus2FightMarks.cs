@@ -22,11 +22,16 @@ internal sealed class Dofus2Mark
     public int Left { get; set; }
 
     public bool IsTrap => Row.EffectId == Dofus2Fight.LayTrap;
+
+    /// <summary>The two bombs that hold a Rogue's wall up; null for any other mark.</summary>
+    public (Dofus2Fighter A, Dofus2Fighter B)? Ends { get; init; }
+
+    public bool IsWall => Ends is not null;
 }
 
 /// <summary>
 /// Traps, which one side does not see and which go off when somebody comes onto them, and glyphs, which act on
-/// whoever starts its turn on them (401) or ends it there (402).
+/// whoever starts its turn on them (401) or ends it there (402). A bomb wall acts on both.
 /// </summary>
 internal sealed partial class Dofus2Fight
 {
@@ -43,7 +48,7 @@ internal sealed partial class Dofus2Fight
     /// <summary>Who has come onto another cell since the traps were last looked at.</summary>
     private readonly HashSet<Dofus2Fighter> _moved = [];
 
-    private bool Trapped(int cell) => _marks.Any(m => m.IsTrap && m.Cells.Contains(cell));
+    private bool Trapped(int cell, Dofus2Fighter by) => _marks.Any(m => (m.IsTrap || m.IsWall && Catches(m, by)) && m.Cells.Contains(cell));
 
     private void Lay(Dofus2Fighter author, Dofus2SpellLevel by, Dofus2EffectRow row, int from, int cell, List<NetworkMessage> messages)
     {
@@ -64,8 +69,8 @@ internal sealed partial class Dofus2Fight
         ActionId = (uint)mark.Row.EffectId, SourceId = mark.Author.Id,
         Mark = new GameActionMark
         {
-            // GameActionMarkTypeEnum: 1 glyph, 2 trap. Cell by cell, so that any shape is drawn as it is.
-            MarkAuthorId = mark.Author.Id, MarkSpellId = (uint)mark.SpellId, MarkId = mark.Id, MarkType = mark.IsTrap ? 2 : 1,
+            // GameActionMarkTypeEnum: 1 glyph, 2 trap, 3 wall. Cell by cell, so that any shape is drawn as it is.
+            MarkAuthorId = mark.Author.Id, MarkSpellId = (uint)mark.SpellId, MarkId = mark.Id, MarkType = mark.IsWall ? 3 : mark.IsTrap ? 2 : 1,
             Cells = [.. mark.Cells.Select(c => new GameActionMarkedCell { CellId = (uint)c, ZoneSize = 0, CellColor = mark.Row.Value, CellsType = 0 })],
         },
     };
@@ -86,10 +91,11 @@ internal sealed partial class Dofus2Fight
     /// <summary>The traps somebody has come onto go off, and those their pushes lead onto, until everyone is still.</summary>
     private async Task SpringAsync()
     {
-        while (_moved.Count > 0 && !Decided)
+        while ((_moved.Count > 0 || _lit.Count > 0 || WallsStale()) && !Decided)
         {
             var moved = _moved.Where(f => f.Alive).ToList();
             _moved.Clear();
+            await WallsAsync(moved);
             var sprung = _marks.Where(m => m.IsTrap && moved.Any(f => m.Cells.Contains(f.Cell)))
                 .Select(m => (Mark: m, By: moved.First(f => m.Cells.Contains(f.Cell)))).ToList();
             foreach (var (mark, _) in sprung) _marks.Remove(mark);
@@ -108,8 +114,10 @@ internal sealed partial class Dofus2Fight
                 messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = by.Id, SequenceType = (int)MarkSequence });
                 await SendAsync([.. messages]);
             }
+            await BlowAsync();
         }
         _moved.Clear();
+        _lit.Clear();
     }
 
     private static GameActionFightTriggerGlyphTrapMessage Trigger(Dofus2Mark mark, Dofus2Fighter by) => new()
@@ -124,10 +132,17 @@ internal sealed partial class Dofus2Fight
     /// <summary>The glyphs a fighter starts its turn on (401), or ends it on (402).</summary>
     internal async Task GlyphsAsync(Dofus2Fighter fighter, int effect)
     {
-        foreach (var mark in _marks.Where(m => m.Row.EffectId == effect).ToList())
+        foreach (var mark in _marks.Where(m => m.IsWall || m.Row.EffectId == effect).ToList())
         {
             if (Decided || !fighter.Alive) return;
-            if (!_marks.Contains(mark) || !mark.Cells.Contains(fighter.Cell) || !Dofus2Effects.Takes(mark.Row.Mask, mark.Author, fighter)) continue;
+            if (!_marks.Contains(mark) || !mark.Cells.Contains(fighter.Cell) || mark.IsWall && !Catches(mark, fighter)) continue;
+            if (mark.IsWall)
+            {
+                await WallHitsAsync(mark, fighter);
+                await SpringAsync();
+                continue;
+            }
+            if (!Dofus2Effects.Takes(mark.Row.Mask, mark.Author, fighter)) continue;
             var messages = new List<NetworkMessage> { new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = fighter.Id }, Trigger(mark, fighter) };
             Apply(mark.Author, mark.Spell, fighter.Cell, false, messages, mark);
             messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = fighter.Id, SequenceType = (int)MarkSequence });
@@ -156,9 +171,9 @@ internal sealed partial class Dofus2Fight
     }
 
     /// <summary>
-    /// A path goes no further than the first trap on it: the cells walked, one by one, with the way each is left.
+    /// A path goes no further than the first trap or bomb wall on it: the cells walked, one by one, with the way each is left.
     /// </summary>
-    private List<int> UpToTrap(IReadOnlyList<int> corners)
+    private List<int> UpToTrap(IReadOnlyList<int> corners, Dofus2Fighter by)
     {
         var path = new List<int> { corners[0] };
         for (int i = 1; i < corners.Count; i++)
@@ -170,7 +185,7 @@ internal sealed partial class Dofus2Fight
                 x += Math.Sign(toX - x);
                 y += Math.Sign(toY - y);
                 path.Add(Dofus2Maps.CellAt(x, y));
-                if (Trapped(path[^1])) return path;
+                if (Trapped(path[^1], by)) return path;
             }
         }
         return path;

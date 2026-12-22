@@ -512,6 +512,7 @@ internal sealed partial class Dofus2Fight
         _endsTurn = false;
         fighter.Punished.Clear();
         fighter.StartTurn();
+        GrowCombos(BombsOf(fighter));
         fighter.TurnCell = fighter.Cell;
         // The clients count the lasting effects down by themselves when the turn starts, as this does.
         var over = CountDown(fighter);
@@ -568,6 +569,7 @@ internal sealed partial class Dofus2Fight
         if (fighter.Alive)
         {
             await GlyphsAsync(fighter, LayEndGlyph);
+            await FusesAsync(fighter);
             if (Decided)
             {
                 EndLater(TimeSpan.FromSeconds(4));
@@ -627,7 +629,7 @@ internal sealed partial class Dofus2Fight
 
     internal async Task SendMoveAsync(Dofus2Fighter fighter, List<uint> keys, int end, int steps)
     {
-        var path = UpToTrap([.. keys.Select(k => (int)(k & 0xFFF))]);
+        var path = UpToTrap([.. keys.Select(k => (int)(k & 0xFFF))], fighter);
         if (path[^1] != end)
         {
             // A trap on the way: it stops there, and pays for no more.
@@ -653,14 +655,17 @@ internal sealed partial class Dofus2Fight
 
     // ----- spells ---------------------------------------------------------------------------------------------
 
+    /// <summary>A player's cast follows the rules the monsters' do, and nobody aims at a cell nobody can stand on.</summary>
+    internal bool CanCast(Dofus2Fighter me, Dofus2SpellLevel spell, int cell) =>
+        Dofus2Maps.IsWalkableInFight(_mapId, cell) && me.Ready(spell) && me.ReadyOn(spell, At(cell))
+        && HasSlotFor(me, spell) && CanAim(me, spell, me.Cell, cell);
+
     private async Task CastAsync(Dofus2Fighter me, int spellId, int cell)
     {
         var player = me.Player!;
         var spell = Dofus2Spells.Level(spellId, player.Progress.SpellLevel(spellId));
         bool known = spellId == Dofus2Spells.Punch || Dofus2Spells.Known(player.Character.Breed, me.Level).Contains(spellId);
-        int distance = Dofus2Maps.Distance(me.Cell, cell);
-        if (spell is null || !known || spell.ApCost > me.Ap || distance < spell.MinRange || distance > ReachOf(me, spell)
-            || !HasSlotFor(me, spell) || spell.NeedsFreeCell && At(cell) is not null)
+        if (spell is null || !known || !CanCast(me, spell, cell))
         {
             if (spell is not null) await player.Connection.SendAsync(new GameActionFightNoSpellCastMessage { SpellLevelId = (uint)spell.Id });
             return;

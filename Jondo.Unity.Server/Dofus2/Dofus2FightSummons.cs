@@ -38,9 +38,10 @@ internal sealed partial class Dofus2Fight
 
     /// <summary>One summon at a time, and one more for each the character's items and spells give it.</summary>
     private bool HasSlotFor(Dofus2Fighter fighter, Dofus2SpellLevel spell) =>
-        !spell.Effects.Select(Dofus2Effects.Row).Any(r => r.EffectId is Summon or SummonInstead
+        (BombsOf(fighter).Count() < MostBombs || !spell.Effects.Any(e => Dofus2Effects.Row(e).EffectId == PutsBomb))
+        && (!spell.Effects.Select(Dofus2Effects.Row).Any(r => r.EffectId is Summon or SummonInstead
             && Dofus2Monsters.Kind(r.DiceNum) is { TakesSlot: true })
-        || SummonsOf(fighter).Count(s => s.TakesSlot) < 1 + Math.Max(0, Stat(fighter, "summons"));
+        || SummonsOf(fighter).Count(s => s.TakesSlot) < 1 + Math.Max(0, Stat(fighter, "summons")));
 
     private void SummonAt(Dofus2Fighter caster, Dofus2EffectRow row, int cell, List<NetworkMessage> messages)
     {
@@ -70,9 +71,11 @@ internal sealed partial class Dofus2Fight
             var g = Dofus2Monsters.GradeOf(kind, row.DiceSide);
             // A character's summons are the tougher the higher its level: so many percent more life as it has levels.
             int life = caster.Kind is null ? g.Life + g.Life * caster.Level / 100 : g.Life;
+            var bomb = row.EffectId == PutsBomb ? Dofus2Monsters.Bomb(kind.Id) : null;
+            if (bomb is not null) life = BombLife(g.Grade, caster.Level);
             summon = new Dofus2Fighter
             {
-                Id = id, Team = caster.Team, Kind = kind, Grade = g.Grade, Level = g.Level, Look = kind.Look,
+                Id = id, Team = caster.Team, Bomb = bomb, Kind = kind, Grade = g.Grade, Level = g.Level, Look = kind.Look,
                 Cell = cell, Direction = caster.Direction, Life = life, MaxLife = life,
                 // The data writes -1 for what cannot move.
                 MaxAp = Math.Max(0, g.ActionPoints), MaxMp = Math.Max(0, g.MovementPoints),

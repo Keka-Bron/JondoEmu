@@ -1,5 +1,3 @@
-using Jondo.Unity.World.Maps;
-
 namespace Jondo.Unity.Server.Dofus2;
 
 internal sealed partial class Dofus2Fighter
@@ -145,8 +143,9 @@ internal sealed partial class Dofus2Fight
             bool line = x == toX || y == toY, diagonal = Math.Abs(x - toX) == Math.Abs(y - toY);
             if (!(spell.InLine && line || spell.InDiagonal && diagonal)) return false;
         }
-        return !spell.NeedsSight || MapGeometry.HasLineOfSight(from, cell, c =>
-            !Dofus2Maps.LetsSightThrough(_mapId, c) || At(c) is { } between && between != fighter);
+        // Somebody invisible hides nothing: the client could not show why the cast is refused.
+        return !spell.NeedsSight || Dofus2Sight.Clear(from, cell, c => Dofus2Maps.LetsSightThrough(_mapId, c),
+            c => At(c) is { } between && between != fighter && (between.Team == fighter.Team || between.Visibility == 3));
     }
 
     /// <summary>What a row is worth to the caster's side, about in life points: what it takes from foes and gives allies.</summary>

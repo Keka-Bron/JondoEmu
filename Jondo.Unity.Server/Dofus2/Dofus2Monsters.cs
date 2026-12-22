@@ -54,6 +54,7 @@ internal static class Dofus2Monsters
     private static readonly HashSet<int> NotWandering = [999, 1001, 1003, 2781, 2785, 3270, 3271, 3272, 3273, 3274, 3275];
 
     private static Dictionary<int, Dofus2MonsterKind> _kinds = [];
+    private static Dictionary<int, Dofus2BombKind> _bombs = [];
     private static Dictionary<int, int> _areaOfSubArea = [];
     private static List<Dofus2MonsterKind> _incarnam = [];
     private static Dictionary<int, List<(Dofus2MonsterKind Kind, double Frequency)>> _roster = [];
@@ -97,6 +98,11 @@ internal static class Dofus2Monsters
                 incarnam.Add(kind);
         }
         _kinds = kinds;
+        // The client keeps the spell of each wall in its own code, by the number the bomb gives.
+        _bombs = D2oFile.Open(Path.Combine(common, "SpellBombs.d2o")).ReadAll().Select(b => new Dofus2BombKind(
+                Convert.ToInt32(b["id"]), Convert.ToInt32(b["explodSpellId"]), Convert.ToInt32(b["instantSpellId"]),
+                Convert.ToInt32(b["wallId"]) switch { 2 => 2825, 3 => 2829, 4 => 2833, _ => 0 }))
+            .Where(b => b.Wall != 0 && kinds.ContainsKey(b.Monster)).ToDictionary(b => b.Monster);
         _incarnam = incarnam;
         _areaOfSubArea = D2oFile.Open(Path.Combine(common, "SubAreas.d2o")).ReadAll()
             .ToDictionary(s => Convert.ToInt32(s["id"]), s => Convert.ToInt32(s["areaId"]));
@@ -151,6 +157,9 @@ internal static class Dofus2Monsters
 
     /// <summary>The monsters whose own spells are known; the others punch.</summary>
     public static IEnumerable<int> WithSpells => _kinds.Values.Where(k => k.Spells.Count > 0).Select(k => k.Id);
+
+    /// <summary>The Rogue's bomb a monster is, if it is one.</summary>
+    public static Dofus2BombKind? Bomb(int monster) => _bombs.GetValueOrDefault(monster);
 
     public static Dofus2MonsterKind? Kind(int id) => _kinds.GetValueOrDefault(id);
 
