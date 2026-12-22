@@ -64,9 +64,16 @@ internal sealed partial class Dofus2Fight
     /// to the nearest cell something can be cast from when nothing can, and to the nearest enemy when there is none.
     /// A player who left passes.
     /// </summary>
-    private async Task AiTurnAsync(Dofus2Fighter fighter)
+    internal async Task AiTurnAsync(Dofus2Fighter fighter)
     {
         if (fighter.Player is not null) return;
+        await FightOnAsync(fighter);
+        // Images end the turn: they are for when there is nothing else left to do.
+        if (fighter.Alive && !_endsTurn && !Decided && ImagesPlan(fighter) is { } trick) await CastAsync(fighter, trick.Spell, trick.Cell);
+    }
+
+    private async Task FightOnAsync(Dofus2Fighter fighter)
+    {
         for (int casts = 0; casts < MostCasts && fighter.Alive && !_endsTurn && !Decided; casts++)
         {
             if ((SummonPlan(fighter) ?? BestCast(fighter, fighter.Cell)) is { } plan)
@@ -103,6 +110,21 @@ internal sealed partial class Dofus2Fight
             // Whatever its data lets it, one a turn is enough.
             if (fighter.HasCast(spell)) continue;
             int cell = Walkable.Where(c => Free(c) && CanAim(fighter, spell, fighter.Cell, c))
+                .OrderBy(c => Dofus2Maps.Distance(c, foe.Cell)).ThenBy(c => c).FirstOrDefault(-1);
+            if (cell >= 0) return new Plan(spell, cell, 0);
+        }
+        return null;
+    }
+
+    /// <summary>The images it can surround itself with, as near an enemy as the spell takes it.</summary>
+    private Plan? ImagesPlan(Dofus2Fighter fighter)
+    {
+        if (Nearest(fighter) is not { } foe) return null;
+        foreach (var spell in fighter.Arsenal.Where(fighter.Ready))
+        {
+            var row = spell.Effects.Select(Dofus2Effects.Row).FirstOrDefault(r => r.EffectId is MirrorImages or MonsterImages);
+            if (row.EffectId == 0) continue;
+            int cell = Walkable.Where(c => Free(c) && CanAim(fighter, spell, fighter.Cell, c) && ImageCells(row, fighter.Cell, c).Any(Free))
                 .OrderBy(c => Dofus2Maps.Distance(c, foe.Cell)).ThenBy(c => c).FirstOrDefault(-1);
             if (cell >= 0) return new Plan(spell, cell, 0);
         }

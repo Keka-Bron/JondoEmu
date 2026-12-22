@@ -121,7 +121,7 @@ internal sealed partial class Dofus2Fight
             case SummonDouble or Summon or SummonStill or SummonInstead:
                 SummonAt(caster, row, cell, messages);
                 return true;
-            case MirrorImages:
+            case MirrorImages or MonsterImages:
                 Mirror(caster, row, from, cell, messages);
                 return true;
             case PutsBomb:

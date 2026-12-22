@@ -55,7 +55,7 @@ public sealed class Dofus2MirrorTests
     {
         var rogue = Fighter(1, 0, Cell(0, 0));
         var fight = Dofus2Fight.Of(_map, [rogue, .. others]);
-        await fight.CastAsync(rogue, Dofus2Spells.Level(Trickery, 6)!, Cell(3, 0));
+        await fight.CastAsync(rogue, Dofus2Spells.Level(Trickery, 6)! with { CriticalFailure = 0 }, Cell(3, 0));
         return (fight, rogue);
     }
 
@@ -100,6 +100,46 @@ public sealed class Dofus2MirrorTests
         var (fight, rogue) = await Cast(Fighter(2, 1, Cell(1, 0)));
         await fight.EachTurnAsync(rogue);
         Assert.Empty(fight.Images);
+    }
+
+    /// <summary>The Rogue's dopple has a spell of its own for it, and is a monster: so are its images.</summary>
+    [Fact]
+    public async Task TheDoppleDoesItToo()
+    {
+        if (!Ready()) return;
+        var dopple = Dopple(Cell(0, 0));
+        var fight = Dofus2Fight.Of(_map, [dopple, Fighter(2, 0, Cell(1, 1))]);
+        await fight.CastAsync(dopple, Dofus2Spells.Level(DoppleTrickery, 5)! with { CriticalFailure = 0 }, Cell(3, 0));
+        Assert.Equal(Cell(3, 0), dopple.Cell);
+        Assert.Equal(new[] { Cell(-3, 0), Cell(0, 3), Cell(0, -3) }.Order(), Images(fight));
+        Assert.All(fight.Images, i => Assert.Equal((uint)Rogue, Assert.IsType<GameFightMonsterInformations>(i.Informations()).CreatureGenericId));
+        Assert.True(fight.EndsTurn);
+    }
+
+    [Fact]
+    public async Task ItsTurnEndsWithTheImagesWhenItCannotHurtAnybody()
+    {
+        if (!Ready()) return;
+        // Everybody else is out of its reach, and it has no points to walk with.
+        int away = Enumerable.Range(0, 560).Where(c => Dofus2Maps.IsWalkableInFight(_map, c)).MaxBy(c => Dofus2Maps.Distance(_middle, c));
+        Dofus2Fight? fight = null;
+        await Until(() =>
+        {
+            var dopple = Dopple(Cell(0, 0));
+            fight = Dofus2Fight.Of(_map, [dopple, Fighter(2, 0, away)]);
+            return fight.AiTurnAsync(dopple);
+        }, () => fight?.Images.Any() == true);
+        Assert.True(fight!.EndsTurn);
+    }
+
+    private const int Rogue = 3111, DoppleTrickery = 2858;
+
+    private static Dofus2Fighter Dopple(int cell)
+    {
+        var kind = Dofus2Monsters.Kind(Rogue)!;
+        var dopple = new Dofus2Fighter { Id = -1, Team = 1, Kind = kind, Grade = 10, Look = kind.Look, Level = 200, Cell = cell, Life = 3000, MaxLife = 3000, Ap = 12 };
+        dopple.StartTurn();
+        return dopple;
     }
 
     /// <summary>A blow can be a critical failure: it is tried again.</summary>

@@ -27,7 +27,10 @@ internal sealed partial class Dofus2Fighter
 internal sealed partial class Dofus2Fight
 {
     /// <summary>Effects that put a new fighter on a cell: a double, a summon, a still one, one in a fighter's place.</summary>
-    private const int SummonDouble = 180, Summon = 181, SummonStill = 185, SummonInstead = 405, MirrorImages = 1097;
+    private const int SummonDouble = 180, Summon = 181, SummonStill = 185, SummonInstead = 405;
+
+    /// <summary>A character's images and a monster's: the same trick under two numbers.</summary>
+    private const int MirrorImages = 1097, MonsterImages = 1024;
 
     /// <summary>Someone came in during the cast: the turn order goes out again after it.</summary>
     private bool _newcomers;
@@ -59,14 +62,14 @@ internal sealed partial class Dofus2Fight
         if (!Free(cell)) return;
         int id = Math.Min(0, _fighters.Min(f => f.Id)) - 1;
         Dofus2Fighter summon;
-        if (row.EffectId is SummonDouble or MirrorImages)
+        if (row.EffectId is SummonDouble or MirrorImages or MonsterImages)
         {
             summon = new Dofus2Fighter
             {
                 Id = id, Team = caster.Team, Level = caster.Level, Look = caster.Look, Cell = cell, Direction = caster.Direction,
                 Life = caster.Life, MaxLife = caster.MaxLife, MaxAp = caster.MaxAp, MaxMp = caster.MaxMp, Resist = caster.Resist,
                 Initiative = caster.Initiative, Summoner = caster, Double = true,
-                Image = row.EffectId == MirrorImages, Still = row.EffectId == MirrorImages,
+                Kind = caster.Kind, Grade = caster.Grade, Image = row.EffectId != SummonDouble, Still = row.EffectId != SummonDouble,
             };
         }
         else
@@ -106,12 +109,17 @@ internal sealed partial class Dofus2Fight
     private void Mirror(Dofus2Fighter caster, Dofus2EffectRow row, int from, int cell, List<NetworkMessage> messages)
     {
         if (!Free(cell)) return;
+        Teleport(caster, caster, cell, messages);
+        foreach (int image in ImageCells(row, from, cell)) SummonAt(caster, row, image, messages);
+    }
+
+    private static IEnumerable<int> ImageCells(Dofus2EffectRow row, int from, int cell)
+    {
         var (x, y) = Dofus2Maps.Point(from);
         var (toX, toY) = Dofus2Maps.Point(cell);
         var (dx, dy) = (toX - x, toY - y);
-        Teleport(caster, caster, cell, messages);
-        foreach (var (imageX, imageY) in new[] { (-dy, dx), (-dx, -dy), (dy, -dx) }.Take(row.DiceNum))
-            SummonAt(caster, row, Dofus2Maps.CellAt(x + imageX, y + imageY), messages);
+        return new[] { (-dy, dx), (-dx, -dy), (dy, -dx) }.Take(row.DiceNum)
+            .Select(i => Dofus2Maps.CellAt(x + i.Item1, y + i.Item2));
     }
 
     private void Vanish(Dofus2Fighter rogue, IEnumerable<Dofus2Fighter> images, List<NetworkMessage> messages)
@@ -119,7 +127,7 @@ internal sealed partial class Dofus2Fight
         foreach (var image in images.ToList())
         {
             image.Life = 0;
-            messages.Add(new GameActionFightVanishMessage { ActionId = MirrorImages, SourceId = rogue.Id, TargetId = image.Id });
+            messages.Add(new GameActionFightVanishMessage { ActionId = (uint)(rogue.Kind is null ? MirrorImages : MonsterImages), SourceId = rogue.Id, TargetId = image.Id });
             Forget(image);
         }
     }

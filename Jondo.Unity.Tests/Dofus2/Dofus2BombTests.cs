@@ -51,7 +51,7 @@ public sealed class Dofus2BombTests
     private static Dofus2Fighter BombAt(Dofus2Fight fight, int cell) => fight.Bombs.Single(b => b.Cell == cell);
 
     private static Task Cast(Dofus2Fight fight, Dofus2Fighter by, int spell, int cell) =>
-        fight.CastAsync(by, Dofus2Spells.Level(spell, 6)!, cell);
+        fight.CastAsync(by, Dofus2Spells.Level(spell, 6)! with { CriticalFailure = 0 }, cell);
 
     [Fact]
     public async Task ABombStandsOutOfTheTurnOrderAndTheDetonatorBlowsIt()
