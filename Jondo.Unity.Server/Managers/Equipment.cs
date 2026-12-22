@@ -1056,14 +1056,15 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
-        // A whole stack disappears; a reduced stack is sent again with its new quantity.
+        // A whole stack disappears; a reduced stack gets its new quantity, the way every other handler
+        // reports a stack that shrinks. An «object added» for a uid the client already holds is not read
+        // as a change of quantity.
         private static Task NotifyTakenAsync(GameSession session, long uid)
         {
             if (!session.State.EquipmentItems.ContainsKey(uid))
-                return session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid)));
+                return session.SendAsync(InventoryMessages.StackRemaining(uid, 0));
             var rest = HavenBagStore.FromInventory(session.CharacterId, uid);
-            return rest == null ? Task.CompletedTask : session.SendAsync(new Game.ObjectAddedEvent(
-                Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(rest)));
+            return rest == null ? Task.CompletedTask : session.SendAsync(InventoryMessages.StackRemaining(uid, rest.Quantity));
         }
 
         /// <summary>Check the full count before taking any items, then notify the owner for each stack.</summary>
@@ -1089,6 +1090,8 @@ namespace Jondo.Unity.Server.Managers
                 await NotifyTakenAsync(session, item.Uid);
             }
 
+            // The client redraws its bag on the weight, as after every other removal.
+            if (left == 0) await InventoryMessages.WeighAsync(session);
             return left == 0;
         }
     }
