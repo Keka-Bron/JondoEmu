@@ -138,6 +138,9 @@ internal static class Dofus2Maps
     public static bool IsWalkable(long mapId, int cellId) =>
         Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId] is { Mov: true, NonWalkableDuringRP: false };
 
+    /// <summary>The map's own cell lets sight through (a wall does not); a map not known hides nothing.</summary>
+    public static bool LetsSightThrough(long mapId, int cellId) => Get(mapId)?.Cells[cellId].Los != false;
+
     /// <summary>A cell a fighter can stand on.</summary>
     public static bool IsWalkableInFight(long mapId, int cellId) =>
         Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId] is { Mov: true, NonWalkableDuringFight: false };
@@ -189,6 +192,20 @@ internal static class Dofus2Maps
             (1, 1) => 0, (1, 0) => 1, (1, -1) => 2, (0, -1) => 3,
             (-1, -1) => 4, (-1, 0) => 5, (-1, 1) => 6, _ => 7,
         };
+    }
+
+    /// <summary>The cells one can walk to from a cell without cutting a corner.</summary>
+    public static HashSet<int> Reachable(long mapId, int from)
+    {
+        var seen = new HashSet<int> { from };
+        var queue = new Queue<int>(seen);
+        while (queue.TryDequeue(out int cell))
+        {
+            var (x, y) = Point(cell);
+            foreach (int next in new[] { CellAt(x + 1, y), CellAt(x - 1, y), CellAt(x, y + 1), CellAt(x, y - 1) })
+                if (next >= 0 && IsWalkable(mapId, next) && seen.Add(next)) queue.Enqueue(next);
+        }
+        return seen;
     }
 
     /// <summary>The walkable cell closest to <paramref name="cellId"/> on the 14 x 40 grid.</summary>

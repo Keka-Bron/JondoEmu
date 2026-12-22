@@ -156,8 +156,9 @@ internal static class Dofus2Effects
     {
         if (mask == 0) return true;
         if (caster == target) return (mask & (1 | CasterOnly)) != 0;
-        int kind = target.Kind is null ? 2 : 4;
-        return (mask & (caster.Team == target.Team ? kind : kind << 8)) != 0;
+        // For each side, a bit for characters and one for monsters, one for summons and one for those that never play.
+        int kind = target.Still ? 0x10 : target.Summoner is not null ? 8 : 6;
+        return (mask & (caster.Team == target.Team ? kind : target.Still ? 0x800 : kind == 8 ? 0x400 : 0x300)) != 0;
     }
 
     /// <summary>The cells a row covers when the spell is cast from one cell at another.</summary>

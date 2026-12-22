@@ -24,6 +24,21 @@ internal sealed record Dofus2SpellLevel(int Id, int SpellId, int Level, int ApCo
 
     /// <summary>The caster's own range adds to the spell's.</summary>
     public bool RangeBoosts { get; init; }
+
+    /// <summary>How often it can be cast: per turn, per turn on one fighter, and turns between two casts; 0, no limit.</summary>
+    public int MaxCastPerTurn { get; init; }
+    public int MaxCastPerTarget { get; init; }
+    public int CastInterval { get; init; }
+
+    /// <summary>Turns of its caster before the first cast.</summary>
+    public int InitialCooldown { get; init; }
+
+    /// <summary>Where it can be aimed: an empty cell, a cell with someone on it, in sight, in a line or a diagonal.</summary>
+    public bool NeedsFreeCell { get; init; }
+    public bool NeedsTakenCell { get; init; }
+    public bool NeedsSight { get; init; }
+    public bool InLine { get; init; }
+    public bool InDiagonal { get; init; }
 }
 
 /// <summary>The 2.07 client's spells: the classes' own, and the punch everyone has.</summary>
@@ -78,6 +93,15 @@ internal static class Dofus2Spells
                     CriticalFailure = Convert.ToInt32(l["criticalFailureProbability"]),
                     RangeBoosts = Convert.ToBoolean(l["rangeCanBeBoosted"]),
                     CriticalFailureEndsTurn = Convert.ToBoolean(l["criticalFailureEndsTurn"]),
+                    MaxCastPerTurn = Convert.ToInt32(l["maxCastPerTurn"]),
+                    MaxCastPerTarget = Convert.ToInt32(l["maxCastPerTarget"]),
+                    CastInterval = Convert.ToInt32(l["minCastInterval"]),
+                    InitialCooldown = Convert.ToInt32(l["initialCooldown"]),
+                    NeedsFreeCell = Convert.ToBoolean(l["needFreeCell"]),
+                    NeedsTakenCell = Convert.ToBoolean(l["needTakenCell"]),
+                    NeedsSight = Convert.ToBoolean(l["castTestLos"]),
+                    InLine = Convert.ToBoolean(l["castInLine"]),
+                    InDiagonal = Convert.ToBoolean(l["castInDiagonal"]),
                 });
             }
             if (list.Count > 0) spells[id] = list;

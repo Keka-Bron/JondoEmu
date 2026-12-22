@@ -73,6 +73,8 @@ internal sealed partial class Dofus2Fighter
         // The client foresees tackles on its own path; without a rule of ours for them, nobody tackles.
         TackleEvade = (uint)(Kind is null ? 1000 : 0),
         InvisibilityState = Visibility,
+        Summoner = Summoner?.Id ?? 0,
+        Summoned = Summoner is not null,
     };
 
     public GameFightFighterInformations Informations() => Kind is null
@@ -81,8 +83,8 @@ internal sealed partial class Dofus2Fighter
             ContextualId = Id, Look = Look,
             Disposition = new EntityDispositionInformations { CellId = Cell, Direction = (uint)Direction },
             TeamId = (uint)Team, Alive = Alive, Stats = Stats(),
-            Name = Player?.Character.Name ?? Bot!.Name, Level = (uint)Level,
-            AlignmentInfos = new ActorAlignmentInformations(), Breed = Player?.Character.Breed ?? Bot!.Breed,
+            Name = Original.Player?.Character.Name ?? Original.Bot!.Name, Level = (uint)Level,
+            AlignmentInfos = new ActorAlignmentInformations(), Breed = Original.Player?.Character.Breed ?? Original.Bot!.Breed,
         }
         : new GameFightMonsterInformations
         {
@@ -139,6 +141,14 @@ internal sealed partial class Dofus2Fight
         _mapId = mapId;
         _fightType = fightType;
         (_challengerCells, _defenderCells) = PlacementCells(mapId, around);
+    }
+
+    /// <summary>A fight with these fighters where they stand, its turns not yet started.</summary>
+    internal static Dofus2Fight Of(long mapId, params Dofus2Fighter[] fighters)
+    {
+        var fight = new Dofus2Fight(mapId, FightTypePvM, fighters[0].Cell);
+        fight._fighters.AddRange(fighters);
+        return fight;
     }
 
     private Dofus2Fighter FighterOf(Dofus2Player player) => _fighters.First(f => f.Player == player);
@@ -353,8 +363,9 @@ internal sealed partial class Dofus2Fight
             if (me.Alive)
             {
                 me.Life = 0;
-                Forget(me);
-                await SendAsync(new GameActionFightDeathMessage { ActionId = 103, SourceId = me.Id, TargetId = me.Id });
+                var messages = new List<NetworkMessage>();
+                Died(me, me, messages);
+                await SendAsync([.. messages]);
             }
             if (Decided) await EndedAsync();
             else if (_phase == Phase.Turn && _fighters[_turn] == me) await EndTurnAsync();
@@ -401,7 +412,7 @@ internal sealed partial class Dofus2Fight
     }
 
     /// <summary>Each team's average Kolizeum rating.</summary>
-    private double[] Averages() => [.. new[] { 0, 1 }.Select(t => _fighters.Where(f => f.Team == t)
+    private double[] Averages() => [.. new[] { 0, 1 }.Select(t => Main.Where(f => f.Team == t)
         .Average(f => f.Player is { } p ? Dofus2Arena.RatingOf(p) : Managers.KoliseoLadder.StartingRating(f.Level)))];
 
     private async Task JoinAsync(Dofus2Fighter me)
@@ -476,7 +487,7 @@ internal sealed partial class Dofus2Fight
         OrderByInitiative();
         await SendAsync(
             new GameFightStartMessage(),
-            new GameFightTurnListMessage { Ids = _fighters.Select(f => f.Id).ToList(), DeadsIds = [] },
+            TurnList(),
             new GameFightSynchronizeMessage { Fighters = _fighters.Select(f => f.Informations()).ToList() });
         _turn = -1;
         await NextTurnAsync();
@@ -495,22 +506,25 @@ internal sealed partial class Dofus2Fight
                 _round++;
                 await SendAsync(new GameFightNewRoundMessage { RoundNumber = (uint)_round });
             }
-        } while (!_fighters[_turn].Alive);
+        } while (!_fighters[_turn].Alive || _fighters[_turn].Still);
 
         var fighter = _fighters[_turn];
         _endsTurn = false;
         fighter.Punished.Clear();
+        fighter.StartTurn();
         fighter.TurnCell = fighter.Cell;
         // The clients count the lasting effects down by themselves when the turn starts, as this does.
         var over = CountDown(fighter);
         fighter.Ap = fighter.MaxAp;
         fighter.Mp = fighter.MaxMp;
+        over.AddRange(CountDownMarks(fighter));
         int turnNumber = ++_turnNumber;
         _phase = Phase.Turn;
         if (fighter.Player is { } player && !fighter.Gone)
         {
             await SendAsync([new GameFightTurnStartMessage { Id = fighter.Id, WaitTime = (uint)(TurnTime.TotalSeconds * 10) }, .. over]);
             await EachTurnAsync(fighter);
+            await GlyphsAsync(fighter, LayGlyph);
             // After the start: whatever ran out is off the client's own sheet by then.
             await player.Connection.SendAsync(SheetOf(fighter));
             if (await PassesAsync(fighter)) return;
@@ -527,6 +541,7 @@ internal sealed partial class Dofus2Fight
         }
         await SendAsync([new GameFightTurnStartMessage { Id = fighter.Id, WaitTime = 0 }, .. over]);
         await EachTurnAsync(fighter);
+        await GlyphsAsync(fighter, LayGlyph);
         if (await PassesAsync(fighter)) return;
         await AiTurnAsync(fighter);
         if (Decided)
@@ -550,6 +565,15 @@ internal sealed partial class Dofus2Fight
     private async Task EndTurnAsync()
     {
         var fighter = _fighters[_turn];
+        if (fighter.Alive)
+        {
+            await GlyphsAsync(fighter, LayEndGlyph);
+            if (Decided)
+            {
+                EndLater(TimeSpan.FromSeconds(4));
+                return;
+            }
+        }
         // As the clients do: whoever ends its turn has its points back.
         fighter.Ap = fighter.MaxAp;
         fighter.Mp = fighter.MaxMp;
@@ -597,12 +621,23 @@ internal sealed partial class Dofus2Fight
             return;
         }
         await SendMoveAsync(me, move.KeyMovements, end, steps);
+        if (Decided) EndLater(TimeSpan.FromSeconds(4));
+        else if (!me.Alive) await EndTurnAsync();
     }
 
-    private async Task SendMoveAsync(Dofus2Fighter fighter, List<uint> keys, int end, int steps)
+    internal async Task SendMoveAsync(Dofus2Fighter fighter, List<uint> keys, int end, int steps)
     {
+        var path = UpToTrap([.. keys.Select(k => (int)(k & 0xFFF))]);
+        if (path[^1] != end)
+        {
+            // A trap on the way: it stops there, and pays for no more.
+            end = path[^1];
+            steps = path.Count - 1;
+            keys = [.. path.Select((c, i) => (uint)(Dofus2Maps.Direction(path[Math.Min(i, path.Count - 2)], path[Math.Min(i, path.Count - 2) + 1]) << 12 | c))];
+        }
         fighter.Cell = end;
         fighter.Direction = (int)(keys[^1] >> 12 & 7);
+        _moved.Add(fighter);
         fighter.Mp -= steps;
         int action = NextAction();
         await SendAsync(
@@ -610,6 +645,7 @@ internal sealed partial class Dofus2Fight
             new GameMapMovementMessage { KeyMovements = keys, ActorId = fighter.Id },
             new GameActionFightPointsVariationMessage { ActionId = 129, SourceId = fighter.Id, TargetId = fighter.Id, Delta = -steps },
             new SequenceEndMessage { ActionId = (uint)action, AuthorId = fighter.Id, SequenceType = 5 });
+        await SpringAsync();
     }
 
     private bool Free(int cell) =>
@@ -623,7 +659,8 @@ internal sealed partial class Dofus2Fight
         var spell = Dofus2Spells.Level(spellId, player.Progress.SpellLevel(spellId));
         bool known = spellId == Dofus2Spells.Punch || Dofus2Spells.Known(player.Character.Breed, me.Level).Contains(spellId);
         int distance = Dofus2Maps.Distance(me.Cell, cell);
-        if (spell is null || !known || spell.ApCost > me.Ap || distance < spell.MinRange || distance > ReachOf(me, spell))
+        if (spell is null || !known || spell.ApCost > me.Ap || distance < spell.MinRange || distance > ReachOf(me, spell)
+            || !HasSlotFor(me, spell) || spell.NeedsFreeCell && At(cell) is not null)
         {
             if (spell is not null) await player.Connection.SendAsync(new GameActionFightNoSpellCastMessage { SpellLevelId = (uint)spell.Id });
             return;
@@ -638,7 +675,7 @@ internal sealed partial class Dofus2Fight
     private static int ReachOf(Dofus2Fighter fighter, Dofus2SpellLevel spell) =>
         spell.RangeBoosts ? Math.Max(spell.MinRange, spell.Range + Stat(fighter, "range")) : spell.Range;
 
-    private bool TeamDown(int team) => _fighters.Where(f => f.Team == team).All(f => !f.Alive);
+    private bool TeamDown(int team) => Main.Where(f => f.Team == team).All(f => !f.Alive);
 
     private bool Decided => TeamDown(0) || TeamDown(1);
 
@@ -654,82 +691,6 @@ internal sealed partial class Dofus2Fight
     }
 
     private int NextAction() => _action = (_action + 1) % 128;
-
-    // ----- the turns the server plays -------------------------------------------------------------------------
-
-    /// <summary>
-    /// A monster walks to the nearest enemy and punches it while it has the AP; a simulated Kolizeum character walks
-    /// until one of its class's damaging spells reaches, and casts the strongest ones it can afford. A player who
-    /// left passes.
-    /// </summary>
-    private async Task AiTurnAsync(Dofus2Fighter fighter)
-    {
-        if (fighter.Player is not null) return;
-        var target = _fighters.Where(f => f.Alive && f.Team != fighter.Team)
-            .OrderBy(f => Dofus2Maps.Distance(fighter.Cell, f.Cell)).ThenBy(f => f.Life).FirstOrDefault();
-        if (target is null) return;
-
-        var spells = fighter.Bot is { } bot
-            ? bot.Spells.Select(id => Dofus2Spells.Level(id, 1)).OfType<Dofus2SpellLevel>()
-                .Where(s => s.Damages.Count > 0 && s.ApCost <= fighter.MaxAp)
-                .OrderByDescending(s => s.Damages.Sum(d => d.Min + d.Max) / (double)Math.Max(1, s.ApCost)).ToList()
-            : [];
-        var punch = Dofus2Spells.Level(Dofus2Spells.Punch, Math.Clamp(fighter.Kind is null ? 1 : fighter.Grade, 1, 5));
-        if (punch is not null) spells.Add(punch);
-        int reach = spells.Count == 0 ? 1 : Math.Max(1, spells.Max(s => s.Range));
-
-        if (Dofus2Maps.Distance(fighter.Cell, target.Cell) > reach && fighter.Mp > 0)
-        {
-            var path = PathToward(fighter.Cell, target.Cell, fighter.Mp, reach);
-            if (path.Count > 1)
-            {
-                var keys = new List<uint>();
-                for (int i = 0; i < path.Count; i++)
-                {
-                    int dir = i + 1 < path.Count ? Dofus2Maps.Direction(path[i], path[i + 1]) : Dofus2Maps.Direction(path[i - 1], path[i]);
-                    keys.Add((uint)(dir << 12 | path[i]));
-                }
-                await SendMoveAsync(fighter, keys, path[^1], path.Count - 1);
-            }
-        }
-        for (int casts = 0; casts < 6 && target.Alive && fighter.Alive && !_endsTurn && !Decided; casts++)
-        {
-            var spell = spells.FirstOrDefault(s => s.ApCost <= fighter.Ap && Aim(fighter, s, target) >= 0);
-            if (spell is null) break;
-            await CastAsync(fighter, spell, Aim(fighter, spell, target));
-        }
-    }
-
-    /// <summary>The shortest walk (no diagonals, around fighters and holes) to within <paramref name="within"/> of the target.</summary>
-    private List<int> PathToward(int from, int target, int maxSteps, int within)
-    {
-        var previous = new Dictionary<int, int> { [from] = -1 };
-        var depth = new Dictionary<int, int> { [from] = 0 };
-        var queue = new Queue<int>();
-        queue.Enqueue(from);
-        int best = from, bestDistance = Dofus2Maps.Distance(from, target);
-        while (queue.Count > 0)
-        {
-            int cell = queue.Dequeue();
-            int distance = Dofus2Maps.Distance(cell, target);
-            if (distance < bestDistance) (best, bestDistance) = (cell, distance);
-            if (distance <= within) { best = cell; break; }
-            if (depth[cell] >= maxSteps) continue;
-            var (x, y) = Dofus2Maps.Point(cell);
-            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-            {
-                int next = Dofus2Maps.CellAt(x + dx, y + dy);
-                if (next < 0 || previous.ContainsKey(next) || !Free(next)) continue;
-                previous[next] = cell;
-                depth[next] = depth[cell] + 1;
-                queue.Enqueue(next);
-            }
-        }
-        var path = new List<int>();
-        for (int c = best; c >= 0; c = previous[c]) path.Add(c);
-        path.Reverse();
-        return path;
-    }
 
     // ----- the end --------------------------------------------------------------------------------------------
 
@@ -767,11 +728,11 @@ internal sealed partial class Dofus2Fight
                 player.Life = human.Alive ? human.Life : 1;
                 // A win gives the monsters' experience (their grade's, from the client's data), raised by wisdom.
                 experience = won
-                    ? _fighters.Where(f => f.Kind is not null).Sum(f => Dofus2Monsters.GradeOf(f.Kind!, f.Grade).Experience)
+                    ? Main.Where(f => f.Kind is not null).Sum(f => Dofus2Monsters.GradeOf(f.Kind!, f.Grade).Experience)
                       * (100 + Math.Max(0, player.Total("wisdom"))) / 100
                     : 0;
                 levels = Dofus2World.AddExperience(player, experience);
-                loot = won ? Dofus2Inventory.Roll(player, _fighters.Where(f => f.Kind is not null).Select(f => (f.Kind!.Id, f.Grade))) : [];
+                loot = won ? Dofus2Inventory.Roll(player, Main.Where(f => f.Kind is not null).Select(f => (f.Kind!.Id, f.Grade))) : [];
             }
             outcomes[human.Id] = (experience, levels, loot);
         }
@@ -819,7 +780,7 @@ internal sealed partial class Dofus2Fight
     private List<FightResultListEntry> Results(int winners, Dictionary<int, (long Experience, int Levels, Dictionary<int, int> Loot)> outcomes)
     {
         var results = new List<FightResultListEntry>();
-        foreach (var f in _fighters)
+        foreach (var f in Main)
         {
             uint outcome = (uint)(f.Team == winners ? 2 : 0);
             if (f.Kind is not null)

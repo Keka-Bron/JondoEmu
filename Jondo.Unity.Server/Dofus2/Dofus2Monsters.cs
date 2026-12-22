@@ -6,7 +6,21 @@ using Jondo.Dofus2.Protocol;
 namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>One kind of monster of the 2.07 client's Monsters.d2o and the grades it comes in.</summary>
-internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<Dofus2MonsterGrade> Grades, bool CanTackle);
+internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<Dofus2MonsterGrade> Grades, bool CanTackle)
+{
+    /// <summary>Summoned, it takes one of its summoner's summon slots; and it plays turns of its own.</summary>
+    public bool TakesSlot { get; init; } = true;
+    public bool CanPlay { get; init; } = true;
+
+    /// <summary>Its spells and, for each, the spell level of its first grade, its second... (content/dofus2/monster_spells.json).</summary>
+    public IReadOnlyList<(int Spell, IReadOnlyList<int> Levels)> Spells { get; init; } = [];
+
+    /// <summary>The spells it casts at a grade.</summary>
+    public List<Dofus2SpellLevel> SpellsAt(int grade) =>
+        [.. Spells.Where(s => s.Levels.Count > 0)
+                  .Select(s => Dofus2Spells.Level(s.Spell, s.Levels[Math.Clamp(grade, 1, s.Levels.Count) - 1]))
+                  .OfType<Dofus2SpellLevel>()];
+}
 
 internal sealed record Dofus2MonsterGrade(int Grade, int Level, int Life, int ActionPoints, int MovementPoints,
                                           int Earth, int Air, int Fire, int Water, int Neutral, long Experience);
@@ -61,6 +75,7 @@ internal static class Dofus2Monsters
         var common = Path.Combine(clientFolder, "data", "common");
         var kinds = new Dictionary<int, Dofus2MonsterKind>();
         var incarnam = new List<Dofus2MonsterKind>();
+        var spells = ReadSpells();
         foreach (var monster in D2oFile.Open(Path.Combine(common, "Monsters.d2o")).ReadAll())
         {
             int id = Convert.ToInt32(monster["id"]);
@@ -71,7 +86,12 @@ internal static class Dofus2Monsters
                 Convert.ToInt32(g["waterResistance"]), Convert.ToInt32(g["neutralResistance"]), Convert.ToInt64(g["gradeXp"]))).ToList();
             if (grades.Count == 0) continue;
             var kind = new Dofus2MonsterKind(id, Dofus2Looks.Parse(monster["look"] as string ?? ""), grades,
-                                             monster.TryGetValue("canTackle", out var tackle) && tackle is true);
+                                             monster.TryGetValue("canTackle", out var tackle) && tackle is true)
+            {
+                TakesSlot = monster.GetValueOrDefault("useSummonSlot") is not false,
+                CanPlay = monster.GetValueOrDefault("canPlay") is not false,
+                Spells = spells.GetValueOrDefault(id) ?? [],
+            };
             kinds[id] = kind;
             if (Convert.ToInt32(monster["race"]) == IncarnamRace && !NotWandering.Contains(id) && kind.Look.BonesId > 0)
                 incarnam.Add(kind);
@@ -83,6 +103,23 @@ internal static class Dofus2Monsters
         _roster = ReadRoster(kinds);
         Dofus2Log.Info(Tag, $"{kinds.Count} monsters, {incarnam.Count} of them wander Incarnam, " +
                             $"{_roster.Values.Sum(r => r.Count)} live in {_roster.Count} subareas");
+    }
+
+    private static Dictionary<int, List<(int, IReadOnlyList<int>)>> ReadSpells()
+    {
+        var spells = new Dictionary<int, List<(int, IReadOnlyList<int>)>>();
+        try
+        {
+            using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile("dofus2/monster_spells.json")));
+            foreach (var monster in file.RootElement.GetProperty("monsters").EnumerateObject())
+                spells[int.Parse(monster.Name)] = [.. monster.Value.EnumerateArray().Select(s =>
+                    (s[0].GetInt32(), (IReadOnlyList<int>)[.. s[1].EnumerateArray().Select(l => l.GetInt32())]))];
+        }
+        catch (Exception ex)
+        {
+            Dofus2Log.Warn(Tag, $"the monsters' spells could not be read: {ex.Message}");
+        }
+        return spells;
     }
 
     private static Dictionary<int, List<(Dofus2MonsterKind, double)>> ReadRoster(Dictionary<int, Dofus2MonsterKind> kinds)
@@ -111,6 +148,9 @@ internal static class Dofus2Monsters
     {
         foreach (long map in maps) _quiet.Add(map);
     }
+
+    /// <summary>The monsters whose own spells are known; the others punch.</summary>
+    public static IEnumerable<int> WithSpells => _kinds.Values.Where(k => k.Spells.Count > 0).Select(k => k.Id);
 
     public static Dofus2MonsterKind? Kind(int id) => _kinds.GetValueOrDefault(id);
 

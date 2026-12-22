@@ -45,9 +45,10 @@ internal sealed partial class Dofus2Fight
 
     // ----- casting --------------------------------------------------------------------------------------------
 
-    private async Task CastAsync(Dofus2Fighter caster, Dofus2SpellLevel spell, int cell)
+    internal async Task CastAsync(Dofus2Fighter caster, Dofus2SpellLevel spell, int cell)
     {
         caster.Ap -= spell.ApCost;
+        caster.Note(spell, At(cell));
         if (cell != caster.Cell) caster.Direction = Dofus2Maps.Direction(caster.Cell, cell);
         bool failure = spell.CriticalFailure > 0 && Random.Shared.Next(Math.Max(2, spell.CriticalFailure)) == 0;
         bool critical = !failure && spell.CriticalHit > 0 && spell.Criticals.Count > 0
@@ -67,19 +68,28 @@ internal sealed partial class Dofus2Fight
         if (failure) _endsTurn = spell.CriticalFailureEndsTurn;
         else Apply(caster, spell, cell, critical, messages);
         messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = caster.Id, SequenceType = 1 });
-        await SendAsync([.. messages]);
+        if (_newcomers) messages.Add(TurnList());
+        _newcomers = false;
+        await Task.WhenAll(Present.Select(h => h.Player!.Connection.SendAsync(SeenBy(h, caster, messages))));
+        await SpringAsync();
     }
 
-    private void Apply(Dofus2Fighter caster, Dofus2SpellLevel spell, int cell, bool critical, List<NetworkMessage> messages)
+    /// <summary>What a spell does on a cell; one that comes from a mark starts from the mark's middle, not from its author.</summary>
+    private void Apply(Dofus2Fighter caster, Dofus2SpellLevel spell, int cell, bool critical, List<NetworkMessage> messages, Dofus2Mark? mark = null)
     {
         // Every row looks at where the fighters stood when the spell landed, not where its other rows left them.
-        int from = caster.Cell;
+        int from = mark?.Cell ?? caster.Cell;
         var rows = Dofus2Effects.Draw(Dofus2Effects.RowsOf(spell, critical), Random.Shared.Next);
         var stood = new Dictionary<int, Dofus2Fighter>();
         foreach (var fighter in _fighters.Where(f => f.Alive)) stood[fighter.Cell] = fighter;
         foreach (var row in rows)
         {
             if (Decided) return;
+            if (row.EffectId is LayTrap or LayGlyph or LayEndGlyph)
+            {
+                Lay(caster, spell, row, from, cell, messages);
+                continue;
+            }
             if (OnCells(caster, row, from, cell, messages)) continue;
             List<Dofus2Fighter> targets;
             if (row.Mask == Dofus2Effects.CasterOnly || row.EffectId == 120) targets = [caster];
@@ -104,6 +114,9 @@ internal sealed partial class Dofus2Fight
         {
             case 4:
                 if (Free(cell)) Teleport(caster, caster, cell, messages);
+                return true;
+            case SummonDouble or Summon or SummonStill or SummonInstead:
+                SummonAt(caster, row, cell, messages);
                 return true;
             case 1041 or 1042:
                 // The caster goes towards the cell it aimed at, or steps back from it.
@@ -331,6 +344,12 @@ internal sealed partial class Dofus2Fight
     {
         messages.Add(new GameActionFightDeathMessage { ActionId = 103, SourceId = source.Id, TargetId = target.Id });
         Forget(target);
+        foreach (var mark in _marks.Where(m => m.Author == target).ToList())
+        {
+            _marks.Remove(mark);
+            messages.Add(Gone(mark));
+        }
+        SummonsFall(target, messages);
     }
 
     /// <summary>What a dead fighter held and what it had set on the others goes with it: the client takes it off on its own.</summary>
@@ -530,7 +549,7 @@ internal sealed partial class Dofus2Fight
     {
         if (Holds(target, Rooted)) return;
         var push = Zone.Push(cell, from, target.Cell, row.EffectId == 6 ? -row.DiceNum : row.DiceNum, Walkable, Occupied(target));
-        Slide(caster, target, push.ToCell, messages);
+        if (!Slide(caster, target, push.ToCell, messages)) return;
         if (row.EffectId != 5 || push.BlockedCells <= 0) return;
         // Stopped short: each cell left over hurts, more the higher the pusher's level.
         int damage = (8 + Random.Shared.Next(1, 9) * caster.Level / 50) * push.BlockedCells + caster.Bonus("pushDamage");
@@ -539,42 +558,32 @@ internal sealed partial class Dofus2Fight
         if (wall is not null) Lose(caster, wall, damage / 2, messages);
     }
 
-    private static void Slide(Dofus2Fighter source, Dofus2Fighter target, int to, List<NetworkMessage> messages)
+    /// <summary>Whether it got there: a trap on the way stops it.</summary>
+    private bool Slide(Dofus2Fighter source, Dofus2Fighter target, int to, List<NetworkMessage> messages)
     {
-        if (to == target.Cell || to < 0) return;
-        messages.Add(new GameActionFightSlideMessage { ActionId = 5, SourceId = source.Id, TargetId = target.Id, StartCellId = target.Cell, EndCellId = to });
-        target.Cell = to;
+        if (to == target.Cell || to < 0) return true;
+        int stop = UpToTrap([target.Cell, to])[^1];
+        messages.Add(new GameActionFightSlideMessage { ActionId = 5, SourceId = source.Id, TargetId = target.Id, StartCellId = target.Cell, EndCellId = stop });
+        target.Cell = stop;
+        _moved.Add(target);
+        return stop == to;
     }
 
-    private static void Teleport(Dofus2Fighter source, Dofus2Fighter target, int to, List<NetworkMessage> messages)
+    private void Teleport(Dofus2Fighter source, Dofus2Fighter target, int to, List<NetworkMessage> messages)
     {
         if (to == target.Cell) return;
         messages.Add(new GameActionFightTeleportOnSameMapMessage { ActionId = 4, SourceId = source.Id, TargetId = target.Id, CellId = to });
         target.Cell = to;
+        _moved.Add(target);
     }
 
-    private static void Swap(Dofus2Fighter caster, Dofus2Fighter target, List<NetworkMessage> messages)
+    private void Swap(Dofus2Fighter caster, Dofus2Fighter target, List<NetworkMessage> messages)
     {
         (caster.Cell, target.Cell) = (target.Cell, caster.Cell);
+        _moved.UnionWith([caster, target]);
         messages.Add(new GameActionFightExchangePositionsMessage
         {
             ActionId = 8, SourceId = caster.Id, TargetId = target.Id, CasterCellId = caster.Cell, TargetCellId = target.Cell,
         });
-    }
-
-    // ----- for the turns the server plays ---------------------------------------------------------------------
-
-    /// <summary>
-    /// Where a fighter must aim a spell to hurt a foe from where it stands: at it, or at its own feet when the
-    /// spell has no range and its area takes the foe in. Minus one when it cannot.
-    /// </summary>
-    private static int Aim(Dofus2Fighter fighter, Dofus2SpellLevel spell, Dofus2Fighter foe)
-    {
-        int distance = Dofus2Maps.Distance(fighter.Cell, foe.Cell);
-        if (distance >= spell.MinRange && distance <= spell.Range) return foe.Cell;
-        if (spell.MinRange > 0) return -1;
-        return spell.Effects.Select(Dofus2Effects.Row).Any(r => Dofus2Effects.DamageElement(r.EffectId) != 0
-                   && Dofus2Effects.Takes(r.Mask, fighter, foe) && Dofus2Effects.Cells(r, fighter.Cell, fighter.Cell).Contains(foe.Cell))
-            ? fighter.Cell : -1;
     }
 }

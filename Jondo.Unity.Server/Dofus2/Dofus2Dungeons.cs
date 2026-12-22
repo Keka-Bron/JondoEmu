@@ -144,12 +144,15 @@ internal static class Dofus2Dungeons
         }
     });
 
-    /// <summary>Where one comes into a room: a walkable cell well away from the room's group.</summary>
-    private static int ArrivalCell(Room room)
+    /// <summary>Where one comes into a room: a walkable cell well away from the room's group, that the group can be walked to from.</summary>
+    internal static int ArrivalCell(Room room)
     {
         var cells = Enumerable.Range(0, 560).Where(c => Dofus2Maps.IsWalkable(room.Map, c) && !Dofus2Maps.IsMapChange(room.Map, c)).ToList();
         if (cells.Count == 0) return Dofus2Maps.NearestWalkable(room.Map, 300);
         int group = room.Cell >= 0 ? room.Cell : 300;
+        // Some rooms are split in parts that do not touch.
+        var near = Dofus2Maps.Reachable(room.Map, group);
+        if (cells.Any(near.Contains)) cells.RemoveAll(c => !near.Contains(c));
         // Far from the group but not on the very edge: the cell at about seven steps that is nearest the middle.
         return cells.OrderBy(c => Math.Abs(Dofus2Maps.Distance(c, group) - 7)).ThenBy(c => Dofus2Maps.Distance(c, 300)).First();
     }

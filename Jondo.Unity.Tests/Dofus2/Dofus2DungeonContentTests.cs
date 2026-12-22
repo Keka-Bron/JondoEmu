@@ -73,6 +73,27 @@ public sealed class Dofus2DungeonContentTests
         }
     }
 
+    /// <summary>Some rooms are split in parts that do not touch: one comes in where the group can be walked to.</summary>
+    [Fact]
+    public void One_comes_into_every_room_where_its_group_can_be_reached()
+    {
+        if (Dofus2Maps.FindClient() is not { } client) return;
+        Dofus2Maps.Open(client);
+        var dungeons = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/dungeons.json"))).RootElement.GetProperty("dungeons");
+        foreach (var d in dungeons.EnumerateArray())
+        {
+            var rooms = d.GetProperty("rooms").EnumerateArray().ToList();
+            if (d.TryGetProperty("branches", out var branches)) rooms.AddRange(branches.EnumerateArray());
+            foreach (var room in rooms.Where(r => r.TryGetProperty("cell", out _)))
+            {
+                long map = room.GetProperty("map").GetInt64();
+                int group = room.GetProperty("cell").GetInt32();
+                int arrival = Dofus2Dungeons.ArrivalCell(new Dofus2Dungeons.Room(map, group, []));
+                Assert.True(arrival != group && Dofus2Maps.Reachable(map, group).Contains(arrival), $"room {map}: {arrival} to {group}");
+            }
+        }
+    }
+
     /// <summary>Where each NPC stands: the 2.07 places and the later world's.</summary>
     private static HashSet<(int Npc, long Map)> Places()
     {
