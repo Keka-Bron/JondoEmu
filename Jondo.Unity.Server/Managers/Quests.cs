@@ -509,9 +509,12 @@ namespace Jondo.Unity.Server.Managers
             {
                 Console.WriteLine($"[Quests] Could not collect {wanted}x{itemId} " +
                                   $"for objective {objective.Id}; it is left unmarked.");
+                return false;
             }
 
-            return taken;
+            // What a hand-over takes is said in the chat, as when a conversation takes an item.
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, wanted, itemId));
+            return true;
         }
 
         /// <summary>

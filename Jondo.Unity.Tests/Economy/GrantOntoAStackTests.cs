@@ -45,10 +45,13 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Contains(Larva, pipe.Session.State.ItemsArrived.Keys);
 
                     Assert.True(await Equipment.TakeAsync(pipe.Session, Larva, 1));
-                    Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
+                    // Its new count, for the same reason, and the weight the client redraws its bag on.
+                    Assert.Equal(Op.Ivj, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(Op.Iun, (await pipe.NextAny()).Opcode);
                     Assert.Equal(1, Equipment.HowMany(pipe.Session, Larva));
                     Assert.True(await Equipment.TakeAsync(pipe.Session, Larva, 1));
                     Assert.Equal(Op.Ium, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(Op.Iun, (await pipe.NextAny()).Opcode);
                     Assert.Empty(Equipment.All(pipe.Session));
                     Assert.Equal(0, RowsOf(Larva));
                     Assert.Empty(Equipment.All(other));

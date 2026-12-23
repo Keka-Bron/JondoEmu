@@ -274,9 +274,8 @@ namespace Jondo.Unity.Server.Handlers
         /// <remarks>
         /// What goes out after the jjg, in the capture's order: ium (the guildalogem leaving), jjs, jhq,
         /// jco, jgw, khi, jgu, jhh and a jsn that redraws the founder with the guild's name under his.
-        /// The ium is sent by Equipment.TakeAsync, which is what removes the item; the iun of the pods
-        /// that follows in the capture is not sent, since the guildalogem weighs nothing here; and the
-        /// khi, with its meaningless 97, neither.
+        /// The ium and the iun of the pods that follows it are sent by Equipment.TakeAsync, which is what
+        /// removes the item; the khi, with its meaningless 97, is not sent.
         ///
         /// The guildalogem is spent LAST, once everything else has happened: a founding that fails over
         /// the name cannot leave the player without the stone.
