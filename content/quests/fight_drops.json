@@ -437,6 +437,7 @@
       "why": "Quest 1698: Ush Galesh's Flame (17639) is what the Fire Keeper leaves («Une fois le combat termine, recuperez la Flamme de Ush Ghalesh»). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
     },
     {"criterion": "Qa=593&Qo>3983&Qo<3984&Ue=-59301&PO<11462,10", "item": 11462, "monsters": [2866], "percent": 100, "why": "Quest 593: the Rose à Lysa drops at 20 % from the monsters of the Tears of Ouronigride and at 100 % from the Atomystiques (Dofus pour les noobs, the page of quest 593)."},
-    {"criterion": "Qa=593&Qo>3983&Qo<3984&Ue=-59301&PO<11462,10", "item": 11462, "monsters": [2865, 2869, 2905], "percent": 20, "why": "Quest 593: the Rose à Lysa drops at 20 % from the monsters of the Tears of Ouronigride and at 100 % from the Atomystiques (Dofus pour les noobs, the page of quest 593)."}
+    {"criterion": "Qa=593&Qo>3983&Qo<3984&Ue=-59301&PO<11462,10", "item": 11462, "monsters": [2865, 2869, 2905], "percent": 20, "why": "Quest 593: the Rose à Lysa drops at 20 % from the monsters of the Tears of Ouronigride and at 100 % from the Atomystiques (Dofus pour les noobs, the page of quest 593)."},
+    {"item": 24062, "percent": 100, "monsters": [6589], "criterion": "Qa=2205&Qo>17139&Qo<17141&PO!24062", "why": "Quest 2205: once the firefoux fight is won the fried moskitos are in the bag (Dofus pour les noobs, «Des aliments extraordinaires pour un chacha extraordinaire»); no client loot table carries item 24062 and the next reply (58013) requires it."}
   ]
 }

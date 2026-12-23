@@ -55,6 +55,12 @@
       "measured": "the tutorial capture, the jss after Ganymed's «Seguir a Ganymed» (jru 241443329)"
     },
     {
+      "map": 241441801,
+      "cell": 299,
+      "orientation": 7,
+      "measured": "inferred: the carved slab in front of Beli Naje (client 3.8); no capture"
+    },
+    {
       "map": 241444353,
       "from": 241443329,
       "cell": 84,

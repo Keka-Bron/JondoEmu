@@ -21,6 +21,10 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 679, "objective": 4258, "kind": "order", "why": "«Los indeseables»: four wanted creatures, each paid on its own by the officer (npc 1378 has one reply per creature, 8453-8456), so they are handed in as they are caught.", "anyOrder": true},
+    {"quest": 679, "objective": 4259, "kind": "order", "why": "«Los indeseables»: four wanted creatures, each paid on its own by the officer (npc 1378 has one reply per creature, 8453-8456), so they are handed in as they are caught.", "anyOrder": true},
+    {"quest": 679, "objective": 4260, "kind": "order", "why": "«Los indeseables»: four wanted creatures, each paid on its own by the officer (npc 1378 has one reply per creature, 8453-8456), so they are handed in as they are caught.", "anyOrder": true},
+    {"quest": 679, "objective": 4261, "kind": "order", "why": "«Los indeseables»: four wanted creatures, each paid on its own by the officer (npc 1378 has one reply per creature, 8453-8456), so they are handed in as they are caught.", "anyOrder": true},
     {"quest": 2091, "objective": 15177, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Report after all seven journal entries for chapter three.", "afterObjectives": [15172, 15173, 15174, 19107, 15175, 15176, 19132], "anyOrder": true},
     {"quest": 2091, "objective": 15178, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Inspect the keypad and learn the code from the temple.", "afterObjectives": [15177], "anyOrder": true},
     {"quest": 2091, "objective": 15179, "kind": "beat", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Win the friendly challenge.", "afterObjectives": [15178], "map": 200804352, "monsters": [5914, 5915], "allMonsters": true, "anyOrder": true},
@@ -983,6 +987,7 @@
     {"quest": 314, "objective": 2749, "kind": "order", "anyOrder": true, "why": "DPLN Histoires de salaces and Tofus 61-70. Client 48725-29, 6399-6414. INFERRED links, cells, two-minute shared window, job assignment by scenery. Any one or several level 158 artisans may activate the stations. The two flours go into the bread."},
     {"quest": 314, "objective": 1168, "kind": "click", "afterObjectives": [1167, 2741, 2742, 2743, 2744, 2745, 2746, 2747, 2748, 2749], "elements": [{"map": 148112899, "element": 501591}], "requires": [{"item": 9979, "count": 1}, {"item": 9980, "count": 1}, {"item": 9982, "count": 1}, {"item": 9983, "count": 1}], "spends": true, "gives": [{"item": 9115, "count": 1}], "why": "DPLN Histoires de salaces and Tofus 61-70. Client 48725-29, 6399-6414. INFERRED links, cells, two-minute shared window, job assignment by scenery. Any one or several level 158 artisans may activate the stations. The two flours go into the bread."},
     {"quest": 307, "objective": 2726, "kind": "reply", "replies": [5638], "afterObjectives": [1157], "gives": [{"item": 9970, "count": 1}], "why": "DPLN Manière forte. Gropinson's existing recipe line 6374 hands over 9970 once when asked after the threats."},
+    {"objective": -648, "quest": 648, "kind": "enter", "starts": 648, "map": 57934593, "why": "Dofus pour les noobs («Pourquoi tant de haine ?»): the quest starts the first time the Sakai mine dungeon is entered; 57934593 is its first room (client 3.6 DungeonRooms 62). The guard after the boss completes objective 4009."},
     {"objective": -312, "quest": 312, "kind": "enter", "starts": 312, "map": 164103171, "why": "DPLN Les documents avant tout, Les ordres sont-ils les ordres and On m'appelle l'Escargot. INFERRED ten-minute deadline, spy dialogue, pursuers and grades. Documents 9113 on time. Late arrivals must recover ticks 9978 from Poolay. Keep legacy runs carrying 9978 playable."},
     {"quest": 309, "objective": 10263, "kind": "beat", "map": 102760963, "monster": 943, "afterObjectives": [2731], "why": "DPLN Une faille dans sa carapace. INFERRED links, passage and four station assignments on the objective map. Sphincter Cell drops key 9971. Recipes 9973, 9975-77 have their own skills 329-332. Showing the completed tool keeps it."},
     {"quest": 308, "objective": 2728, "kind": "beat", "map": 88085764, "monster": 155, "afterObjectives": [1159], "requires": [{"item": 9935, "count": 1}], "why": "DPLN Retour aux origines. INFERRED reply links, placements, bandit grades and rope kept. The pier cells are from the client view at [11,19]. Victory rescues the Bwak."},
@@ -35974,7 +35979,7 @@
     "afterObjectives": [
       4459
     ],
-    "criterion": "Qa=598&Ue=-5985244",
+    "criterion": "Qa=598&(Ue=-598244|Ue=-598245)",
     "kind": "objectives",
     "objective": 5244,
     "quest": 598,
@@ -35984,11 +35989,11 @@
     "afterObjectives": [
       5244
     ],
-    "criterion": "Qa=598&Ue=-5985244",
+    "criterion": "Qa=598&Ue=-598244",
     "kind": "objectives",
     "objective": 4460,
     "quest": 598,
-    "why": "Maya la belle (598, 4460): the summit encounter resolves even on defeat. Require the fight result before advancing. https://www.dofuspourlesnoobs.com/maya-la-belle.html"
+    "why": "Maya la belle (598, 4460): a lost fight ends the quest without her thanks (mark -598244). A won one leaves -598245 and she is spoken to (message 8660, reply 9091). https://www.dofuspourlesnoobs.com/maya-la-belle.html"
   },
   {
     "anyOrder": true,
@@ -36102,9 +36107,9 @@
     "objective": 7231,
     "quest": 1318,
     "replies": [
-      17172
+      17173
     ],
-    "why": "Mission Solution (1318). Client 3.6 step 1924, objective 7231 (TALK TO): 1042 «Raymond Santho» on map 188745729. Client NPC 1042 lists 17172 (text 368403)."
+    "why": "Mission Solution (1318). Client 3.6 step 1924, objective 7231 (TALK TO): 1042 «Raymond Santho» on map 188745729. 17173 is the last question of the talk (line 14663): the goodbye 17172 also stands on the first line, and closed it unheard."
   },
   {
     "afterObjectives": [
@@ -36124,10 +36129,6 @@
       {
         "count": 10,
         "item": 14023
-      },
-      {
-        "count": 1,
-        "item": 14024
       }
     ],
     "spends": true,
@@ -40182,6 +40183,19 @@
     {"quest": 924, "objective": 5618, "kind": "beat", "monsters": [3295, 3298], "allMonsters": true, "alternativeMonsters": [3294, 3297], "fightMaps": [74978821, 74978823], "why": "Grozilla and Grasmera together, sleepwalking (921) or exhausted (922). Dofus pour les noobs, Devenir un héros ? Question d’habitude."},
     {"quest": 2574, "objective": 19741, "kind": "reply", "npc": 7893, "replies": [94650], "map": 240123904, "why": "2574 objective 19741 «Talk to Aguabrial and the other dragons»: Aguabrial, Dardondakal, Grougalorasalar, then Aerafal names the player the new guardian (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html))."},
     {"quest": 2574, "objective": 19742, "kind": "click", "elements": [{"map": 243144450, "element": 543205}], "requires": [{"item": 34985, "count": 1}, {"item": 34986, "count": 1}, {"item": 34987, "count": 1}, {"item": 34988, "count": 1}, {"item": 34989, "count": 1}, {"item": 34990, "count": 1}], "spends": true, "showsNpc": 8136, "afterObjectives": [19741], "why": "2574 objective 19742 «Create the Source Dofus»: the Water of the Source (element 543205, [21,62]) with the six pieces of shell 34985-34990 (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html): «interagir avec l'eau de la Source et créer le Dofus à partir des coquilles que vous avez récolté»); the Source Dofus 8136 rises. INFERRED: the shells are spent (the Dofus is made from them)."},
-    {"quest": 2574, "objective": 19768, "kind": "reply", "npc": 8136, "replies": [94580], "map": 243144450, "afterObjectives": [19742], "why": "2574 objective 19768 «Take the Source Dofus»: its «Take the Dofus» gives 34577 (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html))."}
+    {"quest": 2574, "objective": 19768, "kind": "reply", "npc": 8136, "replies": [94580], "map": 243144450, "afterObjectives": [19742], "why": "2574 objective 19768 «Take the Source Dofus»: its «Take the Dofus» gives 34577 (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html))."},
+    {"quest": 2553, "objective": 19545, "kind": "click", "elements": [{"map": 219152386, "element": 542704}], "why": "2553 objective 19545: the red and gold book in the first room of the Bonta palace [-36,-60] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2553, "objective": 19547, "kind": "click", "elements": [{"map": 247333633, "element": 542706}], "afterObjectives": [19546], "why": "2553 objective 19547: the skeletal hand of the Boreal Ruins [-38,-76] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2554, "objective": 19549, "kind": "click", "elements": [{"map": 212599815, "element": 542712}], "why": "2554 objective 19549: the plaque of the fountain [-33,-53] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2554, "objective": 19576, "kind": "click", "elements": [{"map": 190842885, "element": 542713}], "why": "2554 objective 19576: the tomb [1,-9] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2556, "objective": 19581, "kind": "click", "elements": [{"map": 155976203, "element": 542715}], "why": "2556 objective 19581: the plank and chains of the Litneg wood [-14,-48] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2557, "objective": 19584, "kind": "click", "elements": [{"map": 243140611, "element": 542157}], "why": "2557 objective 19584: the fresco [20,66] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the fresco quest 2551 already reads)."},
+    {"quest": 2557, "objective": 19585, "kind": "click", "elements": [{"map": 243008258, "element": 542672}], "why": "2557 objective 19585: the fresco [24,62] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the fresco quest 2551 already reads)."},
+    {"quest": 2558, "objective": 19553, "kind": "click", "elements": [{"map": 158861824, "element": 542828}], "why": "2558 objective 19553: the remnant of white wall [-16,-62] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2558, "objective": 19588, "kind": "click", "elements": [{"map": 147851270, "element": 542830}], "why": "2558 objective 19588: the crown of thorns [-10,-9] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2559, "objective": 19590, "kind": "click", "elements": [{"map": 39845888, "element": 543247}], "why": "2559 objective 19590: the register between the two ovens of the farmers workshop [-26,-41] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"quest": 2559, "objective": 19591, "kind": "click", "elements": [{"map": 164758273, "element": 543248}], "why": "2559 objective 19591: the poster of the Kobalt mine [-17,-49] (Dofus pour les noobs, Histoire de Zabelle). The element is INFERRED from the 3.8.2.5 interactive elements of that map (the one element of the recent id range no other content uses)."},
+    {"objective": 19608, "quest": 2502, "kind": "lineage", "why": "«Selecciona el linaje que desees», the step client 3.8 adds to the tutorial for a Beliade: done on picking one in the Linajes tab, or on telling Beli Naje it is picked (83627). A class without lineages has none to pick and passes. INFERRED from the client's texts; no capture."},
+    {"objective": 19609, "quest": 2502, "kind": "objectives", "criterion": "PG!21", "why": "«Habla con Beli Naje para comenzar la aventura»: a Beliade does it with 83629 or 83630; every other class never meets her and ends the tutorial in the Dofusarium, as in 3.6. INFERRED from the client's texts (60662 «Como belíade, aún te queda una última cosa por aprender»)."}
   ]
 }

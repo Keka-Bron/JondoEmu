@@ -129,7 +129,7 @@
     {"npc": 7426, "map": 200803328, "cell": 158, "orientation": 1, "criterion": "Sc=940&(Qa=2091|Qf=2091|Qa=2498)", "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. Next to the analyser bench. The 3.6 client dream table selects the report by tier."},
     {"npc": 7427, "map": 200804354, "cell": 348, "orientation": 1, "criterion": "Qa=2498&Qo=19121&PO!30070", "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. Search the box for the optical module and expired liquor."},
     {"npc": 5237, "map": 188744196, "cell": 247, "orientation": 1, "criterion": "(Qa=2109&Qo=15668&Ue!-2109001)|(Qa=2109&Qo=15675&Qo>15674&Ue!-2109011)", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
-    {"npc": 5231, "map": 88080662, "cell": 330, "orientation": 1, "criterion": "(Qa=2109&Qo=15669&Ue!-2109002)|(Qa=2109&Qo=15676&Qo>15674&Ue!-2109012)", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
+    {"npc": 5231, "map": 88080662, "cell": 330, "orientation": 1, "criterion": "(Qa=2109&Qo=15669&Ue!-2109002)|(Qa=2109&Qo=15676&Qo>15674&Ue!-2109012)|Qa=2554", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
     {"npc": 5236, "map": 206307843, "cell": 326, "orientation": 1, "criterion": "(Qa=2109&Qo=15670&Ue!-2109003)|(Qa=2109&Qo=15677&Qo>15674&Ue!-2109013)", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
     {"npc": 5235, "map": 206307843, "cell": 291, "orientation": 1, "criterion": "(Qa=2109&Qo=15670&Ue!-2109004)|(Qa=2109&Qo=15677&Qo>15674&Ue!-2109014)", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
     {"npc": 5234, "map": 206307843, "cell": 123, "orientation": 1, "criterion": "(Qa=2109&Qo=15670&Ue!-2109005)|(Qa=2109&Qo=15677&Qo>15674&Ue!-2109015)", "why": "DPLN «Le serveur est actuellement en cours de maintenance». INFERRED cells and links from native step 2764. Remove only the duplicate. Placement relative to the original follows the illustrated market guide."},
@@ -198,7 +198,7 @@
     {"npc": 5123, "map": 95684097, "cell": 327, "orientation": 1, "criterion": "Qa=2107&Qo>15617&Qo=15618&Ue=-2107001&Ue!-2107002", "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Follow Blanquette around the castle with one treat for each stop."},
     {"npc": 5123, "map": 95687169, "cell": 338, "orientation": 1, "criterion": "Qa=2107&Qo>15617&Qo=15618&Ue=-2107002&Ue!-2107003", "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Follow Blanquette around the castle with one treat for each stop."},
     {"npc": 5123, "map": 95685123, "cell": 286, "orientation": 1, "criterion": "Qa=2107&Qo>15617&Qo=15618&Ue=-2107003&Ue!-2107004", "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Follow Blanquette around the castle with one treat for each stop."},
-    {"npc": 5123, "map": 95683075, "cell": 342, "orientation": 1, "criterion": "Qa=2107&Qo>15617&Qo=15618&Ue=-2107004&Ue!-2107005", "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Follow Blanquette around the castle with one treat for each stop."},
+    {"npc": 5123, "map": 95683075, "cell": 342, "orientation": 1, "criterion": "(Qa=2107&Qo>15617&Qo=15618&Ue=-2107004&Ue!-2107005)|(Qa=2107&Qo>15618&Qo<15619&PO!21749)", "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Follow Blanquette around the castle with one treat for each stop. Also shown while the follower it hands over is missing (recovery)."},
     {"npc": 7467, "map": 200807426, "cell": 371, "orientation": 1, "criterion": "Sc=940&((Qa=2091&Qo>15163)|Qf=2091|Qa=2501)", "why": "DPLN «Les paris sont ouverts». INFERRED cells and links from native step 3159. Roll the region and condition separately. Reopening or reconnecting keeps both until expiry. Turn in ten dice."},
     {"npc": 3381, "map": 139724293, "cell": 402, "orientation": 1, "criterion": "Qa=2500&Qo=19152&Qo>19151&Ue!-2500031", "why": "DPLN «Foire en question». INFERRED cells and links from native step 3158. Separate interview notes. Template 3381 stands in for the removed Gobelin Malin at the fair entrance."},
     {"npc": 3381, "map": 139723780, "cell": 340, "orientation": 1, "criterion": "Qa=2500&Qo=19152&Qo>19151&Ue!-2500032", "why": "DPLN «Foire en question». INFERRED cells and links from native step 3158. Separate interview notes. Template 3381 stands in for the removed Gobelin Malin at the fair entrance."},
@@ -289,6 +289,9 @@
     {"npc": 6634, "map": 17048580, "cell": 370, "orientation": 1, "criterion": "Qa=2441&Qo>18429&Qo>18430", "why": "DPLN «Soldats d'infortune». INFERRED cells and links from native step 3097. At the statue."},
     {"map": 219938819, "npc": 6445, "cell": 300, "remove": true, "why": "Replace the inferred position from quest 2440 with the scripted spawn for the same map."},
     {"map": 219938819, "npc": 6444, "cell": 315, "remove": true, "why": "Replace the inferred position from quest 2440 with the scripted spawn for the same map."},
+    {"npc": 8046, "map": 159649808, "cell": 284, "orientation": 1, "criterion": "Qa=2559", "why": "Bridge guard of 2559 objective 19554: Bonta's entrance [-25,-49] (Dofus pour les noobs, Histoire de Zabelle chapter 7). INFERRED cell, before the bridge gate."},
+    {"npc": 8047, "map": 212599808, "cell": 314, "orientation": 1, "criterion": "Qa=2560", "why": "Sports columnist of 2560 objective 19555: before Bonta's arena [-32,-59] (Dofus pour les noobs, Histoire de Zabelle chapter 8). INFERRED cell."},
+    {"npc": 1234, "map": 84411393, "cell": 341, "orientation": 1, "criterion": "Qa=2560", "why": "Syn Jorge of 2560 objective 19593: the burnt dragoeufs' village [-4,25] (Dofus pour les noobs, Histoire de Zabelle chapter 8). INFERRED cell, by the fountain."},
     {"npc": 6611, "map": 212731651, "cell": 287, "orientation": 1, "criterion": "Qa=2439&Qo<18380&PO=26143", "why": "DPLN «Ancré dans nos âmes». INFERRED cells and links from native step 3095. A revealed anchor is either unguarded or defended until a fight is won."},
     {"npc": 6611, "map": 212602375, "cell": 300, "orientation": 1, "criterion": "Qa=2439&Qo<18381&PO=26143", "why": "DPLN «Ancré dans nos âmes». INFERRED cells and links from native step 3095. A revealed anchor is either unguarded or defended until a fight is won."},
     {"npc": 6611, "map": 216401668, "cell": 284, "orientation": 1, "criterion": "Qa=2439&Qo<18382&PO=26143", "why": "DPLN «Ancré dans nos âmes». INFERRED cells and links from native step 3095. A revealed anchor is either unguarded or defended until a fight is won."},
@@ -625,7 +628,7 @@
     {"npc": 5354, "map": 201850883, "cell": 285, "orientation": 1, "criterion": "(Qa=2117&Qo>15868&Qo<15869)|(Qa=2117&Qo<15992&Qo>15865&Qo>15867&Qo>15869)", "why": "DPLN «Le vent se lève». INFERRED cells and links from native step 2772. Start the solo fight with the wind source."},
     {"npc": 5371, "map": 201850883, "cell": 314, "orientation": 1, "criterion": "Qa=2117&Qo>15868&Qo<15869", "why": "DPLN «Le vent se lève». INFERRED cells and links from native step 2772. Start the solo fight with the wind source."},
     {"npc": 5370, "map": 201850883, "cell": 300, "orientation": 1, "criterion": "Qa=2117&Qo<15992&Qo>15865&Qo>15867&Qo>15869&Ue=-2117004", "why": "DPLN «Le vent se lève». INFERRED cells and links from native step 2772. Hear about Reg’s disappearance after the final victory."},
-    {"npc": 5320, "map": 202901510, "cell": 300, "orientation": 1, "criterion": "(Qa=2114&Qo>15780&Qo<15785)|(Qa=2114&Qo>15792&Qo<15794)", "why": "DPLN «Une boîte pour les asservir tous». INFERRED cells and links from native step 2769. Pandora in the past. Learn Xelor’s plan, return with Servitude, fight the chains and take Bavdur back."},
+    {"npc": 5320, "map": 202901510, "cell": 300, "orientation": 1, "criterion": "((Qa=2114&Qo>15780&Qo<15785)|(Qa=2114&Qo>15792&Qo<15794))|(Qa=2114&Qo>15794&Qo<15795&PO!22144)", "why": "DPLN «Une boîte pour les asservir tous». INFERRED cells and links from native step 2769. Pandora in the past. Learn Xelor’s plan, return with Servitude, fight the chains and take Bavdur back. Also shown while the follower it hands over is missing (recovery)."},
     {"npc": 5321, "map": 202901510, "cell": 315, "orientation": 1, "criterion": "Qa=2114&Qo>15781&Qo<15782", "why": "DPLN «Une boîte pour les asservir tous». INFERRED cells and links from native step 2769. Allow restarting the ambush after defeat by defending Pandora from Bavdur."},
     {"npc": 5318, "map": 202115584, "cell": 285, "orientation": 1, "criterion": "(Qa=2114&Qo>15790&Qo<15793)|(Qa=2114&Qo>15794&Qo<15795)", "why": "DPLN «Une boîte pour les asservir tous». INFERRED cells and links from native step 2769. Lure Servitude into the past and return Bavdur once his master has forgotten the box."},
     {"npc": 5316, "map": 202900996, "cell": 344, "orientation": 1, "criterion": "Qf=2113&Qa!2114&Qf!2114", "why": "DPLN «Une boîte pour les asservir tous». INFERRED cells and links from native step 2769. After his escape, Draconiros warns of the box in the ruined Well of Dreams."},
@@ -684,6 +687,8 @@
     {"npc": 1052, "map": 182193153, "cell": 314, "orientation": 3, "criterion": "Qa=423&Qo>1690&Qo<1691&PO=17486|Qa=424&Qo>3135&Qo<1698&PO=17486", "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library."},
     {"npc": 6443, "map": 217317380, "cell": 259, "orientation": 3, "criterion": "Qa=121&(Qo<1659|(Qo>10174&Qo<1662))", "why": "DPLN Adepte des Écrits, eight answers in order. INFERRED links, cells and wrong-answer exits. Find Hoube in room four, defeat Soft Oak, hear Elya’s refusal then return to the prisoner twice."},
     {"npc": 1045, "map": 149426176, "cell": 301, "orientation": 3, "criterion": "Qa=121&Qo>2955&Qo<10173", "why": "DPLN Adepte des Écrits, eight answers in order. INFERRED links, cells and wrong-answer exits. Find Hoube in room four, defeat Soft Oak, hear Elya’s refusal then return to the prisoner twice."},
+    {"npc": 8086, "map": 188745217, "cell": 355, "orientation": 1, "why": "«L'Adepte des Écrits» (121), client 3.8: objective 1661 is talking to 8086 on this map. No source gives its cell: a visible walkable cell two along from the 1045 placement (353), not next to the map's other NPCs. A world without NPC 8086 leaves the row out."},
+    {"npc": 8086, "map": 149426176, "cell": 303, "orientation": 3, "criterion": "Qa=121&Qo>2955&Qo<10173", "why": "«L'Adepte des Écrits» (121), client 3.8: Ani N'Hubb in the glade is 8086 (same texts 60903/60904 as 1045's 6715/6716). Same window as the 1045 row; INFERRED cell beside it. A world without NPC 8086 leaves the row out."},
     {"npc": 1052, "map": 213910028, "cell": 317, "orientation": 3, "criterion": "Qa=421&Qo<1716|Qa=426&Qo>10358&Qo<10359&PO!9532", "why": "DPLN Champion Merveilleux and the native class spell list. INFERRED links, cells and enemy identity. Solo spy at the statue. Let the native Tanuki drops, Brochet and Potion recipes and Ougah drop check current quest progress. DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul."},
     {"npc": 1049, "map": 104202753, "cell": 301, "orientation": 3, "criterion": "Qa=120&Qo>1655&Qo<2962&Ue!-12001", "why": "DPLN Chevalier de l’Espoir and Dofuserie. INFERRED dialogue links, cells and enemy counts from the listed spells. Win against eight guards, collect Terra, visit Setag’s temple together, take him to the engraved stone and defeat the two dark spies alone."},
     {"npc": 1049, "map": 17048576, "cell": 300, "orientation": 3, "criterion": "Qa=120&Qo>2962&Qo<2963&Ue!-12002", "why": "DPLN Chevalier de l’Espoir and Dofuserie. INFERRED dialogue links, cells and enemy counts from the listed spells. Win against eight guards, collect Terra, visit Setag’s temple together, take him to the engraved stone and defeat the two dark spies alone."},
@@ -750,7 +755,7 @@
     {"npc": 996, "map": 88081167, "cell": 326, "orientation": 3, "criterion": "Qa=337&Qo>1292&Qo<1294", "why": "INFERRED links, cells and grades. DPLN Ingérence en Amakna, JOL and 3.6 criteria. Each witness counts once, in any order. The earlier poisoning decision selects the appropriate letter. The camp report requires a victory."},
     {"npc": 994, "map": 88212238, "cell": 343, "orientation": 3, "criterion": "Qa=337&Qo>1294&Qo<3182", "why": "INFERRED links, cells and grades. DPLN Ingérence en Amakna, JOL and 3.6 criteria. Each witness counts once, in any order. The earlier poisoning decision selects the appropriate letter. The camp report requires a victory."},
     {"npc": 1160, "map": 172228619, "cell": 379, "orientation": 3, "criterion": "(Qa=457|Qa=332|PO=10272)|(Qa=332|PO=10272)", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000. DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
-    {"npc": 770, "map": 167381514, "cell": 443, "orientation": 3, "criterion": "Qa=457|Qa=332|PO=10276|(Qa=1730&Qo>10953&Qo<10954)|(Qa=1901&Qo<12991)", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000."},
+    {"npc": 770, "map": 167381514, "cell": 443, "orientation": 3, "criterion": "Qa=457|Qa=332|PO=10276|(Qa=1730&Qo>10953&Qo<10954)|(Qa=1901&Qo<12991)|Qa=2553", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000."},
     {"npc": 770, "map": 63438849, "cell": 342, "orientation": 3, "criterion": "", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000."},
     {"npc": 1159, "map": 73401345, "cell": 270, "orientation": 3, "criterion": "Qa=456&Qo>3104", "why": "INFERRED links, cells and timer. DPLN Pense-bête. Dialogue 40510 splits the water in half. Nibé keeps one half, the other is for Surivitna. Native recipe 10223 requires a level 179 smith."},
     {"npc": 1157, "map": 216531204, "cell": 274, "orientation": 3, "criterion": "Qa=451&Qo>3092&Qo<3094", "why": "INFERRED links, cells and passage. DPLN La mémoire en lambeaux, native objective ids and client map elements. Use the plant again, read the torn note, free Pouere, find Nyangaspar and use a climbing rope."},
@@ -985,7 +990,7 @@
     {"map": 196609282, "npc": 4801, "cell": 290, "orientation": 3, "criterion": "Qa=2059&Qo>14923&Qo<14925"},
     {"map": 197264388, "npc": 4801, "cell": 315, "orientation": 3, "criterion": "Qa=2059&Qo>14924&Qo<14828"},
     {"map": 196870144, "npc": 4801, "cell": 347, "orientation": 3, "criterion": "(Qa=2059&Qo>14828)|Qf=2059"},
-    {"map": 196871176, "npc": 4804, "cell": 287, "orientation": 1, "criterion": "Qa=2059&Qo>14823&Qo<14825"},
+    {"map": 196871176, "npc": 4804, "cell": 287, "orientation": 1, "criterion": "(Qa=2059&Qo>14823&Qo<14825)|(Qa=2059&Qo>14825&Qo<14827&PO!20840)", "why": "Also shown while the follower it hands over is missing (recovery)."},
     {"map": 197264388, "npc": 4804, "cell": 326, "orientation": 3, "criterion": "Qa=2059&Qo>14826&Qo<14827"},
     {"map": 197002244, "npc": 4805, "cell": 464, "orientation": 1, "criterion": "Qa=2058&Qo<14809"},
     {"map": 196870154, "npc": 4836, "cell": 271, "orientation": 3, "criterion": "Qa=2058&Qo>14809"},
@@ -1074,7 +1079,7 @@
     {"map": 197264390, "npc": 4859, "cell": 269, "orientation": 3, "criterion": "Qa=2065&Sc=945"},
     {"map": 197264392, "npc": 4858, "cell": 266, "orientation": 3, "criterion": "Qa=2065&Sc=945"},
     {"map": 197264392, "npc": 4859, "cell": 266, "orientation": 3, "criterion": "Qa=2065&Sc=945"},
-    {"map": 197002246, "npc": 4809, "cell": 313, "orientation": 3, "criterion": "Qa=2057&Qo<14806"},
+    {"map": 197002246, "npc": 4809, "cell": 313, "orientation": 3, "criterion": "(Qa=2057&Qo<14806)|(Qa=2057&Qo>14806&Qo<14807&PO!20823)", "why": "Also shown while the follower it hands over is missing (recovery)."},
     {"map": 14551301, "npc": 4809, "cell": 260, "orientation": 3, "criterion": "(Qa=2057&Qo>14807)|Qf=2057"},
     {"map": 197002246, "npc": 4814, "cell": 314, "orientation": 5, "criterion": "Qa=2057&Qo<14805"},
     {"map": 196871178, "npc": 4881, "cell": 296, "orientation": 3, "criterion": "Sc=945&Qa=2070&Qo>14920&Qo<14921", "why": "The Shokipik appears after the wheat is used on its objective map. Cell inferred."},
@@ -6286,8 +6291,8 @@
       "npc": 5558,
       "cell": 315,
       "orientation": 1,
-      "criterion": "(PL>89&Qf=2149&Qo<16262)|(Qa=2164&Qo<16262)|Qf=2164",
-      "why": "Florawa in the garden of the alchemists' workshop [23,-29] (the derived cell 315 kept), gone from the garden while she is escorted (after 16262). Dofus pour les noobs («Dites-le avec des fleurs»)."
+      "criterion": "((PL>89&Qf=2149&Qo<16262)|(Qa=2164&Qo<16262)|Qf=2164)|(Qa=2164&Qo>16262&Qo<16264&PO!23030)",
+      "why": "Florawa in the garden of the alchemists' workshop [23,-29] (the derived cell 315 kept), gone from the garden while she is escorted (after 16262). Dofus pour les noobs («Dites-le avec des fleurs»). Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 205522436,
@@ -9665,32 +9670,32 @@
       "npc": 1294,
       "cell": 288,
       "orientation": 1,
-      "criterion": "Qf!590&Qo<3746",
-      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Ally Storm (Staurme Sioux, the Sram) in the wood [-59,-52] until she is escorted. INFERRED cell."
+      "criterion": "(Qf!590&Qo<3746)|(Qf!590&Qa=590&Qo>3746&Qo<3747&PO!11235)",
+      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Ally Storm (Staurme Sioux, the Sram) in the wood [-59,-52] until she is escorted. INFERRED cell. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54163252,
       "npc": 1295,
       "cell": 302,
       "orientation": 1,
-      "criterion": "Qf!590&Qo<3749",
-      "why": "Dofus pour les noobs («Promenons nous dans les bois»): DaLny Storm (Staurme Jauni, the Iop) in the wood until he is escorted. INFERRED cell."
+      "criterion": "(Qf!590&Qo<3749)|(Qf!590&Qa=590&Qo>3749&Qo<3750&PO!11236)",
+      "why": "Dofus pour les noobs («Promenons nous dans les bois»): DaLny Storm (Staurme Jauni, the Iop) in the wood until he is escorted. INFERRED cell. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54163252,
       "npc": 1293,
       "cell": 301,
       "orientation": 1,
-      "criterion": "Qf!590&Qo<3752",
-      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Richard Rouge (Reltux Richards, the blue Xelor) in the wood [-59,-52] until he is escorted. INFERRED cell."
+      "criterion": "(Qf!590&Qo<3752)|(Qf!590&Qa=590&Qo>3752&Qo<3753&PO!11234)",
+      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Richard Rouge (Reltux Richards, the blue Xelor) in the wood [-59,-52] until he is escorted. INFERRED cell. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54163252,
       "npc": 1296,
       "cell": 287,
       "orientation": 1,
-      "criterion": "Qf!590&Qo<3755",
-      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Grimebène (Bern Grim) in the wood until he is escorted. INFERRED cell."
+      "criterion": "(Qf!590&Qo<3755)|(Qf!590&Qa=590&Qo>3755&Qo<3756&PO!11237)",
+      "why": "Dofus pour les noobs («Promenons nous dans les bois»): Grimebène (Bern Grim) in the wood until he is escorted. INFERRED cell. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 177209344,
@@ -12075,8 +12080,9 @@
       "orientation": 1,
       "why": "Arctalante (7699) in the room after the Coto del Venerable's boss (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): she comes between the player and the sleeping Venerable and, once the dungeon is won, offers the way out (79923). INFERRED cell, on the walkable cells."
     },
-  {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "(Qa=596&(SH>19|SH<8))|(Qa=1318&Qo>7213&Qo<7222)", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
+  {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "((Qa=596|Qa=678|(Qo>4177&Qf!678))&(SH>19|SH<8))|(Qa=1318&Qo>7213&Qo<7222)", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell. Also while 678 is in hand, and after it could still be taken once 596 is closed: 678 asks only for 596 begun (client criterion of 678: Qo>4177; Dofus pour les noobs, «Chaud du S.L.I.P.»), at night (20-08h)."},
   {"map": 57279745, "npc": 2029, "cell": 303, "orientation": 1, "criterion": "Qa=1318&Qo>7219&Qo<7221", "why": "The S.L.O.P. (2029) appears after the failed invocation (7219-7220). INFERRED cell."},
+  {"map": 54790159, "npc": 1365, "cell": 369, "orientation": 1, "why": "Fight club (656): Dofus pour les noobs (\u00abFight club\u00bb): Chuck stands in the tavern at [-77,-38] and takes you to the cellar where the fights are held; client line 8167 and reply 8164 (visit the cellar). INFERRED cell and facing."},
   {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
   {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."},
     {"map": 236453888, "npc": 6743, "cell": 300, "remove": true, "why": "Devoir de réserve / La proie des vérités (2531, 2517). https://www.dofuspourlesnoobs.com/devoir-de-reserve.html The default placements covered the Venerable before the confrontation. Reveal the later speakers in story order. Cells inferred."},
@@ -14276,120 +14282,120 @@
       "npc": 4357,
       "cell": 328,
       "orientation": 1,
-      "criterion": "Qa=1960&Qo<13939",
-      "why": "Rathrosk the young dragon, locked in the cage drum of the móguices' machine (DPLN «Ça sent le gaz»: «vous découvrez un petit dragon enfermé», its screenshot shows him inside the bars of the drum between the big wheel and the tower). Cell INFERRED from that screenshot against the client's own drawing of the map; he stays until the lock is broken (13939)."
+      "criterion": "(Qa=1960&Qo<13939)|(Qa=1960&Qo>13941&Qo<13943&PO!19661)",
+      "why": "Rathrosk the young dragon, locked in the cage drum of the móguices' machine (DPLN «Ça sent le gaz»: «vous découvrez un petit dragon enfermé», its screenshot shows him inside the bars of the drum between the big wheel and the tower). Cell INFERRED from that screenshot against the client's own drawing of the map; he stays until the lock is broken (13939). Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54164785,
       "npc": 1325,
       "cell": 303,
       "orientation": 1,
-      "criterion": "SD=1&Qa!636",
-      "why": "The wounded hunter on Sunday at [-62,-49] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=1&Qa!636)|(SD=1&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Sunday at [-62,-49] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54167854,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=2&Qa!636",
-      "why": "The wounded hunter on Monday at [-68,-46] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=2&Qa!636)|(SD=2&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Monday at [-68,-46] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54168880,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=3&Qa!636",
-      "why": "The wounded hunter on Tuesday at [-70,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=3&Qa!636)|(SD=3&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Tuesday at [-70,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54162741,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=4&Qa!636",
-      "why": "The wounded hunter on Wednesday at [-58,-53] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=4&Qa!636)|(SD=4&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Wednesday at [-58,-53] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54166320,
       "npc": 1325,
       "cell": 299,
       "orientation": 1,
-      "criterion": "SD=5&Qa!636",
-      "why": "The wounded hunter on Thursday at [-65,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=5&Qa!636)|(SD=5&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Thursday at [-65,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54162745,
       "npc": 1325,
       "cell": 301,
       "orientation": 1,
-      "criterion": "SD=6&Qa!636",
-      "why": "The wounded hunter on Friday at [-58,-57] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=6&Qa!636)|(SD=6&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Friday at [-58,-57] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54164276,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=7&Qa!636",
-      "why": "The wounded hunter on Saturday at [-61,-52] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+      "criterion": "(SD=7&Qa!636)|(SD=7&Qa=636&PO!11380)",
+      "why": "The wounded hunter on Saturday at [-61,-52] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54170934,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=1&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Sunday at [-74,-54] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=1&Qf=636&Qa!637&Qf!637)|(SD=1&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Sunday at [-74,-54] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54166335,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=2&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Monday at [-65,-63] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=2&Qf=636&Qa!637&Qf!637)|(SD=2&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Monday at [-65,-63] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54164286,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=3&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Tuesday at [-61,-62] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=3&Qf=636&Qa!637&Qf!637)|(SD=3&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Tuesday at [-61,-62] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54165818,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=4&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Wednesday at [-64,-58] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=4&Qf=636&Qa!637&Qf!637)|(SD=4&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Wednesday at [-64,-58] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54168380,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=5&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Thursday at [-69,-60] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=5&Qf=636&Qa!637&Qf!637)|(SD=5&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Thursday at [-69,-60] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54169397,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=6&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Friday at [-71,-53] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=6&Qf=636&Qa!637&Qf!637)|(SD=6&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Friday at [-71,-53] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54168889,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=7&Qf=636&Qa!637&Qf!637",
-      "why": "The wounded hunter's second plea on Saturday at [-70,-57] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=7&Qf=636&Qa!637&Qf!637)|(SD=7&Qa=637&PO!11380)",
+      "why": "The wounded hunter's second plea on Saturday at [-70,-57] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54174539,
@@ -14644,7 +14650,7 @@
     {"npc": 3960, "map": 179831810, "cell": 344, "orientation": 3, "criterion": "Qa=1875", "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending."},
     {"npc": 3957, "map": 179962371, "cell": 344, "orientation": 3, "criterion": "Qa=1875", "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending."},
     {"npc": 3958, "map": 179962368, "cell": 344, "orientation": 3, "criterion": "Qa=1875", "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending."},
-    {"npc": 3965, "map": 172758018, "cell": 400, "orientation": 3, "criterion": "Qa=1875&Qo>12585&Qo<12586", "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending."},
+    {"npc": 3965, "map": 172758018, "cell": 400, "orientation": 3, "criterion": "(Qa=1875&Qo>12585&Qo<12586)|(Qa=1875&Qo>12586&Qo<12587&PO!18887)", "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending. Also shown while the follower it hands over is missing (recovery)."},
     {"map": 181404680, "npc": 3892, "cell": 329, "orientation": 1, "criterion": "(Qa=1863&Qo>12419&Qo<12420)|(Qa=1865&Qo>12441&Qo<12443)", "why": "1863 mini village dynamic NPC; native template and DPLN sequence. INFERRED cell."},
     {"map": 181404680, "npc": 3891, "cell": 302, "orientation": 1, "criterion": "(Qa=1863&Qo>12420&Qo<12421)|(Qa=1865&Qo>12443&Qo<12444)", "why": "1863 mini village dynamic NPC; native template and DPLN sequence. INFERRED cell."},
     {"map": 181141508, "npc": 3899, "cell": 246, "orientation": 1, "criterion": "PL>159&Qa!1863&Qf!1863&PO=18844", "why": "1863 Champallucination: Meriana hallucination first. Hallucinations are restricted to the caverne [-14,31] and follow edible spore tokens."},
@@ -14661,7 +14667,7 @@
     {"map": 171707908, "npc": 3940, "cell": 286, "orientation": 3, "criterion": "Qa=1872&Qo>12518&Qo<12519", "why": "Native NPC and quest location; walkable cell inferred, not a captured placement."},
     {"map": 171705864, "npc": 3941, "cell": 286, "orientation": 3, "criterion": "Qa=1872&Qo>12518&Qo<12520", "why": "Native NPC and quest location; walkable cell inferred, not a captured placement."},
     {"map": 171706889, "npc": 3942, "cell": 286, "orientation": 3, "criterion": "Qa=1872&Qo>12518&Qo<12523", "why": "Native NPC and quest location; walkable cell inferred, not a captured placement."},
-    {"map": 179178764, "npc": 3915, "cell": 315, "orientation": 1, "criterion": "Qa=1874&Qo>12567&Qo<12574", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
+    {"map": 179178764, "npc": 3915, "cell": 315, "orientation": 1, "criterion": "(Qa=1874&Qo>12567&Qo<12574)|(Qa=1874&Qo>12574&Qo<12576&PO!18882)", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry. Also shown while the follower it hands over is missing (recovery)."},
     {"map": 179178764, "npc": 3954, "cell": 300, "orientation": 3, "criterion": "Qa=1874&Qo>12567&Qo<12569", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
     {"map": 179178764, "npc": 3955, "cell": 301, "orientation": 3, "criterion": "Qa=1874&Qo>12567&Qo<12569", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
     {
@@ -14669,56 +14675,56 @@
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=1&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 1 at [-54,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=1&Qf=637&Qa!638&Qf!638)|(SD=1&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 1 at [-54,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54161730,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=2&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 2 at [-56,-66] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=2&Qf=637&Qa!638&Qf!638)|(SD=2&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 2 at [-56,-66] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54160191,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=3&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 3 at [-53,-63] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=3&Qf=637&Qa!638&Qf!638)|(SD=3&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 3 at [-53,-63] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54162245,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=4&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 4 at [-57,-69] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=4&Qf=637&Qa!638&Qf!638)|(SD=4&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 4 at [-57,-69] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54163777,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=5&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 5 at [-60,-65] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=5&Qf=637&Qa!638&Qf!638)|(SD=5&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 5 at [-60,-65] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54160195,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=6&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 6 at [-53,-67] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=6&Qf=637&Qa!638&Qf!638)|(SD=6&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 6 at [-53,-67] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 54162748,
       "npc": 1325,
       "cell": 300,
       "orientation": 1,
-      "criterion": "SD=7&Qf=637&Qa!638&Qf!638",
-      "why": "The wounded hunter's third plea on weekday 7 at [-58,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+      "criterion": "(SD=7&Qf=637&Qa!638&Qf!638)|(SD=7&Qa=638&PO!11380)",
+      "why": "The wounded hunter's third plea on weekday 7 at [-58,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 161218564,
@@ -17674,8 +17680,8 @@
       "npc": 3121,
       "cell": 300,
       "orientation": 1,
-      "criterion": "(Qa!1707&Qf!1707)|(Qa=1707&Qo>10630&Qo<10633)",
-      "why": "The Gobbowl fan at the Zurcalia outpost' stones [-2,-6] (quest 1707 launch position) before the quest, and again when he is brought back (10631/10632). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+      "criterion": "((Qa!1707&Qf!1707)|(Qa=1707&Qo>10630&Qo<10633))|(Qa=1707&Qo<10638&PO!17560)",
+      "why": "The Gobbowl fan at the Zurcalia outpost' stones [-2,-6] (quest 1707 launch position) before the quest, and again when he is brought back (10631/10632). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "map": 161220614,
@@ -18903,11 +18909,11 @@
     },
     {
       "cell": 314,
-      "criterion": "Qa=2165&Qo>16931&Qo<16933",
+      "criterion": "(Qa=2165&Qo>16931&Qo<16933)|(Qa=2165&Qo>16932&Qo<16938&PO!23706)",
       "map": 206833157,
       "npc": 5860,
       "orientation": 3,
-      "why": "Où est mon samouraï ? (2165). Client 3.6 NPC 5860 «Zhou'tan» on map 206833157 [37,-40] subarea 952. INFERRED: cell 314 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "Où est mon samouraï ? (2165). Client 3.6 NPC 5860 «Zhou'tan» on map 206833157 [37,-40] subarea 952. INFERRED: cell 314 is walkable in map_walkable_cells.json. Exact position and facing need a capture. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "cell": 369,
@@ -18974,20 +18980,20 @@
       "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 NPC 6123 «Prisme mental» on map 211288070 [0,0] subarea 922. INFERRED: cell 300 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
     },
     {
-      "cell": 272,
+      "cell": 329,
       "criterion": "Qa=2188&Qo>17178&Qo<17179",
       "map": 211288070,
       "npc": 6126,
       "orientation": 3,
-      "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 NPC 6126 «Manifestation du Wukin» on map 211288070 [0,0] subarea 922. INFERRED: cell 272 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 NPC 6126 «Manifestation du Wukin» on map 211288070 [0,0] subarea 922. INFERRED cell: DPLN picture 6l72 shows the Prisme mental with the manifestations beside it; this one stands to the lower right of the prism (cell 300), clear of the pillar that hides cell 302 and no longer overlapping the prism on screen. Facing needs a capture."
     },
     {
-      "cell": 328,
+      "cell": 298,
       "criterion": "Qa=2188&Qo>17178&Qo<17179",
       "map": 211288070,
       "npc": 6127,
       "orientation": 3,
-      "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 NPC 6127 «Manifestation du Wukang» on map 211288070 [0,0] subarea 922. INFERRED: cell 328 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 NPC 6127 «Manifestation du Wukang» on map 211288070 [0,0] subarea 922. INFERRED cell: DPLN picture 6l72 shows the Prisme mental with the manifestations beside it; this one stands to the left of the prism (cell 300), no longer overlapping it on screen. Facing needs a capture."
     },
     {
       "cell": 314,
@@ -19055,11 +19061,11 @@
     },
     {
       "cell": 341,
-      "criterion": "Qa=2158&Qo=17086&PO=23724",
+      "criterion": "(Qa=2158&Qo=17086&PO=23724)|(Qa=2158&Qo>17086&Qo<16956&PO!23725)",
       "map": 206309378,
       "npc": 5718,
       "orientation": 1,
-      "why": "L'épopée du moine pèlerin (2158), objective 17086. Client 3.6 NPC 5718 «Zangzang» on map 206309378 [23,-29] subarea 951. INFERRED: cell 341 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "L'épopée du moine pèlerin (2158), objective 17086. Client 3.6 NPC 5718 «Zangzang» on map 206309378 [23,-29] subarea 951. INFERRED: cell 341 is walkable in map_walkable_cells.json. Exact position and facing need a capture. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "cell": 386,
@@ -19071,11 +19077,11 @@
     },
     {
       "cell": 285,
-      "criterion": "Qa=2158&Qo>16953&Qo<16957",
+      "criterion": "(Qa=2158&Qo>16953&Qo<16957)|(Qa=2158&Qo>16956&Qo<16961&PO!23726)",
       "map": 207621130,
       "npc": 5718,
       "orientation": 1,
-      "why": "L'épopée du moine pèlerin (2158). Client 3.6 NPC 5718 «Zangzang» on map 207621130 [25,-34] subarea 942 Sealed Prison. INFERRED: cell 285 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "L'épopée du moine pèlerin (2158). Client 3.6 NPC 5718 «Zangzang» on map 207621130 [25,-34] subarea 942 Sealed Prison. INFERRED: cell 285 is walkable in map_walkable_cells.json. Exact position and facing need a capture. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "cell": 343,
@@ -19103,11 +19109,11 @@
     },
     {
       "cell": 386,
-      "criterion": "Qa=2158&Qo>16962&Qo<16968",
+      "criterion": "(Qa=2158&Qo>16962&Qo<16968)|(Qa=2158&Qo>16966&Qo<16972&PO!23728)",
       "map": 211289090,
       "npc": 5942,
       "orientation": 1,
-      "why": "L'épopée du moine pèlerin (2158). Client 3.6 NPC 5942 «Wujinsha» on map 211289090 [23,-25] subarea 944. INFERRED: cell 386 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+      "why": "L'épopée du moine pèlerin (2158). Client 3.6 NPC 5942 «Wujinsha» on map 211289090 [23,-25] subarea 944. INFERRED: cell 386 is walkable in map_walkable_cells.json. Exact position and facing need a capture. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "cell": 343,
@@ -21300,11 +21306,11 @@
     },
     {
       "cell": 300,
-      "criterion": "Qa=593&Qo<3987&Qo>3986",
+      "criterion": "(Qa=593&Qo<3987&Qo>3986)|(Qa=593&Qo>3987&Qo<3989&PO!11464)",
       "map": 54531089,
       "npc": 1355,
       "orientation": 1,
-      "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1355 «Judas Sticau» on map 54531089 [-81,-44] subarea 601. Visibility follows 3987, 3986. Cell 300 measured on the guide's picture; INFERRED facing."
+      "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1355 «Judas Sticau» on map 54531089 [-81,-44] subarea 601. Visibility follows 3987, 3986. Cell 300 measured on the guide's picture; INFERRED facing. Also shown while the follower it hands over is missing (recovery)."
     },
     {
       "cell": 310,
@@ -21530,27 +21536,27 @@
     },
     {
       "cell": 301,
-      "criterion": "Qa=596&(SH>19|SH<8)",
+      "criterion": "(Qa=596|Qa=678|(Qo>4177&Qf!678))&(SH>19|SH<8)",
       "map": 57279745,
       "npc": 1379,
       "orientation": 1,
-      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1379 «Lulu Cotte» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 301 and facing."
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1379 «Lulu Cotte» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 301 and facing. Also while 678 is in hand, and after it could still be taken once 596 is closed: 678 asks only for 596 begun (client criterion of 678: Qo>4177; Dofus pour les noobs, «Chaud du S.L.I.P.»), at night (20-08h)."
     },
     {
       "cell": 300,
-      "criterion": "Qa=596&(SH>19|SH<8)",
+      "criterion": "(Qa=596|Qa=678|(Qo>4177&Qf!678))&(SH>19|SH<8)",
       "map": 57279745,
       "npc": 1380,
       "orientation": 1,
-      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1380 «Lebar» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 300 and facing."
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1380 «Lebar» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 300 and facing. Also while 678 is in hand, and after it could still be taken once 596 is closed: 678 asks only for 596 begun (client criterion of 678: Qo>4177; Dofus pour les noobs, «Chaud du S.L.I.P.»), at night (20-08h)."
     },
     {
       "cell": 289,
-      "criterion": "Qa=596&(SH>19|SH<8)",
+      "criterion": "(Qa=596|Qa=678|(Qo>4177&Qf!678)|Qa=679)&(SH>19|SH<8)",
       "map": 57279745,
       "npc": 1378,
       "orientation": 1,
-      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1378 «Lesson» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 289 and facing."
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1378 «Lesson» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 289 and facing. Also while 678 is in hand, and after it could still be taken once 596 is closed: 678 asks only for 596 begun (client criterion of 678: Qo>4177; Dofus pour les noobs, «Chaud du S.L.I.P.»), at night (20-08h). He also takes the bounties of 679 (client objectives 4259-4262), which can outlast 596."
     },
     {
       "cell": 301,
@@ -22446,6 +22452,7 @@
     {"map": 243139843, "npc": 8096, "cell": 248, "orientation": 3, "criterion": "Qa=2572&Qo>19730&Qo<19731", "why": "The spirit of Ninma at the sisters' statues [21,61] (2572 objective 19731). No source gives the cell: INFERRED, a walkable cell of the map, not next to another NPC, facing the player. Among the statues."},
     {"map": 240123904, "npc": 8027, "cell": 507, "orientation": 1, "criterion": "(Qa=2572&Qo>19731)|(Qf=2572&Qa!2573&Qf!2573)|(Qa=2573&Qo<19734)", "why": "Joris at the dragons' rock [5,45] (2572 objective 19733 and the start of 2573, whose giver he is on this map). No source gives his cell: INFERRED, beside the arrival cell 521 (the measured landing of the rock), not next to a dragon, facing the player."},
     {"map": 243140612, "npc": 8101, "cell": 247, "orientation": 1, "criterion": "Qf=2551|(Qa=2551&Qo>19560)", "why": "Champion of the Dragons at the Source zaap [20,67] (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html)). Cell not given by any source: a visible walkable cell east of the zaap (c272), clear of Joris' 2551 cell 297, facing the player. INFERRED: present once the Source is open (2551 past the portal)."},
-    {"map": 243139584, "npc": 8093, "cell": 277, "orientation": 3, "why": "Zuhul, Guardian of the Source on the Pinnacle of the Temple (dungeon 208, Dofus pour les noobs «Zuhul, gardien de la Source»): the summit's only NPC, whose replies 94296/94295 start the final fight. No source gives his cell: a visible ground cell east of the altar (286), clear of the teleporter (227), facing the player. INFERRED."}
+    {"map": 243139584, "npc": 8093, "cell": 277, "orientation": 3, "why": "Zuhul, Guardian of the Source on the Pinnacle of the Temple (dungeon 208, Dofus pour les noobs «Zuhul, gardien de la Source»): the summit's only NPC, whose replies 94296/94295 start the final fight. No source gives his cell: a visible ground cell east of the altar (286), clear of the teleporter (227), facing the player. INFERRED."},
+    {"map": 241441801, "npc": 8049, "cell": 244, "orientation": 3, "why": "Beli Naje in the room of the six dragons' pillars, new in client 3.8 (subarea 536, the tutorial's temple): open ground at the back of the platform, facing whoever arrives. The cell is INFERRED."}
   ]
 }
