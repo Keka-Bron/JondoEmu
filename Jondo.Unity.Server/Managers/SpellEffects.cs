@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Jondo.Unity.World.Combat;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -515,6 +516,23 @@ namespace Jondo.Unity.Server.Managers
         public static IReadOnlyList<SpellEffect> Criticos(int hechizo, int grado)
             => Leer(hechizo, grado).Criticos;
 
+        /// <summary>
+        /// The Germildiou's death (19932, grade 2) puts "Bouillie bordelaise" (2385) on the Esprit de
+        /// contagion, has the other germs take 2385 off (19933) and takes his invulnerability from
+        /// whoever carries it (19934). Played down the list, each death wiped the state it had just
+        /// put and none ever found it, so he could not be hurt at all. «Si un autre Germildiou est
+        /// éliminé alors que l'Esprit de Contagion possède l'état Bouillie Bordelaise, il devient
+        /// vulnérable pour 2 tours» (Dofus pour les noobs): a death judges the state the one before
+        /// left, and its own goes on last. INFERRED from the guide, and kept to this spell: many
+        /// others put a state for the very rows below to read.
+        /// </summary>
+        private static void JudgeTheStateBeforeIt(int spell, int grade, List<SpellEffect> rows)
+        {
+            const int GermsDeath = 19932, Slurry = 2385;
+            if (spell != GermsDeath || grade != 2 || rows.Count != 3) return;
+            if (rows[0].EffectId == EffectSupport.AddState && rows[0].Value == Slurry) rows.Reverse();
+        }
+
         private static (List<SpellEffect> Normales, List<SpellEffect> Criticos)
             Leer(int hechizo, int grado)
         {
@@ -537,6 +555,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!source.TryRead(hechizo, clave.Item2, out string effects, out string criticals, out int stack)) continue;
                     Parsear(effects, normales, stack);
                     Parsear(criticals, criticos, stack);
+                    JudgeTheStateBeforeIt(hechizo, clave.Item2, normales);
                     _cache[clave] = normales;
                     _criticos[clave] = criticos;
                     return (normales, criticos);
@@ -573,6 +592,7 @@ namespace Jondo.Unity.Server.Managers
                                      $"grade {grado}: {ex.Message}");
                 }
 
+                JudgeTheStateBeforeIt(hechizo, clave.Item2, normales);
                 _cache[clave] = normales;
                 _criticos[clave] = criticos;
                 // Each critical row to its normal twin: the same place in the list, the same effect.

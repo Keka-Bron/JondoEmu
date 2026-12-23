@@ -67,6 +67,20 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(captured.Effects);
         }
 
+        [Fact]
+        public void A_common_monster_yields_the_quest_soul_its_own_row_names()
+        {
+            SoulCapture.Soul[] group = [new(970, 1, 100, false, false), new(2917, 1, 100, false, false)];
+            int Pick(bool seeking, bool holds) => SoulCaptureHandler.QuestSoul(group, seeking,
+                m => m == 2917 ? [(34132, "Qo=3829&PO!34132")] : [(9718, "")],
+                (monster, item, criterion) => holds);
+            Assert.Equal(0, Pick(false, true));
+            Assert.Equal(0, Pick(true, false));
+            Assert.Equal(34132, Pick(true, true));
+            Assert.Empty(SoulCapture.Capture(group, 90, 100, new Random(1), 34132));
+            Assert.Equal(34132, Assert.Single(SoulCapture.Capture(group, 1000, 100, new Random(1), 34132)).Item);
+        }
+
         private static readonly Equipment.ItemEffect[] Small =
         {
             new(SoulCapture.PowerEffect, 50, 100, 0),

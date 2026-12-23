@@ -96,7 +96,7 @@ public static class NpcHarvests
         return session.CharacterId > 0 && session.MapId == site.Map && !session.State.IsInFight &&
             log != null && QuestCriterion.Judge(site.Criterion, log) is { Broke: false, Met: true } &&
             (site.MemorialTimer == 0 || Equipment.HowMany(session, site.MemorialTimer) == 0 ||
-             Equipment.MinutesSinceReceived(session, site.MemorialTimer, DateTimeOffset.UtcNow) >= site.CooldownMinutes) &&
+             Equipment.MinutesSinceReceived(session, site.MemorialTimer, Jondo.Unity.World.Quests.QuestCriterion.Now) >= site.CooldownMinutes) &&
             Visible(site.Map,site.Npc,session.CharacterId);
     }
     /// <summary>Call only after verifying the actual offered reply and closing its dialogue.</summary>

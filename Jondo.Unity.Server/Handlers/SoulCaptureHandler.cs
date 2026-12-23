@@ -53,6 +53,26 @@ namespace Jondo.Unity.Server.Handlers
             return 0;
         }
 
+        // Any other monster whose own row names a quest item: Lafairé Danlsak (592), the four plants and
+        // drops of 1951. None is a guardian or an archmonster, so without this the stone caught nothing.
+        // One eligible soul per fight, as with the Hordemons.
+        internal static int QuestSoul(IEnumerable<SoulCapture.Soul> souls, bool seeking,
+            Func<int, IEnumerable<(int ObjectId, string Criterion)>> rows,
+            Func<int, int, string, bool> eligible)
+        {
+            if (!seeking) return 0;
+            foreach (int monster in souls.Select(s => s.Monster).Distinct())
+                foreach (var (item, criterion) in rows(monster))
+                    if (criterion.Contains('Q') && eligible(monster, item, criterion))
+                        return item;
+            return 0;
+        }
+
+        // Older runs could mark 3829 on a win without a stone. Keep the duel recoverable until
+        // Lafairé's handover, after a real capture.
+        private static string CaptureCriterion(int monster, int item, string criterion)
+            => monster == 2917 && item == 34132 ? "Qa=592&Qo>3828&Qo<3932&PO!34132" : AsCarried(criterion);
+
         public static async Task<int?> FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             if (!won || fight.SoulStoneFight == true) return null;
@@ -91,11 +111,18 @@ namespace Jondo.Unity.Server.Handlers
                 questItem = BanditSoul(souls, me.Buffs.TieneEstado(SoulCapture.SeekerState),
                     DatabaseManager.GetMonsterSouls, (monster, criterion) =>
                         FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster), _dice);
+            // Hordemons and bandits keep their own rules above: a stone too weak for them is refused.
+            if (questItem == 0 && !souls.Any(s => s.Guardian || s.Archmonster))
+                questItem = QuestSoul(souls.Where(s => s.Monster is not (118 or 119 or 153 or (>= 3840 and <= 3843))),
+                    me.Buffs.TieneEstado(SoulCapture.SeekerState), DatabaseManager.GetMonsterSouls,
+                    (monster, item, criterion) =>
+                        Forgemagic.TemplateOf(item)?.Type is not (SoulCapture.GuardianType or SoulCapture.ArchmonsterType)
+                        && FightHandler.SeLoLleva(fight, CaptureCriterion(monster, item, criterion), monsterId: monster));
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice, questItem);
             if (stones.Count == 0)
             {
                 Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
-                                  $"the strongest soul is level {souls.Max(s => s.Level)}.");
+                                  $"the strongest soul is level {souls.Max(s => s.Level)}, quest item {questItem}.");
                 return null;
             }
 
@@ -152,11 +179,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (criterion.Length == 0) continue;
                     if (Forgemagic.TemplateOf(item)?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType) continue;
-                    var captureCriterion = monster == 2917 && item == 34132
-                        // Older runs could mark 3829 on a win without a stone. Keep the duel
-                        // recoverable until Lafairé's handover, after a real capture.
-                        ? "Qa=592&Qo>3828&Qo<3932&PO!34132"
-                        : AsCarried(criterion);
+                    var captureCriterion = CaptureCriterion(monster, item, criterion);
                     if (!FightHandler.SeLoLleva(fight, captureCriterion, monsterId: monster)) continue;
                     if (await Equipment.GiveAsync(session, item, 1))
                     {

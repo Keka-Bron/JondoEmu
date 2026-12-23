@@ -61,5 +61,24 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(other.State.Barter.Laid);
             Assert.Same(other, SessionContext.Actual);
         }
+
+        [Fact]
+        public async Task A_stack_already_on_the_table_changes_its_count_instead_of_being_added_again()
+        {
+            const int uid = 81746;
+            await using var player = await ClientPipe.OpenAsync(8_810_101_002, 8_810_101_002, 1);
+            var state = player.Session.State;
+            state.Barter = new() { NpcId = 836 };
+            state.EquipmentItems[uid] = new() { Uid = uid, Template = 1, Position = Equipment.Bag, Quantity = 3 };
+
+            Assert.True(await NpcBarterHandler.MoveAsync(player.Session, 1, uid));
+            Assert.Equal(1, Assert.Single((await player.NextEvent<ExchangeObjectsAddedEvent>()).Objects).Item.Quantity);
+
+            Assert.True(await NpcBarterHandler.MoveAsync(player.Session, 1, uid));
+            var changed = await player.NextEvent<ExchangeObjectsModifiedEvent>();
+            Assert.False(changed.Remote);
+            var row = Assert.Single(changed.Objects).Item;
+            Assert.Equal((uid, 2), (row.Uid, row.Quantity));
+        }
     }
 }

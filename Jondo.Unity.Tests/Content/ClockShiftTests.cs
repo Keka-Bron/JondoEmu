@@ -46,6 +46,22 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void The_quest_log_ages_with_the_shifted_clock()
+        {
+            Assert.True((QuestLog.Clock() - DateTime.Now).Duration() < TimeSpan.FromSeconds(5));
+            QuestCriterion.ClockShift = TimeSpan.FromHours(25);
+            Assert.True((QuestLog.Clock() - DateTime.Now.AddHours(25)).Duration() < TimeSpan.FromSeconds(5));
+        }
+
+        [Fact]
+        public void The_age_of_an_item_is_read_on_the_shifted_clock()
+        {
+            Assert.True((QuestCriterion.Now - DateTimeOffset.UtcNow).Duration() < TimeSpan.FromSeconds(5));
+            QuestCriterion.ClockShift = TimeSpan.FromHours(2);
+            Assert.True((QuestCriterion.Now - DateTimeOffset.UtcNow.AddHours(2)).Duration() < TimeSpan.FromSeconds(5));
+        }
+
+        [Fact]
         public void The_shifted_clock_keeps_ticking_and_crosses_a_change_of_offset()
         {
             // September is summer time in Paris, December is not: the shift is an instant, the

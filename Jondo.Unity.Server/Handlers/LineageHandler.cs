@@ -34,6 +34,7 @@ namespace Jondo.Unity.Server.Handlers
             var now = Lineages.For(state.CharacterId, state.Breed);
             await session.SendAsync(new LineageSelectResponse(LineageSelectResult.Success), uid);
             await ChangedAsync(session, before, now);
+            await Quests.OnLineageChosenAsync(session);
             System.Console.WriteLine($"[Lineages] {state.CharacterName} follows {now.Current.Name} (level {now.Level}).");
             return true;
         }

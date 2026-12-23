@@ -191,7 +191,7 @@ namespace Jondo.Unity.Replay.Tests
             unwanted.UnionWith(Alignments.Index().Ranks.Keys);
             foreach (var other in Book.All())
                 if (other.Id != quest.Id && !unwanted.Contains(other.Id) && !Before.Value[other.Id].Contains(quest.Id))
-                    Log.Restore(other.Id, other.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+                    Log.Restore(other.Id, other.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: QuestLog.Clock().AddDays(-40));
         }
 
         // A separate Adepte des Douleurs stands at the altar during the ritual.
@@ -641,6 +641,8 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (var choice in line.Choices)
                 {
                     if (choice.Quest == 0 && choice.Criterion.Length == 0 && !choice.QuestsItStarts().Any()) continue;
+                    // A quest of another client version: with this catalogue nobody can have it under way.
+                    if (choice.Quest != 0 && Book.Of(choice.Quest) == null) continue;
                     var through = (doors.GetValueOrDefault(line.Message) ?? new List<string>()).Where(door => door.Length > 0)
                         .Select(door => Ways(door).FirstOrDefault() ?? new List<Condition>()).Where(door => door.Count > 0).Take(4).ToList();
                     foreach (var way in Ways(choice.Criterion).Take(8))
@@ -770,7 +772,7 @@ namespace Jondo.Unity.Replay.Tests
             var quest = Book.Of(questId);
             if (quest == null || Log.Finished(questId) || depth > 60 || questId == _playing || questId == _parentQuest) return;
             if (_owed && depth == 0) _leans.Add(questId.ToString());
-            Log.Restore(questId, quest.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+            Log.Restore(questId, quest.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: QuestLog.Clock().AddDays(-40));
             foreach (int before in quest.Requires) Finish(before, depth + 1);
             foreach (var one in Ways(quest.Criterion).FirstOrDefault() ?? new List<Condition>())
                 if (one.Code == "Qf" && one.Operator == '=') Finish((int)one.Value, depth + 1);
@@ -903,7 +905,7 @@ namespace Jondo.Unity.Replay.Tests
         }
 
         private void Sworn(int questId)
-            => Log.Restore(questId, Book.Of(questId)?.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+            => Log.Restore(questId, Book.Of(questId)?.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: QuestLog.Clock().AddDays(-40));
 
         /// <summary>The ways a criterion can be met, each the conditions it needs together: «A&amp;(B|C)» is A B and A C.</summary>
         internal static List<List<Condition>> Ways(string criterion)
@@ -2190,7 +2192,7 @@ namespace Jondo.Unity.Replay.Tests
         {
             foreach (var run in Log.Runs.Values)
                 foreach (int objective in run.DoneAt.Keys.ToList())
-                    run.DoneAt[objective] = DateTime.Now.AddDays(-30);
+                    run.DoneAt[objective] = QuestLog.Clock().AddDays(-30);
         }
 
         // The replay models gathering the same way it models a normal drop:

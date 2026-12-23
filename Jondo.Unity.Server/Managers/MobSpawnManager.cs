@@ -2656,7 +2656,9 @@ namespace Jondo.Unity.Server.Managers
             lock (_candado)
             {
                 _criminalsDueAt = 0;
-                return PlaceCriminals(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                int placed = PlaceCriminals(Jondo.Unity.World.Quests.QuestCriterion.Now.ToUnixTimeMilliseconds());
+                _criminalsDueAt = 0;
+                return placed;
             }
         }
 

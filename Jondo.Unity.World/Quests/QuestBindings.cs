@@ -97,6 +97,12 @@ namespace Jondo.Unity.World.Quests
         /// meta-quests 1268 and 1269).
         /// </summary>
         Quests,
+
+        /// <summary>
+        /// Choosing which of the class's lineages to follow (the last lesson of 3.8's tutorial). A
+        /// class without lineages has nothing to choose: its objective closes as soon as it is in hand.
+        /// </summary>
+        Lineage,
     }
 
     /// <summary>
@@ -130,8 +136,9 @@ namespace Jondo.Unity.World.Quests
         public QuestBindingKind Kind { get; init; } = QuestBindingKind.Click;
 
         /// <summary>The NPC to talk to for <see cref="QuestBindingKind.Talk"/>, or the
-        /// NPC that starts an explicitly bound Beat or Reply objective. For the latter two this
-        /// only drives the quest marker; talking never completes the fight or reply.</summary>
+        /// NPC that starts an explicitly bound Beat or Reply objective. For the latter two talking
+        /// never completes the fight or reply: it drives the quest marker, and a reply said to
+        /// another NPC does not count.</summary>
         public int NpcId { get; init; }
 
         /// <summary>One of these personal consequences is rolled after a successful click.</summary>
@@ -1338,6 +1345,7 @@ namespace Jondo.Unity.World.Quests
                 "use" => QuestBindingKind.Use,
                 "order" => QuestBindingKind.Order,
                 "quests" => QuestBindingKind.Quests,
+                "lineage" => QuestBindingKind.Lineage,
                 _ => QuestBindingKind.Click,
             };
         }

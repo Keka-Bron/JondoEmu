@@ -6780,8 +6780,10 @@ namespace Jondo.Unity.Server.Managers
                 // and moves it back when the buff falls.
                 // Percentage bonuses use life before combat vitality buffs. In Arbre de vie's
                 // capture both successive +100% rows add 630, not 630 then 1260. Likewise
-                // the Sacrifiée's +50% and +100% growth must not compound each other.
-                int baseLife = efecto.EffectId == EffectSupport.VitalityPercentBonus
+                // the Sacrifiée's +50% and +100% growth must not compound each other, nor the
+                // +200% each of Hyakune's eyes takes every turn (20040): a hundred points at birth
+                // and two hundred more a turn, not three times what it had.
+                int baseLife = efecto.EffectId is EffectSupport.VitalityPercentBonus or EffectSupport.VitalityPercentBoost
                     ? sobre.MaxHP - sobre.Buffs.Puestos.Where(b => !b.Pendiente && b.Caracteristica == VitalityCharacteristic)
                                                      .Sum(b => b.Cuanto)
                     : sobre.MaxHP;

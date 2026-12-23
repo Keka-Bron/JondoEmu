@@ -74,6 +74,21 @@ namespace Jondo.Unity.Tests.Content
             Assert.False(tree.OpensADoor);
         }
 
+        /// <summary>
+        /// Without key or keyring the door replies go, and the line is left with none: the run is
+        /// still resumed there. A line with no door at all is the «come closer» one.
+        /// </summary>
+        [Fact]
+        public void Only_a_line_without_a_door_says_to_come_closer()
+        {
+            var tree = Read(Tree);
+            Assert.False(DungeonHandler.OnlySaysToComeCloser(tree, tree.Lines.Single()));
+            var far = Read(Tree.Replace(", \"door\": \"key\"", "").Replace(", \"door\": \"keyring\"", ""));
+            Assert.True(DungeonHandler.OnlySaysToComeCloser(tree, far.Lines.Single()));
+            Assert.False(DungeonHandler.OnlySaysToComeCloser(far, far.Lines.Single()));
+            Assert.False(DungeonHandler.OnlySaysToComeCloser(null, null));
+        }
+
         [Fact]
         public void The_written_door_names_the_way_in()
         {

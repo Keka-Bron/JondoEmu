@@ -1138,7 +1138,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (!InHand(binding)) return false;
             int Held(int gid) => Equipment.HowMany(session, gid);
-            long Age(int gid) => Equipment.MinutesSinceReceived(session, gid, DateTimeOffset.UtcNow);
+            long Age(int gid) => Equipment.MinutesSinceReceived(session, gid, Jondo.Unity.World.Quests.QuestCriterion.Now);
             var verdict = binding.Trail(mapId, elementId, Held, Age);
             if (verdict != QuestTrail.Next)
             {
@@ -1833,7 +1833,7 @@ namespace Jondo.Unity.Server.Managers
                         // An arrival at the end of a trail counts only with its last clue fresh: the
                         // White Shadow's cave, reached with the Second Clue under two minutes old.
                         if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(gid => Equipment.HowMany(session, gid),
-                            gid => Equipment.MinutesSinceReceived(session, gid, DateTimeOffset.UtcNow))) continue;
+                            gid => Equipment.MinutesSinceReceived(session, gid, Jondo.Unity.World.Quests.QuestCriterion.Now))) continue;
 
                         await CloseSharedAsync(session, binding);
                     }
@@ -1929,6 +1929,26 @@ namespace Jondo.Unity.Server.Managers
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!binding.Emotes.All(state.MapEmotes.Contains)) continue;
                     if (!binding.Wears.All(item => Equipment.All(session).Any(i => i.Template == item && Equipment.IsWorn(i.Position)))) continue;
+                    await CloseAsync(session, binding);
+                }
+            }
+        }
+
+        /// <summary>A lineage has been chosen: the objectives bound as «lineage» in hand close.</summary>
+        public static async Task OnLineageChosenAsync(GameSession session)
+        {
+            using var context = SessionContext.Push(session);
+            var log = Log;
+            if (log == null || _book == null) return;
+            foreach (var run in new List<QuestRun>(log.Doing()))
+            {
+                var step = _book.Step(run.StepId);
+                if (step == null) continue;
+                foreach (var objective in step.Objectives)
+                {
+                    var binding = Bindings.Of(objective.Id);
+                    if (binding == null || binding.Kind != QuestBindingKind.Lineage) continue;
+                    if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     await CloseAsync(session, binding);
                 }
             }
@@ -2213,8 +2233,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// A reply has been chosen in a conversation: an objective bound to it closes.
         /// </summary>
+        /// <param name="npcId">Who heard it. A goodbye is said to many: 7846 closed both 4298, of
+        /// Circé, and 4302, of Mac Givré on another map. Zero when nobody in particular did.</param>
         /// <returns>The objectives it closed, so a reply that also «completes» one of them still hands its gift.</returns>
-        public static async Task<List<int>> OnReplyChosenAsync(GameSession session, long reply, Func<bool>? canShare = null)
+        public static async Task<List<int>> OnReplyChosenAsync(GameSession session, long reply, Func<bool>? canShare = null,
+            int npcId = 0)
         {
             using var context = SessionContext.Push(session);
             var closed = new List<int>();
@@ -2237,6 +2260,7 @@ namespace Jondo.Unity.Server.Managers
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Reply) continue;
                     if (!binding.Replies.Contains((int)reply)) continue;
+                    if (npcId != 0 && binding.NpcId != 0 && binding.NpcId != npcId) continue;
                     bool done = canShare == null ? await CloseAsync(session, binding)
                                                  : await CloseSharedAsync(session, binding, canShare);
                     if (done) closed.Add(objective.Id);
@@ -2337,6 +2361,7 @@ namespace Jondo.Unity.Server.Managers
                         QuestBindingKind.Beat when binding.VictoryQuest != 0 =>
                             log.Finished(binding.VictoryQuest) && binding.AfterObjectives.All(log.ObjectiveDone)
                             && (binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion)),
+                        QuestBindingKind.Lineage => Lineages.OfBreed(SessionContext.State.Breed).Count == 0,
                         _ => false,
                     };
                     if (ready) await CloseAsync(session, binding);

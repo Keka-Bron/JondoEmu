@@ -912,9 +912,9 @@ namespace Jondo.Unity.Server.Managers
                 "Sc" => SeasonalEvents.IsOn((int)key, Almanax.Clock()) ? 1 : 0,
 
                 // The days since an item held was received (its 805): «DD>7,31582».
-                "DD" => Equipment.DaysSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
-                "DH" => Equipment.HoursSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
-                "DM" => Equipment.MinutesSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
+                "DD" => Equipment.DaysSinceReceived(SessionContext.Current, (int)key, Jondo.Unity.World.Quests.QuestCriterion.Now),
+                "DH" => Equipment.HoursSinceReceived(SessionContext.Current, (int)key, Jondo.Unity.World.Quests.QuestCriterion.Now),
+                "DM" => Equipment.MinutesSinceReceived(SessionContext.Current, (int)key, Jondo.Unity.World.Quests.QuestCriterion.Now),
 
                 // An alteration carried, the client's «HA=88».
                 "HA" => Alterations.Has(S.CharacterId, (int)key) ? 1 : 0,

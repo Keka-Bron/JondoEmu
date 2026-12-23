@@ -27,7 +27,8 @@ namespace Jondo.Unity.Server.Managers
     ///   heal     the life it gives back to the most wounded of its side, if any is wounded
     ///   debuff   AP and MP taken from an enemy that still has them
     ///   buff     once a turn, and only when nothing better is at hand
-    ///   summon   once a turn, when a cell next to it is free
+    ///   summon   once a turn, when a cell next to it is free; a monster whose spell states more
+    ///            casts a turn repeats that one spell up to them
     ///
     /// divided by what it costs, and a little less for every cell it has to walk. The fight's
     /// own limits apply: per turn, per target, and the cooldown.
@@ -840,7 +841,8 @@ namespace Jondo.Unity.Server.Managers
             var mirrored = MirroredFroms(board, monster, portalCells, enemies, reach);
 
             // One summon a turn, whichever spell brings it: a Feca with three of them spent a whole
-            // turn putting out barricades.
+            // turn putting out barricades. A monster repeats the one it cast when the spell states
+            // more than one a turn: Hyakune puts out his three eyes in the same turn (20041).
             bool summoned = spells.Any(s => s.Summons && monster.LanzadosEsteTurno.TryGetValue(s.Id, out int n) && n > 0);
 
             foreach (var spell in spells)
@@ -848,15 +850,17 @@ namespace Jondo.Unity.Server.Managers
                 if (spell.Cost < 0 || spell.Cost > monster.CurrentAP) continue;
                 // A javelin that hits and leaves its lance is a blow first: only the spells that
                 // do nothing but summon wait for the next turn.
-                if (spell.Summons && summoned && !spell.Offensive) continue;
+                monster.LanzadosEsteTurno.TryGetValue(spell.Id, out int thisTurn);
+                bool repeats = spell.Summons && spell.PerTurn > 1 && thisTurn > 0 && spell.Cost > 0
+                               && monster.MonsterId > 0 && !monster.IsBot;
+                if (spell.Summons && summoned && !spell.Offensive && !repeats) continue;
                 if (spell.Cost == 0 && spell.Utility <= 0 && !spell.Offensive) continue;
                 if (monster.Recarga.TryGetValue(spell.Id, out int wait) && wait > 0) continue;
-                monster.LanzadosEsteTurno.TryGetValue(spell.Id, out int thisTurn);
                 if (spell.PerTurn > 0 && thisTurn >= spell.PerTurn) continue;
                 // Support once a turn: a monster that buffs itself three times has wasted two.
                 // And anything free once a turn too, or a free spell is cast until the cap.
                 // A meal is neither: the Famished Doll eats two summons a turn (710).
-                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0 && !(spell.EatsSummons && spell.PerTurn > 1)) continue;
+                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0 && !repeats && !(spell.EatsSummons && spell.PerTurn > 1)) continue;
 
                 // Nearest cells first, and an aim weighed from the nearest cell it can be cast from:
                 // farther away it is worth the same and costs the walk -- unless where it is cast

@@ -112,9 +112,19 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                if (index >= 0) barter.Laid[index] = (uid, now);
-                else barter.Laid.Add((uid, now));
-                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now)));
+                // A stack already on the table changes its count; announcing it as added again
+                // draws one more row in the window for every unit laid down.
+                var stack = WorkshopMessages.Stack(item!, now);
+                if (index >= 0)
+                {
+                    barter.Laid[index] = (uid, now);
+                    await session.SendAsync(new Game.ExchangeObjectsModifiedEvent([stack], false));
+                }
+                else
+                {
+                    barter.Laid.Add((uid, now));
+                    await session.SendAsync(WorkshopMessages.Added(stack));
+                }
             }
             await OfferAsync(session, barter);
             return true;

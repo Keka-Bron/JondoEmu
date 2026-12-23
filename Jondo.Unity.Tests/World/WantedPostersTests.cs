@@ -103,6 +103,20 @@ namespace Jondo.Unity.Tests.World
             var armadaGroup = MobSpawnManager.GetMobsForMap(armada.Value.Map).Single(g => g.MobId == armada.Value.Group);
             Assert.Contains(armadaGroup.Members, m => m.Monster.Id == 4274);
             Assert.Empty(WantedPosters.Due(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+
+            // Taken, he is away for hours; the harness's clock moved past them brings him back.
+            WantedPosters.Captured(4274, armada.Value.Map, armada.Value.Group,
+                                   DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), new Random(1));
+            WantedPosters.Released(armada.Value.Map, armada.Value.Group, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            MobSpawnManager.PlaceCriminalsNow();
+            Assert.Null(WantedPosters.WhereIs(4274));
+            try
+            {
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = TimeSpan.FromHours(4);
+                MobSpawnManager.PlaceCriminalsNow();
+                Assert.NotNull(WantedPosters.WhereIs(4274));
+            }
+            finally { Jondo.Unity.World.Quests.QuestCriterion.ClockShift = TimeSpan.Zero; }
         }
 
         /// <summary>One group of his zone at a time; away a while once beaten.</summary>

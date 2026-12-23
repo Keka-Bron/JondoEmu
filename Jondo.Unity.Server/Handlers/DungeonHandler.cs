@@ -629,6 +629,14 @@ namespace Jondo.Unity.Server.Handlers
             => NpcDialogues.For(npcId, mapId)?.Lines.Any(line => line.Choices.Any(c => c.Door.Length > 0)) == true;
 
         /// <summary>
+        /// Whether the line a guardian opens with has no door on it although his conversation has one:
+        /// he is telling the character to come closer, and nothing is opened or resumed from there.
+        /// </summary>
+        internal static bool OnlySaysToComeCloser(Jondo.Unity.World.Content.NpcDialogue? tree,
+            Jondo.Unity.World.Content.DialogueLine? opening)
+            => tree?.OpensADoor == true && opening?.Choices.Any(c => c.Door.Length > 0) != true;
+
+        /// <summary>
         /// Whether the guardian's written conversation on that map has resume replies of its own
         /// (DialogueChoice.ResumeDoor): then the template's resume reply, found by its wording, is
         /// neither offered nor taken.

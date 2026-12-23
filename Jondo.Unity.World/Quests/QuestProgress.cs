@@ -179,8 +179,12 @@ namespace Jondo.Unity.World.Quests
             _count = count;
         }
 
-        /// <summary>The server's time, which a test can set to see a day or a week go by.</summary>
-        public static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        /// <summary>
+        /// The server's time, which a test can set to see a day or a week go by. Moved by
+        /// <see cref="QuestCriterion.ClockShift"/> like the clock the criteria read, so the test
+        /// harness can also let the days between two quests pass.
+        /// </summary>
+        public static Func<DateTime> Clock { get; set; } = () => DateTime.Now + QuestCriterion.ClockShift;
 
         /// <summary>Where a started run's <see cref="QuestRun.Seed"/> comes from; a test can fix it.</summary>
         public static Func<int> SeedSource { get; set; } = () => Random.Shared.Next(1, int.MaxValue);

@@ -469,6 +469,8 @@ namespace Jondo.Unity.Server.Network
                 return Mal(400, ex.Message);
             }
             var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            // The criminals whose time away is up on that clock come back at once.
+            if (shift > TimeSpan.Zero) Managers.MobSpawnManager.PlaceCriminalsNow();
             var now = Jondo.Unity.World.Quests.QuestCriterion.OnParisClock(Managers.Almanax.Clock());
             Console.WriteLine($"[Clock] Test: the server's clock reads {now:yyyy-MM-dd HH:mm:ss} Paris (shift {(long)shift.TotalSeconds} s).");
             return Bien(new

@@ -411,8 +411,9 @@ namespace Jondo.Unity.Server.Handlers
             if (exits.Length > 0 && !LeadsTo(escrito, pregunta, respuestas, exits)) respuestas = respuestas.Prepend(exits[0]).ToArray();
 
             long resume = DungeonHandler.ResumeReply(npc.NpcId, mapId, session.CharacterId);
-            // Not from a keeper who only says to come closer: he opens nothing from there.
-            bool farOff = escrito?.OpensADoor == true && respuestas.Length == 0;
+            // Not from a keeper who only says to come closer: he opens nothing from there. One whose line
+            // has the door but nobody can open it -- no key, no keyring -- still resumes the run.
+            bool farOff = respuestas.Length == 0 && DungeonHandler.OnlySaysToComeCloser(escrito, primera);
             if (resume != 0 && !farOff && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
 
             // And a jailer takes the criminals carried and sells the news of those still out.
@@ -2344,7 +2345,8 @@ namespace Jondo.Unity.Server.Handlers
             // «Recoger el material», which hands the telekametro): the binding closes it first, and
             // the gift must not be lost for it.
             var closedByReply = await Managers.Quests.OnReplyChosenAsync(session, reply,
-                () => elegidaAhora == null ? Quests.CanShareNpc(questNpcId) : CanShareQuestReply(questNpcId, elegidaAhora));
+                () => elegidaAhora == null ? Quests.CanShareNpc(questNpcId) : CanShareQuestReply(questNpcId, elegidaAhora),
+                questNpcId);
 
             // And does this NPC guard a dungeon's door? If he goes in, the conversation has ended in a
             // map change and there is nothing more to tell him.
