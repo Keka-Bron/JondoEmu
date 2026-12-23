@@ -12661,7 +12661,7 @@
   {"map": 209457158, "npc": 5821, "cell": 259, "orientation": 1, "criterion": "Qa=2198", "why": "The old kozaru of the wind temple [23,-36] (2198 16781 and later). INFERRED cell."},
   {"map": 209192707, "npc": 5822, "cell": 253, "orientation": 1, "criterion": "Qa=2198&Qo>16780&Qo<16783", "why": "The mountain woman of Airedala [22,-35] harassed by kozarus (2198 16782). INFERRED cell."},
   {"map": 209454082, "npc": 5854, "cell": 288, "orientation": 1, "criterion": "", "why": "Namabiru of the Cemetery Inn [36,-43]; she sells «Dernière pour la route» (23595) for 2000 kamas (2198). INFERRED cell."},
-  {"map": 207618062, "npc": 5909, "cell": 289, "orientation": 1, "criterion": "Qa=2198&Qo>16782", "why": "The Akwalique anonyme of the Osakwa Inn [20,-20] (2198 rain jars). INFERRED cell."},
+  {"map": 207618062, "npc": 5909, "cell": 289, "orientation": 1, "criterion": "(Qa=2198&Qo>16782)|Qf=2198", "why": "The Akwalique anonyme of the Osakwa Inn [20,-20] (2198 rain jars). INFERRED cell. Stays once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
   {"map": 204999172, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23636", "why": "Rain jar of 2198 (marker 23636): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
   {"map": 204998146, "npc": 5908, "cell": 289, "orientation": 1, "criterion": "PO=23641&PO!23637", "why": "Rain jar of 2198 (marker 23637): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
   {"map": 204997120, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23638", "why": "Rain jar of 2198 (marker 23638): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
@@ -12731,7 +12731,7 @@
       "why": "Ralag Vivaplata at [-4,8] of the dream, facing a new group of bworks (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
     },
   {"map": 204997891, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640) moved one cell: cell 289 never showed on this map. INFERRED cell. INFERRED cell."},
-  {"map": 204997891, "npc": 5908, "cell": 291, "orientation": 1, "criterion": "Qa=2198&PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640). The criterion names the quest because the map's official listing is empty and would erase a quest-less authored row. INFERRED cell. INFERRED cell."},
+  {"map": 204997891, "npc": 5908, "cell": 291, "orientation": 1, "criterion": "(Qa=2198|Qf=2198)&PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640). The criterion names the quest because the map's official listing is empty and would erase a quest-less authored row. INFERRED cell. INFERRED cell. Stays open once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
     {
       "map": 173670912,
       "npc": 3704,
@@ -12812,10 +12812,10 @@
       "criterion": "Qa=2097&Qo>15205&Qo<15207",
       "why": "The Horlemar appears in the oneiric lands once the four stones are in the crucible (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor near the crucible."
     },
-  {"map": 207619084, "npc": 5848, "cell": 328, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23631", "why": "Tanuki mort de fatigue of 2198 (marker 23631): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
-  {"map": 207620108, "npc": 5848, "cell": 286, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23632", "why": "Tanuki mort de fatigue of 2198 (marker 23632): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
-  {"map": 205259777, "npc": 5848, "cell": 331, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23633", "why": "Tanuki mort de fatigue of 2198 (marker 23633): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
-  {"map": 205260800, "npc": 5848, "cell": 314, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23634", "why": "Tanuki mort de fatigue of 2198 (marker 23634): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 207619084, "npc": 5848, "cell": 328, "orientation": 1, "criterion": "((Qa=2198&Qo>16782)|Qf=2198)&PO=23635&PO!23631", "why": "Tanuki mort de fatigue of 2198 (marker 23631): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell. Stays open once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
+  {"map": 207620108, "npc": 5848, "cell": 286, "orientation": 1, "criterion": "((Qa=2198&Qo>16782)|Qf=2198)&PO=23635&PO!23632", "why": "Tanuki mort de fatigue of 2198 (marker 23632): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell. Stays open once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
+  {"map": 205259777, "npc": 5848, "cell": 331, "orientation": 1, "criterion": "((Qa=2198&Qo>16782)|Qf=2198)&PO=23635&PO!23633", "why": "Tanuki mort de fatigue of 2198 (marker 23633): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell. Stays open once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
+  {"map": 205260800, "npc": 5848, "cell": 314, "orientation": 1, "criterion": "((Qa=2198&Qo>16782)|Qf=2198)&PO=23635&PO!23634", "why": "Tanuki mort de fatigue of 2198 (marker 23634): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell. Stays open once 2198 is done: the elixir is brewed again for 2487 (Dofus pour les noobs, «Cultures et turpitudes»)."},
     {
       "map": 200804356,
       "npc": 4638,

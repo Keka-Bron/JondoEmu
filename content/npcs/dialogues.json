@@ -123555,26 +123555,31 @@
         {
           "message": 42713,
           "choices": [
-            { "reply": 55624, "next": 42714, "quest": 2198 }
+            { "reply": 55624, "next": 42714, "quest": 2198 },
+            { "reply": 55624, "next": 42714, "quest": 2198, "afterQuest": true }
           ]
         },
         {
           "message": 42714,
           "choices": [
-            { "reply": 55623, "next": 42715, "quest": 2198 }
+            { "reply": 55623, "next": 42715, "quest": 2198 },
+            { "reply": 55623, "next": 42715, "quest": 2198, "afterQuest": true }
           ]
         },
         {
           "message": 42715,
           "choices": [
             { "reply": 55626, "next": 42716, "quest": 2198 },
-            { "reply": 55625, "quest": 2198, "gives": 23641, "criterion": "PO!23641" }
+            { "reply": 55626, "next": 42716, "quest": 2198, "afterQuest": true },
+            { "reply": 55625, "quest": 2198, "gives": 23641, "criterion": "PO!23641" },
+            { "reply": 55625, "quest": 2198, "afterQuest": true, "gives": 23641, "criterion": "PO!23641" }
           ]
         },
         {
           "message": 42716,
           "choices": [
-            { "reply": 55622, "quest": 2198, "gives": 23641, "criterion": "PO!23641" }
+            { "reply": 55622, "quest": 2198, "gives": 23641, "criterion": "PO!23641" },
+            { "reply": 55622, "quest": 2198, "afterQuest": true, "gives": 23641, "criterion": "PO!23641" }
           ]
         }
       ],
@@ -123588,7 +123593,8 @@
         {
           "message": 42640,
           "choices": [
-            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23636] }
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23636] },
+            { "reply": 55531, "quest": 2198, "afterQuest": true, "gives": 23593, "alsoGives": [23636] }
           ]
         }
       ],
@@ -123602,7 +123608,8 @@
         {
           "message": 42640,
           "choices": [
-            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23637] }
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23637] },
+            { "reply": 55531, "quest": 2198, "afterQuest": true, "gives": 23593, "alsoGives": [23637] }
           ]
         }
       ],
@@ -123616,7 +123623,8 @@
         {
           "message": 42640,
           "choices": [
-            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23638] }
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23638] },
+            { "reply": 55531, "quest": 2198, "afterQuest": true, "gives": 23593, "alsoGives": [23638] }
           ]
         }
       ],
@@ -123630,7 +123638,8 @@
         {
           "message": 42640,
           "choices": [
-            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23639] }
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23639] },
+            { "reply": 55531, "quest": 2198, "afterQuest": true, "gives": 23593, "alsoGives": [23639] }
           ]
         }
       ],
@@ -123644,7 +123653,8 @@
         {
           "message": 42640,
           "choices": [
-            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23640] }
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23640] },
+            { "reply": 55531, "quest": 2198, "afterQuest": true, "gives": 23593, "alsoGives": [23640] }
           ]
         }
       ],
@@ -192574,7 +192584,6 @@
             { "criterion": "Qa=1326&Qo>7299&Qo<7300", "next": 14762, "quest": 1326, "reply": 17289 },
             { "completes": 7487, "criterion": "Qa=1323&Qo>7486&Qo<7487", "next": 15044, "params": [[30, 7487]], "quest": 1323, "reply": 17656 },
             { "criterion": "Qa=1323&Qo>7477&Qo<7478", "next": 15018, "quest": 1323, "reply": 17621 },
-            { "criterion": "PL>179&Qa=1325&Qf=1319&Qf=1320&Qf=1321&Qf=1322&Qo>7241&Sc=703&Qa!1323&Qf!1323", "next": 14739, "reply": 17564 },
             { "criterion": "Qa=1325&Qf=1319&Qf=1320&Qf=1321&Qf=1322&Qo>7241&Qa!1323&Qf!1323", "next": 14969, "params": [[34, 1323]], "reply": 17564, "startsQuest": 1323 },
             { "criterion": "Qf=1326&PL>189&Qa!1333&Qf!1333", "next": 14975, "params": [[34, 1333]], "reply": 17570, "startsQuest": 1333 },
             { "criterion": "Qa=1301&PO>14152,0", "next": 14855, "reply": 17412 },
