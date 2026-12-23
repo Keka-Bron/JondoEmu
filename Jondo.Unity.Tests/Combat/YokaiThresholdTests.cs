@@ -23,7 +23,7 @@ namespace Jondo.Unity.Tests.Combat
             (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
                 .GetField("_activeFights", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
 
-        private static async Task<(FightInstance fight, Fighter player, Fighter yokai)> SceneAsync()
+        private static async Task<(FightInstance fight, Fighter player, Fighter yokai)> SceneAsync(int passive = 18789)
         {
             const long map = 183768074;
             if (!MapManager.WalkableCells.ContainsKey(map)) MapManager.Initialize();
@@ -47,8 +47,8 @@ namespace Jondo.Unity.Tests.Combat
             yokai.CellId = yc;
             Active[fight.FightId] = fight;
             fight.StartFight();
-            yokai.Buffs.PonerActitud(18789);
-            await FightHandler.AplicarEfectosAsync(null, fight, yokai, 18789, 1, yokai, EffectEngine.AlLanzar,
+            yokai.Buffs.PonerActitud(passive);
+            await FightHandler.AplicarEfectosAsync(null, fight, yokai, passive, 1, yokai, EffectEngine.AlLanzar,
                                                    yokai.CellId, armar: false, conducta: true);
             return (fight, player, yokai);
         }
@@ -97,6 +97,41 @@ namespace Jondo.Unity.Tests.Combat
             await Hit(fight, player, yokai, 20);
 
             Assert.False(yokai.IsAlive);
+        }
+
+        /// <summary>
+        /// A horseman of the Eliocalypse (21122: 10 %) stays there weakened, state 2662, blow after
+        /// blow: he falls only once the four are neutralised, never to a blow.
+        /// </summary>
+        [Fact]
+        public async Task A_threshold_whose_crossing_leaves_a_state_holds_blow_after_blow()
+        {
+            var (fight, player, horseman) = await SceneAsync(21117);
+
+            await Hit(fight, player, horseman, 2600);
+            Assert.Equal(270, horseman.CurrentHP);
+            Assert.True(horseman.Buffs.TieneEstado(2662));
+
+            await Hit(fight, player, horseman, 6753);
+            Assert.True(horseman.IsAlive);
+            Assert.Equal(270, horseman.CurrentHP);
+        }
+
+        /// <summary>
+        /// One whose crossing leaves no state is a single stop: Slobberpuss's 5 % (30122) puts his
+        /// state out (30121, 951), and the next blow takes the life that was left.
+        /// </summary>
+        [Fact]
+        public async Task A_threshold_whose_crossing_leaves_no_state_goes()
+        {
+            var (fight, player, guardian) = await SceneAsync(30121);
+
+            await Hit(fight, player, guardian, 6753);
+            Assert.True(guardian.IsAlive);
+            Assert.Equal(135, guardian.CurrentHP);
+
+            await Hit(fight, player, guardian, 6753);
+            Assert.False(guardian.IsAlive);
         }
     }
 }

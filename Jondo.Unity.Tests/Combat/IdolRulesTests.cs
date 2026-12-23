@@ -106,6 +106,20 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(monster.Buffs.Puestos, b => b.EffectId == 2807 && b.Cuanto == -40);
         }
 
+        /// <summary>The Meridiawful Idol of 2131: ranged blows and poisons leave a fifth of their damage.</summary>
+        [Fact]
+        public void The_meridiawful_idol_leaves_a_fifth_of_ranged_and_poison_damage()
+        {
+            var attitude = Assert.Single(Rule(236).Enemies);
+            var fight = new FightInstance(1, 1);
+            var monster = Monster(-1, 330);
+            fight.AddPlayer(Character(10, 300)); fight.AddMonster(monster);
+
+            EffectEngine.Resolver(fight, monster, attitude.Spell, attitude.Grade, monster, EffectEngine.AlLanzar, 1, celdaApuntada: monster.CellId);
+
+            Assert.Contains(monster.Buffs.Puestos, b => b.EffectId == 1163 && b.Cuanto == 20);
+        }
+
         /// <summary>«Los adversarios ganan 1 PM cada vez que son alcanzados» (Genkyatto).</summary>
         [Fact]
         public void Genkyatto_gives_a_monster_a_movement_point_when_hit()

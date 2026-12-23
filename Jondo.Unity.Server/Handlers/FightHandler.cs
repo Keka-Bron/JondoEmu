@@ -5342,6 +5342,15 @@ namespace Jondo.Unity.Server.Handlers
                    && filas.All(e => e.Forma == glifo.ZoneShape && e.Tamano == glifo.ZoneSize && e.TamanoMinimo == 0);
         }
 
+        /// <summary>The hooks of a turn end (TE), the counterpart of <see cref="TurnStartHooksAsync"/>.</summary>
+        internal static async Task TurnEndHooksAsync(NetworkStream stream, FightInstance fight, Fighter ending)
+        {
+            await ActitudesAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+            await ActitudesQueLoVigilanAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+            await EngancheAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+            await NonPlayingSummonsAnswerAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+        }
+
         /// <summary>The turn-end glyphs (402) under whoever ends his turn, each one that catches him.</summary>
         internal static async Task TurnEndGlyphsAsync(NetworkStream stream, FightInstance fight, Fighter ending)
         {
@@ -9722,12 +9731,7 @@ namespace Jondo.Unity.Server.Handlers
                     int sePierde = absorcion.Remaining;
                     var umbralDelPorcentaje = UmbralQueFrena(fight, c.Sobre, ref sePierde);
                     c.Sobre.LoseLife(sePierde, (c.Caster ?? quienLanza).Id);
-                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && SeVaAlCruzarlo(umbralDelPorcentaje)
-                        && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
-                    {
-                        await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, umbralDelPorcentaje.Numero));
-                        await DispararAsync(stream, fight, c.Sobre, Managers.EffectEngine.AlCruzarElUmbral(umbralDelPorcentaje.HechizoOrigen));
-                    }
+                    await CrossTheThresholdAsync(stream, fight, c.Sobre, umbralDelPorcentaje, sePierde);
                     if (c.Sobre.CurrentHP < leQuedaba || c.Sobre.PendingDeath)
                         await ChallengeWatcher.TotemLifeLostAsync(fight, c.Sobre);
                     Program.LogDebug($"[Fight] {c.Sobre.Id} loses {c.VidaQueSeVa} life " +
@@ -9737,7 +9741,7 @@ namespace Jondo.Unity.Server.Handlers
                     // Life gone that was no blow (DV), and life changed (LPU): what the Sacrogito's
                     // Sufrimiento is worked out again on -- his own spells' "-N% PdV".
                     Disparo(c.Sobre, "DV", quienLanza);
-                    Disparo(c.Sobre, "LPU", quienLanza);
+                    Disparo(c.Sobre, Managers.EffectEngine.LifePointsChanged, quienLanza);
                     continue;
                 }
 
@@ -9785,8 +9789,8 @@ namespace Jondo.Unity.Server.Handlers
                     await RefrescarLaVidaAsync(stream, fight, daLaVida, quienLanza);
                     await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     Disparo(daLaVida, "DV", quienLanza);
-                    Disparo(daLaVida, "LPU", quienLanza);
-                    Disparo(c.Sobre, "LPU", quienLanza);
+                    Disparo(daLaVida, Managers.EffectEngine.LifePointsChanged, quienLanza);
+                    Disparo(c.Sobre, Managers.EffectEngine.LifePointsChanged, quienLanza);
                     continue;
                 }
 
@@ -11067,6 +11071,11 @@ namespace Jondo.Unity.Server.Handlers
         /// (and those spells take theirs off themselves, 406 or 1406). One nobody waits on is a
         /// floor that lasts: the yokai's 18789, «se laisse un seuil de 1PV (infini)», dies only
         /// when healed up to its maximum (18790, "141 *v100").
+        ///
+        /// And one somebody waits on lasts as well when no spell of the game takes it off and its
+        /// crossing leaves the bearer in a state (950): he is meant to go on standing in it. The
+        /// horsemen of the Eliocalypse stay at 10 % «weakened» (21122, 21123: state 2662) until each
+        /// is neutralised on his glyph, and only the four neutralised together fall (21126, 141).
         /// </summary>
         private static bool SeVaAlCruzarlo(Jondo.Unity.World.Fights.Buff umbral)
             => AlguienEsperaElUmbral.GetOrAdd(umbral.HechizoOrigen, spell =>
@@ -11076,22 +11085,64 @@ namespace Jondo.Unity.Server.Handlers
                     string tr = Managers.EffectEngine.AlCruzarElUmbral(spell);
                     using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
-                    using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT EffectsJson FROM SpellLevels WHERE EffectsJson LIKE $p;";
-                    command.Parameters.AddWithValue("$p", "%" + tr + "%");
-                    using var reader = command.ExecuteReader();
-                    while (reader.Read())
-                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
-                                     reader.GetString(0), "\"triggers\"\\s*:\\s*\"([^\"]*)\""))
-                            if (m.Groups[1].Value.Split('|').Contains(tr)) return true;
-                    return false;
+                    bool waited = false, leavesAState = false, takenOff = false;
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandText = "SELECT EffectsJson FROM SpellLevels WHERE EffectsJson LIKE $p;";
+                        command.Parameters.AddWithValue("$p", "%" + tr + "%");
+                        using var reader = command.ExecuteReader();
+                        while (reader.Read())
+                            foreach (var row in Rows(reader.GetString(0)))
+                            {
+                                if (!row.Triggers.Split('|').Contains(tr)) continue;
+                                waited = true;
+                                leavesAState |= Managers.SpellEffects.De(row.DiceNum, row.DiceSide).Any(e => e.EffectId == 950);
+                            }
+                    }
+                    if (!waited) return false;
+                    if (!leavesAState) return true;
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandText = "SELECT EffectsJson FROM SpellLevels WHERE EffectsJson LIKE $p;";
+                        command.Parameters.AddWithValue("$p", "%\"value\":" + spell + ",%");
+                        using var reader = command.ExecuteReader();
+                        while (!takenOff && reader.Read())
+                            takenOff = Rows(reader.GetString(0)).Any(r => r.EffectId is 406 or 1406 && r.Value == spell);
+                    }
+                    return takenOff;
                 }
                 catch (Exception ex)
                 {
                     Program.LogDebug($"[Fight] Could not look up who waits on threshold {spell}: {ex.Message}");
                     return true;
                 }
+
+                static List<(int EffectId, int DiceNum, int DiceSide, int Value, string Triggers)> Rows(string json)
+                {
+                    using var document = System.Text.Json.JsonDocument.Parse(json);
+                    return document.RootElement.EnumerateArray().Select(e => (
+                        e.GetProperty("effectId").GetInt32(), e.GetProperty("diceNum").GetInt32(),
+                        e.GetProperty("diceSide").GetInt32(), e.GetProperty("value").GetInt32(),
+                        e.GetProperty("triggers").GetString() ?? "")).ToList();
+                }
             });
+
+        /// <summary>
+        /// The threshold just crossed: gone or left as a floor (<see cref="SeVaAlCruzarlo"/>), it sets
+        /// off its "TR". A blow that finds the bearer already at a lasting floor crosses nothing.
+        /// </summary>
+        private static async Task CrossTheThresholdAsync(NetworkStream stream, FightInstance fight, Fighter target,
+                                                         Jondo.Unity.World.Fights.Buff umbral, int lifeLost)
+        {
+            if (umbral == null || !target.IsAlive) return;
+            if (SeVaAlCruzarlo(umbral))
+            {
+                if (!target.Buffs.QuitarFila(umbral)) return;
+                await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbral.Numero));
+            }
+            else if (lifeLost <= 0) return;
+            await DispararAsync(stream, fight, target, Managers.EffectEngine.AlCruzarElUmbral(umbral.HechizoOrigen));
+        }
 
         private static readonly ConcurrentDictionary<int, bool> AlguienEsperaElUmbral = new();
 
@@ -12085,6 +12136,7 @@ namespace Jondo.Unity.Server.Handlers
                     Program.LogDebug($"[Fight] Life steal from effect {efecto.EffectId}: " +
                                      $"{caster.Id} heals {curado} of the {aplicado} taken; " +
                                      $"left at {caster.CurrentHP}/{caster.MaxHP}.");
+                    await DispararAsync(stream, fight, caster, Managers.EffectEngine.LifePointsChanged);
                 }
             }
 
@@ -12141,11 +12193,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (aplicado > 0 && !fulmina)
                 await DispararLosDelGolpeAsync(stream, fight, caster, target, elemento, deCerca, damage,
                                                deHechizo: spell != 0);
-            if (umbralCruzado != null && target.IsAlive && SeVaAlCruzarlo(umbralCruzado) && target.Buffs.QuitarFila(umbralCruzado))
-            {
-                await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbralCruzado.Numero));
-                await DispararAsync(stream, fight, target, Managers.EffectEngine.AlCruzarElUmbral(umbralCruzado.HechizoOrigen));
-            }
+            await CrossTheThresholdAsync(stream, fight, target, umbralCruzado, aplicado);
             fight.TriggeringAttacker = null;
             fight.DanoDelDisparo = danoDelDisparoAntes;
             fight.DanoInicialDelDisparo = inicialDelDisparoAntes;
@@ -15142,10 +15190,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Whatever the attitudes have to do at the end of the turn. This is where Amarillo Ocre
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
-            await ActitudesAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
-            await ActitudesQueLoVigilanAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
-            await EngancheAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
-            await NonPlayingSummonsAnswerAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+            await TurnEndHooksAsync(stream, fight, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
             // him cast is put outside it and lives through his next turn.

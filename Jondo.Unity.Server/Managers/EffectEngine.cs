@@ -3036,6 +3036,14 @@ namespace Jondo.Unity.Server.Managers
         public const string AlSerCurado = "H";
         public const string AlCurar = "CH";
 
+        /// <summary>
+        /// The bearer's life points changed by something that is no blow: a heal, a life steal,
+        /// life given or paid. Corruption's count (21042, 792 of 21090) waits on it and on nothing
+        /// else, and the guide has it go up by healing: «Se soigner trois fois en étant en mêlée
+        /// avec lui», life steal included.
+        /// </summary>
+        public const string LifePointsChanged = "LPU";
+
         /// <summary>A state goes on the bearer (EON&lt;n&gt;) or comes off him (EOFF&lt;n&gt;).</summary>
         public static string AlPonerseElEstado(int estado) => "EON" + estado;
         public static string AlQuitarseElEstado(int estado) => "EOFF" + estado;

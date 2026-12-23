@@ -164,7 +164,7 @@ public static partial class FightHandler
                 if (monster is >= 7947 and <= 7952 && !fight.Todos.Any(x => x.IsAlive && x.MonsterId is >= 7947 and <= 7952))
                     puzzle.LastMinion = fight.RoundNumber;
             }
-            else await DebugNotice(fight, "Cette cible résiste encore au sort Doom.");
+            else await DebugNotice(fight, CommandTexts.Get("arena.resists"));
             return true;
         }
 

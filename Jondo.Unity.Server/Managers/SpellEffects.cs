@@ -242,11 +242,21 @@ namespace Jondo.Unity.Server.Managers
             foreach (var d in Disparadores())
             {
                 if (string.Equals(d, disparador, StringComparison.OrdinalIgnoreCase)
-                    || SpellHalos.AnswersTheCounter(d, disparador)) toca = true;
+                    || SpellHalos.AnswersTheCounter(d, disparador)
+                    || IsLifeChangedByAHeal(d, disparador)) toca = true;
                 else if (ya != null && ya.Contains(d)) return false;
             }
             return toca;
         }
+
+        /// <summary>
+        /// A heal is a change of life points too, and ONE event: the rows on LPU go off with those
+        /// on H, in the order they were laid. The horsemen's fight needs that order: 21090 (LPU)
+        /// counts the heal made next to Corruption before 15381 (H|LPU) pushes her a cell away.
+        /// </summary>
+        private static bool IsLifeChangedByAHeal(string trigger, string fired)
+            => string.Equals(trigger, EffectEngine.LifePointsChanged, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(fired, EffectEngine.AlSerCurado, StringComparison.OrdinalIgnoreCase);
 
         public IEnumerable<string> Disparadores()
         {
@@ -296,26 +306,38 @@ namespace Jondo.Unity.Server.Managers
                 && rows.All(uid => DispellableOf(hook.Hechizo, hook.Grado, uid) >= Jondo.Unity.World.Fights.Buffs.DispellableByStrongDispelOnly);
         }
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, bool> _capOfOne = new();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Spell, int Effect), bool> _capOfOne = new();
 
         /// <summary>
-        /// Whether every grade of a spell has a maxStack of exactly one (Julith's 11971), read once
-        /// per spell from SpellLevels.
+        /// Whether every grade of a spell has a maxStack of exactly one and puts at most one row of
+        /// an effect, all for the same time: the steps of one ladder, as Julith's 11971. Read once
+        /// per spell and effect from SpellLevels.
         /// </summary>
-        public static bool CapsOneOnEveryGrade(int spell)
-            => spell > 0 && _capOfOne.GetOrAdd(spell, id =>
+        public static bool CapsOneOnEveryGrade(int spell, int effect)
+            => spell > 0 && _capOfOne.GetOrAdd((spell, effect), key =>
             {
                 try
                 {
                     using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
                     conexion.Open();
                     var orden = conexion.CreateCommand();
-                    orden.CommandText = "SELECT COUNT(*), SUM(MaxStack = 1) FROM SpellLevels WHERE SpellId = $id;";
-                    orden.Parameters.AddWithValue("$id", id);
-                    using var lector = orden.ExecuteReader();
-                    if (!lector.Read() || lector.IsDBNull(1)) return false;
-                    long total = lector.GetInt64(0);
-                    return total > 0 && lector.GetInt64(1) == total;
+                    orden.CommandText = "SELECT Grade, MaxStack FROM SpellLevels WHERE SpellId = $id;";
+                    orden.Parameters.AddWithValue("$id", key.Spell);
+                    var grades = new List<int>();
+                    using (var lector = orden.ExecuteReader())
+                        while (lector.Read())
+                        {
+                            if (lector.IsDBNull(1) || lector.GetInt64(1) != 1) return false;
+                            grades.Add(lector.GetInt32(0));
+                        }
+                    var steps = new List<SpellEffect>();
+                    foreach (int grade in grades)
+                    {
+                        var rows = De(key.Spell, grade).Where(e => e.EffectId == key.Effect).ToList();
+                        if (rows.Count > 1) return false;
+                        steps.AddRange(rows);
+                    }
+                    return steps.Count > 0 && steps.All(e => e.Duration == steps[0].Duration);
                 }
                 catch (Exception) { return false; }
             });

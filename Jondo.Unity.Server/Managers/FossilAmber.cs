@@ -37,20 +37,20 @@ internal static class FossilAmber
         var (map, cells) = Sites[index];
         if (session.MapId != map)
         {
-            await session.SendAsync(InfoMessages.Notice("La boussole indique une autre carte."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "amber.map")));
             return;
         }
         if (tool >= 34450)
         {
             foreach (int cell in cells)
                 await session.SendAsync(new Game.ShowCellEvent(session.CharacterId, cell));
-            await session.SendAsync(InfoMessages.Notice("Utilisez la pelle sur une des cinq cases indiquées."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "amber.cells")));
             return;
         }
         int slot = Array.IndexOf(cells, (int)session.State.CellId);
         if (slot < 0)
         {
-            await session.SendAsync(InfoMessages.Notice("Placez-vous sur une croix avant de creuser."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "amber.stand")));
             return;
         }
         if ((uint)run.Seed % cells.Length == slot)
@@ -60,7 +60,7 @@ internal static class FossilAmber
             int residue = index % 2 == 0 ? 34469 : 34479;
             if (Equipment.HowMany(session, residue) == 0)
                 await Equipment.GiveAsync(session, residue, 1);
-            await session.SendAsync(InfoMessages.Notice("Pas d'ambre ici. Essayez une autre croix."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "amber.none")));
         }
     }
 

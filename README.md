@@ -687,8 +687,6 @@ played through.
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
 | **All quests** | **92.8%** | **1833/1976** |
 
-See the [60 client runs](docs/classic-quest-validation.md) for the routes through Eliocalypse, the Atoll, the Nightmare and Events, including QA assistance and remaining differences from the official game.
-
 [Bonta alignment](docs/bonta-alignment-quest-validation.md) covers missions 8–9 and 27–100, the fifteen order quests, final rewards and the limits of assisted client testing.
 
 [Brakmar alignment](docs/brakmar-alignment-quest-validation.md) covers 120 client completions across the missions, mutually exclusive choices and three orders. The report lists final payments and explains the test assistance used.

@@ -54,18 +54,18 @@ namespace Jondo.Unity.Server.Handlers
                 if (Alterations.Has(session.CharacterId, id)) await AlterationHandler.LoseAsync(session, id);
         }
 
-        // INFERRED from the native subareas and the ten region descriptions.
+        // The areas each alteration names in its own criterion in the client (Po).
         internal static int Region(int area) => area switch
         {
             48 or 49 => 529,
             46 => 530,
-            53 or 54 or 55 or 57 or 59 or 64 or 65 or 68 or 75 or 76 or 77 or 80 or 81 or 82 or 83 or 85 or 87 or 88 => 531,
+            53 or 54 or 55 or 59 or 74 or 82 or 88 => 531,
             78 or 79 => 532,
-            0 or 3 or 5 or 6 or 7 or 8 or 11 or 12 or 15 or 18 or 26 or 28 or 45 or 63 => 533,
+            0 or 6 or 7 or 8 or 11 or 12 or 15 or 18 or 26 or 28 or 75 or 92 => 533,
             2 => 534,
             1 => 535,
             93 => 536,
-            30 or 50 or 51 or 62 or 69 or 86 or 95 => 537,
+            30 or 51 or 62 or 69 or 86 => 537,
             61 => 538,
             _ => 0
         };

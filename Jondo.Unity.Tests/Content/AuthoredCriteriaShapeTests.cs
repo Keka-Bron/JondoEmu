@@ -31,5 +31,21 @@ namespace Jondo.Unity.Tests.Content
                         wrong.Add("objectives: " + row.GetRawText());
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         }
+
+        /// <summary>
+        /// «PO=item,n» holds with exactly n of the item: whoever carries one more loses the reply. The
+        /// client's own criteria ask for a quantity with «PO&gt;item,n-1», and so does the content.
+        /// </summary>
+        [Fact]
+        public void No_authored_criterion_asks_for_an_exact_quantity_of_an_item()
+        {
+            string content = Path.GetDirectoryName(Path.GetDirectoryName(Jondo.Unity.Launcher.Paths.ContentFile(QuestCriteria.AuthoredFile)))!;
+            var exact = new System.Text.RegularExpressions.Regex(@"PO=\d+,[1-9]\d*");
+            var wrong = new List<string>();
+            foreach (string file in Directory.EnumerateFiles(content, "*.json", SearchOption.AllDirectories))
+                foreach (System.Text.RegularExpressions.Match match in exact.Matches(File.ReadAllText(file)))
+                    wrong.Add(Path.GetFileName(file) + ": " + match.Value);
+            Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+        }
     }
 }

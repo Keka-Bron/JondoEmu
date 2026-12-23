@@ -879,10 +879,11 @@ namespace Jondo.Unity.World.Fights
         public static Func<int, int> UidDeLaPila { get; set; } = uid => uid;
 
         /// <summary>
-        /// Whether every grade of a spell caps its rows at one, so that the cap holds across the
-        /// grades (see <see cref="Poner"/>). Set by the spell catalogue; nothing does by default.
+        /// Whether every grade of a spell caps its rows of an effect at one and the grades are steps
+        /// of one ladder, so that the cap holds across them (see <see cref="Poner"/>). By the spell
+        /// and the effect. Set by the spell catalogue; nothing does by default.
         /// </summary>
-        public static Func<int, bool> CapOfOneOnEveryGrade { get; set; } = _ => false;
+        public static Func<int, int, bool> CapOfOneOnEveryGrade { get; set; } = (_, _) => false;
 
         public Buff Poner(Buff embrujo, Func<int> siguienteNumero)
         {
@@ -907,8 +908,11 @@ namespace Jondo.Unity.World.Fights
                 // chronomorphs one Slayer state each. A spell whose grades differ keeps the cap per
                 // grade: the Piojoporojo's 6326 (grade 1 uncapped, grades 2 to 4 capped at one)
                 // gives the boss one state per flea, and 6327 reads two and three of them together.
+                // Nor does it hold where a grade puts several rows side by side: War's opening spell
+                // (15247) gives him 56, 97 and 1568 for good at grade 1, and the 1566 its grade 2 lays
+                // on him for a turn must not take them off.
                 bool unoPorHechizo = tope == 1 && embrujo.NivelOrigen > 0
-                                     && CapOfOneOnEveryGrade(embrujo.HechizoOrigen);
+                                     && CapOfOneOnEveryGrade(embrujo.HechizoOrigen, embrujo.EffectId);
                 var equivalentes = _puestos.FindAll(e => e.EffectId == embrujo.EffectId
                                                       && (UidDeLaPila(e.EffectUid) == pila
                                                           || unoPorHechizo && e.NivelOrigen > 0

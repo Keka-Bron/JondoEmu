@@ -1,6 +1,15 @@
 {
-  "why": "The fight rules of the quest idols of the Turquoise Dofus (1660-1662). Each idol (type 289) sets an alteration for one fight in its boss room, and the client only describes what that fight is like, in the idol's own spell (its 1175, whose only row is the marker 666). The descriptions are made of the old idols' rules, whose spells the client still carries with their rows (5878-5946: Trespeó, Caracho, Hóskar...), at the grade that matches the numbers. So each rule lists those spells as attitudes: «enemies» go on the monsters of the fight as it begins, «allies» on the characters. What no old idol does at the right number is written under the idol's own spell in «spells». Dofus pour les noobs, «La bénédiction de Viti», «La bénédiction de Thomahon» and «La bénédiction de Foluk», gives the same rules.",
+  "why": "The fight rules of the quest idols of the Turquoise Dofus (1660-1662) and of the Meridiawful Idol of 2131. Each idol (type 289) sets an alteration for one fight in its boss room, and the client only describes what that fight is like, in the idol's own spell (its 1175, whose only row is the marker 666). The descriptions are made of the old idols' rules, whose spells the client still carries with their rows (5878-5946: Trespeó, Caracho, Hóskar...), at the grade that matches the numbers. So each rule lists those spells as attitudes: «enemies» go on the monsters of the fight as it begins, «allies» on the characters. What no old idol does at the right number is written under the idol's own spell in «spells». Dofus pour les noobs, «La bénédiction de Viti», «La bénédiction de Thomahon» and «La bénédiction de Foluk», gives the same rules.",
   "rules": [
+    {
+      "alteration": 236,
+      "idol": 28431,
+      "enemies": [
+        { "spell": 5910, "grade": 4 }
+      ],
+      "allies": [],
+      "why": "Meridiawful Idol (2131): enemies reduce poison damage and ranged attacks by 80%. 5910 is the old idol with that same text, and its grade 4 is the row at 20% of the damage taken, on ranged blows and poisons."
+    },
     {
       "alteration": 238,
       "idol": 28444,
