@@ -65,6 +65,10 @@ namespace Jondo.Unity.Server.Managers
         {
             [15391] = (1523, new[] { 8669, 8670 }),
             [23743] = (1469, Array.Empty<int>()),
+            [20192] = (2047, Array.Empty<int>()),
+            [20193] = (2047, Array.Empty<int>()),
+            [20194] = (2047, Array.Empty<int>()),
+            [20195] = (2047, Array.Empty<int>()),
         };
 
         /// <summary>The quest that must be under way to set out on this hunt, or 0.</summary>

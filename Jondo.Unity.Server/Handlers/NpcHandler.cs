@@ -307,6 +307,11 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
                 var (question, replies, texts) = AlmanaxOfferingHandler.Opening();
+                // Keep the daily offering and expose the written quest branch alongside it.
+                if (question == AlmanaxOfferingHandler.Welcome &&
+                    NpcDialogues.For(npc.NpcId, mapId)?.Line(question)?.Choice(51739, c => SeLeOfrece(session, c)) is { } meridia
+                    && SeLeOfrece(session, meridia))
+                    replies = replies.Append(51739L).ToArray();
                 SessionContext.State.OpenDialogueNpcId = npc.NpcId;
                 SessionContext.State.OpenDialogueMapId = mapId;
                 SessionContext.State.OpenDialogueMessage = question;
@@ -1742,7 +1747,14 @@ namespace Jondo.Unity.Server.Handlers
                 // step leaves none: Mériana's branch (2039) keeps its twig when its protector comes.
                 if (fightChoice != null && fightChoice.Completes != 0)
                 {
-                    await Managers.Quests.CompleteByReplyAsync(session, fightChoice.Quest, fightChoice.Completes);
+                    bool advanced = await Managers.Quests.CompleteByReplyAsync(session, fightChoice.Quest, fightChoice.Completes);
+                    // A trade attached to a fight reply happens before the first turn.
+                    // Throwing the cannonball earns proof even if the sentries win.
+                    if (advanced && fightChoice.Takes != 0 && fightChoice.Gives != 0)
+                    {
+                        await TakeFromReplyAsync(session, fightChoice);
+                        await GiveFromReplyAsync(session, fightChoice);
+                    }
                     if (fightChoice.Marks != 0 && session.State.ElementsUsed.Add(fightChoice.Marks))
                     {
                         DatabaseManager.RememberElement(session.State.CharacterId, fightChoice.Marks);
@@ -1855,7 +1867,10 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // Ontoral Zo's (AlmanaxOfferingHandler).
-            if (AlmanaxOfferingHandler.Owns(SessionContext.State.OpenDialogueNpcId))
+            // The three replies about Sadida use the regular, criterion-checked dialogue tree.
+            if (AlmanaxOfferingHandler.Owns(SessionContext.State.OpenDialogueNpcId)
+                && !(SessionContext.State.OpenDialogueMessage == AlmanaxOfferingHandler.Welcome && reply == 51739)
+                && SessionContext.State.OpenDialogueMessage is not (39767 or 39768))
             {
                 var (question, replies, texts) = await AlmanaxOfferingHandler.ReplyAsync(stream, reply);
                 if (question == 0)
@@ -2021,6 +2036,21 @@ namespace Jondo.Unity.Server.Handlers
 
             if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
                 await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 7467
+                && SessionContext.State.LastNpcReplies.Contains(reply))
+                await Minawax.ThrowAsync(session, reply);
+
+            // DPLN «Le serveur est actuellement en cours de maintenance». Selecting
+            // the original resets the attempt. The pessimistic second report only
+            // repeats the second circuit. Never act on a stale or forged reply.
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply)
+                && Quests.Log?.Active(2109) == true)
+            {
+                if (elegidaAhora.TeleportsTo == 200802308 && reply is 49945 or 49947 or 49949 or 49951 or 49953 or 49955 or 64264)
+                    await Quests.AbandonAttemptAsync(session, 2109);
+                else if (reply == 50016 && SessionContext.State.OpenDialogueNpcId == 5138)
+                    await Quests.RepeatMarketCircuitAsync(session);
+            }
 
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
@@ -2077,6 +2107,7 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
+                await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 
             if (elegidaAhora is { OpensGate: > 0 })
@@ -2169,6 +2200,11 @@ namespace Jondo.Unity.Server.Handlers
             // after the window closes when it ends it -- «He neutralizado a la rata.» is kld, then
             // lqn 56 and ied 1633 in the capture.
             int questNpcId = SessionContext.State.OpenDialogueNpcId;
+            if (questNpcId == 3816 && elegidaAhora?.Quest == KolossiumSouls.Quest)
+            {
+                if (reply == 78021 && !await KolossiumSouls.TradeAsync(session)) return;
+                if (reply == 78024) await KolossiumSouls.AbandonAsync(session);
+            }
             int completesAfterClosing = 0;
             // A «completes» that is one of its own «completesAll» waits behind the others its step
             // lists before it: they go first, so it is open when its turn comes and the reply's gift
@@ -2522,6 +2558,10 @@ namespace Jondo.Unity.Server.Handlers
 
             // A conquest role taken (Hal Ylanza): its certificate, or the line that says not yet.
             long next = elegida.Next;
+            if (estado.OpenDialogueNpcId is 5175 or 5178 or 5181)
+                next = await Managers.Quests.ChangeTiwabbitAsync(session, next, reply);
+            if (estado.OpenDialogueNpcId == 5149 && estado.OpenDialogueMapId == 200803330)
+                next = AnkabarQuiz.Next(session, estado.OpenDialogueMessage, reply, next);
             if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031
                 && Managers.Quests.Log?.Run(2536) is { } recipe)
                 next = Managers.OsavoraRecipe.Next(recipe, estado.OpenDialogueMessage, reply, next, elegida.OtherwiseNext);

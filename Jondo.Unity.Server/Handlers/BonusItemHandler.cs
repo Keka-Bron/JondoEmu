@@ -99,6 +99,8 @@ namespace Jondo.Unity.Server.Handlers
             => effects.Any(e => e.EffectId is GainAlteration or LoseAlteration)
                && effects.All(e => e.EffectId is GainAlteration or LoseAlteration || Markers.Contains(e.EffectId)
                                    || (e.EffectId == Alterations.FightSpell && effects.Any(g => g.EffectId == GainAlteration))
+                                   // An explicit 192 naming the stone itself is spent by SetAlterationsAsync.
+                                   || (own != 0 && e.EffectId == UsedUp && e.DiceNum == own && e.DiceSide <= 1)
                                    || GivesBack(e, own) || AlongsideAlteration(e));
 
         /// <summary>

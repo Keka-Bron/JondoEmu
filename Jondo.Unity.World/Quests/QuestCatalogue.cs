@@ -692,6 +692,11 @@ namespace Jondo.Unity.World.Quests
                     }
                 }
 
+                // Anniversary 2024: the employee opens the tent. Shaking the
+                // sleeping Trool inside starts 2091 (reply 74527, line 55333).
+                if (id == 2091 && !givers.Exists(g => g.NpcId == 7429))
+                    givers.Add(new QuestGiver(7429, 139990533));
+
                 // In the order the quest declares, which is the order they are played.
                 var steps = new List<QuestStep>();
                 foreach (int stepId in Numbers(row, "steps"))
@@ -727,11 +732,11 @@ namespace Jondo.Unity.World.Quests
                     Event = Long(row, "event") != 0,
                     // The sunflower order omits the daily flag of its 33 siblings.
                     // Oranges pressées is immediately repeatable (twenty runs for 874).
-                    Repeatable = id is 496 or 712 or 857 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
+                    Repeatable = id is 496 or 712 or 857 || id is 2096 or 2100 or 2102 or 2103 or 2104 or 2105 or 2501 or 2514 or 2546 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
                                  || AlmanaxActivities.RepeatsDuringEvent(id)
                                  // Both clan leaders offer another crater, forest or crystal task immediately.
                                  || id is >= 926 and <= 933 or 937,
-                    RepeatType = id == 496 ? 1 : (int)Long(row, "repeatType"),
+                    RepeatType = id is 496 or 2546 ? 1 : (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     CatalogueCriterion = catalogueCriterion,
                     Givers = givers,

@@ -93,7 +93,7 @@ namespace Jondo.Unity.Server.Managers
         public int DamageElement { get; init; }
         public int DamageDistance { get; init; }
         public int DamageSpellBonus { get; init; }
-        /// <summary>A scripted life debit resolved while its target's invulnerability was removed,
+        /// <summary>A chained blow resolved while its target's invulnerability was removed or disabled,
         /// before a later row restored it. This applies only to the selected recipient.</summary>
         public bool IgnoreReappliedShield { get; init; }
         public bool CriticalDamage { get; init; }
@@ -3779,7 +3779,18 @@ namespace Jondo.Unity.Server.Managers
                             // distance took 10% a cell off a point's and the whole map's.
                             DamageDistance = FalloffCells(efecto, caster.CellId, aimedCell, recipient.CellId),
                             DamageSpellBonus = spellBonus,
-                            IgnoreReappliedShield = ((ReferenceEquals(caster, recipient)
+                            // A nested arm attack disables a state (952), hits, then removes
+                            // its own effects (406). Resolve protection now, before the cleanup
+                            // restores it. Only the original recipient can use this snapshot.
+                            IgnoreReappliedShield = (fuera.Any(previous =>
+                                    previous.HechizoOrigen == spell
+                                    && ReferenceEquals(previous.Sobre, recipient)
+                                    && previous.Buff is { EffectId: EffectSupport.DisableState } disabled
+                                    && recipient.Buffs.Desactivado(disabled.Estado)
+                                    && SpellStates.Of(disabled.Estado) is { Invulnerable: true })
+                                && !SpellStates.ShieldsFromBlow(recipient,
+                                    Jondo.Unity.World.Maps.MapGeometry.Distance(golpeador.CellId, recipient.CellId)))
+                                || ((ReferenceEquals(caster, recipient)
                                     && Fijos.Contains(efecto.EffectId))
                                 || IsSummonDeathDebit(efecto, caster, recipient))
                                 && !SpellStates.ShieldsFromBlow(recipient, 0)
@@ -6356,6 +6367,11 @@ namespace Jondo.Unity.Server.Managers
                     Trampa => Jondo.Unity.World.Fights.Disparo.AlPisar,
                     GlifoDeInicioDeTurno => Jondo.Unity.World.Fights.Disparo.AlEmpezarElTurno,
                     GlifoDeFinDeTurno => Jondo.Unity.World.Fights.Disparo.AlAcabarElTurno,
+                    // Kabahal lays these through child spells. A different spell (19872
+                    // or 19931) activates them. They are spent once, even when occupied.
+                    // The runic golem also uses a separate spell (20155). A
+                    // step or turn start must not debuff it on the same rune again.
+                    Runa when quienLanza.MonsterId is 6654 or 6702 => Jondo.Unity.World.Fights.Disparo.AlActivarse,
                     Runa when !PlayerSpells.Contains(hechizo)
                               && (SetsOffItsOwnRunes(hechizo) || SetsOffItsOwnRunes(efecto.DiceNum))
                         => Jondo.Unity.World.Fights.Disparo.AlActivarse,

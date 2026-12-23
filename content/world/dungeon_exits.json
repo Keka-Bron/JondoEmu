@@ -19,6 +19,10 @@
     "  doors     { dungeon, map, cells }: stopping on one of those cells leaves that dungeon"
   ],
   "exits": [
+    {"dungeon": 135, "bossRoom": 215486464, "room": 215486466, "cell": 370, "npc": 6215, "replies": [61905], "why": "DPLN «Le chant du Pandamonium». INFERRED cells and links from native step 3069. Talk to Kabahal after defeating him."},
+    {"dungeon": 121, "bossRoom": 204476416, "room": 204476418, "cell": 370, "npc": 5469, "replies": [52049], "why": "DPLN «Prise de conscience». INFERRED cells and links from native step 2793. Martalo on the exit map after all four riders."},
+    {"dungeon": 117, "bossRoom": 202641408, "room": 202642432, "cell": 370, "npc": 5411, "replies": [51253], "why": "DPLN «Mort et renouveau». INFERRED cells and links from native step 2787. Use the power of Kernuros before leaving through Corruption’s native exit reply."},
+    {"dungeon": 66, "bossRoom": 101193728, "room": 101193730, "cell": 326, "npc": 4618, "replies": [], "why": "DPLN «Une Citwouille pour Halouine». Talk to Halouine after the boss. INFERRED landing on a walkable cell near the NPC."},
     {"dungeon": 107, "bossRoom": 184686337, "room": 184685313, "cell": 316, "npc": 4057, "replies": [34512], "why": "INFERRED links, cells and post-boss landing from DPLN Fée d'hiver, JOL and the client. Nikos takes the Estitch pass, the plant opens the gate, Jiva sends the player to Ilyzaelle. Only the victory on 184686337 opens her quest dialogue."},
     {"dungeon": 96, "bossRoom": 182455296, "room": 182456320, "cell": 356, "npc": 3225, "replies": [28178], "why": "INFERRED links, cells and consumption time from DPLN L'ascension de Qu'Tan and JOL 61–100. The lever unseals the temple. The five stones pay once for the quest route. Other adventurers need the crafted key. Dungeon 96 and native reply 28174."},
     {"dungeon": 107, "bossRoom": 184686337, "room": 184685313, "cell": 316, "npc": 4057, "replies": [34512], "why": "DPLN Lettre a Ilyz and JoL. INFERRED routes. Buy or present an Estitch ticket to Nikos, use the leaf and ask Rob. Visit Brumaire at the top of the tower, win the Belvedere and deliver his request to Ilyzaelle."},

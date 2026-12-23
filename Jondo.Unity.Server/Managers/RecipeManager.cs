@@ -52,10 +52,28 @@ namespace Jondo.Unity.Server.Managers
             _bySkill = bySkill;
         }
 
+        // DPLN « Haché parlé ». The 3.6 items still carry the quest and map
+        // conditions, but the discontinued event's five recipe rows are missing.
+        private static void RestoreBalanceRecipes()
+        {
+            void Add(int item, int name, int job, int skill, params RecipeIngredient[] inputs)
+            {
+                if (TryGetByResult(item, out _)) return;
+                Declare(new RecipeDefinition { ResultId = item, ResultNameId = name, ResultLevel = 1,
+                    ResultTypeId = item == 21463 ? 68 : 15, JobId = job, SkillId = skill }, inputs);
+            }
+            Add(21465, 808321, 13, 15, new(461, 2), new(377, 5), new(519, 10));
+            Add(21466, 808323, 65, 171, new(2282, 1), new(8682, 2), new(519, 10));
+            Add(21467, 808932, 11, 20, new(21465, 1), new(21466, 1));
+            Add(21463, 808548, 26, 23, new(1975, 30), new(1983, 10), new(11475, 20));
+            Add(21468, 808463, 1, 375, new(21467, 1), new(21463, 1), new(2455, 1), new(14944, 1));
+        }
+
         public static void Initialize()
         {
             ImportIfAvailable();
             LoadFromDatabase();
+            RestoreBalanceRecipes();
             Console.WriteLine($"[Recipes] {_byResult.Count} recipes loaded.");
         }
 

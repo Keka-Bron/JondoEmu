@@ -151,6 +151,7 @@ namespace Jondo.Unity.Server.Managers
                 case "PL": return facts.State == null ? Answer.Unknown : Compare(facts.State.CharacterLevel, op, value);
                 case "Pm": return Compare(facts.MapId, op, value);
                 // The cell he stands on, as the items' own criteria read it (the ritual of quest 2040).
+                case "Bp" when value == 714: return facts.State == null ? Answer.Unknown : Truth(SainBallotin.Paired(facts.State, false), op);
                 case "PC": return facts.State == null ? Answer.Unknown : Compare(facts.State.CellId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);
                 case "Po": return Compare(Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(facts.MapId)), op, value);

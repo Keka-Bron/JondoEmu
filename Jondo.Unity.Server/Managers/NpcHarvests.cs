@@ -17,13 +17,14 @@ public static class NpcHarvests
 {
     public const string AuthoredFile = "quests/npc_harvests.json";
     public sealed record Site(long Map, int Npc, long Reply, int Item, int Monster,
-        string Criterion, int Alteration = 0, int CooldownMinutes = 20, int FightPercent = 50, int Grade = 0);
+        string Criterion, int Alteration = 0, int CooldownMinutes = 20, int FightPercent = 50, int Grade = 0,
+        int MemorialTimer = 0, int Guardians = 1);
 
     /// <summary>An NPC that tells where one of the resources is ready: the five pacts of Pandala and the
     /// road of the dead of «Cultures et turpitudes». Its reply points the compass at the first site
     /// the character can gather, or prints the info message <paramref name="Empty"/> when none is.</summary>
     public sealed record Pact(long Map, int Npc, long Reply, int Item, int Empty, int Alteration = 0);
-    private sealed record Catalog(Site[] Sites, Pact[]? Pacts);
+    private sealed record Catalog(Site[] Sites, Pact[]? Pacts, Site[]? Memorials);
     private static Lazy<Dictionary<(long, int), Site>> _sites = new(ReadSites);
     private static Lazy<Dictionary<(long, int), Pact>> _pacts = new(ReadPacts);
     private static readonly HarvestState State = new(() => DateTime.UtcNow);
@@ -38,7 +39,8 @@ public static class NpcHarvests
             .ToDictionary(p => (p.Map,p.Npc));
     private static Dictionary<(long,int), Site> ReadSites()
     {
-        var rows = ReadCatalog()?.Sites ?? [];
+        var catalog = ReadCatalog();
+        var rows = (catalog?.Sites ?? []).Concat(catalog?.Memorials ?? []);
         return rows.Where(s => s.Map > 0 && s.Npc > 0 && s.Reply > 0 && s.Item > 0 &&
             s.Monster > 0 && !string.IsNullOrWhiteSpace(s.Criterion) && s.CooldownMinutes > 0 &&
             s.FightPercent is >= 0 and <= 100 && s.Grade is >= 0 and <= 5).ToDictionary(s => (s.Map,s.Npc));
@@ -71,11 +73,30 @@ public static class NpcHarvests
         else
             await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, pact.Empty, []));
     }
+    // A memorial gives one memory directly, or two per ghost in a solo fight.
+    // The pair of Bontarian ghosts uses the smaller second grade (4100 HP).
+    internal static Site DrawGuardians(Site site, int draw)
+        => site.MemorialTimer == 0 || draw == 0 ? site
+            : site with { Guardians = 2, Grade = site.Monster == 6778 ? 1 : site.Grade };
+
+    internal static int Quantity(Site site, bool fought, int ordinary)
+        => site.MemorialTimer == 0 ? ordinary : fought ? 2 * site.Guardians : 1;
+
+    private static async Task StampAsync(GameSession session, Site site)
+    {
+        if (site.MemorialTimer == 0) return;
+        int previous = Equipment.HowMany(session, site.MemorialTimer);
+        if (previous > 0) await Equipment.TakeAsync(session, site.MemorialTimer, previous);
+        await Equipment.GiveAsync(session, site.MemorialTimer, 1);
+    }
+
     public static bool Eligible(GameSession session, Site site)
     {
         var log = Quests.Log;
         return session.CharacterId > 0 && session.MapId == site.Map && !session.State.IsInFight &&
             log != null && QuestCriterion.Judge(site.Criterion, log) is { Broke: false, Met: true } &&
+            (site.MemorialTimer == 0 || Equipment.HowMany(session, site.MemorialTimer) == 0 ||
+             Equipment.MinutesSinceReceived(session, site.MemorialTimer, DateTimeOffset.UtcNow) >= site.CooldownMinutes) &&
             Visible(site.Map,site.Npc,session.CharacterId);
     }
     /// <summary>Call only after verifying the actual offered reply and closing its dialogue.</summary>
@@ -88,17 +109,20 @@ public static class NpcHarvests
         {
             if (Random.Shared.Next(100) < site.FightPercent)
             {
+                site = DrawGuardians(site,Random.Shared.Next(2));
                 var encounter = new NpcFights.Fight { NpcId = site.Npc, MapId = site.Map,
-                    Reply = site.Reply, Solo = true, Monsters = new[] { (site.Monster, site.Grade) } };
+                    Reply = site.Reply, Solo = true, Monsters = Enumerable.Repeat((site.Monster, site.Grade),site.Guardians).ToArray() };
                 if (await ScriptedFightHandler.StartAsync(session,encounter,site.Map))
                 {
                     State.BindFight(who,session.State.FightId,site);
                     inFight = true;
+                    await StampAsync(session,site);
                 }
             }
             else
             {
-                consumed = await Equipment.GiveAsync(session,site.Item,Random.Shared.Next(1,3));
+                consumed = await Equipment.GiveAsync(session,site.Item,Quantity(site,false,Random.Shared.Next(1,3)));
+                if (consumed) await StampAsync(session,site);
                 if (consumed) State.Complete(who,site);
                 if (consumed && DatabaseManager.GetCharacterById(who) is { } character)
                     await MapInformationService.Live.RefreshActorsAsync(session,character);
@@ -116,7 +140,7 @@ public static class NpcHarvests
         Dictionary<int,int>? own)
     {
         if (State.ForFight(character,fightId) is { } site)
-            ApplyReward(site,loot,own,Random.Shared.Next(2,5));
+            ApplyReward(site,loot,own,Quantity(site,true,Random.Shared.Next(2,5)));
     }
 
     internal static void ApplyReward(Site site,Dictionary<int,int> loot,
@@ -132,7 +156,7 @@ public static class NpcHarvests
         long who = session.CharacterId;
         var site = State.TakeFight(who,fightId);
         if (site == null) return;
-        if (won && delivered.Contains(site.Item)) State.Complete(who,site);
+        if (site.MemorialTimer != 0 || won && delivered.Contains(site.Item)) State.Complete(who,site);
         else State.Release(who,site);
     }
 

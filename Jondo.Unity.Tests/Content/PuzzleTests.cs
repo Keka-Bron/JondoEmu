@@ -20,6 +20,18 @@ namespace Jondo.Unity.Tests.Content
         private static PuzzleCase[] Cases(string json)
             => PuzzleCase.Read(JsonDocument.Parse(json).RootElement);
 
+        [Theory]
+        [InlineData("Qa=2422", -2422001)]
+        [InlineData("Qa=2420", -2420002)]
+        public void The_whale_eye_keeps_the_two_quest_reveals_independent(string quest, int mark)
+        {
+            var eye = Assert.IsType<InteractiveMessages.Said>(InteractiveMessages.Of(215220226, 521350));
+            var selected = eye.ForPlayer(c => c.Contains(quest, StringComparison.Ordinal));
+            Assert.Equal(6222, selected.ShowsNpc);
+            Assert.Equal(mark, selected.RevealMark);
+            Assert.Contains(quest, selected.Criterion);
+        }
+
         [Fact]
         public void The_first_case_that_holds_is_played()
         {
@@ -119,6 +131,43 @@ namespace Jondo.Unity.Tests.Content
                 Assert.Equal(steps.Length, answer.Length);
                 for (int i = 0; i < answer.Length; i++) Assert.Contains(answer[i], steps[i]);
             }
+        }
+
+        [Theory]
+        [InlineData(-2421011, 6, 18259)]
+        [InlineData(-2421021, 3, 18261)]
+        public void Every_investigation_lead_can_be_the_last(int first, int count, int objective)
+        {
+            var marks = Enumerable.Range(0, count).Select(i => first - i).ToHashSet();
+            foreach (int last in marks)
+            {
+                Assert.Equal(0, NightmareInvestigation.Resolved(last, m => m != last && marks.Contains(m)));
+                Assert.Equal(objective, NightmareInvestigation.Resolved(last, marks.Contains));
+            }
+            Assert.Equal(0, NightmareInvestigation.Resolved(-2421001, marks.Contains));
+        }
+
+        [Fact]
+        public void All_twelve_classes_may_be_players_volunteers_or_a_mix()
+        {
+            var standing = PandamoniumRitual.Circles.Select((cell, index) => (cell, index + 1)).ToArray();
+            Assert.Equal(12, standing.Select(p => p.cell).Distinct().Count());
+            Assert.True(PandamoniumRitual.Ready(_ => false, standing));
+            Assert.True(PandamoniumRitual.Ready(_ => true, standing.Take(0)));
+            Assert.True(PandamoniumRitual.Ready(mark => mark == -2424001, standing.Skip(1)));
+            Assert.False(PandamoniumRitual.Ready(mark => mark == -2424002, standing.Skip(1)));
+            standing[0] = (standing[0].cell, 2);
+            Assert.False(PandamoniumRitual.Ready(_ => false, standing));
+        }
+
+        [Fact]
+        public void The_console_reveals_a_different_prophecy_only_during_the_later_quest()
+        {
+            var console = Readables.Of(148638209, 488059)!;
+            Assert.Equal(618, console.DocumentFor(123));
+            Assert.Equal(618, console.DocumentFor(123, q => q == 2120));
+            Assert.Equal(649, console.DocumentFor(123, q => q == 2413));
+            Assert.Equal(618, console.DocumentFor(123, _ => false));
         }
 
         [Fact]

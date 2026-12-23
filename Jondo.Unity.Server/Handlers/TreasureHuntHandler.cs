@@ -316,7 +316,8 @@ namespace Jondo.Unity.Server.Handlers
                 case TreasureHunts.DigFinished:
                     TreasureHunts.Save(hunt);
                     await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
-                    if (hunt.Type == TreasureHunts.Classic) await FightTheTreasureAsync(session.Stream!, hunt);
+                    if (hunt.Type == TreasureHunts.Classic || hunt.Legendary is >= 53 and <= 56)
+                        await FightTheTreasureAsync(session.Stream!, hunt);
                     else await FightTheFissureAsync(session.Stream!, hunt);
                     return;
             }
@@ -409,6 +410,10 @@ namespace Jondo.Unity.Server.Handlers
         /// lost, a try spent -- «Une défaite au combat final fait perdre un essai en chasse normale» --
         /// and with none left, the hunt lost.
         /// </summary>
+        internal static long PirateExperience(LegendaryHunts.Definition chart) =>
+            chart.Id is >= 53 and <= 56
+                ? Jondo.Unity.World.Quests.RewardFormula.Experience(chart.Level, chart.Level, 1.05 * chart.XpRatio) : 0;
+
         private static async Task TreasureFoughtAsync(NetworkStream stream, long who, bool won)
         {
             var hunt = TreasureHunts.Get(who, TreasureHunts.Classic);
@@ -459,6 +464,26 @@ namespace Jondo.Unity.Server.Handlers
             long who = SessionContext.State.CharacterId;
             if (fight.Rojo.Any(m => m.MonsterId == TreasureFight.Treasure && !m.EsInvocado))
             {
+                // All four Ripate hunts end in the same treasure monster as an
+                // ordinary hunt. Resolve the owner's chart at its last correct flag.
+                var pirate = TreasureHunts.Get(who, TreasureHunts.Legendary);
+                if (pirate is { ReadyToFight: true, Legendary: >= 53 and <= 56 }
+                    && pirate.Flags.LastOrDefault()?.MapId == fight.RoleplayMapId
+                    && LegendaryHunts.Of(pirate.Legendary) is { } chart)
+                {
+                    TreasureHunts.End(who, TreasureHunts.Legendary);
+                    await Equipment.GiveAsync(SessionContext.Current, won ? chart.Chest : chart.MapItem, 1);
+                    if (won)
+                    {
+                        // This event has no step reward row. DPLN reports 2,625,000 at 200.
+                        // Inferred lower brackets use the same scale on the chart level.
+                        long experience = PirateExperience(chart);
+                        await CharacterRewards.GiveExperienceAsync(stream, experience, limited: true);
+                        Console.WriteLine($"[Hunts] Pirate chart {chart.Id} pays {experience} experience.");
+                    }
+                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
+                    return;
+                }
                 await TreasureFoughtAsync(stream, who, won);
                 return;
             }

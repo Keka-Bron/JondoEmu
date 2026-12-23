@@ -281,7 +281,14 @@ namespace Jondo.Unity.Tests.Content
         // the same text: the talk follows the reply of the guide's picture (65669 -> 49171 -> 65668
         // -> 49176), the copy the client's template files with it; 49162 and 49163 close the talk
         // of 2422 (https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html).
-        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445, [2519] = 59050, [2420] = 49176 };
+        // The client uses separate answers for returning the previous mission
+        // and taking the next one. See the runs in classic-quest-validation.md.
+        // 46679, 46753 and 39769 belong to the preceding conversations.
+        private static readonly Dictionary<int, long> SaidIn36 = new()
+        {
+            [2467] = 51447, [896] = 11445, [2519] = 59050, [2420] = 49176,
+            [2412] = 46680, [2413] = 46757, [2132] = 39746, [2091] = 55333
+        };
 
         /// <summary>
         /// Quests whose declared line sits on a branch the tree does not author yet.
@@ -456,7 +463,9 @@ namespace Jondo.Unity.Tests.Content
                     if (quest.Steps.Count == 0) continue;
                     if (!quest.Givers.Any(g => g.NpcId == tree.NpcId)) continue;
 
-                    long declared = quest.Steps[0].DialogId;
+                    // Use the same hand-over as the line check above. In particular
+                    // 49163 is used for 2423, while 2420 starts on 49176.
+                    long declared = SaidIn36.TryGetValue(quest.Id, out long said) ? said : quest.Steps[0].DialogId;
                     if (declared == 0 || !carried.Contains(declared)) continue;
                     if (marked.Contains(quest.Id)) continue;
 

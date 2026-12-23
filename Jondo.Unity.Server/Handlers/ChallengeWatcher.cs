@@ -647,6 +647,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task DisplacedAsync(FightInstance fight, Fighter target,
                                                 Fighter source, bool pushed = false, bool pulled = false)
         {
+            Minawax.Move(target, source);
             if (!Alguno(fight)) return;
 
             EarlySpecialDisplaced(fight, target, pushed, pulled);
@@ -922,6 +923,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task DiedAsync(FightInstance fight, Fighter victima,
                                            bool conArma, Fighter? quienRemata = null, bool direct = false)
         {
+            Minawax.Death(victima, quienRemata, conArma && direct);
             if (!Alguno(fight) || victima.TeamId == 0) return;
 
             await EarlySpecialMonsterDiedAsync(fight, victima);

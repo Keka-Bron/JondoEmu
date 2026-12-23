@@ -65,6 +65,11 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (item.Template is >= 34445 and <= 34459)
+            {
+                await FossilAmber.UseAsync(session, item.Template);
+                return;
+            }
             if (await SoulCaptureHandler.TryReleaseAsync(session, item)) return;
 
             if (await FleasterCacao.TryToggleRingAsync(session, item.Template)) return;
@@ -81,6 +86,11 @@ namespace Jondo.Unity.Server.Handlers
             if (await TaxCollectorHandler.TryPlaceAsync(stream, item)) return;
 
             // An alliance prism: the subarea held by the alliance, the prism where the user stands.
+            if (item.Template == 26142)
+            {
+                await NightmareInvestigation.RevealAnchorAsync(session, item);
+                return;
+            }
             if (await PrismHandler.TryPlaceAsync(stream, item)) return;
             if (await ConquestHandler.UseRolePotionAsync(session, item)) return;
 

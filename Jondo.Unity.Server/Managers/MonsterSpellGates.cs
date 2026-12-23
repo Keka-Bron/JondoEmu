@@ -20,6 +20,9 @@ namespace Jondo.Unity.Server.Managers
     /// </remarks>
     public static class MonsterSpellGates
     {
+        internal static bool RitualTurn(int spell, int round) =>
+            spell == 19802 ? round % 2 == 1 : round % 2 == 0;
+
         public const string File = "monsters/spell_gates.json";
 
         private static Dictionary<int, int> _gates;
@@ -38,6 +41,10 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool Open(FightInstance fight, Fighter monster, int spell)
         {
+            // The Ritual alternates the arm and reinforcement cycles. Both
+            // spells have a two-turn cooldown, which alone lets them coincide.
+            if (fight != null && monster?.MonsterId == 6654 && spell is 19802 or 19809)
+                return RitualTurn(spell, fight.RoundNumber);
             // The solo fight with Lacame Arilla has two competing melee spells.
             // 8954 clears both blood states. While Gorgé de Sang is present,
             // let 8951 consume it first or the resistance penalty never fires.

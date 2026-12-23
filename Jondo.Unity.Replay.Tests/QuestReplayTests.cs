@@ -48,6 +48,7 @@ namespace Jondo.Unity.Replay.Tests
             // Otherwise a valid NPC reply can leave the replay with no fight to resolve.
             MobSpawnManager.EnsureMonsterData();
             DungeonManager.Initialize();
+            MobSpawnManager.EnsureMonsterData(); // NPC battles need templates even with no wild groups spawned.
             MapManager.Initialize();
             ExperienceTable.Initialize();
             SpellTable.Initialize();
@@ -62,6 +63,7 @@ namespace Jondo.Unity.Replay.Tests
             TeleportManager.Initialize();
             Resources.Initialize();
             InfoMessages.Initialize();
+            Workshops.Initialize();
             InteractiveRegistry.Initialize();
             Npcs.Initialize();
             DungeonDoor.Initialize();
@@ -213,14 +215,15 @@ namespace Jondo.Unity.Replay.Tests
         private static async Task<QuestReplay.Outcome> ReplayAsync(int quest, long character, QuestReplay.Outcome? expected, bool last = false)
         {
             var best = await TryAsync();
-            for (int again = 0; again < 4 && Worse(expected, best).Any(); again++)
+            int draws = quest is >= 2103 and <= 2105 ? 34 : 4;
+            for (int again = 0; again < draws && Worse(expected, best).Any(); again++)
             {
                 // Then a week later, and two: each of Osavora's three seasons has its own quests and recipe.
-                using var week = again < 2 ? null : QuestReplay.InWeek(again - 1);
+                using var week = again < 2 || draws > 4 ? null : QuestReplay.InWeek(again - 1);
                 // And each with a draw of its own, in turn: «To Follow One's Instinct» draws one prey of nine
                 // from its run's seed (OsavoraSeasons.HuntApplies), and left to chance three tries
                 // missed one of its three crafts (19382-19384) more often than not.
-                using var draw = QuestReplay.Drawing(5 + 4 * again, turn: again + 1);
+                using var draw = QuestReplay.Drawing(quest == 2108 ? 4 + again : 5 + 4 * again, turn: again + 1);
                 var other = await TryAsync();
                 best = new QuestReplay.Outcome(quest, best.Taken || other.Taken, Better(best.Objectives, other.Objectives), other.Trouble,
                                                best.Leans.Intersect(other.Leans).ToHashSet());

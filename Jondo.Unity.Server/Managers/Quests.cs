@@ -67,6 +67,48 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Ankama's catalogue. Null until <see cref="Load"/> has run.</summary>
         public static QuestCatalogue? Book => _book;
 
+        // DPLN «Simulations périlleuses». Each native list is a set of alternatives.
+        // Match the dungeon catalogue to the character's level. The exact widths of
+        // the level bands are inferred, so use the nearest pair if a band is sparse.
+        private static int DrawTiwabbit(QuestRun run, int level, int previous = 0)
+        {
+            var step = _book?.Step(run.StepId);
+            if (step == null) return 0;
+            var options = step.Objectives.Where(o => o.MonsterId > 0)
+                .Select(o => (o.Id, Level: DungeonManager.All.Values
+                    .Where(d => d.Bosses.Contains(o.MonsterId) && d.OptimalLevel > 0)
+                    .Select(d => d.OptimalLevel).DefaultIfEmpty(0).Min()))
+                .Where(o => o.Level > 0 && o.Id != previous)
+                .OrderBy(o => Math.Abs(o.Level - level)).ToList();
+            var pool = options.Where(o => o.Level >= level - 20 && o.Level <= level + 10).ToList();
+            if (pool.Count == 0) pool = options.Take(2).ToList();
+            return pool.Count == 0 ? 0 : pool[Random.Shared.Next(pool.Count)].Id;
+        }
+
+        internal static async Task<long> ChangeTiwabbitAsync(GameSession session, long next, long reply)
+        {
+            var (quest, refusal) = reply switch
+            {
+                50163 => (2103, 38477),
+                50238 => (2104, 38533),
+                50223 => (2105, 38526),
+                _ => (0, 0)
+            };
+            if (quest == 0) return next;
+            var run = Log?.Run(quest);
+            long now = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            if (run == null || run.Finished || run.Done.Contains(run.Seed)
+                || (run.AttemptStartedAt > 0 && now - run.AttemptStartedAt < 86400)) return refusal;
+            int pick = DrawTiwabbit(run, session.State.CharacterLevel, run.Seed);
+            if (pick == 0) return refusal;
+            run.Seed = pick;
+            run.AttemptStartedAt = now;
+            Save(quest, run);
+            await SendStepAsync(session, quest, progressUpdate: true);
+            return next;
+        }
+
+
         /// <summary>This character's log. Null before entering the world.</summary>
         public static QuestLog? Log => SessionContext.State.Quests;
 
@@ -671,6 +713,7 @@ namespace Jondo.Unity.Server.Managers
                     continue;
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
+                if (binding.ObjectiveId == 4628 && !SainBallotin.Paired(session.State, true)) continue;
                 if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
                 if (!binding.AppliesToClick(condition => ItemCriteria.Holds(condition))) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
@@ -1538,7 +1581,9 @@ namespace Jondo.Unity.Server.Managers
             // step already in hand.
             bool talkFirst = binding.Kind == QuestBindingKind.Talk || binding.Kind == QuestBindingKind.Reply;
             if (talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-            var gifts = binding.QuestId == 748 && binding.ObjectiveId == 4731
+            var gifts = binding.ObjectiveId == 4628
+                ? new[] { (Item: SainBallotin.Amulet(session.State.Sex), Count: 1) }
+                : binding.QuestId == 748 && binding.ObjectiveId == 4731
                 ? VulkaniaInvestigation.Analysis(log.Run(748)!.Seed, gid => Equipment.HowMany(session, gid))
                 : binding.Gives;
             foreach (var (item, count) in gifts)
@@ -1701,6 +1746,7 @@ namespace Jondo.Unity.Server.Managers
         public static async Task OnMapEnteredAsync(GameSession session, long mapId, int subAreaId)
         {
             using var context = SessionContext.Push(session);
+            await NightmareInvestigation.LeaveAnchorAsync(session);
             await OldCharacterReachesTheDofusariumAsync(session, mapId);
             var log = Log;
 
@@ -1769,6 +1815,21 @@ namespace Jondo.Unity.Server.Managers
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
                         if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                        // An "all" itinerary (the Trool Fair survey) records distinct visits
+                        // across logins. Its negative marks start at the configured base.
+                        if (binding.AllMaps && binding.Marks < 0 && binding.PickMaps.Count > 0)
+                        {
+                            var visited = SessionContext.State.ElementsUsed;
+                            int mark = binding.Marks;
+                            bool complete = true;
+                            foreach (long stop in binding.PickMaps)
+                            {
+                                if (stop == mapId && visited.Add(mark))
+                                    DatabaseManager.RememberElement(GameState.CharacterId, mark);
+                                complete &= visited.Contains(mark--);
+                            }
+                            if (!complete) continue;
+                        }
                         // An arrival at the end of a trail counts only with its last clue fresh: the
                         // White Shadow's cave, reached with the Second Clue under two minutes old.
                         if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(gid => Equipment.HowMany(session, gid),
@@ -2244,7 +2305,10 @@ namespace Jondo.Unity.Server.Managers
                     // After what comes before it: the cake made before the recipe is read does not
                     // count (Dofus pour les noobs warns of exactly that).
                     if (!Revealed(step, objective, run)) continue;
-                    if (!made.TryGetValue(objective.ItemId, out int count) || count < objective.ItemCount) continue;
+                    if (run.Done.Contains(objective.Id) || !made.TryGetValue(objective.ItemId, out int count) || count <= 0) continue;
+                    // Count bench output across batches. Materials already owned when the recipe
+                    // becomes available must not count towards this objective.
+                    if (!CountTowards(run, objective.Id, objective.ItemCount, count)) continue;
                     await TickAsync(session, run.QuestId, objective.Id);
                 }
             }
@@ -2287,6 +2351,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task AfterQuestFinishedAsync(GameSession session, int finishedQuestId)
         {
+            if (finishedQuestId == 2501) await Handlers.Minawax.ClearAsync(session);
+            if (finishedQuestId == 2546) await FossilAmber.FinishAsync(session);
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;
@@ -2301,7 +2367,10 @@ namespace Jondo.Unity.Server.Managers
                 if (run == null || run.Finished || run.Done.Contains(binding.ObjectiveId)) continue;
                 if (binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) continue;
                 if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before))) continue;
-                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                // A linked quest may earn a one-time parent reward in addition
+                // to its repeatable step reward (the Met'Hache prototype).
+                if (binding.Gives.Count != 0) await CloseAsync(session, binding);
+                else await TickAsync(session, binding.QuestId, binding.ObjectiveId);
             }
         }
 
@@ -2542,6 +2611,8 @@ namespace Jondo.Unity.Server.Managers
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
             if (interview != 0) run.Seed = interview;
+            if (questId is >= 2103 and <= 2105)
+                run.Seed = DrawTiwabbit(run, session.State.CharacterLevel);
             // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.
             if (questId == 936) run.Seed = Equipment.HowMany(session, 12524) > 0 ? 1453 : 1451;
             if (questId == VulkaniaWager.Quest)
@@ -3448,6 +3519,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (levelled) await Achievements.AfterLevelAsync(session);
+        }
+
+        internal static async Task RepeatMarketCircuitAsync(GameSession session)
+        {
+            if (Log?.Run(2109) is not { Finished: false } run || !run.Done.Contains(15674)) return;
+            run.Done.RemoveWhere(id => id >= 15675 && id <= 15680);
+            // The six second-pass markets own the nine marks numbered 11 to 19.
+            if (SessionContext.State.ElementsUsed.RemoveWhere(e => e >= -2109019 && e <= -2109011) > 0)
+                DatabaseManager.ForgetElements(SessionContext.State.CharacterId, -2109019, -2109011);
+            Save(2109, run);
+            await SendJournalAsync(session);
         }
 
         internal static async Task AbandonAttemptAsync(GameSession session, int questId)

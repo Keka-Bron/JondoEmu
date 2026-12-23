@@ -42,9 +42,10 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlyList<(int Monster, int Grade)> DrawMonsters(Random? random = null)
             {
                 if (MonsterPool.Count == 0 || MonsterCount <= 0) return Monsters;
-                var drawn = new List<(int Monster, int Grade)>();
+                // Fixed members (e.g. the nightmare anchor) accompany the random guards.
+                var drawn = new List<(int Monster, int Grade)>(Monsters);
                 var dice = random ?? Random.Shared;
-                for (int i = 0; i < MonsterCount; i++) drawn.Add(MonsterPool[dice.Next(MonsterPool.Count)]);
+                for (int i = 0; i < MonsterCount && drawn.Count < 8; i++) drawn.Add(MonsterPool[dice.Next(MonsterPool.Count)]);
                 return drawn;
             }
             public IReadOnlyList<(int Monster, int Grade)> Allies { get; init; } = Array.Empty<(int, int)>();

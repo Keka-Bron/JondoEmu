@@ -134,7 +134,7 @@
        "de": "Man erzählt, die ersten Gilden seien in der Wärme dieser Hand geboren. Sie ließ den Pfeil des Cra springen, heilte sofort und über die Runden, achtete die Aufgabe der Besiegten und hielt die Zugfolge nach jedem Fall.",
        "pt": "Conta-se que as primeiras guildas nasceram ao calor desta mão. Fez ricochetear a flecha do Cra, curou na hora e ao longo dos turnos, respeitou a rendição dos vencidos e guardou a ordem dos turnos após cada queda."
      }},
-    {"login": "adrienBlanchart", "role": "contributor", "cell": 481, "statue": 48713, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 5425, "nameId": 823493, "message": 39809, "deeds": {
+    {"login": "adrienBlanchart", "role": "contributor", "cell": 481, "statue": 48713, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 2525, "nameId": 505040, "message": 18232, "deeds": {
        "es": "Hay quien dice que esta mano no forjó el mundo, sino las herramientas para forjarlo. Levantó Jondo Studio, con sus editores de diálogos, de pasos y de disparadores de mapa, y su búsqueda de PNJ, para que otros, algún día, creen lo que aún falta.",
        "en": "Some say this hand forged not the world, but the tools to forge it. It raised Jondo Studio, with its editors for dialogues, map gates and triggers, and its NPC search, so that others, some day, may build what is still missing.",
        "fr": "Certains disent que cette main n'a pas forgé le monde, mais les outils pour le forger. Elle éleva Jondo Studio, avec ses éditeurs de dialogues, de passages et de déclencheurs de carte, et sa recherche de PNJ, pour qu'un jour d'autres bâtissent ce qui manque encore.",
@@ -169,7 +169,7 @@
        "de": "Auf den Märkten erzählt man sich noch leise von den gejagten Dieben: den Apfeldieben um ihren Karren, den Tomatendieben zwischen ihren Kisten. Diese Hand stellte Nowa auf die Probe, lehrte Soki zu warten und ersparte Einzelgängern, in Herausforderungen einen Verbündeten zu suchen.",
        "pt": "Nos mercados ainda se conta, em voz baixa, a história dos ladrões perseguidos: os de maçãs à volta da carroça, os de tomates entre os caixotes. Esta mão pôs Nowa à prova, ensinou Soki a esperar e poupou quem joga sozinho de procurar um aliado nos desafios."
      }},
-    {"login": "florianheysen", "role": "contributor", "cell": 408, "statue": 74825, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 5424, "nameId": 823492, "message": 39805, "deeds": {
+    {"login": "florianheysen", "role": "contributor", "cell": 408, "statue": 74825, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 2628, "nameId": 505053, "message": 18805, "deeds": {
        "es": "Las viejas casas recuerdan a quien les devolvió la voz. Desde entonces muestran su sol de salida, dicen la verdad en su puerta y se pueden comprar; los monstruos buscados aparecen cuando deben y los mimibióticos obedecen, como antaño.",
        "en": "Old houses remember the one who gave them back their voice. Since then they show their exit sun, tell the truth at their door and can be bought; wanted monsters appear when they should, and mimibiotes obey, as in days of old.",
        "fr": "Les vieilles maisons se souviennent de qui leur rendit la voix. Depuis, elles montrent leur soleil de sortie, disent vrai à leur porte et s'achètent ; les monstres recherchés apparaissent quand il faut et les mimibiotes obéissent, comme jadis.",
@@ -183,7 +183,7 @@
        "de": "Man sagt, diese Hand passte die ganze Welt in eine Truhe, die jeden Hafen erreichen kann: So wurde der Server in Docker verschifft. Sie gab den Hütern auch ein Fenster, um Gegenstände zu überreichen, und bot die Häuser zum Verkauf an, die niemand beanspruchte.",
        "pt": "Diz-se que esta mão meteu o mundo inteiro num baú capaz de navegar até qualquer porto: assim embarcou o servidor no Docker. Deu também aos guardiões uma janela para entregar objetos e pôs à venda as casas que ninguém reclamava."
      }},
-    {"login": "Koalitions", "role": "contributor", "cell": 338, "statue": 48713, "tint": [0.74, 0.62, 0.48], "npc": 6600, "nameId": 924563, "message": 49926, "deeds": {
+    {"login": "Koalitions", "role": "contributor", "cell": 338, "statue": 48713, "tint": [0.74, 0.62, 0.48], "npc": 3696, "nameId": 713146, "message": 26456, "deeds": {
        "es": "Un rumor recorre los mercados: los precios se mueven solos, como si alguien los guiara desde las sombras. Fue esta mano la que dio vida a la Economía Dinámica, abrió las puertas del servidor a los mods y enseñó a las mascotas a crecer.",
        "en": "A rumour runs through the markets: prices move on their own, as if guided from the shadows. It was this hand that gave life to the Dynamic Economy, opened the server's doors to mods and taught pets to grow.",
        "fr": "Une rumeur court les marchés : les prix bougent seuls, comme guidés depuis l'ombre. C'est cette main qui donna vie à l'Économie Dynamique, ouvrit les portes du serveur aux mods et apprit aux familiers à grandir.",
