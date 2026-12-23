@@ -42,9 +42,11 @@ namespace Jondo.Unity.Tests.Social
                 {
                     var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
 
-                    // Not unlocked yet: the payable face is refused.
+                    // This face is payable in 3.6, but the 3.8 catalogue offers it at creation.
+                    bool available = AppearanceCatalogue.CreationHead(Male);
                     await pipe.DispatchAsync(new OutfitEquipFaceRequest(Male), entry);
-                    Assert.False((await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
+                    if (available) await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    Assert.Equal(available, (await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
 
                     // Used: spent, and lyb puts both heads in the faces' list (kind 1).
                     long uid = Give(character, OcraFace);

@@ -198770,7 +198770,7 @@
       "map": 88213273,
       "opening": 60674,
       "lines": [
-        {"message": 60674, "choices": [{"reply": 83653, "next": 60675, "startsQuest": 2551, "params": [[34, 2551]]}, {"reply": 83654}]},
+        {"message": 60674, "choices": [{"stagings": [107], "reply": 83653, "next": 60675, "startsQuest": 2551, "params": [[34, 2551]]}, {"reply": 83654}]},
         {"message": 60675, "choices": [{"reply": 83652}]}
       ],
       "openings": [
@@ -198916,9 +198916,9 @@
         {"message": 60820, "choices": [{"reply": 83868, "next": 60821, "quest": 2551, "completes": 19569, "params": [[30, 19569]]}]},
         {"message": 60821, "choices": [{"reply": 83908, "next": 60822}]},
         {"message": 60822, "choices": [{"reply": 83870, "next": 60825}, {"reply": 83871, "next": 60825}]},
-        {"message": 60825, "choices": [{"reply": 83872, "criterion": "Qf=2551", "teleport": 243531776, "cell": 282, "startsQuest": 2552, "params": [[34, 2552]]}, {"reply": 83873, "next": 60823}]},
+        {"message": 60825, "choices": [{"reply": 83872, "criterion": "Qf=2551", "teleport": 243531776, "cell": 353, "startsQuest": 2552, "params": [[34, 2552]]}, {"reply": 83873, "next": 60823}]},
         {"message": 60823, "choices": [{"reply": 83869}]},
-        {"message": 60826, "choices": [{"reply": 83874, "teleport": 243531776, "cell": 282, "criterion": "Qa=2552&Qo<19661"}]},
+        {"message": 60826, "choices": [{"reply": 83874, "teleport": 243531776, "cell": 353, "criterion": "Qa=2552&Qo<19661"}]},
         {"message": 60849, "choices": [{"reply": 83871, "next": 60850}]},
         {"message": 60850, "choices": [{"reply": 94231}]}
       ],
@@ -198937,7 +198937,7 @@
       "lines": [
         {"message": 60652, "choices": [{"reply": 83619, "next": 71313}]},
         {"message": 71313, "choices": [{"reply": 83620, "next": 71314}, {"reply": 94150}]},
-        {"message": 71314, "choices": [{"reply": 94151, "quest": 2552, "completes": 19651, "params": [[30, 19651]]}]}
+        {"message": 71314, "choices": [{"stagings": [1, 666, 101], "hidesNpcs": [8025], "reply": 94151, "quest": 2552, "completes": 19651, "params": [[30, 19651]]}]}
       ],
       "why": "Guira's memory (8025), objective 19651 «Afronta las llamas de Guira»: 60652 «te mira fijamente… envuelta en llamas», «¡Para!» (83619), the arm in the flames (83620), the empty grasp (71314) and «Presenciar la desaparición del recuerdo…» (94151) which ends the memory. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
     },
@@ -198957,7 +198957,7 @@
       "opening": 71320,
       "lines": [
         {"message": 71320, "choices": []},
-        {"message": 71319, "choices": [{"reply": 94158}]}
+        {"message": 71319, "choices": [{"quest": 2552, "afterObjective": 19653, "beforeElement": -255253, "marks": -255253, "hidesNpcs": [8024], "stagings": [666, 101], "reply": 94158}]}
       ],
       "openings": [
         {"criterion": "Qa=2552&Qo>19653", "message": 71319}
@@ -199003,7 +199003,7 @@
       "map": 243536384,
       "opening": 71318,
       "lines": [
-        {"message": 71318, "choices": [{"reply": 94157, "quest": 2552, "completes": 19656, "params": [[30, 19656]]}]}
+        {"message": 71318, "choices": [{"stagings": [101], "reply": 94157, "quest": 2552, "completes": 19656, "params": [[30, 19656]]}]}
       ],
       "why": "Ninma at the cradle (8020), objective 19656 «Sal del recuerdo de Ninma»: she glares while guarding the cradle (71318); «Probar la resistencia de la protección…» (94157) ends the memory. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
     },
@@ -199015,7 +199015,7 @@
         {"message": 71372, "choices": [{"reply": 94216}]},
         {"message": 71371, "choices": [{"reply": 94220, "next": 71373}]},
         {"message": 71373, "choices": [{"reply": 94222, "next": 71374}]},
-        {"message": 71374, "choices": [{"reply": 94221}]}
+        {"message": 71374, "choices": [{"quest": 2552, "afterObjective": 19657, "beforeElement": -255257, "marks": -255257, "hidesNpcs": [8023], "stagings": [5, 666, 101], "reply": 94221}]}
       ],
       "openings": [
         {"criterion": "Qa=2552&Qo>19657", "message": 71371}

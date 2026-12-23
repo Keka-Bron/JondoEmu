@@ -127,9 +127,14 @@ public sealed class BreedingWindowFlowTests
             Assert.True(DatabaseManager.InsertCharacterItem(uid, id, 33326, 1, Equipment.Bag, null));
             breeder.Session.State.EquipmentItems[uid] = new() { Uid = uid, Position = Equipment.Bag, Template = 33326 };
             var fuel = new Dictionary<int, int> { [uid] = 1 };
+            // The test checks preview/commit semantics, not the historical 3.6 fuel balance.
+            // The 3.8 reference item supplies 6000 instead of 3000.
+            var reference = BreedingHandler.FuelOf(33326)!.Value;
+            Assert.Equal(Stable.Slapper, reference.Gauge);
+            Assert.True(reference.Amount > 0);
             await breeder.DispatchAsync(new PaddockGaugeSimulationRequest(fuel), entry);
             var preview = Assert.IsType<PaddockGaugeSimulationCaseSuccess>((await breeder.NextEvent<PaddockGaugeSimulationEvent>()).Result);
-            Assert.Equal(3000, preview.Value.GaugeValues.Single(g => g.Gauge == PaddockGauge.Slapper).Value);
+            Assert.Equal(reference.Amount, preview.Value.GaugeValues.Single(g => g.Gauge == PaddockGauge.Slapper).Value);
             Assert.Equal(1, breeder.Session.State.EquipmentItems[uid].Quantity);
             Assert.Equal(0, Stable.GaugesOf(id, paddock.Id).ValueOf(Stable.Slapper));
             await breeder.DispatchAsync(new PaddockGaugeFillRequest(fuel), entry);
@@ -137,7 +142,7 @@ public sealed class BreedingWindowFlowTests
             await breeder.NextEvent<InventoryWeightEvent>();
             Assert.IsType<PaddockGaugeValuesCaseSuccess>((await breeder.NextEvent<PaddockGaugeValuesEvent>()).Result);
             Assert.False(breeder.Session.State.EquipmentItems.ContainsKey(uid));
-            Assert.Equal(3000, Stable.GaugesOf(id, paddock.Id).ValueOf(Stable.Slapper));
+            Assert.Equal(reference.Amount, Stable.GaugesOf(id, paddock.Id).ValueOf(Stable.Slapper));
             await breeder.DispatchAsync(new PaddockGaugeEnableRequest(PaddockGauge.Slapper), entry, -7);
             await breeder.NextResponse<PaddockGaugeEnableResponse>(-7);
             Assert.Equal(Stable.Slapper, Assert.Single(Stable.GaugesOf(id, paddock.Id).Active));

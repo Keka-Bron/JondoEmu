@@ -4,101 +4,6 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
-    "hnu": {
-      "name": "PvpEnableSetRequest",
-      "kind": "request",
-      "fields": {
-        "fmuz": "Enable"
-      }
-    },
-    "jcc": {
-      "name": "GuildRecruitmentUpdateRequest",
-      "kind": "request",
-      "fields": {
-        "fsqu": "Recruitment"
-      }
-    },
-    "jet": {
-      "name": "GuildActivityTierSelectRequest",
-      "kind": "request",
-      "fields": {
-        "ftab": "TierId",
-        "ftae": "Preferences"
-      }
-    },
-    "jgs": {
-      "name": "GuildMissionPreferences",
-      "fields": {
-        "ftgm": "SuperCategoryIds",
-        "ftgn": "Ranks"
-      }
-    },
-    "jhn": {
-      "name": "GuildJoinAutomaticallyRequest",
-      "kind": "request",
-      "fields": {
-        "ftju": "GuildId"
-      }
-    },
-    "jiq": {
-      "name": "GuildInvitedEvent",
-      "kind": "event",
-      "fields": {
-        "ftoe": "GuildInformation",
-        "ftof": "RecruiterName"
-      }
-    },
-    "jiz": {
-      "name": "GuildInvitationAnswerRequest",
-      "kind": "request",
-      "fields": {
-        "ftpf": "Accepted"
-      }
-    },
-    "jlb": {
-      "name": "GuildContributionRequest",
-      "kind": "request",
-      "fields": {
-        "ftwm": "ContributionCount"
-      }
-    },
-    "kbn": {
-      "name": "ExchangeNpcTradeStartedEvent",
-      "kind": "event",
-      "fields": {
-        "fwon": "NpcId"
-      }
-    },
-    "khl": {
-      "name": "EmotePlayRequest",
-      "kind": "request",
-      "fields": {
-        "fxot": "EmoteId",
-        "fxou": "Automatic"
-      }
-    },
-    "koq": {
-      "name": "FriendAddRequest",
-      "kind": "request",
-      "fields": {
-        "fyln": "Target"
-      }
-    },
-    "kur": {
-      "name": "CharacterRestrictionsEvent",
-      "kind": "event",
-      "fields": {
-        "fzhu": "CharacterId",
-        "fzhv": "Restrictions"
-      }
-    },
-    "lzs": {
-      "name": "AlterationAddedEvent",
-      "kind": "event",
-      "fields": {
-        "geai": "Alteration"
-      }
-    },
     "ikf": {
       "name": "PartyFollowStatusUpdateEvent",
       "kind": "event",
@@ -13167,6 +13072,146 @@
         "gaun": "Tag"
       }
     },
+    "jik": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "ftnd": "Content"
+      }
+    },
+    "iuf": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "friz": "Objects",
+        "frja": "Kamas"
+      }
+    },
+    "iuy": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "frmb": "Objects"
+      }
+    },
+    "kpi": {
+      "name": "FriendDeletionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fynd": "Success",
+        "fyne": "AccountTag"
+      }
+    },
+    "jjf": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "ftqj": "BulletinInfo"
+      }
+    },
+    "jle": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "ftwr": "Kamas",
+        "ftws": "ContributionLeft"
+      }
+    },
+    "hnu": {
+      "name": "PvpEnableSetRequest",
+      "kind": "request",
+      "fields": {
+        "fmuz": "Enable"
+      }
+    },
+    "jcc": {
+      "name": "GuildRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fsqu": "Recruitment"
+      }
+    },
+    "jet": {
+      "name": "GuildActivityTierSelectRequest",
+      "kind": "request",
+      "fields": {
+        "ftab": "TierId",
+        "ftae": "Preferences"
+      }
+    },
+    "jgs": {
+      "name": "GuildMissionPreferences",
+      "fields": {
+        "ftgm": "SuperCategoryIds",
+        "ftgn": "Ranks"
+      }
+    },
+    "jhn": {
+      "name": "GuildJoinAutomaticallyRequest",
+      "kind": "request",
+      "fields": {
+        "ftju": "GuildId"
+      }
+    },
+    "jiq": {
+      "name": "GuildInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "ftoe": "GuildInformation",
+        "ftof": "RecruiterName"
+      }
+    },
+    "jiz": {
+      "name": "GuildInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "ftpf": "Accepted"
+      }
+    },
+    "jlb": {
+      "name": "GuildContributionRequest",
+      "kind": "request",
+      "fields": {
+        "ftwm": "ContributionCount"
+      }
+    },
+    "kbn": {
+      "name": "ExchangeNpcTradeStartedEvent",
+      "kind": "event",
+      "fields": {
+        "fwon": "NpcId"
+      }
+    },
+    "khl": {
+      "name": "EmotePlayRequest",
+      "kind": "request",
+      "fields": {
+        "fxot": "EmoteId",
+        "fxou": "Automatic"
+      }
+    },
+    "koq": {
+      "name": "FriendAddRequest",
+      "kind": "request",
+      "fields": {
+        "fyln": "Target"
+      }
+    },
+    "kur": {
+      "name": "CharacterRestrictionsEvent",
+      "kind": "event",
+      "fields": {
+        "fzhu": "CharacterId",
+        "fzhv": "Restrictions"
+      }
+    },
+    "lzs": {
+      "name": "AlterationAddedEvent",
+      "kind": "event",
+      "fields": {
+        "geai": "Alteration"
+      }
+    },
     "hns": {
       "name": "SetMoodEvent",
       "kind": "event",
@@ -13359,14 +13404,6 @@
       "fields": {
         "fymw": "AccountTag",
         "fymz": "AccountId"
-      }
-    },
-    "kpi": {
-      "name": "FriendDeletionResultEvent",
-      "kind": "event",
-      "fields": {
-        "fynd": "Success",
-        "fyne": "AccountTag"
       }
     },
     "kpl": {

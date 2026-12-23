@@ -4,99 +4,52 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
-    "hol": {
-      "name": "PvpEnableSetRequest",
-      "kind": "request",
-      "fields": {
-        "fqtb": "Enable"
-      }
-    },
-    "jdc": {
-      "name": "GuildRecruitmentUpdateRequest",
-      "kind": "request",
-      "fields": {
-        "fwst": "Recruitment"
-      }
-    },
-    "jel": {
-      "name": "GuildActivityTierSelectRequest",
-      "kind": "request",
-      "fields": {
-        "fwxe": "TierId",
-        "fwxd": "Preferences"
-      }
-    },
-    "jhr": {
-      "name": "GuildMissionPreferences",
-      "fields": {
-        "fxjf": "SuperCategoryIds",
-        "fxjh": "Ranks"
-      }
-    },
-    "jkm": {
-      "name": "GuildJoinAutomaticallyRequest",
-      "kind": "request",
-      "fields": {
-        "fxva": "GuildId"
-      }
-    },
-    "jjt": {
-      "name": "GuildInvitedEvent",
+    "kwe": {
+      "name": "CharacterLineagesEvent",
       "kind": "event",
       "fields": {
-        "fxro": "GuildInformation",
-        "fxrp": "RecruiterName"
+        "gdmq": "Lineages",
+        "gdmr": "CurrentLineageId"
       }
     },
-    "jkp": {
-      "name": "GuildInvitationAnswerRequest",
-      "kind": "request",
+    "kwc": {
+      "name": "CharacterLineage",
       "fields": {
-        "fxvn": "Accepted"
+        "gdmj": "Experience",
+        "gdmk": "ExperienceBonus",
+        "gdmm": "Level"
       }
     },
-    "jmt": {
-      "name": "GuildContributionRequest",
-      "kind": "request",
-      "fields": {
-        "fydk": "ContributionCount"
-      }
-    },
-    "kji": {
-      "name": "ExchangeNpcTradeStartedEvent",
+    "kvz": {
+      "name": "CharacterLineageExperienceEvent",
       "kind": "event",
       "fields": {
-        "gbum": "NpcId"
+        "gdlp": "Experience",
+        "gdlq": "ExperienceBonuses",
+        "gdlr": "Level"
       }
     },
-    "kjy": {
-      "name": "EmotePlayRequest",
+    "lzi": {
+      "name": "LineageSelectRequest",
       "kind": "request",
       "fields": {
-        "gbwv": "EmoteId",
-        "gbww": "Automatic"
+        "ghyn": "LineageId"
       }
     },
-    "ksm": {
-      "name": "FriendAddRequest",
-      "kind": "request",
+    "lzo": {
+      "name": "LineageSelectResponse",
+      "kind": "response",
       "fields": {
-        "gcye": "Target"
+        "ghzc": "Result"
       }
     },
-    "kwf": {
-      "name": "CharacterRestrictionsEvent",
-      "kind": "event",
+    "llv": {
+      "name": "FightLineageExperienceData",
       "fields": {
-        "gdmx": "CharacterId",
-        "gdmw": "Restrictions"
-      }
-    },
-    "mcz": {
-      "name": "AlterationAddedEvent",
-      "kind": "event",
-      "fields": {
-        "gioo": "Alteration"
+        "gfqx": "LineageId",
+        "gfqu": "Level",
+        "gfqv": "PreviousExperience",
+        "gfqw": "Experience"
       }
     },
     "imj": {
@@ -5540,9 +5493,9 @@
         "gfow": "Colors",
         "gfoo": "CharacterToRemodelInformation",
         "gfoy": "BodyId",
+        "gfop": "LineageId",
         "gfox": "Gender",
-        "gfoz": "BreedId",
-        "gfop": "LineageId"
+        "gfoz": "BreedId"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -10983,6 +10936,21 @@
       },
       "kind": "request"
     },
+    "keb": {
+      "name": "ExchangeObjectsModifyPricedRequest",
+      "fields": {
+        "gaxq": "Objects"
+      },
+      "kind": "request"
+    },
+    "khf": {
+      "name": "PricedObject",
+      "fields": {
+        "gblp": "ObjectUid",
+        "gblq": "Quantity",
+        "gblr": "Price"
+      }
+    },
     "kio": {
       "name": "JobBookSubscriptionRequest",
       "fields": {
@@ -12787,6 +12755,22 @@
         "gcfw": "Result"
       }
     },
+    "lqk": {
+      "name": "FightEffectTrigger",
+      "fields": {
+        "ggnf": "Details",
+        "ggng": "Parameters",
+        "ggnd": "Name"
+      }
+    },
+    "lqi": {
+      "name": "FightEffectTriggerDetails",
+      "fields": {
+        "ggmy": "FormatArg3",
+        "ggmz": "FormatArg2",
+        "ggmx": "FormatArg1"
+      }
+    },
     "iog": {
       "name": "PartyInvitationAcceptRequest",
       "kind": "request",
@@ -13047,6 +13031,146 @@
         "geoq": "Tag"
       }
     },
+    "jjc": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "fxop": "Content"
+      }
+    },
+    "iuw": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "fvjy": "Objects",
+        "fvjz": "Kamas"
+      }
+    },
+    "iwt": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "fvrl": "Objects"
+      }
+    },
+    "krx": {
+      "name": "FriendDeletionResultEvent",
+      "kind": "event",
+      "fields": {
+        "gcwa": "Success",
+        "gcvz": "AccountTag"
+      }
+    },
+    "jkl": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "fxut": "BulletinInfo"
+      }
+    },
+    "jmr": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fyda": "Kamas",
+        "fydc": "ContributionLeft"
+      }
+    },
+    "hol": {
+      "name": "PvpEnableSetRequest",
+      "kind": "request",
+      "fields": {
+        "fqtb": "Enable"
+      }
+    },
+    "jdc": {
+      "name": "GuildRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fwst": "Recruitment"
+      }
+    },
+    "jel": {
+      "name": "GuildActivityTierSelectRequest",
+      "kind": "request",
+      "fields": {
+        "fwxe": "TierId",
+        "fwxd": "Preferences"
+      }
+    },
+    "jhr": {
+      "name": "GuildMissionPreferences",
+      "fields": {
+        "fxjf": "SuperCategoryIds",
+        "fxjh": "Ranks"
+      }
+    },
+    "jkm": {
+      "name": "GuildJoinAutomaticallyRequest",
+      "kind": "request",
+      "fields": {
+        "fxva": "GuildId"
+      }
+    },
+    "jjt": {
+      "name": "GuildInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "fxro": "GuildInformation",
+        "fxrp": "RecruiterName"
+      }
+    },
+    "jkp": {
+      "name": "GuildInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "fxvn": "Accepted"
+      }
+    },
+    "jmt": {
+      "name": "GuildContributionRequest",
+      "kind": "request",
+      "fields": {
+        "fydk": "ContributionCount"
+      }
+    },
+    "kji": {
+      "name": "ExchangeNpcTradeStartedEvent",
+      "kind": "event",
+      "fields": {
+        "gbum": "NpcId"
+      }
+    },
+    "kjy": {
+      "name": "EmotePlayRequest",
+      "kind": "request",
+      "fields": {
+        "gbwv": "EmoteId",
+        "gbww": "Automatic"
+      }
+    },
+    "ksm": {
+      "name": "FriendAddRequest",
+      "kind": "request",
+      "fields": {
+        "gcye": "Target"
+      }
+    },
+    "kwf": {
+      "name": "CharacterRestrictionsEvent",
+      "kind": "event",
+      "fields": {
+        "gdmx": "CharacterId",
+        "gdmw": "Restrictions"
+      }
+    },
+    "mcz": {
+      "name": "AlterationAddedEvent",
+      "kind": "event",
+      "fields": {
+        "gioo": "Alteration"
+      }
+    },
     "hnx": {
       "name": "SetMoodEvent",
       "kind": "event",
@@ -13245,14 +13369,6 @@
       "fields": {
         "gcvf": "AccountTag",
         "gcvh": "AccountId"
-      }
-    },
-    "krx": {
-      "name": "FriendDeletionResultEvent",
-      "kind": "event",
-      "fields": {
-        "gcwa": "Success",
-        "gcvz": "AccountTag"
       }
     },
     "ksl": {
@@ -13632,85 +13748,6 @@
       "kind": "request",
       "fields": {
         "gjjl": "Content"
-      }
-    },
-    "lqk": {
-      "name": "FightEffectTrigger",
-      "fields": {
-        "ggnf": "Details",
-        "ggng": "Parameters",
-        "ggnd": "Name"
-      }
-    },
-    "lqi": {
-      "name": "FightEffectTriggerDetails",
-      "fields": {
-        "ggmy": "FormatArg3",
-        "ggmz": "FormatArg2",
-        "ggmx": "FormatArg1"
-      }
-    },
-    "kwe": {
-      "name": "CharacterLineagesEvent",
-      "kind": "event",
-      "fields": {
-        "gdmq": "Lineages",
-        "gdmr": "CurrentLineageId"
-      }
-    },
-    "kwc": {
-      "name": "CharacterLineage",
-      "fields": {
-        "gdmj": "Experience",
-        "gdmk": "ExperienceBonus",
-        "gdmm": "Level"
-      }
-    },
-    "kvz": {
-      "name": "CharacterLineageExperienceEvent",
-      "kind": "event",
-      "fields": {
-        "gdlp": "Experience",
-        "gdlq": "ExperienceBonuses",
-        "gdlr": "Level"
-      }
-    },
-    "lzi": {
-      "name": "LineageSelectRequest",
-      "kind": "request",
-      "fields": {
-        "ghyn": "LineageId"
-      }
-    },
-    "lzo": {
-      "name": "LineageSelectResponse",
-      "kind": "response",
-      "fields": {
-        "ghzc": "Result"
-      }
-    },
-    "llv": {
-      "name": "FightLineageExperienceData",
-      "fields": {
-        "gfqx": "LineageId",
-        "gfqu": "Level",
-        "gfqv": "PreviousExperience",
-        "gfqw": "Experience"
-      }
-    },
-    "keb": {
-      "name": "ExchangeObjectsModifyPricedRequest",
-      "kind": "request",
-      "fields": {
-        "gaxq": "Objects"
-      }
-    },
-    "khf": {
-      "name": "PricedObject",
-      "fields": {
-        "gblp": "ObjectUid",
-        "gblq": "Quantity",
-        "gblr": "Price"
       }
     }
   },

@@ -22,6 +22,8 @@ public sealed class GuildRosterFlowTests : IDisposable
     private readonly long _character;
     public GuildRosterFlowTests()
     {
+        // The shipped world seed needs the startup migration for haven bag sharing.
+        HavenBagStore.Initialize();
         GuildStore.ConnectionStringOverride = $"Data Source={_file}";
         _character = DatabaseManager.CreateCharacter(Account, 1, "Roster-Owner", 12, 1, 1,
             new long[] { -1, -1, -1, -1, -1 }, 191105026, 200, 0, 0, Array.Empty<(int, int)>());

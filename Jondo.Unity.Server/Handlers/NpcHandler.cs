@@ -131,6 +131,12 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (npc.NpcId == 8025 && mapId == SourceMemoryFlames.Map && !SourceMemoryFlames.CanReachGuira(session))
+            {
+                Console.WriteLine("[SourceMemory] Guira must be reached through the fire maze before speaking.");
+                return;
+            }
+
             // «Intercambiar» on an NPC who swaps things: Gobiere Trokeur's barter, not a shop.
             // «Trocar» (2) opens the same window; an NPC that also sells keeps its «Comprar» (11) for the
             // shop: the dragons' champion answers 2 with the exchange and 11 with its catalogue.

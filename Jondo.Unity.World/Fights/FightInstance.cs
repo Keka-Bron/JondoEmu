@@ -1395,6 +1395,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The monsters whose being the last ones standing ends the fight (<see cref="QuestRules.EndsWhenOnly"/>).</summary>
         public HashSet<int> EndsWhenOnly { get; } = new HashSet<int>();
 
+        /// <summary>Guards the single native ending of Tiama's sisters memory.</summary>
+        public bool SourceSistersEndingStarted { get; set; }
+
         /// <summary>
         /// Whether every enemy still standing, summons apart, is one of <see cref="EndsWhenOnly"/>:
         /// the others have all fallen. False with no such monsters or nobody left.

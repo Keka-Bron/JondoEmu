@@ -380,7 +380,7 @@ namespace Jondo.Unity.Launcher
                     };
                 }
 
-                var modPlan = game.UsesClientMods
+                var modPlan = Setup.VersionSetup.UsesBundledMods(game)
                     ? ClientModSync.Prepare(UI.LauncherPreferences.ServerAddress, installation,
                         UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
                     : null;

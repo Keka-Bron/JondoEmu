@@ -29,7 +29,7 @@ public sealed class GameNodeDispatchTests
     public async Task Raw_routing_only_runs_without_a_typed_handler(string scenario)
     {
         var codec = new AliasCodec(scenario == "decode-failure",
-            scenario == "unhandled" ? new GuildMemberWarnOnConnectionStartRequest() : new PingRequest(false));
+            scenario == "unhandled" ? new UnhandledRequest() : new PingRequest(false));
         await using var pipe = await Pipe.OpenAsync(codec);
         // Both routes have observable replies for this alias. Typed handling must claim it;
         // an unsupported typed request or failed decode must retain the legacy reply.
@@ -263,6 +263,9 @@ public sealed class GameNodeDispatchTests
 
     private static byte[] Request(string alias, byte[] body) => Pb.New().Msg(2, Pb.New()
         .Msg(1, Pb.New().Str(1, ConnectionProtocol.UriPrefix + alias).Bytes(2, body)).Var(2, 7)).Build();
+
+    // Keep this scenario independent of newly implemented production request handlers.
+    private sealed record UnhandledRequest : GameRequest;
 
     private class CountingCodec : IGameCodec
     {

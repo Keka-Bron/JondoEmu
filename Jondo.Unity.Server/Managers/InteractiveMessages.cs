@@ -53,6 +53,7 @@ namespace Jondo.Unity.Server.Managers
             /// Kanniball Village's exit room and its Kannibubble Scroll.
             /// </summary>
             public (int Item, int Count)[] Gives { get; init; } = Array.Empty<(int, int)>();
+            public int[] Stagings { get; init; } = Array.Empty<int>();
 
             /// <summary>
             /// Optional ingredients removed only when the matching hand-out can actually be
@@ -222,6 +223,7 @@ namespace Jondo.Unity.Server.Managers
                                                      (int)Number(row, "order"), (int)Number(row, "emote"))
                     {
                         Gives = gives,
+                        Stagings = Cells(row, "stagings").Where(id => id > 0).ToArray(),
                         Takes = Gifts(row, "takes"),
                         UpTo = Caps(row),
                         RespawnSeconds = Math.Max(0, (int)Number(row, "respawnSeconds")),

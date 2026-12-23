@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -115,10 +116,10 @@ namespace Jondo.Unity.Tests.World
                         state.MapId = dungeon.LastRoom;
                         state.CellId = 300;
                     }
-                    Assert.Equal(dungeon.FirstRoom, Number(await LoadMapAsync(pipe), 2));
+                    Assert.Equal(dungeon.FirstRoom, (await LoadMapAsync(pipe)).MapId);
 
                     await WinAsync(pipe, character, dungeon.LastRoom);
-                    Assert.Equal(exitRoom, Number(await LoadMapAsync(pipe), 2));
+                    Assert.Equal(exitRoom, (await LoadMapAsync(pipe)).MapId);
                     Assert.Equal(exitRoom, pipe.Session.State.MapId);
                     Assert.Equal(row.Cell, pipe.Session.State.CellId);
                 }
@@ -133,12 +134,12 @@ namespace Jondo.Unity.Tests.World
                 {
                     talk.Session.State.CharacterLevel = 200;
                     await NpcHandler.InteractAsync(talk.Session, new(Npcs.Talk, exitRoom, checked((int)npc!.ContextualId)));
-                    await talk.Next(Op.Ioc);
-                    var question = await talk.Next(Op.Ios);
-                    Assert.Contains(ProtoMessage.Parse(question).Fields, f => f.FieldNumber == 2 && Number(f.BytesValue, 1) == leave);
+                    await NextAsync<NpcDialogCreationEvent>(talk);
+                    var question = await NextAsync<NpcDialogQuestionEvent>(talk);
+                    Assert.Contains(question.VisibleReplies, r => r.ReplyId == leave);
 
                     await NpcHandler.ReplyAsync(talk.Session, new(checked((int)leave)));
-                    Assert.Equal(door, Number(await LoadMapAsync(talk), 2));
+                    Assert.Equal(door, (await LoadMapAsync(talk)).MapId);
                     Assert.Equal(door, talk.Session.State.MapId);
                 }
             }
@@ -190,21 +191,21 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(0, DungeonHandler.ResumeReply(keeper, door, character));
 
                     await NpcHandler.InteractAsync(pipe.Session, new(Npcs.Talk, door, checked((int)npc!.ContextualId)));
-                    await pipe.Next(Op.Ioc);
-                    var offered = Replies(await pipe.Next(Op.Ios));
+                    await NextAsync<NpcDialogCreationEvent>(pipe);
+                    var offered = Replies(await NextAsync<NpcDialogQuestionEvent>(pipe));
                     var party = choices.Single(c => DungeonDoor.For(keeper).PartyCalls.Contains(c.Reply)).Reply;
                     Assert.Equal(new[] { resume.Reply, party }, offered);
                     Assert.DoesNotContain(twinResume.Reply, offered);
 
                     await NpcHandler.ReplyAsync(pipe.Session, new(checked((int)resume.Reply)));
-                    var line = await NextAsync(pipe, Op.Ios);
-                    Assert.Equal(resume.Next, Number(line, 1));
-                    Assert.Equal(room.ToString(System.Globalization.CultureInfo.InvariantCulture), Assert.Single(Strings(line, 3)));
+                    var line = await NextAsync<NpcDialogQuestionEvent>(pipe);
+                    Assert.Equal(resume.Next, line.MessageId);
+                    Assert.Equal(room.ToString(System.Globalization.CultureInfo.InvariantCulture), Assert.Single(line.DialogParams));
                     Assert.Equal(new[] { back.Reply }, Replies(line));
                     Assert.Equal(door, pipe.Session.State.MapId);
 
                     await NpcHandler.ReplyAsync(pipe.Session, new(checked((int)back.Reply)));
-                    Assert.Equal(room, Number(await LoadMapAsync(pipe), 2));
+                    Assert.Equal(room, (await LoadMapAsync(pipe)).MapId);
                     Assert.Equal(room, pipe.Session.State.MapId);
                 }
             }
@@ -276,7 +277,11 @@ namespace Jondo.Unity.Tests.World
                 foreach (var tree in trees)
                 {
                     var calls = tree!.Lines.SelectMany(l => l.Choices).Where(c => DungeonDoor.For(npc).PartyCalls.Contains(c.Reply));
-                    Assert.Single(calls);
+                    Assert.NotEmpty(calls);
+                    // A terrace can have several questions for different quest phases. The visible
+                    // question offers one party call, not one call across the entire conversation.
+                    Assert.All(tree.Lines, line => Assert.InRange(line.Choices.Count(
+                        c => DungeonDoor.For(npc).PartyCalls.Contains(c.Reply)), 0, 1));
                 }
             }
 
@@ -309,26 +314,22 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
-        private static async Task<byte[]> LoadMapAsync(ClientPipe pipe) => await NextAsync(pipe, Op.Jru);
+        private static Task<MapCurrentEvent> LoadMapAsync(ClientPipe pipe) => NextAsync<MapCurrentEvent>(pipe);
 
-        private static async Task<byte[]> NextAsync(ClientPipe pipe, string opcode)
+        private static async Task<T> NextAsync<T>(ClientPipe pipe) where T : GameEvent
         {
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
             while (true)
             {
-                var (op, body) = await pipe.NextAny();
-                if (op == opcode) return body;
+                var frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
+                    .WaitAsync(TimeSpan.FromSeconds(10));
+                string alias = ConnectionProtocol.ReadOpcode(frame);
+                if (Jondo.Unity.Protocol.Game.Wire.GameBindings.StableName(alias ?? "") == typeof(T).Name)
+                    return Assert.IsType<T>(codec.Decode(frame).Content);
             }
         }
 
-        private static long[] Replies(byte[] question)
-            => ProtoMessage.Parse(question).Fields.Where(f => f.FieldNumber == 2 && f.WireType == 2)
-                           .Select(f => Number(f.BytesValue, 1)).ToArray();
-
-        private static string[] Strings(byte[] body, int field)
-            => ProtoMessage.Parse(body).Fields.Where(f => f.FieldNumber == field && f.WireType == 2)
-                           .Select(f => Encoding.UTF8.GetString(f.BytesValue)).ToArray();
-
-        private static long Number(byte[] body, int field)
-            => ProtoMessage.Parse(body).Fields.FirstOrDefault(f => f.FieldNumber == field && f.WireType == 0)?.VarIntValue ?? 0;
+        private static long[] Replies(NpcDialogQuestionEvent question)
+            => question.VisibleReplies.Select(r => (long)r.ReplyId).ToArray();
     }
 }

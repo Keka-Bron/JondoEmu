@@ -104,6 +104,11 @@ namespace Jondo.Unity.Server.Handlers
             if (!notice.Asks)
             {
                 await OpenAsync(session, notice.DocumentFor(session.CharacterId, q => session.State.Quests?.Active(q) == true));
+                // A readable can also hand out a guarded quest marker. Opening its picture
+                // must not swallow that consequence (the first two Source frescoes).
+                // Reuse the ordinary hand-out checks, including criteria and duplicate limits.
+                if (notice.HandOut && InteractiveMessages.Of(map, element) is { Gives.Length: > 0 } gift)
+                    await InteractiveActionHandler.HandOutAsync(session, map, element, gift);
                 await Quests.OnReadAsync(session, map, element);
                 await InteractiveWaysHandler.RefreshAsync(session, map);
                 return;

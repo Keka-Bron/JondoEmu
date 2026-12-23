@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);JONDO_CLIENT_DECEMBER</DefineConstants>
+    <BellauraProductionFile Condition="'$(BellauraProductionFile)' == ''">../JondoFix/BellauraRefresh.cs</BellauraProductionFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(BellauraProductionFile)" Link="Production/BellauraRefresh.cs" />
+  </ItemGroup>
+</Project>

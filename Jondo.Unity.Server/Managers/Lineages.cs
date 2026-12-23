@@ -227,12 +227,44 @@ namespace Jondo.Unity.Server.Managers
         {
             var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
-            using var create = connection.CreateCommand();
-            create.CommandText = "CREATE TABLE IF NOT EXISTS CharacterLineages (CharacterId INTEGER NOT NULL, " +
-                                 "LineageId INTEGER NOT NULL, Experience INTEGER NOT NULL DEFAULT 0, Followed INTEGER NOT NULL DEFAULT 0, " +
-                                 "PRIMARY KEY (CharacterId, LineageId));";
-            create.ExecuteNonQuery();
+            EnsureSchema(connection);
             return connection;
+        }
+
+        internal static void EnsureSchema(SqliteConnection connection)
+        {
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "PRAGMA table_info(CharacterLineages);";
+            var columns = new List<string>();
+            using (var reader = command.ExecuteReader())
+                while (reader.Read()) columns.Add(reader.GetString(1));
+            bool legacy = columns.Count > 0 && !columns.Contains("Experience");
+            if (legacy)
+            {
+                command.CommandText = "ALTER TABLE CharacterLineages RENAME TO CharacterLineagesLegacy38;";
+                command.ExecuteNonQuery();
+            }
+            command.CommandText = "CREATE TABLE IF NOT EXISTS CharacterLineages (CharacterId INTEGER NOT NULL, " +
+                "LineageId INTEGER NOT NULL, Experience INTEGER NOT NULL DEFAULT 0, Followed INTEGER NOT NULL DEFAULT 0, " +
+                "PRIMARY KEY (CharacterId, LineageId));";
+            command.ExecuteNonQuery();
+            if (legacy)
+            {
+                command.CommandText = "INSERT INTO CharacterLineages (CharacterId,LineageId,Experience,Followed) " +
+                    "SELECT CharacterId,LineageId,0,1 FROM CharacterLineagesLegacy38;";
+                command.ExecuteNonQuery();
+                command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='CharacterLineageExperience';";
+                if (Convert.ToInt64(command.ExecuteScalar()) > 0)
+                {
+                    command.CommandText = "INSERT INTO CharacterLineages (CharacterId,LineageId,Experience,Followed) " +
+                        "SELECT CharacterId,LineageId,Experience,0 FROM CharacterLineageExperience WHERE 1 " +
+                        "ON CONFLICT(CharacterId,LineageId) DO UPDATE SET Experience=excluded.Experience;";
+                    command.ExecuteNonQuery();
+                }
+            }
+            transaction.Commit();
         }
     }
 }

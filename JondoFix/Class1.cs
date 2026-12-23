@@ -428,6 +428,7 @@ namespace JondoFix
             LoadVendorNames();
             ContributorStatues.Load(LoggerInstance, DataFile(Path.Combine("content", "world", "contributor_statues.json")));
             UseLocalRedirect = IsEmulatorActive();
+            BellauraRefresh.Install();
             IsJondoAdministrator = UseLocalRedirect &&
                 int.TryParse(Environment.GetEnvironmentVariable("JONDO_ACCOUNT_ROLE"), out int role) &&
                 role >= RolAdministrador;
@@ -744,6 +745,7 @@ namespace JondoFix
         /// <summary>After the client's own frame: what is drawn beside its entities follows them.</summary>
         public override void OnLateUpdate()
         {
+            BellauraRefresh.Tick();
             try { ContributorStatues.Tick(); }
             catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
         }

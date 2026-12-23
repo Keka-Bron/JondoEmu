@@ -164,11 +164,14 @@ namespace Jondo.Unity.Tests.Social
                     string look = CharacterLookBuilder.Drawable(DatabaseManager.GetCharacterById(character)!);
                     Assert.StartsWith(RetroSkin + ",", look.Split('|')[1]);
 
-                    foreach (int refused in new[] { Payable, Feca })
+                    int expectedBody = Retro;
+                    foreach (var (body, accepted) in new[] { (Payable, AppearanceCatalogue.CreationBody(Payable)), (Feca, false) })
                     {
-                        await pipe.DispatchAsync(new OutfitEquipBodyRequest(refused), entry);
-                        Assert.False((await pipe.NextResponse<OutfitEquipBodyResponse>(0)).Success);
-                        Assert.Equal(Retro, Wardrobe.BodyOf(character));
+                        await pipe.DispatchAsync(new OutfitEquipBodyRequest(body), entry);
+                        if (accepted) await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                        Assert.Equal(accepted, (await pipe.NextResponse<OutfitEquipBodyResponse>(0)).Success);
+                        if (accepted) expectedBody = body;
+                        Assert.Equal(expectedBody, Wardrobe.BodyOf(character));
                     }
                 }
             }
@@ -200,11 +203,14 @@ namespace Jondo.Unity.Tests.Social
                     Assert.True((await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
                     Assert.Equal(Creation, DatabaseManager.GetCharacterById(character)!.HeadId);
 
-                    foreach (int refused in new[] { Payable, OtherBreed })
+                    int expectedHead = Creation;
+                    foreach (var (head, accepted) in new[] { (Payable, AppearanceCatalogue.CreationHead(Payable)), (OtherBreed, false) })
                     {
-                        await pipe.DispatchAsync(new OutfitEquipFaceRequest(refused), entry);
-                        Assert.False((await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
-                        Assert.Equal(Creation, DatabaseManager.GetCharacterById(character)!.HeadId);
+                        await pipe.DispatchAsync(new OutfitEquipFaceRequest(head), entry);
+                        if (accepted) await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                        Assert.Equal(accepted, (await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
+                        if (accepted) expectedHead = head;
+                        Assert.Equal(expectedHead, DatabaseManager.GetCharacterById(character)!.HeadId);
                     }
                 }
             }

@@ -4,6 +4,7 @@
     <ModuleId>heroes</ModuleId>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Heroes/LegacyLookWire.cs" Link="Client/LegacyLookWire.cs" />
     <ProjectReference Include="../Heroes.Server.csproj" OutputItemType="ModuleAssembly" />
     <ModuleClientAsset Include="../../Heroes/Heroes.dll" />
   </ItemGroup>

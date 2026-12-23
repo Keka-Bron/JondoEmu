@@ -457,7 +457,15 @@ namespace Jondo.Unity.Server
         internal static void AssertInteractiveRegistry()
         {
             var expected = new HashSet<(long MapId, int ElementId)>();
-            foreach (long mapId in Managers.Interactives.MapIds)
+            // Authored passages and named ways can supply elements on maps absent
+            // from an older client element dump. They still belong to the registry
+            // and must undergo the same resolution checks as captured elements.
+            var maps = Managers.Interactives.MapIds
+                .Concat(Managers.TeleportManager.All.Where(route => route.NpcId == 0).Select(route => route.SourceMapId))
+                .Concat(Managers.InteractiveWays.All.Select(ways => ways.MapId)).Distinct();
+            foreach (var ways in Managers.InteractiveWays.All)
+                expected.Add((ways.MapId, ways.ElementId));
+            foreach (long mapId in maps)
             {
                 // Every element of the client must have its f11. Those with no action stay passive and
                 // so do not become clickable.

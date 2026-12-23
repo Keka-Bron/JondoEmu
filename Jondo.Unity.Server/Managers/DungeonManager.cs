@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -537,9 +537,7 @@ namespace Jondo.Unity.Server.Managers
             long named = questBossRooms.TryGetValue(dungeon.Id, out var maps)
                 ? dungeon.Rooms.LastOrDefault(maps.Contains)
                 : 0;
-            dungeon.LastRoom = named != 0 ? named
-                             : walked != null ? LastBeforeTheExit(dungeon.Rooms, names)
-                             : PickBossRoom(dungeon.Rooms, names, byName.NumberedLast);
+            dungeon.LastRoom = ResolveBossRoom(dungeon, names, named, walked != null, byName.NumberedLast);
 
             // If there is no ordinal chain, keep the boss before any exit maps.
             if (walked == null && byName.NumberedLast == 0 && MoveBossBeforeExits(dungeon, names))
@@ -659,6 +657,18 @@ namespace Jondo.Unity.Server.Managers
                 return rooms[i];
             }
             return rooms.Count == 0 ? 0 : rooms[^1];
+        }
+
+        internal static long ResolveBossRoom(Dungeon dungeon, Dictionary<long, string> names,
+            long questRoom, bool walked, long numberedLast)
+        {
+            // Explicit post-boss content already identifies the actual boss room. December's
+            // indoor maps can omit corridor destinations, so a name heuristic alone moves
+            // Kardorim from his tomb to the fourth numbered room and skips the tomb on victory.
+            long authored = dungeon.Rooms.LastOrDefault(room => DungeonExitRooms.AfterBoss(room)?.Dungeon == dungeon.Id);
+            return authored != 0 ? authored : questRoom != 0 ? questRoom
+                : walked ? LastBeforeTheExit(dungeon.Rooms, names)
+                : PickBossRoom(dungeon.Rooms, names, numberedLast);
         }
 
         /// <summary>

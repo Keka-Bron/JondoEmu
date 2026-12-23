@@ -71,6 +71,8 @@ namespace Jondo.Unity.Launcher
             // The 2.07 client's sound: a process of its own too, which outlives the window.
             if (args is [Setup.FlashSound.Argument, var reg]) return Setup.FlashSound.RunMain(reg);
 
+            UserDirectories.ConfigurePortableProfile();
+
             // Started again by the one before it (after an update, after the setup): it waits for that one to be gone.
             WaitForThePreviousOne(args);
 

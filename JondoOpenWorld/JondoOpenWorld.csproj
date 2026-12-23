@@ -19,6 +19,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="**/*.cs" Condition="'$(JondoProtocolTarget)' == '3.8.2.5'" />
+    <Compile Include="December/**/*.cs" Condition="'$(JondoProtocolTarget)' == '3.8.2.5'" />
+    <Compile Remove="December/**/*.cs" Condition="'$(JondoProtocolTarget)' != '3.8.2.5'" />
     <Reference Include="$(DofusClientDir)\MelonLoader\net6\*.dll">
       <Private>false</Private>
     </Reference>

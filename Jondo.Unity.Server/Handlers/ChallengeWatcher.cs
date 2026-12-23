@@ -1205,7 +1205,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // These two can only be judged at the end, because until it is over it cannot be known.
 
-            // Distribution: every ally has to have finished somebody off. 
+            // Distribution: every ally has to have finished somebody off.
             // A summon's kills count for its owner, and a summon itself is not asked for one.
             if (won && Vivo(fight, Reparto))
             {

@@ -1526,7 +1526,13 @@ namespace JondoFix
         }
 
         internal static string Token()
-            => (Environment.GetEnvironmentVariable("JONDO_CONTROL_TOKEN") ?? "").Trim();
+        {
+            // The test launcher and current launcher pass the authenticated account session.
+            // The control API checks that session's administrator role on every request.
+            string token = (Environment.GetEnvironmentVariable("JONDO_PLAYER_TOKEN") ?? "").Trim();
+            return token.Length > 0 ? token
+                : (Environment.GetEnvironmentVariable("JONDO_CONTROL_TOKEN") ?? "").Trim();
+        }
 
         /// <summary>A request to the server's control API. Code 0 when it could not be reached.</summary>
         internal static async Task<(int Code, string Body)> PostAsync(string route, Dictionary<string, object> body)

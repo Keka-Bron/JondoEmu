@@ -61,7 +61,10 @@ internal sealed class HeroesAiTestWorld : IAsyncDisposable
                     if (frame == null) break;
                     // Entry-world legacy payloads are outside the combat observations of this fixture.
                     // Decode every observed combat frame strictly; a malformed cast/end/move must fail.
-                    if (codec.ReadEnvelope(frame).Alias is "jwe" or "jyt" or "jsj" or "jzc")
+                    string? alias = ConnectionProtocol.ReadOpcode(frame);
+                    if (Jondo.Unity.Protocol.Game.Wire.GameBindings.StableName(alias ?? "") is
+                        nameof(GameActionFightEvent) or nameof(FightTurnEndEvent) or
+                        nameof(GameMapMovementEvent) or nameof(FightTurnEvent))
                         if (codec.Decode(frame).Content is GameEvent packet) Events.Enqueue(packet);
                 }
             }

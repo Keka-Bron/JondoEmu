@@ -2144,7 +2144,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
                 switch (request)
                 {
-                    case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.TestKey.Length > 0)
+                    case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.LongTestTurns)
                         && fight.CurrentFighter?.ControlledBy(session.CharacterId) == true:
                         await PassTurnOfAsync(session.Stream, fight);
                         break;
@@ -3801,7 +3801,7 @@ namespace Jondo.Unity.Server.Handlers
             await ChooseBeforeHisTurnAsync(stream, fight, fighter);
 
             int duration = TurnDeciseconds(fight, fighter,
-                harness: Network.ControlApi.TestKey.Length > 0 && HisClientIsThere(fighter));
+                harness: Network.ControlApi.LongTestTurns && HisClientIsThere(fighter));
 
             // A turn of his, or of a summon he drives, for the per-turn averages of the end.
             if (!fighter.IsMonster || Dueno(fight, fighter) != null)
@@ -11135,7 +11135,9 @@ namespace Jondo.Unity.Server.Handlers
                                                          Jondo.Unity.World.Fights.Buff umbral, int lifeLost)
         {
             if (umbral == null || !target.IsAlive) return;
-            if (SeVaAlCruzarlo(umbral))
+            if (KeepsSourceThreshold(fight, target, umbral))
+                Program.LogDebug($"[SourceSisters] {target.Id} keeps its threshold {umbral.HechizoOrigen}.");
+            else if (SeVaAlCruzarlo(umbral))
             {
                 if (!target.Buffs.QuitarFila(umbral)) return;
                 await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbral.Numero));
@@ -14209,6 +14211,13 @@ namespace Jondo.Unity.Server.Handlers
                                                              int esperarAcuse = 0, bool alreadyAsked = false,
                                                              bool skipWaves = false)
         {
+            if (await TryEndSourceSistersAsync(stream, fight))
+            {
+                // The native ending adds its own sequences after the player's last
+                // action. Wait for the full scene, not that earlier action's ack.
+                esperarAcuse = 0;
+                alreadyAsked = false;
+            }
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
             if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
                 await AdvanceTempleAsync(stream, fight);
@@ -14295,6 +14304,7 @@ namespace Jondo.Unity.Server.Handlers
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
+            await SettleControlledLineagesAsync(fight);
             await ACadaUnoAsync(fight, sesion =>
             {
                 return TerminarParaUnoAsync(sesion, fight,
@@ -14382,6 +14392,7 @@ namespace Jondo.Unity.Server.Handlers
                     Xp = ExperienceTable.LevelFloor(nivel) + (suyo?.Xp ?? 0),
                     XpGained = suyo?.Xp ?? 0,
                     Spoils = gano && suyo != null ? SpoilsOf(suyo) : null,
+                    Lineage = suyo?.Lineage,
                 };
             }
 

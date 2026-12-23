@@ -32,6 +32,9 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The key of this run, or empty when the test routes are off.</summary>
         internal static readonly string TestKey = Environment.GetEnvironmentVariable("JONDO_TEST_KEY") ?? "";
 
+        internal static readonly bool LongTestTurns = TestKey.Length > 0
+            && Environment.GetEnvironmentVariable("JONDO_TEST_LONG_TURNS") == "1";
+
         /// <summary>The harness's account; slot n's is jondoplayNN, so that n clients play at once.</summary>
         internal const string TestLogin = "jondoplay";
 
