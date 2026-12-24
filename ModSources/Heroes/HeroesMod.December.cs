@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Il2CppCore.UILogic.Components;
 using Il2CppCore.UILogic.Components.Figma;
+using Il2CppCore.UILogic.Fight.Buffs.Utils;
 using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine.UIElements;
@@ -69,6 +70,7 @@ namespace Heroes
             if (_token.Length > 0) WatchActionBar();
             if (_token.Length > 0) WatchPortraits();
             if (_token.Length > 0) InstallEscapeGuard();
+            if (_token.Length > 0) InstallStateIcons();
         }
 
         public override void OnUpdate()
@@ -208,6 +210,7 @@ namespace Heroes
         private static readonly Dictionary<string, Dictionary<string, string>> Texts = new Dictionary<string, Dictionary<string, string>>
         {
             ["title"] = L("Modo Héroe", "Hero mode", "Mode Héros"),
+            ["button"] = L("Héroes", "Heroes", "Héros"),
             ["level"] = L("Niv. {0}", "Lvl. {0}", "Niv. {0}"),
             ["connected"] = L("{0} / {1} HÉROES CONECTADOS", "{0} / {1} HEROES CONNECTED", "{0} / {1} HÉROS CONNECTÉS"),
             ["connect"] = L("CONECTAR", "CONNECT", "CONNECTER"),
@@ -336,7 +339,7 @@ namespace Heroes
         };
 
         private static string ClassOf(int breed)
-            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "en" ? 1 : 0] : "";
+            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "es" ? 0 : 1] : "";
 
         // ─── The server ──────────────────────────────────────────────────────────────────
 
@@ -374,7 +377,11 @@ namespace Heroes
                     _listCode = code;
                     _list = code == 200 ? body : null;
                     if (_list is JsonElement l && l.TryGetProperty("characters", out var all))
+                    {
                         foreach (var one in all.EnumerateArray()) AskPortrait(Long(one, "id"));
+                        _groupIds = all.EnumerateArray().Where(one => Bool(one, "master") || Bool(one, "hero"))
+                            .Select(one => Long(one, "id")).ToArray();
+                    }
                     Render();
                     try { RenderPanel(); } catch (Exception ex) { MelonLogger.Warning($"[Heroes] The group panel: {ex.Message}"); }
                     try { WatchQuestLags(); } catch (Exception ex) { MelonLogger.Warning($"[Heroes] The quest alert: {ex.Message}"); }
@@ -4673,6 +4680,30 @@ namespace Heroes
             }
         }
 
+        /// <summary>The master and his heroes, as the last list had them; read from the fight's drawing.</summary>
+        private static volatile long[] _groupIds = Array.Empty<long>();
+
+        /// <summary>
+        /// The state icons of the heroes. The client draws some states only for the character it takes
+        /// as its own (SpellStateData.iconVisibilityMask: 1 on himself, 2 cast by him, 3 by an ally):
+        /// a hero is somebody else to it, so his telefrags and marks were never drawn. The question is
+        /// asked for the own character whenever it was about one of the group.
+        /// </summary>
+        private static void InstallStateIcons()
+        {
+            try
+            {
+                var harmony = new HarmonyLib.Harmony("jondo.heroes.icons");
+                var prefix = new HarmonyLib.HarmonyMethod(typeof(HeroesMod).GetMethod(nameof(AskAsTheOwnCharacter)));
+                foreach (var method in typeof(BuffUiUtils).GetMethods().Where(m => m.Name == nameof(BuffUiUtils.IsStateIcon)))
+                    harmony.Patch(method, prefix: prefix);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The heroes' state icons: {ex.Message}");
+            }
+        }
+
         private static readonly int StateEvent = FourCC("STAT"), KeyboardState = FourCC("KEYS");
 
         private static int FourCC(string s) => (s[0] << 24) | (s[1] << 16) | (s[2] << 8) | s[3];
@@ -4719,6 +4750,25 @@ namespace Heroes
                 if (_creating) StopCreation();
                 else Close();
             }
+        }
+
+        /// <summary>BuffUiUtils.IsStateIcon(targetId, casterId, …): the group's are the own character's.</summary>
+        public static void AskAsTheOwnCharacter(ref long __0, ref long __1)
+        {
+            try
+            {
+                var group = _groupIds;
+                bool target = Array.IndexOf(group, __0) >= 0, caster = Array.IndexOf(group, __1) >= 0;
+                if (!target && !caster) return;
+                foreach (long id in group)
+                {
+                    if (!BuffUiUtils.ResolveTargetOnlyVisibility(id)) continue;
+                    if (target) __0 = id;
+                    if (caster) __1 = id;
+                    return;
+                }
+            }
+            catch { }
         }
 
         public static void SayOverUi(ref bool __result)

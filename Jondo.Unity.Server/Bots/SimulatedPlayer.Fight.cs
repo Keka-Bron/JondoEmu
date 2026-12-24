@@ -128,7 +128,8 @@ namespace Jondo.Unity.Server.Bots
                         action = MonsterTactics.Revalidate(board, me, plan[next]);
                         if (action != null && !Allowed(action.Spell)) action = null;
                     }
-                    if (action == null)
+                    if (CastsWaves(spells)) action = PassTheWave(board, me, fight.TurnOrder, spells, Allowed);
+                    else if (action == null)
                     {
                         plan = party
                             ? MonsterTactics.PlanTurn(board, me, spells, Allowed, width: 6, depth: 5, branch: 6, budgetMs: 120)
@@ -137,6 +138,8 @@ namespace Jondo.Unity.Server.Bots
                                 : MonsterTactics.PlanTurn(board, me, spells, Allowed);
                         next = 0;
                         action = plan.Count > 0 ? plan[0] : null;
+                        // Called to fight, it strikes even when the plan would rather keep its distance.
+                        if (action == null && Orders.Leader > 0) action = StrikeAnyway(board, me, spells, Allowed);
                     }
                     if (action != null) castsBefore = me.LanzadosEsteTurno.GetValueOrDefault(action.Spell.Id);
                     next++;
@@ -167,7 +170,10 @@ namespace Jondo.Unity.Server.Bots
                     && me.ControlledBy(_characterId))
                 {
                     var board = FightHandler.BoardOf(fight);
-                    place = MonsterTactics.Reposition(party ? board with { PartyBot = true } : board, me, SpellsOf(me));
+                    var spells = SpellsOf(me);
+                    // A link of the chain of waves stays where the others count on it.
+                    if (!CastsWaves(spells))
+                        place = MonsterTactics.Reposition(party ? board with { PartyBot = true } : board, me, spells);
                 }
                 return Task.CompletedTask;
             });
@@ -184,6 +190,9 @@ namespace Jondo.Unity.Server.Bots
         private List<MonsterTactics.Spell> SpellsOf(Fighter me)
         {
             if (me.Id != _characterId) return FightHandler.TacticsOf(me);
+            // Changed into a monster by a map, it casts that monster's spells and not its class's.
+            if (Post != null && Session is { } changed && Mutations.Current(changed) is { } mutation)
+                return FightHandler.TacticsFor(me, Mutations.SpellsOf(mutation));
             // The game session owns the unlocked variants. A second random selection
             // can make the planner spend the turn retrying spells the server refuses.
             if (IsPlayerbotManaged && Session is { } player)

@@ -42,5 +42,34 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
         }
+
+        /// <summary>The most a zone's bonus reaches, and what it holds for one hour before falling back to 0.</summary>
+        public const int HighestBonus = 120;
+
+        /// <summary>
+        /// What a zone's bonus gains each hour. OURS: the rule says it rises every hour, from 0 to 120 %,
+        /// and falls back to 0 after an hour at the top («Dofus pour les noobs», temporal anomalies), but
+        /// not by how much; nor is the slowing down by the fights won there kept.
+        /// </summary>
+        public const int HourlyRise = 5;
+
+        private static volatile bool _running;
+
+        /// <summary>Whether the zones' bonuses rise: from the server's start, never in a bare fight of the tests.</summary>
+        public static bool Running => _running;
+
+        public static void Start() => _running = true;
+
+        /// <summary>
+        /// A listed zone's bonus at an hour, 0 for any other zone. Each zone starts its round at an hour
+        /// of its own, taken from its id, so that a restart of the server moves nothing.
+        /// </summary>
+        public static int BonusAt(int subAreaId, DateTimeOffset now)
+        {
+            if (subAreaId <= 0 || !SubAreas.Contains(subAreaId)) return 0;
+            const int hoursOfARound = HighestBonus / HourlyRise + 1;
+            long hour = now.ToUnixTimeSeconds() / 3600 + subAreaId * 7L;
+            return (int)(hour % hoursOfARound) * HourlyRise;
+        }
     }
 }

@@ -469,6 +469,78 @@
       ],
       "type": -1,
       "why": "«Chaud et froid» (1326): the loom where the Nordes have the character weave the veil of sadness (14038). Dofus pour les noobs («Chaud et froid», https://www.dofuspourlesnoobs.com/chaud-et-froid.html). Played in the client by the author of PR #347 (docs/qa/frigost-review-347.md)."
+    },
+    {
+      "map": 59769864,
+      "element": 457800,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 59902472,
+      "element": 537996,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 76289546,
+      "element": 462090,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 85459463,
+      "element": 464893,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 85464071,
+      "element": 537927,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 91750921,
+      "element": 520537,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 149946368,
+      "element": 488129,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 211288064,
+      "element": 534317,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
+    },
+    {
+      "map": 211289088,
+      "element": 534315,
+      "gfx": 7947,
+      "type": 50,
+      "skills": [121, 181],
+      "why": "The old drawing of the rune grinder (the toothed stone head), which breaks items into runes. INFERRED from its place beside the smithmagic tables of Sufokia (91750921); type and skills are those of the measured grinder (49490)."
     }
   ]
 }

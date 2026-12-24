@@ -207,6 +207,20 @@ namespace Jondo.Unity.Server.Handlers
             DatabaseManager.SaveCurrentCharacter();
         }
 
+        /// <summary>
+        /// The character turns where it stands (jqs), and everybody on the map sees it (jsd). The sign
+        /// Bonoboru is looked for from («Présence d'esprits») asks which way he faces.
+        /// </summary>
+        internal static async Task TurnAsync(GameSession session, MapChangeOrientationRequest request)
+        {
+            var state = session.State;
+            if (state.IsInFight || state.PendingMovementCellId >= 0 || (uint)request.Direction > 7) return;
+            state.Orientation = (int)request.Direction;
+            DatabaseManager.SaveCurrentCharacter();
+            await SessionRegistry.SendToAsync(session.Map.Recipients(fightId: 0),
+                new MapChangeOrientationEvent(state.CharacterId, request.Direction));
+        }
+
         // ─── jqi: may I leave? ──────────────────────────────────────────────────
 
         /// <summary>

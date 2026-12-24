@@ -159,6 +159,11 @@
         },
         "minimum": 1,
         "maximum": 200,
+        "hint": {
+          "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau et continuent de progresser.",
+          "en": "Only when first creating a character: bots that already exist keep their level and go on levelling.",
+          "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel y siguen subiendo."
+        },
         "type": "integer",
         "step": 1
       },
@@ -172,8 +177,9 @@
         "minimum": 1,
         "maximum": 200,
         "hint": {
-          "fr": "Uniquement à la création du personnage. Les niveaux suivants, métiers, objets et récompenses suivent les règles du jeu.",
-          "en": "Only when first creating a character. Later levels, jobs, items and rewards follow normal game rules."
+          "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau, même au-dessus de ce maximum. Les niveaux suivants, métiers, objets et récompenses suivent les règles du jeu.",
+          "en": "Only when first creating a character: bots that already exist keep their level, even above this maximum. Later levels, jobs, items and rewards follow normal game rules.",
+          "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel, aunque pase de este máximo. Los niveles siguientes, oficios, objetos y recompensas siguen las reglas del juego."
         },
         "type": "integer",
         "step": 1
@@ -275,6 +281,11 @@
         },
         "minimum": 1,
         "maximum": 50,
+        "hint": {
+          "fr": "Part de ses propres kamas qu'un bot peut dépenser à chaque visite à l'HDV. Il garde le reste.",
+          "en": "Share of its own kamas that a bot may spend on each visit to the marketplace. It keeps the rest.",
+          "es": "Parte de sus propios kamas que un bot puede gastar en cada visita al mercadillo. Se queda con el resto."
+        },
         "type": "integer",
         "step": 1
       },

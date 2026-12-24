@@ -131,6 +131,47 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(fight.Azul, f => f.Id == quitter.Id);
         }
 
+        [Fact]
+        public void The_heroes_a_player_drives_leave_with_him_and_nobody_elses()
+        {
+            var (fight, player) = FightWithPlayer();
+            var hero = new Fighter { Id = 11, MaxHP = 100, CurrentHP = 100, IsPlayedAlly = true, Breed = 1, DrivenBy = player.Id };
+            var fallen = new Fighter { Id = 12, MaxHP = 100, CurrentHP = 0, IsPlayedAlly = true, Breed = 1, DrivenBy = player.Id };
+            var friend = new Fighter { Id = 20, MaxHP = 100, CurrentHP = 100 };
+            var friendsHero = new Fighter { Id = 21, MaxHP = 100, CurrentHP = 100, IsPlayedAlly = true, Breed = 1, DrivenBy = friend.Id };
+            foreach (var one in new[] { hero, fallen, friend, friendsHero }) fight.AddPlayer(one);
+            fight.StartFight();
+
+            Assert.Equal(new[] { player, hero }, FightHandler.LeavingWith(fight, player));
+        }
+
+        [Fact]
+        public void The_heroes_leave_the_placement_with_their_player()
+        {
+            var (fight, player) = FightWithPlayer();
+            var hero = new Fighter { Id = 11, MaxHP = 100, CurrentHP = 100, IsPlayedAlly = true, Breed = 1, DrivenBy = player.Id };
+            var friend = new Fighter { Id = 20, MaxHP = 100, CurrentHP = 100 };
+            fight.AddPlayer(hero);
+            fight.AddPlayer(friend);
+
+            Assert.True(fight.LeavePlacement(player.Id));
+
+            Assert.Equal(FightState.Placement, fight.State);
+            Assert.Equal(new[] { friend }, fight.Azul);
+            Assert.Contains(hero.Id, fight.CompanionsGone);
+        }
+
+        [Fact]
+        public void A_player_alone_with_his_heroes_forfeits_the_placement()
+        {
+            var (fight, player) = FightWithPlayer();
+            fight.AddPlayer(new Fighter { Id = 11, MaxHP = 100, CurrentHP = 100, IsPlayedAlly = true, Breed = 1, DrivenBy = player.Id });
+
+            Assert.True(fight.LeavePlacement(player.Id));
+
+            Assert.Equal(FightState.Ended, fight.State);
+        }
+
         private static (FightInstance Fight, Fighter Player) FightWithPlayer()
         {
             var fight = new FightInstance(1, 1);

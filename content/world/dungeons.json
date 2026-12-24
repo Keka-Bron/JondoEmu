@@ -107,6 +107,7 @@
     "minLevel": 180,
     "optimalLevel": 190,
     "difficulty": 1,
+    "admissionQuest": 692,
     "entrance": 54164293,
     "exit": 54164807,
     "rooms": [61865984, 61998084, 61998082, 61998338, 61998340, 61867008, 61868032, 61868034, 61868036],
@@ -603,6 +604,7 @@
     "bosses": [
       3384
     ],
+    "admissionQuest": 1313,
     "keyring": 1,
     "required": [
       [
@@ -926,6 +928,7 @@
     "minLevel": 160,
     "optimalLevel": 170,
     "difficulty": 2,
+    "admissionQuest": 690,
     "entrance": 59510784,
     "exit": 60031488,
     "rooms": [

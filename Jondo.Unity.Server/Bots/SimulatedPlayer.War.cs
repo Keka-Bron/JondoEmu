@@ -99,6 +99,8 @@ namespace Jondo.Unity.Server.Bots
         private void JoinTheWar(int level)
         {
             _range = HomeArea.Value;
+            // One called to a post stays out of the war: its front would be another map than its post.
+            if (Post != null) return;
             int side = SideOf(_number);
             if (side == Alignments.Neutral) return;
             if (!Alignments.Of(_characterId).Sworn)

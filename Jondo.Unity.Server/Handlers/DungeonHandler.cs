@@ -596,6 +596,26 @@ namespace Jondo.Unity.Server.Handlers
             return await LeaveAsync(session, DungeonManager.Get(id));
         }
 
+        /// <summary>
+        /// Tells who reaches a room after a boss that nobody sees them out of on which side its
+        /// door is: such a room has no NPC, and the client's map panel does not know it either.
+        /// </summary>
+        internal static async Task TellTheWayOutAsync(GameSession session)
+        {
+            if (DungeonExitRooms.At(session.MapId) is not { Npc: 0 }) return;
+            int[] door = DungeonExitRooms.DoorsOf(session.MapId);
+            if (door.Length == 0) return;
+            await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage,
+                InfoMessages.FreeText, [CommandTexts.Get(session.State.Language, "dungeon.door." + SideOf(door))]));
+        }
+
+        /// <summary>The side of the screen those cells are on: rows of fourteen, forty of them.</summary>
+        internal static string SideOf(int[] cells)
+        {
+            double across = cells.Average(cell => cell % 14) / 13 - 0.5, down = cells.Average(cell => cell / 14) / 39 - 0.5;
+            return Math.Abs(across) > Math.Abs(down) ? (across > 0 ? "right" : "left") : (down > 0 ? "bottom" : "top");
+        }
+
         private static async Task<bool> LeaveAsync(GameSession session, DungeonManager.Dungeon? dungeon)
         {
             long exit = dungeon == null ? 0 : Expeditions.WayOut(dungeon, session.CharacterId);

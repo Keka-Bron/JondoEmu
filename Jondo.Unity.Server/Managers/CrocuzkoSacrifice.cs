@@ -54,6 +54,12 @@ namespace Jondo.Unity.Server.Managers
                 || !Quests.Log.ObjectiveDone(15118) || !Quests.Log.ObjectivePending(Dance))
                 return false;
 
+            return await SpendAsync(session, cost);
+        }
+
+        /// <summary>Takes energy, tells the client, and kills whoever has none left (false then).</summary>
+        internal static async Task<bool> SpendAsync(GameSession session, int cost)
+        {
             var (spent, remaining) = Charge(Energy.Of(session.CharacterId), cost);
             Energy.Set(session.CharacterId, remaining);
             await CharacteristicsMessages.Live.SendAsync(session);

@@ -12,6 +12,22 @@
   ],
   "uses": [
     {
+      "item": 11877, "startsQuest": 608,
+      "why": "Secret key dropped by the Obsidiantre (client item 11877: type 139, drop monster 2924, criterion Qc=608). Dofus pour les noobs: the quest is started by double-clicking the key; its cave door only opens with the quest under way (Qa=608). INFERRED for 609 and 610, whose guides name the launch place only."
+    },
+    {
+      "item": 11878, "startsQuest": 609,
+      "why": "Secret key dropped by monster 2967 (client item 11878: type 139, drop monster 2967, criterion Qc=609). Dofus pour les noobs: the quest is started by double-clicking the key; its cave door only opens with the quest under way (Qa=609). INFERRED for 609 and 610, whose guides name the launch place only."
+    },
+    {
+      "item": 11879, "startsQuest": 610,
+      "why": "Secret key dropped by monster 2968 (client item 11879: type 139, drop monster 2968, criterion Qc=610). Dofus pour les noobs: the quest is started by double-clicking the key; its cave door only opens with the quest under way (Qa=610). INFERRED for 609 and 610, whose guides name the launch place only."
+    },
+    {
+      "item": 11881, "startsQuest": 611,
+      "why": "Secret key dropped by Kolosso (client item 11881: type 139, drop monster 2986, criterion Qc=611). Dofus pour les noobs: the quest is started by double-clicking the key; its cave door only opens with the quest under way (Qa=611). INFERRED for 609 and 610, whose guides name the launch place only."
+    },
+    {
       "item": 17727, "startsQuest": 1713, "givesAlteration": 92, "says": 646,
       "why": "The gnawed map: «Pour lancer la quête il faut double-cliquer sur une Carte Rongée», then the parasites and «Vous sentez de minuscules créatures entrer dans votre corps sans votre accord.» (guide's pictures 05 and 06). Dofus pour les noobs («Se piquer au jeu»)."
     },

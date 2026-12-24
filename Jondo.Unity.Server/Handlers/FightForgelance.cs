@@ -41,13 +41,20 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     var state = SpellEffects.De(ForgelanceCombat.LanceAura, 2).Where(e => e.EffectId == 950
                         && e.Value == ForgelanceCombat.NearLance).ToList();
-                    await AplicarEfectosAsync(stream, fight, lance, ForgelanceCombat.LanceAura, 2, owner,
-                        EffectEngine.AlLanzar, owner.CellId, tirada: state, soloAlObjetivo: true);
+                    // He may have walked here with no cast under way, and the client only takes in
+                    // a state told inside a sequence: his lance spells would stay grey.
+                    await DentroDeUnaSecuenciaAsync(fight, owner, () =>
+                        AplicarEfectosAsync(stream, fight, lance, ForgelanceCombat.LanceAura, 2, owner,
+                            EffectEngine.AlLanzar, owner.CellId, tirada: state, soloAlObjetivo: true));
                 }
                 else
                 {
-                    foreach (var row in owner.Buffs.QuitarEstadoConEmbrujos(ForgelanceCombat.NearLance))
-                        await ATodosAsync(fight, new Game.FightEffectRemovedEvent(owner.Id, row.Numero));
+                    var rows = owner.Buffs.QuitarEstadoConEmbrujos(ForgelanceCombat.NearLance).ToList();
+                    await DentroDeUnaSecuenciaAsync(fight, owner, async () =>
+                    {
+                        foreach (var row in rows)
+                            await ATodosAsync(fight, new Game.FightEffectRemovedEvent(owner.Id, row.Numero));
+                    });
                     await DispararAsync(stream, fight, owner,
                         EffectEngine.AlQuitarseElEstado(ForgelanceCombat.NearLance));
                 }
@@ -73,12 +80,14 @@ namespace Jondo.Unity.Server.Handlers
                         efectosSorteados: protection, soloAlObjetivo: true);
                     // The official buff lasts while the fighter stays in the aura.
                     foreach (var effect in effects) effect.Buff.CaducaEnRonda = -1;
-                    await AplicarEfectosAsync(stream, fight, lance, aura.Hechizo, aura.Grado, ally,
-                        EffectEngine.AlLanzar, ally.CellId, preparedEffects: effects);
+                    await DentroDeUnaSecuenciaAsync(fight, ally, () =>
+                        AplicarEfectosAsync(stream, fight, lance, aura.Hechizo, aura.Grado, ally,
+                            EffectEngine.AlLanzar, ally.CellId, preparedEffects: effects));
                 }
                 else if (!inside && row != null && ally.Buffs.QuitarFila(row))
                 {
-                    await ATodosAsync(fight, new Game.FightEffectRemovedEvent(ally.Id, row.Numero));
+                    await DentroDeUnaSecuenciaAsync(fight, ally, () =>
+                        ATodosAsync(fight, new Game.FightEffectRemovedEvent(ally.Id, row.Numero)));
                 }
             }
         }

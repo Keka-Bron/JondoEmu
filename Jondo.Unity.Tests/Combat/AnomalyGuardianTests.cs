@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.World.Combat;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.World.Maps;
 using Xunit;
@@ -50,7 +51,10 @@ namespace Jondo.Unity.Tests.Combat
             await FightHandler.UnGolpeAsync(null, fight, attacker, 6773, blow, 4, noxine, 95, 0, false);
 
             Assert.True(noxine.CurrentHP < noxine.MaxHP);
-            Assert.Single(attacker.Buffs.Puestos.Where(b => b.EffectId == 2845));
+            // 2845 stays on him as the flat loss it comes to, 2 % of his life.
+            var toll = Assert.Single(attacker.Buffs.Puestos.Where(b => b.HechizoOrigen == 12421));
+            Assert.Equal(EffectSupport.VitalityFlatMalus, toll.EffectId);
+            Assert.Equal(-(attacker.MaxHP - toll.Cuanto) * 2 / 100, toll.Cuanto);
         }
 
         /// <summary>

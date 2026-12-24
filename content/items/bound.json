@@ -1,0 +1,12 @@
+{
+  "_": [
+    "Items that go on by themselves when they are given and that their wearer can neither take off,",
+    "replace nor destroy. Only what takes them away (a reply's \"takes\", items/lifetimes.json) frees",
+    "the slot.",
+    "",
+    "  { \"item\": 23563, \"why\": \"...\" }"
+  ],
+  "bound": [
+    {"item": 23563, "why": "Presence d'esprits (2157, 16647): Olonai's ring goes on the finger of whoever accepts it and stays there until the spirit takes it back an hour later. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"}
+  ]
+}

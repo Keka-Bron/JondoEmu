@@ -839,6 +839,13 @@ namespace Jondo.Unity.Server.Managers
             {
                 "SC" => ServerGameType,
 
+                // The life and the energy he has left, and how many characters stand on his map: the
+                // spirits of «Terres sacrées» (2157) that only show to somebody at death's door.
+                "CL" => SessionContext.Current is { } living
+                    ? living.Combat.GetPlayerMaxHp() - RestingLife.MissingAt(S.CharacterId, DateTime.UtcNow) : null,
+                "CE" => Energy.Of(S.CharacterId),
+                "MK" => SessionRegistry.OnMap(S.MapId).Count,
+
                 // The server's season, the client's SeasonCriterion: the current one of the server's
                 // own seasons (Temporis), which a classic server has none of. «(SC!5|ST!5)» on the
                 // young's equipment the monsters drop keeps it from the fifth Temporis only.
@@ -898,6 +905,11 @@ namespace Jondo.Unity.Server.Managers
             public long? Count(string op, long key, string flag) => op switch
             {
                 "PO" => Equipment.HowMany(SessionContext.Current, (int)key),
+                // How many characters stand on the map named, «MK>205521925,3».
+                // With a cell, only those who stand on it: «MK>205259265,306,0».
+                "MK" => int.TryParse(flag, out int plate)
+                    ? SessionRegistry.OnMap(key).Count(one => one.State.CellId == plate)
+                    : SessionRegistry.OnMap(key).Count,
                 // Worn, the client's «POE»: the Kama Baraka's Dados de la Suerte, the rikiki wand.
                 "POE" => Equipment.HowManyWorn(SessionContext.Current, (int)key),
 

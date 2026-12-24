@@ -78,16 +78,33 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The zone bonus an open anomaly's zone carries: «Quand l'anomalie ouvre, le bonus du
         /// territoire passe à 120% pendant toute la durée de l'anomalie» (Dofus pour les noobs).
-        /// No other zone bonus is kept here.
+        /// Outside an anomaly the zone's own applies (<see cref="AnomalyZones.BonusAt"/>).
         /// </summary>
         public const int AnomalyZoneBonus = 120;
 
         /// <summary>
         /// The bonus to experience and loot a fight on this map gets: <see cref="AnomalyZoneBonus"/>
-        /// in an open anomaly's zone, nothing elsewhere -- no other zone bonus is kept here.
+        /// in an open anomaly's zone, elsewhere the zone's own, which rises by the hour.
+        /// A dungeon belongs to the zone its entrance stands in: its rooms are a subarea of their
+        /// own, and the zone's bonus stopped at its door.
         /// </summary>
         public static int ZoneBonusAt(long mapId)
-            => mapId > 0 && Anomalies.TryGet(DatabaseManager.SubAreaOfMap(mapId), out _) ? AnomalyZoneBonus : 0;
+        {
+            if (mapId <= 0) return 0;
+            int zone = DatabaseManager.SubAreaOfMap(mapId);
+            if (Anomalies.TryGet(zone, out _)) return AnomalyZoneBonus;
+
+            long entrance = DungeonManager.OfRoom(mapId)?.EntranceMapId ?? 0;
+            if (entrance > 0)
+            {
+                zone = DatabaseManager.SubAreaOfMap(entrance);
+                if (Anomalies.TryGet(zone, out _)) return AnomalyZoneBonus;
+            }
+            return OwnBonus(zone, DateTimeOffset.UtcNow);
+        }
+
+        private static int OwnBonus(int zone, DateTimeOffset now)
+            => AnomalyZones.Running ? AnomalyZones.BonusAt(zone, now) : 0;
 
         /// <summary>
         /// A drop's chance with the zone's bonus: one more multiplier, as the challenges' -- «Il
@@ -125,7 +142,7 @@ namespace Jondo.Unity.Server.Handlers
         /// four otherwise: its eui.bcnk looks the subarea up with f2, after testing the bool, f3 (gv.mxh,
         /// Cpp2IL of 3.6.10.11); the bonus is the other int, f1, the closing the long, f4. Every zone
         /// goes, as the official server sends it: with only the anomalies' zones the world map's window
-        /// threw on opening. No zone bonus is kept here: 0 but in an open anomaly's zone, 120.
+        /// threw on opening. An open anomaly's zone says 120, the others their own.
         /// </remarks>
         internal static Game.AnomalySubareaInformationEvent BuildSubareaInformation(DateTimeOffset now)
         {
@@ -133,7 +150,7 @@ namespace Jondo.Unity.Server.Handlers
             var zones = AnomalyZones.SubAreas.Concat(Anomalies.All.Select(a => a.SubAreaId)).Distinct();
             return new(zones.Select(zone => Anomalies.TryGet(zone, out _)
                 ? new Game.AnomalySubareaInformation(AnomalyZoneBonus, zone, true, nowMs + Anomalies.MinutesLeft(zone) * 60_000L)
-                : new Game.AnomalySubareaInformation(0, zone, false, 0)).ToArray());
+                : new Game.AnomalySubareaInformation(OwnBonus(zone, now), zone, false, 0)).ToArray());
         }
 
         /// <summary>A map drawn: the anomaly of its zone, the vestige of its zaap, the notice on coming in.</summary>

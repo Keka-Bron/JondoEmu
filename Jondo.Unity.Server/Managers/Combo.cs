@@ -26,9 +26,9 @@ namespace Jondo.Unity.Server.Managers
     /// so the combo made the bomb look bigger and hit exactly the same.
     ///
     /// The level is read from the STATE and not from the accumulated buffs on purpose. The ladder
-    /// leaves exactly one state on the bomb, so the state is single-valued and self-correcting;
-    /// the 1027 buffs pile up one per step, and adding them would make Combo IV worth
-    /// 20+40+60 = 120% instead of 60%.
+    /// leaves exactly one state on the bomb, so the state is single-valued and self-correcting.
+    /// The 1027 goes the same way: each step takes the previous row off and puts its own, signed by
+    /// the bomb, so the client's preview replaces it too instead of adding both.
     ///
     /// Measured in "tymador-explobomba resiliente": three bombs over eight rounds, each one gets
     /// ONE combo on the round it is summoned and TWO every round after, without exception.

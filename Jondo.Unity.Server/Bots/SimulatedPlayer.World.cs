@@ -50,7 +50,8 @@ namespace Jondo.Unity.Server.Bots
                 }
                 if (Post is { } post)
                 {
-                    await StandAsync(session, post, stop);
+                    await TakeOrderedQuestAsync(session);
+                    if (!await JoinOrderedFightAsync(session)) await StandAsync(session, post, stop);
                     await Task.Delay(1500, stop);
                     continue;
                 }
@@ -116,6 +117,7 @@ namespace Jondo.Unity.Server.Bots
         {
             if (session.State.MapId != post.Map)
             {
+                _stood = true;
                 using (await session.EnterTurnAsync())
                 using (SessionContext.Push(session))
                     await TeleportHandler.ToMapAsync(session, post.Map, post.Cell);
@@ -124,7 +126,17 @@ namespace Jondo.Unity.Server.Bots
                 return;
             }
             if (session.State.CellId != post.Cell) await WalkToAsync(session, post.Cell, stop);
+            else if (!_stood)
+            {
+                // Come into the world already on its cell, where it was left the time before: it
+                // takes no step, and the plate under it has to hear of it all the same.
+                _stood = true;
+                await PlateGates.SteppedAsync(post.Map, session.State.CellId);
+            }
         }
+
+        /// <summary>Whether the plate of its post has heard of it: by its landing, or by standing there already.</summary>
+        private bool _stood;
 
         // ─── Walking ─────────────────────────────────────────────────────────────────────────
 

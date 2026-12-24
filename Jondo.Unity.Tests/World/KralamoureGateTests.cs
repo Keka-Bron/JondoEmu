@@ -29,8 +29,8 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(gate.Obstacles);
             Assert.Equal(System.TimeSpan.FromMinutes(40), gate.OpenFor);
             Assert.Equal((0, 1479), gate.Announce);
-            // Drawn with a state its element stopped being clickable: it keeps its map drawing.
-            Assert.False(gate.DrawsState);
+            // Seen in the client: its doors are drawn open and their element still answers the click.
+            Assert.True(gate.DrawsState);
             Assert.Equal(0, PlateGates.StateOf(Lair));
         }
 

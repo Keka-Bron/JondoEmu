@@ -1017,9 +1017,13 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static DialogueLine? OpeningFor(Jondo.Unity.World.Content.NpcDialogue escrito)
         {
-            // An NPC still sulking at a wrong reply says so and nothing more (NpcSulks).
+            // An NPC still sulking at a wrong reply says so, with whatever the tree lets answer to it:
+            // the guard of the shrine offers a sacrifice there (NpcSulks). Not the reply that began the
+            // sulk, which on Rimanda's line would only begin it again.
             if (escrito.SulkLine != 0 && Managers.NpcSulks.Sulking(SessionContext.State.CharacterId, escrito.NpcId))
-                return new DialogueLine { Message = escrito.SulkLine };
+                return escrito.Line(escrito.SulkLine) is { } sulking
+                    ? sulking.WithChoices([.. sulking.Choices.Where(choice => choice.Sulks == 0)])
+                    : new DialogueLine { Message = escrito.SulkLine };
 
             return OpeningsFor(escrito).Select(one => one.Line).FirstOrDefault() ?? escrito.First();
         }
@@ -1534,7 +1538,7 @@ namespace Jondo.Unity.Server.Handlers
             var effects = QuestReplyEffects.None;
             if (choice.BuysItem != 0 || choice.BuysPrice != 0) effects |= QuestReplyEffects.Purchase;
             if (choice.Takes != 0 || choice.TakesAll.Count != 0 || choice.QualityTrade != null) effects |= QuestReplyEffects.RemovesItems;
-            if (choice.Marks != 0) effects |= QuestReplyEffects.Marks;
+            if (choice.Marks != 0 || choice.Unmarks.Count != 0) effects |= QuestReplyEffects.Marks;
             if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
             if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
             if (choice.PhantomPhoenix != 0 || choice.Dies) effects |= QuestReplyEffects.Phoenix;
@@ -1989,6 +1993,11 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && !await CrocuzkoSacrifice.PayForAnswerAsync(session, elegidaAhora))
                 return;
 
+            // A reply with a price in energy («spendsEnergy»): the guard of the burning cave.
+            if (elegidaAhora is { SpendsEnergy: > 0 }
+                && !await CrocuzkoSacrifice.SpendAsync(session, elegidaAhora.SpendsEnergy))
+                return;
+
             // A reply that hands over one of several quests draws it now, among those this character
             // may take, and goes on as if it named that one: Darwin Chester's random hunt.
             if (elegidaAhora != null && elegidaAhora.StartsQuestOneOf.Count > 0)
@@ -2115,6 +2124,17 @@ namespace Jondo.Unity.Server.Handlers
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
+            }
+
+            // The marks the reply wipes («unmarks»), and who was there by them leaves.
+            if (elegidaAhora is { Unmarks.Count: > 0 })
+            {
+                await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
+                foreach (int wiped in elegidaAhora.Unmarks)
+                {
+                    SessionContext.State.ElementsUsed.Remove(wiped);
+                    DatabaseManager.ForgetElements(GameState.CharacterId, wiped, wiped);
+                }
             }
 
             if (elegidaAhora is { OpensGate: > 0 })

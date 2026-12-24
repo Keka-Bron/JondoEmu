@@ -34,4 +34,31 @@ public sealed class ShaperWorkshopTests
             Assert.Equal(new[] { 380 }, station.GetProperty("skills").EnumerateArray().Select(s => s.GetInt32()));
         });
     }
+
+    // The rune grinder has two drawings: 49490 (measured) and the older toothed stone head, 7947, which is
+    // the one of Sufokia and of the Treechnid Forest. Neither the captures nor the content had the second.
+    [Fact]
+    public void Every_old_grinder_breaks_items_into_runes()
+    {
+        string datos = Path.GetDirectoryName(Paths.DungeonsJson)!;
+        using var elements = JsonDocument.Parse(File.ReadAllText(Path.Combine(datos, "interactive_elements.json")));
+        var grinders = elements.RootElement.EnumerateObject()
+            .SelectMany(map => map.Value.EnumerateArray()
+                .Where(e => e.GetProperty("g").GetInt32() == 7947)
+                .Select(e => (Map: long.Parse(map.Name), Element: e.GetProperty("e").GetInt32())))
+            .ToList();
+        Assert.Contains((91750921L, 520537), grinders);
+        Assert.Contains((149946368L, 488129), grinders);
+
+        using var stations = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/workshops.json")));
+        var declared = stations.RootElement.GetProperty("stations").EnumerateArray()
+            .GroupBy(s => (s.GetProperty("map").GetInt64(), s.GetProperty("element").GetInt32()))
+            .ToDictionary(g => g.Key, g => g.Last());
+        Assert.All(grinders, grinder =>
+        {
+            Assert.True(declared.TryGetValue(grinder, out var station), $"no station for {grinder}");
+            Assert.Equal(50, station.GetProperty("type").GetInt32());
+            Assert.Contains(181, station.GetProperty("skills").EnumerateArray().Select(s => s.GetInt32()));
+        });
+    }
 }

@@ -128,10 +128,9 @@ namespace Jondo.Unity.Server.Managers
             public (int Type, int Id)? Announce { get; init; }
 
             /// <summary>
-            /// Whether its elements are drawn open or shut. Not the Kralamoure's: drawn with a
-            /// state its element stopped being clickable in the client -- the gate opened and no
-            /// click came any more --, so it keeps its map drawing and the passage itself refuses
-            /// while it is shut (<see cref="MayPass"/>).
+            /// Whether its elements are told open or shut, which the grilles' and doors' graphics draw.
+            /// False for the graphics with no open drawing; the passage itself refuses while the gate
+            /// is shut either way (<see cref="MayPass"/>).
             /// </summary>
             public bool DrawsState { get; init; } = true;
         }

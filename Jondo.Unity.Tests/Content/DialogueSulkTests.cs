@@ -95,6 +95,29 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void The_sulk_offers_the_replies_written_under_it()
+        {
+            // The guard of the shrine: he refuses, but the sacrifice can still be offered to him.
+            var tree = Read(Tree.Replace("] } ] } ] }",
+                @"] }, { ""message"": 18345, ""choices"": [ { ""reply"": 53647, ""next"": 18351 } ] } ] } ] }"));
+            var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+            session.State.CharacterId = 991007;
+            using var context = SessionContext.Push(session);
+            try
+            {
+                NpcSulks.Forget();
+                NpcSulks.Start(991007, 2239, 10);
+                var line = NpcHandler.OpeningFor(tree)!;
+                Assert.Equal(18345, line.Message);
+                Assert.Equal(53647, Assert.Single(line.Choices).Reply);
+            }
+            finally
+            {
+                NpcSulks.Forget();
+            }
+        }
+
+        [Fact]
         public void An_npc_that_walks_off_is_back_once_the_minutes_are_over()
         {
             var now = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc);

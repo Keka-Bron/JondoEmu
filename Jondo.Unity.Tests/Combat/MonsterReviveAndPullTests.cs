@@ -16,7 +16,7 @@ namespace Jondo.Unity.Tests.Combat
     [Collection("MapManager")]
     public class MonsterReviveAndPullTests
     {
-        private const int ZombiePlants = 3364, Rakeman = 3361;
+        private const int ZombiePlants = 3364, Rakeman = 3361, Cycle = 2403;
 
         private static Fighter Monster(long id, int cell, int spell)
         {
@@ -88,6 +88,24 @@ namespace Jondo.Unity.Tests.Combat
             fallen.CurrentHP = 1500;
             options = MonsterTactics.Options(BoardOf(fight, boss, fallen, me), boss, FightHandler.TacticsOf(boss));
             Assert.DoesNotContain(options, o => o.Spell.Id == ZombiePlants);
+        }
+
+        /// <summary>Cycle goes from 5 to 10 cells: the enemy standing next to its caster does not stop it.</summary>
+        [Fact]
+        public void An_enemy_next_to_him_does_not_keep_a_monster_from_a_far_revival()
+        {
+            if (SpellEffects.De(Cycle, 1).Count == 0) return;   // no spell data
+
+            var fight = new FightInstance(1, 1);
+            var boss = Monster(-1, 300, Cycle);
+            var fallen = Monster(-2, 330, 0);
+            fallen.CurrentHP = 0;
+            var me = Person(10, MapGeometry.GetNeighbors(300).First());
+            fight.AddPlayer(me); fight.AddMonster(boss); fight.AddMonster(fallen);
+
+            var revivals = MonsterTactics.Options(BoardOf(fight, boss, fallen, me), boss, FightHandler.TacticsOf(boss))
+                .Where(o => o.Spell.Id == Cycle && o.Score > 0).ToList();
+            Assert.NotEmpty(revivals);
         }
 
         [Fact]

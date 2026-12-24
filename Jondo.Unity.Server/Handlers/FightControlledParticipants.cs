@@ -180,6 +180,32 @@ public static partial class FightHandler
         }
     }
 
+    /// <summary>
+    /// The heroes who leave with their player before the fight ends: their sessions have no fight any
+    /// more and stand where he stands, or they could not enter his next one.
+    /// </summary>
+    private static void ReleaseControlledParticipants(FightInstance fight, IEnumerable<Fighter> leaving)
+    {
+        foreach (var fighter in leaving)
+        {
+            if (!_controlledCharacters.TryGetValue(fighter, out var participant)
+                || participant.Session.State.FightId != fight.FightId
+                || SessionRegistry.FindByCharacter(fighter.Id) != null)
+                continue;
+
+            var session = participant.Session;
+            using var context = SessionContext.Push(session);
+            session.State.IsInFight = false;
+            session.State.FightId = 0;
+            if (SessionRegistry.FindByCharacter(fighter.DrivenBy) is { } controller)
+            {
+                session.State.MapId = fight.RoleplayMapId;
+                session.State.CellId = controller.State.CellId;
+            }
+            DatabaseManager.SaveCurrentCharacter();
+        }
+    }
+
     private static void GiveControlledParticipantExperience(long xp)
     {
         GameState.Experience += xp;

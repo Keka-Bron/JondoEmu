@@ -203,7 +203,7 @@ namespace Jondo.Unity.Replay.Tests
                 var other = await ReplayAsync(quest, character, null);
                 sure = new QuestReplay.Outcome(quest, sure.Taken && other.Taken, sure.Objectives.Keys.Union(other.Objectives.Keys).ToDictionary(id => id,
                     id => (QuestReplay.How)Math.Min((int)sure.Objectives.GetValueOrDefault(id), (int)other.Objectives.GetValueOrDefault(id))), other.Trouble,
-                    sure.Leans.Union(other.Leans).ToHashSet());
+                    sure.Leans.Union(other.Leans).ToHashSet()) { LeantFor = LeantFor(sure, other) };
             }
             return sure;
         }
@@ -226,7 +226,7 @@ namespace Jondo.Unity.Replay.Tests
                 using var draw = QuestReplay.Drawing(quest == 2108 ? 4 + again : 5 + 4 * again, turn: again + 1);
                 var other = await TryAsync();
                 best = new QuestReplay.Outcome(quest, best.Taken || other.Taken, Better(best.Objectives, other.Objectives), other.Trouble,
-                                               best.Leans.Intersect(other.Leans).ToHashSet());
+                                               best.Leans.Intersect(other.Leans).ToHashSet()) { LeantFor = LeantFor(best, other) };
             }
             return best;
 
@@ -244,6 +244,18 @@ namespace Jondo.Unity.Replay.Tests
             => one.Keys.Union(other.Keys).ToDictionary(id => id,
                 id => (QuestReplay.How)Math.Max((int)one.GetValueOrDefault(id), (int)other.GetValueOrDefault(id)));
 
+        private static Dictionary<string, int> LeantFor(QuestReplay.Outcome one, QuestReplay.Outcome other)
+            => one.LeantFor.Concat(other.LeantFor).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
+
+        /// <summary>
+        /// Asked for by an objective the file only has ticked by hand and that is played now: it was
+        /// always in the way, and nobody had come far enough to see it.
+        /// </summary>
+        private static bool OnlySeenNow(string lean, QuestReplay.Outcome before, QuestReplay.Outcome now)
+            => now.LeantFor.GetValueOrDefault(lean) is var objective and not 0
+               && before.Objectives.TryGetValue(objective, out var then) && then == QuestReplay.How.ByHand
+               && now.Objectives.GetValueOrDefault(objective) != QuestReplay.How.ByHand;
+
         internal static IEnumerable<string> Worse(QuestReplay.Outcome? before, QuestReplay.Outcome now)
         {
             if (before == null) yield break;
@@ -254,7 +266,7 @@ namespace Jondo.Unity.Replay.Tests
                 var today = now.Objectives.TryGetValue(objective, out var found) ? found : QuestReplay.How.ByHand;
                 if (today < how) yield return $"quest {now.Quest}: objective {objective} was {how} and is {today} ({now.Trouble})";
             }
-            foreach (string other in now.Leans.Except(before.Leans).OrderBy(x => x, StringComparer.Ordinal))
+            foreach (string other in now.Leans.Except(before.Leans).Where(x => !OnlySeenNow(x, before, now)).OrderBy(x => x, StringComparer.Ordinal))
                 yield return $"quest {now.Quest}: whoever has not done {(other[0] == 'a' ? "achievement " + other[1..] : "quest " + other)} gets stuck in it now";
         }
 
@@ -297,7 +309,7 @@ namespace Jondo.Unity.Replay.Tests
             var all = new SortedDictionary<int, QuestReplay.Outcome>(before);
             foreach (var (quest, one) in now)
                 all[quest] = before.TryGetValue(quest, out var old)
-                    ? new QuestReplay.Outcome(quest, old.Taken || one.Taken, Better(old.Objectives, one.Objectives), "", old.Leans.Intersect(one.Leans).ToHashSet())
+                    ? new QuestReplay.Outcome(quest, old.Taken || one.Taken, Better(old.Objectives, one.Objectives), "", one.Leans.Where(x => old.Leans.Contains(x) || OnlySeenNow(x, old, one)).ToHashSet())
                     : one;
             File.WriteAllLines(path, new[]
             {

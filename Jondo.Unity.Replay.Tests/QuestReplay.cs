@@ -50,7 +50,11 @@ namespace Jondo.Unity.Replay.Tests
         /// What it took besides: another quest, or an achievement («a1378»), that its start condition
         /// does not ask for. A player without it can take the quest and not finish it.
         /// </param>
-        public sealed record Outcome(int Quest, bool Taken, IReadOnlyDictionary<int, How> Objectives, string Trouble, IReadOnlySet<string> Leans);
+        public sealed record Outcome(int Quest, bool Taken, IReadOnlyDictionary<int, How> Objectives, string Trouble, IReadOnlySet<string> Leans)
+        {
+            /// <summary>The objective being tried when each of them was first asked for.</summary>
+            public IReadOnlyDictionary<string, int> LeantFor { get; init; } = new Dictionary<string, int>();
+        }
 
         // Its own for each way of running it, so that two runs at once do not share the character.
         private static readonly long Account = 8_907_171_201 + (Environment.GetEnvironmentVariable("JONDO_REPLAY_LAST") == "1" ? 1 : 0);
@@ -138,6 +142,13 @@ namespace Jondo.Unity.Replay.Tests
         private int _parentQuest;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
         private readonly HashSet<string> _leans = new();
+        private readonly Dictionary<string, int> _leantFor = new();
+        private int _trying;   // the objective in hand; 0 while the quest is being taken
+
+        private void Lean(string other)
+        {
+            if (_leans.Add(other)) _leantFor[other] = _trying;
+        }
         private readonly HashSet<(int Objective, int Npc, long Map)> _guessed = new();
         private Dictionary<(string Code, long Key), long>? _pretended;   // with no character: what he is only taken to carry or be under
 
@@ -360,6 +371,7 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (var objective in pending.OrderBy(o => QuestEngine.NotYetRevealed(o.Id)))
                 {
                     if (Done(quest.Id, step.Id, objective.Id)) { moved = true; Note(done, objective.Id, How.Played); continue; }
+                    _trying = objective.Id;
                     if (await DoAsync(quest, step, objective) is not { } how) continue;
                     Note(done, objective.Id, how);
                     // Several at once, as a hand-over does, or the whole step behind him.
@@ -376,7 +388,7 @@ namespace Jondo.Unity.Replay.Tests
                 if (!Done(quest.Id, step.Id, stuck.Id)) Log.Tick(quest.Id, stuck.Id);
                 if (!Done(quest.Id, step.Id, stuck.Id)) { Trouble($"{stuck.Id} cannot even be ticked"); break; }
             }
-            return new Outcome(quest.Id, taken, done, string.Join("; ", _trouble), _leans);
+            return new Outcome(quest.Id, taken, done, string.Join("; ", _trouble), _leans) { LeantFor = _leantFor };
         }
 
         private static void Note(Dictionary<int, How> done, int objective, How how)
@@ -696,7 +708,12 @@ namespace Jondo.Unity.Replay.Tests
             if (way.Any(one => one.Code == "Pm" && (one.Operator == '=' ? one.Value != map : one.Operator == '!' && one.Value == map))) return false;
             if (StandsThere(npc, map, choice, way, new List<Condition>())) return true;
             // Said further in a talk: whoever says it came the way to its line, with what that asked.
-            return through.Any(door => !Contradicts(way.Concat(door).ToList()) && StandsThere(npc, map, choice, way, door));
+            if (through.Any(door => !Contradicts(way.Concat(door).ToList()) && StandsThere(npc, map, choice, way, door))) return true;
+            // A reply that names no quest is for whoever finds him there: what brings him is all it takes.
+            // «Rest a while, Dikoyokai» of the spirits of «Sacred Lands» (2157) only asks for the item.
+            if (choice.Quest != 0 || choice.QuestsItStarts().Any() || way.Any(one => one.Code.StartsWith('Q'))) return false;
+            return Npcs.Of(map).Where(spawn => spawn.NpcId == npc).SelectMany(spawn => Ways(spawn.Criterion).Take(8))
+                .Any(brought => !Contradicts(way.Concat(brought).ToList()) && StandsThere(npc, map, choice, way, brought));
         }
 
         private static bool StandsThere(int npc, long map, DialogueChoice choice, List<Condition> way, List<Condition> door)
@@ -714,7 +731,7 @@ namespace Jondo.Unity.Replay.Tests
             // the world event going on are pretended, and asked here first.
             var pretended = new Dictionary<(string Code, long Key), long>();
             state.Achievements = new Jondo.Unity.World.Achievements.AchievementLog(Achievements.Book!, facts);
-            state.Quests = new QuestLog(Book, () => state.CharacterLevel, () => state.MapId, op => facts.Scalar(op),
+            state.Quests = new QuestLog(Book, () => state.CharacterLevel, () => state.MapId, op => pretended.TryGetValue((op, 0), out long felt) ? felt : facts.Scalar(op),
                                         id => state.Achievements?.Has(id) ?? false,
                                         (op, key, flag) => pretended.TryGetValue((op, key), out long held) ? held : facts.Count(op, key, flag));
             var replay = new QuestReplay(session, 0) { _pretended = pretended };
@@ -771,7 +788,7 @@ namespace Jondo.Unity.Replay.Tests
         {
             var quest = Book.Of(questId);
             if (quest == null || Log.Finished(questId) || depth > 60 || questId == _playing || questId == _parentQuest) return;
-            if (_owed && depth == 0) _leans.Add(questId.ToString());
+            if (_owed && depth == 0) Lean(questId.ToString());
             Log.Restore(questId, quest.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: QuestLog.Clock().AddDays(-40));
             foreach (int before in quest.Requires) Finish(before, depth + 1);
             foreach (var one in Ways(quest.Criterion).FirstOrDefault() ?? new List<Condition>())
@@ -788,7 +805,7 @@ namespace Jondo.Unity.Replay.Tests
             if (questId == _playing || questId == _parentQuest) return;   // never replace the run being played
             var step = quest.Steps.FirstOrDefault(s => s.Objectives.Any(o => o.Id == objectiveId)) ?? quest.Steps.FirstOrDefault();
             if (step == null) return;
-            if (_owed) _leans.Add(questId.ToString());
+            if (_owed) Lean(questId.ToString());
             foreach (int before in quest.Requires) Finish(before, 1);
             var done = step.Objectives.TakeWhile(o => o.Id != objectiveId).Select(o => o.Id).ToList();
             if (!step.Objectives.Any(o => o.Id == objectiveId)) done.Clear();
@@ -812,6 +829,18 @@ namespace Jondo.Unity.Replay.Tests
             {
                 _pretended[("PO", timer)] = 1;
                 _pretended[(one.Code, timer)] = age + (one.Operator == '>' ? 1 : one.Operator == '<' ? -1 : 0);
+                return;
+            }
+            // The life and energy he has left, and how many stand on a map or on one of its cells.
+            if (_pretended != null && one.Code is "CL" or "CE" && one.Operator is '<' or '>' or '=')
+            {
+                _pretended[(one.Code, 0)] = value + (one.Operator == '>' ? 1 : one.Operator == '<' ? -1 : 0);
+                return;
+            }
+            if (_pretended != null && one.Code == "MK" && one.Operator == '>' && one.Args.Count is 2 or 3 &&
+                long.TryParse(one.Args[0], out long place) && int.TryParse(one.Args[^1], out int crowd))
+            {
+                _pretended[("MK", place)] = crowd + 1;
                 return;
             }
             if (_pretended != null && one.Code == "PO" && one.Operator == 'E')
@@ -841,7 +870,7 @@ namespace Jondo.Unity.Replay.Tests
                 case "SH" when one.Operator == '>': QuestCriterion.ShiftClockTo(Noon.Date.AddHours(value + 1)); break;
                 case "SH" when one.Operator == '=': QuestCriterion.ShiftClockTo(Noon.Date.AddHours(value)); break;
                 case "OA" when one.Operator == '=':
-                    if (_owed && State.Achievements?.Has(value) == false) _leans.Add("a" + value);
+                    if (_owed && State.Achievements?.Has(value) == false) Lean("a" + value);
                     State.Achievements?.Restore(value, claimed: true);
                     break;
                 case "PL" when one.Operator == '<': State.CharacterLevel = Math.Max(1, value - 1); break;

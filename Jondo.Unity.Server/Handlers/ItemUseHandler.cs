@@ -118,6 +118,9 @@ namespace Jondo.Unity.Server.Handlers
             // the bag until it is handed over.
             if (await TryStartQuestAsync(session, item)) return;
 
+            // A tired quest item, woken once it has rested (TiredItems).
+            if (await Managers.TiredItems.TryWakeAsync(session, item.Template)) return;
+
             // A quest item the client's catalogue gives no effect: what it does is the quest's (ItemUses).
             if (Managers.ItemUses.Of(item.Template) is { } use)
             {

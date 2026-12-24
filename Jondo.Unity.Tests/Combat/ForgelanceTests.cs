@@ -201,6 +201,38 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task A_heros_lance_answers_him_when_he_walks_back_to_it()
+        {
+            var master = Person(Player, 3, 100);
+            var owner = Person(Player + 1); owner.IsPlayedAlly = true; owner.DrivenBy = Player;
+            var enemy = Person(-1, 0, 400); enemy.IsMonster = true; enemy.TeamId = 1;
+            var fight = Board(master, owner, enemy);
+            await using var wire = await PortalTests.Wire.Open(Player);
+            await FightHandler.AplicarEfectosAsync(wire.Session.Stream, fight, owner, 24387, 1, owner,
+                EffectEngine.AlLanzar, owner.CellId);
+            await FightHandler.AplicarEfectosAsync(wire.Session.Stream, fight, owner, 24390, 3, owner,
+                EffectEngine.AlLanzar, owner.CellId);
+            await FightHandler.AplicarEfectosAsync(wire.Session.Stream, fight, owner, 23719, 1, null,
+                EffectEngine.AlLanzar, 314, orderedForgelance: true);
+            Assert.NotNull(ForgelanceCombat.OwnLance(fight, owner));
+            Assert.True(owner.Buffs.TieneEstado(3361));
+            Assert.True(owner.Buffs.TieneEstado(3589));
+            owner.CellId = 260;
+            await FightHandler.SyncForgelanceProximityAsync(wire.Session.Stream, fight);
+            Assert.False(owner.Buffs.TieneEstado(3589));
+            await wire.Drain();
+            owner.CellId = 300;
+            await FightHandler.SyncForgelanceProximityAsync(wire.Session.Stream, fight);
+            Assert.True(owner.Buffs.TieneEstado(3589));
+            var frames = (await wire.Drain()).ToList();
+            int told = frames.FindIndex(f => f.Op == "jxm" && Value(Sub(f.Payload, 1), 3) == 950);
+            Assert.True(told >= 0);
+            // Walking up to it opens no cast: outside a sequence the client keeps his spells grey.
+            Assert.True(frames.Take(told).Count(f => f.Op == "jto") > frames.Take(told).Count(f => f.Op == "jwi"));
+            Assert.Equal(frames.Count(f => f.Op == "jto"), frames.Count(f => f.Op == "jwi"));
+        }
+
+        [Fact]
         public void Another_players_lance_and_other_classes_do_not_activate_the_forgelance_path()
         {
             var owner = Person(); var other = Person(Player + 1);

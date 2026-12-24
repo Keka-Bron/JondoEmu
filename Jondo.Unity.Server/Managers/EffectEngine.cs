@@ -459,7 +459,7 @@ namespace Jondo.Unity.Server.Managers
         public bool Replays => Waiting.EffectId is 405 or 2796 or 1048
             or EffectSupport.ChangeLook or EffectSupport.ChangeAppearance
             or EffectSupport.VitalityPercentBonus or EffectSupport.VitalityPercentMalus
-            or EffectSupport.VitalityPercentBoost;
+            or EffectSupport.VitalityPercentBoost or EffectSupport.VitalityPercentLoss;
     }
 
     /// <summary>
@@ -6763,7 +6763,8 @@ namespace Jondo.Unity.Server.Managers
 
             if (efecto.EffectId == EffectSupport.VitalityPercentMalus
                 || efecto.EffectId == EffectSupport.VitalityPercentBonus
-                || efecto.EffectId == EffectSupport.VitalityPercentBoost)
+                || efecto.EffectId == EffectSupport.VitalityPercentBoost
+                || efecto.EffectId == EffectSupport.VitalityPercentLoss)
             {
                 if (efecto.Delay > 0) return Pendiente(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
                 int porciento = efecto.DiceNum != 0 ? efecto.DiceNum : efecto.Value;
@@ -6784,12 +6785,17 @@ namespace Jondo.Unity.Server.Managers
                 // +200% each of Hyakune's eyes takes every turn (20040): a hundred points at birth
                 // and two hundred more a turn, not three times what it had.
                 int baseLife = efecto.EffectId is EffectSupport.VitalityPercentBonus or EffectSupport.VitalityPercentBoost
+                        or EffectSupport.VitalityPercentLoss
                     ? sobre.MaxHP - sobre.Buffs.Puestos.Where(b => !b.Pendiente && b.Caracteristica == VitalityCharacteristic)
                                                      .Sum(b => b.Cuanto)
                     : sobre.MaxHP;
                 int puntos = Math.Max(1, baseLife) * porciento / 100;
                 if (puntos <= 0) return null;
-                if (efecto.EffectId == EffectSupport.VitalityPercentMalus) puntos = -puntos;
+                if (efecto.EffectId is EffectSupport.VitalityPercentMalus or EffectSupport.VitalityPercentLoss) puntos = -puntos;
+
+                // 1033 never takes the last point; 2845's shares add up, and the one that takes
+                // the whole of the life kills.
+                bool takesItAll = efecto.EffectId == EffectSupport.VitalityPercentLoss && sobre.MaxHP + puntos <= 0;
 
                 // The row moves his maximum and his life with it, and back when it goes (Fighter.MoveLife).
                 int comoSePinta = puntos < 0 ? EffectSupport.VitalityFlatMalus : EffectSupport.VitalityFlatBonus;
@@ -6806,7 +6812,7 @@ namespace Jondo.Unity.Server.Managers
                     Disparador = AlLanzar,
                     CaducaEnRonda = Caduca(efecto, ronda),
                     EmpiezaEnRonda = Empieza(efecto, ronda),
-                    ShareOfLife = true,
+                    ShareOfLife = !takesItAll,
                 }, combate.SiguienteEmbrujo);
 
                 return new Outcome

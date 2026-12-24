@@ -238,7 +238,7 @@ public sealed class PandalaFieldworkTests
     }
 
     [Fact]
-    public async Task Unsupported_spirits_leave_the_report_pending()
+    public async Task Spirits_not_met_yet_leave_the_report_pending()
     {
         DatabaseManager.Initialize();
         Clean();
@@ -257,15 +257,14 @@ public sealed class PandalaFieldworkTests
             log.Restore(Quest, Step, string.Join(",", Earlier), false);
             Add(Notebook, 1);
 
-            var unimplemented = QuestEngine.Book!.Step(Step)!.Objectives
+            var notMet = QuestEngine.Book!.Step(Step)!.Objectives
                 .Where(objective => objective.Id != Reports && !Earlier.Contains(objective.Id))
                 .ToArray();
-            Assert.Equal(12, unimplemented.Length);
-            Assert.All(unimplemented, objective => Assert.False(log.ObjectiveDone(objective.Id)));
-            Assert.All(unimplemented, objective =>
+            Assert.Equal(12, notMet.Length);
+            Assert.All(notMet, objective => Assert.False(log.ObjectiveDone(objective.Id)));
+            Assert.All(notMet, objective =>
             {
                 var order = QuestEngine.Bindings.Of(objective.Id)!;
-                Assert.Equal(Jondo.Unity.World.Quests.QuestBindingKind.Order, order.Kind);
                 Assert.True(order.AnyOrder);
                 Assert.False(QuestEngine.NotYetRevealed(objective.Id));
             });

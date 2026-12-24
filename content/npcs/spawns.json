@@ -20084,14 +20084,6 @@
       "why": "Le dernier rempart (2407). Client 3.6 NPC 5679 «Paysanne lenalde» on map 204998403 [20,-26] subarea 941. INFERRED: cell 340 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
     },
     {
-      "cell": 326,
-      "criterion": "(Qa=2407&Qo>18147&Qo<18148&Ue!-2407190)|(Qa=2408&Qo>18071&Qo<18072&Ue=-2408711&Ue!-2408712)",
-      "map": 207618054,
-      "npc": 5643,
-      "orientation": 1,
-      "why": "Quests 2407, 2408. Client 3.6 NPC 5643 «Pandako Shazaki» on map 207618054 [18,-34] subarea 943 Paper Workshop. INFERRED: cell 326 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
-    },
-    {
       "cell": 368,
       "criterion": "Qa=2407&Qo>18145&Qo<18146&Ue=-2407188",
       "map": 207624192,
@@ -20930,12 +20922,12 @@
       "why": "Lâcher les gaz (1288). Client 3.6 NPC 1291 «Francky» on map 54162757 [-58,-69] subarea 604. Visibility follows 7445, 7447. INFERRED cell 171 and facing."
     },
     {
-      "cell": 272,
+      "cell": 358,
       "criterion": "Qa=1288&Qo>7447&Qo<7451",
       "map": 56885760,
       "npc": 2062,
       "orientation": 1,
-      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien» on map 56885760 [-59,-71] subarea 604. Visibility follows 7447, 7451. INFERRED cell 272 and facing."
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien» on map 56885760 [-59,-71] subarea 604. Visibility follows 7447, 7451. INFERRED cell 358 and facing: cell 272 left him half hidden behind a stalagmite, 358 is open floor away from the other NPCs."
     },
     {
       "cell": 300,
@@ -21002,11 +20994,11 @@
     },
     {
       "cell": 252,
-      "criterion": "Qf=2010&PL>179&Qf=626&Sc=702",
+      "criterion": "Qa=2010|(Qf=2010&PL>179&Qf=626&Sc=702)",
       "map": 194774020,
       "npc": 4504,
       "orientation": 1,
-      "why": "Le pic qui glace (626), Frappez, ami, et entrez (2010). Client 3.6 NPC 4504 «Lambik» on map 194774020 [-70,-69] subarea 605 Sea Fever. INFERRED cell 252 and facing."
+      "why": "Le pic qui glace (626), Frappez, ami, et entrez (2010). Client 3.6 NPC 4504 «Lambik» on map 194774020 [-70,-69] subarea 605 Sea Fever. During 2010 he serves the rounds of objectives 14261 and 14262. INFERRED cell 252 and facing."
     },
     {
       "cell": 230,
@@ -21250,7 +21242,7 @@
     },
     {
       "cell": 344,
-      "criterion": "Qa=2011&Qo>14270&Qo<14273",
+      "criterion": "(Qa=2011&Qo>14270&Qo<14273)|(Qa=2012&Qo<14304)",
       "map": 194778114,
       "npc": 4508,
       "orientation": 1,
@@ -22453,6 +22445,52 @@
     {"map": 240123904, "npc": 8027, "cell": 507, "orientation": 1, "criterion": "(Qa=2572&Qo>19731)|(Qf=2572&Qa!2573&Qf!2573)|(Qa=2573&Qo<19734)", "why": "Joris at the dragons' rock [5,45] (2572 objective 19733 and the start of 2573, whose giver he is on this map). No source gives his cell: INFERRED, beside the arrival cell 521 (the measured landing of the rock), not next to a dragon, facing the player."},
     {"map": 243140612, "npc": 8101, "cell": 247, "orientation": 1, "criterion": "Qf=2551|(Qa=2551&Qo>19560)", "why": "Champion of the Dragons at the Source zaap [20,67] (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html)). Cell not given by any source: a visible walkable cell east of the zaap (c272), clear of Joris' 2551 cell 297, facing the player. INFERRED: present once the Source is open (2551 past the portal)."},
     {"map": 243139584, "npc": 8093, "cell": 277, "orientation": 3, "why": "Zuhul, Guardian of the Source on the Pinnacle of the Temple (dungeon 208, Dofus pour les noobs «Zuhul, gardien de la Source»): the summit's only NPC, whose replies 94296/94295 start the final fight. No source gives his cell: a visible ground cell east of the altar (286), clear of the teleporter (227), facing the player. INFERRED."},
-    {"map": 241441801, "npc": 8049, "cell": 244, "orientation": 3, "why": "Beli Naje in the room of the six dragons' pillars, new in client 3.8 (subarea 536, the tutorial's temple): open ground at the back of the platform, facing whoever arrives. The cell is INFERRED."}
+    {"map": 241441801, "npc": 8049, "cell": 244, "orientation": 3, "why": "Beli Naje in the room of the six dragons' pillars, new in client 3.8 (subarea 536, the tutorial's temple): open ground at the back of the platform, facing whoever arrives. The cell is INFERRED."},
+    {"map": 194775300, "npc": 4501, "cell": 371, "remove": true, "why": "Seen in the client: the derived guess stood next to the authored, quest-gated placement of the same NPC, so two copies showed at once (2011/2014)."},
+    {"map": 194778114, "npc": 4508, "cell": 343, "remove": true, "why": "Seen in the client: the derived guess stood next to the authored, quest-gated placement of the same NPC, so two copies showed at once (2011/2014)."},
+    {"map": 194774020, "npc": 4504, "cell": 370, "remove": true, "why": "Seen in the client: the derived guess stood next to the authored, quest-gated placement of the same NPC, so two copies showed at once (2011/2014)."},
+    {"map": 204998147, "npc": 5745, "cell": 357, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo=16643&PO=23317&PO>23208,9", "why": "Quest 2157, objective 16643 (hazy spirit). Guide: with 10 Pandakwak (23208) bought at the Osakwa Inn, Uwabami shows up outside on [20,-20]; answer \"Se defendre\" and win the solo fight. https://www.dofuspourlesnoobs.com/presence-d-esprits.html INFERRED cell and facing."},
+    {"map": 209192193, "npc": 5750, "cell": 298, "orientation": 3, "criterion": "(Qa=2157&Qo>16630&Qo<16647&(PO=23317|PO=23318)&CL<800)|PO=23563", "why": "Quest 2157, objective 16647. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Shown to a player with fewer than 800 life points, and while the ring is held. INFERRED cell and facing."},
+    {"map": 205520903, "npc": 5744, "cell": 285, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205522437, "npc": 5744, "cell": 284, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205521410, "npc": 5744, "cell": 255, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205521409, "npc": 5744, "cell": 339, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205520899, "npc": 5744, "cell": 257, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205521413, "npc": 5744, "cell": 259, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 205522438, "npc": 5744, "cell": 270, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16637&(PO=23317|PO=23318)&Qf=2163&Qf=2151&PO=23376", "why": "Quest 2157, objective 16637. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Hazy spirit of Plantala, for an hour after the offering in the bowl; on one map of the pool. INFERRED cell and facing."},
+    {"map": 206177282, "npc": 5749, "cell": 304, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16646&(PO=23317|PO=23318)&Qf=2175", "why": "Quest 2157, objective 16646. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen after quest 2175. INFERRED cell and facing."},
+    {"map": 206177286, "npc": 5663, "cell": 341, "orientation": 1, "criterion": "Qa=2157&Qo>16630&Qo<16646&Qf=2175", "why": "Quest 2157, objective 16646. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. The guard of the cave whose lava curses the greedy. INFERRED cell and facing."},
+    {"map": 206177795, "npc": 5747, "cell": 297, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16644&(PO=23317|PO=23318)&Ue=-2157644", "why": "Quest 2157, objective 16644. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen once the drawn map of Feudala is cleared. INFERRED cell and facing."},
+    {"map": 204997889, "npc": 5743, "cell": 249, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 204997120, "npc": 5743, "cell": 287, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 204997633, "npc": 5743, "cell": 311, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 204998913, "npc": 5743, "cell": 311, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 204999169, "npc": 5743, "cell": 310, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 204999681, "npc": 5743, "cell": 304, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16641&(PO=23317|PO=23318)&Ue=-2157641", "why": "Quest 2157, objective 16641. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Akwadala, once eight Kwapas are beaten there. INFERRED cell and facing."},
+    {"map": 206832644, "npc": 5752, "cell": 299, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16650&(PO=23317|PO=23318)&CE<1001", "why": "Quest 2157, objective 16650. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen by a player with 1000 energy points or fewer; on one map of the pool. INFERRED cell and facing."},
+    {"map": 206832131, "npc": 5752, "cell": 299, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16650&(PO=23317|PO=23318)&CE<1001", "why": "Quest 2157, objective 16650. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen by a player with 1000 energy points or fewer; on one map of the pool. INFERRED cell and facing."},
+    {"map": 206831618, "npc": 5752, "cell": 296, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16650&(PO=23317|PO=23318)&CE<1001", "why": "Quest 2157, objective 16650. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen by a player with 1000 energy points or fewer; on one map of the pool. INFERRED cell and facing."},
+    {"map": 206963203, "npc": 5752, "cell": 300, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16650&(PO=23317|PO=23318)&CE<1001", "why": "Quest 2157, objective 16650. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen by a player with 1000 energy points or fewer; on one map of the pool. INFERRED cell and facing."},
+    {"map": 206963204, "npc": 5752, "cell": 297, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16650&(PO=23317|PO=23318)&CE<1001", "why": "Quest 2157, objective 16650. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen by a player with 1000 energy points or fewer; on one map of the pool. INFERRED cell and facing."},
+    {"map": 209191169, "npc": 5751, "cell": 285, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16649&(PO=23317|PO=23318)&PO=23449", "why": "Quest 2157, objective 16649. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Aerdala, for a player carrying the malign wind. INFERRED cell and facing."},
+    {"map": 209191170, "npc": 5751, "cell": 286, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16649&(PO=23317|PO=23318)&PO=23449", "why": "Quest 2157, objective 16649. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Aerdala, for a player carrying the malign wind. INFERRED cell and facing."},
+    {"map": 209191682, "npc": 5751, "cell": 299, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16649&(PO=23317|PO=23318)&PO=23449", "why": "Quest 2157, objective 16649. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Aerdala, for a player carrying the malign wind. INFERRED cell and facing."},
+    {"map": 209192194, "npc": 5751, "cell": 299, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16649&(PO=23317|PO=23318)&PO=23449", "why": "Quest 2157, objective 16649. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Aerdala, for a player carrying the malign wind. INFERRED cell and facing."},
+    {"map": 209192706, "npc": 5751, "cell": 298, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16649&(PO=23317|PO=23318)&PO=23449", "why": "Quest 2157, objective 16649. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On one map of Aerdala, for a player carrying the malign wind. INFERRED cell and facing."},
+    {"map": 205260288, "npc": 5740, "cell": 313, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16638&(PO=23317|PO=23318)&Qf=2152", "why": "Quest 2157, objective 16638. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen after quest 2152. INFERRED cell and facing."},
+    {"map": 205260288, "npc": 5787, "cell": 341, "orientation": 1, "criterion": "Qa=2157&Qo>16630&Qo<16638&Qf=2152", "why": "Quest 2157, objective 16638. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. The artist to be beaten before Darumak speaks. INFERRED cell and facing."},
+    {"map": 205521923, "npc": 5764, "cell": 289, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&(MK>205521925,3|Ue=-2157635)", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Seen while four characters or more stand on the map of the great tree. INFERRED cell and facing."},
+    {"map": 205521410, "npc": 5764, "cell": 298, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157801", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205521409, "npc": 5764, "cell": 359, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157802", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205520896, "npc": 5764, "cell": 298, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157803", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205520899, "npc": 5764, "cell": 298, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157804", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205520900, "npc": 5764, "cell": 443, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157805", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205521413, "npc": 5764, "cell": 300, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157806", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205521927, "npc": 5764, "cell": 285, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157807", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205522438, "npc": 5764, "cell": 286, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157808", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 205521924, "npc": 5764, "cell": 263, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16635&(PO=23317|PO=23318)&Ue=-2157635&Ue!-2157809", "why": "Quest 2157, objective 16635. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. One of the nine spirits to gather. INFERRED cell and facing."},
+    {"map": 209193219, "npc": 5727, "cell": 345, "orientation": 1, "criterion": "(Qa=2157&Qo>16630&Qo<16648&(PO=23317|PO=23318))", "why": "Quest 2157, objective 16648. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. Dikoyokai comes out of the bag beside the lookout sign: Bonoboru is looked for by talking to him from behind it. INFERRED cell and facing."},
+    {"map": 209193219, "npc": 5754, "cell": 75, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16648&(PO=23317|PO=23318)&Ue=-2157648", "why": "Quest 2157, objective 16648. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. On the nose of the statue, once Dikoyokai saw the shadow (reply 54844). INFERRED cell and facing."},
+    {"map": 205260291, "npc": 5741, "cell": 284, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16699&(PO=23317|PO=23318)&MK>205259265,306,0&MK>205260289,398,0&MK>205260801,333,0&MK>205261312,310,0&MK>205260292,448,0", "why": "Quest 2157, objective 16699. Guide: https://www.dofuspourlesnoobs.com/presence-d-esprits.html. The guide: a character on each of the five plates (triangle, circle, square, tanuki, plus) makes the Qilin appear, and it leaves when one steps off. INFERRED cell and facing."}
   ]
 }

@@ -1028,6 +1028,7 @@ namespace Jondo.Unity.Server.Handlers
             long me = GameState.CharacterId;
             int team = fight.EquipoDe(me);
             bool left;
+            var heroes = fight.Todos.Where(f => f.IsPlayedAlly && f.IsCharacter && f.DrivenBy == me).ToList();
             lock (fight) left = fight.LeavePlacement(me);
             if (!left) return;
 
@@ -1038,6 +1039,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            ReleaseControlledParticipants(fight, heroes);
             var suyo = SessionContext.State;
             suyo.IsInFight = false;
             suyo.FightId = 0;

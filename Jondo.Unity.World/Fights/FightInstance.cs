@@ -1079,9 +1079,12 @@ namespace Jondo.Unity.World.Fights
             var who = Buscar(fighterId);
             if (who == null || who.IsMonster) return false;
 
+            // His companion and the heroes he plays go with him: nobody would play them.
+            bool GoesWithHim(Fighter f) => f != who && f.DrivenBy == fighterId
+                                           && (f.IsCompanion || f.IsPlayedAlly && f.IsCharacter);
+
             var side = Bando(EquipoDe(fighterId));
-            if (!side.Any(f => f != who && f.IsAlive && !f.EsInvocado &&
-                               !(f.IsCompanion && f.DrivenBy == fighterId)))
+            if (!side.Any(f => f != who && f.IsAlive && !f.EsInvocado && !GoesWithHim(f)))
             {
                 // Keep the forfeiting side on the roster for settlement and both clients' result rows.
                 foreach (var fighter in side) fighter.CurrentHP = 0;
@@ -1093,11 +1096,12 @@ namespace Jondo.Unity.World.Fights
             Rojo.Remove(who);
             ForgetPreparation(fighterId);
             DeDondeVenian.Remove(fighterId);
-            // His companion goes with him: nobody would play it.
-            foreach (var companion in Todos.Where(f => f.IsCompanion && f.DrivenBy == fighterId).ToList())
+            foreach (var companion in Todos.Where(GoesWithHim).ToList())
             {
                 Azul.Remove(companion);
                 Rojo.Remove(companion);
+                ForgetPreparation(companion.Id);
+                DeDondeVenian.Remove(companion.Id);
                 CompanionsGone.Add(companion.Id);
             }
             UpdateTurnOrder();

@@ -150,7 +150,7 @@ namespace Jondo.Unity.Server.Network
                 "logs" => TestLogs(cuerpo),
                 // Simulated players called to stand on cells: a gate's plates held (Bots.SimulatedPlayers.Call).
                 "bots" => TestBots(cuerpo),
-                "bots/dismiss" => Bien(new { dismissed = Bots.SimulatedPlayers.Dismiss() }),
+                "bots/dismiss" => Bien(new { dismissed = Bots.SimulatedPlayers.Dismiss(cuerpo.Contains("\"all\"") ? null : TestSessionOnline()?.State.CharacterId ?? 0) }),
                 _ => Mal(404, "ruta"),
             };
         }
@@ -680,21 +680,35 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
-        /// { map, cells: [...] }: one simulated player called to stand on each cell of the map, the
-        /// ones called before dismissed. With no map: where the called ones stand now.
+        /// { map, cells: [...] } or { posts: [[map, cell], ...] }: one simulated player called to stand
+        /// on each cell, the ones the slot's character called before dismissed (bots/dismiss sends
+        /// those away too, and everybody's with all). With quest they have it in hand, with job their trades are at
+        /// that level, with fight they join the slot's character's on that map.
+        /// With no map: where the called ones stand now.
         /// </summary>
         private static Respuesta TestBots(string cuerpo)
         {
-            if (cuerpo.Contains("\"map\""))
+            if (cuerpo.Contains("\"map\"") || cuerpo.Contains("\"posts\""))
             {
                 long map = Numero(cuerpo, "map");
-                if (MapManager.GetMapInfo(map) == null) return Mal(404, $"map {map}");
                 var list = System.Text.RegularExpressions.Regex.Match(cuerpo, @"""cells""\s*:\s*\[([^\]]*)\]");
                 var cells = list.Success
                     ? list.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList()
                     : new List<int>();
-                if (cells.Count == 0 || cells.Count > 20) return Mal(422, "cells: 1 to 20");
-                return Bien(new { called = Bots.SimulatedPlayers.Call(map, cells) });
+                var posts = cells.Select(c => (Map: map, Cell: c)).ToList();
+                int at = cuerpo.IndexOf("\"posts\"", StringComparison.Ordinal);
+                if (at >= 0)
+                    posts = System.Text.RegularExpressions.Regex.Matches(cuerpo[at..], @"\[\s*(\d+)\s*,\s*(\d+)\s*\]")
+                        .Select(m => (Map: long.Parse(m.Groups[1].Value), Cell: int.Parse(m.Groups[2].Value))).ToList();
+                if (posts.Count == 0 || posts.Count > 20) return Mal(422, "cells: 1 to 20");
+                foreach (var post in posts)
+                    if (MapManager.GetMapInfo(post.Map) == null) return Mal(404, $"map {post.Map}");
+                long caller = TestSessionOnline()?.State.CharacterId ?? 0;
+                var orders = new Bots.PostOrders(
+                    cuerpo.Contains("\"quest\"") ? (int)Numero(cuerpo, "quest") : 0,
+                    cuerpo.Contains("\"job\"") ? (int)Numero(cuerpo, "job") : 0,
+                    cuerpo.Contains("\"fight\"") ? caller : 0);
+                return Bien(new { called = Bots.SimulatedPlayers.Call(posts, orders, caller) });
             }
             var standing = Bots.SimulatedPlayers.Called().Select(b =>
             {

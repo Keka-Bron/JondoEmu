@@ -21,6 +21,36 @@ namespace Jondo.Unity.Tests.Content
             => Criterion.Met(criterion, condition => PlayerCriteria.Resolve(condition, facts));
 
         [Fact]
+        public void MK_counts_the_characters_on_his_map_or_on_the_one_named()
+        {
+            var facts = new PlayerCriteria.Facts(null, null, null, 7, _ => 0, CharactersOnMap: map => map == 7 ? 4 : 1);
+            Assert.True(Met("MK>3", facts));
+            Assert.False(Met("MK>4", facts));
+            Assert.False(Met("MK>9,3", facts));
+            Assert.True(Met("MK=9,1", facts));
+            Assert.Equal(Answer.Unknown, Criterion.Evaluate("MK>3", condition => PlayerCriteria.Resolve(condition, facts with { CharactersOnMap = null })));
+        }
+
+        [Fact]
+        public void MK_with_a_cell_counts_who_stands_on_that_plate()
+        {
+            var facts = new PlayerCriteria.Facts(null, null, null, 7, _ => 0,
+                CharactersOnCell: (map, cell) => map == 9 && cell == 306 ? 1 : 0);
+            Assert.True(Met("MK>9,306,0", facts));
+            Assert.False(Met("MK>9,307,0", facts));
+            Assert.False(Met("MK>7,306,0", facts));
+            Assert.Equal(Answer.Unknown, Criterion.Evaluate("MK>9,306,0", condition => PlayerCriteria.Resolve(condition, facts with { CharactersOnCell = null })));
+        }
+
+        [Fact]
+        public void CD_is_the_way_the_character_faces()
+        {
+            var facts = new PlayerCriteria.Facts(new SessionState { Orientation = 6 }, null, null, 7, _ => 0);
+            Assert.True(Met("CD>4", facts));
+            Assert.False(Met("CD=1", facts));
+        }
+
+        [Fact]
         public void BI_compares_the_zero_accessible_state_for_player_drop_criteria()
         {
             var facts = new PlayerCriteria.Facts(null, null, null, 0, _ => 1);

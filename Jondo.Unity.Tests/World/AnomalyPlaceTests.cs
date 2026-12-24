@@ -148,6 +148,26 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// A listed zone's own bonus rises every hour from 0 to 120 %, holds the 120 one hour and falls
+        /// back to 0; the zones do not go together, and one that is not listed never has any.
+        /// </summary>
+        [Fact]
+        public void A_zones_own_bonus_rises_by_the_hour_and_starts_again()
+        {
+            if (AnomalyZones.SubAreas.Count == 0) return;
+            var start = DateTimeOffset.FromUnixTimeSeconds(1_786_572_000);
+            int zone = AnomalyZones.SubAreas[0];
+            var round = Enumerable.Range(0, 60).Select(h => AnomalyZones.BonusAt(zone, start.AddHours(h))).ToList();
+            Assert.Contains(0, round);
+            Assert.Contains(AnomalyZones.HighestBonus, round);
+            for (int h = 1; h < round.Count; h++)
+                Assert.Equal(round[h - 1] == AnomalyZones.HighestBonus ? 0 : round[h - 1] + AnomalyZones.HourlyRise, round[h]);
+
+            Assert.True(AnomalyZones.SubAreas.Select(z => AnomalyZones.BonusAt(z, start)).Distinct().Count() > 10);
+            Assert.Equal(0, AnomalyZones.BonusAt(-1, start));
+        }
+
+        /// <summary>
         /// An open anomaly's zone gives 120 % more experience and loot chance -- the chance capped at
         /// 100 % --; elsewhere nothing, and the map's widget is told the zone's rate (lvb).
         /// </summary>
@@ -165,6 +185,27 @@ namespace Jondo.Unity.Tests.World
             if (zoneMap == 0) return;
             Assert.Equal(AnomalyHandler.AnomalyZoneBonus, AnomalyHandler.ZoneBonusAt(zoneMap));
             Assert.Equal(0, AnomalyHandler.ZoneBonusAt(191105026));   // Astrub
+        }
+
+        /// <summary>
+        /// A dungeon's rooms get the bonus of the zone its entrance is in, and only of that one.
+        /// </summary>
+        [Fact]
+        public void An_anomalys_bonus_reaches_the_dungeons_of_its_zone()
+        {
+            if (Anomalies.All.Count == 0) return;
+            DungeonManager.Initialize();
+            int inside = 0;
+            foreach (var dungeon in DungeonManager.All.Values.Where(d => d.EntranceMapId > 0))
+                foreach (long room in dungeon.Rooms)
+                {
+                    if (DungeonManager.OfRoom(room)?.Id != dungeon.Id) continue;
+                    bool open = Anomalies.TryGet(DatabaseManager.SubAreaOfMap(room), out _)
+                                || Anomalies.TryGet(DatabaseManager.SubAreaOfMap(dungeon.EntranceMapId), out _);
+                    if (open) inside++;
+                    Assert.Equal(open ? AnomalyHandler.AnomalyZoneBonus : 0, AnomalyHandler.ZoneBonusAt(room));
+                }
+            Assert.True(inside > 0, "no dungeon stands in an anomaly's zone: the rule was not tried");
         }
 
         [Fact]

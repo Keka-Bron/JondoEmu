@@ -132,6 +132,14 @@ namespace Jondo.Unity.Server.Handlers
             var stream = session.Stream!;
             int experienceBonus = Managers.CombatExperience.BonusPercent(session.State);
 
+            // A bound item (items/bound.json) neither comes off nor leaves its slot to another.
+            if (Managers.BoundItems.Refuses(session, uid, position))
+            {
+                Console.WriteLine($"[Equipment] Item {uid} is not moved to {position}: a bound item is worn.");
+                if (Managers.Equipment.ByUid(session, uid) is { } held) await MovedAsync(session, uid, held.Position);
+                return false;
+            }
+
             // WHAT CANNOT BE WORN IS NOT PUT ON. The server did not look at the item's level, so a
             // level 1 character equipped a level 110 weapon and kept its bonuses: the client draws it
             // grey and does not let it be dragged, but a tampered client sends the iuk anyway and here

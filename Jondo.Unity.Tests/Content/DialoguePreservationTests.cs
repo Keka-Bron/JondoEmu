@@ -91,6 +91,8 @@ namespace Jondo.Unity.Tests.Content
         [InlineData("hidesNpcs", "[12,13]")]
         [InlineData("title", "259")]
         [InlineData("restoresLife", "true")]
+        [InlineData("spendsEnergy", "9999")]
+        [InlineData("unmarks", "[-2157648]")]
         public void Upstream_reply_effects_pass_strict_loading_and_preserve_the_original_document(string field, string value)
         {
             string original = Document.Replace("\"params\":[]", $"\"params\":[],\"{field}\":{value}", StringComparison.Ordinal);

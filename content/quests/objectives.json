@@ -16475,14 +16475,6 @@
    "victoryQuest": 626
   },
   {
-   "objective": 4014,
-   "quest": 653,
-   "kind": "reply",
-   "replies": [8445],
-   "afterObjectives": [4240, 4241, 4242, 4243, 4244, 4245, 4246, 4247],
-   "why": "«Face the dangers of Frigost and talk to Marile Brificanti again» (883822): done by her reply 8445 once the eight dungeon bosses are beaten (Dofus pour les noobs, «Donjons et trouffions»)."
-  },
-  {
    "objective": 16123,
    "quest": 2135,
    "kind": "enter",
@@ -27380,36 +27372,9 @@
     "quest": 2157,
     "why": "Presence d'esprits (2157), objective 16636, sleeping spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
   },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16637,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16637. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16638,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16638. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16699,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16699. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16637, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16637. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16638, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16638. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16699, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16699. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
   {
     "afterObjectives": [
       16630
@@ -27448,16 +27413,7 @@
     "quest": 2157,
     "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client reply 55026 offers the lotus."
   },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16641,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16641. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16641, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16641. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
   {
     "afterObjectives": [
       16630
@@ -27468,26 +27424,8 @@
     "quest": 2157,
     "why": "Presence d'esprits (2157), objective 16642, DPLN presence-d-esprits.html, Esprit embourbe. All rice on [21,-25] harvested, then offer 200 rice to Dorotaboo. Client 3.6 map 204998914, NPC 5746, rice 7018 (skill 159, gfx 5864-5866). Client step 2813, reply 55057 is the offering."
   },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16643,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16643. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16644,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16644. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
+  {"objective": 16643, "quest": 2157, "kind": "beat", "afterObjectives": [16630], "anyOrder": true, "map": 204998147, "monsters": [6335], "takes": [23208], "why": "Quest 2157, objective 16643 (hazy spirit). Guide: with 10 Pandakwak (23208) bought at the Osakwa Inn, Uwabami shows up outside on [20,-20]; answer \"Se defendre\" and win the solo fight. https://www.dofuspourlesnoobs.com/presence-d-esprits.html Winning the fight records the spirit and takes the bottles."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "beat", "objective": 16644, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16644. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. The fight in his conversation.", "map": 206177795, "monsters": [6336]},
   {
     "afterObjectives": [
       16630
@@ -27498,56 +27436,11 @@
     "quest": 2157,
     "why": "Presence d'esprits (2157), objective 16645, striking spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
   },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16646,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16646. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16647,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16647. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16648,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16648. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16649,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16649. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16650,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16650. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16646, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16646. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16647, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16647. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16648, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16648. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "beat", "objective": 16649, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16649. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. The fight in his conversation.", "monsters": [6338], "takes": [23449]},
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "beat", "objective": 16650, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16650. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. The fight in his conversation.", "monsters": [6339]},
   {
     "afterObjectives": [
       16630
@@ -27566,16 +27459,7 @@
     "spends": true,
     "why": "Présence d'esprits (2157). Client 3.6 step 2813, objective 16634 (FREE TEXT): Répertorier un esprit ouvert."
   },
-  {
-    "afterObjectives": [
-      16630
-    ],
-    "anyOrder": true,
-    "kind": "order",
-    "objective": 16635,
-    "quest": 2157,
-    "why": "Quest 2157, client step 2813, objective 16635. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
-  },
+  {"afterObjectives": [16630], "anyOrder": true, "kind": "order", "objective": 16635, "quest": 2157, "why": "Quest 2157, client step 2813, objective 16635. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630."},
   {
     "afterObjectives": [
       17139
@@ -34471,8 +34355,8 @@
         "item": 11196
       }
     ],
-    "spends": true,
-    "why": "Inferno (608). Client 3.6 step 1262, objective 4210 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11408 (text 390676)."
+    "spends": false,
+    "why": "Inferno (608). Client 3.6 step 1262, objective 4210 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11408 (text 390676). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [
@@ -34488,12 +34372,16 @@
     ],
     "requires": [
       {
+        "count": 1,
+        "item": 11876
+      },
+      {
         "count": 25,
         "item": 11196
       }
     ],
     "spends": true,
-    "why": "Inferno (608). Client 3.6 step 1262, objective 4211 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11408 (text 390676)."
+    "why": "Inferno (608). Client 3.6 step 1262, objective 4211 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11408 (text 390676). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "kind": "enter",
@@ -34544,8 +34432,8 @@
         "item": 11196
       }
     ],
-    "spends": true,
-    "why": "Tous pour un (609). Client 3.6 step 1263, objective 4214 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11409 (text 390677)."
+    "spends": false,
+    "why": "Tous pour un (609). Client 3.6 step 1263, objective 4214 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11409 (text 390677). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [
@@ -34561,12 +34449,16 @@
     ],
     "requires": [
       {
+        "count": 1,
+        "item": 11876
+      },
+      {
         "count": 25,
         "item": 11196
       }
     ],
     "spends": true,
-    "why": "Tous pour un (609). Client 3.6 step 1263, objective 4215 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11409 (text 390677)."
+    "why": "Tous pour un (609). Client 3.6 step 1263, objective 4215 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11409 (text 390677). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "kind": "enter",
@@ -34617,8 +34509,8 @@
         "item": 11196
       }
     ],
-    "spends": true,
-    "why": "Voleur en tout genre (610). Client 3.6 step 1264, objective 4218 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11410 (text 390678)."
+    "spends": false,
+    "why": "Voleur en tout genre (610). Client 3.6 step 1264, objective 4218 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11410 (text 390678). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [
@@ -34634,12 +34526,16 @@
     ],
     "requires": [
       {
+        "count": 1,
+        "item": 11876
+      },
+      {
         "count": 25,
         "item": 11196
       }
     ],
     "spends": true,
-    "why": "Voleur en tout genre (610). Client 3.6 step 1264, objective 4219 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11410 (text 390678)."
+    "why": "Voleur en tout genre (610). Client 3.6 step 1264, objective 4219 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11410 (text 390678). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [
@@ -34713,8 +34609,8 @@
         "item": 11196
       }
     ],
-    "spends": true,
-    "why": "Le travail c'est la santé (611). Client 3.6 step 1265, objective 4222 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11407 (text 390675)."
+    "spends": false,
+    "why": "Le travail c'est la santé (611). Client 3.6 step 1265, objective 4222 (BRING): 1381 «Mamie Rexpress» / 1 x 11876 «Caisse de Mamie Rexpress». Client NPC 1381 lists 11407 (text 390675). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [
@@ -34730,12 +34626,16 @@
     ],
     "requires": [
       {
+        "count": 1,
+        "item": 11876
+      },
+      {
         "count": 25,
         "item": 11196
       }
     ],
     "spends": true,
-    "why": "Le travail c'est la santé (611). Client 3.6 step 1265, objective 4223 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11407 (text 390675)."
+    "why": "Le travail c'est la santé (611). Client 3.6 step 1265, objective 4223 (BRING): 1381 «Mamie Rexpress» / 25 x 11196 «Kama de glace». Client NPC 1381 lists 11407 (text 390675). The two rows ask for the box and the 25 kamas together and only the second takes them: one payment, as the guide says."
   },
   {
     "afterObjectives": [

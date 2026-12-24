@@ -1798,10 +1798,26 @@ namespace Jondo.Unity.Server.Managers
                         if (board.Walkable(cell)) aims.Add(cell);
                 }
 
-                // The last ally to fall comes back on a free cell by the caster.
+                // The last ally to fall comes back on a free cell by the caster, or, when the spell
+                // does not reach that near, on the free ones in its range nearest the enemy: Cycle
+                // (2403) goes from 5 to 10 cells, and with the enemy next to him Grolloum had no
+                // cell to try and brought nobody back.
                 if (spell.Rows.Any(r => r.EffectId is Revives or RevivesToo))
+                {
                     foreach (int cell in MapGeometry.GetNeighbors(from))
                         if (board.Walkable(cell) && !board.Occupied(cell)) aims.Add(cell);
+                    if (spell.MinRange > 1)
+                    {
+                        int reach = spell.ReachFor(monster);
+                        foreach (int cell in Enumerable.Range(0, MapGeometry.MaxCells)
+                                     .Where(c => { int d = MapGeometry.Distance(from, c); return d >= spell.MinRange && d <= reach; })
+                                     .Where(c => board.Walkable(c) && !board.Occupied(c) && OnItsLines(spell, from, c))
+                                     .Where(c => !spell.NeedsLineOfSight || board.Sees(from, c))
+                                     .OrderBy(c => enemies.Select(e => MapGeometry.Distance(c, e.CellId)).DefaultIfEmpty(0).Min())
+                                     .Take(SummonCellsTried))
+                            aims.Add(cell);
+                    }
+                }
 
                 // A portal goes by the enemy, its way out, and by the caster, its way in.
                 if (spell.LaysPortals)
@@ -2104,6 +2120,14 @@ namespace Jondo.Unity.Server.Managers
                             blows.TryGetValue(who, out double had);
                             blows[who] = had + who.CurrentHP * p;
                         }
+
+                        // One of its own summons eaten on purpose: the row names it (F) and another
+                        // gives the caster something for it. Uwabami's 17207 swallows its bottle for
+                        // 100 % damage; weighed as nothing, it never did.
+                        if (reached.Any(w => w.TeamId == monster.TeamId && w != caster && w.EsInvocado
+                                             && NamedBy(row.TargetMask, w.MonsterId))
+                            && rows.Any(r => r.EffectId is 120 or 138 && r.DiceNum > 0 && r.TargetMask == "C"))
+                            value += OwnSummonEaten * p;
                         continue;
                     }
 
@@ -2430,6 +2454,13 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>What the life a creature that hands blows back loses to them is worth, as a share of it.</summary>
         private const double EchoSelfCost = 0.3;
+
+        /// <summary>What a summon of its own eaten for what it gives is worth: more than a plain blow.</summary>
+        private const double OwnSummonEaten = 120;
+
+        /// <summary>Whether a row's mask names this very creature («F6378»).</summary>
+        private static bool NamedBy(string? mask, int monster)
+            => (mask ?? "").Split(',').Any(part => part.Trim() == "F" + monster);
 
         /// <summary>
         /// The base damage a spell has gained on its caster (293, «+#3 de daños básicos»): what Ira de

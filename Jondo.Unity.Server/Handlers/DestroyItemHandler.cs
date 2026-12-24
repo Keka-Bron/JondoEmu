@@ -36,6 +36,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // A bound item stays on whoever wears it.
+            if (Equipment.IsWorn(item.Position) && BoundItems.Holds(item.Template)) return;
+
             int destruye = quantity <= 0 || quantity >= item.Quantity ? item.Quantity : quantity;
             int remaining = item.Quantity - destruye;
 

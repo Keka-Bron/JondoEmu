@@ -532,6 +532,7 @@
       "map": 205520898,
       "element": 518647,
       "message": 1200,
+      "cases": [{"criterion": "Qa=2157&Qo>16630&Qo<16637&Qf=2163&Qf=2151&PO=23200&PO!23376", "takes": [{"item": 23200, "count": 1}], "gives": [{"item": 23376, "count": 1}]}],
       "what": "pressed on the official server: lof 1200"
     },
     {
@@ -697,14 +698,7 @@
       "criterion": "Qa=2175&Qo>16564&Qo<16531",
       "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. The reeds out of the water [21,-23] (element INFERRED by gfx 61018): Agua milagrosa (23160)."
     },
-    {
-      "map": 206046727,
-      "element": 519877,
-      "message": 0,
-      "gives": [{"item": 23192, "count": 1, "upTo": 1}],
-      "criterion": "Qa=2175&Qo>16531&Qo<16532&PO!23192&PO!23193",
-      "what": "Quest 2175: the table of the cave [15,-31] (element INFERRED by gfx 54134): the lit candles are set on it (mark 23192)."
-    },
+    {"map": 206046727, "element": 518418, "message": 0, "gives": [{"item": 23192, "count": 1, "upTo": 1}], "criterion": "Qa=2175&Qo>16531&Qo<16532&PO!23192&PO!23193", "what": "Quest 2175: the table of the cave [15,-31] (INFERRED element): the lit candles are set on it (mark 23192)."},
     {"map": 137369602, "element": 485475, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747", "what": "Quest 1532 (Dofus pour les noobs, «La voix de son maître»): the jailer of Sramvil asks the prisoner to peel 20 sweet potatoes (18122). Each of the four sacks of the cell (cell 458, gfx 2869, no skill) is peeled for 5 Sweet potatoes (15530), 20 in all, while the jail is the objective in hand (8746). INFERRED elements (the four skill-less gfx 2869 elements of the cell)."},
     {"map": 137369602, "element": 485476, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747", "what": "Quest 1532 (Dofus pour les noobs, «La voix de son maître»): the jailer of Sramvil asks the prisoner to peel 20 sweet potatoes (18122). Each of the four sacks of the cell (cell 474, gfx 2869, no skill) is peeled for 5 Sweet potatoes (15530), 20 in all, while the jail is the objective in hand (8746). INFERRED elements (the four skill-less gfx 2869 elements of the cell)."},
     {"map": 137369602, "element": 485477, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747", "what": "Quest 1532 (Dofus pour les noobs, «La voix de son maître»): the jailer of Sramvil asks the prisoner to peel 20 sweet potatoes (18122). Each of the four sacks of the cell (cell 517, gfx 2869, no skill) is peeled for 5 Sweet potatoes (15530), 20 in all, while the jail is the objective in hand (8746). INFERRED elements (the four skill-less gfx 2869 elements of the cell)."},
@@ -1807,6 +1801,9 @@
     {"map": 242221059, "element": 542578, "message": 0, "gives": [{"item": 34664, "count": 1}], "criterion": "Qa=2551&Qo>19562", "what": "Open Source 2551: the ceremonial staff in the pyramid [18,64] (DPN 2.1 step 3), item 34664."},
     {"map": 242353155, "element": 542560, "message": 0, "gives": [{"item": 34694, "count": 1}], "criterion": "Qa=2551&Qo>19562", "what": "Open Source 2551: the glowing water of the room [18,63], marker item 34694 «Bassin examiné» that lets the scale be taken (DPN 2.1 step 3)."},
     {"map": 242353155, "element": 542553, "message": 0, "gives": [{"item": 34663, "count": 1}], "criterion": "Qa=2551&PO=34694", "what": "Open Source 2551: the bluish scale of the basin [18,63], item 34663 (DPN 2.1 step 3)."},
-    {"map": 243534848, "element": 542779, "stagings": [2, 201], "message": 0, "gives": [{"item": 34849, "count": 1}], "criterion": "Qa=2552&Qo=19655", "what": "2552 Ninma's memory: the throne's right armrest hands the client's marker item 34849 «Porte Secrète Ninma» that lets the way behind the waterfall be used (DPN 2.2 memory 3)."}
+    {"map": 243534848, "element": 542779, "stagings": [2, 201], "message": 0, "gives": [{"item": 34849, "count": 1}], "criterion": "Qa=2552&Qo=19655", "what": "2552 Ninma's memory: the throne's right armrest hands the client's marker item 34849 «Porte Secrète Ninma» that lets the way behind the waterfall be used (DPN 2.2 memory 3)."},
+    {"map": 206046727, "element": 519877, "message": 0, "gives": [{"item": 23335, "count": 1, "upTo": 1}], "criterion": "Qa=2157&Qo>16630&Qo<16646&Qf=2175&PO!23335&Ue!-2157646", "what": "Quest 2157, objective 16646: taking the lava brings its curse. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"},
+    {"map": 206045187, "element": 518417, "message": 0, "skill": 114, "depositMark": -2157646, "takes": [{"item": 23337, "count": 1}], "criterion": "Qa=2157&Qo>16630&Qo<16646&DH>2,23335&PO=23337&PO=23335", "what": "Quest 2157, objective 16646: the prayer left on the tray after three hours of curse. https://www.dofuspourlesnoobs.com/presence-d-esprits.html. INFERRED element."},
+    {"map": 209192199, "element": 518502, "message": 0, "takes": [{"item": 23118, "count": 1}], "gives": [{"item": 23449, "count": 1}], "criterion": "Qa=2157&Qo>16630&Qo<16649&PO=23118&PO!23449", "what": "Quest 2157, objective 16649: the offering to the wind. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"}
   ]
 }

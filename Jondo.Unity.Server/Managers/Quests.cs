@@ -3344,6 +3344,8 @@ namespace Jondo.Unity.Server.Managers
             if (move.Nothing) return;
 
             await AfterMoveAsync(session, questId, move);
+            if (move.TickedObjective == objectiveId)
+                await TiredItems.ObjectiveDoneAsync(session, questId, objectiveId, log.ObjectiveDone);
 
             if (move.TickedObjective == objectiveId && KwismasOrders.IsOrder(questId)
                 && Book?.Objective(objectiveId)?.MonsterId > 0)

@@ -255,6 +255,15 @@ namespace Jondo.Unity.World.Combat
         /// each one counts from the life without the others, as 1078's do.
         /// </summary>
         public const int VitalityPercentBoost = 2844;
+
+        /// <summary>
+        /// 2845, "-#1% vitalidad" on the same characteristic: 2844 the other way. Each one is worth
+        /// its share of the life without the others, so five of 20 % are the whole of it -- and that
+        /// kills: Uwabami (6335) wears the invulnerable state for good, and the 20 % he loses for
+        /// each of his bottles the character breaks (17205) is the only way the data gives to beat
+        /// him, as each bottle he eats costs the character the same.
+        /// </summary>
+        public const int VitalityPercentLoss = 2845;
         public const int VitalityFlatMalus = 153;
 
         /// <summary>

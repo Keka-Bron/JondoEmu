@@ -292,7 +292,7 @@ namespace Jondo.Unity.Server.Bots
             else
             {
                 JoinTheWar(level);
-                RaiseTradesOffline(_characterId, level);
+                RaiseTradesOffline(_characterId, Orders.Trade > 0 ? Orders.Trade : level);
             }
 
             await _game.SelectAsync(_characterId);

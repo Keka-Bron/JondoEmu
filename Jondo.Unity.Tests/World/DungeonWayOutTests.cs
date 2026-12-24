@@ -85,6 +85,18 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Theory]
+        [InlineData("right", 235, 249)]
+        [InlineData("top", 6, 20)]
+        [InlineData("bottom", 537, 552)]
+        [InlineData("left", 280, 294)]
+        public void The_notice_names_the_side_the_door_is_on(string side, params int[] cells)
+        {
+            Assert.Equal(side, DungeonHandler.SideOf(cells));
+            foreach (string language in new[] { "es", "en", "fr" })
+                Assert.NotEqual("dungeon.door." + side, CommandTexts.Get(language, "dungeon.door." + side));
+        }
+
+        [Theory]
         [InlineData(102761987, 365, 44)]
         [InlineData(89393154, 291, 51)]
         [InlineData(87297539, 552, 21)]

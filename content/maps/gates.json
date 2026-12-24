@@ -11,7 +11,7 @@
     {"map": 207619082, "elements": [519880], "obstacles": [275], "plates": [], "lever": 519900, "leverCriterion": "PG=12", "openSeconds": 45, "why": "INFERRED links, cells and timer. DPLN Pense-bête. Dialogue 40510 splits the water in half. Nibé keeps one half, the other is for Surivitna. Native recipe 10223 requires a level 179 smith."},
     {"map": 83102218, "elements": [463957], "plates": [345, 372, 399, 426], "openSeconds": 45, "why": "INFERRED from DPLN Si j'avais un marteau, JOL 61-100 and the right crypt in [9,15]. Torch opens the tomb for 45 seconds. The four plates release the vampire door."},
     {"map": 85721601, "plates": [189, 207, 370, 484], "remoteMap": 75500290, "remotePlates": [189, 445], "criterion": "PO=9935", "elements": [465016, 465044, 505070, 505071], "drawn": [465016, 465044], "obstacles": [100, 152], "openSeconds": 60, "why": "DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion."},
-    {"map": 4456448, "elements": [453333, 503280], "obstacles": [255], "plates": [313], "criterion": "Qa=123&Qo<435", "openSeconds": 45, "drawsState": false, "why": "DPLN Chevalier du Desespoir. INFERRED plate, tunnel cells and enemy counts. The temple mine now uses the 97255963 chain instead of legacy map 88212763. Each entrant feeds Nibor. Only the key holder gets powder."},
+    {"map": 4456448, "elements": [453333, 503280], "obstacles": [255], "plates": [313], "criterion": "Qa=123&Qo<435", "openSeconds": 45, "drawsState": true, "why": "DPLN Chevalier du Desespoir. INFERRED plate, tunnel cells and enemy counts. The temple mine now uses the 97255963 chain instead of legacy map 88212763. Each entrant feeds Nibor. Only the key holder gets powder."},
     {"map": 214434824, "plates": [244], "lever": 521322, "elements": [521323], "drawn": [521323], "criterion": "PG=4|(Ps=2&(Pr=30|Pr=31|Pr=32|Pr=33))", "leverCriterion": "Qa=330&Qo<3048", "marks": -33001, "openSeconds": 40, "why": "DPLN Maître chanteur and Tofus. INFERRED links, cells and reserve switch. Chain needs a Sram or a Brakmarian Espion Sombre or above. The two orders and pickups can be done in either order. The hideout key is returned to Domen."},
     {"map": 192939012, "elements": [515576, 515665], "drawn": [515576], "plates": [287], "openSeconds": 40, "why": "INFERRED links, cells and gate interval. DPLN Un sombre pouvoir and Ax lines 4602,4619. Door graphic 1779 shares cell 274 with 515665. The water cell 354 is also the native sulphur trap. Helpers at the hot vat and furnace. Source of the ambush: spells and 2662's drop 9110 on step 939."},
     {"map": 192940036, "plates": [354, 316, 346], "marks": -30401, "markCriterion": "Qa=304&Qo>2881&Qo<2882&PC=354&PO!1334&PO!29669&PO=9110&PO>1335,4&PO>311,9&PO>7059,9&PO>519,3&PO>472,1&PO>1337,3", "openSeconds": 4, "why": "INFERRED links, cells and gate interval. DPLN Un sombre pouvoir and Ax lines 4602,4619. Door graphic 1779 shares cell 274 with 515665. The water cell 354 is also the native sulphur trap. Helpers at the hot vat and furnace. Source of the ambush: spells and 2662's drop 9110 on step 939."},
@@ -23,9 +23,9 @@
     {"map": 212599815, "elements": [522190], "plates": [142], "openSeconds": 20, "criterion": "Pj>65,99", "drawsState": false, "why": "DPLN Flagrant délire. INFERRED plate 142 diagonally beside the blue door 127, 20 s for a handyman (job 65) at level 100+ including the quest holder. Check the upstairs dresser for 10087. INFERRED Xarthan cell."},
     {"map": 214434824, "elements": [521323], "obstacles": [272], "plates": [261], "lever": 521322, "marks": -26301, "openSeconds": 45, "criterion": "Ps!2&(PG=4|(Ps=1&Qf=110))", "why": "DPLN Bouc à misère and JOL. INFERRED plate at the foot of the raised seal, grille cell, lever, cask and timer. A Sram or Bontarian spy holds the slab while another pulls. Ten vials, one register."},
     {"map": 30671877, "elements": [462784, 504901], "drawn": [462784], "obstacles": [295], "plates": [352, 270, 414, 426], "plateCriteria": ["PO=17277", "PO=17278", "PO=17279", "PO=17278"], "openSeconds": 90, "why": "DPLN Le forgeron and La panoplie du milicien. Shared Porco cave. INFERRED patrols, grades, entrance cells and timers. One character per plate with pieces N, A, R, A."},
-    {"map": 38535168, "elements": [438913], "plates": [245, 332, 422, 523, 399], "criterion": "Ps=2&Pa>20", "openSeconds": 60, "drawsState": false, "why": "DPLN Le puits sans fond. All five plate cells measured in the client. INFERRED gate duration, landings, guardian group, NPC cell and dialogue mapping from 6296 and 6734. Soul items granted by the native capture spell. Other requests cost the attempt."},
+    {"map": 38535168, "elements": [438913], "plates": [245, 332, 422, 523, 399], "criterion": "Ps=2&Pa>20", "openSeconds": 60, "drawsState": true, "why": "DPLN Le puits sans fond. All five plate cells measured in the client. INFERRED gate duration, landings, guardian group, NPC cell and dialogue mapping from 6296 and 6734. Soul items granted by the native capture spell. Other requests cost the attempt."},
     {"map": 67633152, "elements": [458848], "plates": [394, 423, 452, 325, 340, 354, 339, 353, 368, 352, 367, 381, 383, 398, 412, 397, 411, 426, 410, 425, 439, 284, 313, 342, 371, 400, 257, 286, 315, 344, 373, 230, 259, 288, 317, 346, 274, 275, 247, 277], "openSeconds": 1800, "criterion": "POE8333&POE8334&PO=27734&PE=56", "why": "INFERRED from the client 3.6 map and DPLN Esprit de Nowel, 40 simultaneous participants, 30 minutes. Special plates in KwismasPrison. The gift and the emote are required on all plates."},
-    {"map": 97256989, "elements": [474347, 517224], "obstacles": [356], "plates": [382, 424, 440, 453], "openSeconds": 30, "drawsState": false, "why": "Four distinct characters on the mine plates open the sanctuary route; companions need not be on the quest.", "inside": [217, 231, 232, 233, 244, 245, 246, 247, 258, 259, 260, 261, 272, 273, 274, 276, 287, 288, 289, 290, 300, 301, 302, 303, 304, 315, 316, 317, 318, 328, 329, 343], "outside": 370},
+    {"map": 97256989, "elements": [474347, 517224], "obstacles": [356], "plates": [382, 424, 440, 453], "openSeconds": 30, "drawsState": true, "why": "Four distinct characters on the mine plates open the sanctuary route; companions need not be on the quest.", "inside": [217, 231, 232, 233, 244, 245, 246, 247, 258, 259, 260, 261, 272, 273, 274, 276, 287, 288, 289, 290, 300, 301, 302, 303, 304, 315, 316, 317, 318, 328, 329, 343], "outside": 370},
     {
       "map": 106694162,
       "elements": [482595, 482596],
@@ -45,17 +45,17 @@
       "plates": [376],
       "openSeconds": 2400,
       "announce": [0, 1479],
-      "drawsState": false,
+      "drawsState": true,
       "why": "The Giant Kralamoure's lair, [-60,-8] in the Tourbière nauséabonde (dungeon 31). In the game 48 characters stand on the plates of four rooms of Otomai's island ([-52,15], [-49,9], [-56,4], [-55,11]), then one on the plate in front of the lair: «la grille s'ouvre», for about forty minutes (Dofus pour les noobs, dofus-portals). A server of a handful of players never gathers 49, so here the plate in front of the lair opens it alone: a CHOICE, not the game's rule. The plate is cell 376, measured by the player standing on the brown slab. The gate is element 453562, graphic 849, on cell 317: not walkable, and nothing walkable behind it -- it is itself the way in, a passage to the first room in content/interactives/teleports.json, which lets through only while the gate stands open (PlateGates.MayPass). Without this entry it was never declared, so never drawn: the lair looked open and could not be entered. Its opening is announced to the whole server with the client's own «Les portes de l'Antre du Kralamoure Géant se sont ouvertes» (info message type 0, 1479). drawsState false: its element keeps its map drawing, which already looks open; drawn with the open state 1 it stopped being clickable -- the plate opened it and no click came any more --, so the passage itself refuses while it is shut."
     },
     {
       "map": 84410368,
       "elements": [473075],
       "obstacles": [],
-      "plates": [361],
+      "plates": [454],
       "openSeconds": 60,
-      "drawsState": false,
-      "why": "Quest 26 step 4, the cave at [-6,24]: its grille 473075 (graphic 1071 on 355, no walkable cell around it), Dofus pour les noobs, «Manuscrit de Terra Cogita» «placez vous sur les dalles munies d'un point violet pour ouvrir les grilles». The guide's outdoor plate sits about cell 347, not walkable in this client: INFERRED 361, the nearest walkable cell before the mouth. The grille is itself the way in (teleports.json), letting through only while open."
+      "drawsState": true,
+      "why": "Quest 26 step 4, the cave at [-6,24]: its grille 473075 (graphic 1071 on 355, no walkable cell around it), Dofus pour les noobs, «Manuscrit de Terra Cogita» «placez vous sur les dalles munies d'un point violet pour ouvrir les grilles». Its plate is the wooden slab drawn beside the broken eggshell, on 454, right before the mouth. The grille is itself the way in (teleports.json), letting through only while open."
     },
     {
       "map": 185862147,
@@ -63,7 +63,7 @@
       "obstacles": [],
       "plates": [319],
       "openSeconds": 300,
-      "drawsState": false,
+      "drawsState": true,
       "why": "Quest 26 step 3, the cave at [-2,-6]: Dofus pour les noobs, «Manuscrit de Terra Cogita»: «Placez un personnage en haut de la colline sur la dalle pour ouvrir la grille à tous vos autres personnages (le personnage en haut de la colline n'aura pas le temps de revenir en bas pour entrer)» -- the slab on the hill, 319. The hill is its own walking zone (the client's linked zone 32, entered from the neighbouring maps), so whoever stands on it must go round to come down: five minutes open, so he may go in himself, a CHOICE (the game wants a second character). The grille is 511509 (graphic 1071) on 240 at the cave mouth, drawn and clicked as the [-2,2] cave's; it is itself the way in (teleports.json) and refuses while shut. The sun 511487 beside it is invisible and could not be clicked in the client."
     },
     {
@@ -199,7 +199,7 @@
       "obstacles": [],
       "plates": [487],
       "openSeconds": 60,
-      "drawsState": false,
+      "drawsState": true,
       "why": "Quest 26 step 2, the cave at [-2,2]: its entrance grille 473022 (graphic 1071 on 256, no walkable cell around it) opens from the flat stone on 516, Dofus pour les noobs, «Manuscrit de Terra Cogita»: «Vous devrez être minimum 10 pour ouvrir toutes les salles». The grille is itself the way in, a passage in teleports.json that lets through only while open, as the Kralamoure's. INFERRED: the flat stone (DPLN picture, bottom right of the map) lies on cells 501/502/515/516, none walkable in the client's map data, so its plate is the nearest walkable cell, 487."
     },
     {

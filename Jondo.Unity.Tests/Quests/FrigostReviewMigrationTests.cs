@@ -317,8 +317,10 @@ public sealed class FrigostReviewMigrationTests
             Assert.NotEqual(0, result);
             pipe.Session.State.ElementsUsed.Add(result);
             await QuestEngine.OnMapEnteredAsync(pipe.Session, 62132994L, 753);
-            Assert.True(QuestEngine.Log.ObjectiveDone(4460));
-            Assert.True(QuestEngine.Log.Run(598)!.Finished);
+            Assert.True(QuestEngine.Log.ObjectiveDone(5244));
+            // Lost, the quest ends there; won, Maya is spoken to once more.
+            Assert.Equal(!won, QuestEngine.Log.ObjectiveDone(4460));
+            if (!won) Assert.True(QuestEngine.Log.Run(598)!.Finished);
         });
 
     [Fact]

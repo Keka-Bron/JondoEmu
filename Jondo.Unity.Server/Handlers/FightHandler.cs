@@ -10367,6 +10367,12 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (c.Buff == null) continue;
 
+                // Signed by whoever cast the spell the row came out of, at whatever depth: the bomb
+                // signs its own combo (20500). The client replaces a row only with one of the same
+                // source when it works out a preview, so a combo signed by the Rogue was added to the
+                // next step and the detonation promised more than it did.
+                long rowSource = (c.Caster ?? quienLanza).Id;
+
                 // A row that waits: one jxm with trigger "Y", the activation round as its
                 // expiry and in its f12, hidden from the panel. What it holds goes out when
                 // its round comes, from ApplyDuePendingAsync.
@@ -10374,7 +10380,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     c.Buff.Critico = c.Critico;
                     await ATodosAsync(fight, CombatActions.Buff(
-                        c.Sobre.Id, quienLanza.Id, c.Buff.Numero, c.Efecto.EffectId, c.Efecto.EffectUid, c.Efecto.Value, c.Efecto.DiceNum,
+                        c.Sobre.Id, rowSource, c.Buff.Numero, c.Efecto.EffectId, c.Efecto.EffectUid, c.Efecto.Value, c.Efecto.DiceNum,
                         c.Efecto.DiceSide, c.HechizoOrigen, Managers.EffectEngine.Esperando, c.Buff.EmpiezaEnRonda, c.Efecto.Dispellable, Network.FightProtocol.HiddenFamily, c.NivelOrigen, critical: c.Critico, activation: c.Buff.EmpiezaEnRonda));
                     Program.LogDebug($"[Fight] Buff {c.Buff.Numero} on {c.Sobre.Id} waiting: effect " +
                                      $"{c.Efecto.EffectId} of spell {c.HechizoOrigen}, fires in round " +
@@ -10420,7 +10426,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var d in c.Efecto.Disparadores())
                 {
                     await ATodosAsync(fight, CombatActions.Buff(
-                        c.Sobre.Id, quienLanza.Id, c.Buff.Numero, efectoAnunciado, c.Efecto.EffectUid, c.Efecto.Value, dadoAnunciado,
+                        c.Sobre.Id, rowSource, c.Buff.Numero, efectoAnunciado, c.Efecto.EffectUid, c.Efecto.Value, dadoAnunciado,
                         caraAnunciada, c.HechizoOrigen, d, rondas, c.Efecto.Dispellable, familia, c.NivelOrigen, c.Critico));
                 }
                 // An invisibility row goes with the switch, to everybody, right behind it: "jxm
@@ -13224,7 +13230,7 @@ namespace Jondo.Unity.Server.Handlers
                     // and so is a monster's that only hides its own side (HidesItsSideOnly), kills
                     // (KillsEnemiesOnly) or trades places with one of its own (SwapsWithItsSide).
                     Rows = Managers.PlayerSpells.Contains(spell) || HidesItsSideOnly(spell, grade) || KillsEnemiesOnly(spell, grade)
-                           || EatsSummons(spell, grade)
+                           || EatsSummons(spell, grade) || EatsItsOwnSummon(spell, grade)
                            || SwapsWithItsSide(spell, grade) || RevivesOrOnlyPulls(spell, grade) || shieldRelease
                            || BlowsThroughItsChild(spell, grade) || HealsWithMoreThanItsHeal(spell, grade)
                            || BlowAndHelpInOneZone(spell, grade)
@@ -13338,6 +13344,27 @@ namespace Jondo.Unity.Server.Handlers
                        && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase);
             }
             return working.Any(Eats) && working.All(e => Eats(e) || (e.TargetMask ?? "").Trim() == "C");
+        }
+
+        /// <summary>
+        /// Whether all a spell does is kill a creature of its own side that the row names («a,F6378»)
+        /// and reward its caster for it: Uwabami's 17207 swallows its bottle for an action point and
+        /// 100 % damage. The planner reads its rows, so it is aimed at the bottle and at nothing else.
+        /// </summary>
+        internal static bool EatsItsOwnSummon(int spell, int grade)
+        {
+            var working = Managers.SpellEffects.De(spell, grade)
+                .Where(e => !Managers.EffectEngine.EsMarcadorDeGuion(e.EffectId) && !e.ForClientOnly)
+                .ToList();
+            bool Eats(Managers.SpellEffect e)
+            {
+                var names = (e.TargetMask ?? "").Split(',').Select(t => t.Trim()).ToList();
+                return e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Kill && names.Contains("a")
+                       && names.Any(t => t.Length > 1 && t[0] == 'F' && int.TryParse(t.Substring(1), out _))
+                       && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase);
+            }
+            return working.Any(Eats) && working.Any(e => !Eats(e))
+                   && working.All(e => Eats(e) || (e.TargetMask ?? "").Trim() == "C");
         }
 
         /// <summary>Whether a spell kills whoever casts it, as it is cast.</summary>
@@ -14115,7 +14142,10 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (fight.CurrentFighter == quitter) PararElReloj(fight);
+            // The heroes he plays go with him: left standing they had nobody to play them, and the
+            // fight went on without a player who could take their turns.
+            var leaving = LeavingWith(fight, quitter);
+            if (fight.CurrentFighter is { } playing && leaving.Contains(playing)) PararElReloj(fight);
 
             // THE AUTHOR OF THE SEQUENCE IS THE FIGHTER WHOSE TURN IT IS, not the one giving up, and
             // the two captures seemed to contradict each other until looking at who dies inside:
@@ -14132,9 +14162,12 @@ namespace Jondo.Unity.Server.Handlers
 
             await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.CharacterDeath));
 
-            quitter.CurrentHP = 0;
-            await ATodosAsync(fight, CombatActions.Death(quitter.Id, quitter.Id));
-            await CaenSusInvocadosAsync(stream, fight, quitter);
+            foreach (var falls in leaving) falls.CurrentHP = 0;
+            foreach (var falls in leaving)
+            {
+                await ATodosAsync(fight, CombatActions.Death(falls.Id, falls.Id));
+                await CaenSusInvocadosAsync(stream, fight, falls);
+            }
             await ReenviarLaListaAsync(stream, fight);
 
             int closure = fight.SiguienteAccion();
@@ -14148,7 +14181,7 @@ namespace Jondo.Unity.Server.Handlers
             Program.LogDebug($"[Fight] Character {quitter.Id} abandoned fight #{fight.FightId}; " +
                              $"waiting for jti action {closure} before the result screen.");
             if (await CheckFightOverAsync(stream, fight, closure, alreadyAsked: true)) return;
-            await GoesOnWithoutHimAsync(stream, fight, quitter);
+            await GoesOnWithoutHimAsync(stream, fight, quitter, leaving);
         }
 
         /// <summary>
@@ -14161,12 +14194,14 @@ namespace Jondo.Unity.Server.Handlers
         /// left in front of the prism and the enemy until the others finished. If it was his turn,
         /// it is passed from somebody still in the fight: his own session has no fight any more.
         /// </remarks>
-        private static async Task GoesOnWithoutHimAsync(NetworkStream stream, FightInstance fight, Fighter quitter)
+        private static async Task GoesOnWithoutHimAsync(NetworkStream stream, FightInstance fight, Fighter quitter,
+                                                        List<Fighter> leaving)
         {
-            bool hisTurn = fight.CurrentFighter == quitter;
+            bool hisTurn = fight.CurrentFighter is { } playing && leaving.Contains(playing);
             bool blueWins = quitter.TeamId != FightInstance.Azules;
 
-            fight.Gone.Add(quitter.Id);
+            foreach (var gone in leaving) fight.Gone.Add(gone.Id);
+            ReleaseControlledParticipants(fight, leaving);
             await TerminarParaUnoAsync(SessionContext.Current, fight, gane: false, azulGana: blueWins);
             await BackOnTheMapAsync(SessionContext.Current);
             Program.LogDebug($"[Fight] {quitter.Id} left fight #{fight.FightId}, which goes on without him.");
@@ -14178,6 +14213,18 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await PassTurnOfAsync(other.Stream, fight);
             }
+        }
+
+        /// <summary>
+        /// Who leaves when a player gives up: himself, and the characters he plays beside his own
+        /// that still stand (heroes). His companion and his summons fall as they do at any death.
+        /// </summary>
+        internal static List<Fighter> LeavingWith(FightInstance fight, Fighter quitter)
+        {
+            var leaving = new List<Fighter> { quitter };
+            leaving.AddRange(fight.Azul.Concat(fight.Rojo).Where(f =>
+                f != quitter && f.IsAlive && f.IsPlayedAlly && f.IsCharacter && f.DrivenBy == quitter.Id));
+            return leaving;
         }
 
         internal static Fighter? AbandoningFighter(FightInstance? fight, long characterId)
@@ -14772,7 +14819,8 @@ namespace Jondo.Unity.Server.Handlers
                 // and the floors stand again only when the next raid starts.
                 // Nor on a map a quest asks to clear (the barracks piano of 1912): a group put back
                 // at once kept it full forever. It stays empty a while once its last group falls.
-                bool toClear = Managers.Quests.Bindings.OnMap(fight.RoleplayMapId).Any(b => b.MapCleared);
+                bool toClear = Managers.Quests.Bindings.OnMap(fight.RoleplayMapId).Any(b => b.MapCleared)
+                    || Managers.NpcWanderers.ToClear(fight.RoleplayMapId, session.CharacterId);
                 if (toClear) MobSpawnManager.LeaveClearedFor(fight.RoleplayMapId, TimeSpan.FromMinutes(10));
                 else if (!retreating && !gateOwnsRespawn && !DreamHandler.SalaLimpiada(session.CharacterId, muerto, fight.RoleplayMapId)
                     && !Managers.GuildRaidManager.IsRaidMap(fight.RoleplayMapId))
@@ -14793,6 +14841,14 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
             GameState.CurrentFightMobId = 0;
+
+            // And the NPC who only comes out once the monsters of his map are beaten (wanderers.json):
+            // everybody who won carries his own mark of it.
+            if (won)
+                foreach (int mark in Managers.NpcWanderers.Won(fight.RoleplayMapId, session.CharacterId,
+                             fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado && !m.IsAlive).Select(m => m.MonsterId)))
+                    if (Network.SessionContext.State.ElementsUsed.Add(mark))
+                        DatabaseManager.RememberElement(GameState.CharacterId, mark);
 
             // And back to the map he left from, since the arena one is an instance.
             long back = Network.SessionContext.State.RoleplayMapId != 0

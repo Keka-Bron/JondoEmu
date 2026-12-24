@@ -6,7 +6,7 @@ internal static class HeroQuestTexts
 {
     internal static string Get(string language, string key, params object[] args)
     {
-        var texts = language.Trim().ToLowerInvariant() switch { "en" => English, "fr" => French, _ => Spanish };
+        var texts = language.Trim().ToLowerInvariant() switch { "es" => Spanish, "fr" => French, _ => English };
         return string.Format(CultureInfo.InvariantCulture, texts[key], args);
     }
 

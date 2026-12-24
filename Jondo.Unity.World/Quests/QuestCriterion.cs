@@ -519,6 +519,15 @@ namespace Jondo.Unity.World.Quests
                     return days.HasValue ? Compare(days.Value, comparison, first) : null;
                 }
 
+                // «MK>205259265,306,0»: more than none of the characters of that map stand on that cell,
+                // the plates that bring the Qilin of «Sacred Lands» (2157). The cell goes as the flag.
+                if (op == "MK" && values.Count >= 3)
+                {
+                    if (!long.TryParse(values[2], out long standing)) return null;
+                    long? there = _facts.Count(op, first, values[1]);
+                    return there.HasValue ? Compare(there.Value, comparison, standing) : null;
+                }
+
                 if (values.Count >= 2)
                 {
                     if (!long.TryParse(values[1], out long threshold)) return null;

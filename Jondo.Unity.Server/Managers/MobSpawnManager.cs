@@ -2239,9 +2239,20 @@ namespace Jondo.Unity.Server.Managers
         /// NPCs and the cells around them. A group beside an NPC hides it and takes the clicks meant for
         /// it. When that leaves nothing, the NPCs' own cells are still kept clear.
         /// </summary>
+        /// <remarks>
+        /// Nor where the client's map forbids a fight: that is how it marks the water one can wade in, the
+        /// stairs and the ledges. The harbour of Sufokia had its groups standing in the sea, under the bridge.
+        /// </remarks>
         public static List<int> GetGroupCells(long mapId)
         {
             var inner = GetInnerWalkableCells(mapId);
+            var dry = inner.Where(c => MayFightOn(mapId, c)).ToList();
+            if (dry.Count == 0 && MapManager.WalkableCells.TryGetValue(mapId, out var floor))
+            {
+                var taken = Interactives.ElementsOf(mapId).Select(e => e.Cell).ToHashSet();
+                dry = floor.Where(c => !OnTheBorder(c) && !taken.Contains(c) && MayFightOn(mapId, c)).ToList();
+            }
+            if (dry.Count > 0) inner = dry;
             var npcs = Npcs.CellsOn(mapId);
             if (npcs.Length == 0) return inner;
             var clear = inner.Where(c => npcs.All(n => MapGeometry.Distance(c, n) > NpcClearance)).ToList();
@@ -2249,6 +2260,10 @@ namespace Jondo.Unity.Server.Managers
             var notOnThem = inner.Where(c => !npcs.Contains(c)).ToList();
             return notOnThem.Count > 0 ? notOnThem : inner;
         }
+
+        /// <summary>Whether the client's map lets a fight stand on a cell; true on a map whose fight floor is unknown.</summary>
+        private static bool MayFightOn(long mapId, int cell) =>
+            !MapManager.FightWalkableCells.TryGetValue(mapId, out var floor) || floor.Contains(cell);
 
         /// <summary>
         /// Spreads over the map the groups of MapMobs that stand where they should not: in a wall, a
@@ -2296,6 +2311,7 @@ namespace Jondo.Unity.Server.Managers
             if (!MapManager.WalkableCells.TryGetValue(mapId, out var walkable) || walkable.Count == 0) return 0;
             var standable = new HashSet<int>(walkable);
             foreach (var element in Interactives.ElementsOf(mapId)) if (element.Cell != 0) standable.Remove(element.Cell);
+            if (standable.Any(c => !OnTheBorder(c) && MayFightOn(mapId, c))) standable.RemoveWhere(c => !MayFightOn(mapId, c));
             var npcs = Npcs.CellsOn(mapId);
             bool Misplaced(MobGroup g) => _fromTable.Contains(g.MobId) && !_spread.Contains(g.MobId)
                 && (!standable.Contains(g.CellId) || FallbackCells.Contains(g.CellId)

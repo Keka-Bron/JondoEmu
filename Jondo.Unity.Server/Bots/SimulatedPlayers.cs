@@ -55,7 +55,9 @@ namespace Jondo.Unity.Server.Bots
 
         /// <summary>The bots called to a post (Call), by number, outside the population's coming and going.</summary>
         private static readonly ConcurrentDictionary<int, SimulatedPlayer> _called = new();
-        private static CancellationTokenSource _dismissed = new();
+
+        /// <summary>What ends each caller's bots, by the character they were called for.</summary>
+        private static readonly Dictionary<long, CancellationTokenSource> _callers = new();
 
         /// <summary>How often the window hears how many are in, at most.</summary>
         private static readonly TimeSpan Summary = TimeSpan.FromMinutes(5);
@@ -265,43 +267,61 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>
-        /// Bots called to stand on cells of a map, one a cell, whatever the settings say: the ones
-        /// called before are dismissed, and the free numbers from the top down come in, each to its
-        /// post (SimulatedPlayer.Post). What several characters must do together -- a gate's plates
+        /// Bots called to stand on posts, one a cell and on as many maps as it takes, whatever the
+        /// settings say: the ones the same caller had before are dismissed -- another's stay --, and
+        /// the free numbers from the top down come in, each to its post (SimulatedPlayer.Post). What several characters must do together -- a gate's plates
         /// held while somebody pulls its lever -- can then be played with one person.
         /// </summary>
-        /// <returns>The names of the bots called, in the order of the cells.</returns>
-        internal static List<string> Call(long map, IReadOnlyList<int> cells)
+        /// <param name="orders">What else they are told: a quest, a trade, a fight to join.</param>
+        /// <param name="caller">The character they are called for.</param>
+        /// <returns>The names of the bots called, in the order of the posts.</returns>
+        internal static List<string> Call(IReadOnlyList<(long Map, int Cell)> posts, PostOrders? orders = null, long caller = 0)
         {
-            Dismiss();
-            var token = _dismissed.Token;
-            var names = new List<string>();
-            int number = Most;
-            foreach (int cell in cells)
+            lock (_callers)
             {
-                while (number > 0 && _online.ContainsKey(number)) number--;
-                if (number == 0) break;
-                long account = AccountOf(number);
-                if (account <= 0) break;
-                var bot = new SimulatedPlayer(number, account) { Post = (map, cell) };
-                _called[number] = bot;
-                _ = Task.Run(() => bot.RunAsync(token));
-                names.Add(NameOf(number));
-                number--;
+                Dismiss(caller);
+                var token = (_callers[caller] = new CancellationTokenSource()).Token;
+                var names = new List<string>();
+                // Numbers still on their way out of the world last: their old session would close the new one.
+                var free = Enumerable.Range(1, Most).Reverse()
+                    .Where(n => !_online.ContainsKey(n) && !_called.ContainsKey(n))
+                    .OrderBy(n => SessionRegistry.FindByName(NameOf(n)) != null).ToList();
+                foreach (var (post, number) in posts.Zip(free))
+                {
+                    long account = AccountOf(number);
+                    if (account <= 0) break;
+                    var bot = new SimulatedPlayer(number, account)
+                        { Post = post, Orders = orders ?? new PostOrders(), Caller = caller };
+                    _called[number] = bot;
+                    _ = Task.Run(() => bot.RunAsync(token));
+                    names.Add(NameOf(number));
+                }
+                Console.WriteLine($"[Bots] {names.Count} called to "
+                    + string.Join(", ", posts.Take(names.Count).Select(p => $"{p.Map}:{p.Cell}")) + ".");
+                return names;
             }
-            Console.WriteLine($"[Bots] {names.Count} called to {map}: cells {string.Join(", ", cells.Take(names.Count))}.");
-            return names;
         }
 
         /// <summary>The called bots go: out of the world, as a player logs off.</summary>
-        internal static int Dismiss()
+        /// <param name="caller">Only the ones called for this character; all of them without it.</param>
+        internal static int Dismiss(long? caller = null)
         {
-            var old = Interlocked.Exchange(ref _dismissed, new CancellationTokenSource());
-            old.Cancel();
-            int gone = 0;
-            foreach (var bot in _called.Values) { bot.Disconnect(); gone++; }
-            _called.Clear();
-            return gone;
+            lock (_callers)
+            {
+                foreach (long key in _callers.Keys.Where(k => caller == null || k == caller).ToList())
+                {
+                    _callers[key].Cancel();
+                    _callers.Remove(key);
+                }
+                int gone = 0;
+                foreach (var (number, bot) in _called.Where(b => caller == null || b.Value.Caller == caller).ToList())
+                {
+                    bot.Disconnect();
+                    _called.TryRemove(number, out _);
+                    gone++;
+                }
+                return gone;
+            }
         }
 
         /// <summary>The called bots' names, the way each was called to stand.</summary>

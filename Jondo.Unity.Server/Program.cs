@@ -193,6 +193,7 @@ namespace Jondo.Unity.Server
             Managers.Companions.Initialize();
             Managers.Bins.Initialize();
             Managers.Anomalies.Initialize();
+            Managers.AnomalyZones.Start();
             Managers.Houses.Initialize();
             Managers.HouseStore.Initialize();
             Managers.GuildChests.Initialize();

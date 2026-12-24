@@ -10,7 +10,7 @@ internal static class MovementDispatch
     internal static async Task<bool> TryHandleAsync(GameSession session, GameFrame? frame, Action? onMapChange = null)
     {
         if (frame?.Uid is null || frame.Content is not (MapMovementRequest or MapMovementCancelRequest
-            or MapMovementConfirmRequest or MapChangeRequest))
+            or MapMovementConfirmRequest or MapChangeRequest or MapChangeOrientationRequest))
             return false;
         if (!session.IsAuthenticated || !session.HasCharacter || !session.IsInWorld) return false;
 
@@ -26,6 +26,9 @@ internal static class MovementDispatch
 
         switch (frame.Content)
         {
+            case MapChangeOrientationRequest turn:
+                await WorldMoveHandler.TurnAsync(session, turn);
+                break;
             case MapMovementRequest request:
                 await SlotLookHandler.OnMovingAsync(session);
                 await WorldMoveHandler.ConfirmMovementAsync(session, request);

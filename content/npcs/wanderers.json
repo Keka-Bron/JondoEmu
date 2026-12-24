@@ -1,0 +1,10 @@
+{
+  "_comment": "Spirits that stand on one map of a pool, drawn for each character. See NpcWanderers.cs.",
+  "wanderers": [
+    {"npc": 5744, "quest": 2157, "maps": [205520903, 205522437, 205521410, 205521409, 205520899, 205521413, 205522438], "daily": true, "why": "Quest 2157, objective 16637: a random map of Plantala. https://www.dofuspourlesnoobs.com/presence-d-esprits.html. INFERRED pool."},
+    {"npc": 5747, "quest": 2157, "maps": [206045185, 206045187, 206045189, 206045190, 206045191, 206045697, 206045699, 206045701, 206045702, 206176769, 206176770, 206176771, 206176773, 206176775, 206177283, 206177797], "daily": true, "criterion": "Qa=2157&Qo>16630&Qo<16644", "cleared": true, "marks": -2157644, "why": "Quest 2157, objective 16644: a random map of Feudala has to be cleared. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"},
+    {"npc": 5743, "quest": 2157, "maps": [204997889, 204997120, 204997633, 204998913, 204999169, 204999681], "daily": true, "criterion": "Qa=2157&Qo>16630&Qo<16641", "monsters": [6203, 6229, 6230, 6231, 6278, 6279, 6280], "count": 8, "marks": -2157641, "why": "Quest 2157, objective 16641: eight Kwapas beaten on the drawn map. 6278-6280 are in no subarea (only the 2153 fisher fight); INFERRED that the Akwadala roaming family 6203 and 6229-6231 (grouped with them in the 23489 drop of 2184) are the Kwapas. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"},
+    {"npc": 5752, "quest": 2157, "maps": [206832644, 206832131, 206831618, 206963203, 206963204], "daily": true, "why": "Quest 2157, objective 16650: a random map. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"},
+    {"npc": 5751, "quest": 2157, "maps": [209191169, 209191170, 209191682, 209192194, 209192706], "daily": true, "why": "Quest 2157, objective 16649: a random map of Aerdala. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"}
+  ]
+}

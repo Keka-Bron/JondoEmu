@@ -1073,7 +1073,7 @@ namespace Jondo.Unity.Server.Network
                         await GuildHandler.WeeklyResetAsync(session, frame.Uid.Value);
                     break;
                 case Game.MapMovementRequest or Game.MapMovementCancelRequest
-                    or Game.MapMovementConfirmRequest or Game.MapChangeRequest:
+                    or Game.MapMovementConfirmRequest or Game.MapChangeRequest or Game.MapChangeOrientationRequest:
                     await MovementDispatch.TryHandleAsync(session, frame, entryService.OnMapChange);
                     break;
                 case Game.InfiniteDreamTeleportRequest dreamTeleport:

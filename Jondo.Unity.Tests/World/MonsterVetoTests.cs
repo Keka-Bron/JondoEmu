@@ -337,5 +337,20 @@ namespace Jondo.Unity.Tests.World
             Assert.All(shore, g => Assert.Contains(g.CellId, MapManager.WalkableCells[KwismasShore]));
             Assert.Empty(MobSpawnManager.MapsWithGroupsOffTheFloor());
         }
+
+        [Theory]
+        [InlineData(90704643)] // 15,22: the harbour of Sufokia, water under the bridge
+        [InlineData(88083720)] // 7,15: the river of Amakna's forest
+        [InlineData(90707715)] // 21,22: its one roomy cell is in the water
+        public void The_groups_keep_out_of_the_water(long mapId)
+        {
+            if (!World()) return;
+            MobSpawnManager.PlaceOnWalkableCells();
+            var ground = MapManager.FightWalkableCells[mapId];
+            var groups = MobSpawnManager.GetMobsForMap(mapId);
+            Assert.NotEmpty(groups);
+            Assert.All(groups, g => Assert.Contains(g.CellId, ground));
+            Assert.All(MobSpawnManager.GetGroupCells(mapId), c => Assert.Contains(c, ground));
+        }
     }
 }

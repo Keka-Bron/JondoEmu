@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Il2CppCore.UILogic.Components;
 using Il2CppCore.UILogic.Components.Figma;
+using Il2CppCore.UILogic.Fight.Buffs;
 using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine.UIElements;
@@ -75,6 +76,7 @@ namespace Heroes
             if (_token.Length > 0) WatchActionBar();
             if (_token.Length > 0) WatchPortraits();
             if (_token.Length > 0) InstallEscapeGuard();
+            if (_token.Length > 0) InstallStateIcons();
         }
 
         public override void OnUpdate()
@@ -277,6 +279,10 @@ namespace Heroes
                                 "His quests button stays red until he has caught up.",
                                 "Son bouton des quêtes reste rouge tant qu'il n'a pas rattrapé son retard."),
             ["alert.ok"] = L("ENTENDIDO", "GOT IT", "COMPRIS"),
+            ["ai.play"] = L("Juego por IA", "Enable AI play", "Jeu par l'IA"),
+            ["ai.on"] = L("SÍ", "ON", "OUI"),
+            ["ai.off"] = L("NO", "OFF", "NON"),
+            ["ai.none"] = L("N/D", "N/A", "N/D"),
             ["ai.hint"] = L("La IA juega solo los compañeros y sus invocaciones. Tú controlas al personaje principal.\nEl pase automático de un héroe tiene prioridad sobre la IA.",
                                 "AI plays companions and their summons only. You keep control of the main character.\nA hero's automatic turn pass takes priority over AI.",
                                 "L'IA joue uniquement les compagnons et leurs invocations. Vous contrôlez le personnage principal.\nLe passage automatique du tour d'un héros reste prioritaire sur l'IA."),
@@ -364,7 +370,7 @@ namespace Heroes
         };
 
         private static string ClassOf(int breed)
-            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "en" ? 1 : 0] : "";
+            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "es" ? 0 : 1] : "";
 
         // ─── The server ──────────────────────────────────────────────────────────────────
 
@@ -404,7 +410,11 @@ namespace Heroes
                     _aiConfirmedEnabled = null;
                     _aiConfirmedMaster = 0;
                     if (_list is JsonElement l && l.TryGetProperty("characters", out var all))
+                    {
                         foreach (var one in all.EnumerateArray()) AskPortrait(Long(one, "id"));
+                        _groupIds = all.EnumerateArray().Where(one => Bool(one, "master") || Bool(one, "hero"))
+                            .Select(one => Long(one, "id")).ToArray();
+                    }
                     Render();
                     try { RenderPanel(); } catch (Exception ex) { MelonLogger.Warning($"[Heroes] The group panel: {ex.Message}"); }
                     try { WatchQuestLags(); } catch (Exception ex) { MelonLogger.Warning($"[Heroes] The quest alert: {ex.Message}"); }
@@ -1013,13 +1023,13 @@ namespace Heroes
             _aiMark.style.backgroundColor = new StyleColor(Gold);
             check.Add(_aiMark);
             _aiButton.Add(check);
-            var label = Label("Enable AI play", 12f, true);
+            var label = Label(T("ai.play"), 12f, true);
             label.pickingMode = PickingMode.Ignore;
             label.style.marginLeft = new StyleLength(6f);
             label.style.marginBottom = new StyleLength(0f);
             label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             _aiButton.Add(label);
-            _aiStatus = Label("OFF", 10f, true);
+            _aiStatus = Label(T("ai.off"), 10f, true);
             _aiStatus.pickingMode = PickingMode.Ignore;
             _aiStatus.style.width = new StyleLength(25f);
             _aiStatus.style.marginLeft = new StyleLength(5f);
@@ -1058,7 +1068,7 @@ namespace Heroes
             _aiButton.style.backgroundColor = new StyleColor(enabled
                 ? new UnityEngine.Color(0.35f, 0.49f, 0.10f, 1f) : new UnityEngine.Color(0.25f, 0.25f, 0.37f, 1f));
             _aiMark.style.display = new StyleEnum<DisplayStyle>(enabled ? DisplayStyle.Flex : DisplayStyle.None);
-            _aiStatus.text = _aiChanging ? "..." : available ? enabled ? "ON" : "OFF" : "N/A";
+            _aiStatus.text = _aiChanging ? "..." : available ? enabled ? T("ai.on") : T("ai.off") : T("ai.none");
         }
 
         private static void ChangeAiPlay()
@@ -4944,6 +4954,30 @@ namespace Heroes
             }
         }
 
+        /// <summary>The master and his heroes, as the last list had them; read from the fight's drawing.</summary>
+        private static volatile long[] _groupIds = Array.Empty<long>();
+
+        /// <summary>
+        /// The state icons of the heroes. The client draws some states only for the character it takes
+        /// as its own (SpellStateData.iconVisibilityMask: 1 on himself, 2 cast by him, 3 by an ally):
+        /// a hero is somebody else to it, so his telefrags and marks were never drawn. The question is
+        /// asked for the own character whenever it was about one of the group.
+        /// </summary>
+        private static void InstallStateIcons()
+        {
+            try
+            {
+                var harmony = new HarmonyLib.Harmony("jondo.heroes.icons");
+                var prefix = new HarmonyLib.HarmonyMethod(typeof(HeroesMod).GetMethod(nameof(AskAsTheOwnCharacter)));
+                foreach (var method in typeof(BuffUiUtils).GetMethods().Where(m => m.Name == nameof(BuffUiUtils.IsStateIcon)))
+                    harmony.Patch(method, prefix: prefix);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The heroes' state icons: {ex.Message}");
+            }
+        }
+
         private static readonly int StateEvent = FourCC("STAT"), KeyboardState = FourCC("KEYS");
 
         private static int FourCC(string s) => (s[0] << 24) | (s[1] << 16) | (s[2] << 8) | s[3];
@@ -4990,6 +5024,25 @@ namespace Heroes
                 if (_creating) StopCreation();
                 else Close();
             }
+        }
+
+        /// <summary>BuffUiUtils.IsStateIcon(targetId, casterId, …): the group's are the own character's.</summary>
+        public static void AskAsTheOwnCharacter(ref long __0, ref long __1)
+        {
+            try
+            {
+                var group = _groupIds;
+                bool target = Array.IndexOf(group, __0) >= 0, caster = Array.IndexOf(group, __1) >= 0;
+                if (!target && !caster) return;
+                foreach (long id in group)
+                {
+                    if (!BuffUiUtils.ResolveTargetOnlyVisibility(id)) continue;
+                    if (target) __0 = id;
+                    if (caster) __1 = id;
+                    return;
+                }
+            }
+            catch { }
         }
 
         public static void SayOverUi(ref bool __result)

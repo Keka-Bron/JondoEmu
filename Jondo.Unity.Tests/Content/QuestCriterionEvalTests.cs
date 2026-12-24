@@ -34,6 +34,29 @@ namespace Jondo.Unity.Tests.Content
         private static CriterionVerdict Judge(string criterion, Facts facts)
             => QuestCriterion.Judge(criterion, facts);
 
+        /// <summary>Somebody on cell 306 of map 9, and nobody anywhere else.</summary>
+        private sealed class OnThePlate : IQuestFacts
+        {
+            public int Level => 1;
+            public long MapId => 1;
+            public bool Finished(int questId) => false;
+            public bool Active(int questId) => false;
+            public bool ObjectiveDone(int objectiveId) => false;
+            public bool ObjectivePending(int objectiveId) => false;
+            public long? Count(string op, long key, string flag)
+                => op == "MK" ? (key == 9 && (flag == "" || flag == "306") ? 1 : 0) : null;
+        }
+
+        [Theory]
+        [InlineData("MK>9,306,0", true)]
+        [InlineData("MK>9,307,0", false)]
+        [InlineData("MK>7,306,0", false)]
+        [InlineData("MK>9,0", true)]
+        [InlineData("MK>9,1", false)]
+        [InlineData("MK>9,306,0&MK>9,307,0", false)]
+        public void A_plate_is_a_map_and_a_cell(string criterion, bool met)
+            => Assert.Equal(met, QuestCriterion.Judge(criterion, new OnThePlate()).Met);
+
         // ─── The simple shapes ────────────────────────────────────────────────────
 
         [Fact]

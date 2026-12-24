@@ -75,7 +75,10 @@ namespace Jondo.Unity.Server.Managers
                                   KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel),
                                   HavenBagTheme: id => session.AccountId > 0
                                       ? HavenBagAccess.OwnsTheme(session.AccountId, id) : null,
-                                  FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed));
+                                  FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed),
+                                  CharactersOnMap: map => SessionRegistry.OnMap(map).Count,
+                                  CharactersOnCell: (map, cell) => SessionRegistry.OnMap(map).Count(one => one.State.CellId == cell),
+                                  Life: () => session.Combat.GetPlayerMaxHp() - RestingLife.MissingAt(state.CharacterId, DateTime.UtcNow));
             return condition => Resolve(condition, facts);
         }
 
@@ -132,7 +135,10 @@ namespace Jondo.Unity.Server.Managers
                                               Func<bool?>? IsAdministrator = null,
                                               Func<int>? KoliseoLeague = null,
                                               Func<int, bool?>? HavenBagTheme = null,
-                                              Func<int>? FollowedLineage = null);
+                                              Func<int>? FollowedLineage = null,
+                                              Func<long, int>? CharactersOnMap = null,
+                                              Func<int>? Life = null,
+                                              Func<long, int, int>? CharactersOnCell = null);
 
         internal static Answer Resolve(Condition condition, Facts facts)
         {
@@ -154,6 +160,21 @@ namespace Jondo.Unity.Server.Managers
                 case "Bp" when value == 714: return facts.State == null ? Answer.Unknown : Truth(SainBallotin.Paired(facts.State, false), op);
                 case "PC": return facts.State == null ? Answer.Unknown : Compare(facts.State.CellId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);
+                // The life and the energy he has left, and how many characters stand on a map, his own when only the
+                // number is given («MK>3», «MK>205521925,3») or on one of its cells («MK>205259265,306,0»): the spirits of
+                // quest 2157. «CD» is the way he faces, 0 to 7 clockwise from the east. The server's own codes.
+                case "CL": return facts.Life == null ? Answer.Unknown : Compare(facts.Life(), op, value);
+                case "CE": return facts.State == null ? Answer.Unknown : Compare(Energy.Of(facts.State.CharacterId), op, value);
+                case "CD": return facts.State == null ? Answer.Unknown : Compare(facts.State.Orientation, op, value);
+                case "MK":
+                    if (condition.Args.Count == 3)
+                        return facts.CharactersOnCell is null || !long.TryParse(condition.Args[0], out long plateMap)
+                               || !int.TryParse(condition.Args[1], out int plate)
+                            ? Answer.Unknown : Compare(facts.CharactersOnCell(plateMap, plate), op, value);
+                    if (condition.Args.Count is < 1 or > 2 || facts.CharactersOnMap is null) return Answer.Unknown;
+                    long counted = facts.MapId;
+                    if (condition.Args.Count == 2 && !long.TryParse(condition.Args[0], out counted)) return Answer.Unknown;
+                    return Compare(facts.CharactersOnMap(counted), op, value);
                 case "Po": return Compare(Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(facts.MapId)), op, value);
 
                 // Every account is subscribed here (Subscription).

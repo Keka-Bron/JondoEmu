@@ -105,6 +105,9 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         session.State.IsWardrobeDraftLoaded = false;
         if (!reload)
         {
+            // His attitudes too, before the collection as on entering: without them the client has none
+            // for the new character and answers even «sit» with its conditions not being met.
+            await Emotes.SendListAsync(session);
             await WardrobeStateService.Live.SendOwnedAsync(session);
             await session.SendAsync(SpellMessages.Live.Snapshot(session));
             await ShortcutBarMessages.Live.SendSpellAsync(session);

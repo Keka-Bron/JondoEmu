@@ -785,6 +785,7 @@ namespace Jondo.Unity.Server.Managers
                 await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
                     InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
             Arrived(session, gid);
+            await BoundItems.PutOnAsync(session, uid, gid);
             return granted;
         }
 
@@ -1078,6 +1079,7 @@ namespace Jondo.Unity.Server.Managers
 
             // A copy, because the loop removes from the dictionary it would otherwise be walking.
             var stacks = All(session).ToList();
+            bool worn = false;
             foreach (var item in stacks)
             {
                 if (left <= 0) break;
@@ -1087,8 +1089,15 @@ namespace Jondo.Unity.Server.Managers
                 if (!DatabaseManager.DestroyCharacterItem(characterId, item.Uid, taking)) return false;
                 Remove(session, item.Uid, taking);
                 left -= taking;
+                // One taken off the body: what it gave leaves the sheet with it.
+                if (IsWorn(item.Position) && ByUid(session, item.Uid) == null)
+                {
+                    RememberWorn(session, item.Uid, Bag, (string?)null);
+                    worn = true;
+                }
                 await NotifyTakenAsync(session, item.Uid);
             }
+            if (worn) await CharacteristicsMessages.Live.SendAsync(session);
 
             // The client redraws its bag on the weight, as after every other removal. An invisible
             // item leaves without a word: the client never had it.

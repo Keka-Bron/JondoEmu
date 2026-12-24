@@ -1,0 +1,6 @@
+{
+  "_": "Quest items that tire: after every «every» of the quest's «objectives» done, «item» becomes «becomes»; a double-click on that one gives «item» back once «rested» holds.",
+  "tired": [
+    {"item": 23317, "becomes": 23318, "quest": 2157, "objectives": [16631, 16632, 16633, 16634, 16635, 16636, 16637, 16638, 16639, 16640, 16641, 16642, 16643, 16644, 16645, 16646, 16647, 16648, 16649, 16650, 16699], "every": 4, "rested": "DH>23,23318", "why": "Quest 2157: the guide counts four spirits a day, then the Dikoyokai is tired and wakes with a double-click after 24 h (item 23318's effect 193 names 23317). INFERRED: every fourth transcription tires it."}
+  ]
+}

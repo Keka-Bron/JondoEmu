@@ -319,6 +319,18 @@ namespace Jondo.Unity.Tests.Quests
                 && (binding.SpendsRequired == objective.ConsumesItems || ReturnsWillfreysShownDaggers(objective, binding));
         }
 
+        // The first of two hand-ins closed by one reply may leave its goods to the second, when that
+        // one waits for it, asks for the very same things and takes them all.
+        private static bool TakesWhatTheFirstOnlyAsksFor(QuestObjective objective, QuestBinding first, QuestBinding paying)
+            => objective.TypeId == QuestCatalogue.BringItems && first.Kind == QuestBindingKind.Reply && !first.SpendsRequired
+               && paying.Kind == QuestBindingKind.Reply && paying.SpendsRequired
+               && paying.QuestId == first.QuestId && paying.NpcId == first.NpcId && paying.MapId == first.MapId
+               && first.NpcId == objective.NpcId && first.Replies.Count > 0 && first.Replies.SequenceEqual(paying.Replies)
+               && paying.AfterObjectives.Contains(objective.Id)
+               && first.Requires.Any(r => r.Item == objective.ItemId && r.Count == objective.ItemCount)
+               && first.Requires.Select(r => (r.Item, r.Count)).OrderBy(r => r)
+                   .SequenceEqual(paying.Requires.Select(r => (r.Item, r.Count)).OrderBy(r => r));
+
         // Native11900 is "show the used daggers", but its final native reply30671
         // explicitly returns them. Keep that documented return exact, without relaxing
         // consumption for any other show-item objective.
@@ -544,6 +556,11 @@ namespace Jondo.Unity.Tests.Quests
                         var replies = dialogue?.Lines.SelectMany(l => l.Choices).Select(c => c.Reply)
                             ?? Enumerable.Empty<long>();
                         bringsOut |= PreservesNativeNpcObjective(objective, binding, replies);
+                        // Two hand-ins paid at once: the first row only asks for the goods, and the
+                        // one that follows it on the same reply takes them (Mamie Rexpress, 608).
+                        bringsOut |= quest.Steps.SelectMany(step => step.Objectives)
+                            .Select(o => bindings.Of(o.Id))
+                            .Any(paying => paying != null && TakesWhatTheFirstOnlyAsksFor(objective, binding, paying));
                         bringsOut |= PreservesNativeDiscovery(objective, binding);
                         bringsOut |= PreservesStationRecipe(objective, binding);
                         // A repeat accepted at the dungeon door is credited by the actual boss
