@@ -1983,7 +1983,16 @@ namespace Jondo.Unity.Server.Managers
                     && binding.ElementActions.GetValueOrDefault((mapId, elementId)).Read)
                     await UseDistinctElementAsync(session, binding, mapId, elementId);
             }
+            // An objective that only asks for the click is content with the document opened by it: the
+            // frescoes of 2557 and the museum's book of 1612 were shown and never counted.
+            if (ClickedByReading(Bindings.At(mapId, elementId), mapId, elementId))
+                await OnInteractiveUsedAsync(session, mapId, elementId, 0);
         }
+
+        /// <summary>Whether a quest waits for a plain click on an element that opens a document.</summary>
+        internal static bool ClickedByReading(IEnumerable<QuestBinding> bindings, long mapId, int elementId)
+            => bindings.Any(binding => binding.Kind == QuestBindingKind.Click
+                && !binding.ElementActions.GetValueOrDefault((mapId, elementId)).Read);
 
         private static IEnumerable<QuestBinding> ReadObjectivesReady()
         {

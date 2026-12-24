@@ -383,7 +383,8 @@ namespace Jondo.Unity.Server.Managers
 
                     // A world without that NPC or that map: the row is for another client version.
                     // An empty set means the table could not be read, and then nothing is judged.
-                    if ((templates.Count > 0 && !templates.Contains(entrada.NpcId)) ||
+                    int quien = entrada.NpcIn(templates);
+                    if ((templates.Count > 0 && !templates.Contains(quien)) ||
                         (maps.Count > 0 && !maps.Contains(mapId)))
                     {
                         absent.Add($"{entrada.NpcId}@{mapId}");
@@ -397,7 +398,6 @@ namespace Jondo.Unity.Server.Managers
                     // in through this door. And with an empty shop, because their catalogue went to
                     // the one that absorbed them: on opening them the server says «has a shop
                     // action but sells nothing» and the player gets nothing.
-                    int quien = entrada.NpcId;
                     if (Vendors.IsAbsorbed(quien)) { absorbidos++; continue; }
 
                     if (!_byMap.TryGetValue(mapId, out var aqui))

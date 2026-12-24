@@ -36,6 +36,47 @@ namespace Jondo.Unity.Tests.Quests
             try { command.ExecuteNonQuery(); } catch (SqliteException) { }
         }
 
+        /// <summary>«Consult the Compendium» asks for a click, and that click opens a book: it has to count.</summary>
+        [Fact]
+        public async Task A_book_that_opens_on_the_click_ticks_the_objective_asking_for_it()
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.QuestsJson)) return;
+            const int quest = 1612, step = 2232, book = 486831;
+            const long museum = 146146562;
+            DatabaseManager.EnsureProgressionTables();
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            Interactives.Initialize();
+            InteractiveMessages.Load();
+            InteractiveRegistry.Initialize();
+            Forget();
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, museum, "Reader");
+                using (SessionContext.Push(pipe.Session))
+                {
+                    pipe.Session.State.CharacterLevel = 200;
+                    QuestEngine.LoadFrom(Character);
+                    var log = QuestEngine.Log!;
+                    Task Click() => InteractiveActionHandler.UseAsync(pipe.Session,
+                        new Game.InteractiveUseRequest(Interactives.SkillInstanceOf(book), book, null));
+
+                    // Its turn has not come: the book opens and nothing is ticked.
+                    log.Restore(quest, step, null, false);
+                    await Click();
+                    Assert.True(pipe.Session.State.DocumentOpen);
+                    Assert.False(log.ObjectiveDone(9472));
+
+                    log.Restore(quest, step, "9471", false);
+                    await Click();
+                    Assert.True(pipe.Session.State.DocumentOpen);
+                    Assert.True(log.ObjectiveDone(9472));
+                }
+            }
+            finally { Forget(); }
+        }
+
         [Fact]
         public async Task A_poster_starts_its_quest_once()
         {
@@ -44,7 +85,7 @@ namespace Jondo.Unity.Tests.Quests
             Forget();
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Cazador");
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Reader");
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 150;

@@ -154,6 +154,10 @@
       "criterion": "PG=20"
     },
     {
+      "objective": 19769,
+      "criterion": "PG=21"
+    },
+    {
       "objective": 5688,
       "criterion": "Qf=934",
       "why": "937 «Los cristales son rocas» is one quest with two clans' hand-ins: Franklin Gon's (5688) is for whoever joined Kohrog (934), Elmo Ostaza's (5689) for whoever joined Lantamai (935). Dofus pour les noobs «Cristal Rasha»."

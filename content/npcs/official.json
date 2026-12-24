@@ -17546,6 +17546,7 @@
    "spawns": [
     {
      "npc": 1045,
+     "replacedBy": 8086,
      "cell": 353,
      "orientation": 1,
      "name": "Eni Hube"

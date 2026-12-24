@@ -511,10 +511,10 @@ namespace Jondo.Unity.Replay.Tests
                     _stand = path.SelectMany(step => step.Cells).Concat(here.Opening?.Cells ?? Array.Empty<int>()).FirstOrDefault();
                     // Nothing but items monsters drop on the way, and every step already reached: that is played.
                     bool onlyFought = here.Opening is not { } first
-                        || first.AfterElement == 0 && Fought(first.HoldsItem) && Ways(first.Criterion)[0].All(Holds);
+                        || first.AfterElement == 0 && Fought(first.HoldsItem) && Ways(first.Criterion)[0].All(HoldsOrFights);
                     onlyFought &= path.All(step => step.AfterElement == 0 && !(step.AfterQuest && step.Quest != 0)
                         && step.AfterObjectives.Append(step.AfterObjective).All(objective => objective == 0 || Log.ObjectiveDone(objective))
-                        && Fought(step.Holds) && Fought(step.Takes) && Ways(step.Criterion)[0].All(Holds));
+                        && Fought(step.Holds) && Fought(step.Takes) && Ways(step.Criterion)[0].All(HoldsOrFights));
                     if (here.Opening is { } opening)
                     {
                         if (opening.AfterElement != 0) State.ElementsUsed.Add(opening.AfterElement);
@@ -561,6 +561,10 @@ namespace Jondo.Unity.Replay.Tests
 
         private bool Holds(Condition one)
             => QuestCriterion.Judge(one.Code + one.Operator + string.Join(",", one.Args), Log) is { Broke: false, Met: true };
+
+        /// <summary>Met, or asking for a piece some monster drops: fought for, like the ones a reply takes.</summary>
+        private bool HoldsOrFights(Condition one)
+            => Holds(one) || one.Code == "PO" && one.Operator == '=' && Fought((int)one.Value);
 
         private bool CanBeBrought(Condition one) => one.Code switch
         {

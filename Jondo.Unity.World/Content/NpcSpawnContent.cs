@@ -21,6 +21,16 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public string Criterion { get; init; }
 
+        /// <summary>
+        /// The NPC that stands here instead in a world that has it; 0 for none. A newer client may
+        /// give the same person another id: Ani N'Hubb is 1045 in 3.6 and 8086 in 3.8.
+        /// </summary>
+        public int ReplacedBy { get; init; }
+
+        /// <summary>Who stands here in a world with those NPC templates.</summary>
+        public int NpcIn(IReadOnlySet<long> templates)
+            => ReplacedBy != 0 && templates.Contains(ReplacedBy) ? ReplacedBy : NpcId;
+
         public override string ToString() => $"npc {NpcId} on map {MapId}, cell {Cell}";
     }
 
@@ -179,6 +189,7 @@ namespace Jondo.Unity.World.Content
                             Criterion = entry.TryGetProperty("criterion", out var shown) && shown.ValueKind == JsonValueKind.String
                                 ? shown.GetString() ?? ""
                                 : "",
+                            ReplacedBy = (int)Long(entry, "replacedBy"),
                         };
                     }
 
@@ -382,6 +393,9 @@ namespace Jondo.Unity.World.Content
                             ? f
                             : (below.Value.Orientation != 0 ? below.Value.Orientation : DefaultOrientation),
                         Criterion = criterion,
+                        ReplacedBy = entry.TryGetProperty("replacedBy", out _)
+                            ? (int)Long(entry, "replacedBy")
+                            : below.Value.ReplacedBy,
                     }, from);
                     written.Add(key);
                 }

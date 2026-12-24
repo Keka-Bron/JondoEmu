@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.World.Content;
@@ -55,6 +56,25 @@ namespace Jondo.Unity.Tests.Content
             Assert.False(store.Contains(new NpcSpawnKey(1, 9, 218)));   // hand-placed cell, superseded
 
             Assert.True(store.Contains(new NpcSpawnKey(2, 8, 50)));     // an unlisted map is untouched
+        }
+
+        [Fact]
+        public void An_npc_with_a_newer_id_takes_the_place_of_the_old_one_where_the_world_has_him()
+        {
+            string authored = Write("authored.json", "{\"spawns\":[{\"map\":2,\"npc\":9,\"replacedBy\":90,\"cell\":50}]}");
+            string official = Write("official.json",
+                "{\"maps\":[{\"map\":1,\"spawns\":[{\"npc\":9,\"replacedBy\":90,\"cell\":330},{\"npc\":10,\"cell\":343}]}]}");
+
+            var store = NpcSpawnContent.Load(null, authored, null, null, official);
+
+            foreach (var key in new[] { new NpcSpawnKey(1, 9, 330), new NpcSpawnKey(2, 9, 50) })
+            {
+                Assert.True(store.TryGet(key, out var row));
+                Assert.Equal(90, row.Value.NpcIn(new HashSet<long> { 9, 10, 90 }));
+                Assert.Equal(9, row.Value.NpcIn(new HashSet<long> { 9, 10 }));
+            }
+            Assert.True(store.TryGet(new NpcSpawnKey(1, 10, 343), out var other));
+            Assert.Equal(10, other.Value.NpcIn(new HashSet<long> { 9, 10, 90 }));
         }
 
         [Fact]
