@@ -116,7 +116,8 @@ namespace Jondo.Unity.Tests.Content
         [Theory]
         [InlineData(121637892L, 521353L, 121637890L, 282)]
         [InlineData(121637890L, 521354L, 121637892L, 282)]
-        [InlineData(198181888L, 517271L, 84411392L, 217)]
+        [InlineData(198181888L, 517271L, 199230724L, 246)]
+        [InlineData(199230724L, 540750L, 198181888L, 160)]
         public void Obscure_portals_and_Dragoeuf_ladder_are_authored_and_have_walkable_destinations(
             long sourceMap, long element, long expectedMap, int expectedCell)
         {

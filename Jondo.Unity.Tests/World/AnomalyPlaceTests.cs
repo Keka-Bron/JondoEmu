@@ -208,6 +208,22 @@ namespace Jondo.Unity.Tests.World
             Assert.True(inside > 0, "no dungeon stands in an anomaly's zone: the rule was not tried");
         }
 
+        /// <summary>
+        /// The maps an open anomaly leads to have its zone's bonus; a place no anomaly opens on now has none.
+        /// </summary>
+        [Fact]
+        public void An_anomalys_bonus_reaches_the_place_it_leads_to()
+        {
+            if (Anomalies.All.Count == 0 || AnomalyPlaces.All.Count == 0) return;
+            foreach (var place in AnomalyPlaces.All)
+            {
+                bool open = Anomalies.All.Any(a => AnomalyPlaces.Of(a.SubAreaId) == place);
+                foreach (long map in new[] { place.Entry, place.Room, place.Arena })
+                    if (map > 0) Assert.Equal(open ? AnomalyHandler.AnomalyZoneBonus : 0, AnomalyHandler.ZoneBonusAt(map));
+            }
+            Assert.Contains(AnomalyPlaces.All, p => Anomalies.All.Any(a => AnomalyPlaces.Of(a.SubAreaId) == p));
+        }
+
         [Fact]
         public async Task Map_load_sends_the_bonus_before_the_warning_and_resets_it_on_every_outside_reply()
         {

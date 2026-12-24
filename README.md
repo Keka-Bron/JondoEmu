@@ -594,6 +594,7 @@ Full list in **`docs/alliances.md`**.
 <img width="1378" height="1218" alt="image" src="https://github.com/user-attachments/assets/acb6b847-1ab0-4966-83db-657fd0fa38c3" />
 - ✅ The artisans' directory
 - ✅ Transcendence runes
+- ✅ Draconic runes on client 3.8.2.5: they change an item's elements and lock it against any later rune
 - ✅ `.oficios`, `.oficio` and `.receta`
 - ✅ Forgegod mode for administrators (`.forjadios on|off`)
 <img width="1370" height="1182" alt="image" src="https://github.com/user-attachments/assets/751cb412-d2de-4b21-b91e-498342754dce" />
@@ -643,17 +644,17 @@ played through.
 
 | Area | Played | Quests |
 |---|:---|:---:|
-| Frigost Island | `██████░░░░` **56%** | 127/228 |
+| Frigost Island | `██████████` **100%** | 228/228 |
 | World Quests | `██████████` **100%** | 145/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
-| Kingdom of Amakna | `█████████░` **95%** | 36/38 |
+| Kingdom of Amakna | `██████████` **100%** | 38/38 |
 | Wanted Notices | `██████████` **100%** | 82/82 |
 | Srambad | `██████████` **100%** | 33/33 |
-| Pandala Island | `██████░░░░` **56%** | 31/55 |
+| Pandala Island | `██████████` **100%** | 55/55 |
 | Xelorium | `██████████` **100%** | 28/28 |
-| Enurado | `████████░░` **82%** | 27/33 |
+| Enurado | `██████████` **100%** | 33/33 |
 | Cania | `██████████` **100%** | 26/26 |
 | Incarnam | `██████████` **100%** | 24/24 |
 | Sidimote | `██████████` **100%** | 24/24 |
@@ -685,7 +686,10 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **92.8%** | **1833/1976** |
+| Temporis (temporary servers only) | `░░░░░░░░░░` **0%** | 0/10 |
+| **All quests** | **99.5%** | **1966/1976** |
+
+The ten Temporis quests can only be taken on a Temporis server. The 20 quests that client 3.8.2.5 adds have been played in that client too.
 
 [Bonta alignment](docs/bonta-alignment-quest-validation.md) covers missions 8–9 and 27–100, the fifteen order quests, final rewards and the limits of assisted client testing.
 

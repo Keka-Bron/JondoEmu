@@ -29,6 +29,9 @@
     {"map": 195299332, "way": "right", "toMap": 195429380, "toCell": 211, "why": "Tikoltenak: from the temple's forecourt back to the square."},
     {"map": 195297286, "way": "up", "toMap": 195299334, "toCell": 516, "why": "The temple's first room leads up to the second (Dofus pour les noobs, «Le dragon noir», the picture with the arrow)."},
     {"map": 195297286, "way": "left", "toMap": 195298310, "toCell": 484, "why": "The temple's first room leads left to the sarcophagus («La vengeance du dernier empereur», Dofus pour les noobs: «Retournez sur la première map du temple et allez sur la gauche»)."},
-    {"map": 195299334, "way": "up", "toMap": 195300358, "toCell": 515, "why": "The temple's second room leads up to Capacrascar's (Dofus pour les noobs, «La vengeance du dernier empereur»: «à droite, en haut et encore en haut», the picture with the arrow). INFERRED: the landing, beside the glow that leads back."}
+    {"map": 195299334, "way": "up", "toMap": 195300358, "toCell": 515, "why": "The temple's second room leads up to Capacrascar's (Dofus pour les noobs, «La vengeance du dernier empereur»: «à droite, en haut et encore en haut», the picture with the arrow). INFERRED: the landing, beside the glow that leads back."},
+    {"map": 90703364, "way": "up", "toMap": 90703363, "toCell": 478, "why": "Sufokia: the usual landing is the last stretch of the pier, cut off from the rest of the map by its height; whoever arrives lands on the main level, beside the cell 450 that leads back down. INFERRED: the landing."},
+    {"map": 90704642, "way": "up", "toMap": 90704643, "toCell": 443, "why": "Sufokia: the usual landing is the last stretch of the pier, cut off from the rest of the map by its height; whoever arrives lands on the main level, beside the cell 471 that leads back down. INFERRED: the landing."},
+    {"map": 90705920, "way": "up", "toMap": 90706177, "toCell": 429, "why": "Sufokia: the usual landing is the last stretch of the pier, cut off from the rest of the map by its height; whoever arrives lands on the main level, beside the cell 457 that leads back down. INFERRED: the landing."}
   ]
 }

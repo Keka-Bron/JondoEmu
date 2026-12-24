@@ -256,7 +256,8 @@ the viewer's enabled skills **before** telling the traveller to load the destina
 ways release the element for the other viewers who saw its use, too. Opening a travel menu
 finishes the source use on the spot, so cancelling or leaving by another route cannot strand it.
 
-A zaap, zaapi or kart opens a `TeleportDestinationsEvent`. The source
+A kart of route 666 opens nothing: it takes one to the next stop of its ring
+(`content/interactives/transports.json`) for its fare. A zaap or zaapi opens a `TeleportDestinationsEvent`. The source
 window and each destination's tab are independent. `TeleportRequest` must select a destination
 from the current session's open list; the anomaly tab selects by subarea, the others by map.
 Closing the list or leaving the map invalidates the offer. Beta computes the displayed price

@@ -446,7 +446,7 @@ namespace Jondo.Unity.Server.Handlers
                     await AlmanaxTempleHandler.UseAsync(session, interactive.Element, interactive.Type, action.SkillId);
                     break;
                 case InteractiveActionKind.Transport:
-                    await TransportTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
+                    await TransportTravelHandler.RideAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.Bin:
                     await BinHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);

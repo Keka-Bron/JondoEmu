@@ -17,15 +17,17 @@ namespace Jondo.Unity.Server.Managers
     /// client's transport hints (category 9) of one name, the vehicle the element drawn at those
     /// stops and nowhere else, the fare the one text naming the driver and a price.
     ///
-    /// INFERRED: what a vehicle does. A stop takes one to any other stop of its network for the
-    /// fare, through the zaapi's destination window -- as the Frigost transporters, the same
-    /// category of hint, go through a list of stops.
+    /// Where a vehicle goes is content/interactives/transports.json, from the client's world graph:
+    /// each kart has one destination, the next stop of a ring, and the graph's autopilot clicks it
+    /// and waits to arrive. INFERRED: the cell one lands on, beside the next stop's vehicle.
     /// </remarks>
     public static class Transports
     {
         /// <summary>A vehicle's declaration: no type of its own in the client, "Usar" as a passage.</summary>
         public const int Type = -1;
         public const int UseSkill = TeleportManager.UseSkill;
+
+        public const string RingsFile = "interactives/transports.json";
 
         public sealed record Stop(long MapId, Interactives.Element Vehicle, int SubAreaId, IReadOnlyList<long> Maps);
 
@@ -38,6 +40,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static readonly List<Network> _networks = new();
         private static readonly Dictionary<long, (Network Network, Stop Stop)> _byMap = new();
+        private static readonly Dictionary<long, long> _next = new();
 
         public static IReadOnlyList<Network> Networks => _networks;
 
@@ -45,6 +48,7 @@ namespace Jondo.Unity.Server.Managers
         {
             _networks.Clear();
             _byMap.Clear();
+            ReadRings();
             string path = Paths.Resolve("transportes_3.6.10.11.json");
             if (!File.Exists(path))
             {
@@ -89,6 +93,34 @@ namespace Jondo.Unity.Server.Managers
             foreach (var network in _networks)
                 Console.WriteLine($"[Transports] {network.Name}: {network.Stops.Count} stops at {network.Cost} kamas.");
         }
+
+        private static void ReadRings()
+        {
+            _next.Clear();
+            string path = Paths.ContentFile(RingsFile);
+            if (!File.Exists(path))
+            {
+                Console.WriteLine($"[Transports] {RingsFile} is missing: the vehicles lead nowhere.");
+                return;
+            }
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                foreach (var ring in doc.RootElement.GetProperty("rings").EnumerateArray())
+                {
+                    var stops = ring.GetProperty("stops").EnumerateArray().Select(x => x.GetInt64()).ToList();
+                    for (int i = 0; i < stops.Count; i++) _next[stops[i]] = stops[(i + 1) % stops.Count];
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Transports] Could not read {RingsFile}: {ex.Message}");
+            }
+        }
+
+        /// <summary>The stop this one's vehicle takes one to; null when the content gives it none.</summary>
+        public static Stop? NextOf(Network network, Stop stop)
+            => _next.TryGetValue(stop.MapId, out long next) ? StopAt(network, next) : null;
 
         /// <summary>The network and stop whose vehicle this map shows, if any.</summary>
         public static (Network Network, Stop Stop)? On(long mapId)

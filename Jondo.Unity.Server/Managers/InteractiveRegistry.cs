@@ -25,7 +25,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>A way of Gargandias's temple: its door, the grate, the stairs (GargandiasHandler).</summary>
         GargandiasWay,
 
-        /// <summary>A kart of route 666: its network's stops in the zaapi's window (Transports).</summary>
+        /// <summary>A kart of route 666: to the next stop of its ring, for a fare (Transports).</summary>
         Transport,
 
         /// <summary>The bin: the public store of what people throw away.</summary>

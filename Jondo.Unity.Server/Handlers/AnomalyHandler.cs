@@ -100,8 +100,18 @@ namespace Jondo.Unity.Server.Handlers
                 zone = DatabaseManager.SubAreaOfMap(entrance);
                 if (Anomalies.TryGet(zone, out _)) return AnomalyZoneBonus;
             }
+            if (LeadsHere(mapId)) return AnomalyZoneBonus;
             return OwnBonus(zone, DateTimeOffset.UtcNow);
         }
+
+        /// <summary>
+        /// Whether an open anomaly leads to the place this map is of. The places are in a subarea of
+        /// their own (916), which is no anomaly's zone, and the bonus stopped at the anomaly's door.
+        /// INFERRED: the place has its zone's bonus; no capture of a fight inside shows the rate.
+        /// </summary>
+        private static bool LeadsHere(long mapId)
+            => AnomalyPlaces.All.FirstOrDefault(p => p.Entry == mapId || p.Room == mapId || p.Arena == mapId) is { } place
+               && Anomalies.All.Any(a => AnomalyPlaces.Of(a.SubAreaId) == place);
 
         private static int OwnBonus(int zone, DateTimeOffset now)
             => AnomalyZones.Running ? AnomalyZones.BonusAt(zone, now) : 0;

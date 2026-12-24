@@ -1,0 +1,13 @@
+{
+  "_comment": [
+    "The way round each transport network (Managers/Transports.cs). The stops, vehicles and fare come from",
+    "the client's data (datos/transportes_*.json); this is the order: a vehicle takes one to the next stop,",
+    "the last one back to the first."
+  ],
+  "rings": [
+    {
+      "stops": [172232704, 173018113, 171966474, 171706884, 171705355, 171968018, 173019141],
+      "why": "The client's world graph: each kart's element (538775, 539084, 538778, 538780, 539086, 539085, 538785; skill 184, criterion PK>99) has one single edge, to the next of these maps. INFERRED: the landing cell, beside the next stop's kart."
+    }
+  ]
+}

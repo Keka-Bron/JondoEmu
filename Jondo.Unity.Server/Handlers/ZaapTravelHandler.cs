@@ -208,7 +208,7 @@ namespace Jondo.Unity.Server.Handlers
                 // so a waypoint cannot be required here. Requiring it was the bug that made zaapi
                 // travel go nowhere.
                 target = chosen;
-                what = $"zaapi or transport to map {target}";
+                what = $"zaapi to map {target}";
             }
             else
             {
@@ -254,8 +254,6 @@ namespace Jondo.Unity.Server.Handlers
             // side or behind it, hidden by its drawing, and beside cell 0 where the map has none.
             // A zaapi to a map that carries both must arrive at the zaapi, not at the zaap.
             var arrival = ArrivalOn(target, kind);
-            if (arrival.Id == 0 && Transports.On(target) is { } stop && stop.Stop.MapId == target)
-                arrival = stop.Stop.Vehicle;
             Jondo.Unity.Server.Network.SessionContext.State.CellId = anomalyArrival > 0
                 ? anomalyArrival
                 : arrival.Id != 0
