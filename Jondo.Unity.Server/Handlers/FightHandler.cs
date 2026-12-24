@@ -3033,6 +3033,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Named with a cell of his side he does not stand on: whoever leads picks up an ally nobody
+            // else plays (master Darmas in the tutorial) and puts him there. The player himself stays:
+            // he was the one that moved.
+            if (who != 0 && who != player.Id)
+            {
+                await PlaceAllyAsync(fight, player, fight.Buscar(who), newCell);
+                return;
+            }
+
             // And each on the cells of HIS side. It was always checked against the blue ones, which
             // against monsters is the same since there is only one person on blue.
             bool esAzul = fight.Azul.Contains(player);
@@ -7480,6 +7489,18 @@ namespace Jondo.Unity.Server.Handlers
             await LanzarLaConductaAsync(stream, fight, monster, (season, 1));
         }
 
+        /// <summary>
+        /// What the scene casts through its monsters ahead of the attitudes and of their own behaviour
+        /// (OpeningSpells). A spell the running world lacks has no rows and is not cast.
+        /// </summary>
+        internal static async Task TheOpeningSpellsAsync(NetworkStream stream, FightInstance fight)
+        {
+            foreach (var monster in fight.Azul.Concat(fight.Rojo).Where(f => f != null && f.IsMonster).ToList())
+                foreach (var spell in Managers.OpeningSpells.Of(monster.MonsterId))
+                    if (Managers.SpellEffects.De(spell.Spell, spell.Grade).Count > 0)
+                        await LanzarLaConductaAsync(stream, fight, monster, spell);
+        }
+
         /// <summary>The scene's season on a fighter who comes into an Osavora fight once it has begun.</summary>
         internal static async Task LaTemporadaParaElQueLlegaAsync(FightInstance fight, Fighter quien)
         {
@@ -10697,6 +10718,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // Osabana's season on the scene and on everybody, before the monsters' spells read it.
             await LaTemporadaDeOsavoraAsync(stream, fight);
+
+            // And what the scene lays before anybody's spells: Zuhul's count of the reinforcements.
+            await TheOpeningSpellsAsync(stream, fight);
 
             // A quest idol's rules, when one of the characters holds its alteration: the old idols'
             // spells on the monsters and on the characters, cast below with the other attitudes.

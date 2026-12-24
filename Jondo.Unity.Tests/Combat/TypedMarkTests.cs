@@ -22,8 +22,11 @@ public class TypedMarkTests
         Assert.Equal(placement.ActionType, action.ActionType);
         var original = Assert.IsType<FightActionCaseMarkCells>(placement.Payload).Value.Mark;
         var mark = Assert.IsType<FightActionCaseMarkCells>(action.Payload).Value.Mark;
-        Assert.Equal(original with { Cells = mark.Cells }, mark);
-        Assert.Equal(original.Cells.Select(c => GameCodec.JondoVersion == "3.6.10.10" ? c : c with { Color = 0 }), mark.Cells);
+        Assert.Equal(original with
+        {
+            Cells = mark.Cells, MarkDataId = GameCodec.JondoVersion == "3.8.2.5" ? original.MarkDataId : 0
+        }, mark);
+        Assert.Equal(original.Cells.Select(c => GameCodec.JondoVersion != "3.8.1.2" ? c : c with { Color = 0 }), mark.Cells);
         return mark;
     }
 
@@ -41,6 +44,18 @@ public class TypedMarkTests
         var laid = Check(CombatMarks.Portal(portal), FightProtocol.BuildPortal(42, 7, cell, 2, 44338, 3, 14574, false));
         Assert.Equal((FightMarkType.Portal, 2, 44338, 0), (laid.MarkType, laid.Param1, laid.Param2, laid.Param3));
         Assert.False(laid.Active);
+    }
+
+    /// <summary>The 3.8 client draws nothing for a mark whose row of its marks data is 0.</summary>
+    [Fact]
+    public void Every_mark_names_the_row_that_draws_it()
+    {
+        static int Row(GameActionFightEvent e) => Assert.IsType<FightActionCaseMarkCells>(e.Payload).Value.Mark.MarkDataId;
+        var glyph = new Glifo(-11, [245], 13312, 3, 142, 0, "", Disparo.AlPisar) { Id = 8 };
+        var portal = new Portal { Id = 7, Owner = 42, Team = 1, Cell = 245, DiceNum = 2, DiceSide = 44338, LayingSpell = 14574, Grade = 3 };
+        Assert.Equal(142, Row(CombatMarks.Glyph(glyph, 245, 13301, 1)));
+        Assert.Equal(144, Row(CombatMarks.Wall(glyph, 245)));
+        Assert.Equal(18, Row(CombatMarks.Portal(portal)));
     }
 
     [Fact]

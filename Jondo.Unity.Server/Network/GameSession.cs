@@ -158,6 +158,10 @@ namespace Jondo.Unity.Server.Network
         public Task SendAsync(GameResponse message, int uid)
             => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)), uid)));
 
+        /// <summary>Answers a request only when this client version has the message: older ones expect none.</summary>
+        internal Task SendIfCarriedAsync(GameResponse message, int uid)
+            => GameBindings.Carries(message) ? SendAsync(message, uid) : Task.CompletedTask;
+
         internal GameFrame Decode(ReadOnlySpan<byte> payload) => _codec.Decode(payload);
         internal byte[] Encode(GameEvent message) => _codec.Encode(new GameFrame(message));
 

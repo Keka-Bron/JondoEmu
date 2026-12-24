@@ -98,6 +98,10 @@ used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e25596
 December has 1057 typed Game message bindings plus four envelope roles, 117 Game enums, and 37 Connection
 messages and eight enums. Unprojected wire fields remain available for raw inspection.
 
+Two December bindings were added by hand after the import, from what the 3.8.2.5 client reads and draws:
+`FightMark.MarkDataId` (`gfwi`, the row of the client's marks data that draws every mark except the prison
+glyph) and `FightMarkedCell.Color` (`gfvs`). A new import has to keep them.
+
 ### Messages without a name yet: `raw.json`
 
 Hundreds of messages are still written and read by the handlers in the letters and field numbers of
@@ -465,6 +469,18 @@ carry an explicit zero FM power; grinder and commission additions omit it. Both 
 to direct rune requests with an empty `ExchangeObjectMoveAndSetReadyResponse` and the request UID
 (August `kdb`, beta `kgc`; see [field omission policy](populated-unmapped-fields.md#direct-smithmagic-rune-response)).
 Beta also omits the unbound storage-tags refresh.
+
+Beta's draconic runes have their own fuse request (`koz`), which carries the choice made in the
+client's window: power, offence (source element) or defence (source and target elements). The server
+rewrites the lines and adds effect 4180, which closes the item to every later rune. At a commission
+the rune is only proposed: the customer gets `kpa` (draconic) or `kor` (transcendence) with a proposal
+ID and answers with `kox`; `kot` closes the question on either side. A proposal is dropped as soon as
+the item or the rune leaves the table. Beta also waits for an `ExchangeObjectMoveResponse` (`kfk`)
+before it fills a slot it has just freed. The other profiles do not carry any of these messages, and
+`SendIfCarriedAsync` skips the answer there.
+
+A choice window can ask for several choices at once (`AllowsSeveral`): 3 in `kum.gdfx` for
+beta and `ktf.gbro` for November. August has no such member.
 
 ### Interaction bindings and remaining producers
 

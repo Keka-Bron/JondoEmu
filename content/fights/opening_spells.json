@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Spells a fight's scene casts through one of its monsters before anybody's attitude and before the",
+    "monsters' own behaviour spells (Managers.OpeningSpells). For setups the client's spells expect to",
+    "find in place and that no spell or monster of its data casts.",
+    "",
+    "  monster  the monster it is cast by, and on",
+    "  spell    the spell",
+    "  grade    its grade, 1 when absent"
+  ],
+  "spells": [
+    {
+      "monster": 8427, "spell": 33649, "grade": 1,
+      "why": "Zuhul counts the reinforcements the group brought (states 7216-7221) with 33649, whose rows wait for each of those states to go on (EON) and end in one of 7407-7412, which his dracorunes and his vertebra ask for (HS=7407..7412). His behaviour lays it too (33590 > 33104 g6), but only after the players' reinforcements 33093-33098 have put their states, so nothing was ever counted. The client lays it ahead with «[!] Cell Manager» (33289), a spell no monster or spell of its data casts. Its other row (4076) takes cells off the board and is left out: which cell its zone hangs from is not known."
+    }
+  ]
+}

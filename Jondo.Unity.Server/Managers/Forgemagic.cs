@@ -53,7 +53,7 @@ namespace Jondo.Unity.Server.Managers
     /// of weight. The client never sees it (it is not a real effect and it is left off the wire),
     /// but it lives where the item lives: the bag, a chest, a bank, the next owner.
     /// </remarks>
-    public static class Forgemagic
+    public static partial class Forgemagic
     {
         /// <summary>The hidden line that keeps the pool, in hundredths of weight.</summary>
         public const int PoolEffect = -1;
@@ -277,7 +277,7 @@ namespace Jondo.Unity.Server.Managers
                     effects.Add(new Equipment.ItemEffect(line.Effect, 0, line.Min, line.Max));
                     continue;
                 }
-                if (info.UseDice || info.Weight != 0)
+                if (!TurnsElements(line.Effect) && (info.UseDice || info.Weight != 0))
                 {
                     int rolled = line.Max > line.Min ? dice.Next(line.Min, line.Max + 1) : line.Max;
                     if (quality > 0 && line.Max > line.Min)
@@ -310,7 +310,7 @@ namespace Jondo.Unity.Server.Managers
                     effects.Add(new Equipment.ItemEffect(line.Effect, 0, line.Min, line.Max));
                     continue;
                 }
-                if (info.UseDice || info.Weight != 0)
+                if (!TurnsElements(line.Effect) && (info.UseDice || info.Weight != 0))
                 {
                     effects.Add(new Equipment.ItemEffect(line.Effect, info.IsMalus ? line.Min : line.Max, 0, 0));
                     continue;
@@ -331,6 +331,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         internal static bool IsCompound(int effect)
         {
+            // A draconic rune's line holds its element and its ratio in two different places.
+            if (TurnsElements(effect)) return true;
             var info = InfoOf(effect);
             return !info.IsWeaponDamage && !info.UseDice && info.Weight == 0;
         }
@@ -672,7 +674,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static string? TranscendenceRefusal(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Transcendence rune)
         {
-            if (effects.Any(e => e.Effect == NoMoreSmithmagic)) return "the item takes no smithmagic any more";
+            if (effects.Any(e => e.Effect is NoMoreSmithmagic or DraconicMark)) return "the item takes no smithmagic any more";
             foreach (var e in effects)
             {
                 if (!IsStatLine(e) || InfoOf(e.Effect).IsMalus || e.Value <= 0) continue;

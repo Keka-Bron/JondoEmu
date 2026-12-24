@@ -3911,7 +3911,9 @@
         "gfge": "AuthorId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "MarkDataId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
@@ -9096,7 +9098,8 @@
       "fields": {
         "gbrm": "Choices",
         "gbrp": "IsCancellable",
-        "gbrn": "SelectionId"
+        "gbrn": "SelectionId",
+        "gbro": "AllowsSeveral"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

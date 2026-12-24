@@ -70,6 +70,16 @@ namespace Jondo.Unity.Tests.Economy
             return Assert.IsType<T>(frame.Content);
         }
 
+        /// <summary>The next event of that kind, whatever comes before it.</summary>
+        public async Task<T> Until<T>() where T : GameEvent
+        {
+            while (true)
+            {
+                var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
+                if (GameCodec.Decode(bytes).Content is T wanted) return wanted;
+            }
+        }
+
         public async Task<T> NextResponse<T>(int uid) where T : GameResponse
         {
             var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
@@ -82,6 +92,11 @@ namespace Jondo.Unity.Tests.Economy
             => Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(Session,
                 GameCodec.Encode(new(request, uid)), entry ?? new GameEntryService(Session, new GameEntryBackend()),
                 () => throw new InvalidOperationException("Unexpected legacy dispatch")));
+
+        /// <summary>The answer to a laid object, in the protocols whose client waits for one.</summary>
+        public Task TheMoveIsAnsweredAsync(int uid = 0)
+            => Jondo.Unity.Protocol.Game.Wire.GameBindings.Carries(new ExchangeObjectMoveResponse(true))
+                ? NextResponse<ExchangeObjectMoveResponse>(uid) : Task.CompletedTask;
 
         /// <summary>The next frame, whatever it is: its opcode and payload.</summary>
         public async Task<(string Opcode, byte[] Payload)> NextAny()

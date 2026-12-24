@@ -5,8 +5,8 @@ namespace Jondo.Unity.Server.Network;
 
 internal static class ChoiceMessages
 {
-    internal static ChoiceSelectionEvent Offer(TravelData.Choice choice) => new(
-        choice.Options.Select((option, position) => new Choice(option.Id, position)).ToArray(), true, choice.Id);
+    internal static ChoiceSelectionEvent Offer(TravelData.Choice choice, bool several = false) => new(
+        choice.Options.Select((option, position) => new Choice(option.Id, position)).ToArray(), true, choice.Id, several);
 
     // Both ankla and combat prompts offer exactly one reward. Resolve against what was shown,
     // not every option in the data: combat can show a shuffled subset.

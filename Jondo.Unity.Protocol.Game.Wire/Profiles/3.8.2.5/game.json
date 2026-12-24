@@ -3852,6 +3852,7 @@
     "lnc": {
       "name": "FightMark",
       "fields": {
+        "gfwi": "MarkDataId",
         "gfwd": "Cells",
         "gfwh": "Param2",
         "gfwm": "Param1",
@@ -9049,7 +9050,8 @@
       "fields": {
         "gdfv": "Choices",
         "gdfy": "IsCancellable",
-        "gdfw": "SelectionId"
+        "gdfw": "SelectionId",
+        "gdfx": "AllowsSeveral"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -9218,12 +9220,11 @@
       "fields": {
         "gfvq": "ZoneSize",
         "gfvr": "Id",
+        "gfvs": "Color",
         "gfvt": "CellsType"
       },
       "oneofs": {},
-      "ignoredStableMembers": [
-        "Color"
-      ],
+      "ignoredStableMembers": [],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
@@ -10824,6 +10825,94 @@
       },
       "kind": "event"
     },
+    "koz": {
+      "name": "ExchangeDraconicRuneRequest",
+      "kind": "request",
+      "fields": {},
+      "oneofs": {
+        "gclo": {
+          "member": "Case",
+          "noneType": "ExchangeDraconicRuneRequestCaseNone",
+          "cases": {
+            "gcln": {
+              "type": "ExchangeDraconicRuneRequestCaseChoice",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kpa": {
+      "name": "ExchangeDraconicRuneProposalEvent",
+      "fields": {
+        "gcls": "Choice",
+        "gclt": "ProposalId"
+      },
+      "kind": "event"
+    },
+    "kor": {
+      "name": "ExchangeTranscendenceProposalEvent",
+      "fields": {
+        "gcki": "ProposalId"
+      },
+      "kind": "event"
+    },
+    "kot": {
+      "name": "ExchangeRuneProposalCancelledEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "kox": {
+      "name": "ExchangeRuneProposalAnswerRequest",
+      "fields": {
+        "gclh": "ProposalId",
+        "gclj": "Accepted"
+      },
+      "kind": "request"
+    },
+    "koq": {
+      "name": "DraconicRuneChoice",
+      "fields": {},
+      "oneofs": {
+        "gcke": {
+          "member": "Case",
+          "noneType": "DraconicRuneChoiceCaseNone",
+          "cases": {
+            "gckb": {
+              "type": "DraconicRuneChoiceCasePower",
+              "member": "Value"
+            },
+            "gckc": {
+              "type": "DraconicRuneChoiceCaseOffence",
+              "member": "Value"
+            },
+            "gckd": {
+              "type": "DraconicRuneChoiceCaseDefence",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "koo": {
+      "name": "DraconicRunePower",
+      "fields": {
+        "gcjw": "Confirmed"
+      }
+    },
+    "kom": {
+      "name": "DraconicRuneOffence",
+      "fields": {
+        "gcjn": "SourceElement"
+      }
+    },
+    "kon": {
+      "name": "DraconicRuneDefence",
+      "fields": {
+        "gcjr": "TargetElement",
+        "gcjs": "SourceElement"
+      }
+    },
     "kim": {
       "name": "ExchangeSmithMagicRuneRequest",
       "fields": {
@@ -10864,6 +10953,13 @@
         "gbat": "ObjectUid"
       },
       "kind": "request"
+    },
+    "kfk": {
+      "name": "ExchangeObjectMoveResponse",
+      "fields": {
+        "gbdg": "Accepted"
+      },
+      "kind": "response"
     },
     "kfd": {
       "name": "ExchangeBidHouseBuyResultEvent",

@@ -73,6 +73,29 @@ public sealed partial class MapFightPresenceTests
     }
 
     [Theory]
+    [InlineData(328, 300, 328)] // A free cell: he goes, the player stays.
+    [InlineData(300, 314, 300)] // The player's own: they change places.
+    [InlineData(100, 300, 314)] // Not a cell of the side's.
+    public async Task The_leader_places_an_ally_nobody_plays(int cell, int player, int ally)
+    {
+        using var board = new SwapBoard();
+        board.Fight.BluePlacementCells.Add(328);
+        board.Fight.Buscar(Person + 1).IsMonster = true;
+        await Send(board.Requester, new FightPlacementPositionRequest(Person + 1, cell));
+        Assert.Equal((player, ally), board.Cells);
+    }
+
+    [Fact]
+    public async Task An_ally_somebody_plays_is_not_placed_by_the_leader()
+    {
+        using var board = new SwapBoard();
+        board.Fight.BluePlacementCells.Add(328);
+        await Send(board.Requester, new FightPlacementPositionRequest(Person + 1, 328));
+        Assert.Equal((300, 314), board.Cells);
+        Assert.Empty(board.Requester.Sequence);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Placement_swap_withdrawal_or_refusal_only_notifies_the_pair(bool withdraw)

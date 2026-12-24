@@ -648,7 +648,7 @@ public sealed record FightMapInformationPositionCaseCoords(MapCoordinates Value)
 public sealed record FightPingsRequest() : GameRequest;
 
 public sealed record FightMark(IReadOnlyList<FightMarkedCell> Cells, int MarkId, int SpellLevel, int SpellId,
-    int MarkImpactCell, bool Active, long AuthorId, FightMarkType MarkType, Team Team, int Param1, int Param2, int Param3);
+    int MarkImpactCell, bool Active, long AuthorId, FightMarkType MarkType, Team Team, int Param1, int Param2, int Param3, int MarkDataId = 0);
 
 public sealed record FightMonsterInformation(int CreatureGrade, int MonsterGid, int CreatureLevel);
 

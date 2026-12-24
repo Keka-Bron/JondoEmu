@@ -8,23 +8,32 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>Placement visuals from resolved fight state. Recipients are chosen by the fight handler.</summary>
 internal static class CombatMarks
 {
+    /// <summary>
+    /// The rows of the client's MarksDataRoot the marks without an effect value of their own are drawn
+    /// with. The 3.8 client draws nothing for row 0: a glyph's row is its third parameter, a portal is
+    /// row 18 (row 17 is the same drawing in red), and a wall has no row known to be its own, so it takes
+    /// 144, the plain red cell. INFERRED: the wall's row is chosen by the red the 3.6 client draws.
+    /// </summary>
+    private const int PortalMarkData = 18, WallMarkData = 144;
+
     private static GameActionFightEvent Place(int action, long author, int id, FightMarkType kind, int spell,
         int level, int cell, IReadOnlyList<FightMarkedCell> cells, int param1 = 0, int param2 = 0,
-        int param3 = 0, bool active = true)
+        int param3 = 0, bool active = true, int? markData = null)
         => new(author, action, new FightActionCaseMarkCells(new(new(cells, id, level, spell, cell,
-            active, author, kind, Team.Challenger, param1, param2, param3)))); // Team is the captured default, independent of audience.
+            active, author, kind, Team.Challenger, param1, param2, param3, markData ?? param3)))); // Team is the captured default, independent of audience.
 
     private static FightMarkedCell[] Footprint(Glifo glyph)
         => glyph.Casillas.Select(cell => new FightMarkedCell(cell, glyph.Color)).ToArray();
 
     internal static GameActionFightEvent Wall(Glifo wall, int cell)
         => Place(FightProtocol.PlacedGlyph, wall.Dueno, wall.Id, FightMarkType.Wall, wall.Hechizo,
-            wall.Grado, cell, [new(cell, wall.Color)]);
+            wall.Grado, cell, [new(cell, wall.Color)], markData: WallMarkData);
 
     internal static GameActionFightEvent Portal(Portal portal)
         => Place(FightProtocol.PlacedGlyph, portal.Owner, portal.Id, FightMarkType.Portal, portal.LayingSpell,
             portal.Grade, portal.Cell, [new(portal.Cell, FightProtocol.PortalColour)],
-            param1: portal.DiceNum, param2: portal.DiceSide, active: portal.Active);
+            param1: portal.DiceNum, param2: portal.DiceSide, active: portal.Active,
+            markData: PortalMarkData);
 
     internal static GameActionFightEvent Glyph(Glifo glyph, int cell, int spell, int grade)
         // The engine uses Glifo for both glyphs and Huppermage runes (effect 2022), but the

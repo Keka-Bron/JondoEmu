@@ -321,6 +321,8 @@ public sealed record PricedObject(int ObjectUid, int Quantity, long Price);
 public sealed record ExchangeObjectMoveFromBagRequest(int Quantity, int ObjectUid) : GameRequest;
 public sealed record ExchangeObjectMovePricedRequest(long Price, int ObjectUid, int Quantity) : GameRequest;
 public sealed record ExchangeObjectMoveRequest(int Quantity, int ObjectUid) : GameRequest;
+/// <summary>Closes an <see cref="ExchangeObjectMoveRequest"/> (client 3.8 onwards).</summary>
+public sealed record ExchangeObjectMoveResponse(bool Accepted) : GameResponse;
 public sealed record ExchangeObjectMoveToTabRequest(int ObjectUid, int TabNumber, int Quantity) : GameRequest;
 public sealed record ExchangeObjectsMoveRequest(IReadOnlyList<ObjectUidWithQuantity> Objects) : GameRequest;
 public sealed record ExchangeObjectTransferAllFromInventoryRequest() : GameRequest;
@@ -335,6 +337,28 @@ public sealed record ExchangeReadyRequest(bool Ready) : GameRequest;
 public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance) : GameEvent;
 public sealed record ExchangeSetCraftRecipeRequest(int RecipeId) : GameRequest;
 public sealed record ExchangeSmithMagicRuneRequest(int ObjectUid) : GameRequest;
+/// <summary>The elements chosen for the draconic rune on the table (client 3.8 onwards).</summary>
+public sealed record ExchangeDraconicRuneRequest(ExchangeDraconicRuneRequestCase Case) : GameRequest;
+public abstract record ExchangeDraconicRuneRequestCase;
+public sealed record ExchangeDraconicRuneRequestCaseNone : ExchangeDraconicRuneRequestCase;
+public sealed record ExchangeDraconicRuneRequestCaseChoice(DraconicRuneChoice Value) : ExchangeDraconicRuneRequestCase;
+public sealed record DraconicRuneChoice(DraconicRuneChoiceCase Case);
+public abstract record DraconicRuneChoiceCase;
+public sealed record DraconicRuneChoiceCaseNone : DraconicRuneChoiceCase;
+public sealed record DraconicRuneChoiceCasePower(DraconicRunePower Value) : DraconicRuneChoiceCase;
+public sealed record DraconicRuneChoiceCaseOffence(DraconicRuneOffence Value) : DraconicRuneChoiceCase;
+public sealed record DraconicRuneChoiceCaseDefence(DraconicRuneDefence Value) : DraconicRuneChoiceCase;
+public sealed record DraconicRunePower(bool? Confirmed);
+public sealed record DraconicRuneOffence(int SourceElement);
+public sealed record DraconicRuneDefence(int TargetElement, int SourceElement);
+/// <summary>The magus of a commission wants to fuse a draconic rune: the customer is asked.</summary>
+public sealed record ExchangeDraconicRuneProposalEvent(DraconicRuneChoice Choice, string ProposalId) : GameEvent;
+/// <summary>The same question for a transcendence rune.</summary>
+public sealed record ExchangeTranscendenceProposalEvent(string ProposalId) : GameEvent;
+/// <summary>The other side of the commission took the question back, or said no to it.</summary>
+public sealed record ExchangeRuneProposalCancelledEvent() : GameEvent;
+/// <summary>The customer's answer; the magus who stops waiting sends a no, without an id.</summary>
+public sealed record ExchangeRuneProposalAnswerRequest(string ProposalId, bool Accepted) : GameRequest;
 public sealed record ExchangeObjectMoveAndSetReadyResponse() : GameResponse;
 public sealed record ExchangeStartedWithMultiTabStorageEvent(
     ExchangeType ExchangeType, int TabNumber, int StorageMaxSlot) : GameEvent;

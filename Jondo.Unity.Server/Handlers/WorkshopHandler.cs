@@ -89,6 +89,9 @@ namespace Jondo.Unity.Server.Handlers
             /// <summary>A recycling window: the neutral prism's, or a tax collector's collection.</summary>
             public RecycleHandler.Session? Recycle { get; init; }
 
+            /// <summary>The elements chosen in the draconic rune's window, for the rune on the table.</summary>
+            public Forgemagic.DraconicChoice? Draconic { get; set; }
+
             /// <summary>What lies on a craft bench or the grinder: which stack and how many of it.</summary>
             public List<(long Uid, int Quantity)> Slots { get; } = new List<(long, int)>();
 
@@ -565,12 +568,13 @@ namespace Jondo.Unity.Server.Handlers
                 else return;
                 await session.SendAsync(WorkshopMessages.Removed(uid));
                 await SendAsync(customer, WorkshopMessages.Removed(uid, remote: true));
+                await WithdrawRuneProposalAsync(bench.Commission);
                 return;
             }
 
             if (item == null || item.Position != Equipment.Bag) return;
             if (item.Template == Forgemagic.SignatureRune || Forgemagic.RuneOf(item.Template) != null
-                || Forgemagic.TranscendenceOf(item.Template) != null)
+                || Forgemagic.TranscendenceOf(item.Template) != null || Forgemagic.DracoruneOf(item.Template) != null)
             {
                 bool signature = item.Template == Forgemagic.SignatureRune;
                 var slot = signature ? bench.SignatureSlot : bench.RuneSlot;
@@ -583,6 +587,7 @@ namespace Jondo.Unity.Server.Handlers
                 else bench.RuneSlot = (uid, false);
                 await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, 1), solo));
                 await SendAsync(customer, WorkshopMessages.Added(WorkshopMessages.Stack(item!, 1), false, remote: true));
+                if (!signature) await WithdrawRuneProposalAsync(bench.Commission);
                 return;
             }
 
@@ -618,6 +623,17 @@ namespace Jondo.Unity.Server.Handlers
             await ApplyAsync(session, bench, session, rune, requestUid);
         }
 
+        /// <summary>
+        /// The magus accepted the draconic window: the rune in the slot goes onto the item with the
+        /// elements picked there. The client sends this alone, with no ready request behind it.
+        /// </summary>
+        public static async Task FuseDraconicAsync(GameSession session, Forgemagic.DraconicChoice? choice)
+        {
+            if (session.State.Workshop is not { Magus: true } bench) return;
+            bench.Draconic = choice;
+            await ApplySlottedRuneAsync(session, bench);
+        }
+
         /// <summary>kep on a magus table: the rune in the slot goes onto the item.</summary>
         private static async Task ApplySlottedRuneAsync(GameSession session, Bench bench)
         {
@@ -636,11 +652,87 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// A draconic or transcendence rune the customer of a commission is asked about: which rune,
+        /// what was picked for it, and the item exactly as it was when the question went out.
+        /// </summary>
+        public sealed record RuneProposal(string Id, long RuneOwnerId, long RuneUid, long ItemUid, string ItemEffects,
+                                          Forgemagic.DraconicChoice? Choice);
+
+        /// <summary>
+        /// The answer to that question. Only the customer can say yes, and only to the question
+        /// that is still open; either of the two can end it, and the other one is told.
+        /// </summary>
+        public static async Task AnswerRuneProposalAsync(GameSession session, string proposalId, bool accepted)
+        {
+            if (session.State.Commission is not { } commission) return;
+            bool isCustomer = session.CharacterId == commission.CustomerId;
+            if (!isCustomer && accepted) return;
+
+            RuneProposal proposal;
+            await commission.Gate.WaitAsync();
+            try
+            {
+                // The magus never got an id: theirs comes empty.
+                if (commission.Ended || commission.Proposal is not { } open || (isCustomer && open.Id != proposalId)) return;
+                commission.Proposal = null;
+                proposal = open;
+            }
+            finally { commission.Gate.Release(); }
+
+            var crafter = SessionRegistry.FindByCharacter(commission.CrafterId);
+            var runeOwner = SessionRegistry.FindByCharacter(proposal.RuneOwnerId);
+            var rune = runeOwner == null ? null : Equipment.ByUid(runeOwner, proposal.RuneUid);
+            if (accepted && crafter?.State.Workshop is { Magus: true } bench && bench.Commission == commission
+                && bench.RuneSlot?.Uid == proposal.RuneUid && rune is { Position: Equipment.Bag })
+            {
+                await ApplyAsync(crafter, bench, runeOwner!, rune, directRequestUid: null, agreed: proposal);
+                return;
+            }
+            var other = isCustomer ? crafter : SessionRegistry.FindByCharacter(commission.CustomerId);
+            await SendAsync(other, new Game.ExchangeRuneProposalCancelledEvent());
+        }
+
+        /// <summary>The rune or the item left the table: the question about them is off, for both.</summary>
+        internal static async Task WithdrawRuneProposalAsync(Commission? commission)
+        {
+            if (commission?.Proposal == null) return;
+            commission.Proposal = null;
+            await SendAsync(SessionRegistry.FindByCharacter(commission.CrafterId), new Game.ExchangeRuneProposalCancelledEvent());
+            await SendAsync(SessionRegistry.FindByCharacter(commission.CustomerId), new Game.ExchangeRuneProposalCancelledEvent());
+        }
+
+        /// <summary>Puts the question to the customer. The rune waits in its slot, unspent.</summary>
+        private static async Task ProposeRuneAsync(GameSession crafter, GameSession customer, Bench bench, GameSession runeOwner,
+                                                   Equipment.Item rune, Equipment.Item item, bool draconic,
+                                                   Forgemagic.DraconicChoice? choice, int? directRequestUid)
+        {
+            if (directRequestUid is int uid)
+            {
+                // Straight from the bag: it takes the slot, so that both see what is being asked.
+                if (bench.RuneSlot is { } held)
+                {
+                    await crafter.SendAsync(WorkshopMessages.Removed(held.Uid));
+                    await SendAsync(customer, WorkshopMessages.Removed(held.Uid, remote: true));
+                }
+                bench.RuneSlot = (rune.Uid, ReferenceEquals(runeOwner, customer));
+                await crafter.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(rune, 1), false));
+                await SendAsync(customer, WorkshopMessages.Added(WorkshopMessages.Stack(rune, 1), false, remote: true));
+                await crafter.SendAsync(new Game.ExchangeObjectMoveAndSetReadyResponse(), uid);
+            }
+
+            var proposal = new RuneProposal(Guid.NewGuid().ToString("N"), runeOwner.CharacterId, rune.Uid, item.Uid,
+                                            Forgemagic.Serialize(item.Effects), choice);
+            bench.Commission!.Proposal = proposal;
+            await SendAsync(customer, WorkshopMessages.RuneProposal(proposal.Id, draconic, choice));
+            Console.WriteLine($"[Workshop] Rune {rune.Template} on {item.Template}: the customer is asked.");
+        }
+
+        /// <summary>
         /// One rune on the item on the table, from whichever bag it comes, and the item written in
         /// whichever bag it lives. On a commission's table the customer sees every step too.
         /// </summary>
         private static async Task ApplyAsync(GameSession crafter, Bench bench, GameSession runeOwner,
-                                              Equipment.Item rune, int? directRequestUid)
+                                              Equipment.Item rune, int? directRequestUid, RuneProposal? agreed = null)
         {
             using var context = SessionContext.Push(crafter);
             var commission = bench.Commission;
@@ -650,6 +742,8 @@ namespace Jondo.Unity.Server.Handlers
                 var customer = commission == null ? null : SessionRegistry.FindByCharacter(commission.CustomerId);
                 var itemOwner = commission == null ? crafter : customer;
                 if (itemOwner == null || (commission != null && commission.Ended)) return;
+                // Whatever the magus does next, the question that was open is about something else.
+                if (agreed == null) await WithdrawRuneProposalAsync(commission);
 
                 var item = Equipment.ByUid(itemOwner, bench.Item);
                 if (item == null || item.Position != Equipment.Bag)
@@ -659,7 +753,19 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 var template = Forgemagic.TemplateOf(item.Template);
                 bool god = crafter.State.ForgeGod;
-                if (template == null || (!god && item.Effects.Any(e => e.Effect == NoMoreSmithmagic)))
+                var draconic = Forgemagic.DracoruneOf(rune.Template);
+                var chosen = agreed != null ? agreed.Choice : bench.Draconic;
+                bench.Draconic = null;
+                // The customer said yes to this item as it was shown to them, and to no other.
+                if (agreed != null && (item.Uid != agreed.ItemUid || Forgemagic.Serialize(item.Effects) != agreed.ItemEffects))
+                {
+                    await RefuseSpecialRuneAsync(crafter, customer, item, directRequestUid, rune.Template,
+                                                 "the item is not the one the customer agreed to");
+                    return;
+                }
+                // A transcended item still takes a draconic rune; after a draconic rune it takes nothing.
+                if (template == null || (!god && item.Effects.Any(e => e.Effect == Forgemagic.DraconicMark
+                                                                       || (draconic == null && e.Effect == NoMoreSmithmagic))))
                 {
                     Console.WriteLine($"[Workshop] Item {item.Template} takes no rune.");
                     return;
@@ -668,19 +774,45 @@ namespace Jondo.Unity.Server.Handlers
                 bool signatureRune = rune.Template == Forgemagic.SignatureRune;
                 var transcendence = Forgemagic.TranscendenceOf(rune.Template);
                 Forgemagic.Result result;
-                if (transcendence is { } t)
+                // On someone else's item the customer is asked first ("¿Aceptas que el artesano
+                // fusione este objeto con una runa de trascendencia?"). A client version whose
+                // question is not mapped cannot be asked: there, a rune the customer laid down
+                // themselves is their consent, and the magus' own is refused.
+                bool asks = commission != null && (draconic != null || transcendence != null)
+                            && WorkshopMessages.AsksForRunes;
+                if (draconic is { } d)
                 {
-                    // On someone else's item the customer is asked first ("¿Aceptas que el artesano
-                    // fusione este objeto con una runa de trascendencia?"), and that question is not
-                    // captured. A transcendence the customer laid down themselves is their consent;
-                    // the magus' own is refused.
+                    // The rules of what it changes hold for everyone: without a line to turn there is
+                    // nothing to do, whoever asks.
+                    string? refusal = commission != null && !asks && !ReferenceEquals(runeOwner, customer)
+                        ? "a commission takes only the customer's own draconic rune"
+                        : Forgemagic.DraconicRefusal(template, item.Effects, d, chosen);
+                    if (refusal != null)
+                    {
+                        await RefuseSpecialRuneAsync(crafter, customer, item, directRequestUid, rune.Template, refusal);
+                        return;
+                    }
+                    if (asks && agreed == null)
+                    {
+                        await ProposeRuneAsync(crafter, customer!, bench, runeOwner, rune, item, true, chosen, directRequestUid);
+                        return;
+                    }
+                    result = Forgemagic.Turn(item.Effects, d, chosen);
+                }
+                else if (transcendence is { } t)
+                {
                     string? refusal = god ? null
-                        : commission != null && !ReferenceEquals(runeOwner, customer)
+                        : commission != null && !asks && !ReferenceEquals(runeOwner, customer)
                             ? "a commission takes only the customer's own transcendence"
                             : Forgemagic.TranscendenceRefusal(template, item.Effects, t);
                     if (refusal != null)
                     {
-                        await RefuseTranscendenceAsync(crafter, customer, item, directRequestUid, rune.Template, refusal);
+                        await RefuseSpecialRuneAsync(crafter, customer, item, directRequestUid, rune.Template, refusal);
+                        return;
+                    }
+                    if (asks && agreed == null)
+                    {
+                        await ProposeRuneAsync(crafter, customer!, bench, runeOwner, rune, item, false, null, directRequestUid);
                         return;
                     }
                     result = god || Dice.Next(100) < t.Chance
@@ -831,8 +963,8 @@ namespace Jondo.Unity.Server.Handlers
         /// A transcendence that cannot go on: "receta fallida", the item as it was, and the rune
         /// left where it was -- nothing is spent on a rune the item refuses.
         /// </summary>
-        private static async Task RefuseTranscendenceAsync(GameSession session, GameSession? customer, Equipment.Item item,
-                                                           int? directRequestUid, int runeGid, string why)
+        private static async Task RefuseSpecialRuneAsync(GameSession session, GameSession? customer, Equipment.Item item,
+                                                         int? directRequestUid, int runeGid, string why)
         {
             var unchanged = new Forgemagic.Result
             {
@@ -844,7 +976,7 @@ namespace Jondo.Unity.Server.Handlers
             await SendAsync(customer, craftResult);
             if (directRequestUid is int uid)
                 await session.SendAsync(new Game.ExchangeObjectMoveAndSetReadyResponse(), uid);
-            Console.WriteLine($"[Workshop] Transcendence {runeGid} refused on {item.Template}: {why}.");
+            Console.WriteLine($"[Workshop] Rune {runeGid} refused on {item.Template}: {why}.");
         }
 
         // ─── The grinder ────────────────────────────────────────────────────────────────────

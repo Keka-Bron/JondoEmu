@@ -189,10 +189,12 @@ namespace Jondo.Unity.Server.Managers
         /// ones the captures show travelling as f6 with all three, not rolled. A job scroll's 614 is
         /// «f6 { f1: 100, f3: 28 }», the farmer's job in its third number; a bag's 209 «f6 { f1: the item,
         /// f3: how many }»; a soul stone's 623 «f6 { f1: the monster, f2: the grade }» -- each its
-        /// template's numbers as they are.
+        /// template's numbers as they are. A draconic rune's line is one too: its element is in the
+        /// third number and its ratio in the first.
         /// </summary>
         public static bool TravelsWhole(int effect)
-            => TravelsWhole(_fields.TryGetValue(effect, out int field) ? field : NoValue,
+            => Forgemagic.TurnsElements(effect)
+               || TravelsWhole(_fields.TryGetValue(effect, out int field) ? field : NoValue,
                             _kind.TryGetValue(effect, out var kind) && kind.UseDice);
 
         /// <summary>The same rule, on the learnt field and whether the effect is rolled.</summary>

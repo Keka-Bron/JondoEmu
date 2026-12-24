@@ -39,8 +39,24 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(new[] { 239, 240, 241, 258 }, menu.Choices.Select(c => c.Id));
             Assert.Equal(28, menu.SelectionId);
             Assert.True(menu.IsCancellable);
+            Assert.False(menu.AllowsSeveral);
 #endif
         }
+
+#if JONDO_MODERN_PROTOCOL
+        /// <summary>Zuhul's altar lets its cards be marked together: the window's kind is «several».</summary>
+        [Fact]
+        public void A_choice_of_several_says_so()
+        {
+            var choice = TravelData.ChoiceOf(28);
+            if (choice == null) return;   // no datos/travel_*.json
+
+            var codec = new Game.Wire.GameCodec();
+            var menu = Assert.IsType<Game.ChoiceSelectionEvent>(
+                codec.Decode(codec.Encode(new(ChoiceMessages.Offer(choice, several: true)))).Content);
+            Assert.True(menu.AllowsSeveral);
+        }
+#endif
 
         // ─── Where they go ──────────────────────────────────────────────────────
 

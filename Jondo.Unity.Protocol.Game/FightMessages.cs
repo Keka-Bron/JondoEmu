@@ -71,7 +71,8 @@ public abstract record ChoiceAnswerRequest : GameRequest;
 public sealed record ChoiceSelectedRequest(int Position) : ChoiceAnswerRequest;
 public sealed record ChoiceSelectedByIdRequest(int SelectionId, IReadOnlyList<int> SelectedChoiceIds) : ChoiceAnswerRequest;
 public sealed record ChoiceSelectionCancelRequest : GameRequest;
-public sealed record ChoiceSelectionEvent(IReadOnlyList<Choice> Choices, bool IsCancellable, int SelectionId) : GameEvent;
+/// <summary>A choice put before the player; <c>AllowsSeveral</c>, from 3.8 on, lets them mark more than one card.</summary>
+public sealed record ChoiceSelectionEvent(IReadOnlyList<Choice> Choices, bool IsCancellable, int SelectionId, bool AllowsSeveral = false) : GameEvent;
 
 public enum ArenaRegistrationStep { Registered, WaitingFight, StartingFight, Unregistered }
 public sealed record ArenaFightAnswerRequest(bool Accept) : GameRequest;

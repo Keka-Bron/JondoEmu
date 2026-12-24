@@ -1,4 +1,5 @@
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network;
@@ -23,6 +24,24 @@ internal static class WorkshopMessages
     {
         var item = InventoryMessages.FromCatalogue.Item(gid, count == 1 ? effects : [], count, count == 1 ? uid : 0);
         return new(CraftResult.Success, new ExchangeCraftResultEventComplementCaseObject(new(null, 0, item)));
+    }
+
+    /// <summary>Whether this client can be asked about a rune that closes the item for good.</summary>
+    internal static bool AsksForRunes { get; } = GameBindings.Carries(new ExchangeTranscendenceProposalEvent(""))
+                                                 && GameBindings.Carries(new ExchangeRuneProposalAnswerRequest("", false));
+
+    /// <summary>The question to the customer of a commission: their item, and what the rune would do to it.</summary>
+    internal static GameEvent RuneProposal(string id, bool draconic, Forgemagic.DraconicChoice? choice)
+    {
+        if (!draconic) return new ExchangeTranscendenceProposalEvent(id);
+        DraconicRuneChoiceCase picked = choice switch
+        {
+            { Kind: Forgemagic.DraconicKind.Power } => new DraconicRuneChoiceCasePower(new(true)),
+            { Kind: Forgemagic.DraconicKind.Offence } c => new DraconicRuneChoiceCaseOffence(new(c.Source)),
+            { Kind: Forgemagic.DraconicKind.Defence } c => new DraconicRuneChoiceCaseDefence(new(c.Target, c.Source)),
+            _ => new DraconicRuneChoiceCaseNone(),
+        };
+        return new ExchangeDraconicRuneProposalEvent(new(picked), id);
     }
 
     internal static ExchangeCraftResultEvent RuneResult(Forgemagic.Result result, Equipment.Item item)

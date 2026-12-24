@@ -30,7 +30,7 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, QuestBinding.DefaultSkill));
             await session.SendAsync(InteractiveUseMessages.Ended(elementId));
             _offered[session.CharacterId] = 0;
-            await session.SendAsync(ChoiceMessages.Offer(choice));
+            await session.SendAsync(ChoiceMessages.Offer(choice, several: true));
             Console.WriteLine($"[ZuhulAltar] The altar offers its reinforcements on {mapId}.");
             return true;
         }

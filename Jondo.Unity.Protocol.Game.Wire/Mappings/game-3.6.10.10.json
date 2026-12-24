@@ -3831,7 +3831,9 @@
         "gaiz": "AuthorId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "MarkDataId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
@@ -9110,7 +9112,9 @@
         "fyzn": "SelectionId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "AllowsSeveral"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {},
       "kind": "event"

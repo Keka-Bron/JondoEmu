@@ -68,6 +68,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.TiredItems.Reload();
             Managers.NpcWanderers.Reload();
             Managers.AlterationSpells.Reload();
+            Managers.OpeningSpells.Reload();
             Managers.MapPlacements.Reload();
             Managers.MonsterPartyGrades.Reload();
             Managers.Cosmetics.ReloadLostAppearances();

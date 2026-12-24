@@ -99,6 +99,7 @@ public sealed class ProfessionStationFlowTests
         Assert.Equal(new ExchangeMultiCraftSkillStartedEvent(skill), await magus.NextEvent<ExchangeMultiCraftSkillStartedEvent>());
         await customer.DispatchAsync(new ExchangeObjectMoveRequest(1, uid), entry);
         var local = await customer.NextEvent<ExchangeObjectAddedToBagEvent>();
+        await customer.TheMoveIsAnsweredAsync();
         var remote = await magus.NextEvent<ExchangeObjectAddedToBagEvent>();
         Assert.False(local.Remote);
         Assert.True(remote.Remote);
@@ -179,6 +180,7 @@ public sealed class ProfessionStationFlowTests
             var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
             await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)rune.Uid)), entry);
             await pipe.NextEvent<ExchangeObjectsAddedEvent>();
+            await pipe.TheMoveIsAnsweredAsync();
             await pipe.DispatchAsync(new ExchangeReadyRequest(true), entry);
             await pipe.NextEvent<ObjectQuantityEvent>();
             await pipe.NextEvent<ExchangeObjectRemovedEvent>();
@@ -211,6 +213,7 @@ public sealed class ProfessionStationFlowTests
             var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
             await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)rune.Uid)), entry);
             await pipe.NextEvent<ExchangeObjectsAddedEvent>();
+            await pipe.TheMoveIsAnsweredAsync();
             await pipe.DispatchAsync(new ExchangeReadyRequest(true), entry);
             await pipe.NextEvent<ObjectDeletedEvent>();
             await pipe.NextEvent<ExchangeObjectRemovedEvent>();

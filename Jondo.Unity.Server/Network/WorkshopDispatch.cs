@@ -1,5 +1,6 @@
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network;
 
@@ -8,7 +9,7 @@ internal static class WorkshopDispatch
     internal static async Task<bool> TryHandleAsync(GameSession session, GameRequest request, int requestUid)
     {
         if (request is not (ExchangeSetCraftRecipeRequest or ExchangeCraftCountRequest or ExchangeReadyRequest
-            or ExchangeSmithMagicRuneRequest or ExchangeDecraftRequest or ExchangeMultiCraftRequest
+            or ExchangeSmithMagicRuneRequest or ExchangeDraconicRuneRequest or ExchangeRuneProposalAnswerRequest or ExchangeDecraftRequest or ExchangeMultiCraftRequest
             or ExchangeAcceptRequest or ExchangeObjectMoveFromBagRequest or ExchangeMoveKamaRequest
             or JobCrafterDirectorySettingsRequest or JobBookSubscriptionRequest)) return false;
         if (!GameEntryDispatch.IsAllowed(session, request)) return true;
@@ -29,6 +30,12 @@ internal static class WorkshopDispatch
                 break;
             case ExchangeSmithMagicRuneRequest rune:
                 await WorkshopHandler.RuneAsync(session, rune.ObjectUid, requestUid);
+                break;
+            case ExchangeDraconicRuneRequest draconic:
+                await WorkshopHandler.FuseDraconicAsync(session, ChoiceOf(draconic.Case));
+                break;
+            case ExchangeRuneProposalAnswerRequest answer:
+                await WorkshopHandler.AnswerRuneProposalAsync(session, answer.ProposalId, answer.Accepted);
                 break;
             case ExchangeDecraftRequest decraft:
                 await WorkshopHandler.BreakAsync(session, decraft);
@@ -57,4 +64,14 @@ internal static class WorkshopDispatch
         }
         return true;
     }
+
+    private static Forgemagic.DraconicChoice? ChoiceOf(ExchangeDraconicRuneRequestCase? request)
+        => (request as ExchangeDraconicRuneRequestCaseChoice)?.Value.Case switch
+    {
+        DraconicRuneChoiceCasePower => new(Forgemagic.DraconicKind.Power, 0, 0),
+        DraconicRuneChoiceCaseOffence { Value: var offence } => new(Forgemagic.DraconicKind.Offence, offence.SourceElement, 0),
+        DraconicRuneChoiceCaseDefence { Value: var defence }
+            => new(Forgemagic.DraconicKind.Defence, defence.SourceElement, defence.TargetElement),
+        _ => null,
+    };
 }

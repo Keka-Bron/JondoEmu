@@ -119,6 +119,13 @@ public sealed partial class BindingGenerator
             Line($"        {Type(Stable(binding.Name))} item => new() {{ TypeUrl = \"type.ankama.com/{WireAlias(wire)}\", Value = ToWire(item).ToByteString() }},");
         Line("        _ => throw Invalid(\"Unknown stable payload\")");
         Line("    };");
+        Line("    /// <summary>Whether this client version has the message at all.</summary>");
+        Line($"    public static bool Carries({ns}GamePayload value) => value switch");
+        Line("    {");
+        foreach (var (_, binding) in _messageBindings.Where(p => p.Value.Kind is not null))
+            Line($"        {Type(Stable(binding.Name))} => true,");
+        Line("        _ => false");
+        Line("    };");
         Line($"    public static byte[] Encode({ns}GameFrame frame)");
         Line("    {");
         Line("        var content = EncodePayload(frame.Content);");

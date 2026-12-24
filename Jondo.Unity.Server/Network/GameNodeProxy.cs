@@ -958,7 +958,10 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, transfer)) await BulkTransferAsync(session, transfer);
                     break;
                 case Game.ExchangeObjectMoveRequest move:
-                    if (GameEntryDispatch.IsAllowed(session, move)) await MoveInExchangeAsync(session, move);
+                    if (!GameEntryDispatch.IsAllowed(session, move)) break;
+                    await MoveInExchangeAsync(session, move);
+                    // The 3.8 client frees a workshop slot and waits for this before it fills it again.
+                    await session.SendIfCarriedAsync(new Game.ExchangeObjectMoveResponse(move.ObjectUid > 0 && move.Quantity != 0), frame.Uid.Value);
                     break;
                 case Game.ExchangeObjectsMoveRequest stacks:
                     if (GameEntryDispatch.IsAllowed(session, stacks)) await MoveStacksAsync(session, stacks);
