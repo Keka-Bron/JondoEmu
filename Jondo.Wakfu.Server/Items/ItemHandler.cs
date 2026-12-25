@@ -1,0 +1,203 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Builds;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.Items;
+
+/// <summary>Gives each player its belongings and does what it asks for with them.</summary>
+public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<string> log)
+{
+    private const int UidsAtOnce = 50;
+
+    /// <summary>The items of the client; without its folder nobody has anything.</summary>
+    public ItemBook? Book { get; private set; }
+    public ItemEffects? Effects { get; private set; }
+
+    /// <summary>Whether somebody has its hands full, such as in a fight: then what it wears stays as it is.</summary>
+    public Func<WakfuConnection, bool> IsBusy { get; set; } = _ => false;
+
+    public void UseClient(string folder, SpellBook spells)
+    {
+        var book = new ItemBook(folder);
+        (Book, Effects) = (book, new ItemEffects(book, spells));
+    }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["RevealItemRequest"] = (client, body) => RevealAsync(client, body.Long());
+        handlers["ChooseElementsRequest"] = (client, body) => ChooseAsync(client, ChooseElementsRequest.Read(body));
+        handlers["MoveItemRequest"] = (client, body) => MoveAsync(client, MoveItemRequest.Read(body));
+        handlers["CarryBagRequest"] = (client, body) => CarryAsync(client, CarryBagRequest.Read(body));
+        handlers["PutBagAwayRequest"] = (client, body) => PutAwayAsync(client, PutBagAwayRequest.Read(body));
+        handlers["MoreUidsRequest"] = (client, _) => client.SendAsync(new MoreUids(NewUids()));
+        handlers["DropOnBagRequest"] = (client, body) => DropAsync(client, DropOnBagRequest.Read(body));
+        handlers["LockItemsRequest"] = (client, body) =>
+        {
+            LockItemsRequest lockings = LockItemsRequest.Read(body);
+            client.Belongings?.Lock(lockings.Uids, lockings.Locked);
+            return Task.CompletedTask;
+        };
+        handlers["DeleteItemRequest"] = (client, body) => DeleteAsync(client, [body.Long()]);
+        handlers["DeleteItemsRequest"] = (client, body) => DeleteAsync(client, [.. Enumerable.Range(0, body.Short()).Select(_ => body.Long())]);
+    }
+
+    public Belongings? Of(long character) => Book is { } book ? new Belongings(character, store, book) : null;
+
+    public long Kamas(long account) => store.Kamas(account);
+
+    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings);
+
+    /// <summary>What a character is seen to wear.</summary>
+    public IReadOnlyList<(int Position, int Kind)> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
+
+    /// <summary>What the client needs to draw those characters, before it hears of them.</summary>
+    public async Task SendOutfitsAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)
+    {
+        await client.SendAsync(new AccountEquipment(characters.ToDictionary(
+            character => character.Id, IReadOnlyList<EquipmentSheet> (character) => [.. BuildsOf(character, null).All.Select(build => build.Equipment)])));
+        foreach (WakfuCharacter character in characters)
+            await client.SendAsync(EquipmentOf(character.Id, client.Belongings?.Owner == character.Id ? client.Belongings : Of(character.Id)));
+    }
+
+    public static CharacterEquipment EquipmentOf(long character, Belongings? belongings) =>
+        new(character) { Items = ItemSheet.PackAll(belongings?.Equipment.Select(item => item.Sheet) ?? []) };
+
+    /// <summary>Of what a player wants to wear, all that it can: its own, of its level, in its place and none twice.</summary>
+    public IReadOnlyDictionary<int, long> Wearable(WakfuConnection client, IReadOnlyDictionary<int, long> wanted, int level)
+    {
+        Dictionary<int, long> worn = [];
+        if (client.Belongings is not { } belongings || Book is not { } book)
+            return worn;
+        List<Item> kinds = [];
+        HashSet<WornAt> blocked = [];
+        foreach (var (position, uid) in wanted.OrderBy(each => each.Key))
+        {
+            if (belongings.Find(uid) is not { Quantity: 1, Bag: >= OwnedItem.Worn } item || worn.ContainsValue(uid)
+                || book.Items.GetValueOrDefault(item.Kind) is not { } kind || kind.Level > level || Unrevealed(item, kind)
+                || book.Types.GetValueOrDefault(kind.Type) is not { } type || !type.Positions.Contains((WornAt)position) || blocked.Contains((WornAt)position)
+                || kinds.Any(other => other.Id == kind.Id || (other.Rarity == kind.Rarity && kind.Rarity is Item.Relic or Item.Epic)))
+            {
+                log($"character {belongings.Owner} cannot wear {uid} at {position}");
+                continue;
+            }
+
+            kinds.Add(kind);
+            blocked.UnionWith(type.Blocks);
+            worn[position] = uid;
+        }
+
+        return worn;
+    }
+
+    private bool Unrevealed(OwnedItem item, Item kind) =>
+        (kind.MostSockets > 0 && item.Sockets.Count == 0)
+        || (item.Damage == 0 && Effects?.ElementsOf(kind, Bonuses.SomeMastery) > 0) || (item.Resistance == 0 && Effects?.ElementsOf(kind, Bonuses.SomeResistance) > 0);
+
+    /// <summary>Finds out how many sockets an item has, and of which colours.</summary>
+    private async Task RevealAsync(WakfuConnection client, long uid)
+    {
+        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Quantity: 1, Sockets.Count: 0 } item
+            || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
+            return;
+        const int red = 1, blue = 3;
+        int count = Random.Shared.Next(Math.Max(1, kind.FewestSockets), kind.MostSockets + 1);
+        Socket[] sockets = kind.SocketPattern.Count > 0
+            ? [.. kind.SocketPattern.Select(colour => new Socket(colour))]
+            : [.. Enumerable.Range(0, count).Select(_ => new Socket(Random.Shared.Next(red, blue + 1)))];
+        await client.SendAsync(new ItemRevealed(belongings.Change(uid, each => each with { Sockets = sockets })!.Sheet));
+    }
+
+    private async Task ChooseAsync(WakfuConnection client, ChooseElementsRequest asked)
+    {
+        if (client.Belongings is not { } belongings || Effects is not { } effects || belongings.Find(asked.Uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
+            return;
+        int four = ItemEffects.Four.Aggregate(0, (marks, element) => marks | 1 << (int)element);
+        bool Fine(int marks, int action) => (marks & ~four) == 0 && int.PopCount(marks) == effects.ElementsOf(kind, action);
+        if (!Fine(asked.Damage, Bonuses.SomeMastery) || !Fine(asked.Resistance, Bonuses.SomeResistance))
+        {
+            log($"character {belongings.Owner} chooses elements that item {item.Kind} does not have");
+            return;
+        }
+
+        await client.SendAsync(new ItemRevealed(belongings.Change(asked.Uid, each => each with { Damage = asked.Damage, Resistance = asked.Resistance })!.Sheet));
+    }
+
+    /// <summary>Gives something to a player, as much of it as there is room for.</summary>
+    /// <returns>How many it has got.</returns>
+    public async Task<int> GiveAsync(WakfuConnection client, int kind, int quantity, bool announced = true)
+    {
+        if (client.Belongings is not { } belongings || quantity <= 0)
+            return 0;
+        IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, announced));
+        if (left > 0)
+            log($"character {belongings.Owner} has no room for {left} of item {kind}");
+        return quantity - left;
+    }
+
+    /// <summary>Takes something from a player; false, and nothing done, when it does not have so many.</summary>
+    public async Task<bool> TakeAsync(WakfuConnection client, int kind, int quantity)
+    {
+        if (client.Belongings?.Take(kind, quantity) is not { } news)
+            return false;
+        await client.SendAsync(new InventoryChanges(news, Announced: true));
+        return true;
+    }
+
+    /// <summary>Puts kamas in the purse of a player, or takes them out; false when it has not so many.</summary>
+    public async Task<bool> PayAsync(WakfuConnection client, long amount)
+    {
+        if (client.Account is not { } account || store.Pay(account.Id, amount) is not { } left)
+            return false;
+        await client.SendAsync(new AccountKamas(left));
+        return true;
+    }
+
+    /// <summary>Numbers no item has had, for the client to split its own with.</summary>
+    public IReadOnlyList<long> NewUids() => [.. Enumerable.Range(0, UidsAtOnce).Select(_ => store.NextUid())];
+
+    private async Task CarryAsync(WakfuConnection client, CarryBagRequest asked)
+    {
+        if (client.Belongings is not { } belongings || belongings.Carry(asked.Uid, asked.Slot) is not { } bag)
+        {
+            log($"character {client.Character?.Id} cannot carry bag {asked.Uid} at {asked.Slot}");
+            return;
+        }
+
+        await client.SendAsync(new InventoryChanges([new ItemGone(bag.Uid)], Announced: false));
+        await client.SendAsync(new BagCarried(belongings.Owner, belongings.Sheets.First(sheet => sheet.Uid == bag.Uid)));
+    }
+
+    private async Task PutAwayAsync(WakfuConnection client, PutBagAwayRequest asked)
+    {
+        if (client.Belongings?.PutAway(asked.Uid, asked.Into, asked.Place) is { } put)
+            await client.SendAsync(new InventoryChanges([put], Announced: false));
+    }
+
+    private async Task MoveAsync(WakfuConnection client, MoveItemRequest asked)
+    {
+        if (client.Belongings is not { } belongings)
+            return;
+        if (!belongings.Move(asked.Uid, asked.To, asked.Place, asked.Apart, asked.Quantity))
+            log($"character {belongings.Owner}: item {asked.Uid} does not go to {asked.Place} of bag {asked.To}");
+        await Task.CompletedTask;
+    }
+
+    private async Task DropAsync(WakfuConnection client, DropOnBagRequest asked)
+    {
+        if (client.Belongings is { } belongings && belongings.Bags.FirstOrDefault(bag => bag.Uid == asked.Bag || bag.Place == asked.Slot) is { } bag
+            && belongings.MoveInto(asked.Uid, bag) is { Count: > 0 } news)
+            await client.SendAsync(new InventoryChanges(news, Announced: false));
+    }
+
+    private async Task DeleteAsync(WakfuConnection client, IReadOnlyList<long> uids)
+    {
+        if (client.Belongings is not { } belongings)
+            return;
+        List<ItemChange> news = [.. uids.Where(uid => belongings.Find(uid) is { Locked: false }).SelectMany(uid => belongings.Remove(uid))];
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, Announced: false));
+    }
+}

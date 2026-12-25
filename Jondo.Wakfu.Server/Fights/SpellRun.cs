@@ -445,7 +445,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
         }
 
         return effect.Action is EffectAction.ActionPointsBoost or EffectAction.MovementPointsBoost or EffectAction.ActionPointsLower
-                or EffectAction.MovementPointsLower or EffectAction.HealthBoost or EffectAction.WakfuPointsBoost or EffectAction.WakfuPointsLower
+                or EffectAction.MovementPointsLower or EffectAction.HealthBoost or EffectAction.HealthLower or EffectAction.WakfuPointsBoost or EffectAction.WakfuPointsLower
                 || EffectAction.Sets(effect.Action) is not null || StatChange.Of(effect) is not null
             ? fight.PutOn(caster, target, effect, amount, turns, scene.State, scene.From, shown: !scene.IsOwn) : 0;
     }

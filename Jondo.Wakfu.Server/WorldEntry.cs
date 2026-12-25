@@ -1,15 +1,18 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
 
 /// <summary>Puts a chosen character in its world, and fills the world once the client has loaded it.</summary>
-public sealed class WorldEntry(IWakfuCharacters characters, Population population, Scenery scenery, Action<string> log)
+public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Population population, Scenery scenery, Action<string> log)
 {
     /// <summary>The spells of the breeds; none without a client's folder to take them from.</summary>
+    public Fights.Challengers? Challengers { get; set; }
     public SpellBook? Spells { get; set; }
 
     /// <summary>Whoever has something to show to a player whose world has just loaded.</summary>
@@ -32,16 +35,21 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
 
         client.Character = character;
         int level = Experience.LevelAt(character.Experience);
-        CharacterSheet sheet = SheetOf(character);
+        client.Belongings = items.Of(character.Id);
+        CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
+        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen };
+        if (Challengers is { } challengers)
+            sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         if (Spells is { } book)
-            sheet = sheet with { Spells = SpellDeck.Of(book, character.Breed, level) };
+            sheet = sheet with { Spells = SpellDeck.Of(book, character.Breed, level, builds.All) };
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
-        await client.SendAsync(new AccountKamas(0));
-        await SendEquipmentAsync(client, [character]);
+        await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
+        await items.SendOutfitsAsync(client, [character]);
         await client.SendAsync(new CharacterInformation(sheet.ForItsPlayer())
         {
-            Builds = new BuildSheets(0, [new BuildSheet(0, character.Name)]),
-            Aptitudes = new AptitudeSheet(0, level).Pack(),
+            ReservedIds = items.NewUids(),
+            Builds = builds.Sheets,
+            Aptitudes = builds.Aptitudes,
         });
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()));
         log($"character {character.Id} goes into world {character.Place.World}");
@@ -68,16 +76,6 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
         }
         else
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()));
-    }
-
-    /// <summary>What the client needs to draw those characters, before it hears of them.</summary>
-    public static async Task SendEquipmentAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)
-    {
-        await client.SendAsync(new AccountEquipment(characters.ToDictionary(
-            character => character.Id,
-            IReadOnlyList<EquipmentSheet> (_) => [new EquipmentSheet(0)])));
-        foreach (WakfuCharacter character in characters)
-            await client.SendAsync(new CharacterEquipment(character.Id));
     }
 
     public static CharacterSheet SheetOf(WakfuCharacter character) =>

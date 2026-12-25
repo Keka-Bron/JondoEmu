@@ -1,0 +1,50 @@
+using Jondo.Wakfu.Protocol.Messages;
+
+namespace Jondo.Wakfu.Server.Items;
+
+/// <summary>An item somebody has: which, how many and where.</summary>
+/// <param name="Kind">Its row in the table of items.</param>
+public sealed record OwnedItem(long Uid, long Owner, int Kind)
+{
+    /// <summary>For <see cref="Bag"/>: it is among the equipment; or it is itself one of the bags, and its place is which.</summary>
+    public const long Worn = 0, IsBag = -1;
+
+    public int Quantity { get; init; } = 1;
+
+    /// <summary>The bag it is in, by its number.</summary>
+    public long Bag { get; init; }
+    public int Place { get; init; }
+
+    /// <summary>The elements it gives mastery and resistance in, for those that give it in only some; a bit for each.</summary>
+    public int Damage { get; init; }
+    public int Resistance { get; init; }
+
+    /// <summary>Its sockets, once they have been revealed.</summary>
+    public IReadOnlyList<Socket> Sockets { get; init; } = [];
+
+    /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
+    public bool Locked { get; init; }
+
+    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Damage = Damage, Resistance = Resistance, Sockets = Sockets };
+
+    /// <summary>Whether both could be together in one place.</summary>
+    public bool Is(OwnedItem other) => (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && Sockets.Count == 0 && other.Sockets.Count == 0;
+}
+
+/// <summary>Where the items and the money are kept.</summary>
+public interface IWakfuItems
+{
+    IReadOnlyList<OwnedItem> Of(long characterId);
+
+    /// <summary>A number that no item has had.</summary>
+    long NextUid();
+
+    /// <summary>Keeps some items as they are now and forgets others, all or none.</summary>
+    void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone);
+
+    /// <summary>The purse is of the account, whichever its character.</summary>
+    long Kamas(long accountId);
+
+    /// <summary>Puts in the purse, or takes out with a number below zero; null, and nothing done, when there is not enough.</summary>
+    long? Pay(long accountId, long amount);
+}

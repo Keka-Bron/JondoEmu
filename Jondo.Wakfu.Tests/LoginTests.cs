@@ -35,7 +35,7 @@ public sealed class LoginTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new Accounts(), _characters, _log.Enqueue, _clock);
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new Accounts(), _characters.Storage, _log.Enqueue, _clock);
         _server.Start();
         return Task.CompletedTask;
     }

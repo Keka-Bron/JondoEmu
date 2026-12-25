@@ -76,6 +76,10 @@ public sealed class Population
             await monsters.LookAsync(client);
     }
 
+    /// <summary>Tells something to those who see somebody.</summary>
+    public Task TellAroundAsync(WakfuConnection client, IToClient what) =>
+        TellAsync(Around(client).Where(other => other != client).Select(other => (other, what)));
+
     /// <summary>Somebody and all it sees.</summary>
     public IReadOnlyList<WakfuConnection> Around(WakfuConnection client)
     {
@@ -125,7 +129,10 @@ public sealed class Population
         one.World == other.World && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
 
     private static ActorSpawn Spawn(Member member) =>
-        new([new SpawnedActor(ActorKind.Player, member.Id, WorldEntry.SheetOf(member.Client.Character!).ForOthers())]);
+        new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with
+        {
+            Worn = member.Client.Builds?.Seen ?? [],
+        }).ForOthers())]);
 
     public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)
     {

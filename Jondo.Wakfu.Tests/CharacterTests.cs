@@ -17,7 +17,7 @@ public sealed class CharacterTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         _server = new WakfuServer(
-            new WakfuSettings { Port = 0, CharactersPerAccount = 2 }, new FakeAccounts(), _characters, _ => { });
+            new WakfuSettings { Port = 0, CharactersPerAccount = 2 }, new FakeAccounts(), _characters.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
     }
@@ -45,12 +45,13 @@ public sealed class CharacterTests : IAsyncLifetime
         Assert.Equal(0, (await client.HearAsync("CharacterSelectionResult"))!.Byte());
 
         WireReader information = await client.WaitForAsync("CharacterInformation");
-        Assert.Equal(0, information.Short());
+        int numbers = information.Short();
+        Assert.Equal(numbers, Enumerable.Range(0, numbers).Select(_ => information.Long()).Distinct().Count());
         var local = new WireReader(information.Block());
         Assert.Equal((int)CharacterForm.Local, local.Byte());
         Assert.Equal(id, local.Long());
         Assert.Equal(new BuildSheets(0, [new BuildSheet(0, "Belnador")]).Pack(), information.Block());
-        Assert.Equal(new AptitudeSheet(0, 1).Pack(), information.Block());
+        Assert.Equal(AptitudeSheet.PackAll([new AptitudeSheet(0, BuildSheet.OwnLevel)]), information.Block());
         Assert.Equal(0, information.Left);
 
         WireReader entered = await client.WaitForAsync("EnterWorld");

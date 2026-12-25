@@ -10,6 +10,7 @@ public sealed record FightShare(long Id, int Team, int Breed)
     public string Name { get; init; } = "";
     public bool Male { get; init; } = true;
     public bool Dead { get; init; }
+    public IReadOnlyList<(int Item, int Quantity)> Loot { get; init; } = [];
     public long Experience { get; init; }
     public long TotalExperience { get; init; }
     public int LevelBefore { get; init; } = 1;
@@ -40,11 +41,16 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
         return all;
     }
 
-    private static ProtoWriter Player(FightShare share) => new ProtoWriter()
-        .Number(1, share.Id).Number(2, share.OwnerId).Text(3, share.Name).Number(4, share.Breed)
-        .Flag(5, share.Male).Flag(6, false)
-        .Message(8, new ProtoWriter()
+    private static ProtoWriter Player(FightShare share)
+    {
+        ProtoWriter player = new ProtoWriter()
+            .Number(1, share.Id).Number(2, share.OwnerId).Text(3, share.Name).Number(4, share.Breed)
+            .Flag(5, share.Male).Flag(6, false);
+        foreach (var (item, quantity) in share.Loot)
+            player.Message(7, new ProtoWriter().Number(1, item).Number(2, quantity));
+        return player.Message(8, new ProtoWriter()
             .Number(1, share.TotalExperience).Number(2, share.Experience).Number(5, share.LevelBefore)
             .Number(6, share.LevelAfter).Number(8, share.Experience))
         .Number(9, 0).Flag(10, share.Dead);
+    }
 }

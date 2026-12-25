@@ -1,0 +1,13 @@
+using Jondo.Wakfu.Server.Builds;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Items;
+
+namespace Jondo.Wakfu.Server;
+
+/// <summary>Everything the server keeps of its players from one day to the next.</summary>
+public sealed record WakfuStorage(IWakfuCharacters Characters, IWakfuItems Items, IWakfuBuilds Builds)
+{
+    /// <summary>All of it in tables of its own of one SQLite database.</summary>
+    public static WakfuStorage In(string connectionString) =>
+        new(new SqliteCharacters(connectionString), new SqliteItems(connectionString), new SqliteBuilds(connectionString));
+}

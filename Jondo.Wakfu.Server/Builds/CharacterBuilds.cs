@@ -1,0 +1,115 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
+
+namespace Jondo.Wakfu.Server.Builds;
+
+/// <summary>The builds of one character with the items they share. There is always one, and always one in use.</summary>
+public sealed class CharacterBuilds
+{
+    /// <summary>How many the client has room for.</summary>
+    public const int Most = 25;
+
+    private readonly WakfuCharacter _character;
+    private readonly IWakfuBuilds _store;
+    private readonly Belongings? _belongings;
+    private readonly SortedDictionary<int, Build> _all;
+
+    public CharacterBuilds(WakfuCharacter character, IWakfuBuilds store, Belongings? belongings)
+    {
+        (_character, _store, _belongings) = (character, store, belongings);
+        (IReadOnlyList<Build> builds, InUse) = store.Of(character.Id);
+        _all = new(builds.ToDictionary(build => build.Index));
+        _all.TryAdd(0, new Build(0, character.Name));
+        if (!_all.ContainsKey(InUse))
+            InUse = 0;
+    }
+
+    public IReadOnlyList<Build> All => [.. _all.Values];
+    public int InUse { get; private set; }
+    public Build Current => _all[InUse];
+
+    public Build? Find(int index) => _all.GetValueOrDefault(index);
+
+    /// <summary>What it wears now: each item with its position.</summary>
+    public IEnumerable<(int Position, OwnedItem Item)> Worn =>
+        Current.Worn.Select(each => (each.Key, _belongings?.Find(each.Value))).Where(each => each.Item2 is not null).Select(each => (each.Key, each.Item2!));
+
+    public IReadOnlyList<(int Position, int Kind)> Seen => [.. Worn.Select(each => (each.Position, each.Item.Kind))];
+
+    public BuildSheets Sheets => new(InUse, [.. All.Select(build => build.Sheet)]);
+    public byte[] Aptitudes => AptitudeSheet.PackAll(All.Select(build => build.Aptitudes));
+
+    public bool Use(int index)
+    {
+        if (!_all.ContainsKey(index))
+            return false;
+        if (index == 0)
+            _store.Save(_character.Id, _all[0]);         // it may have been there only by itself
+        InUse = index;
+        _store.Use(_character.Id, index);
+        return true;
+    }
+
+    /// <summary>Keeps a build and moves its items: those it now has leave the bags, and those that no build has go back.</summary>
+    /// <returns>What changes in the bags.</returns>
+    public IReadOnlyList<ItemChange> Save(Build build)
+    {
+        _all[build.Index] = build;
+        _store.Save(_character.Id, build);
+        return Settle();
+    }
+
+    /// <summary>Forgets a build; null when it is the first or the one in use.</summary>
+    public IReadOnlyList<ItemChange>? Delete(int index)
+    {
+        if (index == 0 || index == InUse || !_all.Remove(index))
+            return null;
+        _store.Delete(_character.Id, index);
+        return Settle();
+    }
+
+    /// <summary>Takes an item off every build.</summary>
+    public IReadOnlyList<ItemChange> TakeOff(long uid)
+    {
+        foreach (Build build in All.Where(build => build.Worn.Values.Contains(uid)))
+        {
+            _all[build.Index] = build with { Worn = build.Worn.Where(each => each.Value != uid).ToDictionary() };
+            _store.Save(_character.Id, _all[build.Index]);
+        }
+
+        return Settle();
+    }
+
+    private IReadOnlyList<ItemChange> Settle()
+    {
+        if (_belongings is null)
+            return [];
+        HashSet<long> wanted = [.. All.SelectMany(build => build.Worn.Values)];
+        List<ItemChange> news = [];
+        foreach (long uid in wanted)
+            if (_belongings.Find(uid) is { Bag: > 0 } && _belongings.Wear(uid) is { } gone)
+                news.Add(gone);
+        foreach (OwnedItem item in _belongings.Equipment.Where(item => !wanted.Contains(item.Uid)).ToList())
+            if (_belongings.TakeOff(item.Uid) is { } back)
+                news.Add(back);
+        return news;
+    }
+
+    /// <summary>All that the build in use adds to the character.</summary>
+    public Bonuses Bonuses(ItemEffects items, AbilityBook abilities, SpellBook effects)
+    {
+        var all = new Bonuses();
+        items.AddTo(all, Worn.Select(each => each.Item));
+        foreach (var (ability, points) in Current.Points.Where(each => each.Value > 0 && abilities.Abilities.ContainsKey(each.Key)))
+        {
+            List<SpellEffect> waiting = [.. abilities.Abilities[ability].Effects.Select(effects.Effect).OfType<SpellEffect>()
+                .Where(effect => !all.Add(effect, points, effects.Within))];
+            if (waiting.Count > 0)
+                all.Passives.Add(new Fights.FightSpell(ability, ability, points, 0, 0, 0, waiting));
+        }
+
+        return all;
+    }
+}

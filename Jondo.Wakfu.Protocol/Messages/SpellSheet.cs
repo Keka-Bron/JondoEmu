@@ -2,17 +2,46 @@ using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Protocol.Messages;
 
-/// <summary>The spells a character has, all at one level, and which of them are ready to be used in its build.</summary>
+/// <summary>The spells that are ready to be used in one build.</summary>
+/// <param name="Active">In the order of the bar; 0 is a place without one.</param>
+/// <param name="Mechanic">Which of the ways of its breed it plays, for those that have several.</param>
+public sealed record DeckSheet(int Build, int Level, IReadOnlyList<int> Active, IReadOnlyList<int> Passive, int Mechanic = 0)
+{
+    private const int MostSpells = 64;
+
+    internal void Write(WireWriter writer)
+    {
+        foreach (IReadOnlyList<int> spells in new[] { Active, Passive })
+        {
+            writer.Int(spells.Count);
+            foreach (int spell in spells)
+                writer.Int(spell);
+        }
+
+        writer.Int(Level).Byte(Mechanic);
+    }
+
+    internal static DeckSheet Read(int build, WireReader body)
+    {
+        int[] Many()
+        {
+            int count = body.Int();
+            return count is >= 0 and <= MostSpells
+                ? [.. Enumerable.Range(0, count).Select(_ => body.Int())] : throw new InvalidDataException("too many spells in a deck");
+        }
+
+        int[] active = Many(), passive = Many();
+        return new DeckSheet(build, body.Int(), active, passive, body.Left > 0 ? body.Byte() : 0);
+    }
+}
+
+/// <summary>The spells a character has, all at one level, and which of them are ready to be used in each build.</summary>
 /// <param name="All">Every one it has; each goes by its own number, which is also what the client says to cast it.</param>
 public sealed record SpellSheet(int Level, IReadOnlyList<int> All)
 {
     public static readonly SpellSheet None = new(1, []);
 
-    /// <summary>In the order of the bar.</summary>
-    public IReadOnlyList<int> Active { get; init; } = [];
-    public IReadOnlyList<int> Passive { get; init; } = [];
-
-    private const int OnlyDeck = 1, FirstBuild = 0, NoColour = 0;
+    public IReadOnlyList<DeckSheet> Decks { get; init; } = [new(0, 1, [], [])];
 
     internal void WriteAll(WireWriter writer)
     {
@@ -22,17 +51,12 @@ public sealed record SpellSheet(int Level, IReadOnlyList<int> All)
         writer.Bool(false).Bool(false);                  // they do not have to be given again
     }
 
-    internal void WriteDeck(WireWriter writer)
+    internal void WriteDecks(WireWriter writer)
     {
-        var deck = new WireWriter().Int(OnlyDeck).Byte(FirstBuild);
-        foreach (IReadOnlyList<int> spells in new[] { Active, Passive })
-        {
-            deck.Int(spells.Count);
-            foreach (int spell in spells)
-                deck.Int(spell);
-        }
-
-        byte[] bytes = deck.Int(Level).Byte(NoColour).ToArray();
+        var all = new WireWriter().Int(Decks.Count);
+        foreach (DeckSheet deck in Decks)
+            deck.Write(all.Byte(deck.Build));
+        byte[] bytes = all.ToArray();
         writer.Short(bytes.Length).Raw(bytes);
     }
 }

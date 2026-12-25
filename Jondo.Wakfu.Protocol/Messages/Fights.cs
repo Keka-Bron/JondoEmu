@@ -261,6 +261,21 @@ public sealed record SpellCast(int FightId, int Number, long CasterId, long Spel
     }
 }
 
+/// <summary>A fighter uses something it wears or carries, such as its weapon.</summary>
+/// <param name="Item">Its row in the table of items.</param>
+public sealed record FightItemUse(int FightId, int Number, long FighterId, int Item, int Level, Cell Target) : FightAction(FightId, Number)
+{
+    public bool Critical { get; init; }
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Int(Item).Short(Level);
+        writer.Bool(false).Bool(false).Bool(Critical);   // nothing of its own to say, and not missed
+        Target.Write(writer);
+    }
+}
+
 /// <summary>What an effect does to somebody at once, such as taking health away.</summary>
 /// <param name="Kind">The client's number for that kind of effect.</param>
 /// <param name="EffectUid">The row of its own table with that very effect.</param>

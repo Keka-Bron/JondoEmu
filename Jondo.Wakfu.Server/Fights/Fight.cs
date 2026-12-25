@@ -131,6 +131,14 @@ public sealed partial class Fight
         Log($"fight {Id}: spell {spellUid} at {target.X},{target.Y} is not cast");
     });
 
+    public Task UseItemAsync(WakfuConnection client, long uid, Cell target) => DoAsync(() =>
+    {
+        if (Mine(client) is { } fighter && fighter.Who.Weapons.FirstOrDefault(weapon => weapon.Uid == uid) is { } weapon
+            && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, weapon, cell))
+            return;
+        Log($"fight {Id}: item {uid} is not used at {target.X},{target.Y}");
+    });
+
     public Task PassAsync(WakfuConnection client) => DoAsync(() =>
     {
         if (Mine(client) is not null)
@@ -203,7 +211,8 @@ public sealed partial class Fight
         (Casting, _setOff) = (spell, 0);
         if (target != fighter.Cell)
             fighter.Direction = Towards(fighter.Cell, target);
-        Tell(new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
+        Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
+            : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         Raise(FightEvent.BeforeCast, fighter);
         new SpellRun(this, spell, critical).Go(fighter, target);

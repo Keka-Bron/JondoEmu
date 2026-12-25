@@ -1,0 +1,37 @@
+using Jondo.Wakfu.Protocol.Messages;
+
+namespace Jondo.Wakfu.Server.Builds;
+
+/// <summary>One way of playing a character: what it wears, the spells at hand and where its points go.</summary>
+public sealed record Build(int Index, string Name)
+{
+    /// <summary>The level it is played at; -1 is the character's own.</summary>
+    public int Level { get; init; } = BuildSheet.OwnLevel;
+    public int Icon { get; init; }
+
+    /// <summary>The number of the item at each position.</summary>
+    public IReadOnlyDictionary<int, long> Worn { get; init; } = new Dictionary<int, long>();
+
+    /// <summary>The spells the player has chosen; null until it does, and then the first of its breed go.</summary>
+    public IReadOnlyList<int>? Active { get; init; }
+    public IReadOnlyList<int>? Passive { get; init; }
+    public int Mechanic { get; init; }
+
+    /// <summary>The points in each characteristic.</summary>
+    public IReadOnlyDictionary<int, int> Points { get; init; } = new Dictionary<int, int>();
+
+    public BuildSheet Sheet => new(Index, Name, Level, Icon);
+    public EquipmentSheet Equipment => new(Index, Level) { Worn = Worn };
+    public AptitudeSheet Aptitudes => new(Index, Level) { Points = Points };
+}
+
+/// <summary>Where the builds are kept.</summary>
+public interface IWakfuBuilds
+{
+    /// <summary>The builds of a character by their numbers, and which one it plays.</summary>
+    (IReadOnlyList<Build> Builds, int InUse) Of(long characterId);
+
+    void Save(long characterId, Build build);
+    void Delete(long characterId, int index);
+    void Use(long characterId, int index);
+}

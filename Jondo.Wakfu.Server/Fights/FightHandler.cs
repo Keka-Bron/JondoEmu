@@ -3,13 +3,14 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>Starts the fights players ask for, hands each one what its players do, and settles it when it ends.</summary>
 public sealed class FightHandler(
-    IWakfuCharacters characters, Population population, WalkHandler walks, TimeProvider clock, Action<string> log)
+    IWakfuCharacters characters, ItemHandler items, Population population, WalkHandler walks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How far away somebody can be attacked from: the client asks for no farther than this.</summary>
     private const int Reach = 25;
@@ -39,6 +40,12 @@ public sealed class FightHandler(
             FightSpellCastRequest cast = FightSpellCastRequest.Read(body);
             return In(client, fight => fight.CastAsync(client, cast.SpellUid, cast.Target));
         };
+        foreach (var (name, skilled) in new[] { ("FightItemUseRequest", false), ("FightSkilledItemUseRequest", true) })
+            handlers[name] = (client, body) =>
+            {
+                FightItemUseRequest use = FightItemUseRequest.Read(body, skilled);
+                return In(client, fight => fight.UseItemAsync(client, use.ItemUid, use.Target));
+            };
         handlers["FighterTurnEndRequest"] = (client, _) => In(client, fight => fight.PassAsync(client));
         handlers["FightRecoveryRequest"] = (client, _) => In(client, fight => fight.RecoverAsync(client));
         handlers["LeaveFightRequest"] = (client, _) => LeaveAsync(client);
@@ -63,7 +70,7 @@ public sealed class FightHandler(
             return;
         if (_gains.TryRemove(client, out ExperienceGain? gain))
             await client.SendAsync(gain);
-        int health = CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
+        int health = Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
         await client.SendAsync(new HealthNow(character.Id, health, health));
     }
 
@@ -95,13 +102,24 @@ public sealed class FightHandler(
         if (!await monsters.TakeAsync(group, client))
             return;
         var fight = new Fight(
-            Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client)],
+            Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds)],
             [.. challengers.Of(group).OrderByDescending(monster => monster.Id == target)], clock,
             result => EndAsync(result, group)) { Log = log };
         _fights[client] = fight;
         client.Walk = [];
         log($"fight {fight.Id}: character {character.Id} against {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
         await fight.StartAsync();
+    }
+
+    /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
+    /// <returns>What it has had room for.</returns>
+    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, MonsterGroup group)
+    {
+        List<(int Item, int Quantity)> loot = [];
+        foreach (var (item, quantity) in Loot.Of(group.Monsters.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared))
+            if (await items.GiveAsync(client, item, quantity, announced: false) is > 0 and var got)
+                loot.Add((item, got));
+        return loot;
     }
 
     private async Task EndAsync(FightResult result, MonsterGroup group)
@@ -131,9 +149,10 @@ public sealed class FightHandler(
             if (earned > 0)
                 _gains[client] = new ExperienceGain(
                     character.Id, earned, Experience.LevelAt(character.Experience) - Experience.LevelAt(before));
+            IReadOnlyList<(int Item, int Quantity)> loot = won ? await LootAsync(client, fighter, group) : [];
             shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
             {
-                IsPlayer = true, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
+                IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
                 Experience = earned, TotalExperience = character.Experience,
                 LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
             });

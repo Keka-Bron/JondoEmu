@@ -18,7 +18,7 @@ public sealed class TravelTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();

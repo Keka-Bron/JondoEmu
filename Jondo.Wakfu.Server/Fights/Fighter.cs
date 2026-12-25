@@ -47,6 +47,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     /// <summary>Whether it reaches farther with more range.</summary>
     public bool RangeCanGrow { get; init; }
 
+    /// <summary>Whether it is not a spell but a weapon or something else that is used; its id is then the item's.</summary>
+    public bool IsItem { get; init; }
+
     public bool Hurts => Power > 0;
 }
 
@@ -61,6 +64,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     public int WakfuPoints { get; init; }
     public int Initiative { get; init; }
     public IReadOnlyList<FightSpell> Spells { get; init; } = [];
+
+    /// <summary>What it wears that can be used on somebody.</summary>
+    public IReadOnlyList<FightSpell> Weapons { get; init; } = [];
 
     /// <summary>Those that are not cast: they work by being there.</summary>
     public IReadOnlyList<FightSpell> Passives { get; init; } = [];
@@ -111,7 +117,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _mostHealth = who.Health;
 
-    public int MostHealth => Math.Max(1, _mostHealth + Boost(EffectAction.HealthBoost, 0));
+    public int MostHealth => Math.Max(1, _mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower));
     public int MostWakfuPoints => Math.Max(0, Who.WakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;

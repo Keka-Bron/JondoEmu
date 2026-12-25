@@ -9,6 +9,10 @@ public enum TableId
     Dialog = 27,
     Drago = 28,
     EffectGroup = 29,
+    Item = 35,
+    ItemSet = 36,
+    ItemType = 37,
+    LootList = 39,
     Monster = 42,
     MonsterType = 47,
     Spell = 66,
@@ -17,4 +21,7 @@ public enum TableId
     Teleporter = 72,
     Zaap = 76,
     AvatarBreed = 86,
+    Bags = 121,
+    Ability = 135,
+    AbilityCategory = 136,
 }

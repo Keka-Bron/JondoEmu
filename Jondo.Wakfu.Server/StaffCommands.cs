@@ -1,11 +1,13 @@
 using System.Globalization;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
 
-/// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>.</summary>
-public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, Action<string> log)
+/// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
+/// <c>.item ID [N]</c>, <c>.kamas N</c>.</summary>
+public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log)
 {
     private const string ServerName = "Jondo";
 
@@ -16,6 +18,20 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, Action<s
             return false;
 
         string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        int[] numbers = [.. words.Skip(1).Select(word => int.TryParse(word, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) ? number : 0)];
+        if (words[0] == ".item" && numbers.Length is 1 or 2)
+        {
+            log($"staff: character {character.Id} gets item {numbers[0]}");
+            await items.GiveAsync(client, numbers[0], numbers.ElementAtOrDefault(1) is > 0 and var many ? many : 1);
+            return true;
+        }
+
+        if (words[0] == ".kamas" && numbers.Length == 1)
+        {
+            await items.PayAsync(client, numbers[0]);
+            return true;
+        }
+
         if (words[0] != ".goto" || words.Length is not (2 or 4))
         {
             await SayAsync(client, Texts.StaffUsage(client.Language));

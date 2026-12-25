@@ -1,0 +1,250 @@
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Protocol.Messages;
+
+/// <summary>A socket of an item, with the rune in it if there is one.</summary>
+/// <param name="Colour">1 red, 2 green, 3 blue, 4 white, which takes any.</param>
+/// <param name="Rune">The item in it; 0 is none.</param>
+/// <param name="Shards">How much its rune has grown.</param>
+public readonly record struct Socket(int Colour, int Rune = 0, int Shards = 0);
+
+/// <summary>An item somebody has, in the three ways the client reads one: among many, as news and as protobuf.</summary>
+/// <param name="Kind">Its row in the table of items.</param>
+public sealed record ItemSheet(long Uid, int Kind, int Quantity)
+{
+    /// <summary>The elements it gives mastery and resistance in, for those that give it in some of them; a bit for each.</summary>
+    public int Damage { get; init; }
+    public int Resistance { get; init; }
+
+    /// <summary>Its sockets, once they have been revealed.</summary>
+    public IReadOnlyList<Socket> Sockets { get; init; } = [];
+
+    private bool HasElements => (Damage | Resistance) != 0;
+
+    internal void Write(WireWriter writer)
+    {
+        writer.Long(Uid).Int(Kind).Short(Quantity);
+        WriteParts(writer);
+        writer.Bool(false);                              // the look of another item
+    }
+
+    internal void WriteParts(WireWriter writer)
+    {
+        writer.Bool(false).Bool(false);                  // a pet and its experience
+        writer.Bool(Sockets.Count > 0);
+        if (Sockets.Count > 0)
+        {
+            writer.Short(Sockets.Count);
+            for (int place = 0; place < Sockets.Count; place++)
+                writer.Byte(place).Int(Sockets[place].Rune).Byte(Sockets[place].Colour).Int(Sockets[place].Shards);
+            writer.Short(0).Int(0).Int(0).Byte(0);       // more properties, sublimations and charges
+        }
+
+        writer.Bool(false).Bool(false);                  // a companion and who it is bound to
+        writer.Bool(HasElements);
+        if (HasElements)
+            writer.Byte(Damage).Byte(Resistance);
+        writer.Bool(false);                              // what has been merged into it
+    }
+
+    internal ProtoWriter Pack()
+    {
+        ProtoWriter item = new ProtoWriter().Number(1, Uid).Number(2, Kind).Number(3, Quantity);
+        if (Sockets.Count > 0)
+            item.Message(52, PackSockets());
+        return HasElements ? item.Message(56, new ProtoWriter().Number(1, Damage).Number(2, Resistance)) : item;
+    }
+
+    internal ProtoWriter PackSockets()
+    {
+        var sockets = new ProtoWriter();
+        for (int place = 0; place < Sockets.Count; place++)
+            sockets.Message(1, new ProtoWriter().Number(10, place).Number(11, Sockets[place].Rune).Number(12, Sockets[place].Colour).Number(14, Sockets[place].Shards));
+        return sockets;
+    }
+
+    /// <summary>All the items somebody has among its equipment.</summary>
+    public static byte[] PackAll(IEnumerable<ItemSheet> items)
+    {
+        var all = new ProtoWriter();
+        foreach (ItemSheet item in items)
+            all.Message(1, item.Pack());
+        return all.ToArray();
+    }
+}
+
+/// <summary>What an item has turned out to be: its elements and its sockets.</summary>
+public sealed record ItemRevealed(ItemSheet Item) : IToClient
+{
+    private const int NoError = 0;
+
+    public void Write(WireWriter writer)
+    {
+        byte[] sockets = Item.PackSockets().ToArray();
+        writer.Int(NoError).Long(Item.Uid).Bool(false);
+        if ((Item.Damage | Item.Resistance) != 0)
+            writer.Int(2).Byte(Item.Damage).Byte(Item.Resistance);
+        else
+            writer.Int(0);
+        writer.Block(sockets);
+    }
+}
+
+/// <summary>The elements a player chooses for an item that gives something in some of them; a bit for each.</summary>
+public readonly record struct ChooseElementsRequest(long Uid, int Damage, int Resistance)
+{
+    public static ChooseElementsRequest Read(WireReader body) => new(body.Long(), body.Byte(), body.Byte());
+}
+
+/// <summary>A bag with what it has in each of its places.</summary>
+/// <param name="Slot">Which of the bags of its owner it is.</param>
+public sealed record BagSheet(long Uid, int Kind, int Slot, int Size, IReadOnlyList<(int Place, ItemSheet Item)> Items, IReadOnlyList<long> Locked)
+{
+    private const int NotBound = 0;
+
+    internal void Write(WireWriter writer)
+    {
+        writer.Long(Uid).Int(Kind).Byte(Slot).Short(Size).Byte(NotBound);
+        writer.Short(Items.Count);
+        foreach (var (place, item) in Items)
+        {
+            writer.Short(place);
+            item.Write(writer);
+        }
+
+        writer.Short(Locked.Count);
+        foreach (long uid in Locked)
+            writer.Long(uid);
+    }
+}
+
+/// <summary>Something that has happened to an item of the bags.</summary>
+public abstract record ItemChange(long Uid)
+{
+    internal abstract void Write(WireWriter writer);
+}
+
+/// <param name="Quiet">Whether the client is not to say that there is something new.</param>
+public sealed record ItemPut(ItemSheet Item, long Bag, int Place, bool Quiet) : ItemChange(Item.Uid)
+{
+    private const int Kind = 0, OwnLook = 0;
+
+    internal override void Write(WireWriter writer)
+    {
+        writer.Byte(Kind).Int(Item.Kind).Short(Item.Quantity).Long(Bag).Short(Place).Bool(Quiet);
+        Item.WriteParts(writer);
+        writer.Int(OwnLook);
+    }
+}
+
+public sealed record ItemGone(long Uid) : ItemChange(Uid)
+{
+    internal override void Write(WireWriter writer) => writer.Byte(1);
+}
+
+public sealed record ItemCount(long Uid, int Quantity) : ItemChange(Uid)
+{
+    internal override void Write(WireWriter writer) => writer.Byte(2).Short(Quantity);
+}
+
+/// <summary>What changes in the bags of the player.</summary>
+/// <param name="Announced">Whether the client tells of it on the screen.</param>
+public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool Announced) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Bool(Announced);
+        foreach (ItemChange change in Changes)
+        {
+            writer.Long(change.Uid);
+            change.Write(writer);
+        }
+    }
+}
+
+/// <summary>A character carries another bag, which was an item until now.</summary>
+public sealed record BagCarried(long CharacterId, BagSheet Bag) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        var bag = new WireWriter();
+        Bag.Write(bag);
+        writer.Long(CharacterId).Block(bag.ToArray());   // what changes in the others would go after
+    }
+}
+
+/// <summary>Numbers for the client to give to the items it splits.</summary>
+public sealed record MoreUids(IReadOnlyList<long> Uids) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Bool(false).Byte(Uids.Count);             // besides those it still has
+        foreach (long uid in Uids)
+            writer.Long(uid);
+    }
+}
+
+/// <summary>What everybody sees somebody wear.</summary>
+public sealed record WornSeen(long ActorId, IReadOnlyList<(int Position, int Kind)> Items) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(ActorId).Byte(Items.Count);
+        foreach (var (position, kind) in Items)
+            writer.Byte(position).Int(kind).Int(0);      // with its own look
+    }
+}
+
+/// <summary>To carry a bag that is still an item inside another.</summary>
+/// <param name="Slot">Which of the places for bags.</param>
+public readonly record struct CarryBagRequest(long Uid, long From, long CharacterId, int Slot)
+{
+    public static CarryBagRequest Read(WireReader body) => new(body.Long(), body.Long(), body.Long(), (sbyte)body.Byte());
+}
+
+/// <summary>To put an empty bag inside another, as an item.</summary>
+public readonly record struct PutBagAwayRequest(long Into, long Uid, int Place)
+{
+    public static PutBagAwayRequest Read(WireReader body)
+    {
+        var (into, uid) = (body.Long(), body.Long());
+        body.Long();                                     // the two of them again
+        body.Long();
+        return new(into, uid, (sbyte)body.Byte());
+    }
+}
+
+/// <summary>
+/// An item put in another place. The client has done it already, by the same rules as the server; when only some of
+/// them go, it has also given a number to those.
+/// </summary>
+public readonly record struct MoveItemRequest(long Uid, long To, long From, int Place, long Apart, int Quantity)
+{
+    public static MoveItemRequest Read(WireReader body)
+    {
+        var (uid, to, from, place) = (body.Long(), body.Long(), body.Long(), body.Short());
+        return body.Bool() ? new(uid, to, from, place, body.Long(), body.Short()) : new(uid, to, from, place, 0, 0);
+    }
+}
+
+/// <summary>An item dropped on a bag, wherever there is room in it.</summary>
+public readonly record struct DropOnBagRequest(long Bag, int Slot, long Uid)
+{
+    public static DropOnBagRequest Read(WireReader body) => new(body.Long(), body.Byte(), body.Long());
+}
+
+/// <summary>The bags put in order, by one of the client's ways.</summary>
+public readonly record struct SortBagsRequest(int Order, long CharacterId, int Bags)
+{
+    public static SortBagsRequest Read(WireReader body) => new(body.Byte(), body.Long(), body.Byte());
+}
+
+public readonly record struct LockItemsRequest(long CharacterId, IReadOnlyList<long> Uids, bool Locked)
+{
+    public static LockItemsRequest Read(WireReader body)
+    {
+        long character = body.Long();
+        long[] uids = [.. Enumerable.Range(0, body.Short()).Select(_ => body.Long())];
+        return new(character, uids, body.Bool());
+    }
+}

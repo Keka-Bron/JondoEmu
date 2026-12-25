@@ -1,0 +1,115 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Microsoft.Data.Sqlite;
+
+namespace Jondo.Wakfu.Server.Items;
+
+/// <summary>The items and the purses, in the same database as the characters.</summary>
+public sealed class SqliteItems : IWakfuItems
+{
+    /// <summary>The client gives numbers of its own to what it splits, all over this.</summary>
+    private const string OwnNumbers = "Uid < 1000000000000";
+
+    private readonly string _connection;
+    private long _last;
+
+    public SqliteItems(string connectionString)
+    {
+        _connection = connectionString;
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText =
+            """
+            CREATE TABLE IF NOT EXISTS WakfuItems (
+                Uid INTEGER PRIMARY KEY,
+                Owner INTEGER NOT NULL,
+                Kind INTEGER NOT NULL,
+                Quantity INTEGER NOT NULL,
+                Bag INTEGER NOT NULL,
+                Place INTEGER NOT NULL,
+                Damage INTEGER NOT NULL,
+                Resistance INTEGER NOT NULL,
+                Sockets TEXT NOT NULL,
+                Locked INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS WakfuItemsByOwner ON WakfuItems (Owner);
+            CREATE TABLE IF NOT EXISTS WakfuPurses (AccountId INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL);
+            """;
+        command.ExecuteNonQuery();
+        command.CommandText = $"SELECT COALESCE(MAX(Uid), 0) FROM WakfuItems WHERE {OwnNumbers}";
+        _last = (long)command.ExecuteScalar()!;
+    }
+
+    public long NextUid() => Interlocked.Increment(ref _last);
+
+    public IReadOnlyList<OwnedItem> Of(long characterId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
+        command.Parameters.AddWithValue("$owner", characterId);
+        using SqliteDataReader row = command.ExecuteReader();
+        List<OwnedItem> items = [];
+        while (row.Read())
+            items.Add(new OwnedItem(row.GetInt64(0), characterId, row.GetInt32(1))
+            {
+                Quantity = row.GetInt32(2), Bag = row.GetInt64(3), Place = row.GetInt32(4),
+                Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Sockets = SocketsIn(row.GetString(7)), Locked = row.GetBoolean(8),
+            });
+        return items;
+    }
+
+    public void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        foreach (long uid in gone)
+            Run(db, all, "DELETE FROM WakfuItems WHERE Uid = $uid", ("$uid", uid));
+        foreach (OwnedItem item in changed)
+            Run(db, all,
+                "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked)",
+                ("$uid", item.Uid), ("$owner", item.Owner), ("$kind", item.Kind), ("$quantity", item.Quantity), ("$bag", item.Bag),
+                ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
+                ("$sockets", string.Join(',', item.Sockets.Select(socket => $"{socket.Colour}:{socket.Rune}:{socket.Shards}"))), ("$locked", item.Locked));
+        all.Commit();
+    }
+
+    public long Kamas(long accountId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Kamas FROM WakfuPurses WHERE AccountId = $account";
+        command.Parameters.AddWithValue("$account", accountId);
+        return command.ExecuteScalar() is long kamas ? kamas : 0;
+    }
+
+    public long? Pay(long accountId, long amount)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        Run(db, all, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", accountId));
+        if (Run(db, all, "UPDATE WakfuPurses SET Kamas = Kamas + $amount WHERE AccountId = $account AND Kamas + $amount >= 0",
+                ("$account", accountId), ("$amount", amount)) == 0)
+            return null;
+        all.Commit();
+        return Kamas(accountId);
+    }
+
+    private static Socket[] SocketsIn(string text) =>
+        [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Split(':')).Select(each => new Socket(int.Parse(each[0]), int.Parse(each[1]), int.Parse(each[2])))];
+
+    private static int Run(SqliteConnection db, SqliteTransaction within, string text, params (string Name, object Value)[] values)
+    {
+        using SqliteCommand command = db.CreateCommand();
+        command.Transaction = within;
+        command.CommandText = text;
+        foreach (var (name, value) in values)
+            command.Parameters.AddWithValue(name, value);
+        return command.ExecuteNonQuery();
+    }
+
+    private SqliteConnection Open()
+    {
+        var db = new SqliteConnection(_connection);
+        db.Open();
+        return db;
+    }
+}

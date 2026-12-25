@@ -2,7 +2,6 @@ using System.Net.Sockets;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Network;
 using Jondo.Wakfu.Server;
-using Jondo.Wakfu.Server.Characters;
 
 namespace Jondo.Unity.Server.Wakfu;
 
@@ -28,7 +27,7 @@ public static class WakfuFrontend
                 Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress,
                 ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
             };
-            _server = new WakfuServer(settings, new WakfuAccounts(), new SqliteCharacters(Paths.WorldConnectionString), Log);
+            _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WorldConnectionString), Log);
             _server.Start();
             Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");
             _ = Task.Run(FindTheGroundAsync);

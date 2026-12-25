@@ -23,7 +23,7 @@ public static class EffectAction
     public const int SetHealth = 16, SetMovementPoints = 951;
 
     /// <summary>Room for more, for as long as it lasts; it may bring as much with it.</summary>
-    public const int HealthBoost = 20, WakfuPointsBoost = 191, WakfuPointsLower = 192;
+    public const int HealthBoost = 20, HealthLower = 21, WakfuPointsBoost = 191, WakfuPointsLower = 192;
 
     /// <summary>Its health stops there, whatever hits it.</summary>
     public const int LeastHealth = 877;
@@ -91,6 +91,16 @@ public static class EffectAction
         ActionPointsBoost => FighterStat.ActionPoints,
         MovementPointsBoost => FighterStat.MovementPoints,
         WakfuPointsBoost => FighterStat.WakfuPoints,
+        _ => null,
+    };
+
+    /// <summary>What there is room for less of.</summary>
+    public static FighterStat? Lowers(int action) => action switch
+    {
+        HealthLower => FighterStat.Health,
+        ActionPointsLower => FighterStat.ActionPoints,
+        MovementPointsLower => FighterStat.MovementPoints,
+        WakfuPointsLower => FighterStat.WakfuPoints,
         _ => null,
     };
 

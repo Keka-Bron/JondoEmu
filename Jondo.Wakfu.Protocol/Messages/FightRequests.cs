@@ -19,6 +19,22 @@ public sealed record FightReadyRequest(bool Ready)
     public static FightReadyRequest Read(WireReader body) => new(body.Bool());
 }
 
+/// <summary>A fighter uses something it wears or carries on a cell.</summary>
+/// <param name="ItemUid">The item itself, by its own number.</param>
+public sealed record FightItemUseRequest(long FighterId, long ItemUid, Cell Target)
+{
+    /// <param name="skilled">Whether it comes with the skill it is used through.</param>
+    public static FightItemUseRequest Read(WireReader body, bool skilled)
+    {
+        long fighter = body.Long();
+        if (skilled)
+            body.Long();
+        long item = body.Long();
+        body.Byte();
+        return new(fighter, item, Cell.Read(body));
+    }
+}
+
 /// <summary>A fighter wants to walk along those cells.</summary>
 public sealed record FighterPathRequest(long FighterId, IReadOnlyList<Cell> Path)
 {

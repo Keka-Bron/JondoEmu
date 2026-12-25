@@ -15,6 +15,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public int Index { get; init; }
     public int Health { get; init; }
     public SpellSheet Spells { get; init; } = SpellSheet.None;
+    public IReadOnlyList<BagSheet> Bags { get; init; } = [];
+
+    /// <summary>What it is seen to wear.</summary>
+    public IReadOnlyList<(int Position, int Kind)> Worn { get; init; } = [];
 
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
@@ -43,7 +47,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Identity(writer);
         writer.Byte(0);                                  // equipment sheet in use
         Look(writer);
-        writer.Byte(0);                                  // equipment seen
+        Seen(writer);
         Creation(writer);
         writer.Long(Experience);
         writer.Int(Nation);
@@ -67,7 +71,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(NoPhoenix);
         Spells.WriteAll(writer);
         writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
-        writer.Short(0);                                 // bags
+        writer.Short(Bags.Count);
+        foreach (BagSheet bag in Bags)
+            bag.Write(writer);
         writer.Short(0);                                 // items about to be lost
         writer.Bool(false).Bool(false);                  // what only two breeds have
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
@@ -88,9 +94,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false);                              // properties in the world
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // occupation
-        Spells.WriteDeck(writer);
+        Spells.WriteDecks(writer);
         writer.Short(0);                                 // dungeons done
-        writer.Byte(0);                                  // equipment seen
+        Seen(writer);
         writer.Bool(false);                              // costume
         writer.Short(Index);
         writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
@@ -109,7 +115,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // characteristics anybody may know
         writer.Bool(false);                              // properties in a fight
         writer.Int(NoFight).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false);
-        writer.Byte(0);                                  // equipment seen
+        Seen(writer);
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
         writer.Bool(false);                              // properties in the world
         writer.Long(0);                                  // group
@@ -150,6 +156,13 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>Id, kind and owner, name and breed: how every big form starts.</summary>
     private void Identity(WireWriter writer) =>
         writer.Long(Id).Byte(PlayerKind).Long(OwnerId).Text(Name).Short(Breed);
+
+    private void Seen(WireWriter writer)
+    {
+        writer.Byte(Worn.Count);
+        foreach (var (position, kind) in Worn)
+            writer.Byte(position).Int(kind).Int(0);      // with its own look
+    }
 
     private void Look(WireWriter writer) => writer.Short(Appearance.Length).Raw(Appearance);
 

@@ -3,9 +3,11 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
@@ -27,12 +29,14 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
     private readonly WorldEntry _world;
+    private readonly ItemHandler _items;
+    private readonly BuildHandler _builds;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
 
     public WakfuServer(
-        WakfuSettings settings, IWakfuAccounts accounts, IWakfuCharacters characters, Action<string> log,
+        WakfuSettings settings, IWakfuAccounts accounts, WakfuStorage storage, Action<string> log,
         TimeProvider? clock = null)
     {
         _profile = ProtocolProfile.For(settings.ClientVersion);
@@ -43,19 +47,25 @@ public sealed class WakfuServer : IAsyncDisposable
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
 
         settings = settings with { Port = Port };
-        WorldEntry world = _world = new WorldEntry(characters, _population, _scenery, log);
+        IWakfuCharacters characters = storage.Characters;
+        _items = new ItemHandler(storage.Items, storage.Builds, log);
+        _items.AddTo(_handlers);
+        _builds = new BuildHandler(_items, _population, log);
+        _builds.AddTo(_handlers);
+        WorldEntry world = _world = new WorldEntry(characters, _items, _population, _scenery, log);
         world.AddTo(_handlers);
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
-        _fights = new FightHandler(characters, _population, _walks, clock ?? TimeProvider.System, log);
+        _fights = new FightHandler(characters, _items, _population, _walks, clock ?? TimeProvider.System, log);
         _fights.AddTo(_handlers);
+        _items.IsBusy = _fights.IsFighting;
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), log);
         _residents.AddTo(_handlers);
         world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync]);
-        new ChatHandler(_population, new StaffCommands(world, _walks, log)).AddTo(_handlers);
-        var choice = new CharacterHandler(settings, characters, world, log);
+        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
+        var choice = new CharacterHandler(settings, characters, world, _items, log);
         choice.AddTo(_handlers);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
@@ -75,8 +85,12 @@ public sealed class WakfuServer : IAsyncDisposable
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
         _population.Monsters = new MonsterGroups(_walks.Maps, Monster.All(folder), MonsterArea.Load(_content));
-        _world.Spells = new SpellBook(folder);
-        _fights.Challengers = Challengers.From(folder);
+        var spells = new SpellBook(folder);
+        _world.Spells = spells;
+        _items.UseClient(folder, spells);
+        _builds.Spells = spells;
+        _builds.Abilities = new AbilityBook(folder);
+        _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }
 
     public void Start() => _accepting = AcceptAsync();

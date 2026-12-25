@@ -17,7 +17,7 @@ public sealed class WorldTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
     }

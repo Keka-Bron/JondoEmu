@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Microsoft.Data.Sqlite;
 
@@ -15,7 +16,11 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
         _alive = new SqliteConnection(connection);
         _alive.Open();
         _store = new SqliteCharacters(connection);
+        Storage = WakfuStorage.In(connection) with { Characters = this };
     }
+
+    /// <summary>All that the server keeps, these characters among it.</summary>
+    public WakfuStorage Storage { get; }
 
     public IReadOnlyList<WakfuCharacter> Of(long accountId) => _store.Of(accountId);
 

@@ -1,12 +1,13 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Items;
 
 namespace Jondo.Wakfu.Server;
 
 /// <summary>The choice screen: the list of the account, and making, deleting, sorting and choosing a character.</summary>
 public sealed class CharacterHandler(
-    WakfuSettings settings, IWakfuCharacters characters, WorldEntry world, Action<string> log)
+    WakfuSettings settings, IWakfuCharacters characters, WorldEntry world, ItemHandler items, Action<string> log)
 {
     private const int SuggestedNames = 10;
 
@@ -30,8 +31,8 @@ public sealed class CharacterHandler(
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
-        await WorldEntry.SendEquipmentAsync(client, owned);
-        await client.SendAsync(new CharacterList([.. owned.Select(character => WorldEntry.SheetOf(character).ForTheList())]));
+        await items.SendOutfitsAsync(client, owned);
+        await client.SendAsync(new CharacterList([.. owned.Select(character => (WorldEntry.SheetOf(character) with { Worn = items.Seen(character) }).ForTheList())]));
     }
 
     private Task SuggestAsync(WakfuConnection client, WireReader body) =>

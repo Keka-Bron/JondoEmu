@@ -43,15 +43,13 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
     private Challenger? Summoned(int kind, int level) =>
         monsters?.GetValueOrDefault(kind) is { } monster ? Of(monster, level > 0 ? level : monster.MinLevel, 0, default) : null;
 
-    /// <summary>The levels at which a character has room for one more passive spell.</summary>
-    private static readonly int[] RoomForPassives = [10, 20, 30, 50, 100, 200];
+    /// <summary>Those spells of a deck, without its empty places.</summary>
+    public IReadOnlyList<FightSpell> Of(IEnumerable<int> deck, int level) =>
+        [.. deck.Where(id => id != 0).Select(book.Spell).OfType<Spell>().Select(spell => Of(spell, level))];
 
-    /// <summary>The first passive spells of a breed that there is room for, until a player can choose.</summary>
+    /// <summary>The passive spells a breed has at a level; no character has room for all of them.</summary>
     public IReadOnlyList<FightSpell> PassivesOf(int breed, int level) =>
-    [
-        .. book.Of(breed, level).Where(spell => spell.IsPassive).OrderBy(spell => spell.FromLevel).ThenBy(spell => spell.Order)
-            .Take(RoomForPassives.Count(from => from <= level)).Select(spell => Of(spell, level)),
-    ];
+        [.. book.Of(breed, level).Where(spell => spell.IsPassive).Select(spell => Of(spell, level))];
 
     public FightSpell Of(Spell spell, int level)
     {
@@ -59,11 +57,29 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         FightSpell made = new(spell.Id, spell.Id, level, 0, 0, 0, effects)
         {
             CriticalEffects = [.. book.EffectsOf(spell, level, critical: true)],
-            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State, AreaOf = book.Area, SummonOf = Summoned, SpellOf = (id, at) => book.Spell(id) is { } other ? Of(other, at) : null,
             Power = effects.Sum(effect => PowerOf(effect, level, Deepest)),
         };
+        made = With(made);
         return Cast(made, spell.Cast) with { Others = [.. spell.OtherCasts.Select(other => (other.Criterion, Cast(made, other.Cast)))] };
     }
+
+    /// <summary>A weapon, or something else that is used on somebody, as if it were a spell.</summary>
+    public FightSpell Of(long uid, Item item, IReadOnlyList<SpellEffect> uses)
+    {
+        IReadOnlyList<SpellEffect> effects = [.. uses.Where(effect => !effect.Critical && effect.IsAt(item.Level))];
+        return With(new FightSpell(uid, item.Id, item.Level, item.ActionPoints, item.MinRange, item.MaxRange, effects)
+        {
+            IsItem = true, MovementCost = item.MovementPoints, WakfuCost = item.WakfuPoints, CriticalEffects = [.. uses.Where(effect => effect.Critical && effect.IsAt(item.Level))],
+            InLineOnly = item.InLineOnly, OnFreeCellOnly = item.OnFreeCellOnly, Power = effects.Sum(effect => PowerOf(effect, item.Level, Deepest)),
+        });
+    }
+
+    /// <summary>Gives a spell the tables that what it does may need.</summary>
+    public FightSpell With(FightSpell spell) => spell with
+    {
+        Inside = book.Within, EffectOf = book.Effect, StateOf = book.State, AreaOf = book.Area, SummonOf = Summoned,
+        SpellOf = (id, at) => book.Spell(id) is { } other ? Of(other, at) : null,
+    };
 
     private static FightSpell Cast(FightSpell spell, CastRules rules) => spell with
     {
