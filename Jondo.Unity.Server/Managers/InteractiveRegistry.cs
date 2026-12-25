@@ -271,6 +271,7 @@ namespace Jondo.Unity.Server.Managers
 
         public static void Initialize()
         {
+            using var _ = Interactives.Filling.EnterScope();
             var fresh = new Tables();
             AbyssalBase.Reset();
             _building = fresh;

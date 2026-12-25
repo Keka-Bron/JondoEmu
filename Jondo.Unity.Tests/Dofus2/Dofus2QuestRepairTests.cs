@@ -164,7 +164,8 @@ public sealed class Dofus2QuestRepairTests
             await fight.AiTurnAsync(monster);
             Assert.True(before != monster.Cell || player.Life < life, $"did nothing on {before} in turn {turn}");
         }
-        Assert.True(player.Life < player.MaxLife, "it never reached the character");
+        // Beside it is enough: the blow of the turn it arrives in may miss.
+        Assert.True(player.Life < player.MaxLife || Dofus2Maps.Distance(monster.Cell, foe) <= 1, "it never reached the character");
     }
 
     [Theory]

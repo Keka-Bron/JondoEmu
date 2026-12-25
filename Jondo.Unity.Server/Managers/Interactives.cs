@@ -183,8 +183,12 @@ namespace Jondo.Unity.Server.Managers
         public static IReadOnlyList<Waypoint> Waypoints => _ordered;
         public static IEnumerable<long> MapIds => _byMap.Keys;
 
+        /// <summary>Held while these elements, or the registry made out of them, are being filled: one set at a time.</summary>
+        internal static readonly System.Threading.Lock Filling = new();
+
         public static void Initialize()
         {
+            using var _ = Filling.EnterScope();
             var fresh = new Tables();
             _building = fresh;
             try
