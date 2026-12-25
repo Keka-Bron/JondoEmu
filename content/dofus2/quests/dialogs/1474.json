@@ -1,0 +1,36 @@
+{
+ "npc": 1474,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "PK>99&Pm=76288522",
+   "message": 9282
+  },
+  {
+   "criterion": "PK>99&Pm=76289546",
+   "message": 9284
+  }
+ ],
+ "messages": {
+  "9282": [
+   {
+    "reply": 9520,
+    "criterion": "PK>99&Pm=76288522",
+    "do": [
+     "kamas:-100",
+     "map.go:76289546:316"
+    ]
+   }
+  ],
+  "9284": [
+   {
+    "reply": 9523,
+    "criterion": "PK>99&Pm=76289546",
+    "do": [
+     "kamas:-100",
+     "map.go:76288522:380"
+    ]
+   }
+  ]
+ }
+}

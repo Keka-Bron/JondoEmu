@@ -1,0 +1,171 @@
+{
+  "npc": 1468,
+  "why": "M.O. Malikila: the hall of the crater's dungeon, where one of four pairs is chosen, and the way out of each pair's room. Texts and replies of 2.07 Npcs.d2o; which leads to which follows the later world. The day's wait of message 9095 is not kept.",
+  "start": [
+    {
+      "if": "map:74977795",
+      "message": 9093
+    },
+    {
+      "if": "map:74979841",
+      "message": 11973
+    },
+    {
+      "if": "map:74979843",
+      "message": 11973
+    },
+    {
+      "if": "map:74979845",
+      "message": 11973
+    },
+    {
+      "if": "map:74979847",
+      "message": 11973
+    }
+  ],
+  "messages": {
+    "9093": [
+      {
+        "reply": 9237,
+        "next": 9094
+      },
+      {
+        "reply": 9240,
+        "do": [
+          "map.go:74973185:301"
+        ]
+      }
+    ],
+    "9094": [
+      {
+        "reply": 9238,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978817"
+        ]
+      },
+      {
+        "reply": 12961,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978819"
+        ]
+      },
+      {
+        "reply": 12960,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978821"
+        ]
+      },
+      {
+        "reply": 12959,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978823"
+        ]
+      },
+      {
+        "reply": 12958,
+        "if": "map:74977795",
+        "next": 11632
+      },
+      {
+        "reply": 9241,
+        "if": "map:74977795"
+      },
+      {
+        "reply": 9241,
+        "if": "map:74979841",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 9241,
+        "if": "map:74979843",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 9241,
+        "if": "map:74979845",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 9241,
+        "if": "map:74979847",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      }
+    ],
+    "11632": [
+      {
+        "reply": 12965,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978817"
+        ]
+      },
+      {
+        "reply": 12964,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978819"
+        ]
+      },
+      {
+        "reply": 12963,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978821"
+        ]
+      },
+      {
+        "reply": 12962,
+        "if": "map:74977795",
+        "do": [
+          "dungeon.room:74978823"
+        ]
+      },
+      {
+        "reply": 12966,
+        "if": "map:74977795"
+      }
+    ],
+    "11973": [
+      {
+        "reply": 12966,
+        "if": "map:74979841",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 12966,
+        "if": "map:74979843",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 12966,
+        "if": "map:74979845",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      },
+      {
+        "reply": 12966,
+        "if": "map:74979847",
+        "do": [
+          "map.go:74973185:301"
+        ]
+      }
+    ]
+  }
+}

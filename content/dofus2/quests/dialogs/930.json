@@ -1,0 +1,31 @@
+{
+ "npc": 930,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=237",
+   "message": 4155
+  },
+  {
+   "offer": true,
+   "message": 4154
+  }
+ ],
+ "messages": {
+  "4154": [
+   {
+    "reply": 3643,
+    "criterion": "Xc=237",
+    "do": [
+     "quest.begin:237"
+    ]
+   }
+  ],
+  "4155": [
+   {
+    "reply": 3697,
+    "criterion": "Qa=237&Xd!969"
+   }
+  ]
+ }
+}

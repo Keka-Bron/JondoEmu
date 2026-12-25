@@ -1,0 +1,62 @@
+{
+ "npc": 79,
+ "why": "Class master: his own texts and replies (2.07 Npcs.d2o). The orb of reconstitution (item 10563) says that the masters of the class temples know how to use it. Nothing says what else he answers. INFERRED: which reply leads to which message.",
+ "start": [
+  {
+   "message": 121
+  }
+ ],
+ "messages": {
+  "121": [
+   {
+    "reply": 7455,
+    "if": "item:10563:1",
+    "next": 7465
+   }
+  ],
+  "7465": [
+   {
+    "reply": 7259,
+    "next": 10847
+   },
+   {
+    "reply": 7260,
+    "next": 10849
+   }
+  ],
+  "10847": [
+   {
+    "reply": 11945,
+    "if": "stats.raised:0",
+    "next": 10848
+   }
+  ],
+  "10848": [
+   {
+    "reply": 11946,
+    "if": "item:10563:1",
+    "do": [
+     "item.take:10563:1",
+     "stats.reset:0"
+    ]
+   }
+  ],
+  "10849": [
+   {
+    "reply": 11947,
+    "if": "stats.raised:101",
+    "next": 10850
+   }
+  ],
+  "10850": [
+   {
+    "reply": 11948,
+    "if": "item:10563:1",
+    "do": [
+     "item.take:10563:1",
+     "stats.reset:101"
+    ]
+   }
+  ]
+ }
+}

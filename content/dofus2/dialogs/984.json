@@ -1,0 +1,35 @@
+{
+ "npc": 984,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:315:1172",
+   "message": 4673
+  },
+  {
+   "if": "align.awaits:315:1172",
+   "message": 4674
+  },
+  {
+   "message": 4673
+  }
+ ],
+ "messages": {
+  "4673": [
+   {
+    "reply": 4013,
+    "if": "align.awaits:315:1172",
+    "next": 4674
+   }
+  ],
+  "4674": [
+   {
+    "reply": 4014,
+    "if": "align.awaits:315:1172",
+    "do": [
+     "align.fight:315.1172"
+    ]
+   }
+  ]
+ }
+}

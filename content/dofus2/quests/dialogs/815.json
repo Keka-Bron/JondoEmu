@@ -1,0 +1,102 @@
+{
+ "npc": 815,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=155&Xd=5489&Xd!598",
+   "message": 3391
+  },
+  {
+   "criterion": "Qa=155&Xd=5490&Xd!600",
+   "message": 3392
+  },
+  {
+   "criterion": "Qa=155&Xd=5491&Xd!602",
+   "message": 3393
+  },
+  {
+   "criterion": "Qa=155&Xd=5492&Xd!604",
+   "message": 3394
+  },
+  {
+   "criterion": "Qa=155&Xd=5493&Xd!606",
+   "message": 3395
+  },
+  {
+   "criterion": "Qa=155&Xd=5494&Xd!608",
+   "message": 3396
+  },
+  {
+   "criterion": "Xc=155",
+   "message": 3389
+  }
+ ],
+ "messages": {
+  "3389": [
+   {
+    "reply": 3021
+   },
+   {
+    "reply": 3020,
+    "criterion": "Xc=155",
+    "do": [
+     "quest.begin:155"
+    ]
+   }
+  ],
+  "3391": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5489&Qo=598",
+    "do": [
+     "quest.objective:155:598"
+    ]
+   }
+  ],
+  "3392": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5490&Qo=600",
+    "do": [
+     "quest.objective:155:600"
+    ]
+   }
+  ],
+  "3393": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5491&Qo=602",
+    "do": [
+     "quest.objective:155:602"
+    ]
+   }
+  ],
+  "3394": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5492&Qo=604",
+    "do": [
+     "quest.objective:155:604"
+    ]
+   }
+  ],
+  "3395": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5493&Qo=606",
+    "do": [
+     "quest.objective:155:606"
+    ]
+   }
+  ],
+  "3396": [
+   {
+    "reply": 3020,
+    "criterion": "Qa=155&Xd=5494&Qo=608",
+    "do": [
+     "quest.objective:155:608"
+    ]
+   }
+  ]
+ }
+}

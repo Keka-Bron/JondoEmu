@@ -1,0 +1,51 @@
+{
+ "npc": 597,
+ "why": "Teaches shoemaker in Astrub. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 2403
+  }
+ ],
+ "messages": {
+  "2403": [
+   {
+    "reply": 2043,
+    "next": 2404
+   },
+   {
+    "reply": 2044,
+    "if": "job.canLearn:15",
+    "next": 2405
+   },
+   {
+    "reply": 2044,
+    "if": "!job.knows:15&!job.canLearn:15",
+    "next": 336
+   }
+  ],
+  "2404": [
+   {
+    "reply": 2044,
+    "if": "job.canLearn:15",
+    "next": 2405
+   },
+   {
+    "reply": 2044,
+    "if": "!job.knows:15&!job.canLearn:15",
+    "next": 336
+   }
+  ],
+  "2405": [
+   {
+    "reply": 2046,
+    "do": [
+     "job.learn:15"
+    ],
+    "next": 2406
+   },
+   {
+    "reply": 2045
+   }
+  ]
+ }
+}

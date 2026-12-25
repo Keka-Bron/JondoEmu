@@ -1,0 +1,113 @@
+{
+ "npc": 564,
+ "why": "Teaches hunter in the woods round Astrub to whoever beats the hunted gobball (monster 368) in two minutes, as Musa does (239.json). The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts; the clock covers the whole fight, and the time is proof enough, with no drumstick handed over.",
+ "start": [
+  {
+   "message": 2357
+  }
+ ],
+ "messages": {
+  "2357": [
+   {
+    "reply": 1962,
+    "next": 2358
+   },
+   {
+    "reply": 1963,
+    "next": 2359
+   },
+   {
+    "reply": 1964,
+    "if": "job.canLearn:41",
+    "next": 2361
+   },
+   {
+    "reply": 1964,
+    "if": "!job.knows:41&job.full:41",
+    "next": 8801
+   },
+   {
+    "reply": 1964,
+    "if": "!job.knows:41&!job.canLearn:41&!job.full:41",
+    "next": 336
+   },
+   {
+    "reply": 8835,
+    "if": "trial.done:41&!job.knows:41",
+    "next": 8800
+   },
+   {
+    "reply": 8834
+   }
+  ],
+  "2359": [
+   {
+    "reply": 1964,
+    "if": "job.canLearn:41",
+    "next": 2361
+   },
+   {
+    "reply": 1964,
+    "if": "!job.knows:41&job.full:41",
+    "next": 8801
+   },
+   {
+    "reply": 1964,
+    "if": "!job.knows:41&!job.canLearn:41&!job.full:41",
+    "next": 336
+   },
+   {
+    "reply": 8834
+   }
+  ],
+  "2361": [
+   {
+    "reply": 1965,
+    "next": 2362
+   },
+   {
+    "reply": 846
+   }
+  ],
+  "2362": [
+   {
+    "reply": 1966,
+    "do": [
+     "trial.fight:41:368"
+    ]
+   },
+   {
+    "reply": 846
+   }
+  ],
+  "8800": [
+   {
+    "reply": 1968,
+    "if": "trial.within:41:120&job.canLearn:41",
+    "do": [
+     "job.learn:41"
+    ],
+    "next": 2364
+   },
+   {
+    "reply": 1968,
+    "if": "!trial.within:41:120",
+    "next": 1175
+   },
+   {
+    "reply": 8834
+   }
+  ],
+  "1175": [
+   {
+    "reply": 1967,
+    "do": [
+     "trial.fight:41:368"
+    ]
+   },
+   {
+    "reply": 8834
+   }
+  ]
+ }
+}

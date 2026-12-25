@@ -1,0 +1,98 @@
+{
+ "npc": 711,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:305:1153&item:2609:1&item:2610:1&item:2611:1&item:2613:1",
+   "message": 4559
+  },
+  {
+   "if": "align.awaits:293:1126",
+   "message": 4557
+  },
+  {
+   "if": "align.awaits:293:1127",
+   "message": 4559
+  },
+  {
+   "if": "align.awaits:305:1151",
+   "message": 4557
+  },
+  {
+   "if": "align.awaits:305:1153",
+   "message": 4558
+  },
+  {
+   "if": "align.awaits:305:1153",
+   "message": 4559
+  },
+  {
+   "message": 4557
+  }
+ ],
+ "messages": {
+  "4557": [
+   {
+    "reply": 6132,
+    "if": "align.awaits:293:1126",
+    "do": [
+     "quest.objective:293:1126"
+    ],
+    "next": 4558
+   },
+   {
+    "reply": 6132,
+    "if": "align.awaits:305:1151",
+    "do": [
+     "quest.objective:305:1151"
+    ],
+    "next": 4558
+   }
+  ],
+  "4558": [
+   {
+    "reply": 3979,
+    "if": "align.awaits:305:1153",
+    "do": [
+     "quest.objective:305:1153"
+    ],
+    "next": 4622
+   }
+  ],
+  "4559": [
+   {
+    "reply": 3933,
+    "if": "align.awaits:293:1127&item:2613:1&item:2609:1&item:2610:1&item:2611:1",
+    "do": [
+     "item.take:2613:1",
+     "item.take:2609:1",
+     "item.take:2610:1",
+     "item.take:2611:1",
+     "quest.objective:293:1127"
+    ],
+    "next": 4560
+   },
+   {
+    "reply": 5915,
+    "if": "align.awaits:293:1127&kamas:10000",
+    "do": [
+     "kamas:-10000",
+     "quest.objective:293:1127"
+    ],
+    "next": 4560
+   },
+   {
+    "reply": 3933,
+    "if": "align.awaits:305:1153&item:2609:1&item:2610:1&item:2611:1&item:2613:1",
+    "do": [
+     "item.take:2609:1",
+     "item.take:2610:1",
+     "item.take:2611:1",
+     "item.take:2613:1",
+     "quest.objective:305:1153"
+    ],
+    "next": 4560
+   }
+  ]
+ }
+}

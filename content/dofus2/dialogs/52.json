@@ -1,0 +1,84 @@
+{
+ "npc": 52,
+ "why": "Teaches jeweller. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. INFERRED: the 25 pieces of gold of message 659 are the ore 313. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:397:1566",
+   "message": 1340
+  },
+  {
+   "message": 35
+  }
+ ],
+ "messages": {
+  "35": [
+   {
+    "reply": 282,
+    "next": 347
+   },
+   {
+    "reply": 284,
+    "if": "job.canLearn:16",
+    "do": [
+     "job.learn:16"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 284,
+    "if": "!job.knows:16&!job.canLearn:16",
+    "next": 336
+   },
+   {
+    "reply": 561,
+    "next": 659
+   }
+  ],
+  "347": [
+   {
+    "reply": 284,
+    "if": "job.canLearn:16",
+    "do": [
+     "job.learn:16"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 284,
+    "if": "!job.knows:16&!job.canLearn:16",
+    "next": 336
+   },
+   {
+    "reply": 561,
+    "next": 659
+   }
+  ],
+  "659": [
+   {
+    "reply": 562,
+    "if": "kamas:1000&item:313:25",
+    "do": [
+     "kamas:-1000",
+     "item.take:313:25",
+     "item.give:1501:1"
+    ]
+   }
+  ],
+  "1315": [
+   {
+    "reply": 980,
+    "if": "align.awaits:397:1566&!item:2141:1",
+    "do": [
+     "align.fight:397.1566"
+    ]
+   }
+  ],
+  "1340": [
+   {
+    "reply": 979,
+    "if": "align.awaits:397:1566",
+    "next": 1315
+   }
+  ]
+ }
+}

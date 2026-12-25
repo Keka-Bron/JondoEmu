@@ -38,6 +38,9 @@ internal sealed class Dofus2Connection
     public string Language { get; set; } = "es";
     public long CharacterId { get; set; }
     public Dofus2Player? Player { get; set; }
+    /// <summary>The character the client was sent back in with, its fight not being over.</summary>
+    public long ForcedCharacter { get; set; }
+    public bool GiftsOffered { get; set; }
     public bool Closed { get; private set; }
 
     /// <summary>How many messages went out so far: tells whether handling a request answered it.</summary>
@@ -98,6 +101,8 @@ internal sealed class Dofus2Connection
                 }
                 foreach (var (id, body) in frames)
                 {
+                    // Closed by what came before (another login of the account): its player has been saved and is gone.
+                    if (Closed) break;
                     NetworkMessage? message;
                     try
                     {

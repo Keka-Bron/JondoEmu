@@ -1,0 +1,107 @@
+{
+ "npc": 239,
+ "why": "Teaches hunter to whoever beats the hunted gobball (monster 368) in two minutes. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. INFERRED too: the clock covers the whole fight, its placement included, and the time is proof enough, with no drumstick handed over.",
+ "start": [
+  {
+   "message": 1034
+  }
+ ],
+ "messages": {
+  "1034": [
+   {
+    "reply": 731,
+    "next": 1036
+   },
+   {
+    "reply": 732,
+    "next": 1037
+   },
+   {
+    "reply": 733,
+    "if": "job.canLearn:41",
+    "next": 1038
+   },
+   {
+    "reply": 733,
+    "if": "!job.knows:41&job.full:41",
+    "next": 8796
+   },
+   {
+    "reply": 733,
+    "if": "!job.knows:41&!job.canLearn:41&!job.full:41",
+    "next": 336
+   },
+   {
+    "reply": 8832,
+    "if": "trial.done:41&!job.knows:41",
+    "next": 8795
+   }
+  ],
+  "1037": [
+   {
+    "reply": 733,
+    "if": "job.canLearn:41",
+    "next": 1038
+   },
+   {
+    "reply": 733,
+    "if": "!job.knows:41&job.full:41",
+    "next": 8796
+   },
+   {
+    "reply": 733,
+    "if": "!job.knows:41&!job.canLearn:41&!job.full:41",
+    "next": 336
+   }
+  ],
+  "1038": [
+   {
+    "reply": 735,
+    "next": 1039
+   },
+   {
+    "reply": 846
+   }
+  ],
+  "1039": [
+   {
+    "reply": 736,
+    "do": [
+     "trial.fight:41:368"
+    ]
+   },
+   {
+    "reply": 846
+   }
+  ],
+  "8795": [
+   {
+    "reply": 739,
+    "if": "trial.within:41:120&job.canLearn:41",
+    "do": [
+     "job.learn:41"
+    ],
+    "next": 1041
+   },
+   {
+    "reply": 739,
+    "if": "!trial.within:41:120",
+    "next": 1175
+   },
+   {
+    "reply": 8831
+   }
+  ],
+  "1175": [
+   {
+    "reply": 738,
+    "do": [
+     "trial.fight:41:368"
+    ]
+   },
+   {
+    "reply": 8831
+   }
+  ]
+ }
+}

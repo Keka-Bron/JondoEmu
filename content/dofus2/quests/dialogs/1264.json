@@ -1,0 +1,23 @@
+{
+ "npc": 1264,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 7690
+  }
+ ],
+ "messages": {
+  "7690": [
+   {
+    "reply": 7708,
+    "criterion": "PL>49&Xc=613",
+    "do": [
+     "quest.begin:613"
+    ],
+    "next": 7691
+   }
+  ],
+  "7691": []
+ }
+}

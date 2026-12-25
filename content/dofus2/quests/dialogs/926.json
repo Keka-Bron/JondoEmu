@@ -1,0 +1,44 @@
+{
+ "npc": 926,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=234",
+   "message": 4140
+  },
+  {
+   "offer": true,
+   "message": 4138
+  }
+ ],
+ "messages": {
+  "4138": [
+   {
+    "reply": 3633,
+    "criterion": "Qa!234&Qf!234",
+    "next": 4139
+   }
+  ],
+  "4139": [
+   {
+    "reply": 3634,
+    "criterion": "Xc=234",
+    "do": [
+     "quest.begin:234"
+    ]
+   }
+  ],
+  "4140": [
+   {
+    "reply": 3635,
+    "criterion": "Qa=234&Qo=950&PO>8913,0",
+    "do": [
+     "item.take:8913:1",
+     "quest.objective:234:950"
+    ],
+    "next": 4142
+   }
+  ],
+  "4142": []
+ }
+}

@@ -1,6 +1,6 @@
 {
   "npc": 795,
-  "why": "Guardian of dungeons 36 (Mazmorra de Nawidad) and 37 (Cueva de Nawidad) and 38 (Casa de Chanta Klaus): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag.",
+  "why": "Guardian of dungeons 36 (Mazmorra de Nawidad) and 37 (Cueva de Nawidad) and 38 (Casa de Chanta Klaus): its opening message and its own replies that hand over the key and enter (2.07 Npcs.d2o); the way in shows only with the keys in the bag. The boat: at the Madrestam port he sails to the island and on its shore [-30,-84] sails back; the two maps are the later client's for him, the order of the lines is INFERRED from their words.",
   "start": [
     {
       "message": 5494,
@@ -15,10 +15,35 @@
       "if": "map:66060545"
     },
     {
+      "message": 3255,
+      "if": "map:66062340"
+    },
+    {
       "message": 3254
     }
   ],
   "messages": {
+    "3254": [
+      {"reply": 2896, "next": 3257}
+    ],
+    "3257": [
+      {"reply": 2897, "next": 3258}
+    ],
+    "3258": [
+      {"reply": 2898, "next": 3259},
+      {"reply": 2901, "next": 3260}
+    ],
+    "3259": [
+      {"reply": 2900, "do": ["map.go:66062340:315"]}
+    ],
+    "3260": [],
+    "3255": [
+      {"reply": 2902, "next": 3261},
+      {"reply": 2904}
+    ],
+    "3261": [
+      {"reply": 2903, "do": ["map.go:68420097:259"]}
+    ],
     "5494": [
       {
         "reply": 4613,

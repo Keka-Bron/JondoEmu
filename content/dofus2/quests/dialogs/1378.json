@@ -1,0 +1,137 @@
+{
+ "npc": 1378,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4270&Qo=4261&PO>11902,0",
+   "message": 8431
+  },
+  {
+   "criterion": "Qo=4268&Qo=4260&PO>11901,0",
+   "message": 8431
+  },
+  {
+   "criterion": "Qo=4266&Qo=4259&PO>11305,0",
+   "message": 8431
+  },
+  {
+   "criterion": "Qo=4264&Qo=4258&PO>11304,0",
+   "message": 8431
+  },
+  {
+   "criterion": "Qa=679",
+   "message": 8431
+  },
+  {
+   "offer": true,
+   "message": 8429
+  }
+ ],
+ "messages": {
+  "8393": [],
+  "8429": [
+   {
+    "reply": 8427,
+    "criterion": "Qa=678&Xd!4197&Xd=4196&Qo=4197&PO>11849,0",
+    "do": [
+     "item.take:11849:1",
+     "quest.objective:678:4197"
+    ],
+    "next": 8393
+   },
+   {
+    "reply": 8624,
+    "next": 8430
+   }
+  ],
+  "8430": [
+   {
+    "reply": 8452,
+    "criterion": "PL>159&Qa!679&Qf!679&Xc=679",
+    "do": [
+     "quest.begin:679"
+    ],
+    "next": 8574
+   }
+  ],
+  "8431": [
+   {
+    "reply": 8453,
+    "criterion": "Qo=4264&Qo=4258&PO>11304,0",
+    "do": [
+     "quest.objective:550:4264",
+     "quest.objective:679:4258",
+     "item.take:11304:1"
+    ],
+    "next": 8434
+   },
+   {
+    "reply": 8454,
+    "criterion": "Qo=4266&Qo=4259&PO>11305,0",
+    "do": [
+     "quest.objective:551:4266",
+     "quest.objective:679:4259",
+     "item.take:11305:1"
+    ],
+    "next": 8435
+   },
+   {
+    "reply": 8455,
+    "criterion": "Qo=4268&Qo=4260&PO>11901,0",
+    "do": [
+     "quest.objective:552:4268",
+     "quest.objective:679:4260",
+     "item.take:11901:1"
+    ],
+    "next": 8436
+   },
+   {
+    "reply": 8456,
+    "criterion": "Qo=4270&Qo=4261&PO>11902,0",
+    "do": [
+     "quest.objective:553:4270",
+     "quest.objective:679:4261",
+     "item.take:11902:1"
+    ],
+    "next": 8437
+   },
+   {
+    "reply": 8453,
+    "criterion": "Qa=679&Qo=4258&PO>11304,0",
+    "do": [
+     "quest.objective:679:4258"
+    ],
+    "next": 8434
+   },
+   {
+    "reply": 8454,
+    "criterion": "Qa=679&Qo=4259&PO>11305,0",
+    "do": [
+     "quest.objective:679:4259"
+    ],
+    "next": 8435
+   },
+   {
+    "reply": 8455,
+    "criterion": "Qa=679&Qo=4260&PO>11901,0",
+    "do": [
+     "quest.objective:679:4260"
+    ],
+    "next": 8436
+   },
+   {
+    "reply": 8456,
+    "criterion": "Qa=679&Qo=4261&PO>11902,0",
+    "do": [
+     "quest.objective:679:4261"
+    ],
+    "next": 8437
+   }
+  ],
+  "8434": [],
+  "8435": [],
+  "8436": [],
+  "8437": [],
+  "8574": []
+ }
+}

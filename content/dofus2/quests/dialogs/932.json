@@ -1,0 +1,22 @@
+{
+ "npc": 932,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=237&Xd!969",
+   "message": 4157
+  }
+ ],
+ "messages": {
+  "4157": [
+   {
+    "reply": 3644,
+    "criterion": "Qa=237&Qo=969",
+    "do": [
+     "quest.objective:237:969",
+     "map.go:159236:300"
+    ]
+   }
+  ]
+ }
+}

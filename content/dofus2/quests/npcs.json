@@ -1,0 +1,2983 @@
+{
+ "_comment": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "spawns": [
+  {
+   "npc": 58,
+   "map": 76809730,
+   "cell": 275,
+   "direction": 3,
+   "criterion": "Qa=936&(Xd=5684|Xd=5685)&Xd!5687",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 78,
+   "map": 88212759,
+   "cell": 299,
+   "direction": 1,
+   "why": "INFERRED: beside the zaap; the client does not name the Kanojedo."
+  },
+  {
+   "npc": 84,
+   "map": 67110912,
+   "cell": 286,
+   "direction": 3,
+   "criterion": "(Qa=209&Xd=838&Xd!839)|Qa=392",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 84,
+   "map": 3845,
+   "cell": 270,
+   "direction": 3,
+   "criterion": "(Qf=211&PO=8576)|Qa=216|Qf=216",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 101,
+   "map": 88081158,
+   "cell": 274,
+   "direction": 3,
+   "criterion": "(Qa=936&Xd=5669&Xd!5670)|(Qa=936&Qo=5670)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 119,
+   "map": 88213275,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-2,-4], where the client's objectives point"
+  },
+  {
+   "npc": 153,
+   "map": 88085773,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [11,10], where the client's objectives point"
+  },
+  {
+   "npc": 166,
+   "map": 88080647,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,16], where the client's objectives point"
+  },
+  {
+   "npc": 170,
+   "map": 72619521,
+   "cell": 305,
+   "direction": 1,
+   "why": "[1,31], where 864 sends to him (3.6 has him there as well); the cell is INFERRED"
+  },
+  {
+   "npc": 176,
+   "map": 133901,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [-5,-13], where the client's objectives point"
+  },
+  {
+   "npc": 196,
+   "map": 132909,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-3,-45], where the client's objectives point"
+  },
+  {
+   "npc": 422,
+   "map": 88083734,
+   "cell": 159,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,1], where the client's objectives point"
+  },
+  {
+   "npc": 423,
+   "map": 88212750,
+   "cell": 189,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,9], where the client's objectives point"
+  },
+  {
+   "npc": 424,
+   "map": 88080660,
+   "cell": 413,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,3], where the client's objectives point"
+  },
+  {
+   "npc": 426,
+   "map": 88212244,
+   "cell": 335,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,3], where the client's objectives point"
+  },
+  {
+   "npc": 428,
+   "map": 88214295,
+   "cell": 147,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,0], where the client's objectives point"
+  },
+  {
+   "npc": 429,
+   "map": 88086290,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [12,5], where the client's objectives point"
+  },
+  {
+   "npc": 430,
+   "map": 88080668,
+   "cell": 381,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-5], where the client's objectives point"
+  },
+  {
+   "npc": 431,
+   "map": 88084245,
+   "cell": 258,
+   "direction": 1,
+   "why": "INFERRED: the map at [8,2], where the client's objectives point"
+  },
+  {
+   "npc": 432,
+   "map": 88081686,
+   "cell": 315,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,1], where the client's objectives point"
+  },
+  {
+   "npc": 447,
+   "map": 88082198,
+   "cell": 386,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,1], where the client's objectives point"
+  },
+  {
+   "npc": 448,
+   "map": 84674050,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-20], where the client's objectives point"
+  },
+  {
+   "npc": 449,
+   "map": 84674052,
+   "cell": 257,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-18], where the client's objectives point"
+  },
+  {
+   "npc": 451,
+   "map": 84675072,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-22], where the client's objectives point"
+  },
+  {
+   "npc": 452,
+   "map": 84804097,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-21], where the client's objectives point"
+  },
+  {
+   "npc": 453,
+   "map": 84804097,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-21], where the client's objectives point"
+  },
+  {
+   "npc": 454,
+   "map": 83886080,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-19], where the client's objectives point"
+  },
+  {
+   "npc": 455,
+   "map": 84804098,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-20], where the client's objectives point"
+  },
+  {
+   "npc": 456,
+   "map": 4887,
+   "cell": 340,
+   "direction": 1,
+   "why": "INFERRED: the map at [9,-23], where the client's objectives point"
+  },
+  {
+   "npc": 457,
+   "map": 84676102,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-16], where the client's objectives point"
+  },
+  {
+   "npc": 464,
+   "map": 84675077,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-17], where the client's objectives point"
+  },
+  {
+   "npc": 467,
+   "map": 84673024,
+   "cell": 313,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-22], where the client's objectives point"
+  },
+  {
+   "npc": 468,
+   "map": 1815,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-23], where the client's objectives point"
+  },
+  {
+   "npc": 470,
+   "map": 84673539,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-19], where the client's objectives point"
+  },
+  {
+   "npc": 471,
+   "map": 84674568,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 472,
+   "map": 84672519,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,-15], where the client's objectives point"
+  },
+  {
+   "npc": 473,
+   "map": 84672515,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,-19], where the client's objectives point"
+  },
+  {
+   "npc": 474,
+   "map": 84674564,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-18], where the client's objectives point"
+  },
+  {
+   "npc": 475,
+   "map": 84674049,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-21], where the client's objectives point"
+  },
+  {
+   "npc": 476,
+   "map": 84674048,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-22], where the client's objectives point"
+  },
+  {
+   "npc": 477,
+   "map": 84675076,
+   "cell": 481,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-18], where the client's objectives point"
+  },
+  {
+   "npc": 478,
+   "map": 84675586,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-20], where the client's objectives point"
+  },
+  {
+   "npc": 479,
+   "map": 84673025,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-21], where the client's objectives point"
+  },
+  {
+   "npc": 480,
+   "map": 84673028,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-18], where the client's objectives point"
+  },
+  {
+   "npc": 481,
+   "map": 84675586,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-20], where the client's objectives point"
+  },
+  {
+   "npc": 482,
+   "map": 84675588,
+   "cell": 257,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-18], where the client's objectives point"
+  },
+  {
+   "npc": 483,
+   "map": 84673538,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-20], where the client's objectives point"
+  },
+  {
+   "npc": 484,
+   "map": 84673537,
+   "cell": 261,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-21], where the client's objectives point"
+  },
+  {
+   "npc": 485,
+   "map": 84675587,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-19], where the client's objectives point"
+  },
+  {
+   "npc": 486,
+   "map": 84674564,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-18], where the client's objectives point"
+  },
+  {
+   "npc": 487,
+   "map": 84674053,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-17], where the client's objectives point"
+  },
+  {
+   "npc": 489,
+   "map": 84675585,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-21], where the client's objectives point"
+  },
+  {
+   "npc": 490,
+   "map": 84674568,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the step's coordinates."
+  },
+  {
+   "npc": 493,
+   "map": 84674567,
+   "cell": 316,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-15], where the client's objectives point"
+  },
+  {
+   "npc": 494,
+   "map": 84675075,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-19], where the client's objectives point"
+  },
+  {
+   "npc": 495,
+   "map": 84675590,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-16], where the client's objectives point"
+  },
+  {
+   "npc": 496,
+   "map": 84674051,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-19], where the client's objectives point"
+  },
+  {
+   "npc": 497,
+   "map": 84804101,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-17], where the client's objectives point"
+  },
+  {
+   "npc": 498,
+   "map": 84672512,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,-22], where the client's objectives point"
+  },
+  {
+   "npc": 502,
+   "map": 84673030,
+   "cell": 297,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-16], where the client's objectives point"
+  },
+  {
+   "npc": 505,
+   "map": 84675587,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-19], where the client's objectives point"
+  },
+  {
+   "npc": 506,
+   "map": 49545730,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the Astrub underground nearest to who sends there."
+  },
+  {
+   "npc": 524,
+   "map": 2839,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the squirrels' prairie of the step."
+  },
+  {
+   "npc": 525,
+   "map": 84676099,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-19], where the client's objectives point"
+  },
+  {
+   "npc": 526,
+   "map": 84676099,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-19], where the client's objectives point"
+  },
+  {
+   "npc": 527,
+   "map": 84674567,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-15], where the client's objectives point"
+  },
+  {
+   "npc": 528,
+   "map": 84674567,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-15], where the client's objectives point"
+  },
+  {
+   "npc": 529,
+   "map": 84674568,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 530,
+   "map": 84674568,
+   "cell": 272,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 531,
+   "map": 84674568,
+   "cell": 273,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 532,
+   "map": 84674568,
+   "cell": 299,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 533,
+   "map": 84674568,
+   "cell": 301,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-14], where the client's objectives point"
+  },
+  {
+   "npc": 543,
+   "map": 84675587,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-19], where the client's objectives point"
+  },
+  {
+   "npc": 594,
+   "map": 84673029,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-17], where the client's objectives point"
+  },
+  {
+   "npc": 599,
+   "map": 84675074,
+   "cell": 483,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-20], where the client's objectives point"
+  },
+  {
+   "npc": 601,
+   "map": 84673026,
+   "cell": 243,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-20], where the client's objectives point"
+  },
+  {
+   "npc": 603,
+   "map": 84804098,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-20], where the client's objectives point"
+  },
+  {
+   "npc": 604,
+   "map": 84804098,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-20], where the client's objectives point"
+  },
+  {
+   "npc": 606,
+   "map": 83892224,
+   "cell": 314,
+   "direction": 1,
+   "why": "the militia of Astrub, where the notices send; the cell is INFERRED"
+  },
+  {
+   "npc": 609,
+   "map": 84804104,
+   "cell": 299,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-14], where the client's objectives point"
+  },
+  {
+   "npc": 621,
+   "map": 11553,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the bridge from Astrub to Pandala."
+  },
+  {
+   "npc": 622,
+   "map": 11553,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [22,-33], where the client's objectives point"
+  },
+  {
+   "npc": 623,
+   "map": 12579,
+   "cell": 273,
+   "direction": 1,
+   "why": "INFERRED: the map at [24,-35], where the client's objectives point"
+  },
+  {
+   "npc": 624,
+   "map": 12579,
+   "cell": 259,
+   "direction": 1,
+   "why": "INFERRED: the map at [24,-35], where the client's objectives point"
+  },
+  {
+   "npc": 630,
+   "map": 13607,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [26,-39], where the client's objectives point"
+  },
+  {
+   "npc": 631,
+   "map": 12582,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [24,-38], where the client's objectives point"
+  },
+  {
+   "npc": 632,
+   "map": 13093,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-37], where the client's objectives point"
+  },
+  {
+   "npc": 633,
+   "map": 14127,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [27,-47], where the client's objectives point"
+  },
+  {
+   "npc": 634,
+   "map": 11034,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [21,-26], where the client's objectives point"
+  },
+  {
+   "npc": 635,
+   "map": 13090,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 637,
+   "map": 8996,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "Qo=357",
+   "why": "INFERRED cell of the prisoner on the map of the objective."
+  },
+  {
+   "npc": 638,
+   "map": 8996,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the objective."
+  },
+  {
+   "npc": 640,
+   "map": 12036,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [23,-4], where the client's objectives point"
+  },
+  {
+   "npc": 641,
+   "map": 16163,
+   "cell": 201,
+   "direction": 1,
+   "why": "INFERRED: the map at [31,-35], where the client's objectives point"
+  },
+  {
+   "npc": 648,
+   "map": 13597,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [26,-29], where the client's objectives point"
+  },
+  {
+   "npc": 649,
+   "map": 13600,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [26,-32], where the client's objectives point"
+  },
+  {
+   "npc": 650,
+   "map": 13090,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 651,
+   "map": 13090,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 652,
+   "map": 12070,
+   "cell": 312,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the objective."
+  },
+  {
+   "npc": 654,
+   "map": 13090,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 664,
+   "map": 13090,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 673,
+   "map": 53087760,
+   "cell": 384,
+   "direction": 1,
+   "why": "INFERRED: the map at [-7,16], where the client's objectives point"
+  },
+  {
+   "npc": 700,
+   "map": 14128,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [27,-48], where the client's objectives point"
+  },
+  {
+   "npc": 725,
+   "map": 84673541,
+   "cell": 257,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-17], where the client's objectives point"
+  },
+  {
+   "npc": 727,
+   "map": 84676100,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-18], where the client's objectives point"
+  },
+  {
+   "npc": 729,
+   "map": 84675077,
+   "cell": 339,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-17], where the client's objectives point"
+  },
+  {
+   "npc": 730,
+   "map": 84675074,
+   "cell": 368,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-20], where the client's objectives point"
+  },
+  {
+   "npc": 732,
+   "map": 1292,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-12], where the client's objectives point"
+  },
+  {
+   "npc": 733,
+   "map": 4360,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED from the riddle of the step."
+  },
+  {
+   "npc": 734,
+   "map": 84804102,
+   "cell": 133,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-16], where the client's objectives point"
+  },
+  {
+   "npc": 735,
+   "map": 84673032,
+   "cell": 278,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-14], where the client's objectives point"
+  },
+  {
+   "npc": 736,
+   "map": 3853,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-13], where the client's objectives point"
+  },
+  {
+   "npc": 742,
+   "map": 68421641,
+   "cell": 329,
+   "direction": 1,
+   "why": "INFERRED: the map at [11,2], where the client's objectives point"
+  },
+  {
+   "npc": 746,
+   "map": 46137347,
+   "cell": 330,
+   "direction": 3,
+   "why": "INFERRED: the prison of [12,-7], where 3952 robs him of the keys"
+  },
+  {
+   "npc": 747,
+   "map": 84673027,
+   "cell": 315,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-19], where the client's objectives point"
+  },
+  {
+   "npc": 756,
+   "map": 139784,
+   "cell": 314,
+   "direction": 3,
+   "why": "The end of the Koulosse's dungeon, which leaves the player here. The cell is INFERRED."
+  },
+  {
+   "npc": 762,
+   "map": 63310595,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-20,10], where the client's objectives point"
+  },
+  {
+   "npc": 770,
+   "map": 149770,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: old guides give Cania Bay's coast at [-36,-10]."
+  },
+  {
+   "npc": 770,
+   "map": 152849,
+   "cell": 299,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 795,
+   "map": 68420097,
+   "cell": 261,
+   "direction": 1,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 801,
+   "map": 145721,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-28,-57], where the client's objectives point"
+  },
+  {
+   "npc": 802,
+   "map": 142880,
+   "cell": 395,
+   "direction": 1,
+   "why": "INFERRED: the map at [-23,32], where the client's objectives point"
+  },
+  {
+   "npc": 804,
+   "map": 148280,
+   "cell": 327,
+   "direction": 1,
+   "why": "INFERRED: the map at [-33,-56], where the client's objectives point"
+  },
+  {
+   "npc": 808,
+   "map": 132372,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-2,-20], where the client's objectives point"
+  },
+  {
+   "npc": 810,
+   "map": 84673030,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-16], where the client's objectives point"
+  },
+  {
+   "npc": 811,
+   "map": 84675077,
+   "cell": 226,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-17], where the client's objectives point"
+  },
+  {
+   "npc": 813,
+   "map": 134440,
+   "cell": 255,
+   "direction": 1,
+   "why": "INFERRED: the map at [-6,-40], where the client's objectives point"
+  },
+  {
+   "npc": 815,
+   "map": 146223,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-29,-47], where the client's objectives point"
+  },
+  {
+   "npc": 817,
+   "map": 140830,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-19,30], where the client's objectives point"
+  },
+  {
+   "npc": 821,
+   "map": 73402375,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-12,8], where the client's objectives point"
+  },
+  {
+   "npc": 825,
+   "map": 88213272,
+   "cell": 244,
+   "direction": 1,
+   "why": "INFERRED: the map at [-2,-1], where the client's objectives point"
+  },
+  {
+   "npc": 826,
+   "map": 148788,
+   "cell": 435,
+   "direction": 1,
+   "why": "INFERRED: the map at [-34,-52], where the client's objectives point"
+  },
+  {
+   "npc": 831,
+   "map": 134153,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-6,9], where the client's objectives point"
+  },
+  {
+   "npc": 832,
+   "map": 133638,
+   "cell": 202,
+   "direction": 1,
+   "why": "INFERRED: the map at [-5,6], where the client's objectives point"
+  },
+  {
+   "npc": 833,
+   "map": 133642,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-5,10], where the client's objectives point"
+  },
+  {
+   "npc": 834,
+   "map": 132616,
+   "cell": 203,
+   "direction": 1,
+   "why": "INFERRED: the map at [-3,8], where the client's objectives point"
+  },
+  {
+   "npc": 835,
+   "map": 133635,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [-5,3], where the client's objectives point"
+  },
+  {
+   "npc": 836,
+   "map": 134148,
+   "cell": 300,
+   "direction": 1,
+   "why": "dofus.jeuxonline.info/article/1710: [-6,4]. The cell is INFERRED."
+  },
+  {
+   "npc": 837,
+   "map": 133123,
+   "cell": 303,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,3], where the client's objectives point"
+  },
+  {
+   "npc": 839,
+   "map": 88081176,
+   "cell": 243,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-1], where the client's objectives point"
+  },
+  {
+   "npc": 840,
+   "map": 133641,
+   "cell": 314,
+   "direction": 3,
+   "why": "INFERRED: the village map beside Bworknroll's; the later world's room does not exist."
+  },
+  {
+   "npc": 841,
+   "map": 133642,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-5,10], where the client's objectives point"
+  },
+  {
+   "npc": 842,
+   "map": 133126,
+   "cell": 388,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,6], where the client's objectives point"
+  },
+  {
+   "npc": 843,
+   "map": 88212244,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,3], where the client's objectives point"
+  },
+  {
+   "npc": 844,
+   "map": 134152,
+   "cell": 203,
+   "direction": 1,
+   "why": "INFERRED: the map at [-6,8], where the client's objectives point"
+  },
+  {
+   "npc": 845,
+   "map": 133122,
+   "cell": 325,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,2], where the client's objectives point"
+  },
+  {
+   "npc": 846,
+   "map": 88080661,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,2], where the client's objectives point"
+  },
+  {
+   "npc": 847,
+   "map": 88082710,
+   "cell": 327,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,1], where the client's objectives point"
+  },
+  {
+   "npc": 848,
+   "map": 88082196,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,3], where the client's objectives point"
+  },
+  {
+   "npc": 850,
+   "map": 88082196,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,3], where the client's objectives point"
+  },
+  {
+   "npc": 851,
+   "map": 132619,
+   "cell": 330,
+   "direction": 1,
+   "why": "INFERRED: the map at [-3,11], where the client's objectives point"
+  },
+  {
+   "npc": 852,
+   "map": 132619,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [-3,11], where the client's objectives point"
+  },
+  {
+   "npc": 853,
+   "map": 133122,
+   "cell": 327,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,2], where the client's objectives point"
+  },
+  {
+   "npc": 854,
+   "map": 88082710,
+   "cell": 328,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,1], where the client's objectives point"
+  },
+  {
+   "npc": 855,
+   "map": 88082710,
+   "cell": 341,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,1], where the client's objectives point"
+  },
+  {
+   "npc": 856,
+   "map": 88212244,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,3], where the client's objectives point"
+  },
+  {
+   "npc": 857,
+   "map": 88080660,
+   "cell": 341,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,3], where the client's objectives point"
+  },
+  {
+   "npc": 858,
+   "map": 88212246,
+   "cell": 273,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,1], where the client's objectives point"
+  },
+  {
+   "npc": 859,
+   "map": 88084244,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [8,3], where the client's objectives point"
+  },
+  {
+   "npc": 860,
+   "map": 88084756,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [9,3], where the client's objectives point"
+  },
+  {
+   "npc": 861,
+   "map": 88081686,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,1], where the client's objectives point"
+  },
+  {
+   "npc": 862,
+   "map": 80219655,
+   "cell": 129,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,6], where the client's objectives point"
+  },
+  {
+   "npc": 869,
+   "map": 88081174,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,1], where the client's objectives point"
+  },
+  {
+   "npc": 870,
+   "map": 88213269,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-2,2], where the client's objectives point"
+  },
+  {
+   "npc": 871,
+   "map": 132870,
+   "cell": 354,
+   "direction": 1,
+   "why": "INFERRED: the map at [-3,-6], where the client's objectives point"
+  },
+  {
+   "npc": 872,
+   "map": 88082196,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,3], where the client's objectives point"
+  },
+  {
+   "npc": 874,
+   "map": 88082192,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,7], where the client's objectives point"
+  },
+  {
+   "npc": 878,
+   "map": 88083216,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,7], where the client's objectives point"
+  },
+  {
+   "npc": 879,
+   "map": 88082435,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the coordinates (4,3) in Incarnam."
+  },
+  {
+   "npc": 880,
+   "map": 88082712,
+   "cell": 283,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-1], where the client's objectives point"
+  },
+  {
+   "npc": 884,
+   "map": 88081683,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,4], where the client's objectives point"
+  },
+  {
+   "npc": 887,
+   "map": 68551174,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-1], where the client's objectives point"
+  },
+  {
+   "npc": 891,
+   "map": 88214295,
+   "cell": 331,
+   "direction": 1,
+   "why": "INFERRED: the map at [-4,0], where the client's objectives point"
+  },
+  {
+   "npc": 893,
+   "map": 3845,
+   "cell": 314,
+   "direction": 3,
+   "criterion": "(Qa=209&Xd=839)|(Qf=209&Qf!211)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 900,
+   "map": 82313729,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [9,17], where the client's objectives point"
+  },
+  {
+   "npc": 904,
+   "map": 95683075,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "Qa=220&Xd=881",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 914,
+   "map": 28049408,
+   "cell": 375,
+   "direction": 1,
+   "why": "INFERRED: the map at [-55,15], where the client's objectives point"
+  },
+  {
+   "npc": 925,
+   "map": 153090,
+   "cell": 261,
+   "direction": 1,
+   "criterion": "Qf=231",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 925,
+   "map": 153621,
+   "cell": 203,
+   "direction": 1,
+   "criterion": "Qf=232",
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 926,
+   "map": 155667,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [-48,19], where the client's objectives point"
+  },
+  {
+   "npc": 927,
+   "map": 161029,
+   "cell": 302,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the objective."
+  },
+  {
+   "npc": 928,
+   "map": 159744,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED cell on the map of the objective."
+  },
+  {
+   "npc": 929,
+   "map": 78644736,
+   "cell": 206,
+   "direction": 1,
+   "why": "INFERRED: the map at [-54,5], where the client's objectives point"
+  },
+  {
+   "npc": 930,
+   "map": 159236,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-55,4], where the client's objectives point"
+  },
+  {
+   "npc": 931,
+   "map": 156692,
+   "cell": 285,
+   "direction": 1,
+   "why": "INFERRED: the map at [-50,20], where the client's objectives point"
+  },
+  {
+   "npc": 932,
+   "map": 159236,
+   "cell": 330,
+   "direction": 1,
+   "why": "INFERRED: over the hidden laboratory of [-55,4], whose way in no data tells."
+  },
+  {
+   "npc": 933,
+   "map": 24118786,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-52,16], where the client's objectives point"
+  },
+  {
+   "npc": 935,
+   "map": 28049412,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-54,18], where the client's objectives point"
+  },
+  {
+   "npc": 936,
+   "map": 159766,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-56,22], where the client's objectives point"
+  },
+  {
+   "npc": 937,
+   "map": 155660,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the Coral Beach, his first hunt."
+  },
+  {
+   "npc": 939,
+   "map": 154641,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: one of the four pilots; the Scaraport of the Coastal Village."
+  },
+  {
+   "npc": 940,
+   "map": 78643713,
+   "cell": 215,
+   "direction": 1,
+   "why": "INFERRED: one of the four pilots; the Scaraport of the Breeder Village."
+  },
+  {
+   "npc": 956,
+   "map": 156169,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-49,9], where the client's objectives point"
+  },
+  {
+   "npc": 1077,
+   "map": 25690624,
+   "cell": 299,
+   "direction": 1,
+   "why": "INFERRED: the map at [-55,15], where the client's objectives point"
+  },
+  {
+   "npc": 1225,
+   "map": 84676101,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-17], where the client's objectives point"
+  },
+  {
+   "npc": 1226,
+   "map": 84674560,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-22], where the client's objectives point"
+  },
+  {
+   "npc": 1227,
+   "map": 84675076,
+   "cell": 260,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1230,
+   "map": 142098,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-21,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1232,
+   "map": 88082199,
+   "cell": 275,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1236,
+   "map": 148752,
+   "cell": 314,
+   "direction": 3,
+   "why": "INFERRED cell: the pier at [-34,-8] where his ship is moored (the client's hint \"Barco para la isla de Frigost\")"
+  },
+  {
+   "npc": 1236,
+   "map": 56623104,
+   "cell": 331,
+   "direction": 3,
+   "criterion": "Qa=612",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1236,
+   "map": 56624128,
+   "cell": 331,
+   "direction": 3,
+   "criterion": "Qa=612",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1236,
+   "map": 56625152,
+   "cell": 331,
+   "direction": 3,
+   "criterion": "Qa=612",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1236,
+   "map": 54175012,
+   "cell": 258,
+   "direction": 3,
+   "criterion": "Qa=612|Qf=612",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1239,
+   "map": 54175024,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-82,-48], where the client's objectives point"
+  },
+  {
+   "npc": 1240,
+   "map": 54169387,
+   "cell": 229,
+   "direction": 1,
+   "why": "INFERRED: the map at [-71,-43], where the client's objectives point"
+  },
+  {
+   "npc": 1241,
+   "map": 54169887,
+   "cell": 270,
+   "direction": 1,
+   "why": "INFERRED: the map at [-72,-31], where the client's objectives point"
+  },
+  {
+   "npc": 1242,
+   "map": 54171937,
+   "cell": 257,
+   "direction": 1,
+   "why": "INFERRED: the map at [-76,-33], where the client's objectives point"
+  },
+  {
+   "npc": 1243,
+   "map": 54790159,
+   "cell": 328,
+   "direction": 1,
+   "criterion": "Qa=615&Xd=3723&Xd!3724&((PO=11205&SH>0&SH<4)|(PO=11206&SH>3&SH<7)|(PO=11207&SH>6&SH<10)|(PO=11208&SH>9&SH<13)|(PO=11209&SH>12&SH<16)|(PO=11210&SH>15&SH<19)|(PO=11211&SH>18&SH<22)|(PO=11212&(SH>21|SH<1)))",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1252,
+   "map": 54534161,
+   "cell": 305,
+   "direction": 1,
+   "criterion": "Qa=595&Xs=1295",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1254,
+   "map": 54791183,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "((Qa=589&Qo=3741)|(Qa=614&Qo=3686))|(Qa=589&Qo=3742)|(Qa=659&Qo=4042)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1258,
+   "map": 54174505,
+   "cell": 328,
+   "direction": 1,
+   "why": "INFERRED: the map at [-81,-41], where the client's objectives point"
+  },
+  {
+   "npc": 1259,
+   "map": 54174503,
+   "cell": 301,
+   "direction": 1,
+   "why": "INFERRED: the map at [-81,-39], where the client's objectives point"
+  },
+  {
+   "npc": 1261,
+   "map": 54174510,
+   "cell": 344,
+   "direction": 1,
+   "criterion": "Qa=632&Xd!4101",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1261,
+   "map": 54174510,
+   "cell": 345,
+   "direction": 1,
+   "criterion": "Qa=595&Xs=1295",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1263,
+   "map": 54534161,
+   "cell": 276,
+   "direction": 1,
+   "criterion": "Qa=595&(Xs=1295|Xs=1296)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1264,
+   "map": 54172969,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: beside the zaap of Frigost Village, whose newcomers he greets"
+  },
+  {
+   "npc": 1270,
+   "map": 54168362,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-69,-42], where the client's objectives point"
+  },
+  {
+   "npc": 1274,
+   "map": 54166838,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-66,-54], where the client's objectives point"
+  },
+  {
+   "npc": 1276,
+   "map": 54164282,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-61,-58], where the client's objectives point"
+  },
+  {
+   "npc": 1279,
+   "map": 54163769,
+   "cell": 313,
+   "direction": 1,
+   "why": "INFERRED: the map at [-60,-57], where the client's objectives point"
+  },
+  {
+   "npc": 1280,
+   "map": 54173998,
+   "cell": 151,
+   "direction": 1,
+   "criterion": "(Qa=595&Xs=1297)|(Qa=584&Qo=3805)|(Qa=595&Qo=4490)|(Qa=595&Qo=4497)|(Qa=595&Qo=4506)|Xc=584",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1281,
+   "map": 54171466,
+   "cell": 341,
+   "direction": 1,
+   "why": "INFERRED: the map at [-75,-74], where the client's objectives point"
+  },
+  {
+   "npc": 1282,
+   "map": 54167350,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-67,-54], where the client's objectives point"
+  },
+  {
+   "npc": 1286,
+   "map": 54162757,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-58,-69], where the client's objectives point"
+  },
+  {
+   "npc": 1286,
+   "map": 60035079,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1290,
+   "map": 54167848,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "(Qa=589&Xd=3742)|(Qa=589&Qo=3743)|(Qa=632&Qo=4090)|(Qa=632&Qo=4091)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1290,
+   "map": 54531097,
+   "cell": 358,
+   "direction": 1,
+   "criterion": "Qa=577",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1290,
+   "map": 54531097,
+   "cell": 344,
+   "direction": 1,
+   "criterion": "Qa=582",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1290,
+   "map": 54531097,
+   "cell": 345,
+   "direction": 1,
+   "criterion": "Qa=635",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1290,
+   "map": 54531097,
+   "cell": 373,
+   "direction": 1,
+   "criterion": "Xs=1219&Xd!4033&Xd!4031&Qf=589",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1290,
+   "map": 54531097,
+   "cell": 329,
+   "direction": 1,
+   "criterion": "Qa=632&Xd!4091",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1293,
+   "map": 54790159,
+   "cell": 329,
+   "direction": 1,
+   "criterion": "(Qf=590)|(Qa=590&Qo=3752)|(Qa=590&Qo=3745)|(Qa=590&Qo=3748)|(Qa=590&Qo=3751)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1293,
+   "map": 54163252,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "(Qf!590&Xd!3752)|(Qf!590&Qa=590&Xd=3752&Xd!3753&PO!11234)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1294,
+   "map": 54163252,
+   "cell": 288,
+   "direction": 1,
+   "criterion": "((Qf!590&Xd!3746)|(Qf!590&Qa=590&Xd=3746&Xd!3747&PO!11235))|(Qa=590&Qo=3746)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1295,
+   "map": 54163252,
+   "cell": 302,
+   "direction": 1,
+   "criterion": "((Qf!590&Xd!3749)|(Qf!590&Qa=590&Xd=3749&Xd!3750&PO!11236))|(Qa=590&Qo=3749)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1296,
+   "map": 54163252,
+   "cell": 287,
+   "direction": 1,
+   "criterion": "((Qf!590&Xd!3755)|(Qf!590&Qa=590&Xd=3755&Xd!3756&PO!11237))|(Qa=590&Qo=3754)|(Qa=590&Qo=3755)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1297,
+   "map": 58204166,
+   "cell": 317,
+   "direction": 1,
+   "criterion": "(Qa=595&Xs=1297)|(Qa=579&Qo=3792)|(Qa=631&Qo=3848)|(Qa=617&Qo=4023)|(Qa=617&Qo=4024)|(Qa=617&Qo=4025)|(Qa=617&Qo=4026)|(Qa=617&Qo=4027)|(Qa=617&Qo=4028)|(Qa=617&Qo=4029)|(Qa=617&Qo=4030)|(Qa=617&Qo=4035)|(Qa=617&Qo=4040)|(Qa=595&Qo=4494)|Xc=617",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1298,
+   "map": 54166322,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-65,-50], where the client's objectives point"
+  },
+  {
+   "npc": 1299,
+   "map": 54165299,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-63,-51], where the client's objectives point"
+  },
+  {
+   "npc": 1300,
+   "map": 54165815,
+   "cell": 319,
+   "direction": 1,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1301,
+   "map": 54175017,
+   "cell": 423,
+   "direction": 1,
+   "criterion": "(Qa=634&Xd!3934&Xd=3933)|(Qa=634&Qo=3934)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1307,
+   "map": 54176040,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qa=582&Xd=3815&Xd!3820)|(Qa=582&Qo=3817)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1307,
+   "map": 54163769,
+   "cell": 314,
+   "direction": 1,
+   "criterion": "Qa=582&Xd=3819",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1308,
+   "map": 54161741,
+   "cell": 318,
+   "direction": 1,
+   "criterion": "Qa=592",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1308,
+   "map": 54162771,
+   "cell": 417,
+   "direction": 1,
+   "criterion": "Qa=592",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1317,
+   "map": 54163771,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-60,-59], where the client's objectives point"
+  },
+  {
+   "npc": 1319,
+   "map": 54167893,
+   "cell": 495,
+   "direction": 1,
+   "criterion": "(Qa=593&Xd!3989)|(Qa=593&Qo=3980)|(Qa=593&Qo=3983)|(Qa=593&Qo=3988)|(Qa=593&Qo=3989)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1321,
+   "map": 54176042,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-84,-42], where the client's objectives point"
+  },
+  {
+   "npc": 1322,
+   "map": 54172454,
+   "cell": 273,
+   "direction": 1,
+   "criterion": "(Qa=631&Xd!3845)|(Qa=631&Qo=3844)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1323,
+   "map": 54166358,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-65,-86], where the client's objectives point"
+  },
+  {
+   "npc": 1324,
+   "map": 54167355,
+   "cell": 273,
+   "direction": 1,
+   "why": "INFERRED: the map at [-67,-59], where the client's objectives point"
+  },
+  {
+   "npc": 1325,
+   "map": 54164785,
+   "cell": 303,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54167854,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54168880,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54162741,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54166320,
+   "cell": 299,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54162745,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54164276,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa!636|(Qa=636&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54170934,
+   "cell": 328,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54166335,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54164286,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54165818,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54168380,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54169397,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54168889,
+   "cell": 273,
+   "direction": 1,
+   "criterion": "(Qf=636&Qa!637&Qf!637)|(Qa=637&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54160700,
+   "cell": 327,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54161730,
+   "cell": 327,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54160191,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54162245,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54163777,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54160195,
+   "cell": 314,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1325,
+   "map": 54162748,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(Qf=637&Qa!638&Qf!638)|(Qa=638&PO!11380)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1326,
+   "map": 54160714,
+   "cell": 270,
+   "direction": 1,
+   "why": "INFERRED: [-54,-74], where 3885 sends back to him"
+  },
+  {
+   "npc": 1327,
+   "map": 54169431,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-71,-87], where the client's objectives point"
+  },
+  {
+   "npc": 1328,
+   "map": 54174033,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-80,-81], where the client's objectives point"
+  },
+  {
+   "npc": 1331,
+   "map": 54171983,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-76,-79], where the client's objectives point"
+  },
+  {
+   "npc": 1337,
+   "map": 54167339,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-67,-43], where the client's objectives point"
+  },
+  {
+   "npc": 1338,
+   "map": 54170452,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-73,-84], where the client's objectives point"
+  },
+  {
+   "npc": 1339,
+   "map": 54174539,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-81,-75], where the client's objectives point"
+  },
+  {
+   "npc": 1344,
+   "map": 54174539,
+   "cell": 357,
+   "direction": 1,
+   "criterion": "Qa=644&Xd!3923",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1350,
+   "map": 54170912,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "(SH>16&SH<21&PL>109)|(Xs=1191&Xd!3948)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1350,
+   "map": 54175019,
+   "cell": 303,
+   "direction": 1,
+   "criterion": "Qa=595&Xs=1298",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1350,
+   "map": 54170912,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "Qa=595&Xs=1298",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1351,
+   "map": 54170912,
+   "cell": 257,
+   "direction": 1,
+   "criterion": "SH>16&SH<21&PL>109",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1351,
+   "map": 54166335,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "Qa=634&Xd!3959&Xd=3958",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1352,
+   "map": 54535193,
+   "cell": 283,
+   "direction": 1,
+   "criterion": "(Qa=634&Xd!3946&Xd=3945)|(Qa=634&Qo=3946)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1353,
+   "map": 144676,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-26,-36], where the client's objectives point"
+  },
+  {
+   "npc": 1354,
+   "map": 46137347,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa=634&Xd!3953",
+   "why": "INFERRED: a cell of the prison of [12,-7]"
+  },
+  {
+   "npc": 1354,
+   "map": 68420613,
+   "cell": 327,
+   "direction": 1,
+   "criterion": "Qa=634&Xd=3953",
+   "why": "INFERRED: beside the Wabbit boat, 3954"
+  },
+  {
+   "npc": 1355,
+   "map": 54531089,
+   "cell": 286,
+   "direction": 1,
+   "criterion": "((Qa=593&Xd!3987&Xd=3986)|(Qa=593&Xd=3987&Xd!3989&PO!11464))|(Qa=593&Qo=3987)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1361,
+   "map": 57152769,
+   "cell": 295,
+   "direction": 1,
+   "criterion": "(Qa=594&Xd=4000&Xd!4003)|(Qa=594&Qo=4001)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1362,
+   "map": 54789135,
+   "cell": 342,
+   "direction": 1,
+   "criterion": "(Xs=1196&Xd!3970)|(Qa=646&Qo=3970)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1372,
+   "map": 54171975,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-76,-71], where the client's objectives point"
+  },
+  {
+   "npc": 1373,
+   "map": 54174025,
+   "cell": 245,
+   "direction": 1,
+   "criterion": "((Qa=632&Xd!4102)|(Qa=683&Xd!4467)|(Qa=597&Xd=4421&Xd!4424)|(PL>149&Qf=597&Qf=625&Qa!598&Qf!598)|(Qa=598&Xd=4454&Xd!4456))|(Qa=632&Qo=4102)|(Qa=597&Qo=4424)|(Qa=598&Qo=4456)|(Qa=683&Qo=4467)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1374,
+   "map": 54174025,
+   "cell": 288,
+   "direction": 1,
+   "why": "INFERRED: the map at [-80,-73], where the client's objectives point"
+  },
+  {
+   "npc": 1377,
+   "map": 57279745,
+   "cell": 261,
+   "direction": 1,
+   "criterion": "(Qa=596|Qa=678|(Xd=4177&Qf!678))&(SH>19|SH<8)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1378,
+   "map": 57279745,
+   "cell": 289,
+   "direction": 1,
+   "criterion": "((Qa=596|Qa=678|(Xd=4177&Qf!678)|Qa=679)&(SH>19|SH<8))|(Qa=550&Qo=4264)|(Qa=551&Qo=4266)|(Qa=552&Qo=4268)|(Qa=553&Qo=4270)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1378,
+   "map": 54171466,
+   "cell": 317,
+   "direction": 1,
+   "criterion": "SH>19|SH<8",
+   "why": "the start condition of 679 names map and hours; the cell is INFERRED"
+  },
+  {
+   "npc": 1378,
+   "map": 54171978,
+   "cell": 290,
+   "direction": 1,
+   "criterion": "SH>7&SH<20",
+   "why": "the start condition of 679 names map and hours; the cell is INFERRED"
+  },
+  {
+   "npc": 1379,
+   "map": 59771912,
+   "cell": 328,
+   "direction": 1,
+   "criterion": "Qa=596&Xs=1258&SH>7&SH<20",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1379,
+   "map": 57279745,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "(Qa=596|Qa=678|(Xd=4177&Qf!678))&(SH>19|SH<8)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1380,
+   "map": 57279745,
+   "cell": 287,
+   "direction": 1,
+   "criterion": "(Qa=596|Qa=678|(Xd=4177&Qf!678))&(SH>19|SH<8)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1388,
+   "map": 60032516,
+   "cell": 40,
+   "direction": 1,
+   "criterion": "Qa=596",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1389,
+   "map": 60036099,
+   "cell": 363,
+   "direction": 1,
+   "criterion": "(Qa=596&Xd=4201&Xd!4202)|(Qa=596&Qo=4202)|(Qa=596&Qo=4203)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1389,
+   "map": 60036099,
+   "cell": 348,
+   "direction": 1,
+   "criterion": "Qa=596&Xd=4202&Xd!4203",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1390,
+   "map": 60032516,
+   "cell": 24,
+   "direction": 1,
+   "criterion": "Qa=596",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1392,
+   "map": 60037122,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-72,-71], where the client's objectives point"
+  },
+  {
+   "npc": 1394,
+   "map": 62128648,
+   "cell": 329,
+   "direction": 1,
+   "criterion": "Qa=606&Xd=4325&Xd!4326",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1398,
+   "map": 64226304,
+   "cell": 381,
+   "direction": 1,
+   "criterion": "(Qa=595&Xd=4321)|(Qa=595&Qo=4322)|(Qa=595&Qo=4324)|(Qa=595&Qo=4492)|(Qa=595&Qo=4507)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1398,
+   "map": 54168877,
+   "cell": 324,
+   "direction": 1,
+   "criterion": "Qa=595&(Xs=1297|Xs=1299)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1402,
+   "map": 61868034,
+   "cell": 312,
+   "direction": 1,
+   "criterion": "(Qa=597&Xd!4433)|(Qa=597&Qo=4420)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1403,
+   "map": 54174023,
+   "cell": 246,
+   "direction": 1,
+   "why": "INFERRED: the map at [-80,-71], where the client's objectives point"
+  },
+  {
+   "npc": 1405,
+   "map": 62129672,
+   "cell": 326,
+   "direction": 1,
+   "criterion": "(Qa=598&Xd=4436&Xd!4451)|(Qa=598&Qo=4451)|(Qa=598&Qo=4455)|(Qa=598&Qo=4460)|(Qa=598&Qo=4459)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1405,
+   "map": 62132994,
+   "cell": 314,
+   "direction": 1,
+   "criterion": "Qa=598&Xd=4457&Xd!4460",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1406,
+   "map": 54170953,
+   "cell": 271,
+   "direction": 1,
+   "why": "INFERRED: the map at [-74,-73], where the client's objectives point"
+  },
+  {
+   "npc": 1407,
+   "map": 6421,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [12,-21], where the client's objectives point"
+  },
+  {
+   "npc": 1408,
+   "map": 144913,
+   "cell": 297,
+   "direction": 1,
+   "why": "INFERRED: the map at [-27,17], where the client's objectives point"
+  },
+  {
+   "npc": 1409,
+   "map": 144913,
+   "cell": 202,
+   "direction": 1,
+   "why": "INFERRED: the map at [-27,17], where the client's objectives point"
+  },
+  {
+   "npc": 1411,
+   "map": 84673536,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the street of [2,-22], by the statue of the Rogues"
+  },
+  {
+   "npc": 1415,
+   "map": 85986816,
+   "cell": 345,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1417,
+   "map": 66060802,
+   "cell": 288,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1418,
+   "map": 66061824,
+   "cell": 273,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1419,
+   "map": 66192898,
+   "cell": 305,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1420,
+   "map": 66060548,
+   "cell": 305,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1424,
+   "map": 84674052,
+   "cell": 355,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1426,
+   "map": 84674565,
+   "cell": 399,
+   "direction": 1,
+   "why": "INFERRED: the map at [4,-17], where the client's objectives point"
+  },
+  {
+   "npc": 1427,
+   "map": 84676103,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-15], where the client's objectives point"
+  },
+  {
+   "npc": 1433,
+   "map": 84804097,
+   "cell": 356,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-21], where the client's objectives point"
+  },
+  {
+   "npc": 1437,
+   "map": 88213269,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-2,2], where the client's objectives point"
+  },
+  {
+   "npc": 1441,
+   "map": 84673540,
+   "cell": 300,
+   "direction": 1,
+   "criterion": "Qa!718|Qo<4665",
+   "why": "INFERRED: the 2.07 map at [2,-18], where 4665 points; the cell is INFERRED"
+  },
+  {
+   "npc": 1441,
+   "map": 4888,
+   "cell": 313,
+   "direction": 1,
+   "criterion": "Qa=718|Qf=718",
+   "why": "INFERRED: the map at [9,-24], where the objectives after 4665 point"
+  },
+  {
+   "npc": 1442,
+   "map": 4888,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [9,-24], where the client's objectives point"
+  },
+  {
+   "npc": 1443,
+   "map": 84675587,
+   "cell": 341,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-19], where the client's objectives point"
+  },
+  {
+   "npc": 1444,
+   "map": 5395,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [10,-19], where the client's objectives point"
+  },
+  {
+   "npc": 1446,
+   "map": 76289036,
+   "cell": 316,
+   "direction": 1,
+   "why": "INFERRED: the map at [-45,45], where the client's objectives point"
+  },
+  {
+   "npc": 1447,
+   "map": 76287498,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-48,44], where the client's objectives point"
+  },
+  {
+   "npc": 1448,
+   "map": 76286475,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-50,45], where the client's objectives point"
+  },
+  {
+   "npc": 1449,
+   "map": 76283913,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-55,43], where the client's objectives point"
+  },
+  {
+   "npc": 1450,
+   "map": 75760137,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [-53,40], where the client's objectives point"
+  },
+  {
+   "npc": 1451,
+   "map": 76811776,
+   "cell": 327,
+   "direction": 3,
+   "criterion": "Qf=747",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1451,
+   "map": 76288010,
+   "cell": 343,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1452,
+   "map": 76287498,
+   "cell": 230,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1453,
+   "map": 76286474,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-50,44], where the client's objectives point"
+  },
+  {
+   "npc": 1454,
+   "map": 76288522,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-46,44], where the client's objectives point"
+  },
+  {
+   "npc": 1455,
+   "map": 76287498,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [-48,44], where the client's objectives point"
+  },
+  {
+   "npc": 1457,
+   "map": 76808706,
+   "cell": 285,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1458,
+   "map": 76288008,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-47,42], where the client's objectives point"
+  },
+  {
+   "npc": 1459,
+   "map": 76285963,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-51,45], where the client's objectives point"
+  },
+  {
+   "npc": 1460,
+   "map": 76286986,
+   "cell": 300,
+   "direction": 1,
+   "why": "the 3.6 map, where 4713 sends to him; the cell is INFERRED"
+  },
+  {
+   "npc": 1461,
+   "map": 75760130,
+   "cell": 233,
+   "direction": 1,
+   "why": "INFERRED: the map at [-51,40], where the client's objectives point"
+  },
+  {
+   "npc": 1462,
+   "map": 76416012,
+   "cell": 371,
+   "direction": 1,
+   "why": "the 3.6 map, the islet of the altar of 4818; the cell is INFERRED"
+  },
+  {
+   "npc": 1464,
+   "map": 76285443,
+   "cell": 276,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1470,
+   "map": 76283906,
+   "cell": 288,
+   "direction": 3,
+   "criterion": "Qa=757&Xd=4827&Qo=4829",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1470,
+   "map": 68422663,
+   "cell": 286,
+   "direction": 3,
+   "criterion": "Qa=892&Xd!5471",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1474,
+   "map": 76288522,
+   "cell": 482,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1474,
+   "map": 76289546,
+   "cell": 344,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1475,
+   "map": 76283914,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1475,
+   "map": 76416012,
+   "cell": 397,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1476,
+   "map": 76286978,
+   "cell": 330,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1476,
+   "map": 76288257,
+   "cell": 416,
+   "direction": 1,
+   "why": "INFERRED: the pier its texts sail from or to."
+  },
+  {
+   "npc": 1502,
+   "map": 84672512,
+   "cell": 399,
+   "direction": 1,
+   "why": "INFERRED: the map at [0,-22], where the client's objectives point"
+  },
+  {
+   "npc": 1503,
+   "map": 84675072,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-22], where the client's objectives point"
+  },
+  {
+   "npc": 1504,
+   "map": 84675072,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,-22], where the client's objectives point"
+  },
+  {
+   "npc": 1505,
+   "map": 5906,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [11,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1506,
+   "map": 84675591,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [6,-15], where the client's objectives point"
+  },
+  {
+   "npc": 1507,
+   "map": 84676099,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-19], where the client's objectives point"
+  },
+  {
+   "npc": 1508,
+   "map": 84674052,
+   "cell": 285,
+   "direction": 1,
+   "why": "INFERRED: the map at [3,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1513,
+   "map": 80218630,
+   "cell": 67,
+   "direction": 1,
+   "why": "INFERRED: the map at [5,5], where the client's objectives point"
+  },
+  {
+   "npc": 1518,
+   "map": 85985792,
+   "cell": 329,
+   "direction": 1,
+   "criterion": "(Qa=849&Xd!5325)|(Qa=849&Qo=5324)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1519,
+   "map": 85984770,
+   "cell": 301,
+   "direction": 1,
+   "criterion": "(Qa=850&Xd!5328)|(Qa=850&Qo=5327)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1520,
+   "map": 85983746,
+   "cell": 270,
+   "direction": 1,
+   "criterion": "(Qa=851&Xd!5331)|(Qa=851&Qo=5330)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1521,
+   "map": 85985794,
+   "cell": 273,
+   "direction": 1,
+   "criterion": "(Qa=852&Xd!5334)|(Qa=852&Qo=5333)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1522,
+   "map": 66061314,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [-32,-86], where the client's objectives point"
+  },
+  {
+   "npc": 1527,
+   "map": 66063617,
+   "cell": 301,
+   "direction": 3,
+   "criterion": "(Qa=857)|(Qa=874&Qo=5454)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1527,
+   "map": 66062850,
+   "cell": 310,
+   "direction": 3,
+   "criterion": "Qa=857|Qa!857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1527,
+   "map": 66062339,
+   "cell": 305,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1528,
+   "map": 66060293,
+   "cell": 263,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1528,
+   "map": 66191877,
+   "cell": 310,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1528,
+   "map": 66193412,
+   "cell": 305,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1528,
+   "map": 66193923,
+   "cell": 262,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1529,
+   "map": 66193668,
+   "cell": 305,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1529,
+   "map": 66192645,
+   "cell": 305,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1529,
+   "map": 66061061,
+   "cell": 304,
+   "direction": 3,
+   "criterion": "Qa=857",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1531,
+   "map": 85986816,
+   "cell": 340,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1532,
+   "map": 66063617,
+   "cell": 315,
+   "direction": 1,
+   "why": "INFERRED: the map at [-28,-89], where the client's objectives point"
+  },
+  {
+   "npc": 1534,
+   "map": 88081176,
+   "cell": 343,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-1], where the client's objectives point"
+  },
+  {
+   "npc": 1536,
+   "map": 68422664,
+   "cell": 288,
+   "direction": 3,
+   "criterion": "(Qa=862&Xd=5406)|(Qa=862&Qo=5407)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1537,
+   "map": 16907,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [33,11], where the client's objectives point"
+  },
+  {
+   "npc": 1538,
+   "map": 16902,
+   "cell": 284,
+   "direction": 1,
+   "why": "INFERRED: the map at [33,6], where the client's objectives point"
+  },
+  {
+   "npc": 1540,
+   "map": 66062340,
+   "cell": 230,
+   "direction": 3,
+   "criterion": "Qa=863|(PL>80&Qf=862&Qf=863&(Qa=878|Qf=878))|Qa=864|Qf=864|Qa=866|(PL>110&Qf=865&Qf=866&(Qa=878|Qf=878))|Qa=867|Qf=867|Qa=868|Qf=868",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1541,
+   "map": 156169,
+   "cell": 285,
+   "direction": 3,
+   "criterion": "Qa=867",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1543,
+   "map": 12584,
+   "cell": 312,
+   "direction": 1,
+   "why": "INFERRED: the map at [24,-40], where the client's objectives point"
+  },
+  {
+   "npc": 1544,
+   "map": 13090,
+   "cell": 398,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-34], where the client's objectives point"
+  },
+  {
+   "npc": 1545,
+   "map": 66062340,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-30,-84], where the client's objectives point"
+  },
+  {
+   "npc": 1548,
+   "map": 85984768,
+   "cell": 315,
+   "direction": 3,
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1567,
+   "map": 13062,
+   "cell": 286,
+   "direction": 1,
+   "why": "INFERRED: the map at [25,-6], where the client's objectives point"
+  },
+  {
+   "npc": 1568,
+   "map": 12550,
+   "cell": 314,
+   "direction": 1,
+   "why": "INFERRED: the map at [24,-6], where the client's objectives point"
+  },
+  {
+   "npc": 1574,
+   "map": 84804097,
+   "cell": 400,
+   "direction": 1,
+   "why": "INFERRED: the map at [-1,-21], where the client's objectives point"
+  },
+  {
+   "npc": 1575,
+   "map": 67371008,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [2,-22], where the client's objectives point"
+  },
+  {
+   "npc": 1600,
+   "map": 90704896,
+   "cell": 388,
+   "direction": 1,
+   "why": "INFERRED: the map at [16,25], where the client's objectives point"
+  },
+  {
+   "npc": 1606,
+   "map": 76286989,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-49,47], where the client's objectives point"
+  },
+  {
+   "npc": 1607,
+   "map": 76284416,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [-54,34], where the client's objectives point"
+  },
+  {
+   "npc": 1611,
+   "map": 76809732,
+   "cell": 298,
+   "direction": 3,
+   "criterion": "(Qa=936&Qo=5664)|(Qa=936&Qo=5663)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1612,
+   "map": 68420097,
+   "cell": 282,
+   "direction": 3,
+   "criterion": "(Qa=936&Xd=5664&Xd!5668)|(Qa=936&Qo=5667)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1613,
+   "map": 68423168,
+   "cell": 302,
+   "direction": 1,
+   "why": "INFERRED: the map at [13,-7], where the client's objectives point"
+  },
+  {
+   "npc": 1614,
+   "map": 97255957,
+   "cell": 274,
+   "direction": 3,
+   "criterion": "(Qa=936&Xd=5672&Xd!5674)|(Qa=936&Qo=5673)",
+   "why": "3.6 place"
+  },
+  {
+   "npc": 1615,
+   "map": 84673028,
+   "cell": 287,
+   "direction": 1,
+   "why": "INFERRED: the map at [1,-18], where the client's objectives point"
+  },
+  {
+   "npc": 1616,
+   "map": 84676097,
+   "cell": 300,
+   "direction": 1,
+   "why": "INFERRED: the map at [7,-21], where the client's objectives point"
+  }
+ ]
+}

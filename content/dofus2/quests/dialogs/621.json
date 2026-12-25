@@ -1,0 +1,46 @@
+{
+ "npc": 621,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=95",
+   "message": 2495
+  }
+ ],
+ "messages": {
+  "2495": [
+   {
+    "reply": 2143,
+    "criterion": "Xc=95",
+    "do": [
+     "quest.begin:95"
+    ]
+   },
+   {
+    "reply": 2143,
+    "criterion": "Xc=95",
+    "do": [
+     "quest.begin:95"
+    ],
+    "next": 2496
+   },
+   {
+    "reply": 2145,
+    "criterion": "Xc=95",
+    "do": [
+     "quest.begin:95"
+    ],
+    "next": 2496
+   },
+   {
+    "reply": 2146,
+    "criterion": "Xc=95",
+    "do": [
+     "quest.begin:95"
+    ],
+    "next": 2496
+   }
+  ],
+  "2496": []
+ }
+}

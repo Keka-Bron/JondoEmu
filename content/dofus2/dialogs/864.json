@@ -1,0 +1,89 @@
+{
+ "npc": 864,
+ "why": "Makes one forget one of the four gathering jobs of Incarnam, for free. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. His limit of experience for doing it is in no data, so he asks for none.",
+ "start": [
+  {
+   "message": 3698
+  }
+ ],
+ "messages": {
+  "3698": [
+   {
+    "reply": 3241,
+    "if": "job.canForget:26",
+    "next": 3700
+   },
+   {
+    "reply": 11100,
+    "if": "job.canForget:2",
+    "next": 10254
+   },
+   {
+    "reply": 11101,
+    "if": "job.canForget:28",
+    "next": 10255
+   },
+   {
+    "reply": 11102,
+    "if": "job.canForget:36",
+    "next": 10256
+   },
+   {
+    "reply": 11113,
+    "next": 10260
+   },
+   {
+    "reply": 3242
+   }
+  ],
+  "10260": [
+   {
+    "reply": 11105
+   }
+  ],
+  "3700": [
+   {
+    "reply": 3244,
+    "do": [
+     "job.forget:26"
+    ]
+   },
+   {
+    "reply": 11109
+   }
+  ],
+  "10254": [
+   {
+    "reply": 11106,
+    "do": [
+     "job.forget:2"
+    ]
+   },
+   {
+    "reply": 11110
+   }
+  ],
+  "10255": [
+   {
+    "reply": 11107,
+    "do": [
+     "job.forget:28"
+    ]
+   },
+   {
+    "reply": 11111
+   }
+  ],
+  "10256": [
+   {
+    "reply": 11108,
+    "do": [
+     "job.forget:36"
+    ]
+   },
+   {
+    "reply": 11112
+   }
+  ]
+ }
+}

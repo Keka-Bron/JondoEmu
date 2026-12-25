@@ -1,0 +1,115 @@
+{
+ "npc": 63,
+ "why": "Teaches the three carvers' jobs. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 37
+  }
+ ],
+ "messages": {
+  "37": [
+   {
+    "reply": 275,
+    "next": 341
+   },
+   {
+    "reply": 353,
+    "if": "job.canLearn:19",
+    "do": [
+     "job.learn:19"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 353,
+    "if": "!job.knows:19&!job.canLearn:19",
+    "next": 336
+   },
+   {
+    "reply": 354,
+    "if": "job.canLearn:13",
+    "do": [
+     "job.learn:13"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 354,
+    "if": "!job.knows:13&!job.canLearn:13",
+    "next": 336
+   },
+   {
+    "reply": 355,
+    "if": "job.canLearn:18",
+    "do": [
+     "job.learn:18"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 355,
+    "if": "!job.knows:18&!job.canLearn:18",
+    "next": 336
+   }
+  ],
+  "341": [
+   {
+    "reply": 350,
+    "next": 426
+   },
+   {
+    "reply": 351,
+    "next": 427
+   },
+   {
+    "reply": 352,
+    "next": 428
+   }
+  ],
+  "426": [
+   {
+    "reply": 353,
+    "if": "job.canLearn:19",
+    "do": [
+     "job.learn:19"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 353,
+    "if": "!job.knows:19&!job.canLearn:19",
+    "next": 336
+   }
+  ],
+  "427": [
+   {
+    "reply": 354,
+    "if": "job.canLearn:13",
+    "do": [
+     "job.learn:13"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 354,
+    "if": "!job.knows:13&!job.canLearn:13",
+    "next": 336
+   }
+  ],
+  "428": [
+   {
+    "reply": 355,
+    "if": "job.canLearn:18",
+    "do": [
+     "job.learn:18"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 355,
+    "if": "!job.knows:18&!job.canLearn:18",
+    "next": 336
+   }
+  ]
+ }
+}

@@ -1,0 +1,303 @@
+{
+ "npc": 1447,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "PO=12535&Qa=749",
+   "message": 9090
+  },
+  {
+   "criterion": "PO=12539&Qa=750",
+   "message": 9090
+  },
+  {
+   "criterion": "Qa=751&Xd!4739",
+   "message": 9090
+  },
+  {
+   "criterion": "Qa=755&Xd=4747",
+   "message": 9111
+  },
+  {
+   "criterion": "Qa=755",
+   "message": 9105
+  },
+  {
+   "offer": true,
+   "message": 9090
+  },
+  {
+   "message": 9090
+  }
+ ],
+ "messages": {
+  "9090": [
+   {
+    "reply": 9233,
+    "criterion": "Qa=751&Xd!4739&Qo=4739",
+    "do": [
+     "quest.objective:751:4739"
+    ],
+    "next": 9091
+   },
+   {
+    "reply": 9554,
+    "criterion": "PO=12535&Qa=749&Xd!4803",
+    "next": 9302
+   },
+   {
+    "reply": 9610,
+    "criterion": "PO=12539&Qa=750&Xd!4812&Xd=4810",
+    "next": 9356
+   },
+   {
+    "reply": 9251,
+    "criterion": "Qa=747&Qf!755",
+    "next": 9096
+   }
+  ],
+  "9091": [
+   {
+    "reply": 9234
+   }
+  ],
+  "9096": [
+   {
+    "reply": 9250,
+    "next": 9097
+   }
+  ],
+  "9097": [
+   {
+    "reply": 9249,
+    "next": 9098
+   }
+  ],
+  "9098": [
+   {
+    "reply": 9248,
+    "next": 9099
+   }
+  ],
+  "9099": [
+   {
+    "reply": 9247,
+    "criterion": "Xc=755",
+    "do": [
+     "quest.begin:755"
+    ],
+    "next": 9100
+   }
+  ],
+  "9100": [
+   {
+    "reply": 9242,
+    "next": 9101
+   },
+   {
+    "reply": 9243,
+    "next": 9102
+   },
+   {
+    "reply": 9244,
+    "next": 9103
+   },
+   {
+    "reply": 9245,
+    "next": 9104
+   },
+   {
+    "reply": 9246
+   }
+  ],
+  "9101": [
+   {
+    "reply": 9252,
+    "next": 9100
+   },
+   {
+    "reply": 9256
+   }
+  ],
+  "9102": [
+   {
+    "reply": 9253,
+    "next": 9100
+   },
+   {
+    "reply": 9257
+   }
+  ],
+  "9103": [
+   {
+    "reply": 9254,
+    "next": 9100
+   },
+   {
+    "reply": 9258
+   }
+  ],
+  "9104": [
+   {
+    "reply": 9255,
+    "next": 9100
+   },
+   {
+    "reply": 9259
+   }
+  ],
+  "9105": [
+   {
+    "reply": 9278,
+    "criterion": "Qa=755&Xd!4747&Xd=4743&Xd=4744&Xd=4745&Xd=4746&Qo=4747",
+    "do": [
+     "quest.objective:755:4747"
+    ],
+    "next": 9111
+   },
+   {
+    "reply": 9261,
+    "next": 9106
+   }
+  ],
+  "9106": [
+   {
+    "reply": 9265,
+    "next": 9107
+   },
+   {
+    "reply": 9268,
+    "next": 9108
+   },
+   {
+    "reply": 9271,
+    "next": 9109
+   },
+   {
+    "reply": 9274,
+    "next": 9110
+   },
+   {
+    "reply": 9275
+   }
+  ],
+  "9107": [
+   {
+    "reply": 9263,
+    "next": 9106
+   },
+   {
+    "reply": 9264
+   }
+  ],
+  "9108": [
+   {
+    "reply": 9266,
+    "next": 9106
+   },
+   {
+    "reply": 9267
+   }
+  ],
+  "9109": [
+   {
+    "reply": 9269,
+    "next": 9106
+   },
+   {
+    "reply": 9270
+   }
+  ],
+  "9110": [
+   {
+    "reply": 9272,
+    "next": 9106
+   },
+   {
+    "reply": 9273
+   }
+  ],
+  "9111": [
+   {
+    "reply": 9277,
+    "next": 9112
+   },
+   {
+    "reply": 9279,
+    "next": 9114
+   }
+  ],
+  "9112": [
+   {
+    "reply": 9276,
+    "criterion": "Qa=755&Xd!4748&Xd=4747&Qo=4748",
+    "do": [
+     "item.give:12516:1",
+     "quest.objective:755:4748"
+    ],
+    "next": 9113
+   }
+  ],
+  "9113": [],
+  "9114": [
+   {
+    "reply": 9280,
+    "criterion": "Qa=755&Xd!4748&Xd=4747&Qo=4748",
+    "do": [
+     "item.give:12516:1",
+     "quest.objective:755:4748"
+    ],
+    "next": 9115
+   }
+  ],
+  "9115": [],
+  "9302": [
+   {
+    "reply": 9553,
+    "next": 9303
+   }
+  ],
+  "9303": [
+   {
+    "reply": 9552,
+    "next": 9304
+   }
+  ],
+  "9304": [
+   {
+    "reply": 9551,
+    "next": 9305
+   }
+  ],
+  "9305": [
+   {
+    "reply": 9550,
+    "criterion": "PO=12535&Qa=749&Xd!4803&Qo=4803",
+    "do": [
+     "quest.objective:749:4803"
+    ]
+   }
+  ],
+  "9356": [
+   {
+    "reply": 9609,
+    "next": 9357
+   }
+  ],
+  "9357": [
+   {
+    "reply": 9608,
+    "next": 9358
+   }
+  ],
+  "9358": [
+   {
+    "reply": 9611,
+    "criterion": "PO=12539&Qa=750&Xd!4812&Xd=4810&Qo=4812",
+    "do": [
+     "quest.objective:750:4812"
+    ]
+   }
+  ]
+ }
+}

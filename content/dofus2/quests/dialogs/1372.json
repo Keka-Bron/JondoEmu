@@ -1,0 +1,118 @@
+{
+ "npc": 1372,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4183&PO>11847,2",
+   "message": 8314
+  },
+  {
+   "criterion": "Qo=4157&PO>11273,0",
+   "message": 8314
+  },
+  {
+   "offer": true,
+   "message": 8314
+  }
+ ],
+ "messages": {
+  "8314": [
+   {
+    "reply": 8423,
+    "criterion": "Qo=4183&PO>11847,2",
+    "do": [
+     "quest.objective:678:4183",
+     "item.take:11847:3",
+     "item.give:11848:1"
+    ],
+    "next": 8380
+   },
+   {
+    "reply": 8432,
+    "criterion": "Qa=596&Xd!4201&Xd=4200&Qo=4201&PO>11852,0",
+    "do": [
+     "item.take:11852:1",
+     "quest.objective:596:4201"
+    ],
+    "next": 8406
+   },
+   {
+    "reply": 8503,
+    "criterion": "Qa=677&Xd!4278&Qo=4278&PO>11906,0",
+    "do": [
+     "item.take:11906:1",
+     "quest.objective:677:4278"
+    ],
+    "next": 8465
+   },
+   {
+    "reply": 8667,
+    "criterion": "Qa=597&Xd!4425&Xd=4424&Qo=4425",
+    "do": [
+     "quest.objective:597:4425"
+    ],
+    "next": 8616
+   },
+   {
+    "reply": 8431,
+    "criterion": "Qa=596&Xd!4199&Xd=4178&Qo=4199&PO>11851,0",
+    "do": [
+     "quest.objective:596:4199"
+    ],
+    "next": 8405
+   },
+   {
+    "reply": 8571,
+    "criterion": "Qa=683&Xd!4465&Qo=4465",
+    "do": [
+     "quest.objective:683:4465"
+    ],
+    "next": 8522
+   },
+   {
+    "reply": 8668,
+    "criterion": "Qa=597&Xd!4426&Xd=4425&PO>12048,9&PO>12049,9&PO>12050,9&PO>12051,9&PO>12052,9&PO>12053,9",
+    "next": 8617
+   },
+   {
+    "reply": 8423,
+    "criterion": "Qa=678&Xd=4179&Xd!4183&PO>11847,2",
+    "next": 8380
+   },
+   {
+    "reply": 8401,
+    "criterion": "Qa=604&PO>11273,0",
+    "next": 8351
+   },
+   {
+    "reply": 8401,
+    "criterion": "Qo=4157&PO>11273,0",
+    "next": 8351
+   }
+  ],
+  "8351": [
+   {
+    "reply": 8400,
+    "criterion": "Qo=4157&PO>11273,0",
+    "do": [
+     "quest.objective:604:4157",
+     "item.take:11273:1"
+    ],
+    "next": 8352
+   },
+   {
+    "reply": 8400,
+    "criterion": "Qa=604",
+    "next": 8352
+   }
+  ],
+  "8352": [],
+  "8380": [],
+  "8405": [],
+  "8406": [],
+  "8465": [],
+  "8522": [],
+  "8616": [],
+  "8617": []
+ }
+}

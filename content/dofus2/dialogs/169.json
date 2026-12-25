@@ -1,0 +1,44 @@
+{
+ "npc": 169,
+ "why": "Teaches alchemist to whoever asks him for the certificate, instead of passing the exam of quest 528. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "if": "job.knows:26",
+   "message": 8811
+  },
+  {
+   "message": 630
+  }
+ ],
+ "messages": {
+  "630": [
+   {
+    "reply": 8841,
+    "if": "job.canLearn:26",
+    "next": 8807
+   },
+   {
+    "reply": 8841,
+    "if": "!job.knows:26&job.full:26",
+    "next": 8809
+   },
+   {
+    "reply": 8841,
+    "if": "!job.knows:26&!job.canLearn:26&!job.full:26",
+    "next": 336
+   }
+  ],
+  "8807": [
+   {
+    "reply": 8843,
+    "do": [
+     "job.learn:26"
+    ],
+    "next": 8808
+   },
+   {
+    "reply": 8845
+   }
+  ]
+ }
+}

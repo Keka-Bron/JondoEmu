@@ -1,0 +1,55 @@
+{
+  "npc": 581,
+  "why": "The seller of the smiths' bid house explains it: each reply asks for the message of the same subject. INFERRED: the other two questions stay open after each answer.",
+  "start": [
+    {
+      "message": 2330
+    }
+  ],
+  "messages": {
+    "2330": [
+      {
+        "reply": 1936,
+        "next": 2331
+      },
+      {
+        "reply": 1937,
+        "next": 2332
+      },
+      {
+        "reply": 1954,
+        "next": 2349
+      }
+    ],
+    "2331": [
+      {
+        "reply": 1937,
+        "next": 2332
+      },
+      {
+        "reply": 1954,
+        "next": 2349
+      }
+    ],
+    "2332": [
+      {
+        "reply": 1936,
+        "next": 2331
+      },
+      {
+        "reply": 1954,
+        "next": 2349
+      }
+    ],
+    "2349": [
+      {
+        "reply": 1936,
+        "next": 2331
+      },
+      {
+        "reply": 1937,
+        "next": 2332
+      }
+    ]
+  }
+}

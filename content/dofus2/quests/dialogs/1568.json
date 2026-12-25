@@ -1,0 +1,21 @@
+{
+ "npc": 1568,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=892&Xd=5476&Xd!5477",
+   "message": 10797
+  }
+ ],
+ "messages": {
+  "10797": [
+   {
+    "reply": 11887,
+    "criterion": "Qa=892&Xd!5477&Xd=5476&PO!13056",
+    "do": [
+     "item.give:13056:1"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "npc": 255,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:67:1495",
+   "message": 1080
+  },
+  {
+   "if": "align.awaits:263:1067",
+   "message": 4402
+  },
+  {
+   "if": "align.awaits:265:1070",
+   "message": 4402
+  },
+  {
+   "if": "align.awaits:290:1119",
+   "message": 6604
+  },
+  {
+   "if": "align.awaits:122:1667",
+   "message": 1080
+  },
+  {
+   "message": 1080
+  }
+ ],
+ "messages": {
+  "1080": [
+   {
+    "reply": 786,
+    "if": "align.awaits:67:1495",
+    "do": [
+     "quest.objective:67:1495"
+    ],
+    "next": 1095
+   },
+   {
+    "reply": 4813,
+    "if": "align.awaits:122:1667",
+    "do": [
+     "quest.objective:122:1667"
+    ],
+    "next": 5669
+   }
+  ],
+  "4402": [
+   {
+    "reply": 5781,
+    "if": "align.awaits:263:1067",
+    "do": [
+     "quest.objective:263:1067"
+    ],
+    "next": 6488
+   },
+   {
+    "reply": 3843,
+    "if": "align.awaits:265:1070",
+    "do": [
+     "quest.objective:265:1070"
+    ],
+    "next": 4403
+   }
+  ],
+  "4403": [
+   {
+    "reply": 3842,
+    "if": "quest.active:265",
+    "next": 4404
+   }
+  ],
+  "6604": [
+   {
+    "reply": 5909,
+    "if": "align.awaits:290:1119",
+    "do": [
+     "quest.objective:290:1119"
+    ]
+   }
+  ]
+ }
+}

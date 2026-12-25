@@ -1,0 +1,211 @@
+{
+ "npc": 62,
+ "why": "Teaches the five smiths' jobs. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:282:2814",
+   "message": 38
+  },
+  {
+   "message": 38
+  }
+ ],
+ "messages": {
+  "38": [
+   {
+    "reply": 341,
+    "next": 421
+   },
+   {
+    "reply": 342,
+    "next": 422
+   },
+   {
+    "reply": 343,
+    "next": 423
+   },
+   {
+    "reply": 344,
+    "next": 424
+   },
+   {
+    "reply": 345,
+    "next": 425
+   },
+   {
+    "reply": 384,
+    "next": 456
+   },
+   {
+    "reply": 347,
+    "if": "!job.knows:11&!job.canLearn:11",
+    "next": 336
+   },
+   {
+    "reply": 347,
+    "if": "job.canLearn:11",
+    "do": [
+     "job.learn:11"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 346,
+    "if": "!job.knows:17&!job.canLearn:17",
+    "next": 336
+   },
+   {
+    "reply": 346,
+    "if": "job.canLearn:17",
+    "do": [
+     "job.learn:17"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 348,
+    "if": "!job.knows:20&!job.canLearn:20",
+    "next": 336
+   },
+   {
+    "reply": 348,
+    "if": "job.canLearn:20",
+    "do": [
+     "job.learn:20"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 349,
+    "if": "!job.knows:14&!job.canLearn:14",
+    "next": 336
+   },
+   {
+    "reply": 349,
+    "if": "job.canLearn:14",
+    "do": [
+     "job.learn:14"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 385,
+    "if": "!job.knows:31&!job.canLearn:31",
+    "next": 336
+   },
+   {
+    "reply": 385,
+    "if": "job.canLearn:31",
+    "do": [
+     "job.learn:31"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 5859,
+    "if": "align.awaits:282:2814",
+    "do": [
+     "quest.objective:282:2814"
+    ],
+    "next": 6560
+   }
+  ],
+  "421": [
+   {
+    "reply": 342,
+    "next": 422
+   },
+   {
+    "reply": 343,
+    "next": 423
+   },
+   {
+    "reply": 344,
+    "next": 424
+   },
+   {
+    "reply": 345,
+    "next": 425
+   },
+   {
+    "reply": 384,
+    "next": 456
+   }
+  ],
+  "422": [
+   {
+    "reply": 347,
+    "if": "job.canLearn:11",
+    "do": [
+     "job.learn:11"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 347,
+    "if": "!job.knows:11&!job.canLearn:11",
+    "next": 336
+   }
+  ],
+  "423": [
+   {
+    "reply": 346,
+    "if": "job.canLearn:17",
+    "do": [
+     "job.learn:17"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 346,
+    "if": "!job.knows:17&!job.canLearn:17",
+    "next": 336
+   }
+  ],
+  "424": [
+   {
+    "reply": 348,
+    "if": "job.canLearn:20",
+    "do": [
+     "job.learn:20"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 348,
+    "if": "!job.knows:20&!job.canLearn:20",
+    "next": 336
+   }
+  ],
+  "425": [
+   {
+    "reply": 349,
+    "if": "job.canLearn:14",
+    "do": [
+     "job.learn:14"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 349,
+    "if": "!job.knows:14&!job.canLearn:14",
+    "next": 336
+   }
+  ],
+  "456": [
+   {
+    "reply": 385,
+    "if": "job.canLearn:31",
+    "do": [
+     "job.learn:31"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 385,
+    "if": "!job.knows:31&!job.canLearn:31",
+    "next": 336
+   }
+  ]
+ }
+}

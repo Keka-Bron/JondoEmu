@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Dofus2;
@@ -30,7 +31,18 @@ internal sealed class Dofus2Buff
     public int BoostedSpell { get; init; }
 
     /// <summary>The spell's row, for what it does later (each turn, or when hit).</summary>
-    public required Dofus2EffectRow Row { get; init; }
+    public required Dofus2EffectRow Row { get; set; }
+
+    /// <summary>Turns before a row that begins later does anything.</summary>
+    public int Delay { get; set; }
+
+    /// <summary>What sets the row off, for one that does nothing until then, and the spell it is of.</summary>
+    public Dofus2Trigger On { get; set; }
+    public Dofus2SpellLevel? Spell { get; set; }
+
+    /// <summary>What the clients were told of it, for one that comes in later.</summary>
+    public uint Shown { get; set; }
+    public Jondo.Dofus2.Protocol.AbstractFightDispellableEffect? Effect { get; set; }
 
     public bool Endless => Turns is < 0 or >= 63;
 }
@@ -39,6 +51,9 @@ internal sealed class Dofus2Buff
 internal readonly record struct Dofus2EffectRow(int EffectId, int DiceNum, int DiceSide, int Value, int Duration,
                                                 int Random, char Shape, int Size, int MinSize, int Mask)
 {
+    /// <summary>What the content says of it besides (Dofus2Triggers.Ruled).</summary>
+    public Dofus2RowRule? Rule { get; init; }
+
     /// <summary>A roll of its dice; a row with no second number always gives the first.</summary>
     public int Roll() => DiceSide > DiceNum ? System.Random.Shared.Next(DiceNum, DiceSide + 1) : DiceNum;
 }
@@ -79,8 +94,13 @@ internal static class Dofus2Effects
         [105] = (105, "reduction", 1), [265] = (265, "reduction", 1), [107] = (107, "reflect", 1), [220] = (220, "reflect", 1),
         [414] = (414, "pushDamage", 1), [776] = (776, "erosion", 1),
         [752] = (752, "tackleEvade", 1), [754] = (754, "tackleEvade", -1), [753] = (753, "tackleBlock", 1), [755] = (755, "tackleBlock", -1),
-        [1039] = (1039, "shield", 1), [1040] = (1040, "shield", 1),
-        [1078] = (125, "vitality", 1), [1033] = (153, "vitality", -1),
+        // A shield in per cent of the life is sent as the points it comes to: the client writes 1039 as "104% of LP".
+        [1039] = (1040, "shield", 1), [1040] = (1040, "shield", 1),
+        [1078] = (125, "vitality", 1), [1033] = (153, "vitality", -1), [1048] = (153, "vitality", -1),
+        [410] = (410, "removeAp", 1), [411] = (411, "removeAp", -1), [412] = (412, "removeMp", 1),
+        [110] = (110, "vitality", 1), [122] = (122, "fumble", 1),
+        [183] = (183, "magicReduction", 1), [184] = (184, "physicalReduction", 1),
+        [416] = (416, "pushResist", 1), [417] = (417, "pushResist", -1),
     };
 
     /// <summary>Stat steals: what the target loses and the caster gains.</summary>
@@ -88,6 +108,8 @@ internal static class Dofus2Effects
     {
         [266] = (152, 123), [267] = (153, 125), [268] = (154, 119), [269] = (155, 126), [270] = (156, 124), [271] = (157, 118),
         [320] = (116, 117), [84] = (101, 111), [77] = (127, 128),
+        // These two cannot be dodged.
+        [440] = (168, 111), [441] = (169, 128),
     };
 
     /// <summary>The element a damage effect hits with: 96 water, 97 earth, 98 air, 99 fire, 100 neutral.</summary>
@@ -95,11 +117,13 @@ internal static class Dofus2Effects
     {
         >= 96 and <= 100 => effect,
         91 or 85 => 96, 92 or 86 => 97, 93 or 87 => 98, 94 or 88 => 99, 95 or 89 or 82 or 672 => 100,
+        // Fixed, of the life the caster is missing, and of the life the target has.
+        144 or 279 or 1071 => 100, 275 or 1068 => 96, 276 or 1070 => 97, 277 or 1067 => 98, 278 or 1069 => 99,
         _ => 0,
     };
 
     public static bool StealsLife(int effect) => effect is >= 91 and <= 95 or 82;
-    public static bool Heals(int effect) => effect is 81 or 108 or 1109;
+    public static bool Heals(int effect) => effect is 81 or 108 or 143 or 1109;
     public static bool IsStat(int effect) => Stats.ContainsKey(effect);
     public static bool Shown(int effect, out (int Shown, string Stat, int Sign) stat) => Stats.TryGetValue(effect, out stat);
     public static bool Steal(int effect, out (int Loss, int Gain) steal) => Steals.TryGetValue(effect, out steal);
@@ -116,10 +140,20 @@ internal static class Dofus2Effects
     /// The rows a cast plays. A critical one takes the critical rows; where one of them names no target, its
     /// ordinary row's targets stand: Espada divina's critical damage would otherwise raise its enemies' damage too.
     /// </summary>
-    public static List<Dofus2EffectRow> RowsOf(Dofus2SpellLevel spell, bool critical)
+    public static List<Dofus2EffectRow> RowsOf(Dofus2SpellLevel spell, bool critical) =>
+        (critical ? _criticalRows : _rows).GetValue(spell, critical ? CriticalRowsOf : NormalRowsOf);
+
+    // The levels are read once and kept, and so are their rows: a turn of the AI asks for them hundreds of times.
+    private static readonly ConditionalWeakTable<Dofus2SpellLevel, List<Dofus2EffectRow>> _rows = new(), _criticalRows = new();
+
+    private static List<Dofus2EffectRow> NormalRowsOf(Dofus2SpellLevel spell) => ReadRows(spell, false);
+
+    private static List<Dofus2EffectRow> CriticalRowsOf(Dofus2SpellLevel spell) => ReadRows(spell, true);
+
+    private static List<Dofus2EffectRow> ReadRows(Dofus2SpellLevel spell, bool critical)
     {
         var normal = spell.Effects.Select(Row).ToList();
-        if (!critical || spell.Criticals.Count == 0) return normal;
+        if (!critical || spell.Criticals.Count == 0) return Dofus2Triggers.Ruled(spell.SpellId, normal);
         var used = new HashSet<int>();
         var rows = new List<Dofus2EffectRow>();
         foreach (var row in spell.Criticals.Select(Row))
@@ -129,7 +163,7 @@ internal static class Dofus2Effects
             if (twin >= 0) used.Add(twin);
             rows.Add(row.Mask == 0 && twin >= 0 ? row with { Mask = normal[twin].Mask } : row);
         }
-        return rows;
+        return Dofus2Triggers.Ruled(spell.SpellId, rows);
     }
 
     /// <summary>One of the rows that carry a chance, drawn by it, and every row that does not.</summary>
@@ -161,6 +195,10 @@ internal static class Dofus2Effects
         int kind = target.Image ? 6 : target.Still ? 0x10 : target.Summoner is not null ? 8 : 6;
         return (mask & (caster.Team == target.Team ? kind : kind switch { 0x10 => 0x800, 8 => 0x400, _ => 0x300 })) != 0;
     }
+
+    /// <summary>Whom a row takes: whoever the content says, or else its mask.</summary>
+    public static bool Takes(Dofus2EffectRow row, Dofus2Fighter caster, Dofus2Fighter target) =>
+        row.Rule?.To is { } to ? to.Takes(caster, target) : Takes(row.Mask, caster, target);
 
     /// <summary>The cells a row covers when the spell is cast from one cell at another.</summary>
     public static List<int> Cells(Dofus2EffectRow row, int from, int at) =>

@@ -1,0 +1,97 @@
+{
+ "npc": 1249,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54535193&Qa=533",
+   "message": 7737
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54535193",
+   "message": 7727
+  },
+  {
+   "criterion": "Qa=533",
+   "message": 7737
+  },
+  {
+   "offer": true,
+   "message": 7727
+  }
+ ],
+ "messages": {
+  "7727": [
+   {
+    "reply": 8526,
+    "criterion": "Pm=54535193&Qa=595&Xd!4319&Xd=4318&Qo=4319",
+    "do": [
+     "item.give:11999:1",
+     "quest.objective:595:4319"
+    ]
+   },
+   {
+    "reply": 7975,
+    "criterion": "Pm=54535193&Qa=635&Xd=3894&Xd!3895&Qo=3895",
+    "do": [
+     "quest.objective:635:3895"
+    ],
+    "next": 7976
+   },
+   {
+    "reply": 7975,
+    "criterion": "Qa=635&Xd=3894&Xd!3895&Qo=3895",
+    "do": [
+     "quest.objective:635:3895"
+    ],
+    "next": 7976
+   },
+   {
+    "reply": 7731,
+    "criterion": "Pm=54535193&Qf!533",
+    "next": 7737
+   },
+   {
+    "reply": 7731,
+    "criterion": "Qf!533",
+    "next": 7737
+   }
+  ],
+  "7737": [
+   {
+    "reply": 7733,
+    "criterion": "Pm=54535193&PO>13110,9&Qa=533&Qo=3659",
+    "do": [
+     "item.take:13110:10",
+     "quest.objective:533:3659"
+    ],
+    "next": 7738
+   },
+   {
+    "reply": 7733,
+    "criterion": "PO>13110,9&Qa=533&Qo=3659",
+    "do": [
+     "item.take:13110:10",
+     "quest.objective:533:3659"
+    ],
+    "next": 7738
+   },
+   {
+    "reply": 7732,
+    "criterion": "Pm=54535193&PL>99&PJ>24,99&Qa!533&Qf!533&Xc=533",
+    "do": [
+     "quest.begin:533"
+    ]
+   },
+   {
+    "reply": 7732,
+    "criterion": "PL>99&PJ>24,99&Qa!533&Qf!533&Xc=533",
+    "do": [
+     "quest.begin:533"
+    ]
+   }
+  ],
+  "7738": [],
+  "7976": []
+ }
+}

@@ -37,6 +37,8 @@ internal static class Dofus2Arena
         public required Dofus2Player Player { get; init; }
         public DateTime Since { get; init; } = DateTime.UtcNow;
         public Match? Match { get; set; }
+        /// <summary>Those who registered together stay together: the id of the one who registered them.</summary>
+        public required long Team { get; init; }
     }
 
     /// <summary>A fight found: two teams of real players, filled with simulated characters, waiting for answers.</summary>
@@ -109,16 +111,31 @@ internal static class Dofus2Arena
     public static async Task RegisterAsync(Dofus2Player player)
     {
         if (player.Fight is not null) return;
-        if (player.Level < MinimumLevel)
+        // A team registers through its leader, all of it or nobody.
+        var team = Dofus2Parties.ArenaTeamOf(player);
+        if (team[0] != player || team.Count > TeamSize || !team.All(MayFight))
         {
             await player.Connection.SendAsync(Status(false, StepUnregistered));
             return;
         }
-        lock (QueueGate) Queue[player.Character.Id] = new Entry { Player = player };
-        await player.Connection.SendAsync(Status(true, StepRegistered));
-        Dofus2Log.Info(Tag, $"{player.Character.Name} registers");
+        lock (QueueGate)
+        {
+            // One of them has a fight offered: it answers that one first, and is registered already.
+            if (team.Any(p => Queue.TryGetValue(p.Character.Id, out var entry) && entry.Match is not null)) return;
+            foreach (var member in team) Queue[member.Character.Id] = new Entry { Player = member, Team = player.Character.Id };
+        }
+        foreach (var member in team) await member.Connection.SendAsync(Status(true, StepRegistered));
+        Dofus2Log.Info(Tag, $"characters {string.Join(", ", team.Select(p => p.Character.Id))} register");
         SearchLater();
     }
+
+    /// <summary>High enough, alive, past the tutorial and with no fight.</summary>
+    private static bool MayFight(Dofus2Player player) => player.Fight is null && player.Level >= MinimumLevel
+        && !Dofus2Souls.IsDead(player) && !Dofus2Tutorial.Is(player.MapId);
+
+    /// <summary>Who of a team that said yes is still there to fight a moment later.</summary>
+    internal static List<Dofus2Player> StillThere(IEnumerable<Dofus2Player> team) =>
+        team.Where(p => !p.Connection.Closed && Dofus2World.Online.Contains(p) && MayFight(p)).ToList();
 
     public static async Task UnregisterAsync(Dofus2Player player)
     {
@@ -128,6 +145,7 @@ internal static class Dofus2Arena
             Queue.Remove(player.Character.Id, out entry);
         }
         if (entry?.Match is { } match) await RefuseAsync(match, entry);
+        if (entry is not null) await DismissAsync(entry.Team);
         await player.Connection.SendAsync(Status(false, StepUnregistered));
     }
 
@@ -137,6 +155,56 @@ internal static class Dofus2Arena
         Entry? entry;
         lock (QueueGate) Queue.Remove(player.Character.Id, out entry);
         if (entry?.Match is { } match) _ = RefuseAsync(match, entry);
+        else if (entry is not null) _ = DismissAsync(entry.Team);
+    }
+
+    /// <summary>A team that lost somebody does not fight: the others leave the queue too.</summary>
+    private static async Task DismissAsync(long team)
+    {
+        List<Entry> gone;
+        lock (QueueGate)
+        {
+            gone = Queue.Values.Where(e => e.Team == team).ToList();
+            foreach (var e in gone) Queue.Remove(e.Player.Character.Id);
+        }
+        foreach (var e in gone) await e.Player.Connection.SendAsync(Status(false, StepUnregistered));
+    }
+
+    /// <summary>
+    /// The first units in line that fit in two teams, and the most even way to put them there: as many on each side
+    /// as can be, then the closest average rating. Each unit is a player alone or some who registered together.
+    /// </summary>
+    internal static (List<int> First, List<int> Second) Deal(IReadOnlyList<(int Size, double Rating)> units)
+    {
+        (List<int>, List<int>) best = ([], []);
+        var taken = new List<int>();
+        for (int next = 0; next < units.Count; next++)
+        {
+            List<int> tried = [.. taken, next];
+            if (Split(tried) is not { } split) continue;
+            taken = tried;
+            best = split;
+        }
+        return best;
+
+        (List<int>, List<int>)? Split(List<int> chosen)
+        {
+            (List<int>, List<int>)? found = null;
+            (int, double) least = (int.MaxValue, 0);
+            for (int mask = 0; mask < 1 << (chosen.Count - 1); mask++)
+            {
+                var first = chosen.Where((_, i) => (mask >> i & 1) == 0).ToList();
+                var second = chosen.Where((_, i) => (mask >> i & 1) == 1).ToList();
+                int a = first.Sum(u => units[u].Size), b = second.Sum(u => units[u].Size);
+                if (a > TeamSize || b > TeamSize) continue;
+                double Average(List<int> side, int size) => size == 0 ? 0 : side.Sum(u => units[u].Rating * units[u].Size) / size;
+                var uneven = (Math.Abs(a - b), Math.Abs(Average(first, a) - Average(second, b)));
+                if (uneven.CompareTo(least) >= 0) continue;
+                least = uneven;
+                found = (first, second);
+            }
+            return found;
+        }
     }
 
     private static GameRolePlayArenaRegistrationStatusMessage Status(bool registered, int step) =>
@@ -147,7 +215,7 @@ internal static class Dofus2Arena
     /// <summary>
     /// Makes a fight from the queue: six real players when there are six; otherwise, once the one waiting longest
     /// has waited <see cref="RealPlayersWait"/>, the real players there are, and simulated characters for the rest.
-    /// Teams are dealt by rating (1-2-2-1) so they come out even.
+    /// Those who registered together stay together, and the teams come out as even as they can (<see cref="Deal"/>).
     /// </summary>
     private static async Task SearchAsync()
     {
@@ -156,19 +224,16 @@ internal static class Dofus2Arena
         lock (QueueGate)
         {
             var waiting = Queue.Values.Where(e => e.Match is null).OrderBy(e => e.Since).ToList();
-            bool full = waiting.Count >= 2 * TeamSize;
+            var units = waiting.GroupBy(e => e.Team).Select(g => g.ToList()).ToList();
+            var (first, second) = Deal(units.Select(u => (u.Count, u.Average(e => (double)RatingOf(e.Player)))).ToList());
+            var dealt = new[] { first, second }.Select(side => side.SelectMany(u => units[u]).ToList()).ToArray();
+            bool full = dealt.Sum(t => t.Count) == 2 * TeamSize;
             if (full || (waiting.Count > 0 && DateTime.UtcNow - waiting[0].Since >= RealPlayersWait))
             {
-                var chosen = waiting.Take(2 * TeamSize).OrderByDescending(e => RatingOf(e.Player)).ToList();
                 match = new Match { FightId = Interlocked.Increment(ref _fightIds) };
-                for (int i = 0; i < chosen.Count; i++)
-                {
-                    int team = (i % 4) is 0 or 3 ? 0 : 1;
-                    if (match.Teams[team].Count >= TeamSize) team = 1 - team;
-                    match.Teams[team].Add(chosen[i]);
-                    chosen[i].Match = match;
-                }
-                int level = (int)Math.Round(chosen.Average(e => e.Player.Level));
+                for (int team = 0; team < 2; team++) match.Teams[team].AddRange(dealt[team]);
+                foreach (var e in match.Everyone) e.Match = match;
+                int level = (int)Math.Round(match.Everyone.Average(e => e.Player.Level));
                 for (int team = 0; team < 2; team++)
                     while (match.Teams[team].Count + match.Bots[team].Count < TeamSize) match.Bots[team].Add(MakeBot(level));
             }
@@ -234,10 +299,16 @@ internal static class Dofus2Arena
 
         foreach (var e in match.Everyone) await e.Player.Connection.SendAsync(Status(false, StepStartingFight));
         await Task.Delay(TimeSpan.FromSeconds(1));
-        var players = match.Teams.Select(t => (IReadOnlyList<Dofus2Player>)t.Select(e => e.Player).Where(p => p.Fight is null).ToList()).ToArray();
-        long map = ArenaMapFor(match.Teams[0].Concat(match.Teams[1]).First().Player);
-        Dofus2Log.Info(Tag, $"fight {match.FightId} on {map}: {string.Join(", ", players[0].Select(p => p.Character.Name).Concat(match.Bots[0].Select(b => b.Name)))}" +
-                            $" against {string.Join(", ", players[1].Select(p => p.Character.Name).Concat(match.Bots[1].Select(b => b.Name)))}");
+        var players = match.Teams.Select(t => (IReadOnlyList<Dofus2Player>)StillThere(t.Select(e => e.Player))).ToArray();
+        var there = players.SelectMany(p => p).ToList();
+        if (there.Count == 0) return;
+        // A simulated character takes the place of whoever went.
+        int level = (int)Math.Round(there.Average(p => p.Level));
+        for (int side = 0; side < 2; side++)
+            while (players[side].Count + match.Bots[side].Count < TeamSize) match.Bots[side].Add(MakeBot(level));
+        long map = ArenaMapFor(there[0]);
+        Dofus2Log.Info(Tag, $"fight {match.FightId} on {map}: characters {string.Join(", ", players[0].Select(p => p.Character.Id))} and {match.Bots[0].Count} simulated" +
+                            $" against {string.Join(", ", players[1].Select(p => p.Character.Id))} and {match.Bots[1].Count} simulated");
         await Dofus2Fight.StartArenaAsync(map, players, match.Bots);
     }
 
@@ -251,15 +322,16 @@ internal static class Dofus2Arena
         {
             if (match.Closed) return;
             match.Closed = true;
-            Queue.Remove(refuser.Player.Character.Id);
+            if (Queue.GetValueOrDefault(refuser.Player.Character.Id) == refuser) Queue.Remove(refuser.Player.Character.Id);
             foreach (var e in match.Everyone) e.Match = null;
         }
-        Dofus2Log.Info(Tag, $"{refuser.Player.Character.Name} turns fight {match.FightId} down");
+        Dofus2Log.Info(Tag, $"character {refuser.Player.Character.Id} turns fight {match.FightId} down");
         // The client of whoever refused unregisters on its own status; the others go back to «registered».
         await Task.WhenAll(match.Everyone.Select(e => e.Player.Connection.SendAsync(new GameRolePlayArenaFighterStatusMessage
         {
             FightId = match.FightId, PlayerId = (uint)refuser.Player.ActorId, Accepted = false,
         })));
+        await DismissAsync(refuser.Team);
         SearchLater();
     }
 
@@ -396,9 +468,12 @@ internal static class Dofus2Arena
         rating.FightsToday++;
         if (won) rating.WinsToday++;
         Save(player, rating);
-        Dofus2Log.Info(Tag, $"{player.Character.Name} {(won ? "wins" : "loses")}: rating {rating.Value} ({delta:+#;-#;0})");
+        Dofus2Log.Info(Tag, $"character {player.Character.Id} {(won ? "wins" : "loses")}: rating {rating.Value} ({delta:+#;-#;0})");
         return delta;
     }
+
+    /// <summary>The client's own Kolizeum notice: "you have won %1 kamas and %2 tokens".</summary>
+    public static NotificationByServerMessage WonNotice(long kamas, int tokens) => new() { Id = 33, Parameters = [kamas.ToString(), tokens.ToString()] };
 
     /// <summary>What a won Kolizeum fight gives: a Kolizeton.</summary>
     public static Dictionary<int, int> Loot(bool won) => won && Dofus2Items.Exists(KolizetonId) ? new() { [KolizetonId] = 1 } : [];

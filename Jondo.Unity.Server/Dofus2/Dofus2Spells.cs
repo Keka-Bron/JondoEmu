@@ -39,6 +39,14 @@ internal sealed record Dofus2SpellLevel(int Id, int SpellId, int Level, int ApCo
     public bool NeedsSight { get; init; }
     public bool InLine { get; init; }
     public bool InDiagonal { get; init; }
+
+    /// <summary>The states its caster must hold, and the ones it must not.</summary>
+    public IReadOnlyList<int> StatesRequired { get; init; } = [];
+    public IReadOnlyList<int> StatesForbidden { get; init; } = [];
+
+    /// <summary>The weapon this is the blow of, and its type; 0 for a spell or bare hands.</summary>
+    public int WeaponGid { get; init; }
+    public int WeaponType { get; init; }
 }
 
 /// <summary>The 2.07 client's spells: the classes' own, and the punch everyone has.</summary>
@@ -62,6 +70,13 @@ internal static class Dofus2Spells
         [10] = "statsPointsForStrength", [11] = "statsPointsForVitality", [12] = "statsPointsForWisdom",
         [13] = "statsPointsForChance", [14] = "statsPointsForAgility", [15] = "statsPointsForIntelligence",
     };
+
+    private static Dictionary<int, (bool NoSpell, bool NoFight)> _states = [];
+
+    /// <summary>What a state keeps its holder from: casting spells, hitting.</summary>
+    public static (bool NoSpell, bool NoFight) State(int id) => _states.GetValueOrDefault(id);
+
+    private static List<int> Ints(object? list) => list is IList values ? [.. values.Cast<object>().Select(Convert.ToInt32)] : [];
 
     public static void Open(string clientFolder)
     {
@@ -102,11 +117,14 @@ internal static class Dofus2Spells
                     NeedsSight = Convert.ToBoolean(l["castTestLos"]),
                     InLine = Convert.ToBoolean(l["castInLine"]),
                     InDiagonal = Convert.ToBoolean(l["castInDiagonal"]),
+                    StatesRequired = Ints(l["statesRequired"]), StatesForbidden = Ints(l["statesForbidden"]),
                 });
             }
             if (list.Count > 0) spells[id] = list;
         }
         _spells = spells;
+        _states = D2oFile.Open(Path.Combine(common, "SpellStates.d2o")).ReadAll().ToDictionary(s => Convert.ToInt32(s["id"]),
+            s => (Convert.ToBoolean(s["preventsSpellCast"]), Convert.ToBoolean(s["preventsFight"])));
         var breeds = D2oFile.Open(Path.Combine(common, "Breeds.d2o")).ReadAll().ToList();
         _breedSpells = breeds.ToDictionary(
             b => Convert.ToInt32(b["id"]), b => ((IList)b["breedSpellsId"]!).Cast<object>().Select(Convert.ToInt32).ToList());
@@ -159,6 +177,10 @@ internal static class Dofus2Spells
 
     public static Dofus2SpellLevel? Level(int spellId, int level) =>
         _spells.TryGetValue(spellId, out var list) && list.Count > 0 ? list[Math.Clamp(level, 1, list.Count) - 1] : null;
+
+    /// <summary>The spell a level (SpellLevels.d2o id) belongs to, or 0: the spell scrolls name the level they teach.</summary>
+    public static int OfLevel(int levelId) =>
+        _spells.Values.SelectMany(list => list).FirstOrDefault(l => l.Id == levelId)?.SpellId ?? 0;
 
     /// <summary>The class spells a character of this level has, each at its first level.</summary>
     public static IReadOnlyList<int> Known(int breed, int characterLevel) =>

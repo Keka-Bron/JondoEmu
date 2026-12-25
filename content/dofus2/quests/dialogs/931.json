@@ -1,0 +1,68 @@
+{
+ "npc": 931,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=236",
+   "message": 4151
+  },
+  {
+   "offer": true,
+   "message": 4148
+  }
+ ],
+ "messages": {
+  "4148": [
+   {
+    "reply": 3639,
+    "criterion": "Qa!236&Qf!236",
+    "next": 4149
+   }
+  ],
+  "4149": [
+   {
+    "reply": 3640,
+    "next": 4150
+   }
+  ],
+  "4150": [
+   {
+    "reply": 3641,
+    "criterion": "Xc=236",
+    "do": [
+     "quest.begin:236"
+    ]
+   }
+  ],
+  "4151": [
+   {
+    "reply": 3642,
+    "criterion": "Qa=236&(Qo=956|Qo=957|Qo=958|Qo=959|Qo=960|Qo=961|Qo=962|Qo=963|Qo=964|Qo=965)&PO>285,0&PO>529,0&PO>530,0&PO>531,0&PO>534,0&PO>535,0&PO>582,0&PO>583,0&PO>586,0&PO>587,0",
+    "do": [
+     "item.take:285:1",
+     "item.take:529:1",
+     "item.take:530:1",
+     "item.take:531:1",
+     "item.take:534:1",
+     "item.take:535:1",
+     "item.take:582:1",
+     "item.take:583:1",
+     "item.take:586:1",
+     "item.take:587:1",
+     "quest.objective:236:956",
+     "quest.objective:236:957",
+     "quest.objective:236:958",
+     "quest.objective:236:959",
+     "quest.objective:236:960",
+     "quest.objective:236:961",
+     "quest.objective:236:962",
+     "quest.objective:236:963",
+     "quest.objective:236:964",
+     "quest.objective:236:965"
+    ],
+    "next": 4152
+   }
+  ],
+  "4152": []
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "npc": 695,
+ "why": "Keeper of the soul arena. The messages and the reply are the NPC's own (Npcs.d2o); it has one reply.",
+ "start": [
+  {
+   "message": 2880
+  }
+ ],
+ "messages": {
+  "2880": [
+   {
+    "reply": 2503,
+    "next": 2881
+   }
+  ],
+  "2881": []
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "npc": 853,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=177",
+   "message": 3611
+  }
+ ],
+ "messages": {
+  "3611": [
+   {
+    "reply": 3197,
+    "criterion": "Qa!177&Qf!177",
+    "next": 3612
+   }
+  ],
+  "3612": [
+   {
+    "reply": 3199
+   },
+   {
+    "reply": 3198,
+    "criterion": "Xc=177",
+    "do": [
+     "quest.begin:177"
+    ],
+    "next": 3613
+   }
+  ],
+  "3613": []
+ }
+}

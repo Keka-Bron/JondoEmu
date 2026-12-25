@@ -1,0 +1,31 @@
+{
+ "npc": 841,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=167&Xs=375",
+   "message": 3529
+  }
+ ],
+ "messages": {
+  "3529": [
+   {
+    "reply": 3110,
+    "criterion": "Qa=167&PO>8563,0",
+    "do": [
+     "item.take:8563:1",
+     "kamas:10000"
+    ],
+    "next": 3530
+   },
+   {
+    "reply": 3111,
+    "criterion": "Qa=167&PO>8563,0",
+    "do": [
+     "quest.fight:556"
+    ]
+   }
+  ],
+  "3530": []
+ }
+}

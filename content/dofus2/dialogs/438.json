@@ -1,0 +1,517 @@
+{
+ "npc": 438,
+ "why": "Dopeul master: its own texts and replies (2.07 Npcs.d2o). The fight is its class's daily quest (Quests.d2o), whose step gives the experience, the kamas and the doploons. The potion that makes one forget a spell has ten prices from 7 to 119 plain doploons, seven times what a day's fight gives at each level band. INFERRED: which reply leads to which message, and that the ten prices follow the levels by twenties. A dopeul is fit again every day at 07:00 GMT+1 (2.6 changelog), and the round of all of them is quest 470, whose step pays it. The two powers over the characteristics, for one doploon each, are told by the master's own texts, and so is the trial of the Evil Forest, against the evil dopeul (monster 505). INFERRED: that the trial is offered in the first message.",
+ "start": [
+  {
+   "message": 11350
+  }
+ ],
+ "messages": {
+  "2750": [
+   {
+    "reply": 2370,
+    "do": [
+     "dopeul.trial"
+    ]
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11350": [
+   {
+    "reply": 12592,
+    "if": "dopeul.rested:165",
+    "next": 11354
+   },
+   {
+    "reply": 12592,
+    "if": "!dopeul.rested:165",
+    "say": "dopeul.hours:165",
+    "next": 11355
+   },
+   {
+    "reply": 12551,
+    "next": 11353
+   },
+   {
+    "reply": 12554,
+    "next": 11358
+   },
+   {
+    "reply": 12591,
+    "next": 11359
+   },
+   {
+    "reply": 12582,
+    "if": "spells.raised",
+    "next": 11362
+   },
+   {
+    "reply": 12589,
+    "if": "stats.raised:0",
+    "next": 11383
+   },
+   {
+    "reply": 2370,
+    "if": "!dopeul.beaten:505",
+    "next": 2750
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11353": [
+   {
+    "reply": 12550,
+    "do": [
+     "dopeul.circuit"
+    ]
+   },
+   {
+    "reply": 12548
+   }
+  ],
+  "11354": [
+   {
+    "reply": 12549,
+    "do": [
+     "dopeul.fight:459:165"
+    ]
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11355": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11356": [
+   {
+    "reply": 12552,
+    "do": [
+     "dopeul.fight:459:165"
+    ]
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11357": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11358": [
+   {
+    "reply": 12553,
+    "if": "dopeul.rested:165",
+    "next": 11356
+   },
+   {
+    "reply": 12553,
+    "if": "!dopeul.rested:165",
+    "say": "dopeul.hours:165",
+    "next": 11357
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11359": [
+   {
+    "reply": 12558,
+    "next": 11360
+   },
+   {
+    "reply": 12560,
+    "next": 11361
+   },
+   {
+    "reply": 12561
+   }
+  ],
+  "11360": [
+   {
+    "reply": 12555,
+    "if": "item:10303:1",
+    "do": [
+     "item.take:10303:1",
+     "item.give:13052:1"
+    ]
+   },
+   {
+    "reply": 12556,
+    "if": "item:10303:5",
+    "do": [
+     "item.take:10303:5",
+     "item.give:13052:5"
+    ]
+   },
+   {
+    "reply": 12557,
+    "if": "item:10303:10",
+    "do": [
+     "item.take:10303:10",
+     "item.give:13052:10"
+    ]
+   },
+   {
+    "reply": 12561
+   }
+  ],
+  "11361": [
+   {
+    "reply": 12559,
+    "if": "item:12253:1",
+    "do": [
+     "item.take:12253:1",
+     "item.give:13052:18"
+    ]
+   },
+   {
+    "reply": 12561
+   }
+  ],
+  "11362": [
+   {
+    "reply": 12563,
+    "if": "level:1&!level:21&item:13052:7",
+    "do": [
+     "item.take:13052:7"
+    ],
+    "next": 11363
+   },
+   {
+    "reply": 12563,
+    "if": "level:1&!level:21&!item:13052:7",
+    "next": 11364
+   },
+   {
+    "reply": 12565,
+    "if": "level:21&!level:41&item:13052:14",
+    "do": [
+     "item.take:13052:14"
+    ],
+    "next": 11365
+   },
+   {
+    "reply": 12565,
+    "if": "level:21&!level:41&!item:13052:14",
+    "next": 11366
+   },
+   {
+    "reply": 12567,
+    "if": "level:41&!level:61&item:13052:21",
+    "do": [
+     "item.take:13052:21"
+    ],
+    "next": 11367
+   },
+   {
+    "reply": 12567,
+    "if": "level:41&!level:61&!item:13052:21",
+    "next": 11368
+   },
+   {
+    "reply": 12569,
+    "if": "level:61&!level:81&item:13052:35",
+    "do": [
+     "item.take:13052:35"
+    ],
+    "next": 11369
+   },
+   {
+    "reply": 12569,
+    "if": "level:61&!level:81&!item:13052:35",
+    "next": 11370
+   },
+   {
+    "reply": 12571,
+    "if": "level:81&!level:101&item:13052:42",
+    "do": [
+     "item.take:13052:42"
+    ],
+    "next": 11371
+   },
+   {
+    "reply": 12571,
+    "if": "level:81&!level:101&!item:13052:42",
+    "next": 11372
+   },
+   {
+    "reply": 12573,
+    "if": "level:101&!level:121&item:13052:56",
+    "do": [
+     "item.take:13052:56"
+    ],
+    "next": 11373
+   },
+   {
+    "reply": 12573,
+    "if": "level:101&!level:121&!item:13052:56",
+    "next": 11374
+   },
+   {
+    "reply": 12575,
+    "if": "level:121&!level:141&item:13052:70",
+    "do": [
+     "item.take:13052:70"
+    ],
+    "next": 11375
+   },
+   {
+    "reply": 12575,
+    "if": "level:121&!level:141&!item:13052:70",
+    "next": 11376
+   },
+   {
+    "reply": 12577,
+    "if": "level:141&!level:161&item:13052:84",
+    "do": [
+     "item.take:13052:84"
+    ],
+    "next": 11377
+   },
+   {
+    "reply": 12577,
+    "if": "level:141&!level:161&!item:13052:84",
+    "next": 11378
+   },
+   {
+    "reply": 12579,
+    "if": "level:161&!level:181&item:13052:98",
+    "do": [
+     "item.take:13052:98"
+    ],
+    "next": 11379
+   },
+   {
+    "reply": 12579,
+    "if": "level:161&!level:181&!item:13052:98",
+    "next": 11380
+   },
+   {
+    "reply": 12581,
+    "if": "level:181&item:13052:119",
+    "do": [
+     "item.take:13052:119"
+    ],
+    "next": 11381
+   },
+   {
+    "reply": 12581,
+    "if": "level:181&!item:13052:119",
+    "next": 11382
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11363": [
+   {
+    "reply": 12562,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11364": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11365": [
+   {
+    "reply": 12564,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11366": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11367": [
+   {
+    "reply": 12566,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11368": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11369": [
+   {
+    "reply": 12568,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11370": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11371": [
+   {
+    "reply": 12570,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11372": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11373": [
+   {
+    "reply": 12572,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11374": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11375": [
+   {
+    "reply": 12574,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11376": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11377": [
+   {
+    "reply": 12576,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11378": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11379": [
+   {
+    "reply": 12578,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11380": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11381": [
+   {
+    "reply": 12580,
+    "do": [
+     "spell.forget"
+    ]
+   }
+  ],
+  "11382": [
+   {
+    "reply": 12590
+   }
+  ],
+  "11383": [
+   {
+    "reply": 12585,
+    "next": 11384
+   },
+   {
+    "reply": 12588,
+    "if": "stats.raised:101",
+    "next": 11386
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11384": [
+   {
+    "reply": 12584,
+    "next": 11385
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11385": [
+   {
+    "reply": 12583,
+    "if": "item:13052:1",
+    "do": [
+     "item.take:13052:1",
+     "stats.reset:0"
+    ]
+   },
+   {
+    "reply": 12583,
+    "if": "!item:13052:1",
+    "next": 11388
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11386": [
+   {
+    "reply": 12587,
+    "next": 11387
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11387": [
+   {
+    "reply": 12586,
+    "if": "item:13052:1",
+    "do": [
+     "item.take:13052:1",
+     "stats.reset:101"
+    ]
+   },
+   {
+    "reply": 12586,
+    "if": "!item:13052:1",
+    "next": 11388
+   },
+   {
+    "reply": 12590
+   }
+  ],
+  "11388": [
+   {
+    "reply": 12590
+   }
+  ]
+ }
+}

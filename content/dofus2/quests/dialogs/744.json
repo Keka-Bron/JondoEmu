@@ -1,0 +1,34 @@
+{
+ "npc": 744,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=136&Xs=245",
+   "message": 3093
+  },
+  {
+   "criterion": "Xc=136",
+   "message": 3092
+  },
+  {
+   "offer": true,
+   "message": 3093
+  }
+ ],
+ "messages": {
+  "3092": [
+   {
+    "reply": 2736
+   },
+   {
+    "reply": 2735,
+    "criterion": "Xc=136",
+    "do": [
+     "quest.begin:136"
+    ],
+    "next": 3093
+   }
+  ],
+  "3093": []
+ }
+}

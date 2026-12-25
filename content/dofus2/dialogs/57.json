@@ -1,0 +1,45 @@
+{
+ "npc": 57,
+ "why": "Teaches shoemaker. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 29
+  }
+ ],
+ "messages": {
+  "29": [
+   {
+    "reply": 326,
+    "next": 408
+   },
+   {
+    "reply": 327,
+    "if": "job.canLearn:15",
+    "do": [
+     "job.learn:15"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 327,
+    "if": "!job.knows:15&!job.canLearn:15",
+    "next": 336
+   }
+  ],
+  "408": [
+   {
+    "reply": 327,
+    "if": "job.canLearn:15",
+    "do": [
+     "job.learn:15"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 327,
+    "if": "!job.knows:15&!job.canLearn:15",
+    "next": 336
+   }
+  ]
+ }
+}

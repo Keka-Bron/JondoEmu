@@ -1,0 +1,99 @@
+{
+ "npc": 1100,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:272:2696",
+   "message": 6327
+  },
+  {
+   "if": "align.awaits:273:2699",
+   "message": 6327
+  },
+  {
+   "if": "align.awaits:274:2702",
+   "message": 6327
+  },
+  {
+   "message": 6327
+  }
+ ],
+ "messages": {
+  "6327": [
+   {
+    "reply": 5576,
+    "if": "align.awaits:272:2696",
+    "next": 6331
+   },
+   {
+    "reply": 5576,
+    "if": "align.awaits:273:2699",
+    "next": 6331
+   },
+   {
+    "reply": 5576,
+    "if": "align.awaits:274:2702",
+    "next": 6331
+   }
+  ],
+  "6331": [
+   {
+    "reply": 5579,
+    "if": "align.awaits:272:2696&kamas:2000",
+    "do": [
+     "kamas:-2000",
+     "item.give:9965:1",
+     "quest.objective:272:2696"
+    ],
+    "next": 6333
+   },
+   {
+    "reply": 5580,
+    "if": "align.awaits:272:2696&align.sex:1",
+    "do": [
+     "item.give:9965:1",
+     "quest.objective:272:2696"
+    ],
+    "next": 6334
+   },
+   {
+    "reply": 5579,
+    "if": "align.awaits:273:2699&kamas:2000",
+    "do": [
+     "kamas:-2000",
+     "item.give:9965:1",
+     "quest.objective:273:2699"
+    ],
+    "next": 6333
+   },
+   {
+    "reply": 5580,
+    "if": "align.awaits:273:2699&align.sex:1",
+    "do": [
+     "item.give:9965:1",
+     "quest.objective:273:2699"
+    ],
+    "next": 6334
+   },
+   {
+    "reply": 5579,
+    "if": "align.awaits:274:2702&kamas:2000",
+    "do": [
+     "kamas:-2000",
+     "item.give:9965:1",
+     "quest.objective:274:2702"
+    ],
+    "next": 6333
+   },
+   {
+    "reply": 5580,
+    "if": "align.awaits:274:2702&align.sex:1",
+    "do": [
+     "item.give:9965:1",
+     "quest.objective:274:2702"
+    ],
+    "next": 6334
+   }
+  ]
+ }
+}

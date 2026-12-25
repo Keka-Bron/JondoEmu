@@ -1,0 +1,126 @@
+{
+ "npc": 1250,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54534171&Xs=1195&Xd!3992&Xd=3968",
+   "message": 8113
+  },
+  {
+   "criterion": "Pm=54534171&Xs=1194&Xd!3991&Xd=3967&Xd=3965&Xd=3966",
+   "message": 8111
+  },
+  {
+   "criterion": "Pm=54534171&Xs=1194&Xd!3966&Xd=3979",
+   "message": 8112
+  },
+  {
+   "criterion": "Pm=54534171&Xs=1194&Xd!3978",
+   "message": 8079
+  },
+  {
+   "criterion": "Pm=54534171&Xs=1193",
+   "message": 8067
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54534171",
+   "message": 8066
+  },
+  {
+   "offer": true,
+   "message": 8066
+  }
+ ],
+ "messages": {
+  "8066": [
+   {
+    "reply": 8057,
+    "criterion": "Pm=54534171"
+   },
+   {
+    "reply": 8056,
+    "criterion": "Pm=54534171",
+    "next": 8067
+   },
+   {
+    "reply": 8057
+   },
+   {
+    "reply": 8056,
+    "next": 8067
+   }
+  ],
+  "8067": [
+   {
+    "reply": 8059,
+    "criterion": "Pm=54534171&Xs=1193&Xd!3964&Qa=646&(Qo=3961|Qo=3962|Qo=3963|Qo=3964)&PO>7653,1&PO>11193,1&PO>7656,1&PO>7663,1",
+    "do": [
+     "item.take:7653:2",
+     "item.take:11193:2",
+     "item.take:7656:2",
+     "item.take:7663:2",
+     "quest.objective:646:3961",
+     "quest.objective:646:3962",
+     "quest.objective:646:3963",
+     "quest.objective:646:3964"
+    ]
+   },
+   {
+    "reply": 8058,
+    "criterion": "Pm=54534171&Xc=646",
+    "do": [
+     "quest.begin:646"
+    ]
+   },
+   {
+    "reply": 8058,
+    "criterion": "Xc=646",
+    "do": [
+     "quest.begin:646"
+    ]
+   }
+  ],
+  "8079": [
+   {
+    "reply": 8070,
+    "criterion": "Pm=54534171&Xs=1194&Xd!3978&Qa=646&Qo=3978",
+    "do": [
+     "quest.objective:646:3978"
+    ],
+    "next": 8463
+   }
+  ],
+  "8111": [],
+  "8112": [
+   {
+    "reply": 8100,
+    "criterion": "Pm=54534171&Xs=1194&Xd!3966&(Xd=3967|PO>11460,0)&(Xd=3965|PO>11458,0)&(Xd=3966|PO>11459,0)&Xd=3979&Qa=646&(Qo=3967|Qo=3965|Qo=3966)&PO>11460,0&PO>11458,0&PO>11459,0",
+    "do": [
+     "item.take:11460:1",
+     "item.take:11458:1",
+     "item.take:11459:1",
+     "quest.objective:646:3967",
+     "quest.objective:646:3965",
+     "quest.objective:646:3966",
+     "quest.objective:646:3991"
+    ],
+    "next": 8111
+   }
+  ],
+  "8113": [
+   {
+    "reply": 8101,
+    "criterion": "Pm=54534171&Xs=1195&Xd!3992&Xd=3968&Qa=646&Qo=3992",
+    "do": [
+     "item.give:12003:1",
+     "item.give:12005:1",
+     "item.give:12004:1",
+     "item.give:12006:1",
+     "quest.objective:646:3992"
+    ]
+   }
+  ],
+  "8463": []
+ }
+}

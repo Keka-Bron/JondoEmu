@@ -1,0 +1,140 @@
+{
+ "npc": 1351,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54170912&Qa=634&Xd!3960&Xd=3959&SH>16&SH<21",
+   "message": 8064
+  },
+  {
+   "criterion": "Pm=54170912&PL>109&Qa!634&Qf!634&SH>16&SH<21",
+   "message": 8029
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54170912",
+   "message": 8025
+  },
+  {
+   "criterion": "Pm=54170408&Qa=634&Xd!3960&Xd=3959&(SH<17|SH>20)",
+   "message": 8064
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54170408",
+   "message": 8025
+  },
+  {
+   "offer": true,
+   "message": 8025
+  }
+ ],
+ "messages": {
+  "8025": [
+   {
+    "reply": 8055,
+    "criterion": "Qa=634&Xd!3959&Xd=3958",
+    "do": [
+     "quest.fight:1918"
+    ]
+   },
+   {
+    "reply": 8031,
+    "criterion": "Pm=54170912&Qa=634&Xd!3935&Xd=3934&SH>16&SH<21",
+    "next": 8035
+   },
+   {
+    "reply": 8039,
+    "criterion": "Pm=54170912&Qa=634&Xd!3944&Xd=3943&SH>16&SH<21",
+    "next": 8042
+   },
+   {
+    "reply": 8032,
+    "criterion": "Pm=54170408&Qa=634&Xd!3935&Xd=3934&(SH<17|SH>20)",
+    "next": 8035
+   },
+   {
+    "reply": 8039,
+    "criterion": "Pm=54170408&Qa=634&Xd!3944&Xd=3943&(SH<17|SH>20)",
+    "next": 8042
+   }
+  ],
+  "8027": [
+   {
+    "reply": 8023,
+    "criterion": "Pm=54170912&PL>109&Qa!634&Qf!634&SH>16&SH<21&Xc=634",
+    "do": [
+     "quest.begin:634"
+    ],
+    "next": 8028
+   }
+  ],
+  "8028": [],
+  "8029": [
+   {
+    "reply": 8024,
+    "criterion": "Pm=54170912&PL>109&Qa!634&Qf!634&SH>16&SH<21",
+    "next": 8027
+   }
+  ],
+  "8035": [
+   {
+    "reply": 8033,
+    "criterion": "Pm=54170912&Qa=634&Xd!3935&Xd=3934&Qo=3935",
+    "do": [
+     "quest.objective:634:3935"
+    ],
+    "next": 8036
+   },
+   {
+    "reply": 8033,
+    "criterion": "Pm=54170408&Qa=634&Xd!3935&Xd=3934&Qo=3935",
+    "do": [
+     "quest.objective:634:3935"
+    ],
+    "next": 8036
+   }
+  ],
+  "8036": [],
+  "8042": [
+   {
+    "reply": 8040,
+    "criterion": "Pm=54170912&Qa=634&Xd!3944&Xd=3943&Qo=3944",
+    "do": [
+     "item.give:11409:1",
+     "quest.objective:634:3944"
+    ],
+    "next": 8043
+   },
+   {
+    "reply": 8040,
+    "criterion": "Pm=54170408&Qa=634&Xd!3944&Xd=3943&Qo=3944",
+    "do": [
+     "item.give:11409:1",
+     "quest.objective:634:3944"
+    ],
+    "next": 8043
+   }
+  ],
+  "8043": [],
+  "8064": [
+   {
+    "reply": 7846,
+    "criterion": "Pm=54170912&Qa=634&Xd!3960&Xd=3959&SH>16&SH<21&Qo=3960",
+    "do": [
+     "quest.objective:634:3960"
+    ],
+    "next": 8065
+   },
+   {
+    "reply": 7846,
+    "criterion": "Pm=54170408&Qa=634&Xd!3960&Xd=3959&(SH<17|SH>20)&Qo=3960",
+    "do": [
+     "quest.objective:634:3960"
+    ],
+    "next": 8065
+   }
+  ],
+  "8065": []
+ }
+}

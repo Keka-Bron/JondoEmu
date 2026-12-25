@@ -1,0 +1,52 @@
+{
+ "npc": 940,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=243",
+   "message": 4187
+  },
+  {
+   "criterion": "Qf=243",
+   "message": 4172
+  },
+  {
+   "offer": true,
+   "message": 4187
+  }
+ ],
+ "messages": {
+  "4172": [
+   {
+    "reply": 3659,
+    "criterion": "Qf=239",
+    "do": [
+     "map.go:20973058:300"
+    ]
+   },
+   {
+    "reply": 3656,
+    "criterion": "Qf=240",
+    "do": [
+     "map.go:159766:300"
+    ]
+   },
+   {
+    "reply": 3658,
+    "criterion": "Qf=242",
+    "do": [
+     "map.go:156174:300"
+    ]
+   }
+  ],
+  "4187": [
+   {
+    "reply": 3667,
+    "criterion": "Xc=243",
+    "do": [
+     "quest.begin:243"
+    ]
+   }
+  ]
+ }
+}

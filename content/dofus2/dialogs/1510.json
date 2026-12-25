@@ -1,0 +1,55 @@
+{
+  "npc": 1510,
+  "why": "The seller of the Koliseo' bid house explains it: each reply asks for the message of the same subject. INFERRED: the other two questions stay open after each answer.",
+  "start": [
+    {
+      "message": 10275
+    }
+  ],
+  "messages": {
+    "10275": [
+      {
+        "reply": 11144,
+        "next": 10277
+      },
+      {
+        "reply": 11142,
+        "next": 10276
+      },
+      {
+        "reply": 11143,
+        "next": 10278
+      }
+    ],
+    "10277": [
+      {
+        "reply": 11142,
+        "next": 10276
+      },
+      {
+        "reply": 11143,
+        "next": 10278
+      }
+    ],
+    "10276": [
+      {
+        "reply": 11144,
+        "next": 10277
+      },
+      {
+        "reply": 11143,
+        "next": 10278
+      }
+    ],
+    "10278": [
+      {
+        "reply": 11144,
+        "next": 10277
+      },
+      {
+        "reply": 11142,
+        "next": 10276
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+ "npc": 806,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 3322
+  },
+  {
+   "criterion": "Qo=547|Qo=548|Qo=549",
+   "message": 3325
+  }
+ ],
+ "messages": {
+  "3322": [
+   {
+    "reply": 2973
+   },
+   {
+    "reply": 2972,
+    "criterion": "Xc=146",
+    "do": [
+     "quest.begin:146"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,137 @@
+{
+ "npc": 914,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=439&Xs=881&Xd!2608",
+   "message": 6156
+  },
+  {
+   "criterion": "Qa=439&Xs=881&Xd!2603&PO>9720,0",
+   "message": 6157
+  },
+  {
+   "criterion": "PO!9718&PO!9720&Qa=439&Xs=881&Xd!2603",
+   "message": 8719
+  },
+  {
+   "criterion": "Xc=439",
+   "message": 4058
+  },
+  {
+   "offer": true,
+   "message": 4058
+  }
+ ],
+ "messages": {
+  "4058": [
+   {
+    "reply": 5347,
+    "criterion": "Qa=554&Qo=3736&PO>11218,0",
+    "do": [
+     "item.take:11218:1",
+     "quest.objective:554:3736"
+    ],
+    "next": 7789
+   },
+   {
+    "reply": 7986,
+    "criterion": "Qa=640&Xd!3915&PO=11390&Qo=3915",
+    "do": [
+     "quest.objective:640:3915"
+    ],
+    "next": 7987
+   },
+   {
+    "reply": 3543,
+    "next": 6161
+   },
+   {
+    "reply": 5344
+   },
+   {
+    "reply": 5343,
+    "criterion": "Xc=439",
+    "do": [
+     "quest.begin:439"
+    ]
+   }
+  ],
+  "6156": [
+   {
+    "reply": 5343,
+    "criterion": "Qa=439&Qo=2608",
+    "do": [
+     "item.give:9718:1",
+     "quest.objective:439:2608"
+    ]
+   }
+  ],
+  "6157": [
+   {
+    "reply": 5343,
+    "criterion": "Qa=439&Qo=2603&PO>9720,0",
+    "do": [
+     "item.take:9720:1",
+     "item.give:7754:1",
+     "quest.objective:439:2603"
+    ]
+   }
+  ],
+  "6161": [
+   {
+    "reply": 5347,
+    "next": 6162
+   }
+  ],
+  "6162": [
+   {
+    "reply": 5347,
+    "next": 6163
+   }
+  ],
+  "6163": [
+   {
+    "reply": 5347,
+    "next": 6164
+   }
+  ],
+  "6164": [
+   {
+    "reply": 5347,
+    "next": 6165
+   }
+  ],
+  "6165": [
+   {
+    "reply": 5347,
+    "next": 6166
+   }
+  ],
+  "6166": [
+   {
+    "reply": 5362,
+    "criterion": "PL>39&Qf!439&Qa!439"
+   },
+   {
+    "reply": 5362,
+    "criterion": "PL<40&Qf!439&Qa!439"
+   },
+   {
+    "reply": 5344,
+    "criterion": "Qf=439|Qa=439"
+   }
+  ],
+  "7789": [],
+  "7987": [],
+  "8719": [
+   {
+    "reply": 5343,
+    "criterion": "PO!9718&PO!9720&Qa=439",
+    "do": [
+     "item.give:9718:1"
+    ]
+   }
+  ]
+ }
+}

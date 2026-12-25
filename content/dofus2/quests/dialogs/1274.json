@@ -1,0 +1,51 @@
+{
+ "npc": 1274,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 7705
+  }
+ ],
+ "messages": {
+  "7705": [
+   {
+    "reply": 7873,
+    "criterion": "Qa=579&Xd=3788&Xd!3790&(Qo=3789|Qo=3790)",
+    "do": [
+     "item.give:11265:1",
+     "quest.objective:579:3789",
+     "quest.objective:579:3790"
+    ],
+    "next": 7855
+   },
+   {
+    "reply": 7873,
+    "criterion": "Qa=579&Xd=3790&Xd!3791&PO!11265",
+    "do": [
+     "item.give:11265:1"
+    ],
+    "next": 7858
+   },
+   {
+    "reply": 7875,
+    "criterion": "Qa=579&Xd=3791&Xd!3793&PO!11265",
+    "do": [
+     "item.give:11265:1"
+    ],
+    "next": 7858
+   },
+   {
+    "reply": 7878,
+    "criterion": "Qa=579&Xd=3793&Xd!3794&Qo=3794",
+    "do": [
+     "quest.objective:579:3794"
+    ],
+    "next": 7864
+   }
+  ],
+  "7855": [],
+  "7858": [],
+  "7864": []
+ }
+}

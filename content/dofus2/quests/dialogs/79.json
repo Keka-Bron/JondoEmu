@@ -1,0 +1,23 @@
+{
+ "npc": 79,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 121
+  }
+ ],
+ "messages": {
+  "121": [
+   {
+    "reply": 10134,
+    "criterion": "Qa=766&Xd=4860&Qo=4861",
+    "do": [
+     "quest.objective:766:4861"
+    ],
+    "next": 9655
+   }
+  ],
+  "9655": []
+ }
+}

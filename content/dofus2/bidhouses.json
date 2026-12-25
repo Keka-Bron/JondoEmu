@@ -1,0 +1,39 @@
+{
+ "_comment": "The bid houses of Dofus 2.07: the NPCs of the same trade keep the same market in every city. The client gets the item types, the sizes, the tax and the limits from the server and carries none of them itself. INFERRED: the types, from the names of the sellers and of the item types; the tax, the limits and the time on sale are the ones the later world's bid houses have.",
+ "settings": {
+  "lots": [
+   1,
+   10,
+   100
+  ],
+  "maxItemLevel": 200,
+  "maxListings": 708,
+  "taxPercentage": 2,
+  "taxModificationPercentage": 1,
+  "hoursOnSale": 672
+ },
+ "houses": [
+  {"id": 1, "name": "smiths", "types": [5, 6, 7, 8, 19, 20, 21, 22, 114], "npcs": [547, 567, 581]},
+  {"id": 2, "name": "miners", "types": [39, 40, 50, 51], "npcs": [550, 568, 582]},
+  {"id": 3, "name": "sculptors", "types": [2, 3, 4], "npcs": [548, 569, 583]},
+  {"id": 4, "name": "alchemists", "types": [12, 26, 35, 36, 43, 44, 45, 70, 71, 86, 116, 122], "npcs": [557, 570, 584]},
+  {"id": 5, "name": "tailors", "types": [16, 17, 81], "npcs": [560, 571, 585]},
+  {"id": 6, "name": "jewellers", "types": [1, 9, 23], "npcs": [555, 572, 586]},
+  {"id": 7, "name": "shoemakers", "types": [10, 11], "npcs": [552, 573, 587]},
+  {"id": 8, "name": "resources", "types": [15, 46, 47, 48, 53, 54, 55, 56, 57, 59, 60, 61, 65, 66, 68, 98, 103, 104, 105, 106, 107, 108, 109, 110, 111, 119, 125, 152, 153, 154], "npcs": [546, 574, 588]},
+  {"id": 9, "name": "bakers", "types": [33, 42, 52], "npcs": [561, 575, 589]},
+  {"id": 10, "name": "farmers", "types": [34, 58], "npcs": [551, 576, 590]},
+  {"id": 11, "name": "lumberjacks", "types": [38, 95, 96], "npcs": [554, 578, 591]},
+  {"id": 12, "name": "fishermen", "types": [41, 49, 62], "npcs": [559, 562, 579, 593]},
+  {"id": 13, "name": "hunters and butchers", "types": [63, 64, 69], "npcs": [553, 563, 580, 592]},
+  {"id": 14, "name": "souls", "types": [83, 85], "npcs": [698, 699]},
+  {"id": 15, "name": "animals", "types": [18, 72, 77, 90, 93, 97, 121, 123, 124], "npcs": [714, 715]},
+  {"id": 16, "name": "documents", "types": [13, 25, 75, 87], "npcs": [716, 717]},
+  {"id": 17, "name": "runes", "types": [78], "npcs": [718, 719]},
+  {"id": 18, "name": "handymen", "types": [84, 88, 94, 99, 100], "npcs": [1220, 720, 721]},
+  {"id": 19, "name": "militia scrolls", "types": [76], "npcs": [722, 723]},
+  {"id": 20, "name": "shields", "types": [82], "npcs": [678]},
+  {"id": 21, "name": "fairyworks", "types": [74], "npcs": [1221]},
+  {"id": 22, "name": "Koliseo", "types": [151], "npcs": [1510]}
+ ]
+}

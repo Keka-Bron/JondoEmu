@@ -1,0 +1,86 @@
+{
+ "npc": 300,
+ "why": "Teaches fisherman to whoever brings the baits (item 2107) that NPC 115 gives for the list (item 2106) in less than five minutes. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "if": "job.knows:36",
+   "message": 8802
+  },
+  {
+   "message": 1167
+  }
+ ],
+ "messages": {
+  "1167": [
+   {
+    "reply": 841,
+    "if": "item:2107:1&trial.within:36:300&job.canLearn:36",
+    "do": [
+     "item.take:2107:1"
+    ],
+    "next": 1171
+   },
+   {
+    "reply": 841,
+    "if": "item:2107:1&!trial.within:36:300",
+    "do": [
+     "item.take:2107:1"
+    ],
+    "next": 1172
+   },
+   {
+    "reply": 838,
+    "if": "job.canLearn:36",
+    "next": 1168
+   },
+   {
+    "reply": 838,
+    "if": "!job.knows:36&!job.canLearn:36",
+    "next": 1488
+   }
+  ],
+  "1168": [
+   {
+    "reply": 840,
+    "do": [
+     "item.take:2106:1",
+     "item.give:2106:1",
+     "trial.start:36"
+    ],
+    "next": 1170
+   },
+   {
+    "reply": 843
+   }
+  ],
+  "1171": [
+   {
+    "reply": 1129,
+    "if": "job.canLearn:36",
+    "do": [
+     "job.learn:36"
+    ],
+    "next": 1487
+   },
+   {
+    "reply": 1129,
+    "if": "!job.knows:36&!job.canLearn:36",
+    "next": 1488
+   }
+  ],
+  "1172": [
+   {
+    "reply": 844,
+    "do": [
+     "item.take:2106:1",
+     "item.give:2106:1",
+     "trial.start:36"
+    ],
+    "next": 1170
+   },
+   {
+    "reply": 843
+   }
+  ]
+ }
+}

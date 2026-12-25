@@ -1,0 +1,55 @@
+{
+ "npc": 762,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=229",
+   "message": 4074
+  },
+  {
+   "offer": true,
+   "message": 3146
+  }
+ ],
+ "messages": {
+  "3146": [
+   {
+    "reply": 3550,
+    "criterion": "Qa!229&Qf!229",
+    "next": 4073
+   }
+  ],
+  "4073": [
+   {
+    "reply": 3551,
+    "criterion": "Xc=229",
+    "do": [
+     "quest.begin:229"
+    ],
+    "next": 4074
+   }
+  ],
+  "4074": [
+   {
+    "reply": 3552,
+    "criterion": "Qa=229&(Qo=933|Qo=934|Qo=935|Qo=936|Qo=937|Qo=938|Qo=939)&PO>8003,0&PO>8004,0&PO>8005,0&PO>8006,0&PO>8007,0&PO>8008,0&PO>8009,0",
+    "do": [
+     "item.take:8003:1",
+     "item.take:8004:1",
+     "item.take:8005:1",
+     "item.take:8006:1",
+     "item.take:8007:1",
+     "item.take:8008:1",
+     "item.take:8009:1",
+     "quest.objective:229:933",
+     "quest.objective:229:934",
+     "quest.objective:229:935",
+     "quest.objective:229:936",
+     "quest.objective:229:937",
+     "quest.objective:229:938",
+     "quest.objective:229:939"
+    ]
+   }
+  ]
+ }
+}

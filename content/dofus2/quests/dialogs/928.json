@@ -1,0 +1,336 @@
+{
+ "npc": 928,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=230",
+   "message": 4114
+  },
+  {
+   "criterion": "Qf=230",
+   "message": 4122
+  },
+  {
+   "offer": true,
+   "message": 4114
+  }
+ ],
+ "messages": {
+  "4114": [
+   {
+    "reply": 3589,
+    "criterion": "Qa=230",
+    "next": 4115
+   },
+   {
+    "reply": 3590
+   },
+   {
+    "reply": 3589,
+    "criterion": "Xc=230",
+    "do": [
+     "quest.begin:230"
+    ],
+    "next": 4115
+   }
+  ],
+  "4115": [
+   {
+    "reply": 3594,
+    "do": [
+     "quest.fight:566"
+    ]
+   },
+   {
+    "reply": 3591,
+    "next": 4116
+   },
+   {
+    "reply": 3592,
+    "next": 4116
+   },
+   {
+    "reply": 3593,
+    "next": 4116
+   },
+   {
+    "reply": 3591,
+    "criterion": "Qo=940",
+    "next": 4116
+   },
+   {
+    "reply": 3592,
+    "criterion": "Qo=940",
+    "next": 4116
+   },
+   {
+    "reply": 3593,
+    "criterion": "Qo=940",
+    "next": 4116
+   },
+   {
+    "reply": 3594,
+    "criterion": "Qo=940",
+    "next": 4116
+   }
+  ],
+  "4116": [
+   {
+    "reply": 3595,
+    "criterion": "PS=0",
+    "do": [
+     "quest.fight:567"
+    ]
+   },
+   {
+    "reply": 3596,
+    "criterion": "PS=1",
+    "do": [
+     "quest.fight:568"
+    ]
+   },
+   {
+    "reply": 3597,
+    "do": [
+     "quest.fight:569"
+    ]
+   },
+   {
+    "reply": 3595,
+    "criterion": "PS=1",
+    "next": 4117
+   },
+   {
+    "reply": 3596,
+    "criterion": "PS=0",
+    "next": 4117
+   },
+   {
+    "reply": 3595,
+    "criterion": "Qo=940",
+    "next": 4117
+   },
+   {
+    "reply": 3596,
+    "criterion": "Qo=940",
+    "next": 4117
+   },
+   {
+    "reply": 3597,
+    "criterion": "Qo=940",
+    "next": 4117
+   }
+  ],
+  "4117": [
+   {
+    "reply": 3600,
+    "do": [
+     "quest.fight:572"
+    ]
+   },
+   {
+    "reply": 3598,
+    "next": 4118
+   },
+   {
+    "reply": 3598
+   },
+   {
+    "reply": 3599,
+    "next": 4118
+   },
+   {
+    "reply": 3599
+   },
+   {
+    "reply": 3598,
+    "criterion": "Qo=940",
+    "next": 4118
+   },
+   {
+    "reply": 3599,
+    "criterion": "Qo=940",
+    "next": 4118
+   },
+   {
+    "reply": 3600,
+    "criterion": "Qo=940",
+    "next": 4118
+   }
+  ],
+  "4118": [
+   {
+    "reply": 3605,
+    "do": [
+     "quest.fight:577"
+    ]
+   },
+   {
+    "reply": 3601,
+    "next": 4120
+   },
+   {
+    "reply": 3601
+   },
+   {
+    "reply": 3602,
+    "next": 4120
+   },
+   {
+    "reply": 3602
+   },
+   {
+    "reply": 3603,
+    "next": 4120
+   },
+   {
+    "reply": 3603
+   },
+   {
+    "reply": 3604,
+    "next": 4120
+   },
+   {
+    "reply": 3604
+   },
+   {
+    "reply": 3601,
+    "criterion": "Qo=940",
+    "next": 4119
+   },
+   {
+    "reply": 3602,
+    "criterion": "Qo=940",
+    "next": 4119
+   },
+   {
+    "reply": 3603,
+    "criterion": "Qo=940",
+    "next": 4119
+   },
+   {
+    "reply": 3604,
+    "criterion": "Qo=940",
+    "next": 4119
+   },
+   {
+    "reply": 3605,
+    "criterion": "Qo=940",
+    "next": 4119
+   }
+  ],
+  "4119": [
+   {
+    "reply": 3606,
+    "do": [
+     "quest.fight:578"
+    ]
+   },
+   {
+    "reply": 3607,
+    "do": [
+     "quest.fight:579"
+    ]
+   },
+   {
+    "reply": 3608,
+    "do": [
+     "quest.fight:580"
+    ]
+   },
+   {
+    "reply": 3609,
+    "do": [
+     "quest.fight:581"
+    ]
+   },
+   {
+    "reply": 3610,
+    "criterion": "Qo=940&Qo=940",
+    "do": [
+     "quest.objective:230:940"
+    ],
+    "next": 4121
+   },
+   {
+    "reply": 3610,
+    "next": 4121
+   },
+   {
+    "reply": 3606,
+    "criterion": "Qo=940",
+    "next": 4120
+   },
+   {
+    "reply": 3607,
+    "criterion": "Qo=940",
+    "next": 4120
+   },
+   {
+    "reply": 3608,
+    "criterion": "Qo=940",
+    "next": 4120
+   },
+   {
+    "reply": 3609,
+    "criterion": "Qo=940",
+    "next": 4120
+   }
+  ],
+  "4120": [
+   {
+    "reply": 3611,
+    "do": [
+     "quest.fight:582"
+    ]
+   },
+   {
+    "reply": 3612,
+    "do": [
+     "quest.fight:583"
+    ]
+   },
+   {
+    "reply": 3613,
+    "do": [
+     "quest.fight:584"
+    ]
+   },
+   {
+    "reply": 3614,
+    "criterion": "Qo=940&Qo=940",
+    "do": [
+     "quest.objective:230:940"
+    ],
+    "next": 4122
+   },
+   {
+    "reply": 3614,
+    "next": 4119
+   }
+  ],
+  "4121": [
+   {
+    "reply": 3615,
+    "next": 4122
+   }
+  ],
+  "4122": [
+   {
+    "reply": 3616,
+    "criterion": "Qa=230&Xd!940&Qo=940",
+    "do": [
+     "quest.objective:230:940",
+     "map.go:160002:286"
+    ]
+   },
+   {
+    "reply": 3617,
+    "criterion": "Qf=230",
+    "do": [
+     "map.go:160002:286"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "npc": 472,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=75",
+   "message": 2131
+  },
+  {
+   "criterion": "Xc=8",
+   "message": 2021
+  }
+ ],
+ "messages": {
+  "2021": [
+   {
+    "reply": 1715,
+    "criterion": "Xc=8",
+    "do": [
+     "quest.begin:8"
+    ]
+   }
+  ],
+  "2022": [
+   {
+    "reply": 1710,
+    "next": 2024
+   }
+  ],
+  "2024": [],
+  "2044": [
+   {
+    "reply": 1722,
+    "next": 2045
+   }
+  ],
+  "2045": []
+ }
+}

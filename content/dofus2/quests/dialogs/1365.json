@@ -1,0 +1,235 @@
+{
+ "npc": 1365,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=656&PL>99&PO!11534",
+   "message": 8170
+  },
+  {
+   "criterion": "PO>11540,9",
+   "message": 8187
+  },
+  {
+   "criterion": "Qa=656&Qo=4016&Ue=-6564016&PO>11534,0",
+   "message": 8171
+  },
+  {
+   "offer": true,
+   "message": 8167
+  },
+  {
+   "criterion": "Pm=54790159",
+   "message": 8167
+  }
+ ],
+ "messages": {
+  "8167": [
+   {
+    "reply": 8165,
+    "criterion": "PL>99&PO!11534&Xc=656",
+    "do": [
+     "quest.begin:656"
+    ],
+    "next": 8170
+   },
+   {
+    "reply": 8164,
+    "criterion": "Pm=54790159",
+    "do": [
+     "map.go:54791183:300"
+    ]
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "8170": [
+   {
+    "reply": 8166,
+    "do": [
+     "quest.fight:1899"
+    ]
+   },
+   {
+    "reply": 8167,
+    "do": [
+     "quest.fight:1900"
+    ]
+   },
+   {
+    "reply": 8168,
+    "do": [
+     "quest.fight:1901"
+    ]
+   },
+   {
+    "reply": 8169,
+    "do": [
+     "quest.fight:1902"
+    ]
+   },
+   {
+    "reply": 8170,
+    "do": [
+     "quest.fight:1903"
+    ]
+   },
+   {
+    "reply": 8171,
+    "do": [
+     "quest.fight:1904"
+    ]
+   }
+  ],
+  "8171": [
+   {
+    "reply": 8172,
+    "criterion": "Qa=656&Qo=4016&Ue=-6564016&PO>11534,0",
+    "do": [
+     "quest.objective:656:4016"
+    ]
+   }
+  ],
+  "8187": [
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,9&Qf!658&Xc=658",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:658"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,19&Qf=658&Qf!659&Xc=659",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:659"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,29&Qf=659&Qf!660&Xc=660",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:660"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,39&Qf=660&Qf!661&Xc=661",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:661"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,49&Qf=661&Qf!662&Xc=662",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:662"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,59&Qf=662&Qf!663&Xc=663",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:663"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,69&Qf=663&Qf!664&Xc=664",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:664"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,79&Qf=664&Qf!665&Xc=665",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:665"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,89&Qf=665&Qf!666&Xc=666",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:666"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,99&Qf=666&Qf!667&Xc=667",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:667"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,109&Qf=667&Qf!668&Xc=668",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:668"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,119&Qf=668&Qf!669&Xc=669",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:669"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,129&Qf=669&Qf!670&Xc=670",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:670"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8196,
+    "criterion": "PO>11540,139&Qf=670&Qf!671&Xc=671",
+    "do": [
+     "item.give:11542:1",
+     "quest.begin:671"
+    ],
+    "next": 8188
+   },
+   {
+    "reply": 8165,
+    "criterion": "PL>99&PO!11534&Xc=656",
+    "do": [
+     "quest.begin:656"
+    ],
+    "next": 8170
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "8188": []
+ }
+}

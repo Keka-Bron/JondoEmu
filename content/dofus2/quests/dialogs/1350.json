@@ -1,0 +1,118 @@
+{
+ "npc": 1350,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54175019&Qa=634&Xd!3960&Xd=3959&(SH<17|SH>20)",
+   "message": 8062
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54175019",
+   "message": 8024
+  },
+  {
+   "criterion": "Qa=634&Xd!3960&Xd=3959&SH>16&SH<21",
+   "message": 8062
+  },
+  {
+   "criterion": "Qa=634&Xd!3948",
+   "message": 8050
+  },
+  {
+   "criterion": "PL>109&Qa!634&Qf!634&SH>16&SH<21",
+   "message": 8026
+  },
+  {
+   "offer": true,
+   "message": 8024
+  }
+ ],
+ "messages": {
+  "8024": [
+   {
+    "reply": 8054,
+    "criterion": "Pm=54175019&Qa=634&Xd!3956&Xd=3955&Qo=3956&PO>11415,0",
+    "do": [
+     "item.take:11415:1",
+     "quest.objective:634:3956"
+    ],
+    "next": 8060
+   },
+   {
+    "reply": 8621,
+    "criterion": "Pm=54175019&Qa=595&Xd!4500&Qo=4500",
+    "do": [
+     "quest.objective:595:4500"
+    ],
+    "next": 8572
+   },
+   {
+    "reply": 8622,
+    "criterion": "Qa=595&Xd!4500&Qo=4500",
+    "do": [
+     "quest.objective:595:4500"
+    ],
+    "next": 8572
+   },
+   {
+    "reply": 8046,
+    "criterion": "Qa=634&Xd!3948&Qo=3948",
+    "do": [
+     "quest.objective:634:3948"
+    ],
+    "next": 8051
+   }
+  ],
+  "8026": [
+   {
+    "reply": 8022,
+    "criterion": "PL>109&Qa!634&Qf!634&SH>16&SH<21",
+    "next": 8027
+   }
+  ],
+  "8027": [
+   {
+    "reply": 8023,
+    "criterion": "PL>109&Qa!634&Qf!634&SH>16&SH<21&Xc=634",
+    "do": [
+     "quest.begin:634"
+    ],
+    "next": 8028
+   }
+  ],
+  "8028": [],
+  "8050": [
+   {
+    "reply": 8046,
+    "criterion": "Qa=634&Xd!3948&Qo=3948",
+    "do": [
+     "quest.objective:634:3948"
+    ],
+    "next": 8051
+   }
+  ],
+  "8051": [],
+  "8060": [],
+  "8062": [
+   {
+    "reply": 8046,
+    "criterion": "Pm=54175019&Qa=634&Xd!3960&Xd=3959&(SH<17|SH>20)&Qo=3960",
+    "do": [
+     "quest.objective:634:3960"
+    ],
+    "next": 8063
+   },
+   {
+    "reply": 8046,
+    "criterion": "Qa=634&Xd!3960&Xd=3959&SH>16&SH<21&Qo=3960",
+    "do": [
+     "quest.objective:634:3960"
+    ],
+    "next": 8063
+   }
+  ],
+  "8063": [],
+  "8572": []
+ }
+}

@@ -43,14 +43,23 @@ internal static class Dofus2Maps
         _places = D2oFile.Open(Path.Combine(clientFolder, "data", "common", "MapPositions.d2o")).ReadAll().ToDictionary(
             p => Convert.ToInt64(p["id"]),
             p => new Place(Convert.ToInt32(p["posX"]), Convert.ToInt32(p["posY"]),
-                Convert.ToBoolean(p.GetValueOrDefault("outdoor") ?? false), Convert.ToInt32(p.GetValueOrDefault("worldMap") ?? -1)));
+                Convert.ToBoolean(p.GetValueOrDefault("outdoor") ?? false), Convert.ToInt32(p.GetValueOrDefault("worldMap") ?? -1),
+                (Convert.ToInt32(p.GetValueOrDefault("capabilities") ?? 0) & AllowAggression) != 0,
+                (Convert.ToInt32(p.GetValueOrDefault("capabilities") ?? 0) & AllowHumanVendor) != 0,
+                Convert.ToInt32(p.GetValueOrDefault("capabilities") ?? 0)));
         _at = _places.ToLookup(p => (p.Value.X, p.Value.Y), p => p.Key);
     }
 
     // ----- where a map is ------------------------------------------------------------------------------------
 
+    /// <summary>The bit of a map position's capabilities that lets players assault each other there.</summary>
+    private const int AllowAggression = 2;
+
+    /// <summary>MapPositions capability: a character may leave its shop there.</summary>
+    private const int AllowHumanVendor = 32;
+
     /// <summary>A map's coordinates and world map (-1 for interiors), from the client's MapPositions.d2o.</summary>
-    public readonly record struct Place(int X, int Y, bool Outdoor, int World);
+    public readonly record struct Place(int X, int Y, bool Outdoor, int World, bool Aggression = false, bool Merchants = false, int Capabilities = 0);
 
     private const int MainWorld = 1;
 
@@ -62,10 +71,20 @@ internal static class Dofus2Maps
 
     public static Place? PlaceOf(long mapId) => _places.TryGetValue(mapId, out var place) ? place : null;
 
+    /// <summary>One of the bits of the client's MapPosition.capabilities.</summary>
+    public static bool Allows(long mapId, int capability) => PlaceOf(mapId) is { } place && (place.Capabilities & capability) != 0;
+
+    /// <summary>Whether one may assault anybody there, by the client's own data.</summary>
+    public static bool AllowsAggression(long mapId) => PlaceOf(mapId) is { Aggression: true };
+
+    public static bool AllowsMerchants(long mapId) => PlaceOf(mapId) is { Merchants: true };
+
     private static int WalkableCells(long mapId) => Get(mapId)?.Cells.Count(c => c.Mov) ?? 0;
 
+    internal static IEnumerable<long> InSubAreas(HashSet<int> subAreas) => _places.Keys.Where(m => subAreas.Contains(SubAreaOf(m)));
+
     /// <summary>The world map a map belongs to; an interior has the one of the streets of its subarea.</summary>
-    private static int WorldOf(long mapId)
+    internal static int WorldOf(long mapId)
     {
         if (PlaceOf(mapId) is { World: >= 0 } place) return place.World;
         int subArea = SubAreaOf(mapId);
@@ -124,6 +143,9 @@ internal static class Dofus2Maps
 
     private static DlmMap? Get(long mapId) =>
         _store is not null && mapId is > 0 and <= uint.MaxValue && _store.Contains((uint)mapId) ? _store.GetMap((uint)mapId) : null;
+
+    /// <summary>Every map of MapPositions.d2o the client has a file for.</summary>
+    internal static IReadOnlyList<long> AllMaps() => _places.Keys.Where(Exists).Order().ToList();
 
     public static bool Exists(long mapId) => Get(mapId) is not null;
 
@@ -192,6 +214,31 @@ internal static class Dofus2Maps
             (1, 1) => 0, (1, 0) => 1, (1, -1) => 2, (0, -1) => 3,
             (-1, -1) => 4, (-1, 0) => 5, (-1, 1) => 6, _ => 7,
         };
+    }
+
+    /// <summary>
+    /// Every cell of a walk told by its corners, as the client compresses it (MovementPath.compress): straight lines
+    /// in the eight directions between one and the next. Null when nobody could walk it: a leg that is no straight
+    /// line, or a cell past the first with no floor. The first cell is not looked at, a character may start anywhere.
+    /// </summary>
+    public static List<int>? WalkOf(long mapId, IReadOnlyList<int> corners)
+    {
+        if (Get(mapId) is not { } map || corners.Count == 0 || corners.Any(c => c is < 0 or >= 560)) return null;
+        var walk = new List<int> { corners[0] };
+        foreach (int corner in corners.Skip(1))
+        {
+            var (x, y) = Point(walk[^1]);
+            var (toX, toY) = Point(corner);
+            int dx = toX - x, dy = toY - y, steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            if (dx != 0 && dy != 0 && Math.Abs(dx) != Math.Abs(dy)) return null;
+            for (int step = 1; step <= steps; step++)
+            {
+                int cell = CellAt(x + Math.Sign(dx) * step, y + Math.Sign(dy) * step);
+                if (cell < 0 || !map.Cells[cell].Mov) return null;
+                walk.Add(cell);
+            }
+        }
+        return walk;
     }
 
     /// <summary>The cells one can walk to from a cell without cutting a corner.</summary>

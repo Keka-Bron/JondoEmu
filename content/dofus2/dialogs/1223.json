@@ -1,0 +1,67 @@
+{
+ "npc": 1223,
+ "why": "The fairy who lets the young of Incarnam start again: her own texts and replies (2.07 Npcs.d2o), and the client's text 65443, by which it is free, in Incarnam and until level 30. INFERRED: which reply leads to which message; the text about the two powers is the masters', price included, but she takes nothing.",
+ "start": [
+  {
+   "message": 5452
+  }
+ ],
+ "messages": {
+  "5452": [
+   {
+    "reply": 7490,
+    "if": "!level:31&stats.raised:0",
+    "next": 10927
+   },
+   {
+    "reply": 7491,
+    "if": "!level:31&spells.raised",
+    "do": [
+     "spell.forget"
+    ]
+   },
+   {
+    "reply": 11352
+   }
+  ],
+  "10927": [
+   {
+    "reply": 12041,
+    "next": 10928
+   },
+   {
+    "reply": 12044,
+    "if": "stats.raised:101",
+    "next": 10930
+   }
+  ],
+  "10928": [
+   {
+    "reply": 12040,
+    "next": 10929
+   }
+  ],
+  "10929": [
+   {
+    "reply": 12039,
+    "do": [
+     "stats.reset:0"
+    ]
+   }
+  ],
+  "10930": [
+   {
+    "reply": 12043,
+    "next": 10931
+   }
+  ],
+  "10931": [
+   {
+    "reply": 12042,
+    "do": [
+     "stats.reset:101"
+    ]
+   }
+  ]
+ }
+}

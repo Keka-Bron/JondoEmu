@@ -63,6 +63,21 @@ internal static class Dofus2Tutorial
         await GoAsync(player, MapOf(Dofus2Quests.StepOf(player, QuestId)));
     }
 
+    /// <summary>A new character that chose the tutorial comes into the world on its first platform.</summary>
+    public static void BeginAt(Dofus2Player player)
+    {
+        if (!Dofus2Quests.CanStart(player, QuestId)) return;
+        player.MapId = First;
+        player.CellId = Arrival[First];
+        Dofus2World.Save(player);
+    }
+
+    /// <summary>Coming into the world on a platform with the quest not yet taken starts it.</summary>
+    public static Task EnterAsync(Dofus2Player player) =>
+        Is(player.MapId) && player.Fight is null && Dofus2Quests.CanStart(player, QuestId)
+            ? Dofus2Quests.StartAsync(player, QuestId)
+            : Task.CompletedTask;
+
     /// <summary>Out of the tutorial, to where characters start.</summary>
     public static Task QuitAsync(Dofus2Player player) =>
         player.Fight is not null || !Is(player.MapId)

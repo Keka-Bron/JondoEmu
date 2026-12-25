@@ -1,0 +1,74 @@
+{
+ "npc": 471,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=260",
+   "message": 2009
+  },
+  {
+   "criterion": "Qo=268&PO<6857,1",
+   "message": 2252
+  },
+  {
+   "criterion": "Qo=268|Qo=269|Qo=270|Qo=271|Qo=272",
+   "message": 2299
+  },
+  {
+   "criterion": "Qo=254&PO<1736,2&PO>2041,3",
+   "message": 2254
+  },
+  {
+   "criterion": "Qo=254&PO<1736,2&PO<2041,4",
+   "message": 2311
+  },
+  {
+   "criterion": "Qo=258&PO<2041,4",
+   "message": 2253
+  },
+  {
+   "criterion": "Xc=42",
+   "message": 1916
+  },
+  {
+   "criterion": "Xc=766",
+   "message": 9609
+  }
+ ],
+ "messages": {
+  "1916": [
+   {
+    "reply": 10103,
+    "criterion": "Xc=42",
+    "do": [
+     "quest.begin:42"
+    ]
+   }
+  ],
+  "2009": [
+   {
+    "reply": 1888,
+    "criterion": "Qo=260",
+    "do": [
+     "quest.fight:allisteria"
+    ]
+   }
+  ],
+  "2201": [
+   {
+    "reply": 1843,
+    "next": 2202
+   }
+  ],
+  "2202": [],
+  "9609": [
+   {
+    "reply": 10103,
+    "criterion": "Xc=766",
+    "do": [
+     "quest.begin:766"
+    ]
+   }
+  ]
+ }
+}

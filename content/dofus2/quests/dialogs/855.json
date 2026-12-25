@@ -1,0 +1,46 @@
+{
+ "npc": 855,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=755",
+   "message": 3638
+  },
+  {
+   "criterion": "Xc=179",
+   "message": 3636
+  },
+  {
+   "criterion": "Xc=180",
+   "message": 3681
+  }
+ ],
+ "messages": {
+  "3636": [
+   {
+    "reply": 3208,
+    "criterion": "Xc=179",
+    "do": [
+     "quest.begin:179"
+    ]
+   }
+  ],
+  "3638": [],
+  "3640": [
+   {
+    "reply": 10744,
+    "next": 9954
+   }
+  ],
+  "3681": [
+   {
+    "reply": 3208,
+    "criterion": "Xc=180",
+    "do": [
+     "quest.begin:180"
+    ]
+   }
+  ],
+  "9954": []
+ }
+}

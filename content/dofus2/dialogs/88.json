@@ -1,0 +1,61 @@
+{
+ "npc": 88,
+ "why": "The keeper of the Evil Forest: his own texts and replies (2.07 Npcs.d2o). He lets in whoever brings a nail of a Karne Rider (item 382), or whoever a temple master recommends for beating the evil dopeul, only this once. INFERRED: which reply leads to which message. The client gives no level for the text that sends the inexperienced away, so it is not used.",
+ "start": [
+  {
+   "message": 243
+  }
+ ],
+ "messages": {
+  "203": [
+   {
+    "reply": 167,
+    "do": [
+     "map.go:53086733:279"
+    ]
+   }
+  ],
+  "243": [
+   {
+    "reply": 195,
+    "next": 244
+   }
+  ],
+  "244": [
+   {
+    "reply": 196,
+    "next": 245
+   },
+   {
+    "reply": 2392,
+    "if": "dopeul.beaten:505",
+    "next": 2776
+   }
+  ],
+  "245": [
+   {
+    "reply": 197,
+    "if": "item:382:1",
+    "do": [
+     "item.take:382:1"
+    ],
+    "next": 203
+   },
+   {
+    "reply": 197,
+    "if": "!item:382:1",
+    "next": 246
+   }
+  ],
+  "246": [],
+  "2776": [
+   {
+    "reply": 2393,
+    "do": [
+     "dopeul.spend:505",
+     "map.go:53086733:279"
+    ]
+   }
+  ]
+ }
+}

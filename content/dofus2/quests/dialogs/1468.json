@@ -1,0 +1,173 @@
+{
+ "npc": 1468,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "(Pm=74979841|Pm=74979843|Pm=74979845|Pm=74979847)",
+   "message": 11973
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=74977795",
+   "message": 9093
+  },
+  {
+   "criterion": "Pm=74977795",
+   "message": 9093
+  }
+ ],
+ "messages": {
+  "9093": [
+   {
+    "reply": 9240,
+    "criterion": "Pm=74977795",
+    "do": [
+     "map.go:74973185:301"
+    ]
+   },
+   {
+    "reply": 9237,
+    "criterion": "Pm=74977795",
+    "next": 9094
+   }
+  ],
+  "9094": [
+   {
+    "reply": 9238,
+    "criterion": "Pm=74977795&Qf=741&Xc=923",
+    "do": [
+     "quest.begin:923",
+     "map.go:74978817:326"
+    ]
+   },
+   {
+    "reply": 12961,
+    "criterion": "Pm=74977795&Qf=741&Xc=732",
+    "do": [
+     "quest.begin:732",
+     "map.go:74978819:326"
+    ]
+   },
+   {
+    "reply": 12960,
+    "criterion": "Pm=74977795&Qf=741&Xc=922",
+    "do": [
+     "quest.begin:922",
+     "map.go:74978821:326"
+    ]
+   },
+   {
+    "reply": 12959,
+    "criterion": "Pm=74977795&Qf=741&Xc=921",
+    "do": [
+     "quest.begin:921",
+     "map.go:74978823:326"
+    ]
+   },
+   {
+    "reply": 9238,
+    "criterion": "Pm=74977795&Qf=741&Qa=923",
+    "do": [
+     "map.go:74978817:326"
+    ]
+   },
+   {
+    "reply": 12961,
+    "criterion": "Pm=74977795&Qf=741&Qa=732",
+    "do": [
+     "map.go:74978819:326"
+    ]
+   },
+   {
+    "reply": 12960,
+    "criterion": "Pm=74977795&Qf=741&Qa=922",
+    "do": [
+     "map.go:74978821:326"
+    ]
+   },
+   {
+    "reply": 12959,
+    "criterion": "Pm=74977795&Qf=741&Qa=921",
+    "do": [
+     "map.go:74978823:326"
+    ]
+   },
+   {
+    "reply": 12958,
+    "criterion": "Pm=74977795",
+    "next": 11632
+   }
+  ],
+  "11632": [
+   {
+    "reply": 12965,
+    "criterion": "Pm=74977795&Qf=741&Xc=923",
+    "do": [
+     "quest.begin:923",
+     "map.go:74978817:326"
+    ]
+   },
+   {
+    "reply": 12964,
+    "criterion": "Pm=74977795&Qf=741&Xc=732",
+    "do": [
+     "quest.begin:732",
+     "map.go:74978819:326"
+    ]
+   },
+   {
+    "reply": 12963,
+    "criterion": "Pm=74977795&Qf=741&Xc=922",
+    "do": [
+     "quest.begin:922",
+     "map.go:74978821:326"
+    ]
+   },
+   {
+    "reply": 12962,
+    "criterion": "Pm=74977795&Qf=741&Xc=921",
+    "do": [
+     "quest.begin:921",
+     "map.go:74978823:326"
+    ]
+   },
+   {
+    "reply": 12965,
+    "criterion": "Pm=74977795&Qf=741&Qa=923",
+    "do": [
+     "map.go:74978817:326"
+    ]
+   },
+   {
+    "reply": 12964,
+    "criterion": "Pm=74977795&Qf=741&Qa=732",
+    "do": [
+     "map.go:74978819:326"
+    ]
+   },
+   {
+    "reply": 12963,
+    "criterion": "Pm=74977795&Qf=741&Qa=922",
+    "do": [
+     "map.go:74978821:326"
+    ]
+   },
+   {
+    "reply": 12962,
+    "criterion": "Pm=74977795&Qf=741&Qa=921",
+    "do": [
+     "map.go:74978823:326"
+    ]
+   }
+  ],
+  "11973": [
+   {
+    "reply": 9241,
+    "criterion": "(Pm=74979841|Pm=74979843|Pm=74979845|Pm=74979847)",
+    "do": [
+     "map.go:74973185:301"
+    ]
+   }
+  ]
+ }
+}

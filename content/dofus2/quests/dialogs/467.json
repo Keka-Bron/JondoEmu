@@ -1,0 +1,29 @@
+{
+ "npc": 467,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=90|Qo=91",
+   "message": 2134
+  },
+  {
+   "criterion": "Qo=92|Qo=93|Qo=95|Qo=96",
+   "message": 1862
+  },
+  {
+   "criterion": "Xc=14",
+   "message": 2133
+  }
+ ],
+ "messages": {
+  "2133": [
+   {
+    "reply": 1614,
+    "criterion": "Xc=14",
+    "do": [
+     "quest.begin:14"
+    ]
+   }
+  ]
+ }
+}

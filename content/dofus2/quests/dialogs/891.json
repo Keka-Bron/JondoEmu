@@ -1,0 +1,29 @@
+{
+ "npc": 891,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=200",
+   "message": 3851
+  }
+ ],
+ "messages": {
+  "3851": [
+   {
+    "reply": 3396,
+    "criterion": "Xc=200",
+    "do": [
+     "quest.begin:200"
+    ],
+    "next": 3852
+   }
+  ],
+  "3852": [
+   {
+    "reply": 3393,
+    "next": 3853
+   }
+  ],
+  "3853": []
+ }
+}

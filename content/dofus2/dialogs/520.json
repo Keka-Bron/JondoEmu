@@ -1,0 +1,41 @@
+{
+  "npc": 520,
+  "why": "A banker opens the vault for its fee, and explains it. Message 6205 turns away whoever has no right to one, 2911 whoever has dishonour. INFERRED: which condition shows which message, from their words; the level is the 3.6 bank's.",
+  "start": [
+    {
+      "if": "!level:10",
+      "message": 6205
+    },
+    {
+      "if": "!align.clean",
+      "message": 2911
+    },
+    {
+      "message": 318
+    }
+  ],
+  "messages": {
+    "318": [
+      {
+        "reply": 259,
+        "do": [
+          "bank.open"
+        ]
+      },
+      {
+        "reply": 329,
+        "next": 410
+      }
+    ],
+    "410": [
+      {
+        "reply": 259,
+        "do": [
+          "bank.open"
+        ]
+      }
+    ],
+    "2911": [],
+    "6205": []
+  }
+}

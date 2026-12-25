@@ -102,6 +102,31 @@ namespace Jondo.Unity.Server.Managers
         public static bool MayChange(Alignment alignment, long nowMs)
             => alignment.ChangedMs == 0 || nowMs - alignment.ChangedMs >= (long)ChangeLock.TotalMilliseconds;
 
+        /// <summary>The city with the fewer sworn characters, or Neutral while both have as many.</summary>
+        public static int Minority()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                EnsureTable(connection);
+                var command = connection.CreateCommand();
+                command.CommandText = "SELECT COALESCE(SUM(Side = $b), 0), COALESCE(SUM(Side = $k), 0) FROM CharacterAlignments;";
+                command.Parameters.AddWithValue("$b", Bonta);
+                command.Parameters.AddWithValue("$k", Brakmar);
+                using var reader = command.ExecuteReader();
+                return reader.Read() ? Fewer(reader.GetInt64(0), reader.GetInt64(1)) : Neutral;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Alignment] Could not count the cities: {ex.Message}");
+                return Neutral;
+            }
+        }
+
+        internal static int Fewer(long bonta, long brakmar) =>
+            bonta < brakmar ? Bonta : brakmar < bonta ? Brakmar : Neutral;
+
         /// <summary>Sworn to a city, or back to neutral: kept, with when. PvP starts off.</summary>
         public static Alignment Set(long characterId, int side, long nowMs)
         {

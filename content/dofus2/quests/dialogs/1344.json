@@ -1,0 +1,21 @@
+{
+ "npc": 1344,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 7997
+  }
+ ],
+ "messages": {
+  "7997": [
+   {
+    "reply": 7991,
+    "criterion": "Qa=644&Xd!3923",
+    "do": [
+     "quest.fight:1415"
+    ]
+   }
+  ]
+ }
+}

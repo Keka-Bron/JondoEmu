@@ -1,0 +1,209 @@
+{
+ "npc": 849,
+ "why": "Teaches the four gathering jobs of Incarnam. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. He has no line for whoever has no room for another job: the information message tells it.",
+ "start": [
+  {
+   "message": 3596
+  }
+ ],
+ "messages": {
+  "3596": [
+   {
+    "reply": 3182,
+    "next": 3597
+   },
+   {
+    "reply": 10826,
+    "next": 10011
+   },
+   {
+    "reply": 3183
+   }
+  ],
+  "3597": [
+   {
+    "reply": 3184,
+    "if": "!job.knows:2",
+    "next": 3598
+   },
+   {
+    "reply": 3184,
+    "if": "job.knows:2",
+    "next": 10006
+   },
+   {
+    "reply": 3185,
+    "if": "!job.knows:28",
+    "next": 3599
+   },
+   {
+    "reply": 3185,
+    "if": "job.knows:28",
+    "next": 10007
+   },
+   {
+    "reply": 3186,
+    "if": "!job.knows:36",
+    "next": 3600
+   },
+   {
+    "reply": 3186,
+    "if": "job.knows:36",
+    "next": 10008
+   },
+   {
+    "reply": 3187,
+    "if": "!job.knows:26",
+    "next": 3601
+   },
+   {
+    "reply": 3187,
+    "if": "job.knows:26",
+    "next": 10009
+   },
+   {
+    "reply": 3188,
+    "next": 3602
+   }
+  ],
+  "10011": [
+   {
+    "reply": 10825
+   }
+  ],
+  "3602": [
+   {
+    "reply": 10824,
+    "next": 3597
+   },
+   {
+    "reply": 10822
+   }
+  ],
+  "3603": [
+   {
+    "reply": 10823
+   }
+  ],
+  "3598": [
+   {
+    "reply": 3189,
+    "if": "job.canLearn:2",
+    "do": [
+     "job.learn:2"
+    ],
+    "next": 3603
+   },
+   {
+    "reply": 3189,
+    "if": "!job.canLearn:2",
+    "do": [
+     "job.learn:2"
+    ]
+   },
+   {
+    "reply": 10824,
+    "next": 3597
+   }
+  ],
+  "10006": [
+   {
+    "reply": 10824,
+    "next": 3597
+   },
+   {
+    "reply": 10822
+   }
+  ],
+  "3599": [
+   {
+    "reply": 3190,
+    "if": "job.canLearn:28",
+    "do": [
+     "job.learn:28"
+    ],
+    "next": 3603
+   },
+   {
+    "reply": 3190,
+    "if": "!job.canLearn:28",
+    "do": [
+     "job.learn:28"
+    ]
+   },
+   {
+    "reply": 10824,
+    "next": 3597
+   }
+  ],
+  "10007": [
+   {
+    "reply": 10824,
+    "next": 3597
+   },
+   {
+    "reply": 10822
+   }
+  ],
+  "3600": [
+   {
+    "reply": 3191,
+    "if": "job.canLearn:36",
+    "do": [
+     "job.learn:36"
+    ],
+    "next": 3603
+   },
+   {
+    "reply": 3191,
+    "if": "!job.canLearn:36",
+    "do": [
+     "job.learn:36"
+    ]
+   },
+   {
+    "reply": 10824,
+    "next": 3597
+   }
+  ],
+  "10008": [
+   {
+    "reply": 10824,
+    "next": 3597
+   },
+   {
+    "reply": 10822
+   }
+  ],
+  "3601": [
+   {
+    "reply": 3192,
+    "if": "job.canLearn:26",
+    "do": [
+     "job.learn:26"
+    ],
+    "next": 3603
+   },
+   {
+    "reply": 3192,
+    "if": "!job.canLearn:26",
+    "do": [
+     "job.learn:26"
+    ]
+   },
+   {
+    "reply": 10824,
+    "next": 3597
+   }
+  ],
+  "10009": [
+   {
+    "reply": 10824,
+    "next": 3597
+   },
+   {
+    "reply": 10822
+   }
+  ]
+ }
+}

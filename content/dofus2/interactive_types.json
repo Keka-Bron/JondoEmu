@@ -1,0 +1,338 @@
+{
+ "_comment": [
+  "What each interactive drawing of the 2.07 maps is, over what the later client's table says of the same art.",
+  "types: a sprite's picture or an animation's bones -> the interactive type of Skills.d2o.",
+  "fish: a fishing spot's drawing says only its size: types are [river, sea], and [river, sea] of the giant ones for odd element ids where one drawing does both.",
+  "sea: the maps of these subzones fish in the sea, the others in a river; seaMaps and riverMaps are the exceptions, as the later client declares their fish.",
+  "elements: the ones the later client declares one by one with something else; 465413 is the toy machine of Nicolas' rear workshop (quest 858); 464122 to 464125 are the loom, the kitchen, the anvil and the wheat bench of the cellar of the crafts' guild of Astrub (quests 808 to 811), each told by its drawing.",
+  "skills: the only works of an element whose type stands for several machines, each with its own; 207 makes the toy 12873, 205 the cloth 12731, 203 the sauce 12729, 199 the key 12732, 204 the broom 12730."
+ ],
+ "types": [
+  {
+   "type": 17,
+   "drawings": ["1081"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 53,
+   "drawings": ["1075"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 55,
+   "drawings": ["1074"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 37,
+   "drawings": ["1063"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 24,
+   "drawings": ["1072"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 25,
+   "drawings": ["1079"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 26,
+   "drawings": ["1073"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 52,
+   "drawings": ["1077"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 54,
+   "drawings": ["1078"],
+   "why": "Ore: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 135,
+   "drawings": ["1290"],
+   "why": "Obsidian: the black ore, only in the mines of Frigost; read off the drawing itself (the animation of the client); the later client draws it differently."
+  },
+  {
+   "type": 113,
+   "drawings": ["1076"],
+   "why": "Dolomite: the green ore of Pandala; read off the drawing itself (the animation of the client); the later client draws it differently."
+  },
+  {
+   "type": 114,
+   "drawings": ["1080"],
+   "why": "Silicate: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 47,
+   "drawings": ["667"],
+   "why": "Malt: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 134,
+   "drawings": ["1245"],
+   "why": "Frostizz: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 132,
+   "drawings": ["1383"],
+   "why": "Fish of Frigost: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "type": 111,
+   "drawings": ["683"],
+   "why": "Rice: the stems of the paddies of Akwadala, the only crop of that province; read off the drawing itself (the animation of the client); the later client draws it differently."
+  },
+  {
+   "type": 112,
+   "drawings": ["684"],
+   "why": "Pandkin: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 108,
+   "drawings": ["685"],
+   "why": "Bamboo: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 109,
+   "drawings": ["686"],
+   "why": "Dark bamboo: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 110,
+   "drawings": ["1029"],
+   "why": "Holy bamboo: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 48,
+   "drawings": ["1110"],
+   "why": "Potatoes: the later client's table of resources names the drawing."
+  },
+  {
+   "type": 57,
+   "drawings": ["14610"],
+   "why": "the bench drawn in the job's workshops of the towns; anvil."
+  },
+  {
+   "type": 27,
+   "drawings": ["9794"],
+   "why": "the bench drawn in the job's workshops of the towns; furnace; the later client declares it so."
+  },
+  {
+   "type": 41,
+   "drawings": ["9795"],
+   "why": "the bench drawn in the job's workshops of the towns; grindstone with its lens; the later client declares it so."
+  },
+  {
+   "type": 13,
+   "drawings": ["9796"],
+   "why": "the bench drawn in the job's workshops of the towns; carver's bench; the later client declares it so."
+  },
+  {
+   "type": 86,
+   "drawings": ["9798"],
+   "why": "the bench drawn in the job's workshops of the towns; the big sewing machine; the later client declares it so."
+  },
+  {
+   "type": 58,
+   "drawings": ["9797"],
+   "why": "the bench drawn in the job's workshops of the towns; the small sewing machine always beside the big one (type 86), so the other of the two types."
+  },
+  {
+   "type": 11,
+   "drawings": ["14605"],
+   "why": "the bench drawn in the job's workshops of the towns; shoes and leather."
+  },
+  {
+   "type": 12,
+   "drawings": ["14598", "14599", "14600"],
+   "why": "the bench drawn in the job's workshops of the towns; jewels under a lamp or a press."
+  },
+  {
+   "type": 22,
+   "drawings": ["9792", "32991"],
+   "why": "the bench drawn in the job's workshops of the towns; bread oven."
+  },
+  {
+   "type": 50,
+   "drawings": ["14611"],
+   "why": "the bench drawn in the job's workshops of the towns; mill beside the grain."
+  },
+  {
+   "type": 2,
+   "drawings": ["14614"],
+   "why": "the bench drawn in the job's workshops of the towns; saw."
+  },
+  {
+   "type": 90,
+   "drawings": ["9789", "9790", "15369", "15370"],
+   "why": "the bench drawn in the job's workshops of the towns; stills; the later client declares 15370 so."
+  },
+  {
+   "type": 95,
+   "drawings": ["14601"],
+   "why": "the bench drawn in the job's workshops of the towns; hide, antlers and a bucket: the hunter empties the game (the fisherman's 14612 is its twin)."
+  },
+  {
+   "type": 97,
+   "drawings": ["14602"],
+   "why": "the bench drawn in the job's workshops of the towns; stove and meat: the butcher prepares it (the fishmonger's 14613 is its twin)."
+  },
+  {
+   "type": 96,
+   "drawings": ["14612"],
+   "why": "the bench drawn in the job's workshops of the towns; rods and a bucket: the fisherman empties the fish."
+  },
+  {
+   "type": 94,
+   "drawings": ["14613"],
+   "why": "the bench drawn in the job's workshops of the towns; stove and fish: the fishmonger prepares it."
+  },
+  {
+   "type": 107,
+   "drawings": ["14603", "32494"],
+   "why": "Shield anvils of Pandala, and the trophy bench of the shield smiths' hall (skill 201 belongs to the same type here)."
+  },
+  {
+   "type": 122,
+   "drawings": ["14604"],
+   "why": "the bench drawn in the job's workshops of the towns; handyman's bench."
+  },
+  {
+   "type": 92,
+   "drawings": ["14606"],
+   "why": "Smithmagic hall: the winged anvil."
+  },
+  {
+   "type": 116,
+   "drawings": ["14607"],
+   "why": "Smithmagic hall: the winged loom."
+  },
+  {
+   "type": 118,
+   "drawings": ["14608"],
+   "why": "Smithmagic hall: the winged shoe table."
+  },
+  {
+   "type": 117,
+   "drawings": ["14609"],
+   "why": "Smithmagic hall: the winged jewel table."
+  },
+  {
+   "type": 93,
+   "drawings": ["7947"],
+   "why": "The Munster crusher of the smithmagic halls."
+  },
+  {
+   "type": 103,
+   "drawings": ["34674"],
+   "why": "The bench with a roll of paper, scissors, string and a box, in the gift wrapping workshop (hint 3189). Skills.d2o gives the wrapping skill (209) to this type."
+  }
+ ],
+ "fish": [
+  {
+   "drawing": "1018",
+   "types": [75, 71],
+   "why": "Small fish: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "drawing": "1019",
+   "types": [74, 77],
+   "why": "Fish: the later client declares this drawing's resource on the same element ids."
+  },
+  {
+   "drawing": "1021",
+   "types": [76, 78],
+   "odd": [79, 81],
+   "why": "Big and giant fish: the later client declares both kinds under it, five giant and three big; shared out by element id. INFERRED."
+  },
+  {
+   "drawing": "1020",
+   "types": [79, 81],
+   "why": "Giant fish: the biggest of the four animations, only on the frozen lake. INFERRED."
+  }
+ ],
+ "finds": [
+  {
+   "skill": 196,
+   "item": 12471,
+   "graphics": [46240, 46241, 46242],
+   "why": "Vulkania's shells, one graphic of the same animation per colour of sand: the commonest on its beaches is the one worth least. INFERRED."
+  },
+  {
+   "skill": 193,
+   "item": 12472,
+   "graphics": [46243, 46244, 45992],
+   "why": "The second commonest shell. INFERRED."
+  },
+  {
+   "skill": 193,
+   "item": 12473,
+   "graphics": [46246, 46251],
+   "why": "The third; the client has no skill of its own for it. INFERRED."
+  },
+  {
+   "skill": 193,
+   "item": 12474,
+   "graphics": [46247, 46249, 46250],
+   "why": "The rarest shell is the one worth most; the client has no skill of its own for it. INFERRED."
+  },
+  {
+   "skill": 214,
+   "item": 13239,
+   "graphics": [52361, 52362],
+   "why": "Rock crystals: two graphics only Vulkania has, one a map, on sixty maps. INFERRED."
+  },
+  {
+   "skill": 215,
+   "item": 13286,
+   "graphics": [52147],
+   "why": "The shell of Sufokia's shore, the only one of its graphic. INFERRED."
+  }
+ ],
+ "sea": {
+  "subAreas": [1, 12, 23, 32, 170, 180, 315, 490],
+  "why": "The maps the later client declares fish for in 1, 32, 180 and 490 are sea, but for riverMaps; 12, 23, 170 and 315 are the coast next to them. INFERRED for those four.",
+  "seaMaps": [88086796, 88087307, 88087811, 88087812, 88087813, 88087814, 88087815, 88087816, 88087817],
+  "riverMaps": [68420102, 68420615, 68551171, 68551172, 68551173]
+ },
+ "elements": {
+  "459240": 81,
+  "459244": 81,
+  "459245": 78,
+  "470056": 81,
+  "470208": 100,
+  "470209": 100,
+  "470210": 100,
+  "470211": 100,
+  "470212": 100,
+  "470214": 100,
+  "470215": 100,
+  "470216": 100,
+  "470217": 100,
+  "470219": 100,
+  "470220": 100,
+  "470222": 100,
+  "470223": 100,
+  "470225": 100,
+  "470228": 100,
+  "470231": 100,
+  "465413": 93,
+  "464122": 93,
+  "464123": 93,
+  "464124": 93,
+  "464125": 93
+ },
+ "skills": {
+  "465413": [207],
+  "464122": [205],
+  "464123": [203],
+  "464124": [199],
+  "464125": [204]
+ }
+}

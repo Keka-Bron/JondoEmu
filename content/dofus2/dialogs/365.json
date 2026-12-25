@@ -1,0 +1,175 @@
+{
+ "npc": 365,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:309:2735&objective.done:309:2733&objective.done:309:2734",
+   "message": 6390
+  },
+  {
+   "if": "align.awaits:309:2733&align.worn:9972",
+   "message": 6391
+  },
+  {
+   "if": "align.awaits:309:2734&align.worn:9974",
+   "message": 6393
+  },
+  {
+   "if": "align.awaits:309:2736&objective.done:309:2735",
+   "message": 6390
+  },
+  {
+   "if": "align.awaits:268:2683",
+   "message": 1500
+  },
+  {
+   "if": "align.awaits:268:2684",
+   "message": 6317
+  },
+  {
+   "if": "align.awaits:309:1160",
+   "message": 1500
+  },
+  {
+   "if": "align.awaits:309:2732",
+   "message": 6386
+  },
+  {
+   "if": "align.awaits:309:2733",
+   "message": 6390
+  },
+  {
+   "if": "align.awaits:309:2734",
+   "message": 6390
+  },
+  {
+   "if": "align.awaits:309:2735",
+   "message": 6394
+  },
+  {
+   "if": "align.awaits:309:2736",
+   "message": 6395
+  },
+  {
+   "message": 1500
+  }
+ ],
+ "messages": {
+  "1500": [
+   {
+    "reply": 5563,
+    "if": "align.awaits:268:2683&item:9958:1",
+    "do": [
+     "item.take:9958:1",
+     "quest.objective:268:2683"
+    ],
+    "next": 6317
+   },
+   {
+    "reply": 5656,
+    "if": "align.awaits:309:1160",
+    "do": [
+     "quest.objective:309:1160"
+    ],
+    "next": 6386
+   }
+  ],
+  "6317": [
+   {
+    "reply": 5564,
+    "if": "align.awaits:268:2684",
+    "do": [
+     "item.give:9959:1",
+     "quest.objective:268:2684"
+    ],
+    "next": 6318
+   }
+  ],
+  "6386": [
+   {
+    "reply": 5658,
+    "if": "align.awaits:309:2732&item:9971:1",
+    "do": [
+     "item.take:9971:1",
+     "quest.objective:309:2732"
+    ],
+    "next": 6388
+   }
+  ],
+  "6390": [
+   {
+    "reply": 5661,
+    "if": "align.awaits:309:2733",
+    "next": 6391
+   },
+   {
+    "reply": 5663,
+    "if": "align.awaits:309:2734",
+    "next": 6393
+   },
+   {
+    "reply": 5665,
+    "if": "align.awaits:309:2735&objective.done:309:2733&objective.done:309:2734",
+    "next": 6394
+   },
+   {
+    "reply": 5667,
+    "if": "align.awaits:309:2736&objective.done:309:2735",
+    "next": 6395
+   }
+  ],
+  "6391": [
+   {
+    "reply": 5662,
+    "if": "align.awaits:309:2733&align.worn:9972&item:747:2&item:312:5&item:397:1",
+    "do": [
+     "item.take:747:2",
+     "item.take:312:5",
+     "item.take:397:1",
+     "item.give:9973:1",
+     "quest.objective:309:2733"
+    ],
+    "next": 6392
+   }
+  ],
+  "6393": [
+   {
+    "reply": 5664,
+    "if": "align.awaits:309:2734&align.worn:9974&item:471:2&item:1985:5",
+    "do": [
+     "item.take:471:2",
+     "item.take:1985:5",
+     "item.give:9975:1",
+     "quest.objective:309:2734"
+    ],
+    "next": 6392
+   }
+  ],
+  "6394": [
+   {
+    "reply": 5666,
+    "if": "align.awaits:309:2735&item:746:2&item:9973:1&item:9975:1",
+    "do": [
+     "item.take:746:2",
+     "item.take:9973:1",
+     "item.take:9975:1",
+     "item.give:9976:1",
+     "quest.objective:309:2735"
+    ],
+    "next": 6392
+   }
+  ],
+  "6395": [
+   {
+    "reply": 5668,
+    "if": "align.awaits:309:2736&item:9976:1",
+    "do": [
+     "item.take:9976:1",
+     "item.give:9977:1",
+     "quest.objective:309:2736"
+    ],
+    "next": 6396
+   }
+  ]
+ }
+}

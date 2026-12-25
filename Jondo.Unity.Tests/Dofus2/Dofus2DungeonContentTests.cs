@@ -31,6 +31,7 @@ public sealed class Dofus2DungeonContentTests
         var npcs = D2oFile.Open(Path.Combine(common, "Npcs.d2o")).ReadAll().ToDictionary(n => Convert.ToInt32(n["id"]));
         var dungeons = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/dungeons.json"))).RootElement.GetProperty("dungeons");
         Assert.True(dungeons.GetArrayLength() >= 59);
+        // Dungeons may share a hall, whose branches the first of them lists.
         var places = Places();
         var owner = new Dictionary<long, int>();
         foreach (var d in dungeons.EnumerateArray())
@@ -41,12 +42,11 @@ public sealed class Dofus2DungeonContentTests
             foreach (var key in d.GetProperty("keys").EnumerateArray()) Assert.Contains(key.GetInt32(), items);
             var rooms = d.GetProperty("rooms").EnumerateArray().ToList();
             Assert.NotEmpty(rooms);
-            Assert.Equal(d.TryGetProperty("branches", out var branches), d.TryGetProperty("then", out var hall));
-            if (branches.ValueKind == JsonValueKind.Array)
-            {
-                Assert.True(store.Contains((uint)hall.GetInt64()), $"dungeon {id}: hall");
-                rooms.AddRange(branches.EnumerateArray());
-            }
+            // A hall may have no branches: a room to walk out of. Branches always hang from a hall.
+            bool opens = d.TryGetProperty("branches", out var branches);
+            if (d.TryGetProperty("then", out var hall)) Assert.True(store.Contains((uint)hall.GetInt64()), $"dungeon {id}: hall");
+            else Assert.False(opens, $"dungeon {id}: branches without a hall");
+            if (opens) rooms.AddRange(branches.EnumerateArray());
             foreach (var room in rooms)
             {
                 long map = room.GetProperty("map").GetInt64();

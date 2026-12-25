@@ -1,0 +1,28 @@
+{
+ "npc": 803,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=541&PO<7807,1",
+   "message": 3312
+  },
+  {
+   "criterion": "Xc=143",
+   "message": 3308
+  }
+ ],
+ "messages": {
+  "3308": [
+   {
+    "reply": 2965
+   },
+   {
+    "reply": 2964,
+    "criterion": "Xc=143",
+    "do": [
+     "quest.begin:143"
+    ]
+   }
+  ]
+ }
+}

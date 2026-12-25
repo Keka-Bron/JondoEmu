@@ -1,0 +1,120 @@
+{
+ "npc": 1575,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 11423
+  }
+ ],
+ "messages": {
+  "11423": [
+   {
+    "reply": 13111,
+    "criterion": "Qa=936&Xd!5683&Xd=5682&Qo=5683",
+    "do": [
+     "item.give:13237:1",
+     "quest.objective:936:5683"
+    ],
+    "next": 11735
+   },
+   {
+    "reply": 13104,
+    "criterion": "Qa=936&Xd!5681&Xd=5675",
+    "next": 11729
+   },
+   {
+    "reply": 13106,
+    "criterion": "Qa=936&Xd!5681&Xd=5676",
+    "next": 11732
+   },
+   {
+    "reply": 12643,
+    "criterion": "Qa=894&Xd!5514&Xd=5513",
+    "next": 11424
+   }
+  ],
+  "11424": [
+   {
+    "reply": 12641,
+    "next": 11425
+   },
+   {
+    "reply": 12642
+   }
+  ],
+  "11425": [
+   {
+    "reply": 12639,
+    "criterion": "Qa=894&Qo=5514",
+    "do": [
+     "quest.objective:894:5514"
+    ],
+    "next": 11426
+   },
+   {
+    "reply": 12640
+   }
+  ],
+  "11426": [],
+  "11729": [
+   {
+    "reply": 13103,
+    "criterion": "Qa=936&Xd!5681",
+    "next": 11730
+   }
+  ],
+  "11730": [
+   {
+    "reply": 13102,
+    "criterion": "Qa=936&Xd!5681",
+    "next": 11731
+   }
+  ],
+  "11731": [
+   {
+    "reply": 13100,
+    "criterion": "Qa=936&Xd!5681&Xd=5675&Qo=5681",
+    "do": [
+     "item.give:13238:1",
+     "quest.objective:936:5681"
+    ]
+   },
+   {
+    "reply": 13101
+   }
+  ],
+  "11732": [
+   {
+    "reply": 13105,
+    "criterion": "Qa=936&Xd!5681",
+    "next": 11733
+   }
+  ],
+  "11733": [
+   {
+    "reply": 13109,
+    "criterion": "Qa=936&Xd!5681",
+    "next": 11734
+   }
+  ],
+  "11734": [
+   {
+    "reply": 13107,
+    "criterion": "Qa=936&Xd!5681&Xd=5676&Qo=5681",
+    "do": [
+     "item.give:13238:1",
+     "quest.objective:936:5681"
+    ]
+   },
+   {
+    "reply": 13108
+   }
+  ],
+  "11735": [
+   {
+    "reply": 13110
+   }
+  ]
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "npc": 503,
+ "why": "Teaches the three carvers' jobs in Astrub. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. Her errands for Setsinbol belong to quests this version no longer has.",
+ "start": [
+  {
+   "message": 2190
+  }
+ ],
+ "messages": {
+  "2190": [
+   {
+    "reply": 1980,
+    "next": 2375
+   },
+   {
+    "reply": 1981,
+    "next": 2376
+   },
+   {
+    "reply": 4251
+   }
+  ],
+  "2375": [
+   {
+    "reply": 1981,
+    "next": 2376
+   },
+   {
+    "reply": 4251
+   }
+  ],
+  "2376": [
+   {
+    "reply": 1982,
+    "next": 2377
+   },
+   {
+    "reply": 1983,
+    "next": 2378
+   },
+   {
+    "reply": 1984,
+    "next": 2379
+   },
+   {
+    "reply": 4251
+   }
+  ],
+  "2377": [
+   {
+    "reply": 1986,
+    "if": "job.canLearn:13",
+    "do": [
+     "job.learn:13"
+    ],
+    "next": 2393
+   },
+   {
+    "reply": 1986,
+    "if": "!job.knows:13&!job.canLearn:13",
+    "next": 336
+   },
+   {
+    "reply": 1985
+   }
+  ],
+  "2378": [
+   {
+    "reply": 1988,
+    "if": "job.canLearn:18",
+    "do": [
+     "job.learn:18"
+    ],
+    "next": 2393
+   },
+   {
+    "reply": 1988,
+    "if": "!job.knows:18&!job.canLearn:18",
+    "next": 336
+   },
+   {
+    "reply": 1987
+   }
+  ],
+  "2379": [
+   {
+    "reply": 1990,
+    "if": "job.canLearn:19",
+    "do": [
+     "job.learn:19"
+    ],
+    "next": 2393
+   },
+   {
+    "reply": 1990,
+    "if": "!job.knows:19&!job.canLearn:19",
+    "next": 336
+   },
+   {
+    "reply": 1989
+   }
+  ]
+ }
+}

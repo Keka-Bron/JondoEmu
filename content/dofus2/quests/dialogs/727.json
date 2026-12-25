@@ -1,0 +1,86 @@
+{
+ "npc": 727,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=130",
+   "message": 9852
+  },
+  {
+   "criterion": "Xc=797",
+   "message": 9848
+  },
+  {
+   "criterion": "Xc=798",
+   "message": 9859
+  },
+  {
+   "criterion": "Xc=799",
+   "message": 9860
+  },
+  {
+   "criterion": "Xc=800",
+   "message": 9870
+  },
+  {
+   "criterion": "Xc=801",
+   "message": 9878
+  }
+ ],
+ "messages": {
+  "9848": [
+   {
+    "reply": 10568,
+    "criterion": "Xc=797",
+    "do": [
+     "quest.begin:797"
+    ]
+   }
+  ],
+  "9852": [
+   {
+    "reply": 10573,
+    "criterion": "Xc=130",
+    "do": [
+     "quest.begin:130"
+    ]
+   }
+  ],
+  "9859": [
+   {
+    "reply": 10568,
+    "criterion": "Xc=798",
+    "do": [
+     "quest.begin:798"
+    ]
+   }
+  ],
+  "9860": [
+   {
+    "reply": 10568,
+    "criterion": "Xc=799",
+    "do": [
+     "quest.begin:799"
+    ]
+   }
+  ],
+  "9870": [
+   {
+    "reply": 10568,
+    "criterion": "Xc=800",
+    "do": [
+     "quest.begin:800"
+    ]
+   }
+  ],
+  "9878": [
+   {
+    "reply": 10568,
+    "criterion": "Xc=801",
+    "do": [
+     "quest.begin:801"
+    ]
+   }
+  ]
+ }
+}

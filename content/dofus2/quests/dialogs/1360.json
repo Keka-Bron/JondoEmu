@@ -1,0 +1,29 @@
+{
+ "npc": 1360,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "criterion": "Pm=54531105",
+   "message": 8328
+  }
+ ],
+ "messages": {
+  "8127": [
+   {
+    "reply": 8369,
+    "criterion": "Pm=54531105&Xs=1195&Xd!3968&Qa=646&Qo=3968",
+    "do": [
+     "quest.objective:646:3968"
+    ]
+   }
+  ],
+  "8328": [
+   {
+    "reply": 8113,
+    "criterion": "Pm=54531105&Xs=1195&Xd!3968",
+    "next": 8127
+   }
+  ]
+ }
+}

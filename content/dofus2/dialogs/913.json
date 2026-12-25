@@ -1,0 +1,18 @@
+{
+ "npc": 913,
+ "why": "Guard of the mounts: what it says of the certificates it takes. The messages and the reply are the NPC's own (Npcs.d2o); it has one reply. The trade itself is its other action (Dofus2MountGuard).",
+ "start": [
+  {
+   "message": 4055
+  }
+ ],
+ "messages": {
+  "4055": [
+   {
+    "reply": 3531,
+    "next": 4056
+   }
+  ],
+  "4056": []
+ }
+}

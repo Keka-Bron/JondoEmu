@@ -1,0 +1,44 @@
+{
+ "npc": 271,
+ "why": "Teaches butcher in Brakmar. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:314:2746",
+   "message": 1105
+  },
+  {
+   "message": 1105
+  }
+ ],
+ "messages": {
+  "1105": [
+   {
+    "reply": 848,
+    "next": 1178
+   },
+   {
+    "reply": 5681,
+    "if": "align.awaits:314:2746",
+    "do": [
+     "quest.objective:314:2746"
+    ],
+    "next": 6409
+   }
+  ],
+  "1178": [
+   {
+    "reply": 849,
+    "if": "job.canLearn:56",
+    "do": [
+     "job.learn:56"
+    ],
+    "next": 1179
+   },
+   {
+    "reply": 849,
+    "if": "!job.knows:56&!job.canLearn:56",
+    "next": 1481
+   }
+  ]
+ }
+}

@@ -103,6 +103,12 @@ internal sealed partial class Dofus2Fight
         {
             // The kick's bonus is for allies: its text says so, its row does not.
             if (row.EffectId == 112 && rows.Any(r => r.EffectId == 1103)) return target.Team == caster.Team;
+            // So are the range of whoever is carried and the state of whoever will go back.
+            if (row.EffectId == 117 && rows.Any(r => r.EffectId == Carries)) return target.Team == caster.Team;
+            if (row.EffectId == 950 && rows.Any(r => r.EffectId == 1099)) return target.Team == caster.Team;
+            // Cofre Animado kills over the whole map, for no one in particular, and then summons: only its caster's last chest goes.
+            if (row.EffectId == 141 && row.Mask == 0 && rows.Any(r => r.EffectId == Summon))
+                return target.Summoner == caster && target.Kind?.Id == rows.First(r => r.EffectId == Summon).DiceNum;
             if (row.EffectId is not (6 or 1103)) return true;
             bool Same(Dofus2EffectRow r) => (r.EffectId, r.Shape, r.Size, r.MinSize) == (row.EffectId, row.Shape, row.Size, row.MinSize);
             if (rows.Count(Same) != 3) return true;
@@ -235,6 +241,7 @@ internal sealed partial class Dofus2Fight
         for (int i = 0; i < bombs.Count; i++)
             for (int j = i + 1; j < bombs.Count; j++)
                 if (Between(bombs[i], bombs[j]) is { } cells
+                    && Dofus2Spells.Level(bombs[i].Bomb!.Wall, Math.Min(bombs[i].Grade, bombs[j].Grade)) is not null
                     && !bombs.Any(b => cells.Contains(b.Cell) && b.Bomb == bombs[i].Bomb && b.Summoner == bombs[i].Summoner))
                     walls.Add((bombs[i], bombs[j], [.. cells.Where(Walkable.Contains)]));
         return walls;

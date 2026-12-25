@@ -1,0 +1,163 @@
+{
+ "npc": 1531,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=879",
+   "message": 10498
+  },
+  {
+   "offer": true,
+   "message": 10496
+  }
+ ],
+ "messages": {
+  "10496": [
+   {
+    "reply": 11634,
+    "criterion": "Qa=861&Xd!5404&Xd=5400&Xd=5401&Xd=5402&Qo=5404&PO>12938,0",
+    "do": [
+     "item.take:12938:1",
+     "item.give:12935:1",
+     "quest.objective:861:5404"
+    ],
+    "next": 10559
+   },
+   {
+    "reply": 11627,
+    "criterion": "Qa=859&Xd!5393&Xd=5392&Qo=5393&PO>12936,4",
+    "do": [
+     "item.take:12936:5",
+     "quest.objective:859:5393"
+    ],
+    "next": 10553
+   },
+   {
+    "reply": 11632,
+    "criterion": "Qa=860&Xd!5398&Xd=5397&Qo=5398&PO>12944,0",
+    "do": [
+     "item.take:12944:1",
+     "quest.objective:860:5398"
+    ],
+    "next": 10558
+   },
+   {
+    "reply": 11527,
+    "criterion": "Qa=871&Qo=5345&PO>12931,0",
+    "do": [
+     "item.take:12931:1",
+     "quest.objective:871:5345"
+    ],
+    "next": 10497
+   },
+   {
+    "reply": 11528,
+    "criterion": "Qa=871&Qo=5346&PO>12932,9",
+    "do": [
+     "item.take:12932:10",
+     "quest.objective:871:5346"
+    ],
+    "next": 10498
+   },
+   {
+    "reply": 11631,
+    "criterion": "Qa!861&Qf!861&Xc=861",
+    "do": [
+     "quest.begin:861"
+    ]
+   },
+   {
+    "reply": 11623,
+    "criterion": "Qa=859&Xd!5392&Xd=5391",
+    "next": 10551
+   },
+   {
+    "reply": 11630,
+    "criterion": "(Qa=878|Qf=878)&Qa!860&Qf!860",
+    "next": 10556
+   },
+   {
+    "reply": 11634,
+    "criterion": "(Xd!5400|Xd!5401|Xd!5402)&Qa=861",
+    "next": 10560
+   }
+  ],
+  "10497": [],
+  "10498": [
+   {
+    "reply": 11529,
+    "criterion": "Xc=879",
+    "do": [
+     "quest.begin:879"
+    ]
+   }
+  ],
+  "10551": [
+   {
+    "reply": 11622,
+    "criterion": "Qa=859&Xd!5392&Xd=5391&Qo=5392",
+    "do": [
+     "quest.objective:859:5392"
+    ],
+    "next": 10552
+   }
+  ],
+  "10552": [
+   {
+    "reply": 11621
+   }
+  ],
+  "10553": [
+   {
+    "reply": 11626,
+    "criterion": "Qa!860&Qf!860",
+    "next": 10554
+   }
+  ],
+  "10554": [
+   {
+    "reply": 11625,
+    "next": 10555
+   }
+  ],
+  "10555": [
+   {
+    "reply": 11624,
+    "criterion": "Qa!860&Qf!860&Xc=860",
+    "do": [
+     "quest.begin:860"
+    ]
+   }
+  ],
+  "10556": [
+   {
+    "reply": 11629,
+    "next": 10557
+   }
+  ],
+  "10557": [
+   {
+    "reply": 11628,
+    "criterion": "Qa!860&Qf!860&Xc=860",
+    "do": [
+     "quest.begin:860"
+    ]
+   }
+  ],
+  "10558": [
+   {
+    "reply": 11631,
+    "criterion": "Qa!861&Qf!861&Xc=861",
+    "do": [
+     "quest.begin:861"
+    ]
+   }
+  ],
+  "10559": [
+   {
+    "reply": 11633
+   }
+  ],
+  "10560": []
+ }
+}

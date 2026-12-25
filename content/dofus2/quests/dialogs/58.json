@@ -1,0 +1,135 @@
+{
+ "npc": 58,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=76809730&Qo=5687",
+   "message": 11736
+  },
+  {
+   "criterion": "Xc=709",
+   "message": 39
+  },
+  {
+   "offer": true,
+   "message": 11736
+  },
+  {
+   "offer": true,
+   "message": 39
+  }
+ ],
+ "messages": {
+  "39": [
+   {
+    "reply": 8304,
+    "criterion": "Qa!675&Qf!675",
+    "next": 8316
+   },
+   {
+    "reply": 8349,
+    "criterion": "Qa!681&Qf!681",
+    "next": 8506
+   },
+   {
+    "reply": 8550,
+    "criterion": "Qa!673&Qf!673",
+    "next": 8269
+   },
+   {
+    "reply": 8303,
+    "next": 8268
+   },
+   {
+    "reply": 9512,
+    "criterion": "Xc=759",
+    "do": [
+     "item.give:12580:1",
+     "quest.begin:759"
+    ],
+    "next": 9272
+   },
+   {
+    "reply": 8305,
+    "criterion": "Xc=709",
+    "do": [
+     "quest.begin:709"
+    ]
+   }
+  ],
+  "8268": [
+   {
+    "reply": 8304,
+    "next": 8269
+   },
+   {
+    "reply": 8349,
+    "next": 8316
+   },
+   {
+    "reply": 8550,
+    "next": 8506
+   }
+  ],
+  "8269": [
+   {
+    "reply": 8305,
+    "criterion": "Xc=673",
+    "do": [
+     "quest.begin:673"
+    ]
+   }
+  ],
+  "8316": [
+   {
+    "reply": 8350,
+    "criterion": "Xc=675",
+    "do": [
+     "quest.begin:675"
+    ]
+   }
+  ],
+  "8506": [
+   {
+    "reply": 8551,
+    "criterion": "Xc=681",
+    "do": [
+     "quest.begin:681"
+    ]
+   }
+  ],
+  "9272": [],
+  "11736": [
+   {
+    "reply": 13112,
+    "criterion": "Qa=936&Xd!5687&Xd=5686",
+    "next": 11737
+   }
+  ],
+  "11737": [
+   {
+    "reply": 13115,
+    "criterion": "PO=13229&PO=13236&PO=13237&PO>13235,9&Qa=936&Xd!5687&Xd=5686&Qo=5687&PO>13229,0&PO>13236,0&PO>13237,0&PO>13235,0",
+    "do": [
+     "item.take:13229:1",
+     "item.take:13236:1",
+     "item.take:13237:1",
+     "item.take:13235:1",
+     "quest.objective:936:5687"
+    ],
+    "next": 11738
+   }
+  ],
+  "11738": [
+   {
+    "reply": 13114,
+    "next": 11739
+   }
+  ],
+  "11739": [
+   {
+    "reply": 13113
+   }
+  ]
+ }
+}

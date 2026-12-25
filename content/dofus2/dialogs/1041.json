@@ -1,0 +1,570 @@
+{
+ "npc": 1041,
+ "why": "Morry Gann makes one neutral again for a fee, once every fourteen days, and only recruits for the city with fewer people: her own texts say so. INFERRED: which of the ten fees applies (ten alignment levels each) and which reply leads to which message.",
+ "start": [
+  {
+   "if": "align.side:1",
+   "message": 5519
+  },
+  {
+   "if": "align.side:2",
+   "message": 5517
+  },
+  {
+   "message": 6177
+  }
+ ],
+ "messages": {
+  "6177": [
+   {
+    "reply": 5374,
+    "if": "!align.clean",
+    "next": 6180
+   },
+   {
+    "reply": 5374,
+    "if": "align.clean&align.minority:2&align.mayChange&level:20",
+    "next": 5524
+   },
+   {
+    "reply": 5374,
+    "if": "align.clean&!align.minority:2",
+    "next": 6179
+   },
+   {
+    "reply": 5374,
+    "if": "align.clean&align.minority:2&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 5387,
+    "if": "!align.clean",
+    "next": 6180
+   },
+   {
+    "reply": 5387,
+    "if": "align.clean&align.minority:1&align.mayChange&level:20",
+    "next": 5523
+   },
+   {
+    "reply": 5387,
+    "if": "align.clean&!align.minority:1",
+    "next": 6179
+   },
+   {
+    "reply": 5387,
+    "if": "align.clean&align.minority:1&!align.mayChange",
+    "next": 5522
+   }
+  ],
+  "5517": [
+   {
+    "reply": 4628,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4628,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4628,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4952,
+    "next": 5746
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5519": [
+   {
+    "reply": 4628,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4628,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4628,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4952,
+    "next": 5746
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5746": [
+   {
+    "reply": 4971,
+    "if": "align.step:0",
+    "next": 5764
+   },
+   {
+    "reply": 4972,
+    "if": "align.step:1",
+    "next": 5765
+   },
+   {
+    "reply": 4973,
+    "if": "align.step:2",
+    "next": 5766
+   },
+   {
+    "reply": 4974,
+    "if": "align.step:3",
+    "next": 5767
+   },
+   {
+    "reply": 4975,
+    "if": "align.step:4",
+    "next": 5768
+   },
+   {
+    "reply": 4976,
+    "if": "align.step:5",
+    "next": 5769
+   },
+   {
+    "reply": 4977,
+    "if": "align.step:6",
+    "next": 5770
+   },
+   {
+    "reply": 4978,
+    "if": "align.step:7",
+    "next": 5771
+   },
+   {
+    "reply": 4979,
+    "if": "align.step:8",
+    "next": 5772
+   },
+   {
+    "reply": 4980,
+    "if": "align.step:9",
+    "next": 5773
+   }
+  ],
+  "5521": [
+   {
+    "reply": 4643,
+    "if": "align.step:0&kamas:500",
+    "do": [
+     "kamas:-500"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4644,
+    "if": "align.step:1&kamas:1000",
+    "do": [
+     "kamas:-1000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4645,
+    "if": "align.step:2&kamas:2000",
+    "do": [
+     "kamas:-2000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4646,
+    "if": "align.step:3&kamas:4000",
+    "do": [
+     "kamas:-4000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4647,
+    "if": "align.step:4&kamas:8000",
+    "do": [
+     "kamas:-8000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4648,
+    "if": "align.step:5&kamas:16000",
+    "do": [
+     "kamas:-16000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4649,
+    "if": "align.step:6&kamas:32000",
+    "do": [
+     "kamas:-32000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4650,
+    "if": "align.step:7&kamas:64000",
+    "do": [
+     "kamas:-64000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4651,
+    "if": "align.step:8&kamas:128000",
+    "do": [
+     "kamas:-128000"
+    ],
+    "next": 5527
+   },
+   {
+    "reply": 4652,
+    "if": "align.step:9&kamas:256000",
+    "do": [
+     "kamas:-256000"
+    ],
+    "next": 5527
+   }
+  ],
+  "5527": [
+   {
+    "reply": 4653,
+    "next": 5528
+   }
+  ],
+  "5528": [
+   {
+    "reply": 4655,
+    "if": "!align.side:0&align.clean&align.mayChange",
+    "do": [
+     "align.side:0"
+    ],
+    "next": 5529
+   }
+  ],
+  "5529": [],
+  "5969": [],
+  "5522": [],
+  "6180": [],
+  "6179": [],
+  "5523": [
+   {
+    "reply": 4639,
+    "if": "!align.side:1&align.minority:1&align.clean&align.mayChange",
+    "do": [
+     "align.side:1"
+    ],
+    "next": 5525
+   }
+  ],
+  "5524": [
+   {
+    "reply": 4641,
+    "if": "!align.side:2&align.minority:2&align.clean&align.mayChange",
+    "do": [
+     "align.side:2"
+    ],
+    "next": 5526
+   }
+  ],
+  "5525": [],
+  "5526": [],
+  "5764": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5765": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5766": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5767": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5768": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5769": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5770": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5771": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5772": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ],
+  "5773": [
+   {
+    "reply": 4640,
+    "if": "!align.clean",
+    "next": 5969
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&!align.mayChange",
+    "next": 5522
+   },
+   {
+    "reply": 4640,
+    "if": "align.clean&align.mayChange",
+    "next": 5521
+   },
+   {
+    "reply": 4637,
+    "if": "align.side:2&align.minority:1&align.clean&align.mayChange",
+    "next": 5523
+   },
+   {
+    "reply": 4638,
+    "if": "align.side:1&align.minority:2&align.clean&align.mayChange",
+    "next": 5524
+   }
+  ]
+ }
+}

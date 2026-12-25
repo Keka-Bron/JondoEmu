@@ -1,0 +1,58 @@
+{
+ "npc": 51,
+ "why": "Teaches baker. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:314:2742",
+   "message": 25
+  },
+  {
+   "message": 25
+  }
+ ],
+ "messages": {
+  "25": [
+   {
+    "reply": 357,
+    "next": 432
+   },
+   {
+    "reply": 358,
+    "if": "!job.knows:25&!job.canLearn:25",
+    "next": 336
+   },
+   {
+    "reply": 358,
+    "if": "job.canLearn:25",
+    "do": [
+     "job.learn:25"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 5674,
+    "if": "align.awaits:314:2742",
+    "do": [
+     "item.give:9985:1",
+     "quest.objective:314:2742"
+    ],
+    "next": 6401
+   }
+  ],
+  "432": [
+   {
+    "reply": 358,
+    "if": "job.canLearn:25",
+    "do": [
+     "job.learn:25"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 358,
+    "if": "!job.knows:25&!job.canLearn:25",
+    "next": 336
+   }
+  ]
+ }
+}

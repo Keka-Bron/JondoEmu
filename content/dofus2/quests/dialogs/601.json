@@ -1,0 +1,91 @@
+{
+ "npc": 601,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=5183",
+   "message": 10250
+  },
+  {
+   "criterion": "Xc=807",
+   "message": 9960
+  },
+  {
+   "criterion": "Xc=808",
+   "message": 9965
+  },
+  {
+   "criterion": "Xc=809",
+   "message": 9974
+  },
+  {
+   "criterion": "Xc=810",
+   "message": 9980
+  },
+  {
+   "criterion": "Xc=811",
+   "message": 9986
+  },
+  {
+   "criterion": "Xc=812",
+   "message": 9991
+  }
+ ],
+ "messages": {
+  "9960": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=807",
+    "do": [
+     "quest.begin:807"
+    ]
+   }
+  ],
+  "9965": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=808",
+    "do": [
+     "quest.begin:808"
+    ]
+   }
+  ],
+  "9974": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=809",
+    "do": [
+     "quest.begin:809"
+    ]
+   }
+  ],
+  "9980": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=810",
+    "do": [
+     "quest.begin:810"
+    ]
+   }
+  ],
+  "9986": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=811",
+    "do": [
+     "quest.begin:811"
+    ]
+   }
+  ],
+  "9991": [
+   {
+    "reply": 2050,
+    "criterion": "Xc=812",
+    "do": [
+     "quest.begin:812"
+    ]
+   }
+  ],
+  "10250": []
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "npc": 115,
+ "why": "Gives the special baits (item 2107) for the fisherman's list (item 2106), for the trial of NPC 300. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "if": "item:2106:1",
+   "message": 1173
+  },
+  {
+   "message": 379
+  }
+ ],
+ "messages": {
+  "1173": [
+   {
+    "reply": 842,
+    "if": "item:2106:1",
+    "do": [
+     "item.take:2106:1",
+     "item.give:2107:1"
+    ],
+    "next": 1174
+   }
+  ]
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "npc": 1512,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=5241&PO<12779,1",
+   "message": 10351
+  }
+ ],
+ "messages": {
+  "10348": [
+   {
+    "reply": 11305,
+    "next": 10349
+   }
+  ],
+  "10349": [
+   {
+    "reply": 11302,
+    "next": 10350
+   }
+  ],
+  "10350": []
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "npc": 664,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=374",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=376",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=378",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=379",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=380",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=381",
+   "message": 2753
+  },
+  {
+   "criterion": "Qo=383&PO>7175,0&Qo=383&PO>7174,0&PO>7177,0",
+   "message": 2741
+  },
+  {
+   "criterion": "Xc=104&PK>9999",
+   "message": 2719
+  }
+ ],
+ "messages": {
+  "2719": [
+   {
+    "reply": 2327,
+    "criterion": "Xc=104&PK>9999",
+    "do": [
+     "quest.begin:104",
+     "kamas:-10000"
+    ],
+    "next": 2774
+   }
+  ],
+  "2741": [
+   {
+    "reply": 2390,
+    "criterion": "Qo=383&PO>7175,0&Qo=383&PO>7174,0&PO>7177,0",
+    "do": [
+     "item.take:7175:1",
+     "quest.objective:104:383"
+    ],
+    "next": 2765
+   }
+  ],
+  "2753": [
+   {
+    "reply": 2371,
+    "criterion": "Qo=381",
+    "next": 2754
+   },
+   {
+    "reply": 2372,
+    "criterion": "Qo=380",
+    "next": 2755
+   },
+   {
+    "reply": 2373,
+    "criterion": "Qo=379",
+    "next": 2756
+   },
+   {
+    "reply": 2374,
+    "criterion": "Qo=378",
+    "next": 2757
+   },
+   {
+    "reply": 2375,
+    "criterion": "Qo=376",
+    "next": 2758
+   },
+   {
+    "reply": 2376,
+    "criterion": "Qo=374",
+    "next": 2759
+   }
+  ],
+  "2754": [
+   {
+    "reply": 2377,
+    "criterion": "Qo=381",
+    "do": [
+     "quest.fight:ikwa"
+    ]
+   }
+  ],
+  "2755": [
+   {
+    "reply": 2378,
+    "criterion": "Qo=380",
+    "next": 2760
+   }
+  ],
+  "2756": [
+   {
+    "reply": 2379,
+    "criterion": "Qo=379",
+    "do": [
+     "quest.fight:sankwa"
+    ]
+   }
+  ],
+  "2757": [
+   {
+    "reply": 2380,
+    "criterion": "Qo=378",
+    "next": 2762
+   }
+  ],
+  "2758": [
+   {
+    "reply": 2499,
+    "criterion": "Qo=376",
+    "do": [
+     "quest.fight:gokwa"
+    ]
+   }
+  ],
+  "2759": [],
+  "2760": [
+   {
+    "reply": 2424,
+    "criterion": "Qo=380",
+    "next": 2809
+   },
+   {
+    "reply": 2422,
+    "criterion": "Qo=380",
+    "next": 2808
+   },
+   {
+    "reply": 2465,
+    "criterion": "Qo=380",
+    "next": 2808
+   }
+  ],
+  "2762": [
+   {
+    "reply": 2429,
+    "criterion": "Qo=378",
+    "next": 2811
+   },
+   {
+    "reply": 2426,
+    "criterion": "Qo=378",
+    "next": 2808
+   },
+   {
+    "reply": 2427,
+    "criterion": "Qo=378",
+    "next": 2808
+   },
+   {
+    "reply": 2428,
+    "criterion": "Qo=378",
+    "next": 2808
+   }
+  ],
+  "2765": [],
+  "2774": [],
+  "2808": [],
+  "2809": [
+   {
+    "reply": 2470,
+    "criterion": "Qo=380",
+    "next": 2847
+   },
+   {
+    "reply": 2471,
+    "criterion": "Qo=380",
+    "next": 2808
+   },
+   {
+    "reply": 2472,
+    "criterion": "Qo=380",
+    "next": 2808
+   },
+   {
+    "reply": 2473,
+    "criterion": "Qo=380",
+    "next": 2808
+   }
+  ],
+  "2811": [
+   {
+    "reply": 2477,
+    "criterion": "Qo=378&Qo=378",
+    "do": [
+     "quest.objective:104:378"
+    ],
+    "next": 2903
+   },
+   {
+    "reply": 2474,
+    "criterion": "Qo=378",
+    "next": 2808
+   },
+   {
+    "reply": 2475,
+    "criterion": "Qo=378",
+    "next": 2808
+   },
+   {
+    "reply": 2476,
+    "criterion": "Qo=378",
+    "next": 2808
+   }
+  ],
+  "2847": [
+   {
+    "reply": 2469,
+    "criterion": "Qo=380&Qo=380",
+    "do": [
+     "quest.objective:104:380"
+    ],
+    "next": 2848
+   },
+   {
+    "reply": 2466,
+    "criterion": "Qo=380",
+    "next": 2808
+   },
+   {
+    "reply": 2467,
+    "criterion": "Qo=380",
+    "next": 2808
+   },
+   {
+    "reply": 2468,
+    "criterion": "Qo=380",
+    "next": 2808
+   }
+  ],
+  "2848": [],
+  "2903": []
+ }
+}

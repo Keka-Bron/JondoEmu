@@ -1,0 +1,45 @@
+{
+ "npc": 272,
+ "why": "Teaches fishmonger. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 1183
+  }
+ ],
+ "messages": {
+  "1183": [
+   {
+    "reply": 852,
+    "next": 1184
+   },
+   {
+    "reply": 853,
+    "if": "job.canLearn:58",
+    "do": [
+     "job.learn:58"
+    ],
+    "next": 1185
+   },
+   {
+    "reply": 853,
+    "if": "!job.knows:58&!job.canLearn:58",
+    "next": 336
+   }
+  ],
+  "1184": [
+   {
+    "reply": 853,
+    "if": "job.canLearn:58",
+    "do": [
+     "job.learn:58"
+    ],
+    "next": 1185
+   },
+   {
+    "reply": 853,
+    "if": "!job.knows:58&!job.canLearn:58",
+    "next": 336
+   }
+  ]
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "npc": 807,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qf=147",
+   "message": 3329
+  },
+  {
+   "offer": true,
+   "message": 3327
+  }
+ ],
+ "messages": {
+  "3327": [
+   {
+    "reply": 2975
+   },
+   {
+    "reply": 2974,
+    "criterion": "Xc=147",
+    "do": [
+     "quest.begin:147"
+    ],
+    "next": 11403
+   }
+  ],
+  "3329": [
+   {
+    "reply": 2974,
+    "criterion": "Xc=147",
+    "do": [
+     "quest.begin:147"
+    ],
+    "next": 11403
+   }
+  ],
+  "11403": []
+ }
+}

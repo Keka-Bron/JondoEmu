@@ -1,0 +1,33 @@
+{
+ "npc": 645,
+ "why": "Teaches shield smith. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. He has no line for whoever learns or cannot: the information message tells it.",
+ "start": [
+  {
+   "message": 2710
+  }
+ ],
+ "messages": {
+  "2710": [
+   {
+    "reply": 2532,
+    "next": 2895
+   },
+   {
+    "reply": 2533,
+    "if": "!job.knows:60",
+    "do": [
+     "job.learn:60"
+    ]
+   }
+  ],
+  "2895": [
+   {
+    "reply": 2533,
+    "if": "!job.knows:60",
+    "do": [
+     "job.learn:60"
+    ]
+   }
+  ]
+ }
+}

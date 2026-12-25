@@ -1,0 +1,40 @@
+{
+ "npc": 163,
+ "why": "The priest of the church of Amakna: marriages and divorces. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts; that the reasons which name a wife are for whose spouse is a woman, and those which name a husband for whose spouse is a man. The price is the one of message 2951.",
+ "start": [
+  { "message": 613 }
+ ],
+ "messages": {
+  "613": [
+   { "reply": 559, "if": "!marriage.married", "next": 657 },
+   { "reply": 518, "if": "marriage.may", "do": ["marriage.ask"] },
+   { "reply": 2582, "if": "marriage.married", "next": 2950 },
+   { "reply": 560, "next": 658 },
+   { "reply": 11039, "next": 10213 }
+  ],
+  "657": [
+   { "reply": 518, "if": "marriage.may", "do": ["marriage.ask"] }
+  ],
+  "658": [],
+  "10213": [],
+  "2950": [
+   { "reply": 2583, "next": 2951 },
+   { "reply": 2584, "next": 2951 },
+   { "reply": 2585, "if": "marriage.spouse:1", "next": 2951 },
+   { "reply": 2586, "if": "marriage.spouse:0", "next": 2951 },
+   { "reply": 2587, "if": "marriage.spouse:1", "next": 2951 },
+   { "reply": 2588, "if": "marriage.spouse:0", "next": 2951 },
+   { "reply": 2589, "if": "marriage.spouse:1", "next": 2951 },
+   { "reply": 2590, "if": "marriage.spouse:0", "next": 2951 }
+  ],
+  "2951": [
+   { "reply": 2591, "if": "marriage.married&kamas:50000", "do": ["kamas:-50000", "marriage.divorce"], "next": 2959 },
+   { "reply": 2592 }
+  ],
+  "2959": [],
+  "7582": [
+   { "reply": 7580, "do": ["marriage.yes"] },
+   { "reply": 7581, "do": ["marriage.no"] }
+  ]
+ }
+}

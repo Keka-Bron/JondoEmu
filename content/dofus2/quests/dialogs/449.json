@@ -1,0 +1,29 @@
+{
+ "npc": 449,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=3&PO<306,1",
+   "message": 2187
+  },
+  {
+   "criterion": "Qo=284",
+   "message": 2211
+  },
+  {
+   "criterion": "Xc=3",
+   "message": 1881
+  }
+ ],
+ "messages": {
+  "1881": [
+   {
+    "reply": 1637,
+    "criterion": "Xc=3",
+    "do": [
+     "quest.begin:3"
+    ]
+   }
+  ]
+ }
+}

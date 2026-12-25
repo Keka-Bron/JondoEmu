@@ -1,0 +1,147 @@
+{
+ "npc": 1462,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=761",
+   "message": 9500
+  },
+  {
+   "offer": true,
+   "message": 9494
+  }
+ ],
+ "messages": {
+  "9494": [
+   {
+    "reply": 9971,
+    "next": 9495
+   }
+  ],
+  "9495": [
+   {
+    "reply": 9972,
+    "criterion": "Qa=757&Xd!4824&Xd=4823&Ue!-7574824&PO>12582,0",
+    "do": [
+     "item.take:12582:1",
+     "mark:-7574824"
+    ],
+    "next": 9496
+   },
+   {
+    "reply": 9975,
+    "criterion": "Xc=761&PO>12585,0",
+    "do": [
+     "item.take:12585:1",
+     "quest.begin:761"
+    ],
+    "next": 9500
+   },
+   {
+    "reply": 9977,
+    "criterion": "Xc=761&PO>12587,0",
+    "do": [
+     "item.take:12587:1",
+     "quest.begin:761"
+    ],
+    "next": 9499
+   },
+   {
+    "reply": 9973,
+    "criterion": "Xc=761&PO>12583,0",
+    "do": [
+     "item.take:12583:1",
+     "quest.begin:761"
+    ],
+    "next": 9498
+   },
+   {
+    "reply": 9972,
+    "criterion": "Xc=761&PO>12582,0",
+    "do": [
+     "item.take:12582:1",
+     "quest.begin:761"
+    ],
+    "next": 9497
+   },
+   {
+    "reply": 9976,
+    "criterion": "Xc=761&PO>12586,0",
+    "do": [
+     "item.take:12586:1",
+     "quest.begin:761"
+    ],
+    "next": 9496
+   },
+   {
+    "reply": 9974,
+    "criterion": "Xc=761&PO>12584,0",
+    "do": [
+     "item.take:12584:1",
+     "quest.begin:761"
+    ],
+    "next": 9501
+   },
+   {
+    "reply": 9972,
+    "criterion": "Xc=761&PO>12582,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12582:1"
+    ],
+    "next": 9497
+   },
+   {
+    "reply": 9973,
+    "criterion": "Xc=761&PO>12583,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12583:1"
+    ],
+    "next": 9498
+   },
+   {
+    "reply": 9974,
+    "criterion": "Xc=761&PO>12584,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12584:1"
+    ],
+    "next": 9501
+   },
+   {
+    "reply": 9975,
+    "criterion": "Xc=761&PO>12585,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12585:1"
+    ],
+    "next": 9500
+   },
+   {
+    "reply": 9976,
+    "criterion": "Xc=761&PO>12586,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12586:1"
+    ],
+    "next": 9496
+   },
+   {
+    "reply": 9977,
+    "criterion": "Xc=761&PO>12587,0",
+    "do": [
+     "quest.begin:761",
+     "item.take:12587:1"
+    ],
+    "next": 9499
+   }
+  ],
+  "9496": [],
+  "9497": [],
+  "9498": [],
+  "9499": [],
+  "9500": [],
+  "9501": []
+ }
+}

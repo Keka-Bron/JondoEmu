@@ -1,0 +1,81 @@
+{
+ "npc": 43,
+ "why": "Class master: his own texts and replies (2.07 Npcs.d2o). The orb of reconstitution (item 10563) says that the masters of the class temples know how to use it. Nothing says what else he answers. INFERRED: which reply leads to which message. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:286:2846&objective.done:286:1112",
+   "message": 92
+  },
+  {
+   "message": 92
+  }
+ ],
+ "messages": {
+  "92": [
+   {
+    "reply": 7452,
+    "if": "item:10563:1",
+    "next": 7465
+   },
+   {
+    "reply": 5895,
+    "if": "align.awaits:286:2846&objective.done:286:1112",
+    "next": 6589
+   }
+  ],
+  "7465": [
+   {
+    "reply": 7259,
+    "next": 10847
+   },
+   {
+    "reply": 7260,
+    "next": 10849
+   }
+  ],
+  "10847": [
+   {
+    "reply": 11945,
+    "if": "stats.raised:0",
+    "next": 10848
+   }
+  ],
+  "10848": [
+   {
+    "reply": 11946,
+    "if": "item:10563:1",
+    "do": [
+     "item.take:10563:1",
+     "stats.reset:0"
+    ]
+   }
+  ],
+  "10849": [
+   {
+    "reply": 11947,
+    "if": "stats.raised:101",
+    "next": 10850
+   }
+  ],
+  "10850": [
+   {
+    "reply": 11948,
+    "if": "item:10563:1",
+    "do": [
+     "item.take:10563:1",
+     "stats.reset:101"
+    ]
+   }
+  ],
+  "6589": [
+   {
+    "reply": 5896,
+    "if": "align.awaits:286:2846",
+    "do": [
+     "quest.objective:286:2846"
+    ],
+    "next": 6590
+   }
+  ]
+ }
+}

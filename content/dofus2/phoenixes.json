@@ -1,0 +1,21 @@
+{
+ "why": "Where a freed soul wakes up: the outdoor maps of the 2.07 client with a phoenix statue (drawing 7521, an element that can be used).",
+ "phoenixes": [
+  {"map": 1292, "cell": 343},
+  {"map": 2825, "cell": 127},
+  {"map": 12587, "cell": 245},
+  {"map": 13060, "cell": 163},
+  {"map": 14113, "cell": 202},
+  {"map": 18437, "cell": 327},
+  {"map": 137014, "cell": 216},
+  {"map": 138271, "cell": 243},
+  {"map": 152337, "cell": 203},
+  {"map": 153363, "cell": 271},
+  {"map": 160786, "cell": 354},
+  {"map": 162051, "cell": 91},
+  {"map": 64489222, "cell": 354},
+  {"map": 76283910, "cell": 240},
+  {"map": 88085252, "cell": 192},
+  {"map": 88086283, "cell": 184}
+ ]
+}

@@ -14,6 +14,9 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int Direction { get; set; } = 1;
     public int PendingCell { get; set; } = -1;
     public bool InWorld { get; set; }
+
+    /// <summary>Its client has been given a context: the loading screen is over.</summary>
+    public bool Entered { get; set; }
     /// <summary>The dialog open (DialogTypeEnum), 0 when none.</summary>
     public uint Dialog { get; set; }
 
@@ -21,13 +24,25 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int DialogNpc { get; set; }
 
     public int DialogMessage { get; set; }
+
+    /// <summary>The reply that led to the message now shown, 0 on the dialog's first one.</summary>
+    public int DialogReply { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
     public Dofus2Progress Progress { get; } = Dofus2Progress.Of(character);
-    public List<Dofus2Item> Inventory { get; } = Dofus2Items.Load(character.Id);
+    public Dofus2Bag Inventory { get; } = Dofus2Items.Load(character.Id);
+
+    /// <summary>A fight waited for the character when it was chosen: until that ends, what it wins is not in here.</summary>
+    public bool Awaited { get; } = Dofus2Fight.Awaits(character.Id);
     public int Level => Math.Max(1, Character.Level);
 
     /// <summary>What the worn items add, per characteristic.</summary>
-    public Dictionary<string, int> Gear => Dofus2Stats.Of(Inventory);
+    public Dictionary<string, int> Gear => Dofus2Stats.Of(Inventory.Concat(Dofus2Mounts.Worn(this)));
+
+    /// <summary>What the worn items change of its spells.</summary>
+    public Dofus2SpellBoosts SpellBoosts => Dofus2SpellBoosts.Of(Inventory);
+
+    /// <summary>One of its spells at the level it has it, as its items let it cast it.</summary>
+    public Dofus2SpellLevel? SpellOf(int spellId) => SpellBoosts.Apply(Dofus2Spells.Level(spellId, Progress.SpellLevel(spellId)));
 
     public int BaseActionPoints => Level >= 100 ? 7 : 6;
     public const int BaseMovementPoints = 3;
@@ -43,12 +58,43 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
         "prospecting" => 100, _ => 0,
     };
 
-    public int WeightMax => 1000 + 5 * Math.Max(0, Total("strength"));
+    public int WeightMax => 1000 + 5 * Math.Max(0, Total("strength")) + Gear.GetValueOrDefault("pods") + Dofus2Jobs.Pods(this);
 
-    /// <summary>Life left after the last fight; it is back to full when the character logs in again.</summary>
-    public int Life { get; set; }
+    /// <summary>Life left after the last fight, coming back since; it is full when the character logs in again.</summary>
+    public int Life { get => Rest.Life; set => Rest.Life = value; }
+
+    public Dofus2Rest Rest { get; } = new();
+
+    private int _most, _owed;
+
+    /// <summary>
+    /// The most life changed: what is missing stays missing, so taking a belt off and putting it back costs nothing and
+    /// heals nothing. The client moves both together for a vitality boost too (its StatBuff).
+    /// </summary>
+    public void FitLife()
+    {
+        int most = MaxLife;
+        Rest.Fit(most);
+        if (Life >= _most) _owed = 0;
+        int life = _most > 0 ? Life + most - _most - _owed : Life;
+        // One point always stays: what that hides is owed when the most goes up again.
+        _owed = Math.Max(0, 1 - life);
+        Life = Math.Clamp(life, 1, Math.Max(1, most));
+        _most = most;
+    }
 
     public Dofus2Fight? Fight { get; set; }
+
+    private int _leaving;
+    private readonly TaskCompletionSource _gone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Ends once the character is out of the world and saved.</summary>
+    public Task Gone => _gone.Task;
+
+    /// <summary>Whether this is the one that takes the character out: only the first who asks is.</summary>
+    public bool TakesOut() => Interlocked.Exchange(ref _leaving, 1) == 0;
+
+    public void IsGone() => _gone.TrySetResult();
 }
 
 /// <summary>
@@ -73,6 +119,7 @@ internal static class Dofus2World
         if (!Dofus2Maps.IsWalkable(map, cell)) cell = Dofus2Maps.NearestWalkable(map, cell);
         var player = new Dofus2Player(connection, character) { MapId = map, CellId = cell };
         player.Life = player.MaxLife;
+        player.FitLife();
         Connected[character.Id] = player;
         return player;
     }
@@ -80,54 +127,39 @@ internal static class Dofus2World
     public static Task SendCharacterStateAsync(Dofus2Connection connection)
     {
         var player = connection.Player!;
-        // Position 63 is "in the spell book" (the client refuses anything lower); the spell bar is its own message,
-        // with the class spells from its first slot.
-        var known = Dofus2Spells.Known(player.Character.Breed, player.Level);
-        var spells = known.Select(id => new SpellItem
+        // Position 63 is "in the spell book" (the client refuses anything lower); the bars are their own messages.
+        var spells = Dofus2Belongings.SpellsOf(player).Select(id => new SpellItem
         {
             Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id),
         }).ToList();
-        var bar = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList();
+        Dofus2ShortcutBars.Fill(player);
+        Dofus2LivingObjects.Starve(player.Inventory);
         return connection.SendAsync(
-            new InventoryContentMessage
+            new InventoryContentAndPresetMessage
             {
+                Presets = Dofus2Presets.All(player),
                 Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue),
                 Objects = player.Inventory.Select(i => i.ToObjectItem()).ToList(),
             },
             WeightOf(player),
             new SpellListMessage { SpellPrevisualization = true, Spells = spells },
-            new ShortcutBarContentMessage { BarType = 1, Shortcuts = bar },
+            Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.General),
+            Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.Spells),
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
-            ChannelsOf(player));
-    }
-
-    /// <summary>
-    /// The chat channels the character has on: every one but the staff's (which only the staff gets), and the
-    /// private, information and fight log ones. The client shows only what comes on an enabled channel, the
-    /// fight log it writes itself included.
-    /// </summary>
-    private static EnabledChannelsMessage ChannelsOf(Dofus2Player player)
-    {
-        bool staff = Jondo.Unity.Launcher.Roles.AlMenos(DatabaseManager.GetAccountRole(player.Connection.AccountId), Jondo.Unity.Launcher.Roles.Moderador);
-        uint[] channels = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13];
-        return new EnabledChannelsMessage { Channels = [.. channels, .. staff ? new uint[] { 8 } : []], Disallowed = [] };
+            Dofus2ChatChannels.Of(player));
     }
 
     /// <summary>The spell book and bar again, after a level or a spell point changed them.</summary>
     public static Task SendSpellsAsync(Dofus2Player player)
     {
-        var known = Dofus2Spells.Known(player.Character.Breed, player.Level);
+        Dofus2ShortcutBars.Fill(player);
         return player.Connection.SendAsync(
             new SpellListMessage
             {
                 SpellPrevisualization = true,
-                Spells = known.Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id) }).ToList(),
+                Spells = Dofus2Belongings.SpellsOf(player).Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id) }).ToList(),
             },
-            new ShortcutBarContentMessage
-            {
-                BarType = 1,
-                Shortcuts = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList(),
-            });
+            Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.Spells));
     }
 
     public static InventoryWeightMessage WeightOf(Dofus2Player player) =>
@@ -139,10 +171,10 @@ internal static class Dofus2World
         player.Total("strength") + player.Total("intelligence") + player.Total("chance") + player.Total("agility")
         + player.Gear.GetValueOrDefault("initiative");
 
-    public static EntityLook LookOf(Dofus2Player player) =>
-        Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors,
-            player.Inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != 8)
-                .Select(i => Dofus2Items.SkinOf(i.Gid)).Where(a => a > 0));
+    public static EntityLook LookOf(Dofus2Player player) => Dofus2Souls.IsDead(player) ? Dofus2Looks.Parse(Dofus2Souls.LookOf(player)) :
+        Dofus2Boosts.LookOf(player) ?? Dofus2Social.WithAura(player, Dofus2PetLooks.With(player, Dofus2Mounts.Riding(player, Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors,
+            player.Inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != 8 && !Dofus2Boosts.IsSlot(i.Position))
+                .Select(Dofus2LivingObjects.SkinOf).Where(a => a > 0)))));
 
     private static CharacterBaseCharacteristic Characteristic(int value, int gear) =>
         new() { Base = value, ObjectsAndMountBonus = gear };
@@ -154,6 +186,8 @@ internal static class Dofus2World
     {
         Stats = new CharacterCharacteristicsInformations
         {
+            AlignmentInfos = Dofus2Alignment.ExtendedOf(player),
+            SpellModifications = player.SpellBoosts.Sheet(),
             Experience = player.Progress.Experience,
             ExperienceLevelFloor = Dofus2Experience.Floor(player.Level),
             ExperienceNextLevelFloor = Dofus2Experience.NextFloor(player.Level),
@@ -178,14 +212,54 @@ internal static class Dofus2World
                 + gear.GetValueOrDefault("agility") + gear.GetValueOrDefault("initiative")),
             LifePoints = (uint)Math.Max(0, life),
             MaxLifePoints = (uint)player.MaxLife,
-            EnergyPoints = 10000,
-            MaxEnergyPoints = 10000,
+            EnergyPoints = (uint)Dofus2Souls.EnergyOf(player),
+            MaxEnergyPoints = Dofus2Souls.Most,
             ActionPointsCurrent = ap,
             MovementPointsCurrent = mp,
             ActionPoints = Characteristic(player.BaseActionPoints, gear.GetValueOrDefault("ap")),
             MovementPoints = Characteristic(Dofus2Player.BaseMovementPoints, gear.GetValueOrDefault("mp")),
             Prospecting = Characteristic(100, gear.GetValueOrDefault("prospecting")),
             SummonableCreaturesBoost = Characteristic(1, gear.GetValueOrDefault("summons")),
+            Reflect = Characteristic(0, gear.GetValueOrDefault("reflect")),
+            CriticalMiss = Characteristic(0, gear.GetValueOrDefault("fumble")),
+            TrapBonus = Characteristic(0, gear.GetValueOrDefault("trapDamage")),
+            TrapBonusPercent = Characteristic(0, gear.GetValueOrDefault("trapPower")),
+            PushDamageBonus = Characteristic(0, gear.GetValueOrDefault("pushDamage")),
+            PushDamageReduction = Characteristic(0, gear.GetValueOrDefault("pushResist")),
+            CriticalDamageBonus = Characteristic(0, gear.GetValueOrDefault("criticalDamage")),
+            CriticalDamageReduction = Characteristic(0, gear.GetValueOrDefault("criticalResist")),
+            EarthDamageBonus = Characteristic(0, gear.GetValueOrDefault("earthDamage")),
+            EarthElementResistPercent = Characteristic(0, gear.GetValueOrDefault("earthResist")),
+            EarthElementReduction = Characteristic(0, gear.GetValueOrDefault("earthReduction")),
+            PvpEarthElementResistPercent = Characteristic(0, gear.GetValueOrDefault("pvpEarthResist")),
+            PvpEarthElementReduction = Characteristic(0, gear.GetValueOrDefault("pvpEarthReduction")),
+            WaterDamageBonus = Characteristic(0, gear.GetValueOrDefault("waterDamage")),
+            WaterElementResistPercent = Characteristic(0, gear.GetValueOrDefault("waterResist")),
+            WaterElementReduction = Characteristic(0, gear.GetValueOrDefault("waterReduction")),
+            PvpWaterElementResistPercent = Characteristic(0, gear.GetValueOrDefault("pvpWaterResist")),
+            PvpWaterElementReduction = Characteristic(0, gear.GetValueOrDefault("pvpWaterReduction")),
+            AirDamageBonus = Characteristic(0, gear.GetValueOrDefault("airDamage")),
+            AirElementResistPercent = Characteristic(0, gear.GetValueOrDefault("airResist")),
+            AirElementReduction = Characteristic(0, gear.GetValueOrDefault("airReduction")),
+            PvpAirElementResistPercent = Characteristic(0, gear.GetValueOrDefault("pvpAirResist")),
+            PvpAirElementReduction = Characteristic(0, gear.GetValueOrDefault("pvpAirReduction")),
+            FireDamageBonus = Characteristic(0, gear.GetValueOrDefault("fireDamage")),
+            FireElementResistPercent = Characteristic(0, gear.GetValueOrDefault("fireResist")),
+            FireElementReduction = Characteristic(0, gear.GetValueOrDefault("fireReduction")),
+            PvpFireElementResistPercent = Characteristic(0, gear.GetValueOrDefault("pvpFireResist")),
+            PvpFireElementReduction = Characteristic(0, gear.GetValueOrDefault("pvpFireReduction")),
+            NeutralDamageBonus = Characteristic(0, gear.GetValueOrDefault("neutralDamage")),
+            NeutralElementResistPercent = Characteristic(0, gear.GetValueOrDefault("neutralResist")),
+            NeutralElementReduction = Characteristic(0, gear.GetValueOrDefault("neutralReduction")),
+            PvpNeutralElementResistPercent = Characteristic(0, gear.GetValueOrDefault("pvpNeutralResist")),
+            PvpNeutralElementReduction = Characteristic(0, gear.GetValueOrDefault("pvpNeutralReduction")),
+            // A tenth of the agility holds and gets away, a tenth of the wisdom takes points and keeps them.
+            TackleBlock = Characteristic(player.Progress.Agility / 10, gear.GetValueOrDefault("agility") / 10 + gear.GetValueOrDefault("tackleBlock")),
+            TackleEvade = Characteristic(player.Progress.Agility / 10, gear.GetValueOrDefault("agility") / 10 + gear.GetValueOrDefault("tackleEvade")),
+            PAAttack = Characteristic(player.Progress.Wisdom / 10, gear.GetValueOrDefault("wisdom") / 10 + gear.GetValueOrDefault("removeAp")),
+            PMAttack = Characteristic(player.Progress.Wisdom / 10, gear.GetValueOrDefault("wisdom") / 10 + gear.GetValueOrDefault("removeMp")),
+            DodgePALostProbability = Characteristic(player.Progress.Wisdom / 10, gear.GetValueOrDefault("wisdom") / 10 + gear.GetValueOrDefault("dodgeAp")),
+            DodgePMLostProbability = Characteristic(player.Progress.Wisdom / 10, gear.GetValueOrDefault("wisdom") / 10 + gear.GetValueOrDefault("dodgeMp")),
         },
     };
 
@@ -193,16 +267,19 @@ internal static class Dofus2World
     {
         var player = connection.Player;
         if (player is null) return Task.CompletedTask;
+        // The client asks for its friends once its modules are up, right before it asks for its context.
+        if (message is FriendsGetListMessage && !player.Entered) _ = EnterLateAsync(player);
         // The staff's commands, in or out of a fight: in the chat with a dot, or in the admin console.
         if (message is ChatClientMultiMessage typed && Dofus2Commands.IsCommand(typed.Content.Trim()))
             return Dofus2Commands.RunAsync(player, typed.Content, console: false);
-        if (message is AdminCommandMessage admin) return Dofus2Commands.RunAsync(player, admin.Content, console: true);
-        // The party, its window and its chat, in or out of a fight.
+        if (message is AdminCommandMessage admin) return Dofus2Commands.RunAsync(player, admin.Content, console: true, quiet: message is AdminQuietCommandMessage);
+        // The party and its window, in or out of a fight.
         if (Dofus2Parties.Handles(message)) return Dofus2Parties.HandleAsync(player, message);
-        if (message is ChatClientMultiMessage { Channel: Dofus2Parties.PartyChannel } said) return PartyChatAsync(player, said);
         // The quest book opens in a fight too, and the tutorial goes on through its own.
         if (message is QuestStepInfoRequestMessage info) return Dofus2Quests.SendStepAsync(player, (int)info.QuestId);
         if (message is QuestObjectiveValidationMessage done) return Dofus2Tutorial.ValidateAsync(player, (int)done.QuestId, (int)done.ObjectiveId);
+        if (Dofus2Systems.Handle(player, message) is { } handled) return handled;
+        if (message is ChatClientMultiMessage chat) return Dofus2Social.SayAsync(player, chat);
         if (player.Fight is { } fight) return fight.HandleAsync(player, message);
         return message switch
         {
@@ -212,14 +289,13 @@ internal static class Dofus2World
             GameMapMovementConfirmMessage => ConfirmMoveAsync(player),
             GameMapMovementCancelMessage cancel => CancelMoveAsync(player, (int)cancel.CellId),
             ChangeMapMessage change => ChangeMapAsync(player, change.MapId),
-            ChatClientMultiMessage chat => ChatAsync(player, chat),
             // A channel switched on or off in the chat's options: the client waits for the server to agree.
-            ChannelEnablingMessage channel => player.Connection.SendAsync(new ChannelEnablingChangeMessage { Channel = channel.Channel, Enable = channel.Enable }),
+            ChannelEnablingMessage channel => Dofus2ChatChannels.SetAsync(player, channel.Channel, channel.Enable),
             StatsUpgradeRequestMessage boost => BoostStatAsync(player, (int)boost.StatId, (int)boost.BoostPoint),
             SpellUpgradeRequestMessage upgrade => UpgradeSpellAsync(player, (int)upgrade.SpellId),
             ObjectSetPositionMessage set => Dofus2Inventory.SetPositionAsync(player, (long)set.ObjectUID, (int)set.Position, (int)set.Quantity),
             ObjectDeleteMessage delete => Dofus2Inventory.DestroyAsync(player, (long)delete.ObjectUID, (int)delete.Quantity),
-            InteractiveUseRequestMessage use => Dofus2Interactives.UseAsync(player, (int)use.ElemId, use.SkillInstanceUid),
+            InteractiveUseRequestMessage use => UseAsync(player, use),
             TeleportRequestMessage teleport => Dofus2Interactives.TeleportAsync(player, (int)teleport.TeleporterType, teleport.MapId),
             _ when Dofus2Duels.Handles(message) => Dofus2Duels.HandleAsync(player, message),
             _ when Dofus2Trades.Handles(message) => Dofus2Trades.HandleAsync(player, message),
@@ -233,30 +309,86 @@ internal static class Dofus2World
             QuestListRequestMessage => Dofus2Quests.SendListAsync(player),
             GuidedModeReturnRequestMessage => Dofus2Tutorial.ReturnAsync(player),
             GuidedModeQuitRequestMessage => Dofus2Tutorial.QuitAsync(player),
-            // The alignment tab's balance and bonus: no prism has been placed, so there is none.
-            PrismBalanceRequestMessage => player.Connection.SendAsync(new PrismBalanceResultMessage { TotalBalanceValue = 0, SubAreaBalanceValue = 0 }),
-            PrismCurrentBonusRequestMessage => player.Connection.SendAsync(new PrismAlignmentBonusResultMessage
-                { AlignmentBonus = new AlignmentBonusInformations { Pctbonus = 0, Grademult = 1 } }),
+            SetEnablePVPRequestMessage pvp => Dofus2Alignment.SetPvpAsync(player, pvp.Enable),
             GameRolePlayArenaRegisterMessage => Dofus2Arena.RegisterAsync(player),
             GameRolePlayArenaUnregisterMessage => Dofus2Arena.UnregisterAsync(player),
             GameRolePlayArenaFightAnswerMessage answer => Dofus2Arena.AnswerAsync(player, answer.FightId, answer.Accept),
-            _ => Task.CompletedTask,
+            _ => Unanswered(message),
         };
+    }
+
+    private static Task Unanswered(NetworkMessage message)
+    {
+        Dofus2Log.Info("game", $"nobody answers {message.GetType().Name}");
+        return Task.CompletedTask;
+    }
+
+    private static async Task UseAsync(Dofus2Player player, InteractiveUseRequestMessage use)
+    {
+        CheckReach(player, (int)use.ElemId);
+        if (!await Dofus2Systems.UseAsync(player, (int)use.ElemId, use.SkillInstanceUid))
+            await Dofus2Interactives.UseAsync(player, (int)use.ElemId, use.SkillInstanceUid);
+    }
+
+    /// <summary>How much farther than the nearest cell one may stand from an element: its drawing covers several cells.</summary>
+    private const int Reach = 10;
+
+    /// <summary>
+    /// The client walks to the nearest cell it can get to and uses the element from there, or from where it stands when
+    /// it cannot walk: using one from far away is never refused, only written down.
+    /// </summary>
+    private static void CheckReach(Dofus2Player player, int elementId)
+    {
+        if (Dofus2Interactives.On(player.MapId).FirstOrDefault(e => e.Id == elementId) is not { Cell: >= 0 and < 560 } element) return;
+        int here = player.PendingCell >= 0 ? player.PendingCell : player.CellId;
+        int far = Dofus2Maps.Distance(here, element.Cell);
+        if (far <= Reach) return;
+        int near = Dofus2Maps.Reachable(player.MapId, here).Min(c => Dofus2Maps.Distance(c, element.Cell));
+        if (far > near + Reach)
+            Dofus2Log.Warn(Tag, $"character {player.Character.Id} uses the element {elementId} of {player.MapId} from {far} cells away");
+    }
+
+    /// <summary>
+    /// Now and then a module of the client fails while the game starts (its tips window, asked for before it is
+    /// built): the client then never sends its request for a context and stays on the loading screen at 50 %. When the
+    /// request is missing after a while (the time is our own choice), the world opens without it.
+    /// </summary>
+    private static async Task EnterLateAsync(Dofus2Player player)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            if (!player.Entered && player.Connection.Player == player) await EnterAsync(player);
+        }
+        catch (Exception ex) { Dofus2Log.Warn("game", $"late entry failed: {ex.Message}"); }
     }
 
     private static async Task EnterAsync(Dofus2Player player)
     {
+        player.Entered = true;
+        bool fighting = await Dofus2Fight.TakeBackAsync(player);
+        if (player.Awaited && !fighting)
+        {
+            // Its fight ended while the game was loading, and what came of it is written down but not in this player.
+            var connection = player.Connection;
+            var character = Dofus2Game.Characters(connection).FirstOrDefault(c => c.Id == player.Character.Id) ?? player.Character;
+            player = connection.Player = Load(connection, character);
+            player.Entered = true;
+            await SendCharacterStateAsync(connection);
+        }
         await player.Connection.SendAsync(
             new GameContextDestroyMessage(),
-            new GameContextCreateMessage { Context = GameContextEnum.ROLE_PLAY },
+            new GameContextCreateMessage { Context = fighting ? GameContextEnum.FIGHT : GameContextEnum.ROLE_PLAY },
             // The banner shows life, AP and MP from the sheet it gets once it exists, not the one sent at selection.
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
             Dofus2Arena.InfosOf(player),
             // Without a rank the alignment tab of the 2.07 client fails to open. Rank 0 is the neutral one.
-            new AlignmentRankUpdateMessage { AlignmentRank = 0, Verbose = false });
+            Dofus2Alignment.Rank(player));
         if (Jondo.Unity.Launcher.Roles.AlMenos(DatabaseManager.GetAccountRole(player.Connection.AccountId), Jondo.Unity.Launcher.Roles.Moderador))
             await player.Connection.SendAsync(Dofus2Commands.List(player));
-        await SendCurrentMapAsync(player);
+        await Dofus2Systems.EachAsync(s => s.EnterAsync(player));
+        if (fighting) await player.Fight!.BringBackAsync(player);
+        else await SendCurrentMapAsync(player);
     }
 
     private static Task SendCurrentMapAsync(Dofus2Player player) =>
@@ -275,10 +407,15 @@ internal static class Dofus2World
             SubAreaId = (uint)Dofus2Maps.SubAreaOf(player.MapId),
             MapId = (uint)player.MapId,
             SubareaAlignmentSide = 0,
-            Actors = [Actor(player), .. others.Select(Actor), .. Groups(player.MapId), .. Dofus2Npcs.On(player.MapId).Select(Dofus2Npcs.Actor)],
+            Actors = [Actor(player), .. others.Select(Actor), .. Groups(player.MapId), .. Dofus2Npcs.ShownTo(player).Select(n => Dofus2QuestMarks.Actor(player, n)),
+                .. Dofus2Systems.All.SelectMany(s => s.ActorsOn(player.MapId))],
             InteractiveElements = Dofus2Interactives.InteractivesOf(player.MapId),
+            StatedElements = Dofus2Interactives.StatesOf(player.MapId),
         };
+        foreach (var system in Dofus2Systems.All) system.Furnish(player, info);
+        info = Dofus2Houses.Inside(player, info);
         await player.Connection.SendAsync(info);
+        await Dofus2Systems.EachAsync(s => s.MapShownAsync(player));
         await BroadcastAsync(player.MapId, new GameRolePlayShowActorMessage { Informations = Actor(player) }, except: player);
     }
 
@@ -288,19 +425,24 @@ internal static class Dofus2World
         lock (groups) return groups.Select(g => (GameRolePlayActorInformations)Dofus2Monsters.Actor(g)).ToList();
     }
 
-    private static GameRolePlayActorInformations Actor(Dofus2Player player) => new GameRolePlayCharacterInformations
+    private static GameRolePlayActorInformations Actor(Dofus2Player player)
     {
-        ContextualId = player.ActorId,
-        Look = LookOf(player),
-        Disposition = new EntityDispositionInformations { CellId = player.CellId, Direction = (uint)player.Direction },
-        Name = player.Character.Name,
-        HumanoidInfo = new HumanInformations { Restrictions = new ActorRestrictionsInformations() },
-        AlignmentInfos = new ActorAlignmentInformations(),
-    };
+        var actor = new GameRolePlayCharacterInformations
+        {
+            ContextualId = player.ActorId,
+            Look = LookOf(player),
+            Disposition = new EntityDispositionInformations { CellId = player.CellId, Direction = (uint)player.Direction },
+            Name = player.Character.Name,
+            HumanoidInfo = new HumanInformations { Restrictions = new ActorRestrictionsInformations() },
+            AlignmentInfos = Dofus2Alignment.Of(player),
+        };
+        foreach (var system in Dofus2Systems.All) system.Dress(player, actor);
+        return actor;
+    }
 
     private static async Task MoveAsync(Dofus2Player player, GameMapMovementRequestMessage move)
     {
-        if (move.MapId != player.MapId || move.KeyMovements.Count == 0)
+        if (move.MapId != player.MapId || move.KeyMovements.Count == 0 || Dofus2Souls.IsTomb(player))
         {
             await player.Connection.SendAsync(new GameMapNoMovementMessage());
             return;
@@ -313,23 +455,38 @@ internal static class Dofus2World
             await player.Connection.SendAsync(new GameMapNoMovementMessage());
             return;
         }
+        var walk = Dofus2Maps.WalkOf(player.MapId, move.KeyMovements.Select(k => (int)(k & 0xFFF)).ToList());
+        if (walk is null)
+        {
+            Dofus2Log.Warn(Tag, $"character {player.Character.Id} asks for a walk nobody can make on {player.MapId}");
+            await player.Connection.SendAsync(new GameMapNoMovementMessage());
+            return;
+        }
+        // A walk cut short by another one starts where the client stopped, which the server may not know yet.
+        if (walk[0] != player.CellId && walk[0] != player.PendingCell && walk.Count > 1)
+            Dofus2Log.Info(Tag, $"character {player.Character.Id} walks from {walk[0]} on {player.MapId}, and was on {player.CellId}");
         player.PendingCell = cell;
         player.Direction = (int)(last >> 12 & 7);
         await BroadcastAsync(player.MapId, new GameMapMovementMessage { KeyMovements = move.KeyMovements, ActorId = player.ActorId });
+        await Dofus2Social.WalkedAsync(player);
+        await Dofus2Transformations.WalkedAsync(player);
     }
 
-    private static Task ConfirmMoveAsync(Dofus2Player player)
+    private static async Task ConfirmMoveAsync(Dofus2Player player)
     {
-        if (player.PendingCell < 0) return Task.CompletedTask;
+        if (player.PendingCell < 0) return;
         player.CellId = player.PendingCell;
         player.PendingCell = -1;
         Save(player);
-        if (Dofus2Interactives.FloorWarp(player.MapId, player.CellId) is { } warp)
-            return TeleportAsync(player, warp.Map, warp.Cell);
+        await Dofus2Ground.PickUpAsync(player);
+        if (Dofus2Houses.IsWayOut(player.MapId, player.CellId)) await Dofus2Houses.LeaveAsync(player);
+        else if (Dofus2Interactives.FloorWarp(player.MapId, player.CellId) is { } warp)
+        {
+            HangUp(player);
+            await TeleportAsync(player, warp.Map, warp.Cell);
+        }
         // Walking onto a group of monsters is how a fight starts in the 2012 client.
-        return Dofus2Monsters.At(player.MapId, player.CellId) is { } group
-            ? Dofus2Fight.StartAsync(player, group)
-            : Task.CompletedTask;
+        else if ((Dofus2AlignSpots.FoeAt(player) ?? Dofus2Monsters.At(player.MapId, player.CellId)) is { } group) await Dofus2Fight.StartAsync(player, group);
     }
 
     /// <summary>Experience outside a fight (the test route): the sheet, and the level and spells if it went up.</summary>
@@ -337,8 +494,12 @@ internal static class Dofus2World
     {
         int levels = AddExperience(player, amount);
         await player.Connection.SendAsync(StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+        // In a fight the results' window says it.
+        if (Dofus2Estates.Of(player).MountShare is > 0 and var share)
+            await player.Connection.SendAsync(new CharacterExperienceGainMessage { ExperienceMount = share });
         if (levels <= 0) return;
         await ShowLevelUpAsync(player, levels);
+        await Dofus2QuestMarks.RefreshAsync(player);
     }
 
     /// <summary>The level-up window, and the spells that open at the new level in the book and the bar.</summary>
@@ -354,6 +515,7 @@ internal static class Dofus2World
                 MsgType = 0, MsgId = 0,
                 Parameters = [CommandTexts.Get(Dofus2Commands.LanguageOf(player), "arena.reselect")],
             });
+        await Dofus2Social.LevelGainedAsync(player);
     }
 
     /// <summary>
@@ -364,6 +526,7 @@ internal static class Dofus2World
     {
         var progress = player.Progress;
         int before = player.Level;
+        amount = Dofus2Mounts.Share(player, amount);
         progress.Experience = Math.Min(progress.Experience + Math.Max(0, amount), Dofus2Experience.Floor(Dofus2Experience.MaxLevel));
         int after = Math.Max(before, Dofus2Experience.LevelFor(progress.Experience));
         int gained = after - before;
@@ -373,6 +536,7 @@ internal static class Dofus2World
             progress.SpellsPoints += gained;
             player.Character.Level = after;
             DatabaseManager.SetLevelOffline(player.Character.Id, after);
+            player.FitLife();
             player.Life = player.MaxLife;
         }
         progress.Save();
@@ -400,15 +564,17 @@ internal static class Dofus2World
                 gained += gain;
             }
             progress.StatsPoints -= points - left;
-            if (stat == 11) player.Life += gained;
+            if (stat == 11) player.FitLife();
             progress.Save();
         }
         await player.Connection.SendAsync(
             new StatsUpgradeResultMessage { NbCharacBoost = (uint)gained },
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+        await Dofus2Wearing.CheckAsync(player);
+        await Dofus2Social.RestAsync(player);
     }
 
-    private static ref int StatRef(Dofus2Progress progress, int stat)
+    internal static ref int StatRef(Dofus2Progress progress, int stat)
     {
         switch (stat)
         {
@@ -430,7 +596,7 @@ internal static class Dofus2World
         var progress = player.Progress;
         int current = progress.SpellLevel(spellId);
         var next = Dofus2Spells.Level(spellId, current + 1);
-        bool known = Dofus2Spells.Known(player.Character.Breed, player.Level).Contains(spellId);
+        bool known = Dofus2Belongings.SpellsOf(player).Contains(spellId);
         int top = Math.Min(Dofus2Spells.LevelCount(spellId), player.Level >= 100 ? 6 : 5);
         if (!known || next is null || current + 1 > top || progress.SpellsPoints < current || next.MinPlayerLevel > player.Level)
         {
@@ -456,8 +622,20 @@ internal static class Dofus2World
     /// <summary>A Kolizeum fight takes the player away from its map.</summary>
     public static void LeaveMapForArena(Dofus2Player player) => RemoveFromMap(player);
 
+    /// <summary>Called away to a defence, wherever it is: what the player was doing on its map ends.</summary>
+    public static async Task LeaveMapForDefenceAsync(Dofus2Player player)
+    {
+        await LeavingMapAsync(player);
+        RemoveFromMap(player);
+    }
+
+    /// <summary>
+    /// The walk stopped halfway, on that cell. With none begun the cell belongs to the map the character has just been
+    /// taken from.
+    /// </summary>
     private static Task CancelMoveAsync(Dofus2Player player, int cell)
     {
+        if (player.PendingCell < 0) return Task.CompletedTask;
         player.PendingCell = -1;
         if (Dofus2Maps.IsWalkable(player.MapId, cell)) player.CellId = cell;
         return Task.CompletedTask;
@@ -487,6 +665,9 @@ internal static class Dofus2World
         await Dofus2Parties.ShowPlaceAsync(player);
     }
 
+    /// <summary>Whoever walks away is no longer talking to anybody: the NPC could be answered from any other map.</summary>
+    internal static void HangUp(Dofus2Player player) => (player.Dialog, player.DialogNpc, player.DialogMessage) = (0, 0, 0);
+
     private static async Task ChangeMapAsync(Dofus2Player player, uint target)
     {
         var (top, bottom, left, right) = Dofus2Maps.Neighbours(player.MapId);
@@ -498,19 +679,24 @@ internal static class Dofus2World
         else if (target == bottom) next = cell - 532;
         else
         {
-            Dofus2Log.Warn(Tag, $"{player.Character.Name}: map {target} is not next to {player.MapId}");
+            Dofus2Log.Warn(Tag, $"character {player.Character.Id}: map {target} is not next to {player.MapId}");
             return;
         }
+        // The client crosses from the nearest cell it could get to, which need not be one of the border's.
+        if (!Dofus2Maps.IsMapChange(player.MapId, cell))
+            Dofus2Log.Info(Tag, $"character {player.Character.Id} leaves {player.MapId} to {target} from the cell {cell}, inside the map");
         if (target == right && await Dofus2Tutorial.CrossAsync(player)) return;
+        var edge = Dofus2Edges.Of(player.MapId, target);
+        if (edge is { } known) (target, next) = ((uint)known.ToMap, known.ToCell ?? next);
         if (!Dofus2Maps.Exists(target)) return;
-        if (Dofus2Maps.IsScenery(player.MapId, target))
+        if (edge is null && Dofus2Maps.IsScenery(player.MapId, target))
         {
             // The client's map file leads to a piece of scenery drawn for the edge of the screen: the walk goes on to
             // the map at its other side.
             int dx = target == right ? 1 : target == left ? -1 : 0, dy = target == bottom ? 1 : target == top ? -1 : 0;
             if ((Dofus2Maps.BeyondScenery(target, dx, dy) ?? Dofus2Maps.OutdoorNextTo(player.MapId, dx, dy)) is not { } real)
             {
-                Dofus2Log.Info(Tag, $"{player.Character.Name}: nothing beyond that edge of {player.MapId}");
+                Dofus2Log.Info(Tag, $"character {player.Character.Id}: nothing beyond that edge of {player.MapId}");
                 return;
             }
             target = (uint)real;
@@ -519,6 +705,7 @@ internal static class Dofus2World
         if (!Dofus2Maps.IsWalkable(target, next)) next = Dofus2Maps.NearestWalkable(target, next);
 
         await LeavingMapAsync(player);
+        HangUp(player);
         RemoveFromMap(player);
         player.MapId = target;
         player.CellId = next;
@@ -533,41 +720,19 @@ internal static class Dofus2World
     {
         await Dofus2Duels.Forget(player);
         await Dofus2Trades.Forget(player);
+        await Dofus2Systems.EachAsync(s => s.LeaveMapAsync(player));
     }
 
-    /// <summary>The party channel: every member hears it, wherever it is.</summary>
-    private static Task PartyChatAsync(Dofus2Player player, ChatClientMultiMessage chat)
+    /// <summary>
+    /// A fight begins for the character, wherever it stood: a trade, a bench or a dialog left open would still be so
+    /// when it comes back, with no window of the client's to close it by.
+    /// </summary>
+    internal static async Task LeaveForFightAsync(Dofus2Player player)
     {
-        var text = chat.Content.Trim();
-        if (text.Length == 0) return Task.CompletedTask;
-        var message = new ChatServerMessage
-        {
-            Channel = Dofus2Parties.PartyChannel,
-            Content = text.Length > 512 ? text[..512] : text,
-            Timestamp = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            Fingerprint = "",
-            SenderId = player.ActorId,
-            SenderName = player.Character.Name,
-            SenderAccountId = (int)player.Connection.AccountId,
-        };
-        return Task.WhenAll(Dofus2Parties.MembersOf(player).Select(m => m.Connection.SendAsync(message)));
-    }
-
-    private static Task ChatAsync(Dofus2Player player, ChatClientMultiMessage chat)
-    {
-        var text = chat.Content.Trim();
-        if (text.Length == 0) return Task.CompletedTask;
-        var message = new ChatServerMessage
-        {
-            Channel = 0,
-            Content = text.Length > 512 ? text[..512] : text,
-            Timestamp = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            Fingerprint = "",
-            SenderId = player.ActorId,
-            SenderName = player.Character.Name,
-            SenderAccountId = (int)player.Connection.AccountId,
-        };
-        return BroadcastAsync(player.MapId, message);
+        await Dofus2Duels.Forget(player);
+        await Dofus2Trades.Forget(player);
+        await Dofus2Systems.EachAsync(s => s.LeaveForFightAsync(player));
+        (player.Dialog, player.DialogNpc, player.DialogMessage) = (0, 0, 0);
     }
 
     /// <summary>Every connected 2.x character, on a map or in a fight.</summary>
@@ -583,10 +748,17 @@ internal static class Dofus2World
     public static Dofus2Player? OnMap(long mapId, long actorId) =>
         MapActors.TryGetValue(mapId, out var actors) ? actors.Values.FirstOrDefault(p => p.ActorId == actorId) : null;
 
+    public static int CountOn(long mapId) => MapActors.TryGetValue(mapId, out var actors) ? actors.Count : 0;
+
     public static Task ShowLookAsync(Dofus2Player player) =>
         BroadcastAsync(player.MapId, new GameContextRefreshEntityLookMessage { Id = player.ActorId, Look = LookOf(player) });
 
-    private static async Task BroadcastAsync(long mapId, NetworkMessage message, Dofus2Player? except = null)
+    /// <summary>The character's actor again, for everybody on its map: the client replaces the one it had.</summary>
+    public static Task ShowAgainAsync(Dofus2Player player) => !player.InWorld || player.Fight is not null
+        ? Task.CompletedTask
+        : BroadcastAsync(player.MapId, new GameRolePlayShowActorMessage { Informations = Actor(player) });
+
+    public static async Task BroadcastAsync(long mapId, NetworkMessage message, Dofus2Player? except = null)
     {
         if (!MapActors.TryGetValue(mapId, out var actors)) return;
         foreach (var other in actors.Values)
@@ -608,14 +780,20 @@ internal static class Dofus2World
     /// <summary>Called when a game connection closes.</summary>
     public static void Leave(Dofus2Connection connection)
     {
-        if (connection.Player is not { } player) return;
-        Connected.TryRemove(new KeyValuePair<long, Dofus2Player>(player.Character.Id, player));
-        Dofus2Duels.Forget(player).GetAwaiter().GetResult();
-        Dofus2Trades.Forget(player).GetAwaiter().GetResult();
-        Dofus2Parties.Forget(player).GetAwaiter().GetResult();
-        Dofus2Arena.Forget(player);
-        if (player.Fight is { } fight) fight.LeaveAsync(player).GetAwaiter().GetResult();
-        RemoveFromMap(player);
-        Save(player);
+        // Once: a second time would take the character's next visit off its map and write over where that one is.
+        if (connection.Player is not { } player || !player.TakesOut()) return;
+        try
+        {
+            Connected.TryRemove(new KeyValuePair<long, Dofus2Player>(player.Character.Id, player));
+            Dofus2Duels.Forget(player).GetAwaiter().GetResult();
+            Dofus2Trades.Forget(player).GetAwaiter().GetResult();
+            Dofus2Parties.Forget(player).GetAwaiter().GetResult();
+            Dofus2Arena.Forget(player);
+            Dofus2Systems.EachAsync(s => s.ForgetAsync(player)).GetAwaiter().GetResult();
+            if (player.Fight is { } fight) fight.LeaveAsync(player).GetAwaiter().GetResult();
+            RemoveFromMap(player);
+            Save(player);
+        }
+        finally { player.IsGone(); }
     }
 }

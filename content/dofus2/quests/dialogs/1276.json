@@ -1,0 +1,120 @@
+{
+ "npc": 1276,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=580",
+   "message": 7866
+  },
+  {
+   "criterion": "Qa=581",
+   "message": 7882
+  },
+  {
+   "offer": true,
+   "message": 7826
+  }
+ ],
+ "messages": {
+  "7826": [
+   {
+    "reply": 7874,
+    "criterion": "Qa=579&Xd=3790&Xd!3791&Qo=3791&PO>11265,0",
+    "do": [
+     "item.take:11265:1",
+     "quest.objective:579:3791"
+    ],
+    "next": 7856
+   },
+   {
+    "reply": 8514,
+    "criterion": "Qa=677&Xd!4301&Xd=4300&Qo=4301",
+    "do": [
+     "quest.objective:677:4301"
+    ],
+    "next": 8479
+   },
+   {
+    "reply": 7843,
+    "criterion": "Qa=591&Qo=3758",
+    "do": [
+     "quest.objective:591:3758"
+    ],
+    "next": 7827
+   },
+   {
+    "reply": 7879,
+    "criterion": "PL>99&Qa!580&Qf!580",
+    "next": 7865
+   },
+   {
+    "reply": 7879,
+    "criterion": "Qf=580&PL>99&PO!11267",
+    "next": 7865
+   },
+   {
+    "reply": 7897,
+    "criterion": "Qf=580&PL>109",
+    "next": 7882
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "7827": [],
+  "7856": [],
+  "7865": [
+   {
+    "reply": 7880,
+    "next": 7866
+   }
+  ],
+  "7866": [
+   {
+    "reply": 7882,
+    "criterion": "PO>11107,9&PO>8078,0&Qo=3795&Qo=3796",
+    "do": [
+     "item.take:11107:10",
+     "item.take:8078:1",
+     "quest.objective:580:3795",
+     "quest.objective:580:3796"
+    ],
+    "next": 7867
+   },
+   {
+    "reply": 7881,
+    "criterion": "PL>99&Xc=580",
+    "do": [
+     "quest.begin:580"
+    ]
+   }
+  ],
+  "7867": [],
+  "7882": [
+   {
+    "reply": 7899,
+    "criterion": "PO>11280,4&PO>11281,4&PO>11282,4&Qa=581&(Qo=3806|Qo=3807|Qo=3808|Qo=3809)&PO>11279,4",
+    "do": [
+     "item.take:11279:5",
+     "item.take:11280:5",
+     "item.take:11281:5",
+     "item.take:11282:5",
+     "quest.objective:581:3806",
+     "quest.objective:581:3807",
+     "quest.objective:581:3808",
+     "quest.objective:581:3809"
+    ],
+    "next": 7883
+   },
+   {
+    "reply": 7898,
+    "criterion": "PL>109&Xc=581",
+    "do": [
+     "quest.begin:581"
+    ]
+   }
+  ],
+  "7883": [],
+  "8479": []
+ }
+}

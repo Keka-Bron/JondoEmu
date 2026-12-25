@@ -1,0 +1,190 @@
+{
+ "npc": 1088,
+ "why": "Snori Nairb recruits for both cities from Astrub: the texts and replies are the NPC's own and quests 447 and 448 have a step here. INFERRED: which reply leads to which message, that the oath is taken here, and the 500 kamas of the reward.",
+ "start": [
+  {
+   "if": "quest.active:447&objective.done:447:2925",
+   "message": 6169
+  },
+  {
+   "if": "quest.active:448&objective.done:448:2927",
+   "message": 6169
+  },
+  {
+   "if": "quest.active:447",
+   "message": 6665
+  },
+  {
+   "if": "quest.active:448",
+   "message": 6667
+  },
+  {
+   "message": 6169
+  }
+ ],
+ "messages": {
+  "6169": [
+   {
+    "reply": 5378,
+    "if": "quest.active:447&objective.done:447:2925",
+    "do": [
+     "quest.objective:447:2926",
+     "kamas:500"
+    ],
+    "next": 6181
+   },
+   {
+    "reply": 5378,
+    "if": "quest.active:448&objective.done:448:2927",
+    "do": [
+     "quest.objective:448:2928",
+     "kamas:500"
+    ],
+    "next": 6181
+   },
+   {
+    "reply": 5365,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6170
+   },
+   {
+    "reply": 5366,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6171
+   },
+   {
+    "reply": 6016,
+    "next": 6659
+   }
+  ],
+  "6659": [
+   {
+    "reply": 6017,
+    "next": 6660
+   },
+   {
+    "reply": 6018,
+    "next": 6661
+   },
+   {
+    "reply": 6023,
+    "next": 6662
+   },
+   {
+    "reply": 5365,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6170
+   },
+   {
+    "reply": 5366,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6171
+   }
+  ],
+  "6660": [
+   {
+    "reply": 6019,
+    "next": 6661
+   },
+   {
+    "reply": 6023,
+    "next": 6662
+   },
+   {
+    "reply": 5365,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6170
+   },
+   {
+    "reply": 5366,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6171
+   }
+  ],
+  "6661": [
+   {
+    "reply": 6017,
+    "next": 6660
+   },
+   {
+    "reply": 6023,
+    "next": 6662
+   },
+   {
+    "reply": 5365,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6170
+   },
+   {
+    "reply": 5366,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6171
+   }
+  ],
+  "6662": [
+   {
+    "reply": 6024,
+    "next": 6663
+   }
+  ],
+  "6663": [
+   {
+    "reply": 5365,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6170
+   },
+   {
+    "reply": 5366,
+    "if": "align.side:0&align.mayChange&level:20",
+    "next": 6171
+   },
+   {
+    "reply": 6020
+   }
+  ],
+  "6170": [
+   {
+    "reply": 6028,
+    "next": 6664
+   },
+   {
+    "reply": 5379
+   }
+  ],
+  "6171": [
+   {
+    "reply": 6033,
+    "next": 6664
+   },
+   {
+    "reply": 5380
+   }
+  ],
+  "6664": [
+   {
+    "reply": 6027,
+    "if": "align.side:0&align.mayChange&level:20&reply.last:6028",
+    "do": [
+     "align.side:2",
+     "quest.start:447"
+    ],
+    "next": 6665
+   },
+   {
+    "reply": 6032,
+    "if": "align.side:0&align.mayChange&level:20&reply.last:6033",
+    "do": [
+     "align.side:1",
+     "quest.start:448"
+    ],
+    "next": 6667
+   },
+   {
+    "reply": 6025
+   }
+  ],
+  "6665": [],
+  "6667": [],
+  "6181": []
+ }
+}

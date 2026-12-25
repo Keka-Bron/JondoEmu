@@ -1,0 +1,21 @@
+{
+ "npc": 183,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=711",
+   "message": 8714
+  }
+ ],
+ "messages": {
+  "8714": [
+   {
+    "reply": 1009,
+    "criterion": "Xc=711",
+    "do": [
+     "quest.begin:711"
+    ]
+   }
+  ]
+ }
+}

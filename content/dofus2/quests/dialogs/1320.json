@@ -1,0 +1,226 @@
+{
+ "npc": 1320,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54173998&Qa=631&Qo=3845",
+   "message": 7914
+  },
+  {
+   "criterion": "Pm=54173998&Qa=543&Xs=1175",
+   "message": 7927
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54173998",
+   "message": 7925
+  },
+  {
+   "criterion": "Qa=631&Qo=3845",
+   "message": 7914
+  },
+  {
+   "offer": true,
+   "message": 7925
+  }
+ ],
+ "messages": {
+  "7914": [
+   {
+    "reply": 7929,
+    "criterion": "Pm=54173998&Qa=631&Qo=3845&PO>11367,0",
+    "do": [
+     "item.take:11367:1",
+     "quest.objective:631:3845"
+    ],
+    "next": 7915
+   },
+   {
+    "reply": 7929,
+    "criterion": "Qa=631&Qo=3845&PO>11367,0",
+    "do": [
+     "item.take:11367:1",
+     "quest.objective:631:3845"
+    ],
+    "next": 7915
+   }
+  ],
+  "7915": [],
+  "7925": [
+   {
+    "reply": 8631,
+    "criterion": "Pm=54173998&Qa=595&Xd!4503&Xd=4502&Qo=4503",
+    "do": [
+     "quest.objective:595:4503"
+    ],
+    "next": 8577
+   },
+   {
+    "reply": 8615,
+    "criterion": "Pm=54173998&Qa=595&Xd!4498&Xd=4497&Qo=4498",
+    "do": [
+     "quest.objective:595:4498"
+    ],
+    "next": 8567
+   },
+   {
+    "reply": 8612,
+    "criterion": "Pm=54173998&Qa=595&Xd!4496&Xd=4495&Qo=4496",
+    "do": [
+     "quest.objective:595:4496"
+    ],
+    "next": 8564
+   },
+   {
+    "reply": 8393,
+    "criterion": "Pm=54173998&Xs=1196&Xd!3972&PO=12006",
+    "next": 8348
+   },
+   {
+    "reply": 7935,
+    "criterion": "Pm=54173998&Qa!543&Qf!543",
+    "next": 7926
+   },
+   {
+    "reply": 7935,
+    "next": 7926
+   }
+  ],
+  "7926": [
+   {
+    "reply": 7936,
+    "criterion": "Pm=54173998&Qa!543&Qf!543",
+    "next": 7927
+   },
+   {
+    "reply": 7936,
+    "next": 7927
+   }
+  ],
+  "7927": [
+   {
+    "reply": 7941,
+    "criterion": "Pm=54173998&Qo=3851&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3851"
+    ],
+    "next": 7928
+   },
+   {
+    "reply": 7940,
+    "criterion": "Pm=54173998&Xd=3851&Qo=3852&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3852"
+    ],
+    "next": 7928
+   },
+   {
+    "reply": 7942,
+    "criterion": "Pm=54173998&Xd=3852&Qo=3853&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3853"
+    ],
+    "next": 7928
+   },
+   {
+    "reply": 7939,
+    "criterion": "Pm=54173998&Xd=3853&Qo=3854&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3854"
+    ],
+    "next": 7928
+   },
+   {
+    "reply": 7938,
+    "criterion": "Pm=54173998&Xd=3854&Qo=3855&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3855"
+    ],
+    "next": 7929
+   },
+   {
+    "reply": 7941,
+    "criterion": "Pm=54173998&Xd=3855&Qo=3856&Qa=543&PO>11368,0",
+    "do": [
+     "item.take:11368:1",
+     "quest.objective:543:3856"
+    ],
+    "next": 7930
+   },
+   {
+    "reply": 7937,
+    "criterion": "Pm=54173998&PL>99&Qa!631&Qa!543&Qf!543&Xc=543",
+    "do": [
+     "quest.begin:543"
+    ]
+   },
+   {
+    "reply": 7936,
+    "criterion": "Pm=54173998&Qa=543&Xd=3856&Xd!3857",
+    "next": 7931
+   },
+   {
+    "reply": 7937,
+    "criterion": "Xc=543",
+    "do": [
+     "quest.begin:543"
+    ]
+   }
+  ],
+  "7928": [],
+  "7929": [],
+  "7930": [
+   {
+    "reply": 7936,
+    "criterion": "Pm=54173998",
+    "next": 7931
+   }
+  ],
+  "7931": [
+   {
+    "reply": 7945,
+    "criterion": "Pm=54173998&Qa=543&Qo=3857",
+    "do": [
+     "kamas:25000",
+     "quest.objective:543:3857"
+    ],
+    "next": 7932
+   },
+   {
+    "reply": 7944,
+    "criterion": "Pm=54173998"
+   }
+  ],
+  "7932": [],
+  "8348": [
+   {
+    "reply": 8394,
+    "criterion": "Pm=54173998&Xs=1196&Xd!3972&PO=12006&Qf=543&Qa=646&Qo=3972&PO>12006,0",
+    "do": [
+     "item.take:12006:1",
+     "quest.objective:646:3972"
+    ],
+    "next": 8349
+   },
+   {
+    "reply": 8395,
+    "criterion": "Pm=54173998&Xs=1196&Xd!3972&PO=12006&Qa=646&Qo=3972&PO>12006,0",
+    "do": [
+     "item.take:12006:1",
+     "quest.objective:646:3972"
+    ],
+    "next": 8350
+   }
+  ],
+  "8349": [],
+  "8350": [],
+  "8564": [],
+  "8567": [],
+  "8577": []
+ }
+}

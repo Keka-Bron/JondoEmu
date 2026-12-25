@@ -40,7 +40,7 @@ internal sealed partial class Dofus2Fight
 
     internal static bool Summons(int effect) => effect is SummonDouble or Summon or SummonStill or SummonInstead;
 
-    private IEnumerable<Dofus2Fighter> SummonsOf(Dofus2Fighter fighter) => _fighters.Where(f => f.Alive && f.Summoner == fighter);
+    internal IEnumerable<Dofus2Fighter> SummonsOf(Dofus2Fighter fighter) => _fighters.Where(f => f.Alive && f.Summoner == fighter);
 
     /// <summary>One summon at a time, and one more for each the character's items and spells give it.</summary>
     private bool HasSlotFor(Dofus2Fighter fighter, Dofus2SpellLevel spell) =>
@@ -53,7 +53,7 @@ internal sealed partial class Dofus2Fight
     {
         if (row.EffectId == SummonInstead)
         {
-            if (At(cell) is not { } replaced || !Dofus2Effects.Takes(row.Mask, caster, replaced)) return;
+            if (At(cell) is not { } replaced || !Dofus2Effects.Takes(row, caster, replaced)) return;
             replaced.Life = 0;
             messages.Add(new GameActionFightKillMessage { ActionId = 141, SourceId = caster.Id, TargetId = replaced.Id });
             Died(caster, replaced, messages);
@@ -66,7 +66,7 @@ internal sealed partial class Dofus2Fight
         {
             summon = new Dofus2Fighter
             {
-                Id = id, Team = caster.Team, Level = caster.Level, Look = caster.Look, Cell = cell, Direction = caster.Direction,
+                Id = id, Team = caster.Team, Level = caster.Level, Look = caster.CurrentLook, Cell = cell, Direction = caster.Direction,
                 Life = caster.Life, MaxLife = caster.MaxLife, MaxAp = caster.MaxAp, MaxMp = caster.MaxMp, Resist = caster.Resist,
                 Initiative = caster.Initiative, Summoner = caster, Double = true,
                 Kind = caster.Kind, Grade = caster.Grade, Image = row.EffectId != SummonDouble, Still = row.EffectId != SummonDouble,
@@ -100,6 +100,28 @@ internal sealed partial class Dofus2Fight
         if (place <= _turn) _turn++;
         _newcomers = true;
         messages.Add(new GameActionFightSummonMessage { ActionId = (uint)row.EffectId, SourceId = caster.Id, Summon = summon.Informations() });
+        Begin(summon, messages);
+    }
+
+    private const int RaisesLast = 780, RaisesLastToo = 1034;
+
+    /// <summary>Who died in this fight, summons aside, the last one at the end.</summary>
+    private readonly List<Dofus2Fighter> _fallen = [];
+
+    private Dofus2Fighter? LastFallen(int team) => _fallen.LastOrDefault(f => f.Team == team && !f.Alive && !f.Gone);
+
+    /// <summary>The last ally that died comes back on the cell with so much of its life, in its old place in the turns.</summary>
+    private void Raise(Dofus2Fighter caster, Dofus2EffectRow row, int cell, List<NetworkMessage> messages)
+    {
+        if (!Free(cell) || LastFallen(caster.Team) is not { } ally) return;
+        _fallen.Remove(ally);
+        ally.Cell = cell;
+        (ally.Eroded, ally.Shield, ally.Forgiven) = (0, 0, 0);
+        ally.Life = Math.Max(1, ally.MaxLife * Math.Min(100, row.Roll()) / 100);
+        ally.Ap = ally.MaxAp;
+        ally.Mp = ally.MaxMp;
+        _newcomers = true;
+        messages.Add(new GameActionFightSummonMessage { ActionId = (uint)row.EffectId, SourceId = caster.Id, Summon = ally.Informations() });
     }
 
     /// <summary>
@@ -153,6 +175,12 @@ internal sealed partial class Dofus2Fight
         {
             summon.Life = 0;
             Died(dead, summon, messages);
+        }
+        // Its bombs that were still to go off under Pólvora are never going to.
+        foreach (var bomb in _lit.Where(b => !b.Alive && b.Summoner == dead).ToList())
+        {
+            _lit.Remove(bomb);
+            Died(dead, bomb, messages);
         }
     }
 }

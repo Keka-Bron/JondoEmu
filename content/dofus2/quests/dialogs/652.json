@@ -1,0 +1,59 @@
+{
+ "npc": 652,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=342",
+   "message": 2625
+  }
+ ],
+ "messages": {
+  "2625": [
+   {
+    "reply": 2240,
+    "criterion": "Qo=342",
+    "next": 2626
+   }
+  ],
+  "2626": [
+   {
+    "reply": 2241,
+    "criterion": "Qo=342&PK>49999&Qo=342",
+    "do": [
+     "kamas:-50000",
+     "quest.objective:99:342"
+    ]
+   },
+   {
+    "reply": 2242,
+    "criterion": "Qo=342",
+    "next": 2627
+   }
+  ],
+  "2627": [
+   {
+    "reply": 2243,
+    "criterion": "Qo=342&PK>24999&Qo=342",
+    "do": [
+     "kamas:-25000",
+     "quest.objective:99:342"
+    ]
+   },
+   {
+    "reply": 2244,
+    "criterion": "Qo=342",
+    "next": 2629
+   }
+  ],
+  "2629": [
+   {
+    "reply": 2245,
+    "criterion": "Qo=342&PK>4999&Qo=342",
+    "do": [
+     "kamas:-5000",
+     "quest.objective:99:342"
+    ]
+   }
+  ]
+ }
+}

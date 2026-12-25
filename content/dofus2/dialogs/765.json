@@ -1,0 +1,74 @@
+{
+ "npc": 765,
+ "why": "Teaches handyman for 20 ash planks (459) and 15 maple planks (7657), as she says. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:261:2775",
+   "message": 6464
+  },
+  {
+   "if": "align.awaits:261:2776",
+   "message": 6464
+  },
+  {
+   "message": 3150
+  }
+ ],
+ "messages": {
+  "3150": [
+   {
+    "reply": 2771,
+    "if": "job.canLearn:65",
+    "next": 3151
+   },
+   {
+    "reply": 2771,
+    "if": "!job.knows:65&!job.canLearn:65",
+    "next": 8798
+   },
+   {
+    "reply": 2772,
+    "next": 3152
+   }
+  ],
+  "3152": [
+   {
+    "reply": 2771,
+    "if": "job.canLearn:65",
+    "next": 3151
+   },
+   {
+    "reply": 2771,
+    "if": "!job.knows:65&!job.canLearn:65",
+    "next": 8798
+   }
+  ],
+  "3151": [
+   {
+    "reply": 2773,
+    "if": "item:459:20&item:7657:15&job.canLearn:65",
+    "do": [
+     "item.take:459:20",
+     "item.take:7657:15",
+     "job.learn:65"
+    ],
+    "next": 3153
+   }
+  ],
+  "6464": [
+   {
+    "reply": 5762,
+    "if": "align.awaits:261:2775"
+   },
+   {
+    "reply": 5763,
+    "if": "align.awaits:261:2776&item:7660:5",
+    "do": [
+     "item.take:7660:5",
+     "quest.objective:261:2776"
+    ],
+    "next": 6465
+   }
+  ]
+ }
+}

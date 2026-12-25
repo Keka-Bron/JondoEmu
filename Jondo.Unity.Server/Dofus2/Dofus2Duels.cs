@@ -32,14 +32,31 @@ internal static class Dofus2Duels
         lock (Gate) return Pending.Values.Any(r => r.Source == player || r.Target == player);
     }
 
+    /// <summary>The client's reason (FighterRefusedReasonEnum) for no challenge or assault between the two, or that there is none.</summary>
+    private static int WhyNot(Dofus2Player source, Dofus2Player? target)
+    {
+        static bool taken(Dofus2Player p) => p.Fight is not null || Busy(p) || Dofus2Trades.Busy(p);
+        if (target is null) return FighterRefusedReasonEnum.WRONG_MAP;
+        if (target == source) return FighterRefusedReasonEnum.FIGHT_MYSELF;
+        if (Dofus2Souls.IsDead(source) || Dofus2Souls.IsDead(target)) return FighterRefusedReasonEnum.GHOST_REFUSED;
+        if (taken(source)) return FighterRefusedReasonEnum.IM_OCCUPIED;
+        return taken(target) ? FighterRefusedReasonEnum.OPPONENT_OCCUPIED : FighterRefusedReasonEnum.FIGHTER_ACCEPTED;
+    }
+
     private static async Task AskAsync(Dofus2Player source, uint targetId, bool friendly)
     {
-        // An aggression needs alignments, which the 2.x world has no use for yet.
-        if (!friendly) return;
         var target = Dofus2World.OnMap(source.MapId, targetId);
-        if (target is null || target == source || target.Fight is not null || source.Fight is not null
-            || Busy(source) || Busy(target) || Dofus2Trades.Busy(source) || Dofus2Trades.Busy(target))
+        int reason = WhyNot(source, target);
+        if (reason != FighterRefusedReasonEnum.FIGHTER_ACCEPTED || target is null)
+        {
+            await source.Connection.SendAsync(new ChallengeFightJoinRefusedMessage { PlayerId = (uint)source.ActorId, Reason = reason });
             return;
+        }
+        if (!friendly)
+        {
+            await Dofus2Alignment.AttackAsync(source, target);
+            return;
+        }
         Request request;
         lock (Gate)
         {
@@ -51,7 +68,7 @@ internal static class Dofus2Duels
             FightId = (uint)request.Id, SourceId = (uint)source.ActorId, TargetId = (uint)target.ActorId,
         };
         await Task.WhenAll(source.Connection.SendAsync(asked), target.Connection.SendAsync(asked));
-        Dofus2Log.Info(Tag, $"{source.Character.Name} challenges {target.Character.Name}");
+        Dofus2Log.Info(Tag, $"character {source.Character.Id} challenges character {target.Character.Id}");
     }
 
     /// <summary>The challenged accepts or refuses; the challenger can only take its challenge back.</summary>
@@ -87,6 +104,13 @@ internal static class Dofus2Duels
             lapsed = Pending.Values.Where(r => r.Source == player || r.Target == player).ToList();
             foreach (var request in lapsed) Pending.Remove(request.Id);
         }
-        foreach (var request in lapsed) await TellAsync(request, accepted: false);
+        foreach (var request in lapsed)
+        {
+            var cancelled = new GameRolePlayFightRequestCanceledMessage
+            {
+                FightId = request.Id, SourceId = (uint)request.Source.ActorId, TargetId = (int)request.Target.ActorId,
+            };
+            await Task.WhenAll(request.Source.Connection.SendAsync(cancelled), request.Target.Connection.SendAsync(cancelled));
+        }
     }
 }

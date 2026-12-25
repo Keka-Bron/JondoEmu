@@ -1,0 +1,106 @@
+{
+ "npc": 1010,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:109:1639&align.awaits:109:1640&align.awaits:109:1641&align.awaits:109:1642&align.awaits:109:2948",
+   "message": 5556
+  },
+  {
+   "if": "align.awaits:113:1632&align.hour:21:6",
+   "message": 5599
+  },
+  {
+   "if": "align.awaits:314:2749",
+   "message": 5116
+  },
+  {
+   "if": "align.awaits:109:413",
+   "message": 5555
+  },
+  {
+   "if": "align.awaits:110:1646",
+   "message": 5555
+  },
+  {
+   "if": "align.awaits:113:1632",
+   "message": 5555
+  },
+  {
+   "message": 5116
+  }
+ ],
+ "messages": {
+  "5116": [
+   {
+    "reply": 5688,
+    "if": "align.awaits:314:2749",
+    "next": 6416
+   }
+  ],
+  "5555": [
+   {
+    "reply": 4681,
+    "if": "align.awaits:109:413",
+    "do": [
+     "quest.objective:109:413"
+    ],
+    "next": 5556
+   },
+   {
+    "reply": 4689,
+    "if": "align.awaits:110:1646",
+    "do": [
+     "quest.objective:110:1646"
+    ],
+    "next": 5562
+   },
+   {
+    "reply": 4719,
+    "if": "align.awaits:113:1632"
+   }
+  ],
+  "5556": [
+   {
+    "reply": 4682,
+    "if": "align.awaits:109:1639&align.awaits:109:1640&align.awaits:109:1641&align.awaits:109:1642&align.awaits:109:2948&item:7059:40&item:300:20&item:519:20&item:6736:10&item:1462:2",
+    "do": [
+     "item.take:7059:40",
+     "item.take:300:20",
+     "item.take:519:20",
+     "item.take:6736:10",
+     "item.take:1462:2",
+     "item.give:9535:1",
+     "quest.objective:109:1639",
+     "quest.objective:109:1640",
+     "quest.objective:109:1641",
+     "quest.objective:109:1642",
+     "quest.objective:109:2948"
+    ],
+    "next": 5557
+   }
+  ],
+  "5599": [
+   {
+    "reply": 4720,
+    "if": "align.awaits:113:1632&align.hour:21:6&item:9551:20",
+    "do": [
+     "item.take:9551:20",
+     "quest.objective:113:1632"
+    ]
+   }
+  ],
+  "6416": [
+   {
+    "reply": 5689,
+    "if": "align.awaits:314:2749&kamas:1000",
+    "do": [
+     "kamas:-1000",
+     "item.give:9989:1",
+     "quest.objective:314:2749"
+    ],
+    "next": 6417
+   }
+  ]
+ }
+}

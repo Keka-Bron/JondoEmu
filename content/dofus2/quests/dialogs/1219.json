@@ -1,0 +1,98 @@
+{
+ "npc": 1219,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=485&Xd!3463",
+   "message": 5446
+  },
+  {
+   "criterion": "Qa=485",
+   "message": 5325
+  },
+  {
+   "criterion": "Xc=485",
+   "message": 4971
+  },
+  {
+   "offer": true,
+   "message": 5325
+  }
+ ],
+ "messages": {
+  "4971": [
+   {
+    "reply": 7472,
+    "criterion": "Qa!485&Qf!485&Xc=485",
+    "do": [
+     "quest.begin:485"
+    ]
+   },
+   {
+    "reply": 7471
+   },
+   {
+    "reply": 7469,
+    "next": 5325
+   }
+  ],
+  "5325": [
+   {
+    "reply": 7473,
+    "criterion": "Qa=485&Xd!3465&Xd=3463",
+    "next": 5443
+   },
+   {
+    "reply": 7476
+   }
+  ],
+  "5442": [
+   {
+    "reply": 7475,
+    "criterion": "Qa=485&Xd!3464&Xd=3463&Qo=3464",
+    "do": [
+     "quest.objective:485:3464",
+     "map.go:64488707:271"
+    ]
+   },
+   {
+    "reply": 7474
+   }
+  ],
+  "5443": [
+   {
+    "reply": 7475,
+    "criterion": "Qa=485&Xd!3464&Xd=3463&Qo=3464",
+    "do": [
+     "quest.objective:485:3464",
+     "map.go:64488707:271"
+    ]
+   },
+   {
+    "reply": 7475,
+    "criterion": "Qa=485&Xd!3465&Xd=3464",
+    "do": [
+     "map.go:64488707:271"
+    ]
+   },
+   {
+    "reply": 7474
+   }
+  ],
+  "5446": [
+   {
+    "reply": 7477,
+    "criterion": "Qa=485&Xd!3463&Qo=3463&PO>7904,4",
+    "do": [
+     "item.take:7904:5",
+     "quest.objective:485:3463"
+    ],
+    "next": 5442
+   },
+   {
+    "reply": 7469,
+    "next": 5325
+   }
+  ]
+ }
+}

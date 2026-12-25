@@ -1,0 +1,135 @@
+{
+ "npc": 977,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:303:1146&item:10032:1",
+   "message": 4570
+  },
+  {
+   "if": "align.awaits:294:1129",
+   "message": 4570
+  },
+  {
+   "if": "align.awaits:295:1132",
+   "message": 4570
+  },
+  {
+   "if": "align.awaits:306:1154",
+   "message": 4570
+  },
+  {
+   "if": "align.awaits:307:1157",
+   "message": 4571
+  },
+  {
+   "if": "align.awaits:307:1157",
+   "message": 4574
+  },
+  {
+   "if": "align.awaits:307:2727",
+   "message": 4570
+  },
+  {
+   "if": "align.awaits:315:1170",
+   "message": 4570
+  },
+  {
+   "message": 4551
+  }
+ ],
+ "messages": {
+  "4570": [
+   {
+    "reply": 3938,
+    "if": "align.awaits:294:1129",
+    "do": [
+     "quest.objective:294:1129"
+    ],
+    "next": 4571
+   },
+   {
+    "reply": 5917,
+    "if": "align.awaits:295:1132&item:10083:1",
+    "do": [
+     "item.take:10083:1",
+     "quest.objective:295:1132"
+    ],
+    "next": 4551
+   },
+   {
+    "reply": 4010,
+    "if": "align.awaits:315:1170&item:9977:1&item:9115:1",
+    "do": [
+     "item.take:9977:1",
+     "item.take:9115:1",
+     "quest.objective:315:1170"
+    ],
+    "next": 4671
+   },
+   {
+    "reply": 5927,
+    "if": "align.awaits:303:1146&item:10032:1",
+    "next": 4601
+   },
+   {
+    "reply": 3938,
+    "if": "align.awaits:306:1154",
+    "do": [
+     "quest.objective:306:1154"
+    ],
+    "next": 4571
+   },
+   {
+    "reply": 5840,
+    "if": "align.awaits:307:2727&item:9969:1",
+    "do": [
+     "item.take:9969:1",
+     "quest.objective:307:2727"
+    ],
+    "next": 6376
+   },
+   {
+    "reply": 4010,
+    "if": "align.awaits:295:1132&item:10083:1",
+    "do": [
+     "item.take:10083:1",
+     "quest.objective:295:1132"
+    ],
+    "next": 4671
+   }
+  ],
+  "4571": [
+   {
+    "reply": 3939,
+    "if": "quest.active:294",
+    "next": 4572
+   },
+   {
+    "reply": 3941,
+    "if": "align.awaits:307:1157",
+    "next": 4574
+   }
+  ],
+  "4574": [
+   {
+    "reply": 5982,
+    "if": "align.awaits:307:1157",
+    "do": [
+     "quest.objective:307:1157"
+    ]
+   }
+  ],
+  "4601": [
+   {
+    "reply": 5928,
+    "if": "align.awaits:303:1146&item:10032:1",
+    "do": [
+     "item.take:10032:1",
+     "quest.objective:303:1146"
+    ],
+    "next": 4611
+   }
+  ]
+ }
+}

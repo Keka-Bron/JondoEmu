@@ -1,0 +1,29 @@
+{
+ "npc": 1407,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4471|Qo=4472|Qo=4473",
+   "message": 8528
+  },
+  {
+   "criterion": "Qo=4475&PO<6857,10",
+   "message": 8530
+  },
+  {
+   "criterion": "Xc=684",
+   "message": 8527
+  }
+ ],
+ "messages": {
+  "8527": [
+   {
+    "reply": 8576,
+    "criterion": "Xc=684",
+    "do": [
+     "quest.begin:684"
+    ]
+   }
+  ]
+ }
+}

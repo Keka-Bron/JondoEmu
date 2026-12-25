@@ -1,0 +1,73 @@
+{
+ "npc": 935,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=239",
+   "message": 4170
+  },
+  {
+   "criterion": "Qf=239",
+   "message": 4172
+  },
+  {
+   "offer": true,
+   "message": 4168
+  }
+ ],
+ "messages": {
+  "4168": [
+   {
+    "reply": 3653,
+    "criterion": "Qa!239&Qf!239",
+    "next": 4169
+   }
+  ],
+  "4169": [
+   {
+    "reply": 3654,
+    "criterion": "Xc=239",
+    "do": [
+     "quest.begin:239"
+    ]
+   }
+  ],
+  "4170": [
+   {
+    "reply": 3655,
+    "criterion": "Qa=239&(Qo=973|Qo=974)&PO>8919,0&PO>8918,0",
+    "do": [
+     "item.take:8919:1",
+     "item.take:8918:1",
+     "quest.objective:239:973",
+     "quest.objective:239:974"
+    ],
+    "next": 4171
+   }
+  ],
+  "4171": [],
+  "4172": [
+   {
+    "reply": 3656,
+    "criterion": "Qf=240",
+    "do": [
+     "map.go:159766:300"
+    ]
+   },
+   {
+    "reply": 3658,
+    "criterion": "Qf=242",
+    "do": [
+     "map.go:156174:300"
+    ]
+   },
+   {
+    "reply": 3657,
+    "criterion": "Qf=243",
+    "do": [
+     "map.go:160260:300"
+    ]
+   }
+  ]
+ }
+}

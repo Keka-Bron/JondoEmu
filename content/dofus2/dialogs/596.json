@@ -1,0 +1,51 @@
+{
+ "npc": 596,
+ "why": "Teaches miner in Astrub. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 2399
+  }
+ ],
+ "messages": {
+  "2399": [
+   {
+    "reply": 2027,
+    "next": 2400
+   },
+   {
+    "reply": 2028,
+    "if": "job.canLearn:24",
+    "next": 2401
+   },
+   {
+    "reply": 2028,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 1489
+   }
+  ],
+  "2400": [
+   {
+    "reply": 2028,
+    "if": "job.canLearn:24",
+    "next": 2401
+   },
+   {
+    "reply": 2028,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 1489
+   }
+  ],
+  "2401": [
+   {
+    "reply": 2036,
+    "do": [
+     "job.learn:24"
+    ],
+    "next": 2402
+   },
+   {
+    "reply": 2035
+   }
+  ]
+ }
+}

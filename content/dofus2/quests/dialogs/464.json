@@ -1,0 +1,36 @@
+{
+ "npc": 464,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=164",
+   "message": 2188
+  },
+  {
+   "criterion": "Qo=165",
+   "message": 1955
+  },
+  {
+   "criterion": "Xc=36",
+   "message": 1948
+  }
+ ],
+ "messages": {
+  "1948": [
+   {
+    "reply": 1665,
+    "criterion": "Xc=36",
+    "do": [
+     "quest.begin:36"
+    ]
+   }
+  ],
+  "1955": [
+   {
+    "reply": 1664,
+    "next": 1956
+   }
+  ],
+  "1956": []
+ }
+}

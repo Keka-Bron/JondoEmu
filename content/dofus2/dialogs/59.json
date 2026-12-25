@@ -1,0 +1,45 @@
+{
+ "npc": 59,
+ "why": "Teaches lumberjack. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 33
+  }
+ ],
+ "messages": {
+  "33": [
+   {
+    "reply": 279,
+    "next": 344
+   },
+   {
+    "reply": 280,
+    "if": "job.canLearn:2",
+    "do": [
+     "job.learn:2"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 280,
+    "if": "!job.knows:2&!job.canLearn:2",
+    "next": 336
+   }
+  ],
+  "344": [
+   {
+    "reply": 280,
+    "if": "job.canLearn:2",
+    "do": [
+     "job.learn:2"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 280,
+    "if": "!job.knows:2&!job.canLearn:2",
+    "next": 336
+   }
+  ]
+ }
+}

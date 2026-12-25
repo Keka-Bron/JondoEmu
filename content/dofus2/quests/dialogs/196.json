@@ -1,0 +1,77 @@
+{
+ "npc": 196,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=3737",
+   "message": 2154
+  },
+  {
+   "criterion": "Qo=104&PO>1746,0",
+   "message": 988
+  },
+  {
+   "criterion": "Xc=18",
+   "message": 11404
+  },
+  {
+   "criterion": "Xs=1140",
+   "message": 2154
+  },
+  {
+   "offer": true,
+   "message": 2154
+  }
+ ],
+ "messages": {
+  "2154": [
+   {
+    "reply": 7811,
+    "criterion": "Qa=554&(Qo=3731|Qo=3732|Qo=3733|Qo=3734|Qo=3735)&PO>11213,9&PO>11214,0&PO>11215,0&PO>11216,0&PO>11217,0",
+    "do": [
+     "item.take:11213:10",
+     "item.take:11214:1",
+     "item.take:11215:1",
+     "item.take:11216:1",
+     "item.take:11217:1",
+     "item.give:11218:1",
+     "quest.objective:554:3731",
+     "quest.objective:554:3732",
+     "quest.objective:554:3733",
+     "quest.objective:554:3734",
+     "quest.objective:554:3735"
+    ],
+    "next": 7788
+   },
+   {
+    "reply": 7806,
+    "criterion": "Qa=554&Qo=3730",
+    "do": [
+     "quest.objective:554:3730"
+    ],
+    "next": 7787
+   },
+   {
+    "reply": 7815,
+    "criterion": "Qa=554&Qo=3737",
+    "do": [
+     "quest.objective:554:3737"
+    ],
+    "next": 7790
+   }
+  ],
+  "7787": [],
+  "7788": [],
+  "7790": [],
+  "11404": [
+   {
+    "reply": 685,
+    "criterion": "Xc=18",
+    "do": [
+     "quest.begin:18",
+     "item.give:1745:1"
+    ]
+   }
+  ]
+ }
+}

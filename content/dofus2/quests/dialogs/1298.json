@@ -1,0 +1,136 @@
+{
+ "npc": 1298,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 7832
+  }
+ ],
+ "messages": {
+  "7832": [
+   {
+    "reply": 7854,
+    "criterion": "Qa=616&Xd=3763&Xd!3764&PO!11259&Qo=3764",
+    "do": [
+     "item.give:11259:1",
+     "quest.objective:616:3764"
+    ],
+    "next": 7839
+   },
+   {
+    "reply": 7855,
+    "criterion": "Qa=616&Xd=3765&Xd!3767&PO!11259&Xd!3766&Qo=3766",
+    "do": [
+     "quest.objective:616:3766",
+     "quest.fight:1891"
+    ]
+   },
+   {
+    "reply": 7924,
+    "criterion": "Qa=616&Xd=3767&Xd!3768&PO!11259&Qo=3768",
+    "do": [
+     "item.give:11259:1",
+     "quest.objective:616:3768"
+    ],
+    "next": 7907
+   },
+   {
+    "reply": 8633,
+    "criterion": "Qa=595&Xd!4505&Xd=4504&Qo=4505",
+    "do": [
+     "quest.objective:595:4505"
+    ],
+    "next": 8579
+   },
+   {
+    "reply": 8611,
+    "criterion": "Qa=595&Xd!4495&Xd=4494&Qo=4495",
+    "do": [
+     "quest.objective:595:4495"
+    ],
+    "next": 8563
+   },
+   {
+    "reply": 8608,
+    "criterion": "Qa=595&Xd!4493&Xd=4492&Qo=4493",
+    "do": [
+     "quest.objective:595:4493"
+    ],
+    "next": 8560
+   },
+   {
+    "reply": 7855,
+    "criterion": "Qa=616&Qo=3767&PO!11259",
+    "do": [
+     "quest.fight:1891"
+    ]
+   },
+   {
+    "reply": 7854,
+    "criterion": "Qa=616&Xd=3769&Xd!3770&PO=11258&Qo=3770",
+    "do": [
+     "quest.objective:616:3770"
+    ],
+    "next": 7840
+   },
+   {
+    "reply": 7847,
+    "criterion": "Qa!616&PO!11258&Qf!616",
+    "next": 7833
+   },
+   {
+    "reply": 8318,
+    "criterion": "Qa=674&Qo=4127",
+    "next": 8288
+   },
+   {
+    "reply": 9155,
+    "criterion": "Qa=674&Xd=4127&PO!11705",
+    "next": 9029
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "7833": [
+   {
+    "reply": 7852,
+    "criterion": "Qa!616&PO!11258&Xc=616",
+    "do": [
+     "item.give:11259:1",
+     "quest.begin:616"
+    ]
+   }
+  ],
+  "7839": [],
+  "7840": [],
+  "7907": [],
+  "8288": [
+   {
+    "reply": 8319,
+    "criterion": "Qa=674&Qo=4127&PO>11241,0&PO>11243,0",
+    "do": [
+     "item.take:11241:1",
+     "item.take:11243:1",
+     "item.give:11705:1",
+     "quest.objective:674:4127"
+    ]
+   }
+  ],
+  "8560": [],
+  "8563": [],
+  "8579": [],
+  "9029": [
+   {
+    "reply": 8319,
+    "criterion": "Qa=674&PO>11241,0&PO>11243,0",
+    "do": [
+     "item.take:11241:1",
+     "item.take:11243:1",
+     "item.give:11705:1"
+    ]
+   }
+  ]
+ }
+}

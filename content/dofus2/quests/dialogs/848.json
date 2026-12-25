@@ -1,0 +1,180 @@
+{
+ "npc": 848,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=5184&PO>1986,9",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5158",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5157",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5160",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5139",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5140",
+   "message": 10000
+  },
+  {
+   "criterion": "Qo=5142",
+   "message": 10000
+  },
+  {
+   "criterion": "Xc=175",
+   "message": 9972
+  },
+  {
+   "criterion": "Xc=176",
+   "message": 10199
+  },
+  {
+   "criterion": "Xc=202",
+   "message": 10198
+  },
+  {
+   "criterion": "Xc=203",
+   "message": 10196
+  },
+  {
+   "criterion": "Xc=204",
+   "message": 10197
+  },
+  {
+   "criterion": "Xc=205",
+   "message": 9971
+  },
+  {
+   "criterion": "Xc=206",
+   "message": 9963
+  },
+  {
+   "criterion": "Xc=207",
+   "message": 9964
+  },
+  {
+   "criterion": "Xc=784",
+   "message": 9739
+  },
+  {
+   "criterion": "Xc=792",
+   "message": 10248
+  },
+  {
+   "criterion": "Xc=793",
+   "message": 10220
+  }
+ ],
+ "messages": {
+  "9739": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=784",
+    "do": [
+     "quest.begin:784"
+    ]
+   }
+  ],
+  "9963": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=206",
+    "do": [
+     "quest.begin:206"
+    ]
+   }
+  ],
+  "9964": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=207",
+    "do": [
+     "quest.begin:207"
+    ]
+   }
+  ],
+  "9971": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=205",
+    "do": [
+     "quest.begin:205"
+    ]
+   }
+  ],
+  "9972": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=175",
+    "do": [
+     "quest.begin:175"
+    ]
+   }
+  ],
+  "10000": [],
+  "10196": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=203",
+    "do": [
+     "quest.begin:203"
+    ]
+   }
+  ],
+  "10197": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=204",
+    "do": [
+     "quest.begin:204"
+    ]
+   }
+  ],
+  "10198": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=202",
+    "do": [
+     "quest.begin:202"
+    ]
+   }
+  ],
+  "10199": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=176",
+    "do": [
+     "quest.begin:176"
+    ]
+   }
+  ],
+  "10220": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=793",
+    "do": [
+     "quest.begin:793"
+    ]
+   }
+  ],
+  "10248": [
+   {
+    "reply": 10754,
+    "criterion": "Xc=792",
+    "do": [
+     "quest.begin:792"
+    ]
+   }
+  ]
+ }
+}

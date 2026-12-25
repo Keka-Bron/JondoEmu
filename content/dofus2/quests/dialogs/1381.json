@@ -1,0 +1,111 @@
+{
+ "npc": 1381,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=54532127&Qo=4478",
+   "message": 10417
+  },
+  {
+   "criterion": "Pm=54532127&PO=11876&((Qa=608&Xd=4208&Xd!4211&Xd=4209)|(Qa=609&Xd=4212&Xd!4215&Xd=4213)|(Qa=610&Xd=4216&Xd!4219&Xd=4217)|(Qa=611&Xd=4220&Xd!4223&Xd=4221))",
+   "message": 10422
+  },
+  {
+   "criterion": "Xc=608|Xc=609|Xc=610|Xc=611",
+   "message": 8215
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54532127",
+   "message": 10417
+  }
+ ],
+ "messages": {
+  "8215": [
+   {
+    "reply": 8439,
+    "criterion": "Xc=608|Xc=609|Xc=610|Xc=611",
+    "do": [
+     "quest.begin:608,609,610,611"
+    ]
+   }
+  ],
+  "8418": [],
+  "8537": [],
+  "8573": [],
+  "10417": [
+   {
+    "reply": 8623,
+    "criterion": "Pm=54532127&Qa=595&Xd!4501&Xd=4500&Qo=4501",
+    "do": [
+     "quest.objective:595:4501"
+    ],
+    "next": 8573
+   },
+   {
+    "reply": 8585,
+    "criterion": "Pm=54532127&Qa=595&Xd!4478&Xd=4477&Qo=4478&PO>12000,0",
+    "do": [
+     "quest.objective:595:4478"
+    ],
+    "next": 8537
+   },
+   {
+    "reply": 11411,
+    "criterion": "Pm=54532127&PO=11876&((Qa=608&Xd=4208&Xd!4211)|(Qa=609&Xd=4212&Xd!4215)|(Qa=610&Xd=4216&Xd!4219)|(Qa=611&Xd=4220&Xd!4223))",
+    "next": 10422
+   },
+   {
+    "reply": 11401,
+    "criterion": "Pm=54532127",
+    "next": 10419
+   },
+   {
+    "reply": 11406,
+    "criterion": "Pm=54532127",
+    "next": 10421
+   }
+  ],
+  "10419": [],
+  "10421": [
+   {
+    "reply": 11402,
+    "criterion": "Pm=54532127"
+   },
+   {
+    "reply": 11403,
+    "criterion": "Pm=54532127"
+   },
+   {
+    "reply": 11404,
+    "criterion": "Pm=54532127"
+   },
+   {
+    "reply": 11405,
+    "criterion": "Pm=54532127"
+   }
+  ],
+  "10422": [
+   {
+    "reply": 11408,
+    "criterion": "Pm=54532127&Qa=608&Xd=4208&Xd!4211&Xd=4209&PO=11876&PO>11196,24",
+    "next": 8418
+   },
+   {
+    "reply": 11409,
+    "criterion": "Pm=54532127&Qa=609&Xd=4212&Xd!4215&Xd=4213&PO=11876&PO>11196,24",
+    "next": 8418
+   },
+   {
+    "reply": 11410,
+    "criterion": "Pm=54532127&Qa=610&Xd=4216&Xd!4219&Xd=4217&PO=11876&PO>11196,24",
+    "next": 8418
+   },
+   {
+    "reply": 11407,
+    "criterion": "Pm=54532127&Qa=611&Xd=4220&Xd!4223&Xd=4221&PO=11876&PO>11196,24",
+    "next": 8418
+   }
+  ]
+ }
+}

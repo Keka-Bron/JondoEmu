@@ -1,0 +1,116 @@
+{
+ "npc": 1248,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4031&Pm=54534173",
+   "message": 7723
+  },
+  {
+   "criterion": "Qo=4588",
+   "message": 7723
+  },
+  {
+   "criterion": "Qo=4582",
+   "message": 7723
+  },
+  {
+   "criterion": "Pm=54534173&Xs=1219&Xd!4031&Xd!4033",
+   "message": 7723
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=54534173",
+   "message": 7723
+  },
+  {
+   "offer": true,
+   "message": 7723
+  }
+ ],
+ "messages": {
+  "7723": [
+   {
+    "reply": 8746,
+    "criterion": "Qo=4582",
+    "do": [
+     "quest.objective:710:4582",
+     "item.give:12191:1"
+    ],
+    "next": 8712
+   },
+   {
+    "reply": 8746,
+    "criterion": "Qo=4588",
+    "do": [
+     "quest.objective:711:4588",
+     "item.give:12191:1"
+    ],
+    "next": 8712
+   },
+   {
+    "reply": 8191,
+    "criterion": "Qo=4031&Pm=54534173",
+    "do": [
+     "item.give:11587:1",
+     "quest.objective:617:4031"
+    ]
+   },
+   {
+    "reply": 7846,
+    "criterion": "Pm=54534173"
+   },
+   {
+    "reply": 8104,
+    "criterion": "Pm=54534173&Qa=602&PO=11271",
+    "next": 8116
+   },
+   {
+    "reply": 7846
+   },
+   {
+    "reply": 8104,
+    "criterion": "Qa=602&PO=11271",
+    "next": 8116
+   }
+  ],
+  "8116": [
+   {
+    "reply": 8105,
+    "criterion": "Pm=54534173&Qa=602&PO=11271&Qo=3811&PO>11271,0",
+    "do": [
+     "item.take:11271:1",
+     "quest.objective:602:3811"
+    ],
+    "next": 8117
+   },
+   {
+    "reply": 8105,
+    "criterion": "Qa=602&PO=11271&Qo=3811&PO>11271,0",
+    "do": [
+     "item.take:11271:1",
+     "quest.objective:602:3811"
+    ],
+    "next": 8117
+   },
+   {
+    "reply": 7846,
+    "criterion": "Pm=54534173&Xs=1219&Xd!4031&Xd!4033&Qa=617&Qo=4031",
+    "do": []
+   }
+  ],
+  "8117": [
+   {
+    "reply": 8161,
+    "criterion": "Pm=54534173",
+    "next": 8165
+   },
+   {
+    "reply": 8161,
+    "next": 8165
+   }
+  ],
+  "8165": [],
+  "8712": []
+ }
+}

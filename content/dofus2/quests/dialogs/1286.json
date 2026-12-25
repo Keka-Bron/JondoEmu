@@ -1,0 +1,21 @@
+{
+ "npc": 1286,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=60035079",
+   "message": 8145
+  }
+ ],
+ "messages": {
+  "8145": [
+   {
+    "reply": 8135,
+    "criterion": "Pm=60035079",
+    "do": [
+     "map.go:54161738:300"
+    ]
+   }
+  ]
+ }
+}

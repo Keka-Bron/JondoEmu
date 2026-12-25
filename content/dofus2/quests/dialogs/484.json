@@ -1,0 +1,27 @@
+{
+ "npc": 484,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4097&Qo=4098&PO>11682,0&PO>11683,0",
+   "message": 8235
+  }
+ ],
+ "messages": {
+  "8235": [
+   {
+    "reply": 8243,
+    "criterion": "Qo=4097&Qo=4098&PO>11682,0&PO>11683,0",
+    "do": [
+     "quest.objective:632:4097",
+     "quest.objective:632:4098",
+     "item.take:11682:1",
+     "item.take:11683:1",
+     "item.give:11681:10"
+    ],
+    "next": 8236
+   }
+  ],
+  "8236": []
+ }
+}

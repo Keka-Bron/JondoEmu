@@ -2,7 +2,8 @@
  "_comment": [
   "The wild monsters of each 2.07 subarea: which monsters live there and how often (1 common, 0.1 rare).",
   "The 2012 client's data does not say it (it was the server's); these are the world facts of the 2.10 era (2013),",
-  "kept to the monsters and subareas the 2.07 client has. Grades go 1 to 5."
+  "kept to the monsters and subareas the 2.07 client has. Grades go 1 to 5.",
+  "In a cave the bosses of its list are never drawn into the groups. 'lairs' are the maps where a monster stands alone."
  ],
  "subareas": {
   "1": [
@@ -10877,5 +10878,13 @@
     "frequency": 1.0
    }
   ]
- }
+ },
+ "lairs": [
+  {
+   "monster": 2822,
+   "map": 64225280,
+   "cell": 343,
+   "why": "Kordis: quest 603 'Monster or plant?' has one find the passage of the Petrified Forest and beat it at [-74,-67] (Quests.d2o); this is the only indoor map there. The cell is INFERRED."
+  }
+ ]
 }

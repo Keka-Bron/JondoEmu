@@ -1,0 +1,138 @@
+{
+ "npc": 1543,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 10650
+  }
+ ],
+ "messages": {
+  "10650": [
+   {
+    "reply": 11773,
+    "criterion": "PO>12957,2&Qa=869&Xd!5441&Xd=5440&(Qo=5441|Qo=5442)&PO>12956,6",
+    "do": [
+     "item.take:12956:7",
+     "item.take:12957:3",
+     "quest.objective:869:5441",
+     "quest.objective:869:5442"
+    ],
+    "next": 10664
+   },
+   {
+    "reply": 11778,
+    "criterion": "PO!12973&Qa=870&Xd!5448&Xd=5443&Xd=5444&Xd=5445&Xd=5446&PO>12958,0",
+    "do": [
+     "item.take:12958:1",
+     "item.give:12973:1"
+    ],
+    "next": 10667
+   },
+   {
+    "reply": 11760,
+    "criterion": "Qa=868&Xd!5436&Xd=5435",
+    "next": 10651
+   },
+   {
+    "reply": 11772,
+    "criterion": "Qa=869&Xd!5441",
+    "next": 10661
+   },
+   {
+    "reply": 11775,
+    "criterion": "Qa!870&Qf!870",
+    "next": 10666
+   }
+  ],
+  "10651": [
+   {
+    "reply": 11759,
+    "next": 10652
+   }
+  ],
+  "10652": [
+   {
+    "reply": 11758,
+    "next": 10653
+   }
+  ],
+  "10653": [
+   {
+    "reply": 11757,
+    "next": 10654
+   }
+  ],
+  "10654": [
+   {
+    "reply": 11756,
+    "next": 10655
+   }
+  ],
+  "10655": [
+   {
+    "reply": 11754,
+    "criterion": "Qa=868&Xd!5436&Xd=5435&Qo=5436",
+    "do": [
+     "quest.objective:868:5436"
+    ],
+    "next": 10656
+   },
+   {
+    "reply": 11755
+   }
+  ],
+  "10656": [
+   {
+    "reply": 11753
+   }
+  ],
+  "10661": [
+   {
+    "reply": 11771,
+    "next": 10662
+   }
+  ],
+  "10662": [
+   {
+    "reply": 11769,
+    "next": 10663
+   },
+   {
+    "reply": 11770
+   }
+  ],
+  "10663": [
+   {
+    "reply": 11768
+   }
+  ],
+  "10664": [
+   {
+    "reply": 11776,
+    "next": 10665
+   }
+  ],
+  "10665": [
+   {
+    "reply": 11775,
+    "next": 10666
+   }
+  ],
+  "10666": [
+   {
+    "reply": 11774,
+    "criterion": "PO!12958&Qa!870&Qf!870&Xc=870",
+    "do": [
+     "item.give:12958:1",
+     "quest.begin:870"
+    ]
+   }
+  ],
+  "10667": [
+   {
+    "reply": 11777
+   }
+  ]
+ }
+}

@@ -2,6 +2,118 @@
  "_comment": "Dofus 2.07 NPC places the later world does not have (old Incarnam and Astrub were rebuilt later). Each entry says where the NPC's place comes from; direction 1 or 3 faces the player.",
  "spawns": [
   {
+   "npc": 52,
+   "map": 91490306,
+   "cell": 289,
+   "direction": 3,
+   "why": "The jeweller of Amakna, in the jewellers' workshop of the village, (0,2), where the guides send for the wedding rings; on the cell the later world's rebuilt workshop has her."
+  },
+  {
+   "npc": 913,
+   "map": 68552193,
+   "cell": 480,
+   "direction": 1,
+   "why": "The guard of the mounts, whom the guides send to at [4,-6], by the castle of Amakna (dofus.jeuxonline.info/article/7733): the 2.07 street map there (MapPositions.d2o); the cell is INFERRED."
+  },
+  {
+   "npc": 694,
+   "map": 2884110,
+   "cell": 284,
+   "direction": 1,
+   "why": "Runago Gho, by his own words the keeper of the soul arena of Bonta: its hall (MapPositions.d2o); the cell is INFERRED."
+  },
+  {
+   "npc": 695,
+   "map": 8912922,
+   "cell": 386,
+   "direction": 1,
+   "why": "Runoga Gha, by his own words the keeper of the soul arena of Brakmar: its hall (MapPositions.d2o); the cell is INFERRED."
+  },
+  {
+   "npc": 163,
+   "map": 3933696,
+   "cell": 329,
+   "direction": 3,
+   "why": "The priest, in the church of Amakna (6,3), the 2.07 map of that name (MapPositions.d2o); the cell, before the altar and facing the door, is INFERRED."
+  },
+  {
+   "npc": 433,
+   "map": 17043458,
+   "cell": 302,
+   "direction": 3,
+   "why": "Dopeul master of the Feca temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 434,
+   "map": 17047554,
+   "cell": 259,
+   "direction": 3,
+   "why": "Dopeul master of the Iop temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 435,
+   "map": 17042434,
+   "cell": 314,
+   "direction": 3,
+   "why": "Dopeul master of the Eniripsa temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 436,
+   "map": 17041411,
+   "cell": 330,
+   "direction": 3,
+   "why": "Dopeul master of the Osamodas temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 437,
+   "map": 17045506,
+   "cell": 329,
+   "direction": 3,
+   "why": "Dopeul master of the Xelor temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 438,
+   "map": 17039361,
+   "cell": 313,
+   "direction": 3,
+   "why": "Dopeul master of the Ecaflip temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 439,
+   "map": 17044483,
+   "cell": 315,
+   "direction": 3,
+   "why": "Dopeul master of the Cra temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 441,
+   "map": 17046530,
+   "cell": 329,
+   "direction": 3,
+   "why": "Dopeul master of the Sram temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 442,
+   "map": 17040386,
+   "cell": 302,
+   "direction": 3,
+   "why": "Dopeul master of the Sadida temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 443,
+   "map": 17050626,
+   "cell": 314,
+   "direction": 3,
+   "why": "Dopeul master of the Sacrier temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
+   "npc": 672,
+   "map": 17049602,
+   "cell": 369,
+   "direction": 3,
+   "why": "Dopeul master of the Pandawa temple. The Enutrof one is known to stand in the second room of its temple; this room and the cell, in the open, are INFERRED from that."
+  },
+  {
    "npc": 868,
    "map": 80216068,
    "cell": 345,
@@ -95,9 +207,9 @@
   {
    "npc": 53,
    "map": 88212234,
-   "cell": 230,
+   "cell": 216,
    "direction": 1,
-   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json)."
+   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json). A visible cell chosen by hand in the client."
   },
   {
    "npc": 57,
@@ -123,16 +235,16 @@
   {
    "npc": 61,
    "map": 88212234,
-   "cell": 284,
+   "cell": 326,
    "direction": 1,
-   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json)."
+   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json). A visible cell chosen by hand in the client."
   },
   {
    "npc": 62,
    "map": 88212234,
-   "cell": 286,
+   "cell": 272,
    "direction": 1,
-   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json)."
+   "why": "A seller of the all-items test shop right of the Amakna village zaap (content/dofus2/shops.json). A visible cell chosen by hand in the client."
   },
   {
    "npc": 63,
@@ -151,9 +263,9 @@
   {
    "map": 161295,
    "npc": 941,
-   "cell": 259,
+   "cell": 243,
    "direction": 1,
-   "why": "Guardian of dungeon 25 (Gruta Grut'Hesqua) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+   "why": "Guardian of dungeon 25 (Gruta Grut'Hesqua) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED. A visible cell chosen by hand in the client."
   },
   {
    "map": 22546944,
@@ -277,9 +389,9 @@
   {
    "npc": 147,
    "map": 12557,
-   "cell": 287,
+   "cell": 270,
    "direction": 1,
-   "why": "Guardian of dungeon 17 (Mazmorra Zanahowia) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 17 (Mazmorra Zanahowia) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 772,
@@ -291,9 +403,9 @@
   {
    "npc": 798,
    "map": 6940,
-   "cell": 287,
+   "cell": 286,
    "direction": 1,
-   "why": "Guardian of dungeon 19 (Mazmorra Enarenada) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 19 (Mazmorra Enarenada) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 709,
@@ -326,9 +438,9 @@
   {
    "npc": 707,
    "map": 16678,
-   "cell": 287,
+   "cell": 425,
    "direction": 1,
-   "why": "Guardian of dungeon 29 (Mazmorra de los Kitsunes) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 29 (Mazmorra de los Kitsunes) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 754,
@@ -354,9 +466,9 @@
   {
    "npc": 1410,
    "map": 144913,
-   "cell": 258,
+   "cell": 241,
    "direction": 1,
-   "why": "Guardian of dungeon 35 (Laboratorio de Brumen Tinctorias) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 35 (Laboratorio de Brumen Tinctorias) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 795,
@@ -382,16 +494,16 @@
   {
    "npc": 799,
    "map": 149307,
-   "cell": 286,
+   "cell": 285,
    "direction": 1,
-   "why": "Guardian of dungeon 42 (Mazmorra de las Ratas de Bonta) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 42 (Mazmorra de las Ratas de Bonta) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 800,
    "map": 144415,
-   "cell": 287,
+   "cell": 286,
    "direction": 1,
-   "why": "Guardian of dungeon 43 (Mazmorra de las Ratas de Brakmar) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 43 (Mazmorra de las Ratas de Brakmar) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 818,
@@ -417,9 +529,9 @@
   {
    "npc": 1166,
    "map": 34473476,
-   "cell": 233,
+   "cell": 206,
    "direction": 1,
-   "why": "Guardian of dungeon 53 (Laberinto del Minotot) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED."
+   "why": "Guardian of dungeon 53 (Laberinto del Minotot) on its entrance map; the client says who lets you in and at which coordinates, the cell is INFERRED: a visible one chosen by hand in the client."
   },
   {
    "npc": 1393,
@@ -483,6 +595,1903 @@
    "cell": 287,
    "direction": 1,
    "why": "The hall of dungeon 11 (Mazmorra de los Blops): his replies here choose one of the four royal rooms or leave. INFERRED: the place."
+  },
+  {
+   "npc": 1088,
+   "map": 84674566,
+   "cell": 270,
+   "direction": 3,
+   "why": "Snori Nairb: the 2.07 client marks the recruiter at (4,-16) in Astrub; the cell is INFERRED, on the open path."
+  },
+  {
+   "npc": 180,
+   "map": 5506050,
+   "cell": 345,
+   "direction": 3,
+   "why": "Amayiro Assip: the 2.07 client marks him at (-33,-56), the keep of Bonta's militia; the room (the war room with the map tables) and the cell are INFERRED."
+  },
+  {
+   "npc": 183,
+   "map": 13634564,
+   "cell": 271,
+   "direction": 3,
+   "why": "Oto Mustam: the 2.07 client marks him at (-26,36), Brakmar's militia; the room (the one with the golden desk) and the cell are INFERRED."
+  },
+  {
+   "npc": 1041,
+   "map": 95685125,
+   "cell": 246,
+   "direction": 3,
+   "why": "Morry Gann: the 2.07 client marks her at (5,-6), the militia of Amakna castle; the cell, behind the long table, is INFERRED."
+  },
+  {
+   "npc": 567,
+   "map": 145719,
+   "cell": 371,
+   "direction": 1,
+   "why": "The bid house of the smiths: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 568,
+   "map": 144695,
+   "cell": 325,
+   "direction": 3,
+   "why": "The bid house of the miners: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 569,
+   "map": 146235,
+   "cell": 254,
+   "direction": 1,
+   "why": "The bid house of the sculptors: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 570,
+   "map": 146741,
+   "cell": 384,
+   "direction": 1,
+   "why": "The bid house of the alchemists: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 571,
+   "map": 146744,
+   "cell": 164,
+   "direction": 3,
+   "why": "The bid house of the tailors: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 572,
+   "map": 148283,
+   "cell": 302,
+   "direction": 3,
+   "why": "The bid house of the jewellers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 573,
+   "map": 146746,
+   "cell": 232,
+   "direction": 3,
+   "why": "The bid house of the shoemakers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 574,
+   "map": 148278,
+   "cell": 317,
+   "direction": 1,
+   "why": "The bid house of the resources: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 575,
+   "map": 145203,
+   "cell": 142,
+   "direction": 1,
+   "why": "The bid house of the bakers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 576,
+   "map": 145716,
+   "cell": 269,
+   "direction": 3,
+   "why": "The bid house of the farmers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 578,
+   "map": 146748,
+   "cell": 341,
+   "direction": 3,
+   "why": "The bid house of the lumberjacks: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 579,
+   "map": 149813,
+   "cell": 385,
+   "direction": 3,
+   "why": "The bid house of the fishermen: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 580,
+   "map": 147763,
+   "cell": 340,
+   "direction": 3,
+   "why": "The bid house of the hunters and butchers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 698,
+   "map": 147769,
+   "cell": 386,
+   "direction": 3,
+   "why": "The bid house of the souls: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 714,
+   "map": 149816,
+   "cell": 253,
+   "direction": 1,
+   "why": "The bid house of the animals: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 716,
+   "map": 148282,
+   "cell": 402,
+   "direction": 3,
+   "why": "The bid house of the documents: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 718,
+   "map": 147767,
+   "cell": 296,
+   "direction": 1,
+   "why": "The bid house of the runes: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 720,
+   "map": 144700,
+   "cell": 512,
+   "direction": 3,
+   "why": "The bid house of the handymen: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 722,
+   "map": 5506048,
+   "cell": 214,
+   "direction": 1,
+   "why": "The seller of the militia's bid house, whose name says it is in the city's militia; the map and the cell are INFERRED from the drawings."
+  },
+  {
+   "npc": 581,
+   "map": 141859,
+   "cell": 464,
+   "direction": 3,
+   "why": "The bid house of the smiths: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 582,
+   "map": 141347,
+   "cell": 456,
+   "direction": 3,
+   "why": "The bid house of the miners: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 583,
+   "map": 141863,
+   "cell": 285,
+   "direction": 3,
+   "why": "The bid house of the sculptors: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 584,
+   "map": 143400,
+   "cell": 244,
+   "direction": 3,
+   "why": "The bid house of the alchemists: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 585,
+   "map": 143397,
+   "cell": 385,
+   "direction": 3,
+   "why": "The bid house of the tailors: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 586,
+   "map": 144935,
+   "cell": 242,
+   "direction": 3,
+   "why": "The bid house of the jewellers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 587,
+   "map": 142885,
+   "cell": 300,
+   "direction": 3,
+   "why": "The bid house of the shoemakers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 588,
+   "map": 143906,
+   "cell": 135,
+   "direction": 1,
+   "why": "The bid house of the resources: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 589,
+   "map": 142368,
+   "cell": 263,
+   "direction": 1,
+   "why": "The bid house of the bakers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 590,
+   "map": 143392,
+   "cell": 300,
+   "direction": 1,
+   "why": "The bid house of the farmers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 591,
+   "map": 142376,
+   "cell": 329,
+   "direction": 3,
+   "why": "The bid house of the lumberjacks: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 592,
+   "map": 144928,
+   "cell": 316,
+   "direction": 3,
+   "why": "The bid house of the hunters and butchers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 593,
+   "map": 140839,
+   "cell": 492,
+   "direction": 1,
+   "why": "The bid house of the fishermen: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 699,
+   "map": 144934,
+   "cell": 343,
+   "direction": 3,
+   "why": "The bid house of the souls: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 715,
+   "map": 147493,
+   "cell": 215,
+   "direction": 1,
+   "why": "The bid house of the animals: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 717,
+   "map": 145445,
+   "cell": 373,
+   "direction": 1,
+   "why": "The bid house of the documents: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing. A visible cell chosen by hand in the client."
+  },
+  {
+   "npc": 719,
+   "map": 145444,
+   "cell": 386,
+   "direction": 1,
+   "why": "The bid house of the runes: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 721,
+   "map": 145954,
+   "cell": 173,
+   "direction": 3,
+   "why": "The bid house of the handymen: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 723,
+   "map": 13631488,
+   "cell": 256,
+   "direction": 1,
+   "why": "The seller of the militia's bid house, whose name says it is in the city's militia; the map and the cell are INFERRED from the drawings."
+  },
+  {
+   "npc": 546,
+   "map": 84674565,
+   "cell": 471,
+   "direction": 3,
+   "why": "The bid house of the resources: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 551,
+   "map": 84674053,
+   "cell": 425,
+   "direction": 3,
+   "why": "The bid house of the farmers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 550,
+   "map": 84675587,
+   "cell": 484,
+   "direction": 1,
+   "why": "The bid house of the miners: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 562,
+   "map": 84672516,
+   "cell": 441,
+   "direction": 1,
+   "why": "The bid house of the fishermen: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 554,
+   "map": 84674049,
+   "cell": 482,
+   "direction": 3,
+   "why": "The bid house of the lumberjacks: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 563,
+   "map": 84672518,
+   "cell": 453,
+   "direction": 3,
+   "why": "The bid house of the hunters and butchers: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 678,
+   "map": 13603,
+   "cell": 118,
+   "direction": 1,
+   "why": "The bid house of the shields: the 2.07 client marks it on this map; the cell, by its stall, is INFERRED from the drawing."
+  },
+  {
+   "npc": 1221,
+   "map": 136489,
+   "cell": 317,
+   "direction": 3,
+   "why": "The bid house of fairyworks: the client marks no counter for it, so the map and the cell are INFERRED."
+  },
+  {
+   "npc": 1510,
+   "map": 81788928,
+   "cell": 283,
+   "direction": 1,
+   "why": "The seller of the Koliseo's bid house, in the map the client names Koliseo; the room and the cell are INFERRED."
+  },
+  {
+   "npc": 548,
+   "map": 83365890,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the sculptors of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 547,
+   "map": 83365888,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the smiths of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 557,
+   "map": 83363842,
+   "cell": 259,
+   "direction": 3,
+   "why": "The bid house of the alchemists of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 1220,
+   "map": 83362818,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the handymen of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 559,
+   "map": 83361794,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the fishermen of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 555,
+   "map": 83362816,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the jewellers of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 553,
+   "map": 83364866,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the hunters and butchers of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 552,
+   "map": 83363840,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the shoemakers of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 560,
+   "map": 83361792,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the tailors of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 561,
+   "map": 83364864,
+   "cell": 273,
+   "direction": 3,
+   "why": "The bid house of the bakers of Astrub: the 2.07 client marks it on the street this workshop opens onto; the counter's cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 520,
+   "map": 83887104,
+   "cell": 259,
+   "direction": 3,
+   "why": "Orroha Neuw, a banker of Astrub: quest objective 4639 of the client marks her at (4,-16), its bank; the cell is hers in the same room of the later world. INFERRED."
+  },
+  {
+   "npc": 522,
+   "map": 83887104,
+   "cell": 302,
+   "direction": 3,
+   "why": "Al Etsop keeps the bank of Astrub next to Orroha Neuw in the later world, on this cell of the same room. INFERRED."
+  },
+  {
+   "npc": 100,
+   "map": 91488270,
+   "cell": 302,
+   "direction": 3,
+   "why": "The banker of Amakna, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 2883593,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Bonta, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 2884617,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Bonta, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 2885641,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Bonta, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 8912911,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Brakmar, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 8913935,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Brakmar, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 8914959,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Brakmar, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 24379394,
+   "cell": 413,
+   "direction": 3,
+   "why": "The banker of the coastal village, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 100,
+   "map": 8129542,
+   "cell": 370,
+   "direction": 3,
+   "why": "The banker of Pandala, behind the counter of the room its vault door opens onto; the cell is INFERRED from the drawing."
+  },
+  {
+   "npc": 1287,
+   "map": 147768,
+   "cell": 261,
+   "direction": 3,
+   "why": "The estate agent of Bonta (actions 9 and 10, houses and paddocks for sale) stands on the square of the city, clear of its arch; the map and the cell are INFERRED."
+  },
+  {
+   "npc": 1289,
+   "map": 144419,
+   "cell": 299,
+   "direction": 3,
+   "why": "The estate agent of Brakmar (actions 9 and 10, houses and paddocks for sale) stands in front of the zaap of the city, clear of its arch; the map and the cell are INFERRED."
+  },
+  {
+   "npc": 239,
+   "map": 134660,
+   "cell": 316,
+   "direction": 3,
+   "why": "Teaches the hunter job. The map is the one the 3.6 data gives it, which this version has too; its cell there is taken, so it stands on the next free one: INFERRED."
+  },
+  {
+   "npc": 271,
+   "map": 12320774,
+   "cell": 313,
+   "direction": 3,
+   "why": "Brakmar's butchers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 306,
+   "map": 4719111,
+   "cell": 302,
+   "direction": 3,
+   "why": "Bonta's butchers: the later world has this NPC on this cell of the same place."
+  },
+  {
+   "npc": 577,
+   "map": 83629058,
+   "cell": 299,
+   "direction": 3,
+   "why": "Astrub's fishmongers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 463,
+   "map": 83629056,
+   "cell": 326,
+   "direction": 3,
+   "why": "Astrub's bakers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 597,
+   "map": 83627008,
+   "cell": 286,
+   "direction": 3,
+   "why": "Astrub's shoemakers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 462,
+   "map": 83625986,
+   "cell": 328,
+   "direction": 3,
+   "why": "Astrub's jewellers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 60,
+   "map": 4194306,
+   "cell": 385,
+   "direction": 1,
+   "why": "Amakna's bakers: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 765,
+   "map": 6553607,
+   "cell": 312,
+   "direction": 3,
+   "why": "Bonta's handymen: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; its cell is INFERRED."
+  },
+  {
+   "npc": 766,
+   "map": 12845062,
+   "cell": 413,
+   "direction": 1,
+   "why": "Brakmar's handymen: the quests send there (coordinates of QuestObjectives.d2o), and that is the only map of the place with its workshop; the later world has this NPC on this cell of the same place."
+  },
+  {
+   "npc": 645,
+   "map": 8127494,
+   "cell": 313,
+   "direction": 3,
+   "why": "INFERRED: the only shield workshop of the 2.07 world, in Pandala, where its texts place it."
+  },
+  {
+   "npc": 790,
+   "map": 2883603,
+   "cell": 313,
+   "direction": 3,
+   "why": "INFERRED: Bonta's magic workshops, the ones of the jobs this NPC teaches."
+  },
+  {
+   "npc": 790,
+   "map": 8912909,
+   "cell": 313,
+   "direction": 3,
+   "why": "INFERRED: Brakmar's magic workshops, the ones of the jobs this NPC teaches."
+  },
+  {
+   "npc": 864,
+   "map": 81529345,
+   "cell": 326,
+   "direction": 3,
+   "why": "NPC 849's own words: at the workshop of Incarnam's inn, (4,3); its cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 849,
+   "map": 81527297,
+   "cell": 314,
+   "direction": 3,
+   "why": "The quests put this NPC at Incarnam's inn, (4,3) (QuestObjectives.d2o); the hall and the cell are INFERRED."
+  },
+  {
+   "npc": 596,
+   "map": 30148096,
+   "cell": 313,
+   "direction": 3,
+   "why": "The quests put this NPC at the Astrub mine, (9,-23) (QuestObjectives.d2o); the entrance room and the cell are INFERRED."
+  },
+  {
+   "npc": 115,
+   "map": 88080662,
+   "cell": 328,
+   "direction": 3,
+   "why": "The village of Amakna, on the cell where the later world still has this NPC on this same map."
+  },
+  {
+   "npc": 564,
+   "map": 791,
+   "cell": 275,
+   "direction": 3,
+   "why": "The later world keeps this NPC at (1,-23), round Astrub, on this cell; this is the 2.07 map of the same coordinates and subarea."
+  },
+  {
+   "npc": 503,
+   "map": 83623936,
+   "cell": 301,
+   "direction": 3,
+   "why": "The later world keeps this carver in Astrub, on a map this version lacks. INFERRED: Astrub's carvers' workshop, (2,-21), the one its sign (Hints.d2o) gives, and the cell."
+  },
+  {
+   "npc": 1223,
+   "map": 80217604,
+   "cell": 286,
+   "direction": 1,
+   "why": "The fairy who redistributes the points of the young, at (3,3) of the old Incarnam (guidactik.com, the guide to the characteristics of Dofus Retro, whose Incarnam is the 2.07 one); the cell is INFERRED."
+  },
+  {
+   "npc": 88,
+   "map": 133133,
+   "cell": 254,
+   "direction": 1,
+   "why": "The keeper of the Evil Forest, by his own words. The two streets that touch it, (-4,13) and (-2,14), have cells at that border that the client lets nobody cross; INFERRED: this one of the two, where later guides put the forest's guard, and the cell, beside the gap. A visible cell chosen by hand in the client."
+  },
+  {
+   "npc": 79,
+   "map": 17043456,
+   "cell": 299,
+   "direction": 1,
+   "why": "Master of the Feca class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 38,
+   "map": 17047552,
+   "cell": 356,
+   "direction": 1,
+   "why": "Master of the Iop class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 42,
+   "map": 17041409,
+   "cell": 371,
+   "direction": 1,
+   "why": "Master of the Osamodas class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 37,
+   "map": 17045504,
+   "cell": 370,
+   "direction": 1,
+   "why": "Master of the Xelor class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 40,
+   "map": 17039360,
+   "cell": 328,
+   "direction": 1,
+   "why": "Master of the Ecaflip class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 47,
+   "map": 17044481,
+   "cell": 356,
+   "direction": 1,
+   "why": "Master of the Cra class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 45,
+   "map": 17046528,
+   "cell": 328,
+   "direction": 1,
+   "why": "Master of the Sram class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 43,
+   "map": 17040384,
+   "cell": 371,
+   "direction": 1,
+   "why": "Master of the Sadida class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 384,
+   "map": 17050624,
+   "cell": 341,
+   "direction": 1,
+   "why": "Master of the Sacrier class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 46,
+   "map": 17042440,
+   "cell": 328,
+   "direction": 1,
+   "why": "Master of the Eniripsa class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 644,
+   "map": 17049600,
+   "cell": 368,
+   "direction": 1,
+   "why": "Master of the Pandawa class, in his class's temple, where the orb of reconstitution sends one (Items.d2o 10563); the first room and the cell, in the open, are INFERRED."
+  },
+  {
+   "npc": 1516,
+   "map": 17039361,
+   "cell": 288,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17040386,
+   "cell": 372,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17041411,
+   "cell": 373,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17042434,
+   "cell": 316,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17043458,
+   "cell": 299,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17044483,
+   "cell": 313,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17045506,
+   "cell": 345,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17046530,
+   "cell": 327,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17047554,
+   "cell": 285,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17048578,
+   "cell": 332,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17049602,
+   "cell": 344,
+   "direction": 3,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 17050626,
+   "cell": 312,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 1516,
+   "map": 96471552,
+   "cell": 341,
+   "direction": 1,
+   "why": "The temple merchant, who sells for doploons and sends to the dopeul trainer for the rest (Npcs.d2o, message 10763): in the trainer's room, INFERRED; the cell in the open."
+  },
+  {
+   "npc": 184,
+   "map": 148280,
+   "cell": 397,
+   "direction": 1,
+   "why": "Tarche, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 185,
+   "map": 148796,
+   "cell": 326,
+   "direction": 1,
+   "why": "Doña Claudia, of the alignment quests: [-34,-60], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 231,
+   "map": 148787,
+   "cell": 260,
+   "direction": 3,
+   "why": "Ned Etsith, of the alignment quests: [-34,-51], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 194,
+   "map": 148796,
+   "cell": 177,
+   "direction": 3,
+   "why": "Han Torcha, of the alignment quests: [-34,-60], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 240,
+   "map": 145208,
+   "cell": 344,
+   "direction": 3,
+   "why": "Tabernero Feubuk, of the alignment quests: [-27,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 244,
+   "map": 148786,
+   "cell": 330,
+   "direction": 3,
+   "why": "Tabernero de La Paliza Feliz, of the alignment quests: [-34,-50], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 256,
+   "map": 145719,
+   "cell": 299,
+   "direction": 1,
+   "why": "Kosuke Ichazum, of the alignment quests: [-28,-55], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 255,
+   "map": 145951,
+   "cell": 269,
+   "direction": 1,
+   "why": "Guerrero Bishom Pot, of the alignment quests: [-29,31], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 221,
+   "map": 13634564,
+   "cell": 300,
+   "direction": 1,
+   "why": "Mub Oreicifrita, of the alignment quests: [-26,36] (inside), from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 187,
+   "map": 146224,
+   "cell": 287,
+   "direction": 1,
+   "why": "Karne Dekanión, of the alignment quests: [-29,-48], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 233,
+   "map": 148280,
+   "cell": 199,
+   "direction": 1,
+   "why": "Ture Inge, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 197,
+   "map": 136485,
+   "cell": 132,
+   "direction": 1,
+   "why": "Parissil Trool, of the alignment quests: [-10,-37], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 215,
+   "map": 147768,
+   "cell": 287,
+   "direction": 3,
+   "why": "Capitán Alrok, of the alignment quests: [-32,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 336,
+   "map": 148281,
+   "cell": 160,
+   "direction": 1,
+   "why": "Capitán Koda, of the alignment quests: [-33,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 319,
+   "map": 148280,
+   "cell": 222,
+   "direction": 1,
+   "why": "Orenicoc, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 333,
+   "map": 133901,
+   "cell": 411,
+   "direction": 1,
+   "why": "Coronel Lyeno, of the alignment quests: [-5,-13], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 201,
+   "map": 148793,
+   "cell": 272,
+   "direction": 1,
+   "why": "Larry Poller, of the alignment quests: [-34,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 318,
+   "map": 149309,
+   "cell": 244,
+   "direction": 1,
+   "why": "Danathor, of the alignment quests: [-35,-61], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 330,
+   "map": 148280,
+   "cell": 129,
+   "direction": 1,
+   "why": "Capitán Osarra, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 227,
+   "map": 148284,
+   "cell": 300,
+   "direction": 1,
+   "why": "Dike Tarak, of the alignment quests: [-33,-60], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 295,
+   "map": 145714,
+   "cell": 271,
+   "direction": 1,
+   "why": "Tabernero Pankemante, of the alignment quests: [-28,-50], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 369,
+   "map": 145714,
+   "cell": 172,
+   "direction": 1,
+   "why": "Hoticili Ufot, of the alignment quests: [-28,-50], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 315,
+   "map": 146232,
+   "cell": 158,
+   "direction": 1,
+   "why": "Pako Rábano, of the alignment quests: [-29,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 217,
+   "map": 148789,
+   "cell": 302,
+   "direction": 3,
+   "why": "Grace Malcean, of the alignment quests: [-34,-53], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 203,
+   "map": 149302,
+   "cell": 175,
+   "direction": 3,
+   "why": "Willem Lenglade, of the alignment quests: [-35,-54], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 331,
+   "map": 144419,
+   "cell": 259,
+   "direction": 3,
+   "why": "Libah Yoson, of the alignment quests: [-26,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 292,
+   "map": 148796,
+   "cell": 454,
+   "direction": 1,
+   "why": "Tabernero Bagruta, of the alignment quests: [-34,-60], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 192,
+   "map": 146224,
+   "cell": 213,
+   "direction": 3,
+   "why": "Hersa Garra Oscura, of the alignment quests: [-29,-48], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1113,
+   "map": 146222,
+   "cell": 272,
+   "direction": 1,
+   "why": "Guerl, of the alignment quests: [-29,-46], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1113,
+   "map": 134431,
+   "cell": 328,
+   "direction": 1,
+   "why": "Guerl, of the alignment quests: [-6,-31], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 241,
+   "map": 148797,
+   "cell": 216,
+   "direction": 1,
+   "why": "Marge Gondersun, of the alignment quests: [-34,-61], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 188,
+   "map": 147255,
+   "cell": 384,
+   "direction": 1,
+   "why": "Finche Aticus, of the alignment quests: [-31,-55], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 189,
+   "map": 145716,
+   "cell": 328,
+   "direction": 1,
+   "why": "Vasta Detontirías, of the alignment quests: [-28,-52], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 259,
+   "map": 145955,
+   "cell": 145,
+   "direction": 1,
+   "why": "Rekojle, of the alignment quests: [-29,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 259,
+   "map": 146467,
+   "cell": 299,
+   "direction": 1,
+   "why": "Rekojle, of the alignment quests: [-30,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1094,
+   "map": 146979,
+   "cell": 119,
+   "direction": 1,
+   "why": "Jefe de los ladrones, of the alignment quests: [-31,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 212,
+   "map": 147258,
+   "cell": 185,
+   "direction": 1,
+   "why": "Sen Eiser, of the alignment quests: [-31,-58], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 213,
+   "map": 148794,
+   "cell": 262,
+   "direction": 3,
+   "why": "Fir Mess, of the alignment quests: [-34,-58], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 218,
+   "map": 148791,
+   "cell": 453,
+   "direction": 1,
+   "why": "Ruth Banke, of the alignment quests: [-34,-55], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 305,
+   "map": 148793,
+   "cell": 356,
+   "direction": 1,
+   "why": "Medah Larisa, of the alignment quests: [-34,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 600,
+   "map": 84675585,
+   "cell": 313,
+   "direction": 1,
+   "why": "Latem Odasep, of the alignment quests: [6,-21], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 58,
+   "map": 88212757,
+   "cell": 341,
+   "direction": 1,
+   "why": "Hannibol Smis, of the alignment quests: [-1,2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 62,
+   "map": 88083223,
+   "cell": 314,
+   "direction": 1,
+   "why": "Graham Finam, of the alignment quests: [6,0], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 971,
+   "map": 88081414,
+   "cell": 272,
+   "direction": 1,
+   "why": "Norb, of the alignment quests: [3,29], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 972,
+   "map": 88085260,
+   "cell": 356,
+   "direction": 1,
+   "why": "Nara, of the alignment quests: [10,11], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 972,
+   "map": 72619522,
+   "cell": 230,
+   "direction": 1,
+   "why": "Nara, of the alignment quests: [1,32], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1118,
+   "map": 82314497,
+   "cell": 300,
+   "direction": 1,
+   "why": "Barrero Clanco, of the alignment quests: [10,15], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1120,
+   "map": 134151,
+   "cell": 272,
+   "direction": 1,
+   "why": "Jean-Bworknouille, of the alignment quests: [-6,7], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 807,
+   "map": 84674564,
+   "cell": 339,
+   "direction": 1,
+   "why": "Maskara, of the alignment quests: [4,-18], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 973,
+   "map": 139296,
+   "cell": 272,
+   "direction": 1,
+   "why": "Comandante bontariano Kad, of the alignment quests: [-16,32], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 492,
+   "map": 84674052,
+   "cell": 318,
+   "direction": 3,
+   "why": "Tuh Flowa, of the alignment quests: [3,-18], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1012,
+   "map": 144420,
+   "cell": 258,
+   "direction": 1,
+   "why": "Kapi Ta'han, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 326,
+   "map": 142375,
+   "cell": 160,
+   "direction": 1,
+   "why": "Malicia Miseria, of the alignment quests: [-22,39], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 683,
+   "map": 144418,
+   "cell": 259,
+   "direction": 3,
+   "why": "Alse Tocreto, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 127,
+   "map": 88082198,
+   "cell": 356,
+   "direction": 1,
+   "why": "Harry Stóteles, of the alignment quests: [4,1], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 977,
+   "map": 61211650,
+   "cell": 270,
+   "direction": 1,
+   "why": "Tugtora, of the alignment quests: [32,6], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 145,
+   "map": 13060,
+   "cell": 104,
+   "direction": 1,
+   "why": "Zollo de los Antiguos Tiempos, of the alignment quests: [25,-4], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 133,
+   "map": 88081173,
+   "cell": 269,
+   "direction": 1,
+   "why": "Sosh, of the alignment quests: [2,2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 981,
+   "map": 143885,
+   "cell": 202,
+   "direction": 1,
+   "why": "Espía a la fuga, of the alignment quests: [-25,13], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 245,
+   "map": 144418,
+   "cell": 188,
+   "direction": 1,
+   "why": "Seci Ves, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 726,
+   "map": 84675074,
+   "cell": 340,
+   "direction": 1,
+   "why": "Mago de Zo, of the alignment quests: [5,-20], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 726,
+   "map": 84674564,
+   "cell": 424,
+   "direction": 1,
+   "why": "Mago de Zo, of the alignment quests: [4,-18], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 186,
+   "map": 146224,
+   "cell": 342,
+   "direction": 1,
+   "why": "Niamuh Bulkier, of the alignment quests: [-29,-48], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 242,
+   "map": 137762,
+   "cell": 244,
+   "direction": 1,
+   "why": "Mak Gahan, of the alignment quests: [-13,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 312,
+   "map": 144425,
+   "cell": 235,
+   "direction": 3,
+   "why": "Dulce Koneja, of the alignment quests: [-26,41], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 246,
+   "map": 144415,
+   "cell": 326,
+   "direction": 1,
+   "why": "Guerrero Brank Thoof, of the alignment quests: [-26,31], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 342,
+   "map": 140825,
+   "cell": 300,
+   "direction": 1,
+   "why": "Raaga, of the alignment quests: [-19,25], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 357,
+   "map": 142885,
+   "cell": 358,
+   "direction": 3,
+   "why": "Puja Mustam, of the alignment quests: [-23,37], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 364,
+   "map": 146749,
+   "cell": 104,
+   "direction": 1,
+   "why": "Trojen Tihpor, of the alignment quests: [-30,-61], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 258,
+   "map": 142881,
+   "cell": 272,
+   "direction": 1,
+   "why": "Fryda Garra-Nocturna, of the alignment quests: [-23,33], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 367,
+   "map": 144418,
+   "cell": 133,
+   "direction": 3,
+   "why": "Domen, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 320,
+   "map": 148280,
+   "cell": 451,
+   "direction": 1,
+   "why": "Etreuf Yoson, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 321,
+   "map": 144420,
+   "cell": 315,
+   "direction": 3,
+   "why": "Krachan Porterr, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 328,
+   "map": 144419,
+   "cell": 356,
+   "direction": 1,
+   "why": "Dyseo Atolmundo, of the alignment quests: [-26,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1091,
+   "map": 144699,
+   "cell": 174,
+   "direction": 1,
+   "why": "Xelora Busona, of the alignment quests: [-26,-59], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 294,
+   "map": 146237,
+   "cell": 104,
+   "direction": 1,
+   "why": "Tabernero Jarradepalo, of the alignment quests: [-29,-61], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 296,
+   "map": 144698,
+   "cell": 187,
+   "direction": 1,
+   "why": "Tabernero Chatarreo, of the alignment quests: [-26,-58], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 293,
+   "map": 146744,
+   "cell": 160,
+   "direction": 1,
+   "why": "Tabernero Almenú, of the alignment quests: [-30,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 962,
+   "map": 136972,
+   "cell": 272,
+   "direction": 1,
+   "why": "Exoram, of the alignment quests: [-11,-12], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 962,
+   "map": 133894,
+   "cell": 472,
+   "direction": 3,
+   "why": "Exoram, of the alignment quests: [-5,-6] (inside), from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 962,
+   "map": 17046528,
+   "cell": 244,
+   "direction": 1,
+   "why": "Exoram, of the alignment quests: [-4,0] (inside), from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 963,
+   "map": 13091,
+   "cell": 412,
+   "direction": 1,
+   "why": "Xéphirex, of the alignment quests: [25,-35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 963,
+   "map": 148793,
+   "cell": 298,
+   "direction": 1,
+   "why": "Xéphirex, of the alignment quests: [-34,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 277,
+   "map": 145447,
+   "cell": 297,
+   "direction": 1,
+   "why": "Milone Corichel, of the alignment quests: [-28,39], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 805,
+   "map": 144420,
+   "cell": 203,
+   "direction": 3,
+   "why": "Aplastator el Aminal, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 771,
+   "map": 73532161,
+   "cell": 412,
+   "direction": 1,
+   "why": "Klako, of the alignment quests: [-17,0], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1093,
+   "map": 144930,
+   "cell": 272,
+   "direction": 1,
+   "why": "Carcelero de Sabina, of the alignment quests: [-27,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1090,
+   "map": 13091,
+   "cell": 158,
+   "direction": 1,
+   "why": "Pandaulina Rubi, of the alignment quests: [25,-35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1090,
+   "map": 11557,
+   "cell": 356,
+   "direction": 1,
+   "why": "Pandaulina Rubi, of the alignment quests: [22,-37], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 625,
+   "map": 13093,
+   "cell": 188,
+   "direction": 1,
+   "why": "Consejero Boyowa, of the alignment quests: [25,-37], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 323,
+   "map": 143395,
+   "cell": 92,
+   "direction": 3,
+   "why": "Jiay Djaul, of the alignment quests: [-24,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 684,
+   "map": 144418,
+   "cell": 176,
+   "direction": 1,
+   "why": "Divad Dleifrepok, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1097,
+   "map": 88087813,
+   "cell": 188,
+   "direction": 1,
+   "why": "Guardián del pozos, of the alignment quests: [15,18], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 284,
+   "map": 144418,
+   "cell": 104,
+   "direction": 1,
+   "why": "Enamira, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 287,
+   "map": 144419,
+   "cell": 215,
+   "direction": 1,
+   "why": "Tehamó, of the alignment quests: [-26,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 237,
+   "map": 143382,
+   "cell": 455,
+   "direction": 3,
+   "why": "Roca Embrujada, of the alignment quests: [-24,22], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 248,
+   "map": 144420,
+   "cell": 289,
+   "direction": 3,
+   "why": "Guerrero Tink Berval, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 341,
+   "map": 144420,
+   "cell": 341,
+   "direction": 1,
+   "why": "Raaga, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 335,
+   "map": 144420,
+   "cell": 255,
+   "direction": 1,
+   "why": "Sbab, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 310,
+   "map": 144418,
+   "cell": 429,
+   "direction": 3,
+   "why": "Kaffra Kyper, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 365,
+   "map": 141858,
+   "cell": 442,
+   "direction": 3,
+   "why": "Mulic Bere, of the alignment quests: [-21,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 968,
+   "map": 149811,
+   "cell": 328,
+   "direction": 1,
+   "why": "Jefe de los espías, of the alignment quests: [-36,-51], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 969,
+   "map": 148282,
+   "cell": 313,
+   "direction": 1,
+   "why": "Estratega de Bonta, of the alignment quests: [-33,-58], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 743,
+   "map": 68420613,
+   "cell": 468,
+   "direction": 1,
+   "why": "Verrumacha, of the alignment quests: [9,-2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 745,
+   "map": 68420613,
+   "cell": 199,
+   "direction": 1,
+   "why": "Escualo El Rojo, of the alignment quests: [9,-2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 746,
+   "map": 68420613,
+   "cell": 367,
+   "direction": 1,
+   "why": "Guemado Elwapo, of the alignment quests: [9,-2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 118,
+   "map": 68420613,
+   "cell": 451,
+   "direction": 1,
+   "why": "Pork Hetebas, of the alignment quests: [9,-2], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 668,
+   "map": 12582,
+   "cell": 258,
+   "direction": 1,
+   "why": "Capitán Banwana, of the alignment quests: [24,-38], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1103,
+   "map": 12557,
+   "cell": 327,
+   "direction": 1,
+   "why": "Eliebwe Palp Atynte, of the alignment quests: [24,-13] (inside), from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 274,
+   "map": 142880,
+   "cell": 298,
+   "direction": 1,
+   "why": "Rucar, of the alignment quests: [-23,32], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 51,
+   "map": 88081687,
+   "cell": 188,
+   "direction": 1,
+   "why": "Kelog Korflex, of the alignment quests: [3,0], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1104,
+   "map": 144145,
+   "cell": 412,
+   "direction": 1,
+   "why": "Sim el Soft, of the alignment quests: [-25,-17], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 770,
+   "map": 149769,
+   "cell": 328,
+   "direction": 1,
+   "why": "Nikos Monauta, of the alignment quests: [-36,-9], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1010,
+   "map": 146229,
+   "cell": 243,
+   "direction": 1,
+   "why": "Mirleen el Encadenador, of the alignment quests: [-29,-53], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 984,
+   "map": 18437,
+   "cell": 230,
+   "direction": 1,
+   "why": "Sadida con capa bontariana, of the alignment quests: [36,5], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 249,
+   "map": 142371,
+   "cell": 88,
+   "direction": 1,
+   "why": "Guerrero Kad Maxi, of the alignment quests: [-22,35], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 250,
+   "map": 144420,
+   "cell": 186,
+   "direction": 1,
+   "why": "Guerrero Jack el Eruptador, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 252,
+   "map": 144930,
+   "cell": 230,
+   "direction": 1,
+   "why": "Guerrero Xale Gordinflón, of the alignment quests: [-27,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1100,
+   "map": 149815,
+   "cell": 384,
+   "direction": 1,
+   "why": "Risto Cángel, of the alignment quests: [-36,-55], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 307,
+   "map": 145208,
+   "cell": 399,
+   "direction": 3,
+   "why": "Tabach el Secretario Judicial, of the alignment quests: [-27,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 309,
+   "map": 148796,
+   "cell": 106,
+   "direction": 1,
+   "why": "Ybaul, Secretaria Judicial, of the alignment quests: [-34,-60], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 308,
+   "map": 148786,
+   "cell": 385,
+   "direction": 1,
+   "why": "Aigurraf el Secretario Judicial, of the alignment quests: [-34,-50], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1048,
+   "map": 146732,
+   "cell": 203,
+   "direction": 3,
+   "why": "Mac Ronald, of the alignment quests: [-30,-44], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1048,
+   "map": 146229,
+   "cell": 203,
+   "direction": 3,
+   "why": "Mac Ronald, of the alignment quests: [-29,-53], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1042,
+   "map": 84674053,
+   "cell": 468,
+   "direction": 1,
+   "why": "Ramón Santo, of the alignment quests: [3,-17], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1047,
+   "map": 144418,
+   "cell": 92,
+   "direction": 1,
+   "why": "Espía brakmariana, of the alignment quests: [-26,34], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 768,
+   "map": 148282,
+   "cell": 441,
+   "direction": 3,
+   "why": "Vayinklán, of the alignment quests: [-33,-58], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1051,
+   "map": 148280,
+   "cell": 172,
+   "direction": 1,
+   "why": "Cadáver de renegado, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1049,
+   "map": 134663,
+   "cell": 287,
+   "direction": 3,
+   "why": "Terra Cógita, of the alignment quests: [-7,7], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1050,
+   "map": 148280,
+   "cell": 74,
+   "direction": 3,
+   "why": "Renegado bontariano, of the alignment quests: [-33,-56], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1050,
+   "map": 72619522,
+   "cell": 270,
+   "direction": 1,
+   "why": "Renegado bontariano, of the alignment quests: [1,32], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1050,
+   "map": 88211971,
+   "cell": 189,
+   "direction": 3,
+   "why": "Renegado bontariano, of the alignment quests: [0,26], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1050,
+   "map": 88087298,
+   "cell": 203,
+   "direction": 1,
+   "why": "Renegado bontariano, of the alignment quests: [14,21], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1045,
+   "map": 84674562,
+   "cell": 244,
+   "direction": 1,
+   "why": "Ani N'Hubb, of the alignment quests: [4,-20], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1045,
+   "map": 94109696,
+   "cell": 328,
+   "direction": 1,
+   "why": "Ani N'Hubb, of the alignment quests: [1,26] (inside), from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 558,
+   "map": 3865,
+   "cell": 342,
+   "direction": 1,
+   "why": "Megustam Laspelas, of the alignment quests: [7,-25], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 558,
+   "map": 25690624,
+   "cell": 255,
+   "direction": 1,
+   "why": "Megustam Laspelas, of the alignment quests: [-55,15], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1043,
+   "map": 144420,
+   "cell": 411,
+   "direction": 1,
+   "why": "Alma de Terra Bitya, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 1046,
+   "map": 144420,
+   "cell": 468,
+   "direction": 1,
+   "why": "Terra Bitya, of the alignment quests: [-26,36], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 679,
+   "map": 148793,
+   "cell": 413,
+   "direction": 3,
+   "why": "Onidal, of the alignment quests: [-34,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED."
+  },
+  {
+   "npc": 680,
+   "map": 148793,
+   "cell": 105,
+   "direction": 3,
+   "why": "Elviana Tirips, of the alignment quests: [-34,-57], from the coordinates and texts of Quests.d2o. The rooms of the client data carry no names, so on the street map there. The cell is INFERRED: a visible one chosen by hand in the client."
+  },
+  {
+   "npc": 1468,
+   "map": 74977795,
+   "cell": 244,
+   "direction": 1,
+   "why": "Malikila, in the hall where the pair to fight is chosen, from the NPC's own replies. The cell is INFERRED."
+  },
+  {
+   "npc": 1468,
+   "map": 74979841,
+   "cell": 302,
+   "direction": 1,
+   "why": "Malikila, where the pair of that room lets one out. The cell is INFERRED."
+  },
+  {
+   "npc": 1468,
+   "map": 74979843,
+   "cell": 302,
+   "direction": 1,
+   "why": "Malikila, where the pair of that room lets one out. The cell is INFERRED."
+  },
+  {
+   "npc": 1468,
+   "map": 74979845,
+   "cell": 302,
+   "direction": 1,
+   "why": "Malikila, where the pair of that room lets one out. The cell is INFERRED."
+  },
+  {
+   "npc": 1468,
+   "map": 74979847,
+   "cell": 302,
+   "direction": 1,
+   "why": "Malikila, where the pair of that room lets one out. The cell is INFERRED."
+  },
+  {
+   "npc": 1467,
+   "map": 76285958,
+   "cell": 370,
+   "direction": 1,
+   "why": "Serebro guards the way into the crater, by the NPC's own texts: the clearing before it. The 2.07 map closes this cell to walkers, as it does under its NPCs. The cell is INFERRED."
+  },
+  {
+   "npc": 1593,
+   "map": 96470528,
+   "cell": 414,
+   "direction": 3,
+   "why": "The later world's cell 386 is not walkable on the 2.07 map; the nearest one that is. The cell is INFERRED."
+  },
+  {
+   "npc": 81,
+   "map": 88081176,
+   "cell": 300,
+   "direction": 1,
+   "why": "dofus.jeuxonline.info/article/1710: the tavern of [2,-1]. The cell is INFERRED."
+  },
+  {
+   "npc": 682,
+   "map": 13091,
+   "cell": 284,
+   "direction": 1,
+   "why": "dofus.jeuxonline.info/article/1710: Pandala, [25,-35]. The cell is INFERRED."
+  },
+  {
+   "npc": 681,
+   "map": 12067,
+   "cell": 300,
+   "direction": 1,
+   "why": "dofus.jeuxonline.info/article/1710: Pandala, [23,-35]. The cell is INFERRED."
+  },
+  {
+   "npc": 26,
+   "map": 88080664,
+   "cell": 300,
+   "direction": 1,
+   "why": "dofus.jeuxonline.info/article/1710: [1,-1]. The cell is INFERRED."
   }
  ]
 }

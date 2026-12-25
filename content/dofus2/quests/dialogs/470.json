@@ -1,0 +1,63 @@
+{
+ "npc": 470,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=263&PO>761,0&PO>8250,0&PO>418,0&PO>648,0&PO>649,0&PO>1672,0&PO>1690,0&PO>291,0&PO>1894,0&PO>1890,0&PO>7258,0&Qo=263",
+   "message": 2263
+  },
+  {
+   "criterion": "Qo=262&PO>6859,0&Qo=262",
+   "message": 2266
+  },
+  {
+   "criterion": "Xc=44",
+   "message": 2265
+  }
+ ],
+ "messages": {
+  "2263": [
+   {
+    "reply": 1897,
+    "criterion": "Qo=263&PO>761,0&PO>8250,0&PO>418,0&PO>648,0&PO>649,0&PO>1672,0&PO>1690,0&PO>291,0&PO>1894,0&PO>1890,0&PO>7258,0&Qo=263",
+    "do": [
+     "item.take:761:1",
+     "item.take:8250:1",
+     "item.take:418:1",
+     "item.take:648:1",
+     "item.take:649:1",
+     "item.take:1672:1",
+     "item.take:1690:1",
+     "item.take:291:1",
+     "item.take:1894:1",
+     "item.take:1890:1",
+     "item.take:7258:1",
+     "quest.objective:44:263"
+    ],
+    "next": 2264
+   }
+  ],
+  "2264": [],
+  "2265": [
+   {
+    "reply": 1898,
+    "criterion": "Xc=44",
+    "do": [
+     "quest.begin:44"
+    ]
+   }
+  ],
+  "2266": [
+   {
+    "reply": 1901,
+    "criterion": "Qo=262&PO>6859,0&Qo=262",
+    "do": [
+     "item.take:6859:1",
+     "quest.objective:44:262"
+    ],
+    "next": 2269
+   }
+  ],
+  "2269": []
+ }
+}

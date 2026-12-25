@@ -1,0 +1,26 @@
+{
+ "npc": 520,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=716&Qo=4639&PO>12277,0",
+   "message": 318
+  }
+ ],
+ "messages": {
+  "318": [
+   {
+    "reply": 8795,
+    "criterion": "Qa=716&Qo=4639&PO>12277,0",
+    "do": [
+     "item.take:12277:1",
+     "item.give:12278:1",
+     "quest.objective:716:4639"
+    ]
+   },
+   {
+    "reply": 329
+   }
+  ]
+ }
+}

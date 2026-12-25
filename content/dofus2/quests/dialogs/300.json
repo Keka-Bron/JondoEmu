@@ -1,0 +1,34 @@
+{
+ "npc": 300,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=5243",
+   "message": 1167
+  }
+ ],
+ "messages": {
+  "1167": [
+   {
+    "reply": 11312,
+    "criterion": "Qo=5243",
+    "next": 10355
+   }
+  ],
+  "10355": [
+   {
+    "reply": 11311,
+    "criterion": "Qo=5243&PK>99",
+    "do": [
+     "quest.objective:796:5243",
+     "kamas:-100",
+     "item.give:12780:1"
+    ]
+   },
+   {
+    "reply": 11313,
+    "criterion": "Qo=5243"
+   }
+  ]
+ }
+}

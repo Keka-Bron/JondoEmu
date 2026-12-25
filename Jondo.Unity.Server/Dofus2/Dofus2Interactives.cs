@@ -5,6 +5,7 @@ using Jondo.Dofus2.Data;
 using Jondo.Dofus2.Protocol;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.World.Quests;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
@@ -31,8 +32,13 @@ internal static class Dofus2Interactives
     private const int ZaapMinimumCost = 10;
     private const uint TeleporterDialog = 10;
 
-    internal sealed record Element(int Id, int Cell, int Type, IReadOnlyList<(int Skill, bool Enabled)> Skills);
-    private sealed record Warp(int Skill, long ToMap, int ToCell);
+    internal sealed record Element(int Id, int Cell, int Type, IReadOnlyList<(int Skill, bool Enabled)> Skills, bool Animated = false)
+    {
+        /// <summary>The item anybody picks up here in an event, or 0.</summary>
+        internal int Finds { get; init; }
+    }
+    /// <summary>A way through an element; its criterion is one of our own rows', the later world's name what 2.07 lacks.</summary>
+    private sealed record Warp(int Skill, long ToMap, int ToCell, string Criterion = "");
 
     private static string _clientFolder = "";
     private static ElementsFile? _elements;
@@ -76,6 +82,7 @@ internal static class Dofus2Interactives
             if (entry.Value.TryGetProperty("tipo", out var tipo) && tipo.TryGetInt64(out long type) && type is > 0 and < int.MaxValue)
                 types[entry.Name] = (int)type;
         _typeOfDrawing = types;
+        Dofus2InteractiveTypes.Open();
 
         var skills = new Dictionary<int, List<(int, int)>>();
         foreach (var skill in D2oFile.Open(Path.Combine(common, "Skills.d2o")).ReadAll())
@@ -113,17 +120,26 @@ internal static class Dofus2Interactives
                 {
                     int id = (int)graphic.Identifier;
                     if (id <= 0 || found.ContainsKey(id)) continue;
+                    var data = _elements.Get((int)graphic.ElementId);
+                    string drawing = Drawing(data);
                     int type = _teleporters.TryGetValue((mapId, id), out int teleporter)
                         ? teleporter
-                        : _typeOfDrawing.GetValueOrDefault(Drawing(_elements.Get((int)graphic.ElementId)), -1);
+                        : Dofus2InteractiveTypes.Of(mapId, id, drawing) ?? _typeOfDrawing.GetValueOrDefault(drawing, -1);
                     if (type is ZaapType or ZaapiType && teleporter == 0) type = -1; // Not one of the known ones.
                     var skills = new List<(int Skill, bool Enabled)>();
+                    var find = Dofus2InteractiveTypes.FindOf((int)graphic.ElementId);
+                    if (find is not null)
+                    {
+                        type = Dofus2JobData.EventElement;
+                        skills.Add((find.Skill, true));
+                    }
                     foreach (var (skill, job) in _skillsOfType.GetValueOrDefault(type, []))
-                        skills.Add((skill, job == BaseJob));
+                        if (find is null && Dofus2InteractiveTypes.Does(id, skill) && skill != Dofus2Souls.RiseSkill && !Dofus2InteractiveTypes.IsFind(skill)) skills.Add((skill, job == BaseJob)); // Skills.d2o files it under obsidian.
+                    if (drawing == Dofus2Souls.PhoenixDrawing) skills.Add((Dofus2Souls.RiseSkill, true));
                     if (_warps.TryGetValue((mapId, id), out var warp) && skills.All(s => s.Skill != warp.Skill))
                         skills.Add((warp.Skill, true));
                     if (type < 0 && skills.Count == 0) continue;
-                    found[id] = new Element(id, cell.CellId, type, skills);
+                    found[id] = new Element(id, cell.CellId, type, skills, data is EntityElementData) { Finds = find?.Item ?? 0 };
                 }
         return found.Values.OrderBy(e => e.Id).ToList();
     }
@@ -136,7 +152,7 @@ internal static class Dofus2Interactives
         _ => "",
     };
 
-    private static uint SkillUid(int element, int index) => (uint)(element * 8 + index + 1);
+    internal static uint SkillUid(int element, int index) => (uint)(element * 8 + index + 1);
 
     public static List<InteractiveElement> InteractivesOf(long mapId) => On(mapId).Select(e => new InteractiveElement
     {
@@ -147,6 +163,15 @@ internal static class Dofus2Interactives
         DisabledSkills = e.Skills.Select((s, i) => (s, i)).Where(x => !x.s.Enabled)
             .Select(x => new InteractiveElementSkill { SkillId = (uint)x.s.Skill, SkillInstanceUid = SkillUid(e.Id, x.i) }).ToList(),
     }).ToList();
+
+    /// <summary>
+    /// The resting state of the elements drawn with bones (gallery lights, trapdoors): the client gives those no
+    /// animation of its own (MapRenderer.useDefautState is only on in the map editor), so without a state they are
+    /// zero pixels wide, neither seen nor clicked. A resource's state is told by its job.
+    /// </summary>
+    public static List<StatedElement> StatesOf(long mapId) => On(mapId)
+        .Where(e => e.Animated && !e.Skills.Any(s => Dofus2JobData.Skills.TryGetValue(s.Skill, out var skill) && skill.IsGathering))
+        .Select(e => new StatedElement { ElementId = (uint)e.Id, ElementCellId = (uint)e.Cell, ElementState = 0 }).ToList();
 
     // ----- using them -----------------------------------------------------------------------------------------
 
@@ -164,7 +189,13 @@ internal static class Dofus2Interactives
 
         if (_warps.TryGetValue((player.MapId, elementId), out var warp) && warp.Skill == skill)
         {
-            Dofus2Log.Info(Tag, $"{player.Character.Name} takes {elementId} on {player.MapId} to {warp.ToMap}");
+            if (warp.Criterion.Length > 0 && !QuestCriterion.Judge(warp.Criterion, Dofus2ItemCriteria.FactsOf(player)).Met)
+            {
+                await player.Connection.SendAsync(Dofus2Belongings.Line(1, 1));
+                return;
+            }
+            Dofus2World.HangUp(player);
+            Dofus2Log.Info(Tag, $"character {player.Character.Id} takes {elementId} on {player.MapId} to {warp.ToMap}");
             await Dofus2World.TeleportAsync(player, warp.ToMap, warp.ToCell);
             return;
         }
@@ -206,15 +237,20 @@ internal static class Dofus2Interactives
         var list = teleporterType == 0 ? _zaaps : _zaapis;
         var target = list.FirstOrDefault(d => d.Map == mapId);
         if (target.Map == 0 || player.Dialog != TeleporterDialog) return;
+        // The window is the one of a teleporter of this map, and of its kind.
+        if (list.All(d => d.Map != player.MapId)) return;
         if (teleporterType == 1 && AreaOf(mapId) != AreaOf(player.MapId)) return;
         long cost = teleporterType == 0 ? ZaapCost(player.MapId, mapId) : ZaapiCost;
-        if (player.Progress.Kamas < cost) return;
-        player.Progress.Kamas -= cost;
-        player.Progress.Save();
+        KamasUpdateMessage purse;
+        lock (Dofus2Ledger.Gate)
+        {
+            if (player.Progress.Kamas < cost) return;
+            purse = Dofus2Commerce.Pay(player, -cost);
+        }
         player.Dialog = 0;
         await player.Connection.SendAsync(new LeaveDialogMessage { DialogType = TeleporterDialog });
-        await player.Connection.SendAsync(new KamasUpdateMessage { KamasTotal = (int)Math.Min(player.Progress.Kamas, int.MaxValue) });
-        Dofus2Log.Info(Tag, $"{player.Character.Name} travels to {mapId} for {cost} kamas");
+        await player.Connection.SendAsync(purse);
+        Dofus2Log.Info(Tag, $"character {player.Character.Id} travels to {mapId} for {cost} kamas");
         await Dofus2World.TeleportAsync(player, mapId, Beside(mapId, target.Cell));
     }
 
@@ -222,10 +258,24 @@ internal static class Dofus2Interactives
     public static (long Map, int Cell)? FloorWarp(long mapId, int cellId) =>
         _floorWarps.TryGetValue((mapId, cellId), out var to) ? to : null;
 
+    /// <summary>The doors and stairs of a map, and where each leads.</summary>
+    internal static ILookup<long, (int Element, int Skill, long ToMap, int ToCell)> Doors() =>
+        _warps.ToLookup(w => w.Key.Map, w => (w.Key.Element, w.Value.Skill, w.Value.ToMap, w.Value.ToCell));
+
+    /// <summary>The cells of a map that lead elsewhere when one stops on them.</summary>
+    internal static ILookup<long, (int Cell, long ToMap, int ToCell)> FloorWarps() =>
+        _floorWarps.ToLookup(w => w.Key.Map, w => (w.Key.Cell, w.Value.Map, w.Value.Cell));
+
+    internal static IReadOnlyList<(long Map, int Cell)> Zaaps => _zaaps;
+    internal static IReadOnlyList<(long Map, int Cell)> Zaapis => _zaapis;
+
     private static IEnumerable<(long Map, int Cell)> Destinations(List<(long Map, int Cell)> list, long from) =>
         list.Where(d => d.Map != from);
 
-    private static int AreaOf(long mapId) => _areaOfSubArea.GetValueOrDefault(Dofus2Maps.SubAreaOf(mapId), -1);
+    internal static int AreaOf(long mapId) => _areaOfSubArea.GetValueOrDefault(Dofus2Maps.SubAreaOf(mapId), -1);
+
+    /// <summary>What flying between two prisms costs: a zaap's price.</summary>
+    internal static long TravelCost(long from, long to) => ZaapCost(from, to);
 
     private static long ZaapCost(long from, long to)
     {
@@ -235,7 +285,7 @@ internal static class Dofus2Interactives
     }
 
     /// <summary>The walkable cell nearest a teleporter, where the traveller arrives.</summary>
-    private static int Beside(long mapId, int cell)
+    internal static int Beside(long mapId, int cell)
     {
         var free = Enumerable.Range(0, 560).Where(c => c != cell && Dofus2Maps.IsWalkable(mapId, c)).ToList();
         return free.Count == 0 ? cell : free.OrderBy(c => Dofus2Maps.Distance(c, cell)).ThenBy(c => c).First();
@@ -280,10 +330,10 @@ internal static class Dofus2Interactives
     private static void LoadWarps()
     {
         var warps = new Dictionary<(long, int), Warp>();
-        void Add(long map, int element, int cell, int skill, long toMap, int toCell)
+        void Add(long map, int element, int cell, int skill, long toMap, int toCell, string criterion = "")
         {
             if (skill <= 0 || !Dofus2Maps.Exists(toMap) || !SameElement(map, element, cell)) return;
-            warps.TryAdd((map, element), new Warp(skill, toMap, Math.Clamp(toCell, 0, 559)));
+            warps.TryAdd((map, element), new Warp(skill, toMap, Math.Clamp(toCell, 0, 559), criterion));
         }
         var floor = new Dictionary<(long, int), (long, int)>();
         void AddFloor(JsonElement p)
@@ -305,7 +355,8 @@ internal static class Dofus2Interactives
                     long map = w.GetProperty("map").GetInt64();
                     int element = w.GetProperty("element").GetInt32();
                     Add(map, element, CellOf(map, element), w.GetProperty("skill").GetInt32(),
-                        w.GetProperty("toMap").GetInt64(), w.GetProperty("toCell").GetInt32());
+                        w.GetProperty("toMap").GetInt64(), w.GetProperty("toCell").GetInt32(),
+                        w.TryGetProperty("criterion", out var criterion) ? criterion.GetString() ?? "" : "");
                     if (w.TryGetProperty("breed", out var breed)) statues[breed.GetInt32()] = (map, CellOf(map, element));
                 }
             if (own.TryGetProperty("floor", out var ownFloor))
@@ -334,11 +385,12 @@ internal static class Dofus2Interactives
         try
         {
             var authored = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/teleports.json"))).RootElement;
-            foreach (var p in authored.GetProperty("passages").EnumerateArray())
+            // A "remove" row only takes a door away from the later world: it has no destination to read.
+            foreach (var p in authored.GetProperty("passages").EnumerateArray().Where(p => !p.TryGetProperty("remove", out _)))
                 Add(p.GetProperty("map").GetInt64(), p.GetProperty("element").GetInt32(), p.GetProperty("cell").GetInt32(),
                     p.GetProperty("skill").GetInt32(), p.GetProperty("toMap").GetInt64(), p.GetProperty("toCell").GetInt32());
             var passages = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("interactives/floor_passages.json"))).RootElement;
-            foreach (var p in passages.GetProperty("passages").EnumerateArray()) AddFloor(p);
+            foreach (var p in passages.GetProperty("passages").EnumerateArray().Where(p => !p.TryGetProperty("remove", out _))) AddFloor(p);
         }
         catch (Exception ex)
         {
@@ -353,7 +405,7 @@ internal static class Dofus2Interactives
     private static bool SameElement(long mapId, int elementId, int cellId) => CellOf(mapId, elementId) == cellId;
 
     /// <summary>The cell an interactive element stands on in the 2.07 map file, -1 when the map has no such element.</summary>
-    private static int CellOf(long mapId, int elementId)
+    internal static int CellOf(long mapId, int elementId)
     {
         var map = Dofus2Maps.Map(mapId);
         if (map is null) return -1;

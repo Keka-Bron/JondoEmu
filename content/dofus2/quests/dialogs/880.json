@@ -1,0 +1,45 @@
+{
+ "npc": 880,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=786",
+   "message": 9903
+  },
+  {
+   "criterion": "Qo=5070",
+   "message": 3796
+  },
+  {
+   "criterion": "Xc=191",
+   "message": 9903
+  }
+ ],
+ "messages": {
+  "3796": [
+   {
+    "reply": 3333,
+    "criterion": "Qo=5070",
+    "do": [
+     "quest.fight:samash"
+    ]
+   }
+  ],
+  "9903": [
+   {
+    "reply": 10657,
+    "criterion": "Qo=786",
+    "do": [
+     "quest.fight:dare"
+    ]
+   },
+   {
+    "reply": 10657,
+    "criterion": "Xc=191",
+    "do": [
+     "quest.begin:191"
+    ]
+   }
+  ]
+ }
+}

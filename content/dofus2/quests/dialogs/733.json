@@ -1,0 +1,28 @@
+{
+ "npc": 733,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=796",
+   "message": 10325
+  }
+ ],
+ "messages": {
+  "3024": [
+   {
+    "reply": 2670,
+    "next": 3025
+   }
+  ],
+  "3025": [],
+  "10325": [
+   {
+    "reply": 11269,
+    "criterion": "Xc=796",
+    "do": [
+     "quest.begin:796"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "npc": 790,
+ "why": "Teaches smithmagic. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts. INFERRED too: the replies share the three messages out in the order of their ids. She has no line for whoever learns or cannot: the information message tells it.",
+ "start": [
+  {
+   "message": 3268
+  }
+ ],
+ "messages": {
+  "3268": [
+   {
+    "reply": 2909,
+    "if": "!job.knows:62",
+    "do": [
+     "job.learn:62"
+    ]
+   },
+   {
+    "reply": 2910,
+    "if": "!job.knows:64",
+    "do": [
+     "job.learn:64"
+    ]
+   },
+   {
+    "reply": 2911,
+    "if": "!job.knows:63",
+    "do": [
+     "job.learn:63"
+    ]
+   },
+   {
+    "reply": 2912,
+    "if": "!job.knows:47",
+    "do": [
+     "job.learn:47"
+    ]
+   },
+   {
+    "reply": 2913,
+    "next": 3269
+   }
+  ],
+  "3269": [
+   {
+    "reply": 2914,
+    "if": "!job.knows:48",
+    "do": [
+     "job.learn:48"
+    ]
+   },
+   {
+    "reply": 2915,
+    "if": "!job.knows:43",
+    "do": [
+     "job.learn:43"
+    ]
+   },
+   {
+    "reply": 2916,
+    "if": "!job.knows:45",
+    "do": [
+     "job.learn:45"
+    ]
+   },
+   {
+    "reply": 2917,
+    "next": 3270
+   }
+  ],
+  "3270": [
+   {
+    "reply": 2918,
+    "if": "!job.knows:46",
+    "do": [
+     "job.learn:46"
+    ]
+   },
+   {
+    "reply": 2919,
+    "if": "!job.knows:50",
+    "do": [
+     "job.learn:50"
+    ]
+   },
+   {
+    "reply": 2920,
+    "if": "!job.knows:44",
+    "do": [
+     "job.learn:44"
+    ]
+   },
+   {
+    "reply": 2921,
+    "if": "!job.knows:49",
+    "do": [
+     "job.learn:49"
+    ]
+   }
+  ]
+ }
+}

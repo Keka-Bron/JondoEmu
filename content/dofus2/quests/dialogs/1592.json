@@ -1,0 +1,32 @@
+{
+ "npc": 1592,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 11914
+  }
+ ],
+ "messages": {
+  "11914": [
+   {
+    "reply": 13521,
+    "next": 12024
+   }
+  ],
+  "12024": [
+   {
+    "reply": 13520
+   },
+   {
+    "reply": 13519,
+    "criterion": "Xc=950",
+    "do": [
+     "quest.begin:950"
+    ],
+    "next": 12025
+   }
+  ],
+  "12025": []
+ }
+}

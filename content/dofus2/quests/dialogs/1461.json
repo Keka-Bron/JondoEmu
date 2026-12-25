@@ -1,0 +1,264 @@
+{
+ "npc": 1461,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=720",
+   "message": 9229
+  },
+  {
+   "criterion": "Qa=721",
+   "message": 9229
+  },
+  {
+   "criterion": "Qa=722",
+   "message": 9229
+  },
+  {
+   "criterion": "Qa=723",
+   "message": 9229
+  },
+  {
+   "criterion": "PL>150",
+   "message": 9183
+  },
+  {
+   "criterion": "PL>100&PL<151",
+   "message": 9225
+  },
+  {
+   "offer": true,
+   "message": 9210
+  }
+ ],
+ "messages": {
+  "9183": [
+   {
+    "reply": 9420,
+    "next": 9211
+   },
+   {
+    "reply": 9423,
+    "next": 9212
+   },
+   {
+    "reply": 9444,
+    "next": 9221
+   },
+   {
+    "reply": 9458,
+    "criterion": "Xc=723",
+    "do": [
+     "quest.begin:723"
+    ],
+    "next": 9229
+   }
+  ],
+  "9208": [
+   {
+    "reply": 9415
+   },
+   {
+    "reply": 9416
+   },
+   {
+    "reply": 9417
+   },
+   {
+    "reply": 9418
+   }
+  ],
+  "9210": [
+   {
+    "reply": 9458,
+    "criterion": "PL<51&Xc=720",
+    "do": [
+     "quest.begin:720"
+    ],
+    "next": 9229
+   },
+   {
+    "reply": 9459,
+    "criterion": "PL>50&PL<101&Xc=721",
+    "do": [
+     "quest.begin:721"
+    ],
+    "next": 9229
+   },
+   {
+    "reply": 9420,
+    "next": 9211
+   },
+   {
+    "reply": 9423,
+    "next": 9212
+   },
+   {
+    "reply": 9444,
+    "next": 9221
+   }
+  ],
+  "9211": [
+   {
+    "reply": 9421,
+    "next": 9212
+   },
+   {
+    "reply": 9422
+   }
+  ],
+  "9212": [
+   {
+    "reply": 9424,
+    "next": 9214
+   },
+   {
+    "reply": 9429,
+    "next": 9216
+   },
+   {
+    "reply": 9432,
+    "next": 9218
+   },
+   {
+    "reply": 9439,
+    "next": 9220
+   }
+  ],
+  "9214": [
+   {
+    "reply": 9425,
+    "next": 9212
+   },
+   {
+    "reply": 9426
+   }
+  ],
+  "9216": [
+   {
+    "reply": 9430,
+    "next": 9212
+   },
+   {
+    "reply": 9431
+   }
+  ],
+  "9218": [
+   {
+    "reply": 9433,
+    "next": 9212
+   },
+   {
+    "reply": 9434
+   }
+  ],
+  "9220": [
+   {
+    "reply": 9440,
+    "next": 9212
+   },
+   {
+    "reply": 9441
+   }
+  ],
+  "9221": [],
+  "9223": [
+   {
+    "reply": 9446
+   },
+   {
+    "reply": 9447
+   },
+   {
+    "reply": 9448
+   },
+   {
+    "reply": 9449
+   }
+  ],
+  "9225": [
+   {
+    "reply": 10079,
+    "next": 9583
+   },
+   {
+    "reply": 9420,
+    "next": 9211
+   },
+   {
+    "reply": 9423,
+    "next": 9212
+   },
+   {
+    "reply": 9444,
+    "next": 9221
+   },
+   {
+    "reply": 9451,
+    "criterion": "Xc=722",
+    "do": [
+     "quest.begin:722"
+    ],
+    "next": 9229
+   }
+  ],
+  "9227": [
+   {
+    "reply": 9452
+   },
+   {
+    "reply": 9453
+   },
+   {
+    "reply": 9454
+   },
+   {
+    "reply": 9455
+   }
+  ],
+  "9229": [
+   {
+    "reply": 9414,
+    "criterion": "Qa=720&Qo=4757&PO>12456,19",
+    "do": [
+     "item.take:12456:20",
+     "quest.objective:720:4757"
+    ],
+    "next": 9208
+   },
+   {
+    "reply": 9419,
+    "criterion": "Qa=721&Qo=4758&PO>12457,19",
+    "do": [
+     "item.take:12457:20",
+     "quest.objective:721:4758"
+    ],
+    "next": 9223
+   },
+   {
+    "reply": 9445,
+    "criterion": "Qa=722&Qo=4759&PO>12458,19",
+    "do": [
+     "item.take:12458:20",
+     "quest.objective:722:4759"
+    ],
+    "next": 9227
+   },
+   {
+    "reply": 9450,
+    "criterion": "Qa=723&Qo=4760&PO>12459,19",
+    "do": [
+     "item.take:12459:20",
+     "quest.objective:723:4760"
+    ],
+    "next": 9208
+   }
+  ],
+  "9583": [
+   {
+    "reply": 9420,
+    "next": 9211
+   }
+  ]
+ }
+}

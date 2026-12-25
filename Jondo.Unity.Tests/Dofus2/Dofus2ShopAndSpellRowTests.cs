@@ -28,17 +28,27 @@ public sealed class Dofus2ShopAndSpellRowTests
         var root = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/shops.json"))).RootElement;
         var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/npcs.json"))).RootElement.GetProperty("spawns")
             .EnumerateArray().Select(s => (s.GetProperty("map").GetInt64(), s.GetProperty("npc").GetInt32())).ToHashSet();
+        // The 3.6 placements are read too.
+        foreach (var map in JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/official.json"))).RootElement.GetProperty("maps").EnumerateArray())
+            foreach (var spawn in map.GetProperty("spawns").EnumerateArray())
+                spawns.Add((map.GetProperty("map").GetInt64(), spawn.GetProperty("npc").GetInt32()));
+        // So are the quests' people, when they are there for everybody.
+        foreach (var spawn in JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/quests/npcs.json"))).RootElement.GetProperty("spawns").EnumerateArray())
+            if (!spawn.TryGetProperty("criterion", out var asked) || string.IsNullOrEmpty(asked.GetString()))
+                spawns.Add((spawn.GetProperty("map").GetInt64(), spawn.GetProperty("npc").GetInt32()));
 
         var sold = new HashSet<int>();
         var parts = new Dictionary<string, List<int>>();
         foreach (var shop in root.GetProperty("shops").EnumerateArray())
         {
             int npc = shop.GetProperty("npc").GetInt32();
-            long map = shop.GetProperty("map").GetInt64();
+            var maps = shop.TryGetProperty("maps", out var several)
+                ? several.EnumerateArray().Select(m => m.GetInt64()).ToList() : [shop.GetProperty("map").GetInt64()];
             Assert.True(npcs.TryGetValue(npc, out var template), $"shop NPC {npc} is not in the client");
             Assert.Contains(Dofus2Shops.BuySellAction, ((IList)template!["actions"]!).Cast<object>().Select(Convert.ToInt32));
-            Assert.Contains((map, npc), spawns);
+            Assert.All(maps, map => Assert.Contains((map, npc), spawns));
             Assert.False(string.IsNullOrWhiteSpace(shop.GetProperty("why").GetString()));
+            if (!shop.TryGetProperty("itemTypes", out _)) continue;
             var mine = shop.GetProperty("itemTypes").EnumerateArray().Select(t => t.GetInt32()).ToList();
             sold.UnionWith(mine);
             // A list split in parts has every part, each once.

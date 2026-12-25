@@ -1,0 +1,45 @@
+{
+ "npc": 53,
+ "why": "Teaches farmer. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 30
+  }
+ ],
+ "messages": {
+  "30": [
+   {
+    "reply": 270,
+    "next": 334
+   },
+   {
+    "reply": 271,
+    "if": "job.canLearn:28",
+    "do": [
+     "job.learn:28"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 271,
+    "if": "!job.knows:28&!job.canLearn:28",
+    "next": 336
+   }
+  ],
+  "334": [
+   {
+    "reply": 271,
+    "if": "job.canLearn:28",
+    "do": [
+     "job.learn:28"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 271,
+    "if": "!job.knows:28&!job.canLearn:28",
+    "next": 336
+   }
+  ]
+ }
+}

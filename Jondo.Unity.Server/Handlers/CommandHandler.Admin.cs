@@ -769,7 +769,7 @@ namespace Jondo.Unity.Server.Handlers
                     Console.WriteLine($"[Commands] An announcement did not reach {s.State.CharacterName}: {ex.Message}");
                 }
             }
-            return told;
+            return told + await Dofus2.Dofus2StaffDesk.AnnounceAsync(key, values);
         }
 
         /// <summary>Every connected character written to the database now, each on its own turn.</summary>
@@ -801,9 +801,7 @@ namespace Jondo.Unity.Server.Handlers
             string word = rest.Trim();
             if (word.Equals("cancel", StringComparison.OrdinalIgnoreCase))
             {
-                var pending = Interlocked.Exchange(ref _shutdownCountdown, null);
-                pending?.Cancel();
-                await ReplyAsync(session, pending != null ? "shutdown.cancelled" : "shutdown.none");
+                await ReplyAsync(session, CancelShutdown() ? "shutdown.cancelled" : "shutdown.none");
                 return;
             }
             int minutes = 0;
@@ -817,10 +815,24 @@ namespace Jondo.Unity.Server.Handlers
             string who = GameState.CharacterName ?? "";
             ActivityJournal.Current.Write("admin.server.shutdown", session.AccountId, GameState.CharacterId,
                 new { minutes, via = "command" });
+            await ReplyAsync(session, minutes == 0 ? "shutdown.now" : "shutdown.scheduled", minutes);
+            await ScheduleShutdownAsync(minutes, who);
+        }
+
+        /// <summary>Takes back the countdown under way; false when there is none.</summary>
+        internal static bool CancelShutdown()
+        {
+            var pending = Interlocked.Exchange(ref _shutdownCountdown, null);
+            pending?.Cancel();
+            return pending != null;
+        }
+
+        /// <summary>Stops the server now, or after the countdown everybody in the world hears.</summary>
+        internal static async Task ScheduleShutdownAsync(int minutes, string who)
+        {
             Console.WriteLine($"[Commands] {who} asks for the server to stop in {minutes} minute(s).");
             if (minutes == 0)
             {
-                await ReplyAsync(session, "shutdown.now");
                 _ = Task.Run(async () =>
                 {
                     await Task.Delay(500);
@@ -832,7 +844,6 @@ namespace Jondo.Unity.Server.Handlers
             var countdown = new CancellationTokenSource();
             Interlocked.Exchange(ref _shutdownCountdown, countdown)?.Cancel();
             await AnnounceToAllAsync("shutdown.announce", minutes);
-            await ReplyAsync(session, "shutdown.scheduled", minutes);
             _ = Task.Run(async () =>
             {
                 try

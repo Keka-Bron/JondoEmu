@@ -1,0 +1,26 @@
+{
+ "npc": 742,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qf=135&Qa!137&Qf!137",
+   "message": 3101
+  }
+ ],
+ "messages": {
+  "3101": [
+   {
+    "reply": 2738
+   },
+   {
+    "reply": 2737,
+    "criterion": "Xc=137",
+    "do": [
+     "quest.begin:137"
+    ],
+    "next": 3102
+   }
+  ],
+  "3102": []
+ }
+}

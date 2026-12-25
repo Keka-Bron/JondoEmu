@@ -1,0 +1,83 @@
+{
+ "npc": 61,
+ "why": "Teaches miner. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 36
+  }
+ ],
+ "messages": {
+  "36": [
+   {
+    "reply": 321,
+    "next": 404
+   },
+   {
+    "reply": 323,
+    "next": 405
+   },
+   {
+    "reply": 324,
+    "next": 406
+   },
+   {
+    "reply": 322,
+    "if": "job.canLearn:24",
+    "do": [
+     "job.learn:24"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 322,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 336
+   }
+  ],
+  "404": [
+   {
+    "reply": 322,
+    "if": "job.canLearn:24",
+    "do": [
+     "job.learn:24"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 322,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 336
+   }
+  ],
+  "405": [
+   {
+    "reply": 322,
+    "if": "job.canLearn:24",
+    "do": [
+     "job.learn:24"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 322,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 336
+   }
+  ],
+  "406": [
+   {
+    "reply": 322,
+    "if": "job.canLearn:24",
+    "do": [
+     "job.learn:24"
+    ],
+    "next": 335
+   },
+   {
+    "reply": 322,
+    "if": "!job.knows:24&!job.canLearn:24",
+    "next": 336
+   }
+  ]
+ }
+}

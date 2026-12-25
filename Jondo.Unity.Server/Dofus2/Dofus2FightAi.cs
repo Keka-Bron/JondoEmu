@@ -23,11 +23,12 @@ internal sealed partial class Dofus2Fighter
         if (target is not null) _castsOn[(spell.SpellId, target.Id)] = _castsOn.GetValueOrDefault((spell.SpellId, target.Id)) + 1;
     }
 
-    /// <summary>It has the AP for the spell, has not cast it too often this turn and has let its interval pass.</summary>
+    /// <summary>It has the AP for the spell, has not cast it too often this turn, has let its interval pass and is in a state to.</summary>
     public bool Ready(Dofus2SpellLevel spell) =>
         spell.ApCost <= Ap && Turns > spell.InitialCooldown
         && (spell.MaxCastPerTurn <= 0 || _casts.GetValueOrDefault(spell.SpellId) < spell.MaxCastPerTurn)
-        && (spell.CastInterval <= 0 || !_lastCast.TryGetValue(spell.SpellId, out int last) || Turns - last >= spell.CastInterval);
+        && (spell.CastInterval <= 0 || !_lastCast.TryGetValue(spell.SpellId, out int last) || Turns - last >= spell.CastInterval)
+        && Turns >= Waits.GetValueOrDefault(spell.SpellId) && StatesAllow(spell);
 
     public bool HasCast(Dofus2SpellLevel spell) => _casts.ContainsKey(spell.SpellId);
 
@@ -76,7 +77,7 @@ internal sealed partial class Dofus2Fight
     {
         for (int casts = 0; casts < MostCasts && fighter.Alive && !_endsTurn && !Decided; casts++)
         {
-            if ((SummonPlan(fighter) ?? BestCast(fighter, fighter.Cell)) is { } plan)
+            if ((OpensUp(fighter) ?? SummonPlan(fighter) ?? BestCast(fighter, fighter.Cell)) is { } plan)
             {
                 await CastAsync(fighter, plan.Spell, plan.Cell);
                 continue;
@@ -84,9 +85,14 @@ internal sealed partial class Dofus2Fight
             if (fighter.Mp <= 0 || Nearest(fighter) is not { } foe) return;
             var reach = Reachable(fighter.Cell, fighter.Mp);
             int stop = reach.Keys.Where(c => c != fighter.Cell).OrderBy(c => reach[c].Steps)
-                .FirstOrDefault(c => BestCast(fighter, c) is not null, -1);
+                .FirstOrDefault(c => BestCast(fighter, c) is not null && Arrives(fighter, reach, c), -1);
             bool attacks = stop >= 0;
-            if (!attacks) stop = reach.Keys.OrderBy(c => Dofus2Maps.Distance(c, foe.Cell)).ThenBy(c => reach[c].Steps).First();
+            if (!attacks)
+            {
+                var way = WayTo(foe.Cell, fighter.Cell);
+                stop = reach.Keys.OrderBy(c => way.GetValueOrDefault(c, int.MaxValue)).ThenBy(c => Dofus2Maps.Distance(c, foe.Cell))
+                    .ThenBy(c => reach[c].Steps).First();
+            }
             await WalkAsync(fighter, reach, stop);
             if (!attacks) return;
         }
@@ -99,13 +105,42 @@ internal sealed partial class Dofus2Fight
 
     private sealed record Plan(Dofus2SpellLevel Spell, int Cell, double Worth);
 
-    /// <summary>The first summon it can bring in, as near an enemy as the spell lets it.</summary>
+    /// <summary>
+    /// The spell with which a boss drops its own invulnerability, once it holds the states it asks for (Kordis, the Tengu).
+    /// That it casts it as soon as it can is INFERRED.
+    /// </summary>
+    private Plan? OpensUp(Dofus2Fighter fighter)
+    {
+        if (!fighter.Holds(Invulnerable)) return null;
+        foreach (var spell in fighter.Arsenal.Where(fighter.Ready))
+        {
+            var rows = Dofus2Effects.RowsOf(spell, false);
+            if (rows.FirstOrDefault(r => r.EffectId == 952 && r.Value == Invulnerable) is not { EffectId: 952 } opens) continue;
+            if (spell.StatesRequired.Any(r => r != Invulnerable) && CanAim(fighter, spell, fighter.Cell, fighter.Cell)) return new Plan(spell, fighter.Cell, 0);
+            // One cast at somebody else that opens its caster: at whoever the rest of it takes, or at anybody.
+            if (opens.Rule?.To?.CasterOnly != true) continue;
+            var aimed = _fighters.Where(f => f.Alive && f != fighter && f.CarriedBy is null && (f.Team == fighter.Team || f.Visibility == 3)
+                                             && fighter.ReadyOn(spell, f) && CanAim(fighter, spell, fighter.Cell, f.Cell))
+                .OrderByDescending(f => rows.Any(r => r.EffectId == SummonInstead && Dofus2Effects.Takes(r, fighter, f)))
+                .ThenBy(f => Dofus2Maps.Distance(fighter.Cell, f.Cell)).FirstOrDefault();
+            if (aimed is not null) return new Plan(spell, aimed.Cell, 0);
+        }
+        return null;
+    }
+
+    /// <summary>The first summon it can bring in, or dead ally it can bring back, as near an enemy as the spell lets it.</summary>
     private Plan? SummonPlan(Dofus2Fighter fighter)
     {
-        if (SummonsOf(fighter).Count() >= MostSummons || Nearest(fighter) is not { } foe) return null;
+        if (Nearest(fighter) is not { } foe) return null;
+        bool room = SummonsOf(fighter).Count() < MostSummons, fallen = LastFallen(fighter.Team) is not null;
         foreach (var spell in fighter.Arsenal)
         {
-            if (!spell.Effects.Any(e => Dofus2Effects.Row(e).EffectId is SummonDouble or Summon or SummonStill)) continue;
+            if (!spell.Effects.Any(e => Dofus2Effects.Row(e).EffectId switch
+                {
+                    SummonDouble or Summon or SummonStill => room,
+                    RaisesLast or RaisesLastToo => fallen,
+                    _ => false,
+                })) continue;
             if (!fighter.Ready(spell)) continue;
             // Whatever its data lets it, one a turn is enough.
             if (fighter.HasCast(spell)) continue;
@@ -138,11 +173,13 @@ internal sealed partial class Dofus2Fight
         foreach (var spell in fighter.Arsenal)
         {
             if (!fighter.Ready(spell)) continue;
-            var rows = spell.Effects.Select(Dofus2Effects.Row).ToList();
+            var rows = Dofus2Effects.RowsOf(spell, false);
             if (rows.Any(r => Summons(r.EffectId))) continue;
+            bool eats = spell.SpellId == Carnivorous;
             foreach (var aimed in _fighters.Where(f => f.Alive && (f.Team == fighter.Team || f.Visibility == 3)))
             {
                 int cell = aimed == fighter ? from : aimed.Cell;
+                if (eats && aimed.Summoner is null) continue;
                 if (!fighter.ReadyOn(spell, aimed) || !CanAim(fighter, spell, from, cell)) continue;
                 double worth = rows.Sum(r => Worth(fighter, spell, r, from, cell)) / Math.Max(1, spell.ApCost);
                 if (worth > 0 && worth > (best?.Worth ?? 0)) best = new Plan(spell, cell, worth);
@@ -155,16 +192,18 @@ internal sealed partial class Dofus2Fight
     private bool CanAim(Dofus2Fighter fighter, Dofus2SpellLevel spell, int from, int cell)
     {
         int distance = Dofus2Maps.Distance(from, cell);
-        if (distance < spell.MinRange || distance > ReachOf(fighter, spell)) return false;
-        bool taken = cell == from || At(cell) is { } there && there != fighter;
-        if (spell.NeedsFreeCell && taken || spell.NeedsTakenCell && !taken) return false;
         if (spell.InLine || spell.InDiagonal)
         {
             var (x, y) = Dofus2Maps.Point(from);
             var (toX, toY) = Dofus2Maps.Point(cell);
             bool line = x == toX || y == toY, diagonal = Math.Abs(x - toX) == Math.Abs(y - toY);
             if (!(spell.InLine && line || spell.InDiagonal && diagonal)) return false;
+            // On the diagonal the client counts steps, not cells walked: the next cell that way is at range 1.
+            if (diagonal) distance = Math.Abs(x - toX);
         }
+        if (distance < spell.MinRange || distance > ReachOf(fighter, spell)) return false;
+        bool taken = cell == from || At(cell) is { } there && there != fighter;
+        if (spell.NeedsFreeCell && taken || spell.NeedsTakenCell && !taken) return false;
         // Somebody invisible hides nothing: the client could not show why the cast is refused.
         return !spell.NeedsSight || Dofus2Sight.Clear(from, cell, c => Dofus2Maps.LetsSightThrough(_mapId, c),
             c => At(c) is { } between && between != fighter && (between.Team == fighter.Team || between.Visibility == 3));
@@ -179,24 +218,26 @@ internal sealed partial class Dofus2Fight
             if (_marks.Any(m => m.Author == caster && m.SpellId == spell.SpellId)
                 || Dofus2Spells.Level(row.DiceNum, Math.Max(1, row.DiceSide)) is not { } laid) return 0;
             var on = Dofus2Effects.Cells(row, from, cell);
-            return laid.Effects.Select(Dofus2Effects.Row).Sum(r => _fighters
-                .Where(f => f.Alive && f != caster && on.Contains(f.Cell) && Dofus2Effects.Takes(row.Mask, caster, f)
-                            && Dofus2Effects.Takes(r.Mask, caster, f))
+            return Dofus2Effects.RowsOf(laid, false).Sum(r => _fighters
+                .Where(f => f.Alive && f != caster && on.Contains(f.Cell) && Dofus2Effects.Takes(row, caster, f)
+                            && Dofus2Effects.Takes(r, caster, f))
                 .Sum(f => WorthOn(caster, f, laid, r))) * 0.5;
         }
         var cells = Dofus2Effects.Cells(row, from, cell);
         double worth = 0;
+        bool charges = spell.Effects.Any(e => Dofus2Effects.Row(e).EffectId == 1042);
         foreach (var target in _fighters.Where(f => f.Alive && (f.Team == caster.Team || f.Visibility == 3)))
         {
-            bool taken = row.Mask == Dofus2Effects.CasterOnly || row.EffectId == 120
+            // A charge strengthens whoever makes it, as Apply does (Furia, Boliche).
+            bool taken = (row.Rule?.To is { } to ? to.CasterOnly : row.Mask == Dofus2Effects.CasterOnly || row.EffectId == 120 || charges && row.EffectId is 112 or 414)
                 ? target == caster
-                : cells.Contains(target == caster ? from : target.Cell) && Dofus2Effects.Takes(row.Mask, caster, target);
+                : cells.Contains(target == caster ? from : target.Cell) && Dofus2Effects.Takes(row, caster, target);
             if (taken) worth += WorthOn(caster, target, spell, row);
         }
         return row.Random > 0 ? worth * row.Random / 100 : worth;
     }
 
-    private static double WorthOn(Dofus2Fighter caster, Dofus2Fighter target, Dofus2SpellLevel spell, Dofus2EffectRow row)
+    internal static double WorthOn(Dofus2Fighter caster, Dofus2Fighter target, Dofus2SpellLevel spell, Dofus2EffectRow row)
     {
         int side = caster.Team == target.Team ? 1 : -1;
         double dice = row.DiceSide > row.DiceNum ? (row.DiceNum + row.DiceSide) / 2.0 : row.DiceNum;
@@ -204,10 +245,24 @@ internal sealed partial class Dofus2Fight
         bool lasts = row.Duration != 0 || Dofus2Effects.IsStat(row.EffectId);
         if (lasts && target.Buffs.Any(b => b.SpellId == spell.SpellId && b.Source == caster)) return 0;
         double boost = 5 + caster.Level * 0.15;
+        // What waits does nothing yet: it counts as any boost or malus does. That it is worth the cast is INFERRED.
+        if (Dofus2Triggers.Of(spell.SpellId, row) != Dofus2Trigger.None)
+            return row.EffectId switch
+            {
+                950 or 951 or 952 => 0,
+                OnBlow => side < 0 || target == caster ? boost : 0,
+                _ when Dofus2Effects.Heals(row.EffectId) => side * boost,
+                _ when Dofus2Effects.Shown(row.EffectId, out var later) => side * later.Sign * boost,
+                _ => -side * boost,
+            };
         if (Dofus2Effects.DamageElement(row.EffectId) != 0)
         {
+            if (target.Holds(Invulnerable)) return 0;
             double blow = row.EffectId switch
             {
+                144 => dice,
+                >= 275 and <= 279 => (caster.MaxLife - caster.Life) * dice / 100,
+                >= 1067 and <= 1071 => target.Life * dice / 100,
                 >= 85 and <= 89 => caster.Life * dice / 100,
                 672 => caster.MaxLife * dice / 200,
                 _ => dice * Math.Max(0, 100 + Stat(caster, "power")) / 100 + Stat(caster, "damage"),
@@ -222,10 +277,19 @@ internal sealed partial class Dofus2Fight
         if (Dofus2Effects.Shown(row.EffectId, out var stat)) return side * stat.Sign * boost;
         return row.EffectId switch
         {
-            141 => side * -1.5 * target.Life,
+            // A summon made to go off (the Xelor's needle) does not count its own end as a loss.
+            141 => target == caster && caster.Summoner is not null ? 0 : side * -1.5 * target.Life,
             140 => side * -2 * boost,
             150 or 765 or 788 or 293 => side * boost,
             5 or 6 or 1103 => side < 0 ? 1 : 0,
+            130 => side < 0 && target.Player is { Progress.Kamas: > 0 } ? boost : 0,
+            109 => -Math.Min(caster.Life, dice) / 2,
+            950 when row.Value == Invulnerable => side * 3 * boost,
+            952 => target.Holds(row.Value) ? -side * boost : 0,
+            Lowest or Highest or HealsWhoHits => -side * boost,
+            // A poison on the points spent: some monsters have a spell that does nothing else. Its worth is INFERRED.
+            OnApSpent or OnMpSpent => -side * boost,
+            Immunity => side * boost,
             _ => 0,
         };
     }
@@ -252,11 +316,52 @@ internal sealed partial class Dofus2Fight
         return reach;
     }
 
-    private async Task WalkAsync(Dofus2Fighter fighter, Dictionary<int, (int Previous, int Steps)> reach, int to)
+    /// <summary>
+    /// How many steps each cell is from a foe, walls and holes included: the nearest cell as the crow flies may be a dead
+    /// end. The others on the board are walked around, unless they shut the way: then it goes as far as they let it.
+    /// </summary>
+    private Dictionary<int, int> WayTo(int foe, int from)
+    {
+        var around = Flood(c => c == from || Free(c));
+        return around.ContainsKey(from) ? around : Flood(Walkable.Contains);
+
+        Dictionary<int, int> Flood(Func<int, bool> open)
+        {
+            var steps = new Dictionary<int, int> { [foe] = 0 };
+            var queue = new Queue<int>([foe]);
+            while (queue.TryDequeue(out int cell))
+            {
+                var (x, y) = Dofus2Maps.Point(cell);
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int next = Dofus2Maps.CellAt(x + dx, y + dy);
+                    if (next < 0 || steps.ContainsKey(next) || !open(next)) continue;
+                    steps[next] = steps[cell] + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            return steps;
+        }
+    }
+
+    private static List<int> PathTo(Dictionary<int, (int Previous, int Steps)> reach, int to)
     {
         var path = new List<int>();
         for (int c = to; c >= 0; c = reach[c].Previous) path.Add(c);
         path.Reverse();
+        return path;
+    }
+
+    /// <summary>Whether the foes it leaves on the way let it get that far.</summary>
+    private bool Arrives(Dofus2Fighter fighter, Dictionary<int, (int Previous, int Steps)> reach, int to)
+    {
+        var path = PathTo(reach, to);
+        return HoldsOn(fighter, path).Steps == path.Count - 1;
+    }
+
+    private async Task WalkAsync(Dofus2Fighter fighter, Dictionary<int, (int Previous, int Steps)> reach, int to)
+    {
+        var path = PathTo(reach, to);
         if (path.Count < 2) return;
         var keys = new List<uint>();
         for (int i = 0; i < path.Count; i++)

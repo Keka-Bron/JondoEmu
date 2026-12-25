@@ -47,14 +47,22 @@ public static class Dofus2Frontend
             Dofus2SpellRows.Register();
             Dofus2Monsters.Open(client);
             Dofus2Dungeons.Open();
+            Dofus2Challenges.Open(client);
             Dofus2Items.Open(client);
             Dofus2Arena.Open(client);
             Dofus2Interactives.Open(client);
+            Dofus2EstateData.Open(client);
+            Dofus2JobData.Open(client);
             Dofus2Quests.Open(client);
             Dofus2Npcs.Open(client);
             Dofus2Shops.Open();
+            Dofus2BidHouses.Open();
+            Dofus2Social.Open(client);
+            Dofus2Auth.Open(client);
+            Dofus2Reports.Open(client);
             Dofus2Auth.Listener.Start();
             Dofus2Game.Listener.Start();
+            if (!Running) _ = Program.ShutdownRequested.ContinueWith(_ => Dofus2StaffDesk.SayGoodbyeAsync(), TaskScheduler.Default);
             Running = true;
             Dofus2Log.Info("frontend", $"Dofus 2.07 frontend ready with the client at {client}");
         }

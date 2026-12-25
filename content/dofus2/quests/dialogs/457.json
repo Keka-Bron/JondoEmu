@@ -1,0 +1,105 @@
+{
+ "npc": 457,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=39&PO>6770,0&Qo=39",
+   "message": 1849
+  },
+  {
+   "criterion": "Qo=35&PO>367,0&Qo=35",
+   "message": 1845
+  },
+  {
+   "criterion": "Qo=35&PO>1781,0&Qo=35",
+   "message": 1845
+  },
+  {
+   "criterion": "Qo=35&PO>598,0&Qo=35",
+   "message": 1845
+  },
+  {
+   "criterion": "Qo=35&PO>1783,0&Qo=35",
+   "message": 1845
+  },
+  {
+   "criterion": "Qo=35&PO>1782,0&Qo=35",
+   "message": 1845
+  },
+  {
+   "criterion": "Xc=4",
+   "message": 1843
+  }
+ ],
+ "messages": {
+  "1843": [
+   {
+    "reply": 1602,
+    "criterion": "Xc=4",
+    "do": [
+     "quest.begin:4"
+    ]
+   }
+  ],
+  "1845": [
+   {
+    "reply": 1606,
+    "criterion": "Qo=35&PO>1782,0&Qo=35",
+    "do": [
+     "item.take:1782:1",
+     "quest.objective:4:35"
+    ],
+    "next": 1846
+   },
+   {
+    "reply": 1844,
+    "criterion": "Qo=35&PO>1783,0&Qo=35",
+    "do": [
+     "item.take:1783:1",
+     "quest.objective:4:35"
+    ],
+    "next": 1846
+   },
+   {
+    "reply": 1845,
+    "criterion": "Qo=35&PO>598,0&Qo=35",
+    "do": [
+     "item.take:598:1",
+     "quest.objective:4:35"
+    ],
+    "next": 1846
+   },
+   {
+    "reply": 1846,
+    "criterion": "Qo=35&PO>1781,0&Qo=35",
+    "do": [
+     "item.take:1781:1",
+     "quest.objective:4:35"
+    ],
+    "next": 1846
+   },
+   {
+    "reply": 1847,
+    "criterion": "Qo=35&PO>367,0&Qo=35",
+    "do": [
+     "item.take:367:1",
+     "quest.objective:4:35"
+    ],
+    "next": 1846
+   }
+  ],
+  "1846": [],
+  "1849": [
+   {
+    "reply": 1781,
+    "criterion": "Qo=39&PO>6770,0&Qo=39",
+    "do": [
+     "item.take:6770:1",
+     "quest.objective:4:39"
+    ],
+    "next": 1851
+   }
+  ],
+  "1851": []
+ }
+}

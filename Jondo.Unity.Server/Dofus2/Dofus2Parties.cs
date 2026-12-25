@@ -7,27 +7,35 @@ namespace Jondo.Unity.Server.Dofus2;
 /// leaving, kicking and handing the lead over, and the party's chat channel. A party lasts while it has two
 /// members, or one member and somebody invited.
 /// </summary>
-internal static class Dofus2Parties
+internal static partial class Dofus2Parties
 {
     private const string Tag = "parties";
 
-    /// <summary>PartyTypeEnum: a plain party (not an arena team).</summary>
-    private const uint Classical = 1;
+    /// <summary>PartyTypeEnum: a plain party, one made for a dungeon, an arena team.</summary>
+    private const uint Classical = 1, ForDungeon = 2, Arena = 3;
 
     public const int MaxMembers = 8;
+    private const int ArenaMembers = 3;
 
     /// <summary>The chat channel of the party (ChatActivableChannelsEnum).</summary>
     public const int PartyChannel = 4;
 
     private const uint PlayerNotFound = 1, PartyNotFound = 2, PartyFull = 3, PlayerBusy = 4, AlreadyInvited = 6;
 
-    private sealed class Party(uint id, Dofus2Player leader)
+    private sealed class Party(uint id, Dofus2Player leader, uint type)
     {
         public uint Id { get; } = id;
+        public uint Type { get; } = type;
+        public int Most => Type == Arena ? ArenaMembers : MaxMembers;
         public Dofus2Player Leader { get; set; } = leader;
         public List<Dofus2Player> Members { get; } = [leader];
         /// <summary>Who is invited, and by whom.</summary>
         public Dictionary<Dofus2Player, Dofus2Player> Guests { get; } = [];
+        /// <summary>The dungeon each guest was invited for, those that were.</summary>
+        public Dictionary<Dofus2Player, int> Dungeons { get; } = [];
+        /// <summary>Who follows whom.</summary>
+        public Dictionary<Dofus2Player, Dofus2Player> Followed { get; } = [];
+        public HashSet<Dofus2Player> Loyal { get; } = [];
         public bool Alive => Members.Count >= 2 || (Members.Count == 1 && Guests.Count > 0);
     }
 
@@ -35,8 +43,9 @@ internal static class Dofus2Parties
     private static readonly Dictionary<uint, Party> Parties = [];
     private static uint _nextId;
 
-    private static Party? Of(Dofus2Player player) =>
-        Parties.Values.FirstOrDefault(p => p.Members.Contains(player));
+    /// <summary>One can be in a party and in an arena team at once.</summary>
+    private static Party? Of(Dofus2Player player, uint type = Classical) =>
+        Parties.Values.FirstOrDefault(p => p.Type == Arena == (type == Arena) && p.Members.Contains(player));
 
     /// <summary>The party members of a character (itself included), or just itself.</summary>
     public static IReadOnlyList<Dofus2Player> MembersOf(Dofus2Player player)
@@ -46,6 +55,8 @@ internal static class Dofus2Parties
 
     public static Task HandleAsync(Dofus2Player player, NetworkMessage message) => message switch
     {
+        PartyInvitationDungeonRequestMessage dungeon => InviteAsync(player, dungeon.Name, ForDungeon, (int)dungeon.DungeonId),
+        PartyInvitationArenaRequestMessage arena => InviteAsync(player, arena.Name, Arena),
         PartyInvitationRequestMessage invite => InviteAsync(player, invite.Name),
         PartyInvitationDetailsRequestMessage details => DetailsAsync(player, details.PartyId),
         PartyAcceptInvitationMessage accept => AcceptAsync(player, accept.PartyId),
@@ -54,26 +65,27 @@ internal static class Dofus2Parties
         PartyLeaveRequestMessage leave => LeaveAsync(player, leave.PartyId, kicker: null),
         PartyKickRequestMessage kick => KickAsync(player, kick.PartyId, kick.PlayerId),
         PartyAbdicateThroneMessage abdicate => AbdicateAsync(player, abdicate.PartyId, abdicate.PlayerId),
-        _ => Task.CompletedTask,
+        _ => HandleExtraAsync(player, message),
     };
 
-    public static bool Handles(NetworkMessage message) => message is PartyInvitationRequestMessage
+    public static bool Handles(NetworkMessage message) => ExtraHandles(message) || message is PartyInvitationRequestMessage
         or PartyInvitationDetailsRequestMessage or PartyAcceptInvitationMessage or PartyRefuseInvitationMessage
         or PartyCancelInvitationMessage or PartyLeaveRequestMessage or PartyKickRequestMessage or PartyAbdicateThroneMessage;
 
     // ----- invitations ----------------------------------------------------------------------------------------
 
-    private static async Task InviteAsync(Dofus2Player host, string name)
+    private static async Task InviteAsync(Dofus2Player host, string name, uint type = Classical, int dungeonId = 0)
     {
         var guest = Dofus2World.Named(name);
         var sends = new List<(Dofus2Player To, NetworkMessage Message)>();
         lock (Gate)
         {
-            var party = Of(host);
+            var party = Of(host, type);
             uint? error = guest is null || guest == host ? PlayerNotFound
-                : Of(guest) is not null ? PlayerBusy
+                : IsLoyal(guest) ? Loyal
+                : Of(guest, type) is not null ? PlayerBusy
                 : party is not null && party.Guests.ContainsKey(guest) ? AlreadyInvited
-                : party is not null && party.Members.Count + party.Guests.Count >= MaxMembers ? PartyFull
+                : party is not null && party.Members.Count + party.Guests.Count >= party.Most ? PartyFull
                 : Parties.Values.Count(p => p.Guests.ContainsKey(guest)) >= 3 ? PlayerBusy
                 : null;
             if (error is { } reason)
@@ -83,24 +95,24 @@ internal static class Dofus2Parties
             else
             {
                 bool created = party is null;
-                party ??= New(host);
+                party ??= New(host, type);
                 party.Guests[guest!] = host;
+                if (dungeonId > 0) party.Dungeons[guest!] = dungeonId;
                 if (created) sends.Add((host, JoinOf(party)));
                 else foreach (var member in party.Members) sends.Add((member, new PartyNewGuestMessage { PartyId = party.Id, Guest = GuestOf(guest!, host) }));
-                sends.Add((guest!, new PartyInvitationMessage
-                {
-                    PartyId = party.Id, PartyType = Classical, MaxParticipants = MaxMembers,
-                    FromId = (uint)host.ActorId, FromName = host.Character.Name, ToId = (uint)guest!.ActorId,
-                }));
-                Dofus2Log.Info(Tag, $"{host.Character.Name} invites {guest.Character.Name} to party {party.Id}");
+                var invitation = dungeonId > 0 ? new PartyInvitationDungeonMessage { DungeonId = (uint)dungeonId } : new PartyInvitationMessage();
+                (invitation.PartyId, invitation.PartyType, invitation.MaxParticipants) = (party.Id, party.Type, (uint)party.Most);
+                (invitation.FromId, invitation.FromName, invitation.ToId) = ((uint)host.ActorId, host.Character.Name, (uint)guest!.ActorId);
+                sends.Add((guest, invitation));
+                Dofus2Log.Info(Tag, $"character {host.Character.Id} invites character {guest.Character.Id} to party {party.Id}");
             }
         }
         await SendAllAsync(sends);
     }
 
-    private static Party New(Dofus2Player leader)
+    private static Party New(Dofus2Player leader, uint type)
     {
-        var party = new Party(++_nextId, leader);
+        var party = new Party(++_nextId, leader, type);
         Parties[party.Id] = party;
         return party;
     }
@@ -112,13 +124,21 @@ internal static class Dofus2Parties
         {
             if (!Parties.TryGetValue(partyId, out var party) || !party.Guests.TryGetValue(guest, out var host))
                 answer = new PartyCannotJoinErrorMessage { PartyId = partyId, Reason = PartyNotFound };
-            else answer = new PartyInvitationDetailsMessage
+            else
             {
-                PartyId = party.Id, PartyType = Classical, FromId = (uint)host.ActorId, FromName = host.Character.Name,
-                LeaderId = (uint)party.Leader.ActorId,
-                Members = party.Members.Select(InvitationMemberOf).ToList(),
-                Guests = party.Guests.Select(g => GuestOf(g.Key, g.Value)).ToList(),
-            };
+                var details = party.Dungeons.TryGetValue(guest, out int dungeonId)
+                    ? new PartyInvitationDungeonDetailsMessage
+                    {
+                        DungeonId = (uint)dungeonId,
+                        PlayersDungeonReady = party.Members.Concat(party.Guests.Keys).Select(p => Dofus2Dungeons.HasKeys(p, dungeonId)).ToList(),
+                    }
+                    : new PartyInvitationDetailsMessage();
+                (details.PartyId, details.PartyType, details.LeaderId) = (party.Id, party.Type, (uint)party.Leader.ActorId);
+                (details.FromId, details.FromName) = ((uint)host.ActorId, host.Character.Name);
+                details.Members = party.Members.Select(InvitationMemberOf).ToList();
+                details.Guests = party.Guests.Select(g => GuestOf(g.Key, g.Value)).ToList();
+                answer = details;
+            }
         }
         await guest.Connection.SendAsync(answer);
     }
@@ -128,20 +148,23 @@ internal static class Dofus2Parties
         var sends = new List<(Dofus2Player To, NetworkMessage Message)>();
         lock (Gate)
         {
-            if (!Parties.TryGetValue(partyId, out var party) || !party.Guests.Remove(guest) || Of(guest) is not null)
+            if (!Parties.TryGetValue(partyId, out var party) || !party.Guests.ContainsKey(guest)
+                || Of(guest, party.Type) is not null)
             {
                 sends.Add((guest, new PartyCannotJoinErrorMessage { PartyId = partyId, Reason = PartyNotFound }));
             }
             else
             {
-                // Its other invitations lapse.
-                foreach (var other in Parties.Values.Where(p => p.Guests.ContainsKey(guest)).ToList())
+                party.Guests.Remove(guest);
+                party.Dungeons.Remove(guest);
+                // Its other invitations of the kind lapse.
+                foreach (var other in Parties.Values.Where(p => p.Type == Arena == (party.Type == Arena) && p.Guests.ContainsKey(guest)).ToList())
                     sends.AddRange(DropGuest(other, guest, canceler: null));
                 var news = new PartyNewMemberMessage { PartyId = party.Id, MemberInformations = MemberOf(guest) };
                 foreach (var member in party.Members) sends.Add((member, news));
                 party.Members.Add(guest);
                 sends.Add((guest, JoinOf(party)));
-                Dofus2Log.Info(Tag, $"{guest.Character.Name} joins party {party.Id}");
+                Dofus2Log.Info(Tag, $"character {guest.Character.Id} joins party {party.Id}");
             }
         }
         await SendAllAsync(sends);
@@ -175,6 +198,7 @@ internal static class Dofus2Parties
     {
         var sends = new List<(Dofus2Player, NetworkMessage)>();
         party.Guests.Remove(guest);
+        party.Dungeons.Remove(guest);
         if (canceler is null)
         {
             foreach (var member in party.Members)
@@ -202,6 +226,8 @@ internal static class Dofus2Parties
         {
             if (Parties.TryGetValue(partyId, out var party) && party.Members.Remove(player))
             {
+                party.Loyal.Remove(player);
+                sends.AddRange(ForgetFollowing(party, player));
                 sends.Add((player, kicker is null
                     ? new PartyLeaveMessage { PartyId = party.Id }
                     : new PartyKickedByMessage { PartyId = party.Id, KickerId = (uint)kicker.ActorId }));
@@ -217,7 +243,7 @@ internal static class Dofus2Parties
                         sends.Add((member, new PartyLeaderUpdateMessage { PartyId = party.Id, PartyLeaderId = (uint)party.Leader.ActorId }));
                 }
                 sends.AddRange(EndIfEmpty(party));
-                Dofus2Log.Info(Tag, $"{player.Character.Name} {(kicker is null ? "leaves" : "is kicked from")} party {party.Id}");
+                Dofus2Log.Info(Tag, $"character {player.Character.Id} {(kicker is null ? "leaves" : "is kicked from")} party {party.Id}");
             }
         }
         await SendAllAsync(sends);
@@ -262,6 +288,8 @@ internal static class Dofus2Parties
             sends.Add((guest, new PartyInvitationCancelledForGuestMessage { PartyId = party.Id, CancelerId = (uint)party.Leader.ActorId }));
         party.Members.Clear();
         party.Guests.Clear();
+        party.Followed.Clear();
+        party.Loyal.Clear();
         return sends;
     }
 
@@ -269,7 +297,8 @@ internal static class Dofus2Parties
     public static async Task Forget(Dofus2Player player)
     {
         var sends = new List<(Dofus2Player To, NetworkMessage Message)>();
-        uint? partyId;
+        List<uint> partyIds;
+        await CloseOffersAsync(player);
         lock (Gate)
         {
             foreach (var party in Parties.Values.Where(p => p.Guests.ContainsKey(player)).ToList())
@@ -277,41 +306,43 @@ internal static class Dofus2Parties
             foreach (var party in Parties.Values.Where(p => p.Guests.ContainsValue(player) && !p.Members.Contains(player)).ToList())
                 foreach (var guest in party.Guests.Where(g => g.Value == player).Select(g => g.Key).ToList())
                     sends.AddRange(DropGuest(party, guest, canceler: party.Leader));
-            partyId = Of(player)?.Id;
+            partyIds = Parties.Values.Where(p => p.Members.Contains(player)).Select(p => p.Id).ToList();
         }
         await SendAllAsync(sends.Where(s => s.To != player));
-        if (partyId is { } id) await LeaveAsync(player, id, kicker: null);
+        foreach (uint id in partyIds) await LeaveAsync(player, id, kicker: null);
     }
 
     /// <summary>The party's life bars after a member's life changed.</summary>
     public static Task ShowLifeAsync(Dofus2Player player)
     {
         Party? party;
-        lock (Gate) party = Of(player);
+        List<Dofus2Player> members;
+        lock (Gate) members = (party = Of(player))?.Members.ToList() ?? [];
         if (party is null) return Task.CompletedTask;
         var light = new PartyUpdateLightMessage
         {
             PartyId = party.Id, Id = (uint)player.ActorId, LifePoints = (uint)Math.Max(0, player.Life), MaxLifePoints = (uint)player.MaxLife,
-            Prospecting = (uint)Math.Max(0, player.Total("prospecting")), RegenRate = 10,
+            Prospecting = (uint)Math.Max(0, player.Total("prospecting")), RegenRate = (uint)player.Rest.Rate,
         };
-        return Task.WhenAll(party.Members.ToList().Select(m => m.Connection.SendAsync(light)));
+        return Task.WhenAll(members.Select(m => m.Connection.SendAsync(light)));
     }
 
     /// <summary>A member moved to another map: the party window shows where.</summary>
     public static Task ShowPlaceAsync(Dofus2Player player)
     {
         Party? party;
-        lock (Gate) party = Of(player);
-        if (party is null) return Task.CompletedTask;
+        List<Dofus2Player> members;
+        lock (Gate) members = (party = Of(player))?.Members.ToList() ?? [];
+        if (party is null) return ShowFlagAsync(player);
         var update = new PartyUpdateMessage { PartyId = party.Id, MemberInformations = MemberOf(player) };
-        return Task.WhenAll(party.Members.ToList().Where(m => m != player).Select(m => m.Connection.SendAsync(update)));
+        return Task.WhenAll(members.Where(m => m != player).Select(m => m.Connection.SendAsync(update)).Append(ShowFlagAsync(player)));
     }
 
     // ----- what the windows show ------------------------------------------------------------------------------
 
     private static PartyJoinMessage JoinOf(Party party) => new()
     {
-        PartyId = party.Id, PartyType = Classical, PartyLeaderId = (uint)party.Leader.ActorId, MaxParticipants = MaxMembers,
+        PartyId = party.Id, PartyType = party.Type, PartyLeaderId = (uint)party.Leader.ActorId, MaxParticipants = (uint)party.Most,
         Members = party.Members.Select(MemberOf).ToList(),
         Guests = party.Guests.Select(g => GuestOf(g.Key, g.Value)).ToList(),
         Restricted = false,
@@ -325,8 +356,9 @@ internal static class Dofus2Parties
             Id = (uint)player.ActorId, Level = (uint)player.Level, Name = player.Character.Name, EntityLook = Dofus2World.LookOf(player),
             Breed = player.Character.Breed, Sex = player.Character.Sex == 1,
             LifePoints = (uint)Math.Max(0, player.Life), MaxLifePoints = (uint)player.MaxLife,
-            Prospecting = (uint)Math.Max(0, player.Total("prospecting")), RegenRate = 10,
-            Initiative = (uint)Math.Max(0, player.Total("initiative")), PvpEnabled = false, AlignmentSide = 0,
+            Prospecting = (uint)Math.Max(0, player.Total("prospecting")), RegenRate = (uint)player.Rest.Rate,
+            Initiative = (uint)Math.Max(0, player.Total("initiative")), PvpEnabled = Dofus2Alignment.ExtendedOf(player).PvpEnabled,
+            AlignmentSide = Dofus2Alignment.SideOf(player),
             WorldX = x, WorldY = y, MapId = (int)player.MapId, SubAreaId = (uint)Dofus2Maps.SubAreaOf(player.MapId),
         };
     }

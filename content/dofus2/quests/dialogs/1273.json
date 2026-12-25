@@ -1,0 +1,137 @@
+{
+ "npc": 1273,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=3787&Xd=3786",
+   "message": 7828
+  },
+  {
+   "criterion": "Qo=3785&Xd=3784",
+   "message": 7828
+  },
+  {
+   "criterion": "Qo=3783&Xd=3782",
+   "message": 7828
+  },
+  {
+   "criterion": "Xc=628|Xc=629",
+   "message": 7852
+  },
+  {
+   "criterion": "Xc=578",
+   "message": 7851
+  },
+  {
+   "criterion": "Xc=579",
+   "message": 7853
+  },
+  {
+   "offer": true,
+   "message": 7828
+  }
+ ],
+ "messages": {
+  "7828": [
+   {
+    "reply": 8513,
+    "criterion": "Qa=677&Xd!4300&Xd=4299&Qo=4300",
+    "do": [
+     "quest.objective:677:4300"
+    ],
+    "next": 8478
+   },
+   {
+    "reply": 7844,
+    "criterion": "Qa=591&Qo=3759",
+    "do": [
+     "quest.objective:591:3759"
+    ],
+    "next": 7829
+   },
+   {
+    "reply": 7866,
+    "criterion": "Qa=578&Qo=3782",
+    "do": [
+     "quest.fight:1054"
+    ]
+   },
+   {
+    "reply": 7868,
+    "criterion": "Qa=628&Qo=3784",
+    "do": [
+     "quest.fight:1055"
+    ]
+   },
+   {
+    "reply": 7870,
+    "criterion": "Qa=629&Qo=3786",
+    "do": [
+     "quest.fight:1056"
+    ]
+   },
+   {
+    "reply": 7867,
+    "criterion": "Qo=3783&Xd=3782",
+    "do": [
+     "quest.objective:578:3783"
+    ],
+    "next": 7853
+   },
+   {
+    "reply": 7869,
+    "criterion": "Qo=3785&Xd=3784",
+    "do": [
+     "quest.objective:628:3785"
+    ],
+    "next": 7853
+   },
+   {
+    "reply": 7871,
+    "criterion": "Qo=3787&Xd=3786",
+    "do": [
+     "quest.objective:629:3787"
+    ],
+    "next": 7853
+   },
+   {
+    "reply": 7864,
+    "criterion": "PL>109&Qf=577&Qa!578&Qf!578"
+   },
+   {
+    "reply": 7871,
+    "criterion": "Qa=629&Xd=3786&Qo=3787",
+    "next": 7853
+   }
+  ],
+  "7829": [],
+  "7851": [
+   {
+    "reply": 7864,
+    "criterion": "Xc=578",
+    "do": [
+     "quest.begin:578"
+    ]
+   }
+  ],
+  "7852": [
+   {
+    "reply": 7864,
+    "criterion": "Xc=628|Xc=629",
+    "do": [
+     "quest.begin:628,629"
+    ]
+   }
+  ],
+  "7853": [
+   {
+    "reply": 7864,
+    "criterion": "Xc=579",
+    "do": [
+     "quest.begin:579"
+    ]
+   }
+  ],
+  "8478": []
+ }
+}

@@ -272,6 +272,14 @@ namespace Jondo.Unity.Server.Network
             return Bien(new { map = session.State.MapId, cell = session.State.CellId, landed, lines = lines.Where(l => l.Contains("[Quest")).ToList() });
         }
 
+        /// <summary>The 2.x character of the slot asked for; with no slot, whoever is online.</summary>
+        private static Dofus2.Dofus2Player? TestDofus2Player()
+        {
+            if (_testSlot <= 0) return Dofus2.Dofus2World.Online.FirstOrDefault();
+            long account = DatabaseManager.AccountIdOf(TestLoginNow);
+            return Dofus2.Dofus2World.Online.FirstOrDefault(p => p.Connection.AccountId == account);
+        }
+
         /// <summary>
         /// { item, quantity }: an item handed to the character as the administrator hands one; a
         /// negative quantity takes it back instead, a follower out of his slot too -- what a quest
@@ -280,7 +288,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         private static Respuesta TestDofus2Give(string cuerpo)
         {
-            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            var player = TestDofus2Player();
             if (player == null) return Mal(404, "offline");
             int item = (int)Numero(cuerpo, "item");
             int quantity = Math.Max(1, (int)Numero(cuerpo, "quantity"));
@@ -290,7 +298,7 @@ namespace Jondo.Unity.Server.Network
 
         private static Respuesta TestDofus2Experience(string cuerpo)
         {
-            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            var player = TestDofus2Player();
             if (player == null) return Mal(404, "offline");
             long amount = Math.Max(0, Numero(cuerpo, "amount"));
             Dofus2.Dofus2World.GainExperienceAsync(player, amount).GetAwaiter().GetResult();
@@ -299,7 +307,7 @@ namespace Jondo.Unity.Server.Network
 
         private static Respuesta TestDofus2Cinematic(string cuerpo)
         {
-            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            var player = TestDofus2Player();
             if (player == null) return Mal(404, "offline");
             uint id = (uint)Numero(cuerpo, "id");
             player.Connection.SendAsync(new Jondo.Dofus2.Protocol.CinematicMessage { CinematicId = id }).GetAwaiter().GetResult();
@@ -308,7 +316,7 @@ namespace Jondo.Unity.Server.Network
 
         private static Respuesta TestDofus2Kamas(string cuerpo)
         {
-            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            var player = TestDofus2Player();
             if (player == null) return Mal(404, "offline");
             player.Progress.Kamas = Math.Max(0, player.Progress.Kamas + Numero(cuerpo, "amount"));
             player.Progress.Save();
@@ -321,7 +329,7 @@ namespace Jondo.Unity.Server.Network
 
         private static Respuesta TestDofus2Goto(string cuerpo)
         {
-            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            var player = TestDofus2Player();
             if (player == null) return Mal(404, "offline");
             long map = Numero(cuerpo, "map");
             int cell = (int)Numero(cuerpo, "cell");

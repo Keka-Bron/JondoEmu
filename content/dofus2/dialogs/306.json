@@ -1,0 +1,35 @@
+{
+ "npc": 306,
+ "why": "Teaches butcher in Bonta. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 1180
+  }
+ ],
+ "messages": {
+  "1180": [
+   {
+    "reply": 850,
+    "next": 1181
+   }
+  ],
+  "1181": [
+   {
+    "reply": 851,
+    "if": "job.canLearn:56",
+    "do": [
+     "job.learn:56"
+    ],
+    "next": 1182
+   },
+   {
+    "reply": 851,
+    "if": "!job.knows:56&!job.canLearn:56",
+    "next": 1486
+   },
+   {
+    "reply": 8833
+   }
+  ]
+ }
+}

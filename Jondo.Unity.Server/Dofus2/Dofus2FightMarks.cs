@@ -43,6 +43,10 @@ internal sealed partial class Dofus2Fight
     private readonly List<Dofus2Mark> _marks = [];
     private int _markId;
 
+    /// <summary>What was laid while the turn began: whoever stands on it has not started a turn there yet.</summary>
+    private readonly HashSet<Dofus2Mark> _fresh = [];
+    private bool _beginning;
+
     internal IReadOnlyList<Dofus2Mark> Marks => _marks;
 
     /// <summary>Who has come onto another cell since the traps were last looked at.</summary>
@@ -61,6 +65,7 @@ internal sealed partial class Dofus2Fight
             Cells = [.. Dofus2Effects.Cells(row, from, cell).Where(Walkable.Contains)], Left = row.Duration,
         };
         _marks.Add(mark);
+        if (_beginning) _fresh.Add(mark);
         messages.Add(Shown(mark));
     }
 
@@ -75,10 +80,38 @@ internal sealed partial class Dofus2Fight
         },
     };
 
-    /// <summary>The same messages as one player gets them: the other side is not told where a trap was laid.</summary>
-    internal static NetworkMessage[] SeenBy(Dofus2Fighter human, Dofus2Fighter caster, List<NetworkMessage> messages)
+    /// <summary>
+    /// The same messages as the players of one side get them (null: whoever watches): an invisible fighter still shows
+    /// faintly to its own side (state 2 of GameActionFightInvisibilityStateEnum, which the client draws half through).
+    /// </summary>
+    internal NetworkMessage[] ToSide(int? team, IReadOnlyList<NetworkMessage> messages) => [.. messages.Select(m =>
+        m is GameActionFightInvisibilityMessage { State: 1 } gone && _fighters.Any(f => f.Id == gone.TargetId && f.Team == team)
+            ? new GameActionFightInvisibilityMessage { ActionId = gone.ActionId, SourceId = gone.SourceId, TargetId = gone.TargetId, State = 2 }
+            : m switch
+            {
+                GameFightShowFighterMessage { Informations: { Stats.InvisibilityState: 1 } hidden } when FriendOf(hidden, team) is { } own
+                    => new GameFightShowFighterMessage { Informations = own },
+                GameFightRefreshFighterMessage { Informations: GameFightFighterInformations { Stats.InvisibilityState: 1 } hidden } when FriendOf(hidden, team) is { } own
+                    => new GameFightRefreshFighterMessage { Informations = own },
+                _ => m,
+            })];
+
+    /// <summary>An invisible fighter as its own side sees it, or null for the other side.</summary>
+    private GameFightFighterInformations? FriendOf(GameFightFighterInformations hidden, int? team)
+        => InformationsFor(team).FirstOrDefault(i => i.ContextualId == hidden.ContextualId && i.Stats.InvisibilityState == 2);
+
+    /// <summary>The fighters as one side sees them, for whoever comes into a fight already going on.</summary>
+    private IEnumerable<GameFightFighterInformations> InformationsFor(int? team) => _fighters.Select(f =>
     {
-        if (human.Team == caster.Team || !messages.Any(m => m is GameActionFightMarkCellsMessage { Mark.MarkType: 2 })) return [.. messages];
+        var shown = f.Informations();
+        if (shown.Stats.InvisibilityState == 1 && f.Team == team) shown.Stats.InvisibilityState = 2;
+        return shown;
+    });
+
+    /// <summary>The same messages as one player gets them: the other side is not told where a trap was laid.</summary>
+    internal static NetworkMessage[] SeenBy(Dofus2Fighter? human, Dofus2Fighter caster, IReadOnlyList<NetworkMessage> messages)
+    {
+        if (human?.Team == caster.Team || !messages.Any(m => m is GameActionFightMarkCellsMessage { Mark.MarkType: 2 })) return [.. messages];
         return [.. messages.Where(m => m is not GameActionFightMarkCellsMessage { Mark.MarkType: 2 }).Select(m => m is GameActionFightSpellCastMessage cast
             ? new GameActionFightSpellCastMessage
             {
@@ -103,14 +136,16 @@ internal sealed partial class Dofus2Fight
             {
                 if (Decided) break;
                 // A client only plays a mark it knows. The first message fails there but opens the cast the mark needs.
-                foreach (var human in Present.Where(h => h.Team != mark.Author.Team).ToList())
-                    await human.Player!.Connection.SendAsync(
+                foreach (var human in Present.Where(h => h.Team != mark.Author.Team).Select(h => h.Player!).Concat(Watching).ToList())
+                    await human.Connection.SendAsync(
                         new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = by.Id },
                         Trigger(mark, by), Shown(mark),
                         new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = by.Id, SequenceType = (int)MarkSequence });
                 var messages = new List<NetworkMessage> { new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = by.Id }, Trigger(mark, by) };
                 messages.Add(Gone(mark));
-                Apply(mark.Author, mark.Spell, mark.Cell, false, messages, mark);
+                _trapBlow = mark.IsTrap;
+                try { Apply(mark.Author, mark.Spell, mark.Cell, false, messages, mark); }
+                finally { _trapBlow = false; }
                 messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = by.Id, SequenceType = (int)MarkSequence });
                 await SendAsync([.. messages]);
             }
@@ -132,7 +167,7 @@ internal sealed partial class Dofus2Fight
     /// <summary>The glyphs a fighter starts its turn on (401), or ends it on (402).</summary>
     internal async Task GlyphsAsync(Dofus2Fighter fighter, int effect)
     {
-        foreach (var mark in _marks.Where(m => m.IsWall || m.Row.EffectId == effect).ToList())
+        foreach (var mark in _marks.Where(m => m.IsWall || m.Row.EffectId == effect && !(effect == LayGlyph && _fresh.Contains(m))).ToList())
         {
             if (Decided || !fighter.Alive) return;
             if (!_marks.Contains(mark) || !mark.Cells.Contains(fighter.Cell) || mark.IsWall && !Catches(mark, fighter)) continue;
@@ -142,7 +177,7 @@ internal sealed partial class Dofus2Fight
                 await SpringAsync();
                 continue;
             }
-            if (!Dofus2Effects.Takes(mark.Row.Mask, mark.Author, fighter)) continue;
+            if (!Dofus2Effects.Takes(mark.Row, mark.Author, fighter)) continue;
             var messages = new List<NetworkMessage> { new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = fighter.Id }, Trigger(mark, fighter) };
             Apply(mark.Author, mark.Spell, fighter.Cell, false, messages, mark);
             messages.Add(new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = fighter.Id, SequenceType = (int)MarkSequence });

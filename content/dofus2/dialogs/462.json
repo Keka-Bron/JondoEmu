@@ -1,0 +1,61 @@
+{
+ "npc": 462,
+ "why": "Teaches jeweller in Astrub. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 1918
+  }
+ ],
+ "messages": {
+  "1918": [
+   {
+    "reply": 1655,
+    "next": 1919
+   },
+   {
+    "reply": 2008,
+    "if": "job.canLearn:16",
+    "next": 2387
+   },
+   {
+    "reply": 2008,
+    "if": "!job.knows:16&job.full:16",
+    "next": 10175
+   },
+   {
+    "reply": 2008,
+    "if": "!job.knows:16&!job.canLearn:16&!job.full:16",
+    "next": 336
+   }
+  ],
+  "1919": [
+   {
+    "reply": 2008,
+    "if": "job.canLearn:16",
+    "next": 2387
+   },
+   {
+    "reply": 2008,
+    "if": "!job.knows:16&job.full:16",
+    "next": 10175
+   },
+   {
+    "reply": 2008,
+    "if": "!job.knows:16&!job.canLearn:16&!job.full:16",
+    "next": 336
+   }
+  ],
+  "2387": [
+   {
+    "reply": 2010,
+    "do": [
+     "job.learn:16"
+    ],
+    "next": 2388
+   },
+   {
+    "reply": 2009
+   }
+  ]
+ }
+}

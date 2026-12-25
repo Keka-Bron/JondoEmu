@@ -1,0 +1,35 @@
+{
+ "npc": 1128,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "PO>10079,0&Pm=4457472",
+   "message": 6718
+  },
+  {
+   "criterion": "Pm=97260059",
+   "message": 6719
+  }
+ ],
+ "messages": {
+  "6718": [
+   {
+    "reply": 6097,
+    "criterion": "PO>10079,0&Pm=4457472",
+    "do": [
+     "item.take:10079:1",
+     "map.go:97255963:429"
+    ]
+   }
+  ],
+  "6719": [
+   {
+    "reply": 6099,
+    "criterion": "Pm=97260059",
+    "do": [
+     "map.go:4456448:429"
+    ]
+   }
+  ]
+ }
+}

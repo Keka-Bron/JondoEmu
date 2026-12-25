@@ -1,5 +1,5 @@
 {
- "_comment": "Dofus 2.07 NPC shops. Each sells every item of its item types (ItemTypes.d2o) at the Items.d2o price; a big list is split among sellers with parts and part. The sellers stand where content/dofus2/npcs.json puts them.",
+ "_comment": "Dofus 2.07 NPC shops. Each sells every item of its item types (ItemTypes.d2o) at the Items.d2o price, or the list of items at that price, or what prices lists, paid with the item token; a big list is split among sellers with parts and part. The sellers stand where content/dofus2/npcs.json puts them.",
  "shops": [
   {
    "npc": 23,
@@ -368,6 +368,305 @@
     32
    ],
    "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the mutation items, blessings, curses, roleplay buffs and followers, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 1516,
+   "maps": [
+    17039361,
+    17040386,
+    17041411,
+    17042434,
+    17043458,
+    17044483,
+    17045506,
+    17046530,
+    17047554,
+    17048578,
+    17049602,
+    17050626,
+    96471552
+   ],
+   "token": 13052,
+   "prices": {
+    "798": 20,
+    "809": 20,
+    "686": 20,
+    "683": 20,
+    "806": 20,
+    "802": 20,
+    "799": 60,
+    "811": 60,
+    "815": 60,
+    "795": 60,
+    "807": 60,
+    "803": 60,
+    "800": 140,
+    "812": 140,
+    "816": 140,
+    "796": 140,
+    "808": 140,
+    "804": 140,
+    "801": 340,
+    "814": 340,
+    "817": 340,
+    "797": 340,
+    "810": 340,
+    "805": 340
+   },
+   "why": "The temple merchant sells for doploons (Npcs.d2o, message 10763). Scrolls and prices: dofus.jeuxonline.info/article/7734/doplons, a page newer than 2.07; the rest of his goods is unknown."
+  },
+  {
+   "npc": 239,
+   "map": 134660,
+   "items": [
+    1934,
+    1936,
+    1938,
+    1941,
+    1942,
+    1943,
+    1939,
+    1940
+   ],
+   "why": "Musa sells every hunting weapon: from a guide of June 2012, astucededofus.blogspot.com/2012/06/metier-dofus-chasseur-et-boucher.html, and dofusretro.jeuxonline.info/article/14780; the prices they give are the ones of Items.d2o."
+  },
+  {
+   "npc": 564,
+   "map": 791,
+   "items": [
+    1934,
+    1936,
+    1940
+   ],
+   "why": "Unterix Unter sells the hunting knife, axe and hammer: from a guide of June 2012, astucededofus.blogspot.com/2012/06/metier-dofus-chasseur-et-boucher.html, and dofusretro.jeuxonline.info/article/14780; the prices they give are the ones of Items.d2o."
+  },
+  {
+   "npc": 240,
+   "map": 145208,
+   "items": [
+    1895
+   ],
+   "why": "What the alignment quests send to Tabernero Feubuk for (Quests.d2o), at the Items.d2o price. INFERRED."
+  },
+  {
+   "npc": 115,
+   "map": 88080662,
+   "items": [
+    1730,
+    1731,
+    1732,
+    1734,
+    1973,
+    1974,
+    1975,
+    1977,
+    1978,
+    1983,
+    1985,
+    1986,
+    2012,
+    2331,
+    6765
+   ],
+   "why": "Groceries of the town shopkeepers: dofus.jeuxonline.info/article/2383 lists what they sell; the later world's shop of the NPC sells part of them. Which shopkeeper has which condiment is INFERRED."
+  },
+  {
+   "npc": 502,
+   "map": 84673030,
+   "items": [
+    1730,
+    1731,
+    1732,
+    1734,
+    1973,
+    1974,
+    1975,
+    1977,
+    1978,
+    1983,
+    1985,
+    1986,
+    2012,
+    2331,
+    6765
+   ],
+   "why": "Groceries of the town shopkeepers: dofus.jeuxonline.info/article/2383 lists what they sell; the later world's shop of the NPC sells part of them. Which shopkeeper has which condiment is INFERRED."
+  },
+  {
+   "npc": 1272,
+   "map": 54532127,
+   "items": [
+    578,
+    1334,
+    1730,
+    1731,
+    1732,
+    1734,
+    1973,
+    1974,
+    1975,
+    1977,
+    1978,
+    1983,
+    1985,
+    1986,
+    2012,
+    2331,
+    6765,
+    11568
+   ],
+   "why": "Groceries of the town shopkeepers: dofus.jeuxonline.info/article/2383 lists what they sell; the later world's shop of the NPC sells part of them. Which shopkeeper has which condiment is INFERRED. 11568 and 1334 are on his page of dofuswiki.fandom.com; the whetstone 578 is INFERRED."
+  },
+  {
+   "npc": 81,
+   "map": 88081176,
+   "items": [
+    351
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC; the later world's shop sells it too."
+  },
+  {
+   "npc": 464,
+   "map": 84675077,
+   "items": [
+    6765,
+    6857
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 312,
+   "map": 144425,
+   "items": [
+    2044
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 293,
+   "map": 146744,
+   "items": [
+    2086
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 296,
+   "map": 144698,
+   "items": [
+    2090
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 1244,
+   "map": 54534169,
+   "items": [
+    11370,
+    11371
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC for 11370; dofus2.org, quest page 687, sends to Frigost's taverns for both drinks. That 11371 is his is INFERRED."
+  },
+  {
+   "npc": 682,
+   "map": 13091,
+   "items": [
+    7045,
+    7046,
+    7047,
+    7055
+   ],
+   "why": "Pandala's food: dofuswiki.fandom.com has 7045, 7047 and 7055 sold in Pandala. That this grocer sells them is INFERRED."
+  },
+  {
+   "npc": 681,
+   "map": 12067,
+   "items": [
+    7149
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 26,
+   "map": 88080664,
+   "items": [
+    497
+   ],
+   "why": "INFERRED: a resource with no drop, recipe or harvest in the client's data; its seller by her trade."
+  },
+  {
+   "npc": 166,
+   "map": 88080647,
+   "items": [
+    1459,
+    1460,
+    1468
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 201,
+   "map": 148793,
+   "items": [
+    1459,
+    1460,
+    1468
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 1260,
+   "map": 54531089,
+   "items": [
+    1459,
+    1460,
+    1468
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 176,
+   "map": 133901,
+   "items": [
+    1634
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 771,
+   "map": 73532161,
+   "items": [
+    597
+   ],
+   "why": "The net that takes wild mounts alive. INFERRED seller: the one who deals with mounts and paddocks."
+  },
+  {
+   "npc": 40,
+   "map": 17039360,
+   "items": [
+    1324,
+    1339
+   ],
+   "why": "dofus.jeuxonline.info/article/8499 for 1324; the later world sells both at one shop. INFERRED seller for 1339."
+  },
+  {
+   "npc": 1447,
+   "map": 76287498,
+   "items": [
+    12582,
+    12584,
+    12587
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
+  },
+  {
+   "npc": 1457,
+   "map": 76808706,
+   "items": [
+    12609,
+    12611
+   ],
+   "why": "dofuswiki.fandom.com page of the NPC."
   }
  ]
 }

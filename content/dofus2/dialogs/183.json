@@ -1,0 +1,2605 @@
+{
+ "npc": 183,
+ "why": "Oto Mustam welcomes the recruits of Brakmar that Snori Nairb sends: quest 447 has a step here. INFERRED: which reply leads to which message. Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "quest.active:447&!objective.done:447:2925",
+   "message": 6186
+  },
+  {
+   "if": "quest.active:447",
+   "message": 8790
+  },
+  {
+   "if": "align.awaits:247:1023&objective.done:247:1018&objective.done:247:1019&objective.done:247:1020&objective.done:247:1021&objective.done:247:1022&objective.done:247:2623&objective.done:247:2624&objective.done:247:2625",
+   "message": 4276
+  },
+  {
+   "if": "align.awaits:279:2722&objective.done:279:1099&objective.done:279:1100&objective.done:279:2717&objective.done:279:2718&objective.done:279:2719&objective.done:279:2720&objective.done:279:2721",
+   "message": 4486
+  },
+  {
+   "if": "align.awaits:251:1035&align.awaits:251:1036&align.awaits:251:1039&align.awaits:251:2641&item:745:5&item:9941:1&item:9064:1",
+   "message": 4300
+  },
+  {
+   "if": "align.awaits:445:2669&align.awaits:445:2670&align.awaits:445:2671&align.awaits:445:2672&item:9953:1&item:9954:1&item:9955:1",
+   "message": 4310
+  },
+  {
+   "if": "align.awaits:275:1092&align.won:275:2707&objective.done:275:2704&objective.done:275:1091&objective.done:275:2705&objective.done:275:2706&objective.done:275:2707",
+   "message": 4465
+  },
+  {
+   "if": "align.awaits:275:1092&!align.won:275:2707&objective.done:275:2704&objective.done:275:1091&objective.done:275:2705&objective.done:275:2706&objective.done:275:2707",
+   "message": 4465
+  },
+  {
+   "if": "align.awaits:277:2713&objective.done:277:1095&objective.done:277:1096&objective.done:277:2710&objective.done:277:2711&objective.done:277:2712",
+   "message": 4478
+  },
+  {
+   "if": "align.awaits:405:1578&align.worn:768&align.worn:944&align.worn:837&align.worn:2118",
+   "message": 1496
+  },
+  {
+   "if": "align.awaits:268:2685&objective.done:268:1082&objective.done:268:2682&objective.done:268:2683&objective.done:268:2684",
+   "message": 4429
+  },
+  {
+   "if": "align.awaits:317:1188&objective.done:317:1184&objective.done:317:1185&objective.done:317:1186&objective.done:317:1187",
+   "message": 4682
+  },
+  {
+   "if": "align.awaits:252:2651&objective.done:252:2648&objective.done:252:2649&objective.done:252:2650",
+   "message": 6268
+  },
+  {
+   "if": "align.awaits:278:2716&objective.done:278:1097&objective.done:278:2714&objective.done:278:2715",
+   "message": 4483
+  },
+  {
+   "if": "align.awaits:412:1589&objective.done:412:1587&objective.done:412:1588",
+   "message": 1492
+  },
+  {
+   "if": "align.awaits:252:2653&align.awaits:252:2654&align.awaits:252:2655",
+   "message": 6269
+  },
+  {
+   "if": "align.awaits:446:2690&objective.done:446:2688&objective.done:446:2689",
+   "message": 4310
+  },
+  {
+   "if": "align.awaits:305:2725&align.awaits:305:1156&item:997:50",
+   "message": 4624
+  },
+  {
+   "if": "align.awaits:311:2738&objective.done:311:1162&objective.done:311:1163",
+   "message": 4639
+  },
+  {
+   "if": "align.awaits:314:1169&item:9115:1&objective.done:314:1168",
+   "message": 4661
+  },
+  {
+   "if": "align.awaits:378:1544&item:1870:33",
+   "message": 815
+  },
+  {
+   "if": "align.awaits:385:1551&!item:2083:1",
+   "message": 822
+  },
+  {
+   "if": "align.awaits:403:1576&align.won:403:1576",
+   "message": 840
+  },
+  {
+   "if": "align.awaits:403:1576&align.lost:403:1576",
+   "message": 840
+  },
+  {
+   "if": "align.awaits:405:1578&!item:2339:1",
+   "message": 1496
+  },
+  {
+   "if": "align.awaits:406:1580&objective.done:406:1579",
+   "message": 843
+  },
+  {
+   "if": "align.awaits:407:1582&align.seen:407:1582",
+   "message": 853
+  },
+  {
+   "if": "align.awaits:407:1582&objective.done:407:1581",
+   "message": 853
+  },
+  {
+   "if": "align.awaits:408:1583&item:2269:40",
+   "message": 852
+  },
+  {
+   "if": "align.awaits:409:1584&align.seen:409:1584",
+   "message": 1483
+  },
+  {
+   "if": "align.awaits:412:1591&!item:2345:10",
+   "message": 1494
+  },
+  {
+   "if": "align.awaits:413:1592&align.won:413:1592",
+   "message": 850
+  },
+  {
+   "if": "align.awaits:252:2644&objective.done:252:2643",
+   "message": 6252
+  },
+  {
+   "if": "align.awaits:255:2662&objective.done:255:2661",
+   "message": 4328
+  },
+  {
+   "if": "align.awaits:267:1077&align.won:267:1075",
+   "message": 4422
+  },
+  {
+   "if": "align.awaits:267:1077&!align.won:267:1075",
+   "message": 4422
+  },
+  {
+   "if": "align.awaits:446:3027&item:9961:5",
+   "message": 4431
+  },
+  {
+   "if": "align.awaits:275:2704&align.souls:299:1",
+   "message": 6337
+  },
+  {
+   "if": "align.awaits:312:2739&objective.done:312:1164",
+   "message": 4639
+  },
+  {
+   "if": "align.awaits:375:1541",
+   "message": 812
+  },
+  {
+   "if": "align.awaits:376:1542",
+   "message": 813
+  },
+  {
+   "if": "align.awaits:377:1543",
+   "message": 814
+  },
+  {
+   "if": "align.awaits:378:1544",
+   "message": 815
+  },
+  {
+   "if": "align.awaits:379:1545",
+   "message": 816
+  },
+  {
+   "if": "align.awaits:380:1546",
+   "message": 817
+  },
+  {
+   "if": "align.awaits:381:1547",
+   "message": 818
+  },
+  {
+   "if": "align.awaits:382:1548",
+   "message": 819
+  },
+  {
+   "if": "align.awaits:383:1549",
+   "message": 1090
+  },
+  {
+   "if": "align.awaits:384:1550",
+   "message": 821
+  },
+  {
+   "if": "align.awaits:385:1552",
+   "message": 829
+  },
+  {
+   "if": "align.awaits:386:1553",
+   "message": 824
+  },
+  {
+   "if": "align.awaits:387:1555",
+   "message": 823
+  },
+  {
+   "if": "align.awaits:389:1557",
+   "message": 826
+  },
+  {
+   "if": "align.awaits:390:1558",
+   "message": 827
+  },
+  {
+   "if": "align.awaits:391:1559",
+   "message": 828
+  },
+  {
+   "if": "align.awaits:392:1562",
+   "message": 849
+  },
+  {
+   "if": "align.awaits:393:1561",
+   "message": 830
+  },
+  {
+   "if": "align.awaits:394:1563",
+   "message": 831
+  },
+  {
+   "if": "align.awaits:395:1564",
+   "message": 832
+  },
+  {
+   "if": "align.awaits:396:1565",
+   "message": 833
+  },
+  {
+   "if": "align.awaits:397:1566",
+   "message": 834
+  },
+  {
+   "if": "align.awaits:400:1572",
+   "message": 837
+  },
+  {
+   "if": "align.awaits:402:1575",
+   "message": 839
+  },
+  {
+   "if": "align.awaits:404:1577",
+   "message": 1454
+  },
+  {
+   "if": "align.awaits:405:1578",
+   "message": 1496
+  },
+  {
+   "if": "align.awaits:410:1585",
+   "message": 846
+  },
+  {
+   "if": "align.awaits:411:1586",
+   "message": 848
+  },
+  {
+   "if": "align.awaits:412:1590",
+   "message": 1495
+  },
+  {
+   "if": "align.awaits:412:1591",
+   "message": 1494
+  },
+  {
+   "if": "align.awaits:414:1594",
+   "message": 851
+  },
+  {
+   "if": "align.awaits:246:1017",
+   "message": 4265
+  },
+  {
+   "if": "align.awaits:247:2628",
+   "message": 4281
+  },
+  {
+   "if": "align.awaits:248:2638",
+   "message": 4265
+  },
+  {
+   "if": "align.awaits:250:1032",
+   "message": 4292
+  },
+  {
+   "if": "align.awaits:250:1034",
+   "message": 4292
+  },
+  {
+   "if": "align.awaits:252:2643",
+   "message": 4298
+  },
+  {
+   "if": "align.awaits:256:1048",
+   "message": 4335
+  },
+  {
+   "if": "align.awaits:256:2668",
+   "message": 6291
+  },
+  {
+   "if": "align.awaits:445:2681",
+   "message": 4310
+  },
+  {
+   "if": "align.awaits:249:2656",
+   "message": 4323
+  },
+  {
+   "if": "align.awaits:254:2658",
+   "message": 4323
+  },
+  {
+   "if": "align.awaits:267:1079",
+   "message": 4426
+  },
+  {
+   "if": "align.awaits:306:1155",
+   "message": 4627
+  },
+  {
+   "if": "align.awaits:307:1158",
+   "message": 4631
+  },
+  {
+   "if": "align.awaits:311:1163",
+   "message": 4649
+  },
+  {
+   "if": "align.awaits:312:1164",
+   "message": 4649
+  },
+  {
+   "if": "align.awaits:313:1166",
+   "message": 4657
+  },
+  {
+   "if": "align.awaits:315:1173",
+   "message": 4666
+  },
+  {
+   "if": "align.awaits:317:2806",
+   "message": 6534
+  },
+  {
+   "if": "align.awaits:272:1088",
+   "message": 4460
+  },
+  {
+   "if": "align.awaits:272:2697",
+   "message": 6335
+  },
+  {
+   "if": "align.awaits:273:1089",
+   "message": 4460
+  },
+  {
+   "if": "align.awaits:273:2700",
+   "message": 6335
+  },
+  {
+   "if": "align.awaits:274:1090",
+   "message": 4460
+  },
+  {
+   "if": "align.awaits:274:2703",
+   "message": 6335
+  },
+  {
+   "if": "quest.active:375",
+   "message": 812
+  },
+  {
+   "if": "quest.active:376",
+   "message": 813
+  },
+  {
+   "if": "quest.active:377",
+   "message": 814
+  },
+  {
+   "if": "quest.active:378",
+   "message": 815
+  },
+  {
+   "if": "quest.active:379",
+   "message": 816
+  },
+  {
+   "if": "quest.active:380",
+   "message": 817
+  },
+  {
+   "if": "quest.active:381",
+   "message": 818
+  },
+  {
+   "if": "quest.active:382",
+   "message": 819
+  },
+  {
+   "if": "quest.active:383",
+   "message": 1090
+  },
+  {
+   "if": "quest.active:384",
+   "message": 821
+  },
+  {
+   "if": "quest.active:385",
+   "message": 822
+  },
+  {
+   "if": "quest.active:386",
+   "message": 824
+  },
+  {
+   "if": "quest.active:387",
+   "message": 823
+  },
+  {
+   "if": "quest.active:388",
+   "message": 825
+  },
+  {
+   "if": "quest.active:389",
+   "message": 826
+  },
+  {
+   "if": "quest.active:390",
+   "message": 827
+  },
+  {
+   "if": "quest.active:391",
+   "message": 828
+  },
+  {
+   "if": "quest.active:392",
+   "message": 849
+  },
+  {
+   "if": "quest.active:393",
+   "message": 830
+  },
+  {
+   "if": "quest.active:394",
+   "message": 831
+  },
+  {
+   "if": "quest.active:395",
+   "message": 832
+  },
+  {
+   "if": "quest.active:396",
+   "message": 833
+  },
+  {
+   "if": "quest.active:397",
+   "message": 834
+  },
+  {
+   "if": "quest.active:398",
+   "message": 835
+  },
+  {
+   "if": "quest.active:399",
+   "message": 860
+  },
+  {
+   "if": "quest.active:400",
+   "message": 837
+  },
+  {
+   "if": "quest.active:401",
+   "message": 1379
+  },
+  {
+   "if": "quest.active:402",
+   "message": 839
+  },
+  {
+   "if": "quest.active:403",
+   "message": 840
+  },
+  {
+   "if": "quest.active:404",
+   "message": 1454
+  },
+  {
+   "if": "quest.active:405",
+   "message": 1496
+  },
+  {
+   "if": "quest.active:406",
+   "message": 843
+  },
+  {
+   "if": "quest.active:407",
+   "message": 853
+  },
+  {
+   "if": "quest.active:408",
+   "message": 852
+  },
+  {
+   "if": "quest.active:409",
+   "message": 1483
+  },
+  {
+   "if": "quest.active:410",
+   "message": 846
+  },
+  {
+   "if": "quest.active:411",
+   "message": 848
+  },
+  {
+   "if": "quest.active:412",
+   "message": 1526
+  },
+  {
+   "if": "quest.active:413",
+   "message": 850
+  },
+  {
+   "if": "quest.active:414",
+   "message": 851
+  },
+  {
+   "if": "quest.active:246",
+   "message": 854
+  },
+  {
+   "if": "quest.active:247",
+   "message": 4268
+  },
+  {
+   "if": "quest.active:248",
+   "message": 6248
+  },
+  {
+   "if": "quest.active:250",
+   "message": 4291
+  },
+  {
+   "if": "quest.active:251",
+   "message": 4296
+  },
+  {
+   "if": "quest.active:252",
+   "message": 4297
+  },
+  {
+   "if": "quest.active:253",
+   "message": 4322
+  },
+  {
+   "if": "quest.active:255",
+   "message": 4324
+  },
+  {
+   "if": "quest.active:256",
+   "message": 4333
+  },
+  {
+   "if": "quest.active:445",
+   "message": 6297
+  },
+  {
+   "if": "quest.active:249",
+   "message": 4322
+  },
+  {
+   "if": "quest.active:254",
+   "message": 4322
+  },
+  {
+   "if": "quest.active:267",
+   "message": 4421
+  },
+  {
+   "if": "quest.active:268",
+   "message": 4428
+  },
+  {
+   "if": "quest.active:446",
+   "message": 4431
+  },
+  {
+   "if": "quest.active:270",
+   "message": 4443
+  },
+  {
+   "if": "quest.active:271",
+   "message": 4448
+  },
+  {
+   "if": "quest.active:275",
+   "message": 4465
+  },
+  {
+   "if": "quest.active:276",
+   "message": 4473
+  },
+  {
+   "if": "quest.active:277",
+   "message": 4474
+  },
+  {
+   "if": "quest.active:278",
+   "message": 4481
+  },
+  {
+   "if": "quest.active:279",
+   "message": 4485
+  },
+  {
+   "if": "quest.active:305",
+   "message": 4624
+  },
+  {
+   "if": "quest.active:306",
+   "message": 4627
+  },
+  {
+   "if": "quest.active:307",
+   "message": 4630
+  },
+  {
+   "if": "quest.active:308",
+   "message": 4633
+  },
+  {
+   "if": "quest.active:309",
+   "message": 4636
+  },
+  {
+   "if": "quest.active:310",
+   "message": 4644
+  },
+  {
+   "if": "quest.active:311",
+   "message": 4649
+  },
+  {
+   "if": "quest.active:312",
+   "message": 4649
+  },
+  {
+   "if": "quest.active:313",
+   "message": 4659
+  },
+  {
+   "if": "quest.active:314",
+   "message": 4661
+  },
+  {
+   "if": "quest.active:315",
+   "message": 4668
+  },
+  {
+   "if": "quest.active:317",
+   "message": 4677
+  },
+  {
+   "if": "align.next:375",
+   "message": 812
+  },
+  {
+   "if": "align.next:376",
+   "message": 813
+  },
+  {
+   "if": "align.next:377",
+   "message": 814
+  },
+  {
+   "if": "align.next:378",
+   "message": 815
+  },
+  {
+   "if": "align.next:379",
+   "message": 816
+  },
+  {
+   "if": "align.next:380",
+   "message": 817
+  },
+  {
+   "if": "align.next:381",
+   "message": 818
+  },
+  {
+   "if": "align.next:382",
+   "message": 819
+  },
+  {
+   "if": "align.next:383",
+   "message": 1090
+  },
+  {
+   "if": "align.next:384",
+   "message": 821
+  },
+  {
+   "if": "align.next:385",
+   "message": 822
+  },
+  {
+   "if": "align.next:386",
+   "message": 824
+  },
+  {
+   "if": "align.next:387",
+   "message": 823
+  },
+  {
+   "if": "align.next:388",
+   "message": 825
+  },
+  {
+   "if": "align.next:389",
+   "message": 826
+  },
+  {
+   "if": "align.next:390",
+   "message": 827
+  },
+  {
+   "if": "align.next:391",
+   "message": 828
+  },
+  {
+   "if": "align.next:392",
+   "message": 849
+  },
+  {
+   "if": "align.next:393",
+   "message": 830
+  },
+  {
+   "if": "align.next:394",
+   "message": 831
+  },
+  {
+   "if": "align.next:395",
+   "message": 832
+  },
+  {
+   "if": "align.next:396",
+   "message": 833
+  },
+  {
+   "if": "align.next:397",
+   "message": 834
+  },
+  {
+   "if": "align.next:398",
+   "message": 835
+  },
+  {
+   "if": "align.next:399",
+   "message": 860
+  },
+  {
+   "if": "align.next:400",
+   "message": 837
+  },
+  {
+   "if": "align.next:401",
+   "message": 1379
+  },
+  {
+   "if": "align.next:402",
+   "message": 839
+  },
+  {
+   "if": "align.next:403",
+   "message": 840
+  },
+  {
+   "if": "align.next:404",
+   "message": 1454
+  },
+  {
+   "if": "align.next:405",
+   "message": 1496
+  },
+  {
+   "if": "align.next:406",
+   "message": 843
+  },
+  {
+   "if": "align.next:407",
+   "message": 853
+  },
+  {
+   "if": "align.next:408",
+   "message": 852
+  },
+  {
+   "if": "align.next:409",
+   "message": 1482
+  },
+  {
+   "if": "align.next:410",
+   "message": 846
+  },
+  {
+   "if": "align.next:411",
+   "message": 848
+  },
+  {
+   "if": "align.next:412",
+   "message": 1491
+  },
+  {
+   "if": "align.next:413",
+   "message": 850
+  },
+  {
+   "if": "align.next:414",
+   "message": 851
+  },
+  {
+   "if": "align.next:246",
+   "message": 854
+  },
+  {
+   "if": "align.next:247",
+   "message": 4268
+  },
+  {
+   "if": "align.next:248",
+   "message": 6248
+  },
+  {
+   "if": "align.next:250",
+   "message": 4291
+  },
+  {
+   "if": "align.next:251",
+   "message": 4296
+  },
+  {
+   "if": "align.next:252",
+   "message": 4297
+  },
+  {
+   "if": "align.next:253",
+   "message": 4314
+  },
+  {
+   "if": "align.next:255",
+   "message": 4324
+  },
+  {
+   "if": "align.next:256",
+   "message": 4333
+  },
+  {
+   "if": "align.next:445",
+   "message": 6297
+  },
+  {
+   "if": "align.next:267",
+   "message": 4421
+  },
+  {
+   "if": "align.next:268",
+   "message": 4428
+  },
+  {
+   "if": "align.next:446",
+   "message": 4431
+  },
+  {
+   "if": "align.next:270",
+   "message": 4441
+  },
+  {
+   "if": "align.next:271",
+   "message": 4446
+  },
+  {
+   "if": "align.next:275",
+   "message": 4464
+  },
+  {
+   "if": "align.next:276",
+   "message": 4472
+  },
+  {
+   "if": "align.next:277",
+   "message": 4474
+  },
+  {
+   "if": "align.next:278",
+   "message": 4480
+  },
+  {
+   "if": "align.next:279",
+   "message": 4484
+  },
+  {
+   "if": "align.next:305",
+   "message": 4623
+  },
+  {
+   "if": "align.next:306",
+   "message": 4626
+  },
+  {
+   "if": "align.next:307",
+   "message": 4629
+  },
+  {
+   "if": "align.next:308",
+   "message": 4633
+  },
+  {
+   "if": "align.next:309",
+   "message": 4635
+  },
+  {
+   "if": "align.next:310",
+   "message": 4643
+  },
+  {
+   "if": "align.next:313",
+   "message": 4659
+  },
+  {
+   "if": "align.next:314",
+   "message": 4660
+  },
+  {
+   "if": "align.next:315",
+   "message": 4668
+  },
+  {
+   "if": "align.next:317",
+   "message": 4677
+  },
+  {
+   "if": "align.side:2",
+   "message": 6187
+  },
+  {
+   "message": 6188
+  }
+ ],
+ "messages": {
+  "6186": [
+   {
+    "reply": 6034,
+    "do": [
+     "quest.objective:447:2925"
+    ],
+    "next": 6666
+   },
+   {
+    "reply": 5383
+   }
+  ],
+  "6666": [],
+  "8790": [],
+  "6187": [],
+  "6188": [],
+  "812": [
+   {
+    "reply": 1009,
+    "if": "align.next:375",
+    "do": [
+     "quest.start:375"
+    ]
+   },
+   {
+    "reply": 744,
+    "if": "align.awaits:375:1541&item:2042:1",
+    "do": [
+     "item.take:2042:1",
+     "quest.objective:375:1541"
+    ],
+    "next": 1045
+   }
+  ],
+  "813": [
+   {
+    "reply": 1009,
+    "if": "align.next:376",
+    "do": [
+     "quest.start:376"
+    ]
+   },
+   {
+    "reply": 754,
+    "if": "align.awaits:376:1542&item:2043:1",
+    "do": [
+     "item.take:2043:1",
+     "quest.objective:376:1542"
+    ],
+    "next": 1055
+   }
+  ],
+  "814": [
+   {
+    "reply": 1009,
+    "if": "align.next:377",
+    "do": [
+     "quest.start:377"
+    ]
+   },
+   {
+    "reply": 756,
+    "if": "align.awaits:377:1543&item:1712:3",
+    "do": [
+     "item.take:1712:3",
+     "quest.objective:377:1543"
+    ],
+    "next": 1056
+   }
+  ],
+  "815": [
+   {
+    "reply": 1009,
+    "if": "align.next:378",
+    "do": [
+     "quest.start:378"
+    ]
+   },
+   {
+    "reply": 758,
+    "if": "align.awaits:378:1544&item:1870:32",
+    "do": [
+     "item.take:1870:32",
+     "quest.objective:378:1544"
+    ],
+    "next": 1057
+   },
+   {
+    "reply": 759,
+    "if": "align.awaits:378:1544&item:1870:33",
+    "next": 1058
+   }
+  ],
+  "816": [
+   {
+    "reply": 1009,
+    "if": "align.next:379",
+    "do": [
+     "quest.start:379"
+    ]
+   },
+   {
+    "reply": 762,
+    "if": "align.awaits:379:1545&item:2042:1",
+    "do": [
+     "item.take:2042:1",
+     "quest.objective:379:1545"
+    ],
+    "next": 1060
+   }
+  ],
+  "817": [
+   {
+    "reply": 1009,
+    "if": "align.next:380",
+    "do": [
+     "quest.start:380"
+    ]
+   },
+   {
+    "reply": 765,
+    "if": "align.awaits:380:1546&item:1879:10",
+    "do": [
+     "item.take:1879:10",
+     "quest.objective:380:1546"
+    ],
+    "next": 1064
+   }
+  ],
+  "818": [
+   {
+    "reply": 1009,
+    "if": "align.next:381",
+    "do": [
+     "quest.start:381"
+    ]
+   },
+   {
+    "reply": 766,
+    "if": "align.awaits:381:1547&item:2046:1",
+    "do": [
+     "item.take:2046:1",
+     "quest.objective:381:1547"
+    ],
+    "next": 1444
+   }
+  ],
+  "819": [
+   {
+    "reply": 1009,
+    "if": "align.next:382",
+    "do": [
+     "quest.start:382"
+    ]
+   },
+   {
+    "reply": 777,
+    "if": "align.awaits:382:1548&item:2048:1",
+    "do": [
+     "item.take:2048:1",
+     "quest.objective:382:1548"
+    ],
+    "next": 1084
+   }
+  ],
+  "821": [
+   {
+    "reply": 1009,
+    "if": "align.next:384",
+    "do": [
+     "quest.start:384"
+    ]
+   },
+   {
+    "reply": 799,
+    "if": "align.awaits:384:1550&item:145:10",
+    "do": [
+     "item.take:145:10",
+     "quest.objective:384:1550"
+    ],
+    "next": 1134
+   }
+  ],
+  "822": [
+   {
+    "reply": 1009,
+    "if": "align.next:385",
+    "do": [
+     "quest.start:385"
+    ]
+   },
+   {
+    "reply": 810,
+    "if": "align.awaits:385:1551&!item:2083:1",
+    "do": [
+     "item.give:2083:1"
+    ],
+    "next": 1143
+   }
+  ],
+  "823": [
+   {
+    "reply": 1009,
+    "if": "align.next:387",
+    "do": [
+     "quest.start:387"
+    ]
+   },
+   {
+    "reply": 800,
+    "if": "align.awaits:387:1555&item:2081:1",
+    "do": [
+     "item.take:2081:1",
+     "quest.objective:387:1555"
+    ],
+    "next": 1135
+   }
+  ],
+  "824": [
+   {
+    "reply": 1009,
+    "if": "align.next:386",
+    "do": [
+     "quest.start:386"
+    ]
+   },
+   {
+    "reply": 802,
+    "if": "align.awaits:386:1553&item:1874:10",
+    "do": [
+     "item.take:1874:10",
+     "quest.objective:386:1553"
+    ],
+    "next": 1137
+   }
+  ],
+  "825": [
+   {
+    "reply": 1009,
+    "if": "align.next:388",
+    "do": [
+     "quest.start:388"
+    ]
+   }
+  ],
+  "826": [
+   {
+    "reply": 1009,
+    "if": "align.next:389",
+    "do": [
+     "quest.start:389"
+    ]
+   },
+   {
+    "reply": 803,
+    "if": "align.awaits:389:1557&item:1908:10",
+    "do": [
+     "item.take:1908:10",
+     "quest.objective:389:1557"
+    ],
+    "next": 1138
+   }
+  ],
+  "827": [
+   {
+    "reply": 1009,
+    "if": "align.next:390",
+    "do": [
+     "quest.start:390"
+    ]
+   },
+   {
+    "reply": 812,
+    "if": "align.awaits:390:1558&item:1928:1",
+    "do": [
+     "item.take:1928:1",
+     "quest.objective:390:1558"
+    ],
+    "next": 1145
+   }
+  ],
+  "828": [
+   {
+    "reply": 1009,
+    "if": "align.next:391",
+    "do": [
+     "quest.start:391"
+    ]
+   },
+   {
+    "reply": 940,
+    "if": "align.awaits:391:1559",
+    "next": 1250
+   },
+   {
+    "reply": 804,
+    "if": "align.awaits:391:1559&item:1882:1",
+    "do": [
+     "item.take:1882:1",
+     "quest.objective:391:1559"
+    ],
+    "next": 1139
+   }
+  ],
+  "829": [
+   {
+    "reply": 811,
+    "if": "align.awaits:385:1552&item:2084:1",
+    "do": [
+     "item.take:2084:1",
+     "quest.objective:385:1552"
+    ],
+    "next": 1144
+   }
+  ],
+  "830": [
+   {
+    "reply": 1009,
+    "if": "align.next:393",
+    "do": [
+     "quest.start:393"
+    ]
+   },
+   {
+    "reply": 941,
+    "if": "align.awaits:393:1561",
+    "next": 1251
+   },
+   {
+    "reply": 813,
+    "if": "align.awaits:393:1561&item:2118:5",
+    "do": [
+     "item.take:2118:5",
+     "quest.objective:393:1561"
+    ],
+    "next": 1146
+   }
+  ],
+  "831": [
+   {
+    "reply": 1009,
+    "if": "align.next:394",
+    "do": [
+     "quest.start:394"
+    ]
+   },
+   {
+    "reply": 801,
+    "if": "align.awaits:394:1563&item:2078:1",
+    "do": [
+     "item.take:2078:1",
+     "quest.objective:394:1563"
+    ],
+    "next": 1136
+   }
+  ],
+  "832": [
+   {
+    "reply": 1009,
+    "if": "align.next:395",
+    "do": [
+     "quest.start:395"
+    ]
+   },
+   {
+    "reply": 978,
+    "if": "align.awaits:395:1564&kamas:1000",
+    "do": [
+     "kamas:-1000",
+     "quest.objective:395:1564"
+    ],
+    "next": 1311
+   }
+  ],
+  "833": [
+   {
+    "reply": 1009,
+    "if": "align.next:396",
+    "do": [
+     "quest.start:396"
+    ]
+   },
+   {
+    "reply": 977,
+    "if": "align.awaits:396:1565&item:2133:1&item:2135:1&item:2136:1&item:2137:1&item:2138:1",
+    "do": [
+     "item.take:2133:1",
+     "item.take:2135:1",
+     "item.take:2136:1",
+     "item.take:2137:1",
+     "item.take:2138:1",
+     "quest.objective:396:1565"
+    ],
+    "next": 1309
+   }
+  ],
+  "834": [
+   {
+    "reply": 1009,
+    "if": "align.next:397",
+    "do": [
+     "quest.start:397"
+    ]
+   },
+   {
+    "reply": 982,
+    "if": "align.awaits:397:1566&item:2141:1",
+    "do": [
+     "item.take:2141:1",
+     "quest.objective:397:1566"
+    ],
+    "next": 1318
+   }
+  ],
+  "835": [
+   {
+    "reply": 1009,
+    "if": "align.next:398",
+    "do": [
+     "quest.start:398"
+    ]
+   }
+  ],
+  "837": [
+   {
+    "reply": 1009,
+    "if": "align.next:400",
+    "do": [
+     "quest.start:400"
+    ]
+   },
+   {
+    "reply": 1037,
+    "if": "align.awaits:400:1572&item:2171:1",
+    "do": [
+     "item.take:2171:1",
+     "quest.objective:400:1572"
+    ],
+    "next": 1379
+   }
+  ],
+  "839": [
+   {
+    "reply": 1098,
+    "if": "align.next:402",
+    "do": [
+     "quest.start:402"
+    ]
+   },
+   {
+    "reply": 1089,
+    "if": "align.awaits:402:1575&item:2192:1",
+    "do": [
+     "item.take:2192:1",
+     "quest.objective:402:1575"
+    ]
+   }
+  ],
+  "840": [
+   {
+    "reply": 1098,
+    "if": "align.next:403",
+    "do": [
+     "quest.start:403"
+    ]
+   },
+   {
+    "reply": 1092,
+    "if": "align.awaits:403:1576&align.won:403:1576",
+    "next": 1448
+   },
+   {
+    "reply": 1093,
+    "if": "align.awaits:403:1576&align.lost:403:1576",
+    "do": [
+     "quest.objective:403:1576"
+    ],
+    "next": 1449
+   },
+   {
+    "reply": 1093,
+    "if": "align.awaits:403:1576&align.won:403:1576",
+    "next": 1450
+   }
+  ],
+  "843": [
+   {
+    "reply": 1009,
+    "if": "align.next:406",
+    "do": [
+     "quest.start:406"
+    ]
+   },
+   {
+    "reply": 1115,
+    "if": "align.awaits:406:1580&objective.done:406:1579&item:2255:1",
+    "do": [
+     "item.take:2255:1",
+     "quest.objective:406:1580"
+    ],
+    "next": 1537
+   }
+  ],
+  "846": [
+   {
+    "reply": 1009,
+    "if": "align.next:410",
+    "do": [
+     "quest.start:410"
+    ]
+   },
+   {
+    "reply": 1130,
+    "if": "align.awaits:410:1585",
+    "next": 1490
+   },
+   {
+    "reply": 957,
+    "if": "align.awaits:410:1585&item:408:1",
+    "do": [
+     "item.take:408:1",
+     "quest.objective:410:1585"
+    ]
+   }
+  ],
+  "848": [
+   {
+    "reply": 1009,
+    "if": "align.next:411",
+    "do": [
+     "quest.start:411"
+    ]
+   },
+   {
+    "reply": 1131,
+    "if": "align.awaits:411:1586&item:2340:5",
+    "do": [
+     "item.take:2340:5",
+     "quest.objective:411:1586"
+    ]
+   }
+  ],
+  "849": [
+   {
+    "reply": 1009,
+    "if": "align.next:392",
+    "do": [
+     "quest.start:392"
+    ]
+   },
+   {
+    "reply": 946,
+    "if": "align.awaits:392:1562&item:2116:1",
+    "do": [
+     "item.take:2116:1",
+     "quest.objective:392:1562"
+    ],
+    "next": 1256
+   }
+  ],
+  "850": [
+   {
+    "reply": 1009,
+    "if": "align.next:413",
+    "do": [
+     "quest.start:413"
+    ]
+   },
+   {
+    "reply": 1163,
+    "if": "align.awaits:413:1592&align.won:413:1592",
+    "do": [
+     "quest.objective:413:1592"
+    ],
+    "next": 1528
+   }
+  ],
+  "851": [
+   {
+    "reply": 1009,
+    "if": "align.next:414",
+    "do": [
+     "quest.start:414"
+    ]
+   },
+   {
+    "reply": 1171,
+    "if": "align.awaits:414:1594&item:2134:1",
+    "do": [
+     "item.take:2134:1",
+     "quest.objective:414:1594"
+    ]
+   }
+  ],
+  "852": [
+   {
+    "reply": 1009,
+    "if": "align.next:408",
+    "do": [
+     "quest.start:408"
+    ]
+   },
+   {
+    "reply": 1122,
+    "if": "align.awaits:408:1583&item:2269:40",
+    "next": 1480
+   }
+  ],
+  "853": [
+   {
+    "reply": 1009,
+    "if": "align.next:407",
+    "do": [
+     "quest.start:407"
+    ]
+   },
+   {
+    "reply": 1120,
+    "if": "align.awaits:407:1582&align.seen:407:1582&item:2263:1",
+    "do": [
+     "item.take:2263:1",
+     "quest.objective:407:1582"
+    ],
+    "next": 1478
+   },
+   {
+    "reply": 1121,
+    "if": "align.awaits:407:1582&objective.done:407:1581",
+    "next": 1479
+   }
+  ],
+  "854": [
+   {
+    "reply": 3764,
+    "if": "align.next:246",
+    "do": [
+     "quest.start:246"
+    ]
+   }
+  ],
+  "860": [
+   {
+    "reply": 1009,
+    "if": "align.next:399",
+    "do": [
+     "quest.start:399"
+    ]
+   }
+  ],
+  "1090": [
+   {
+    "reply": 1009,
+    "if": "align.next:383",
+    "do": [
+     "quest.start:383"
+    ]
+   },
+   {
+    "reply": 929,
+    "if": "align.awaits:383:1549&item:2085:1",
+    "do": [
+     "item.take:2085:1",
+     "quest.objective:383:1549"
+    ],
+    "next": 1232
+   }
+  ],
+  "1379": [
+   {
+    "reply": 1098,
+    "if": "align.next:401",
+    "do": [
+     "quest.start:401"
+    ]
+   }
+  ],
+  "1448": [
+   {
+    "reply": 1094,
+    "if": "align.awaits:403:1576",
+    "do": [
+     "quest.objective:403:1576"
+    ],
+    "next": 1454
+   },
+   {
+    "reply": 1095,
+    "if": "align.awaits:403:1576",
+    "do": [
+     "quest.objective:403:1576"
+    ],
+    "next": 1454
+   }
+  ],
+  "1450": [
+   {
+    "reply": 1094,
+    "if": "align.awaits:403:1576",
+    "do": [
+     "quest.objective:403:1576"
+    ],
+    "next": 1454
+   }
+  ],
+  "1454": [
+   {
+    "reply": 1098,
+    "if": "align.next:404",
+    "do": [
+     "quest.start:404"
+    ]
+   },
+   {
+    "reply": 1096,
+    "if": "align.awaits:404:1577&item:434:10",
+    "do": [
+     "item.take:434:10",
+     "quest.objective:404:1577"
+    ],
+    "next": 1451
+   }
+  ],
+  "1480": [
+   {
+    "reply": 1123,
+    "if": "align.awaits:408:1583",
+    "do": [
+     "align.fight:408.1583"
+    ]
+   },
+   {
+    "reply": 1124,
+    "if": "align.awaits:408:1583",
+    "do": [
+     "align.fight:408.1583"
+    ]
+   }
+  ],
+  "1482": [
+   {
+    "reply": 1125,
+    "if": "align.next:409",
+    "do": [
+     "quest.start:409"
+    ],
+    "next": 1483
+   }
+  ],
+  "1483": [
+   {
+    "reply": 1132,
+    "if": "align.awaits:409:1584&align.seen:409:1584",
+    "do": [
+     "quest.objective:409:1584"
+    ]
+   }
+  ],
+  "1491": [
+   {
+    "reply": 1009,
+    "if": "align.next:412",
+    "do": [
+     "quest.start:412"
+    ]
+   }
+  ],
+  "1492": [
+   {
+    "reply": 1133,
+    "if": "align.awaits:412:1589&objective.done:412:1587&objective.done:412:1588",
+    "next": 1493
+   },
+   {
+    "reply": 1134,
+    "if": "align.awaits:412:1589&objective.done:412:1587&objective.done:412:1588",
+    "do": [
+     "quest.objective:412:1589"
+    ],
+    "next": 1495
+   }
+  ],
+  "1493": [
+   {
+    "reply": 1134,
+    "if": "align.awaits:412:1589&objective.done:412:1587&objective.done:412:1588",
+    "do": [
+     "quest.objective:412:1589"
+    ],
+    "next": 1495
+   },
+   {
+    "reply": 1133,
+    "if": "align.awaits:412:1589&objective.done:412:1587&objective.done:412:1588",
+    "do": [
+     "quest.objective:412:1589"
+    ],
+    "next": 1495
+   }
+  ],
+  "1494": [
+   {
+    "reply": 1162,
+    "if": "align.awaits:412:1591&item:2345:10",
+    "do": [
+     "item.take:2345:10",
+     "quest.objective:412:1591"
+    ],
+    "next": 1524
+   },
+   {
+    "reply": 1162,
+    "if": "align.awaits:412:1591&!item:2345:10",
+    "next": 1525
+   }
+  ],
+  "1495": [
+   {
+    "reply": 808,
+    "if": "align.awaits:412:1590&item:2079:1",
+    "do": [
+     "item.take:2079:1",
+     "quest.objective:412:1590"
+    ],
+    "next": 1494
+   }
+  ],
+  "1496": [
+   {
+    "reply": 1009,
+    "if": "align.next:405",
+    "do": [
+     "quest.start:405"
+    ]
+   },
+   {
+    "reply": 1138,
+    "if": "align.awaits:405:1578&!item:2339:1",
+    "do": [
+     "item.give:2339:1"
+    ],
+    "next": 1499
+   },
+   {
+    "reply": 1137,
+    "if": "align.awaits:405:1578&align.worn:768&align.worn:944&align.worn:837&align.worn:2118",
+    "do": [
+     "quest.objective:405:1578"
+    ],
+    "next": 1497
+   },
+   {
+    "reply": 1137,
+    "if": "align.awaits:405:1578",
+    "next": 1498
+   }
+  ],
+  "4265": [
+   {
+    "reply": 3766,
+    "if": "align.awaits:246:1017&item:9060:1",
+    "do": [
+     "item.take:9060:1",
+     "quest.objective:246:1017"
+    ],
+    "next": 4267
+   },
+   {
+    "reply": 5469,
+    "if": "align.awaits:248:2638&item:9062:1",
+    "do": [
+     "item.take:9062:1",
+     "quest.objective:248:2638"
+    ],
+    "next": 4286
+   }
+  ],
+  "4268": [
+   {
+    "reply": 3767,
+    "if": "align.next:247",
+    "do": [
+     "quest.start:247"
+    ]
+   }
+  ],
+  "4276": [
+   {
+    "reply": 5453,
+    "if": "align.awaits:247:1023&objective.done:247:1018&objective.done:247:1019&objective.done:247:1020&objective.done:247:1021&objective.done:247:1022&objective.done:247:2623&objective.done:247:2624&objective.done:247:2625",
+    "do": [
+     "quest.objective:247:1023"
+    ],
+    "next": 6227
+   }
+  ],
+  "4281": [
+   {
+    "reply": 5455,
+    "if": "align.awaits:247:2628",
+    "do": [
+     "quest.objective:247:2628"
+    ],
+    "next": 6229
+   }
+  ],
+  "4291": [
+   {
+    "reply": 3780,
+    "if": "align.next:250",
+    "do": [
+     "quest.start:250"
+    ]
+   }
+  ],
+  "4292": [
+   {
+    "reply": 3781,
+    "if": "align.awaits:250:1032",
+    "do": [
+     "quest.objective:250:1032"
+    ],
+    "next": 4293
+   },
+   {
+    "reply": 3782,
+    "if": "align.awaits:250:1034&item:9063:1",
+    "do": [
+     "item.take:9063:1",
+     "quest.objective:250:1034"
+    ],
+    "next": 4295
+   }
+  ],
+  "4296": [
+   {
+    "reply": 3786,
+    "if": "align.next:251",
+    "do": [
+     "quest.start:251"
+    ]
+   }
+  ],
+  "4297": [
+   {
+    "reply": 5477,
+    "if": "align.next:252",
+    "do": [
+     "quest.start:252"
+    ]
+   },
+   {
+    "reply": 3787,
+    "if": "quest.active:252",
+    "next": 6250
+   },
+   {
+    "reply": 5478,
+    "if": "quest.active:252",
+    "next": 6255
+   }
+  ],
+  "4298": [
+   {
+    "reply": 5480,
+    "if": "align.awaits:252:2643&item:9993:1",
+    "do": [
+     "item.take:9993:1",
+     "quest.objective:252:2643"
+    ],
+    "next": 6251
+   }
+  ],
+  "4300": [
+   {
+    "reply": 5476,
+    "if": "align.awaits:251:1035&align.awaits:251:1036&align.awaits:251:1039&align.awaits:251:2641&item:745:5&item:9941:1&item:9064:1",
+    "do": [
+     "quest.objective:251:1035",
+     "quest.objective:251:1036",
+     "quest.objective:251:1039",
+     "quest.objective:251:2641"
+    ],
+    "next": 6247
+   }
+  ],
+  "4310": [
+   {
+    "reply": 5537,
+    "if": "align.awaits:445:2669&align.awaits:445:2670&align.awaits:445:2671&align.awaits:445:2672&item:9953:1&item:9954:1&item:9955:1",
+    "do": [
+     "quest.objective:445:2669",
+     "quest.objective:445:2670",
+     "quest.objective:445:2671",
+     "quest.objective:445:2672"
+    ],
+    "next": 6300
+   },
+   {
+    "reply": 5554,
+    "if": "align.awaits:445:2681&item:9956:1",
+    "do": [
+     "item.take:9956:1",
+     "quest.objective:445:2681"
+    ]
+   },
+   {
+    "reply": 5568,
+    "if": "align.awaits:446:2690&objective.done:446:2688&objective.done:446:2689",
+    "do": [
+     "quest.objective:446:2690"
+    ],
+    "next": 6323
+   }
+  ],
+  "4314": [
+   {
+    "reply": 3798,
+    "if": "align.next:253",
+    "do": [
+     "quest.start:253"
+    ]
+   }
+  ],
+  "4323": [
+   {
+    "reply": 5512,
+    "if": "align.awaits:249:2656",
+    "do": [
+     "quest.objective:249:2656"
+    ],
+    "next": 6281
+   },
+   {
+    "reply": 5513,
+    "if": "align.awaits:254:2658",
+    "do": [
+     "quest.objective:254:2658"
+    ],
+    "next": 6279
+   }
+  ],
+  "4324": [
+   {
+    "reply": 3805,
+    "if": "align.next:255",
+    "do": [
+     "quest.start:255"
+    ]
+   }
+  ],
+  "4328": [
+   {
+    "reply": 3806,
+    "if": "align.awaits:255:2662&objective.done:255:2661",
+    "do": [
+     "quest.objective:255:2662"
+    ],
+    "next": 4329
+   }
+  ],
+  "4333": [
+   {
+    "reply": 3808,
+    "if": "align.next:256",
+    "do": [
+     "quest.start:256"
+    ]
+   }
+  ],
+  "4335": [
+   {
+    "reply": 5520,
+    "if": "align.awaits:256:1048",
+    "do": [
+     "quest.objective:256:1048"
+    ],
+    "next": 6288
+   }
+  ],
+  "4421": [
+   {
+    "reply": 3855,
+    "if": "align.next:267",
+    "do": [
+     "quest.start:267"
+    ]
+   }
+  ],
+  "4422": [
+   {
+    "reply": 3853,
+    "if": "align.awaits:267:1077&align.won:267:1075",
+    "do": [
+     "quest.objective:267:1077"
+    ],
+    "next": 4424
+   },
+   {
+    "reply": 3852,
+    "if": "align.awaits:267:1077&!align.won:267:1075",
+    "do": [
+     "quest.objective:267:1077"
+    ],
+    "next": 4423
+   }
+  ],
+  "4426": [
+   {
+    "reply": 3854,
+    "if": "align.awaits:267:1079",
+    "do": [
+     "quest.objective:267:1079"
+    ],
+    "next": 4427
+   }
+  ],
+  "4428": [
+   {
+    "reply": 3855,
+    "if": "align.next:268",
+    "do": [
+     "quest.start:268"
+    ]
+   }
+  ],
+  "4429": [
+   {
+    "reply": 3857,
+    "if": "align.awaits:268:2685&objective.done:268:1082&objective.done:268:2682&objective.done:268:2683&objective.done:268:2684&item:9959:1",
+    "do": [
+     "item.take:9959:1",
+     "quest.objective:268:2685"
+    ],
+    "next": 4430
+   }
+  ],
+  "4431": [
+   {
+    "reply": 3858,
+    "if": "align.next:446",
+    "do": [
+     "quest.start:446"
+    ]
+   },
+   {
+    "reply": 6256,
+    "if": "align.awaits:446:3027&item:9961:5",
+    "do": [
+     "quest.objective:446:3027"
+    ],
+    "next": 4432
+   }
+  ],
+  "4441": [
+   {
+    "reply": 3863,
+    "if": "align.next:270",
+    "do": [
+     "quest.start:270"
+    ]
+   }
+  ],
+  "4446": [
+   {
+    "reply": 3864,
+    "if": "align.next:271",
+    "do": [
+     "quest.start:271"
+    ],
+    "next": 4447
+   }
+  ],
+  "4460": [
+   {
+    "reply": 3871,
+    "if": "align.awaits:272:1088",
+    "do": [
+     "quest.objective:272:1088"
+    ],
+    "next": 4461
+   },
+   {
+    "reply": 3872,
+    "if": "align.awaits:273:1089",
+    "do": [
+     "quest.objective:273:1089"
+    ],
+    "next": 4461
+   },
+   {
+    "reply": 3873,
+    "if": "align.awaits:274:1090",
+    "do": [
+     "quest.objective:274:1090"
+    ],
+    "next": 4462
+   }
+  ],
+  "4464": [
+   {
+    "reply": 5583,
+    "if": "align.next:275",
+    "do": [
+     "quest.start:275"
+    ]
+   }
+  ],
+  "4465": [
+   {
+    "reply": 5588,
+    "if": "align.awaits:275:1092&align.won:275:2707&objective.done:275:2704&objective.done:275:1091&objective.done:275:2705&objective.done:275:2706&objective.done:275:2707",
+    "do": [
+     "quest.objective:275:1092"
+    ],
+    "next": 4467
+   },
+   {
+    "reply": 5589,
+    "if": "align.awaits:275:1092&!align.won:275:2707&objective.done:275:2704&objective.done:275:1091&objective.done:275:2705&objective.done:275:2706&objective.done:275:2707",
+    "do": [
+     "quest.objective:275:1092"
+    ],
+    "next": 4468
+   }
+  ],
+  "4472": [
+   {
+    "reply": 3882,
+    "if": "align.next:276",
+    "do": [
+     "quest.start:276"
+    ]
+   }
+  ],
+  "4474": [
+   {
+    "reply": 3883,
+    "if": "align.next:277",
+    "do": [
+     "quest.start:277"
+    ],
+    "next": 4475
+   }
+  ],
+  "4478": [
+   {
+    "reply": 5602,
+    "if": "align.awaits:277:2713&objective.done:277:1095&objective.done:277:1096&objective.done:277:2710&objective.done:277:2711&objective.done:277:2712&item:9098:1",
+    "do": [
+     "item.take:9098:1",
+     "quest.objective:277:2713"
+    ],
+    "next": 6350
+   }
+  ],
+  "4480": [
+   {
+    "reply": 5610,
+    "if": "align.next:278",
+    "do": [
+     "quest.start:278"
+    ]
+   }
+  ],
+  "4483": [
+   {
+    "reply": 3886,
+    "if": "quest.active:278"
+   },
+   {
+    "reply": 5609,
+    "if": "align.awaits:278:2716&objective.done:278:1097&objective.done:278:2714&objective.done:278:2715",
+    "do": [
+     "quest.objective:278:2716"
+    ],
+    "next": 6353
+   }
+  ],
+  "4484": [
+   {
+    "reply": 5628,
+    "if": "align.next:279",
+    "do": [
+     "quest.start:279"
+    ]
+   }
+  ],
+  "4486": [
+   {
+    "reply": 5627,
+    "if": "align.awaits:279:2722&objective.done:279:1099&objective.done:279:1100&objective.done:279:2717&objective.done:279:2718&objective.done:279:2719&objective.done:279:2720&objective.done:279:2721",
+    "do": [
+     "quest.objective:279:2722"
+    ],
+    "next": 6366
+   }
+  ],
+  "4623": [
+   {
+    "reply": 3980,
+    "if": "align.next:305",
+    "do": [
+     "quest.start:305"
+    ]
+   }
+  ],
+  "4624": [
+   {
+    "reply": 3981,
+    "if": "align.awaits:305:2725&align.awaits:305:1156&item:997:50",
+    "do": [
+     "quest.objective:305:2725",
+     "quest.objective:305:1156"
+    ],
+    "next": 4625
+   }
+  ],
+  "4626": [
+   {
+    "reply": 3982,
+    "if": "align.next:306",
+    "do": [
+     "quest.start:306"
+    ]
+   }
+  ],
+  "4627": [
+   {
+    "reply": 3983,
+    "if": "align.awaits:306:1155",
+    "do": [
+     "quest.objective:306:1155"
+    ],
+    "next": 4628
+   }
+  ],
+  "4629": [
+   {
+    "reply": 3982,
+    "if": "align.next:307",
+    "do": [
+     "quest.start:307"
+    ]
+   }
+  ],
+  "4631": [
+   {
+    "reply": 5641,
+    "if": "align.awaits:307:1158",
+    "do": [
+     "quest.objective:307:1158"
+    ],
+    "next": 4632
+   }
+  ],
+  "4633": [
+   {
+    "reply": 3985,
+    "if": "align.next:308",
+    "do": [
+     "quest.start:308"
+    ]
+   }
+  ],
+  "4635": [
+   {
+    "reply": 3989,
+    "if": "align.next:309",
+    "do": [
+     "quest.start:309"
+    ]
+   }
+  ],
+  "4639": [
+   {
+    "reply": 5669,
+    "if": "align.awaits:311:2738&objective.done:311:1162&objective.done:311:1163&item:9978:1",
+    "do": [
+     "item.take:9978:1",
+     "quest.objective:311:2738"
+    ],
+    "next": 4638
+   },
+   {
+    "reply": 5669,
+    "if": "align.awaits:312:2739&objective.done:312:1164&item:9978:1",
+    "do": [
+     "item.take:9978:1",
+     "quest.objective:312:2739"
+    ],
+    "next": 4638
+   }
+  ],
+  "4643": [
+   {
+    "reply": 3992,
+    "if": "align.next:310",
+    "do": [
+     "quest.start:310"
+    ]
+   }
+  ],
+  "4649": [
+   {
+    "reply": 3998,
+    "if": "align.awaits:311:1163",
+    "do": [
+     "quest.objective:311:1163"
+    ],
+    "next": 4653
+   },
+   {
+    "reply": 3998,
+    "if": "align.awaits:312:1164",
+    "do": [
+     "quest.objective:312:1164"
+    ],
+    "next": 4637
+   }
+  ],
+  "4657": [
+   {
+    "reply": 4002,
+    "if": "align.awaits:313:1166&item:9108:1",
+    "do": [
+     "item.take:9108:1",
+     "quest.objective:313:1166"
+    ],
+    "next": 4658
+   }
+  ],
+  "4659": [
+   {
+    "reply": 4003,
+    "if": "align.next:313",
+    "do": [
+     "quest.start:313"
+    ]
+   }
+  ],
+  "4660": [
+   {
+    "reply": 5671,
+    "if": "align.next:314",
+    "do": [
+     "quest.start:314"
+    ]
+   }
+  ],
+  "4661": [
+   {
+    "reply": 4005,
+    "if": "align.awaits:314:1169&item:9115:1&objective.done:314:1168",
+    "do": [
+     "quest.objective:314:1169"
+    ],
+    "next": 4662
+   },
+   {
+    "reply": 5691,
+    "if": "align.awaits:314:1169&item:9115:1&objective.done:314:1168&item:9979:1",
+    "do": [
+     "item.take:9979:1",
+     "quest.objective:314:1169"
+    ],
+    "next": 6418
+   }
+  ],
+  "4666": [
+   {
+    "reply": 4008,
+    "if": "align.awaits:315:1173",
+    "do": [
+     "quest.objective:315:1173"
+    ],
+    "next": 4667
+   }
+  ],
+  "4668": [
+   {
+    "reply": 4009,
+    "if": "align.next:315",
+    "do": [
+     "quest.start:315"
+    ]
+   }
+  ],
+  "4677": [
+   {
+    "reply": 4015,
+    "if": "align.next:317",
+    "do": [
+     "quest.start:317",
+     "item.give:9116:4"
+    ]
+   }
+  ],
+  "4682": [
+   {
+    "reply": 5694,
+    "if": "align.awaits:317:1188&objective.done:317:1184&objective.done:317:1185&objective.done:317:1186&objective.done:317:1187",
+    "do": [
+     "quest.objective:317:1188"
+    ],
+    "next": 4672
+   }
+  ],
+  "6248": [
+   {
+    "reply": 3767,
+    "if": "align.next:248",
+    "do": [
+     "quest.start:248"
+    ]
+   }
+  ],
+  "6252": [
+   {
+    "reply": 5481,
+    "if": "align.awaits:252:2644&objective.done:252:2643",
+    "do": [
+     "quest.objective:252:2644"
+    ],
+    "next": 6253
+   }
+  ],
+  "6268": [
+   {
+    "reply": 5497,
+    "if": "align.awaits:252:2651&objective.done:252:2648&objective.done:252:2649&objective.done:252:2650",
+    "do": [
+     "item.give:9946:1",
+     "quest.objective:252:2651"
+    ]
+   }
+  ],
+  "6269": [
+   {
+    "reply": 5500,
+    "if": "align.awaits:252:2653&align.awaits:252:2654&align.awaits:252:2655&item:9941:1&item:745:5&item:9947:1",
+    "do": [
+     "item.take:9941:1",
+     "item.take:745:5",
+     "item.take:9947:1",
+     "quest.objective:252:2653",
+     "quest.objective:252:2654",
+     "quest.objective:252:2655"
+    ],
+    "next": 6270
+   }
+  ],
+  "6291": [
+   {
+    "reply": 5526,
+    "if": "align.awaits:256:2668&item:9068:1",
+    "do": [
+     "item.take:9068:1",
+     "quest.objective:256:2668"
+    ],
+    "next": 6292
+   }
+  ],
+  "6292": [
+   {
+    "reply": 5527,
+    "if": "quest.active:256",
+    "next": 4336
+   },
+   {
+    "reply": 5528,
+    "if": "quest.active:256",
+    "next": 6293
+   }
+  ],
+  "6297": [
+   {
+    "reply": 5535,
+    "if": "align.next:445",
+    "do": [
+     "quest.start:445"
+    ],
+    "next": 6299
+   }
+  ],
+  "6335": [
+   {
+    "reply": 5582,
+    "if": "align.awaits:272:2697&item:9965:1",
+    "do": [
+     "item.take:9965:1",
+     "quest.objective:272:2697"
+    ],
+    "next": 6336
+   },
+   {
+    "reply": 5582,
+    "if": "align.awaits:273:2700&item:9965:1",
+    "do": [
+     "item.take:9965:1",
+     "quest.objective:273:2700"
+    ],
+    "next": 6336
+   },
+   {
+    "reply": 5582,
+    "if": "align.awaits:274:2703&item:9965:1",
+    "do": [
+     "item.take:9965:1",
+     "quest.objective:274:2703"
+    ],
+    "next": 6336
+   }
+  ],
+  "6337": [
+   {
+    "reply": 5585,
+    "if": "align.awaits:275:2704&align.souls:299:1",
+    "do": [
+     "align.souls:299:1",
+     "quest.objective:275:2704"
+    ],
+    "next": 6339
+   }
+  ],
+  "6534": [
+   {
+    "reply": 5833,
+    "if": "align.awaits:317:2806",
+    "do": [
+     "quest.objective:317:2806"
+    ],
+    "next": 6535
+   }
+  ]
+ }
+}

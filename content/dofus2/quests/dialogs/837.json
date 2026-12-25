@@ -1,0 +1,97 @@
+{
+ "npc": 837,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=167&Xs=328",
+   "message": 3524
+  },
+  {
+   "criterion": "Qa=167&Xs=375",
+   "message": 3526
+  },
+  {
+   "criterion": "Qa=167&Xs=376",
+   "message": 3859
+  },
+  {
+   "criterion": "Qa=167&Xs=374",
+   "message": 3525
+  },
+  {
+   "criterion": "Xc=167",
+   "message": 3527
+  }
+ ],
+ "messages": {
+  "3524": [
+   {
+    "reply": 3108,
+    "criterion": "Qa=167&(Qo=689|Qo=690|Qo=694)",
+    "do": [
+     "item.give:8563:1",
+     "quest.objective:167:689",
+     "quest.objective:167:690",
+     "quest.objective:167:694"
+    ],
+    "next": 3859
+   },
+   {
+    "reply": 11844,
+    "criterion": "Qa=167&PO!8521",
+    "do": [
+     "item.give:8521:1"
+    ]
+   }
+  ],
+  "3525": [
+   {
+    "reply": 3109,
+    "criterion": "Qa=167&Qo=814",
+    "do": [
+     "quest.objective:167:814"
+    ]
+   }
+  ],
+  "3526": [
+   {
+    "reply": 3104,
+    "criterion": "Qa=167&PO!8563",
+    "do": [
+     "item.give:8563:1"
+    ]
+   }
+  ],
+  "3527": [
+   {
+    "reply": 3106,
+    "criterion": "Qa!167&Qf!167",
+    "next": 3528
+   },
+   {
+    "reply": 3105,
+    "next": 10754
+   }
+  ],
+  "3528": [
+   {
+    "reply": 3107,
+    "criterion": "Xc=167",
+    "do": [
+     "item.give:8521:1",
+     "quest.begin:167"
+    ]
+   }
+  ],
+  "3859": [
+   {
+    "reply": 3104
+   }
+  ],
+  "10754": [
+   {
+    "reply": 3409
+   }
+  ]
+ }
+}

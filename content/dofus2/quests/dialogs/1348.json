@@ -1,0 +1,76 @@
+{
+ "npc": 1348,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=643&Xd=3928",
+   "message": 8014
+  },
+  {
+   "criterion": "Qa=643",
+   "message": 8009
+  }
+ ],
+ "messages": {
+  "8009": [
+   {
+    "reply": 8002,
+    "criterion": "Qa=643&Xd!3925&Qo=3925",
+    "do": [
+     "quest.objective:643:3925"
+    ],
+    "next": 8011
+   },
+   {
+    "reply": 8005,
+    "criterion": "Qa=643&Xd!3927&Xd=3926&Qo=3927",
+    "do": [
+     "quest.objective:643:3927"
+    ],
+    "next": 8013
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "8011": [],
+  "8013": [],
+  "8014": [
+   {
+    "reply": 8006,
+    "criterion": "Qa=643&Xd!3929",
+    "next": 8015
+   },
+   {
+    "reply": 7846
+   }
+  ],
+  "8015": [
+   {
+    "reply": 8007,
+    "next": 8016
+   }
+  ],
+  "8016": [
+   {
+    "reply": 8008,
+    "criterion": "Qa=643&Xd!3929&(Qo=3929|Qo=3930|Qo=3931)",
+    "do": [
+     "kamas:20000",
+     "quest.objective:643:3929",
+     "quest.objective:643:3930",
+     "quest.objective:643:3931"
+    ],
+    "next": 8017
+   },
+   {
+    "reply": 8009,
+    "criterion": "Qa=643&Xd!3929&Qo=3929",
+    "do": [
+     "quest.objective:643:3929"
+    ]
+   }
+  ],
+  "8017": []
+ }
+}

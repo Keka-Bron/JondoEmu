@@ -1,0 +1,218 @@
+{
+ "npc": 683,
+ "why": "Alignment and order quests: texts and replies from the 2.07 Npcs.d2o, objectives from Quests.d2o. INFERRED: which reply leads to which message where the texts do not say it.",
+ "start": [
+  {
+   "if": "align.awaits:125:1679&objective.done:125:433&objective.done:125:1674&objective.done:125:1675&objective.done:125:1676&objective.done:125:1677&objective.done:125:2957&objective.done:125:2958&objective.done:125:2959&objective.done:125:2960&objective.done:125:2972&objective.done:125:2961&objective.done:125:1678",
+   "message": 5663
+  },
+  {
+   "if": "align.awaits:291:2999&align.awaits:291:2983&objective.done:291:2998",
+   "message": 1210
+  },
+  {
+   "if": "align.awaits:113:1633&align.sex:0&objective.done:113:1632",
+   "message": 5601
+  },
+  {
+   "if": "align.awaits:113:1633&align.sex:1&objective.done:113:1632",
+   "message": 5601
+  },
+  {
+   "if": "align.awaits:113:1680&align.awaits:113:2953",
+   "message": 6712
+  },
+  {
+   "if": "align.awaits:438:1708",
+   "message": 1215
+  },
+  {
+   "if": "align.awaits:113:1631",
+   "message": 5596
+  },
+  {
+   "if": "align.awaits:125:1676",
+   "message": 5663
+  },
+  {
+   "if": "quest.active:438",
+   "message": 1215
+  },
+  {
+   "if": "quest.active:113",
+   "message": 5596
+  },
+  {
+   "if": "quest.active:125",
+   "message": 5663
+  },
+  {
+   "if": "align.next:438",
+   "message": 2862
+  },
+  {
+   "if": "align.next:113",
+   "message": 5592
+  },
+  {
+   "if": "align.next:125",
+   "message": 5661
+  },
+  {
+   "if": "align.side:1",
+   "message": 1210
+  },
+  {
+   "if": "align.rank:29",
+   "message": 2861
+  },
+  {
+   "if": "align.rank:30",
+   "message": 2861
+  },
+  {
+   "if": "align.rank:31",
+   "message": 2861
+  },
+  {
+   "if": "align.side:2",
+   "message": 1212
+  },
+  {
+   "message": 1211
+  }
+ ],
+ "messages": {
+  "1210": [
+   {
+    "reply": 6198,
+    "if": "align.awaits:291:2999&align.awaits:291:2983&objective.done:291:2998",
+    "do": [
+     "item.give:10092:1",
+     "quest.objective:291:2999",
+     "quest.objective:291:2983"
+    ],
+    "next": 6787
+   }
+  ],
+  "1215": [
+   {
+    "reply": 911,
+    "if": "align.awaits:438:1708&item:2056:1",
+    "do": [
+     "item.take:2056:1",
+     "quest.objective:438:1708"
+    ],
+    "next": 1218
+   }
+  ],
+  "2861": [
+   {
+    "reply": 4661,
+    "if": "align.mayLeaveOrder",
+    "next": 5532
+   }
+  ],
+  "2862": [
+   {
+    "reply": 2490,
+    "if": "align.next:438",
+    "do": [
+     "quest.start:438"
+    ],
+    "next": 1215
+   }
+  ],
+  "5532": [
+   {
+    "reply": 4661,
+    "if": "align.mayLeaveOrder",
+    "do": [
+     "align.leaveOrder"
+    ]
+   },
+   {
+    "reply": 4662
+   }
+  ],
+  "5592": [
+   {
+    "reply": 4714,
+    "if": "align.next:113",
+    "do": [
+     "quest.start:113"
+    ]
+   }
+  ],
+  "5596": [
+   {
+    "reply": 4717,
+    "if": "align.awaits:113:1631",
+    "do": [
+     "quest.objective:113:1631"
+    ],
+    "next": 5597
+   }
+  ],
+  "5601": [
+   {
+    "reply": 4721,
+    "if": "align.awaits:113:1633&align.sex:0&objective.done:113:1632",
+    "do": [
+     "quest.objective:113:1633"
+    ],
+    "next": 5602
+   },
+   {
+    "reply": 4722,
+    "if": "align.awaits:113:1633&align.sex:1&objective.done:113:1632",
+    "do": [
+     "quest.objective:113:1633"
+    ],
+    "next": 5603
+   }
+  ],
+  "5661": [
+   {
+    "reply": 4806,
+    "if": "align.next:125",
+    "do": [
+     "quest.start:125"
+    ]
+   }
+  ],
+  "5663": [
+   {
+    "reply": 4808,
+    "if": "align.awaits:125:1676",
+    "do": [
+     "quest.objective:125:1676"
+    ],
+    "next": 5664
+   },
+   {
+    "reply": 4811,
+    "if": "align.awaits:125:1679&objective.done:125:433&objective.done:125:1674&objective.done:125:1675&objective.done:125:1676&objective.done:125:1677&objective.done:125:2957&objective.done:125:2958&objective.done:125:2959&objective.done:125:2960&objective.done:125:2972&objective.done:125:2961&objective.done:125:1678&item:9534:1",
+    "do": [
+     "item.take:9534:1",
+     "quest.objective:125:1679"
+    ],
+    "next": 5668
+   }
+  ],
+  "6712": [
+   {
+    "reply": 4714,
+    "if": "align.awaits:113:1680&align.awaits:113:2953&item:1461:2&item:1687:1",
+    "do": [
+     "item.take:1461:2",
+     "item.take:1687:1",
+     "item.give:9551:20",
+     "quest.objective:113:1680",
+     "quest.objective:113:2953"
+    ],
+    "next": 5598
+   }
+  ]
+ }
+}

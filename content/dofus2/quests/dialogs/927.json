@@ -1,0 +1,44 @@
+{
+ "npc": 927,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=1011",
+   "message": 4136
+  },
+  {
+   "criterion": "Qo=949",
+   "message": 4136
+  },
+  {
+   "criterion": "Xc=233",
+   "message": 4136
+  }
+ ],
+ "messages": {
+  "4136": [
+   {
+    "reply": 3631,
+    "criterion": "Qo=949",
+    "do": [
+     "quest.fight:knight"
+    ]
+   },
+   {
+    "reply": 3631,
+    "criterion": "Qo=1011",
+    "do": [
+     "quest.fight:knight"
+    ]
+   },
+   {
+    "reply": 3631,
+    "criterion": "Xc=233",
+    "do": [
+     "quest.begin:233",
+     "quest.fight:knight"
+    ]
+   }
+  ]
+ }
+}

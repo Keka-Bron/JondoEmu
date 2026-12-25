@@ -1,0 +1,30 @@
+{
+ "npc": 498,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=5182",
+   "message": 10234
+  }
+ ],
+ "messages": {
+  "10234": [
+   {
+    "reply": 11071,
+    "criterion": "Qo=5182",
+    "next": 10235
+   }
+  ],
+  "10235": [
+   {
+    "reply": 11072,
+    "criterion": "Qo=5182",
+    "do": [
+     "quest.objective:794:5182"
+    ],
+    "next": 10236
+   }
+  ],
+  "10236": []
+ }
+}

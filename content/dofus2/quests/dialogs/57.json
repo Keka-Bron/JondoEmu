@@ -1,0 +1,31 @@
+{
+ "npc": 57,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=4196",
+   "message": 29
+  }
+ ],
+ "messages": {
+  "29": [
+   {
+    "reply": 8426,
+    "criterion": "Qo=4196",
+    "do": [
+     "quest.objective:678:4196",
+     "item.give:11849:1"
+    ],
+    "next": 8388
+   }
+  ],
+  "8388": [],
+  "10356": [
+   {
+    "reply": 11315,
+    "next": 10357
+   }
+  ],
+  "10357": []
+ }
+}

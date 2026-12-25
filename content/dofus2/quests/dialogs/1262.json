@@ -1,0 +1,24 @@
+{
+ "npc": 1262,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "criterion": "Pm=54171950",
+   "message": 7718
+  }
+ ],
+ "messages": {
+  "7718": [
+   {
+    "reply": 8508,
+    "criterion": "Pm=54171950&Qa=677&Xd!4297&Xd=4296&Qo=4297",
+    "do": [
+     "quest.objective:677:4297"
+    ],
+    "next": 8472
+   }
+  ],
+  "8472": []
+ }
+}

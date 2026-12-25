@@ -1,0 +1,134 @@
+{
+ "npc": 1300,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "criterion": "Pm=56103936",
+   "message": 7837
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=55836672",
+   "message": 7834
+  }
+ ],
+ "messages": {
+  "7834": [
+   {
+    "reply": 7901,
+    "criterion": "Pm=55836672&Qa=620&Qo=3814&PO>11183,0",
+    "do": [
+     "item.take:11183:1",
+     "quest.objective:620:3814"
+    ],
+    "next": 7885
+   },
+   {
+    "reply": 8210,
+    "criterion": "Pm=55836672&Xc=687",
+    "next": 8213
+   },
+   {
+    "reply": 8210,
+    "criterion": "Pm=55836672&Qf!620&Qa!620",
+    "next": 8213
+   },
+   {
+    "reply": 8210,
+    "criterion": "Pm=55836672&Qa=620"
+   },
+   {
+    "reply": 8210,
+    "criterion": "Pm=55836672&Qf=620"
+   },
+   {
+    "reply": 8208,
+    "criterion": "Pm=55836672&Qa=620"
+   },
+   {
+    "reply": 8208,
+    "criterion": "Pm=55836672&Qf=620"
+   }
+  ],
+  "7837": [
+   {
+    "reply": 7901,
+    "criterion": "Pm=56103936&Qa=620&Qo=3814&PO>11183,0",
+    "do": [
+     "item.take:11183:1",
+     "quest.objective:620:3814"
+    ],
+    "next": 7885
+   },
+   {
+    "reply": 7851,
+    "criterion": "Pm=56103936"
+   }
+  ],
+  "7885": [
+   {
+    "reply": 7902,
+    "criterion": "Pm=56103936"
+   },
+   {
+    "reply": 7902,
+    "criterion": "Pm=55836672"
+   }
+  ],
+  "8213": [
+   {
+    "reply": 8211,
+    "criterion": "Pm=55836672&Qf!687&Qa!687&Xc=687",
+    "do": [
+     "quest.begin:687"
+    ]
+   },
+   {
+    "reply": 8212,
+    "criterion": "Pm=55836672&Qf!687&Qa!687&Xc=687",
+    "do": [
+     "quest.begin:687"
+    ]
+   },
+   {
+    "reply": 8211,
+    "criterion": "Pm=55836672&Qf!620&Qa!620&Xc=620",
+    "do": [
+     "quest.begin:620"
+    ]
+   },
+   {
+    "reply": 8212,
+    "criterion": "Pm=55836672&Qf!620&Qa!620&Xc=620",
+    "do": [
+     "quest.begin:620"
+    ]
+   },
+   {
+    "reply": 8211,
+    "criterion": "Pm=55836672&Qa=620"
+   },
+   {
+    "reply": 8211,
+    "criterion": "Pm=55836672&Qf=620"
+   },
+   {
+    "reply": 8212,
+    "criterion": "Pm=55836672&Qa=620"
+   },
+   {
+    "reply": 8212,
+    "criterion": "Pm=55836672&Qf=620"
+   },
+   {
+    "reply": 8211,
+    "criterion": "Pm=55836672"
+   },
+   {
+    "reply": 8212,
+    "criterion": "Pm=55836672"
+   }
+  ]
+ }
+}

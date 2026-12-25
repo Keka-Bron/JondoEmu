@@ -1,0 +1,65 @@
+{
+ "npc": 1599,
+ "why": "Teaches handyman for 20 ash planks (459) and 15 maple planks (7657), as he says. The messages and replies are the NPC's own (Npcs.d2o). INFERRED: which reply leads to which message, by their texts.",
+ "start": [
+  {
+   "message": 11920
+  }
+ ],
+ "messages": {
+  "11920": [
+   {
+    "reply": 13390,
+    "if": "job.canLearn:65",
+    "next": 11921
+   },
+   {
+    "reply": 13390,
+    "if": "!job.knows:65&job.full:65",
+    "next": 11923
+   },
+   {
+    "reply": 13390,
+    "if": "!job.knows:65&!job.canLearn:65&!job.full:65",
+    "do": [
+     "job.learn:65"
+    ]
+   },
+   {
+    "reply": 13392,
+    "next": 11924
+   }
+  ],
+  "11924": [
+   {
+    "reply": 13390,
+    "if": "job.canLearn:65",
+    "next": 11921
+   },
+   {
+    "reply": 13390,
+    "if": "!job.knows:65&job.full:65",
+    "next": 11923
+   },
+   {
+    "reply": 13390,
+    "if": "!job.knows:65&!job.canLearn:65&!job.full:65",
+    "do": [
+     "job.learn:65"
+    ]
+   }
+  ],
+  "11921": [
+   {
+    "reply": 13391,
+    "if": "item:459:20&item:7657:15&job.canLearn:65",
+    "do": [
+     "item.take:459:20",
+     "item.take:7657:15",
+     "job.learn:65"
+    ],
+    "next": 11922
+   }
+  ]
+ }
+}

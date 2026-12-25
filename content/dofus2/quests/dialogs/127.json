@@ -1,0 +1,20 @@
+{
+ "npc": 127,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [],
+ "messages": {
+  "10344": [
+   {
+    "reply": 11299,
+    "next": 10345
+   }
+  ],
+  "10345": [
+   {
+    "reply": 11298,
+    "next": 10346
+   }
+  ],
+  "10346": []
+ }
+}

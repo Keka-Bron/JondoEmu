@@ -1,0 +1,125 @@
+{
+ "npc": 1358,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=56890883&Qa=677&Xd!4306&Xd=4305",
+   "message": 8485
+  },
+  {
+   "criterion": "Pm=56890883&Qf=622",
+   "message": 8110
+  },
+  {
+   "offer": true,
+   "criterion": "Pm=56890883",
+   "message": 8109
+  }
+ ],
+ "messages": {
+  "8109": [
+   {
+    "reply": 8120,
+    "criterion": "Pm=56890883&Qa=594&Xd!4000&Xd=3999&Qo=4000",
+    "do": [
+     "quest.objective:594:4000"
+    ],
+    "next": 8132
+   },
+   {
+    "reply": 8518,
+    "criterion": "Pm=56890883&Qa=677&Xd!4306&Xd=4305&Qo=4306",
+    "do": [
+     "quest.objective:677:4306"
+    ],
+    "next": 8485
+   },
+   {
+    "reply": 8218,
+    "criterion": "Pm=56890883&Qf!689&Qa!689&Xc=689",
+    "do": [
+     "quest.begin:689"
+    ]
+   },
+   {
+    "reply": 8219,
+    "criterion": "Pm=56890883&Qf!689&Qa!689&Xc=689",
+    "do": [
+     "quest.begin:689"
+    ]
+   },
+   {
+    "reply": 8218,
+    "criterion": "Pm=56890883&Qf!622&Qa!622&Xc=622",
+    "do": [
+     "quest.begin:622"
+    ]
+   },
+   {
+    "reply": 8219,
+    "criterion": "Pm=56890883&Qf!622&Qa!622&Xc=622",
+    "do": [
+     "quest.begin:622"
+    ]
+   },
+   {
+    "reply": 8218,
+    "criterion": "Pm=56890883"
+   },
+   {
+    "reply": 8219,
+    "criterion": "Pm=56890883"
+   }
+  ],
+  "8110": [
+   {
+    "reply": 8218,
+    "criterion": "Pm=56890883&Qf!689&Qa!689&Xc=689",
+    "do": [
+     "quest.begin:689"
+    ]
+   },
+   {
+    "reply": 8219,
+    "criterion": "Pm=56890883&Qf!689&Qa!689&Xc=689",
+    "do": [
+     "quest.begin:689"
+    ]
+   },
+   {
+    "reply": 8120,
+    "criterion": "Pm=56890883&Qa=594&Xd!4000&Xd=3999&Qo=4000",
+    "do": [
+     "quest.objective:594:4000"
+    ],
+    "next": 8132
+   },
+   {
+    "reply": 8218,
+    "criterion": "Pm=56890883"
+   },
+   {
+    "reply": 8219,
+    "criterion": "Pm=56890883"
+   },
+   {
+    "reply": 8220,
+    "criterion": "Pm=56890883"
+   },
+   {
+    "reply": 8221,
+    "criterion": "Pm=56890883"
+   }
+  ],
+  "8132": [],
+  "8485": [
+   {
+    "reply": 8518,
+    "criterion": "Pm=56890883&Qa=677&Xd!4306&Xd=4305&Qo=4306",
+    "do": [
+     "quest.objective:677:4306"
+    ]
+   }
+  ]
+ }
+}

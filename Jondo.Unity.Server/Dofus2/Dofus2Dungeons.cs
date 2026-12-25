@@ -17,7 +17,8 @@ internal static class Dofus2Dungeons
     /// <summary>How long the character stays in the won room before it is moved on (the fight's end screen).</summary>
     private static readonly TimeSpan MoveOnDelay = TimeSpan.FromSeconds(2);
 
-    internal sealed record Room(long Map, int Cell, List<(Dofus2MonsterKind Kind, int Grade)> Monsters);
+    /// <summary>A room and its group; Exit is a way out of its own, and Whole a group that is met entire by however few.</summary>
+    internal sealed record Room(long Map, int Cell, List<(Dofus2MonsterKind Kind, int Grade)> Monsters, long Exit = 0, bool Whole = false);
 
     internal sealed record Dungeon(int Id, string Name, long Entrance, long Exit, List<int> Keys, List<Room> Rooms,
         long Hall, List<Room> Branches);
@@ -31,11 +32,13 @@ internal static class Dofus2Dungeons
     public static void Open()
     {
         var byId = new Dictionary<int, Dungeon>();
+        var quiet = new List<long>();
         try
         {
             var root = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/dungeons.json"))).RootElement;
             foreach (var d in root.GetProperty("dungeons").EnumerateArray())
             {
+                if (d.TryGetProperty("quiet", out var still)) quiet.AddRange(still.EnumerateArray().Select(m => m.GetInt64()));
                 var rooms = Rooms(d, "rooms");
                 if (rooms.Count == 0) continue;
                 int id = d.GetProperty("id").GetInt32();
@@ -56,7 +59,8 @@ internal static class Dofus2Dungeons
             foreach (var branch in dungeon.Branches) byRoom.TryAdd(branch.Map, (dungeon, branch, -1));
         }
         _byRoom = byRoom;
-        Dofus2Monsters.KeepQuiet(byRoom.Keys.Concat(byId.Values.Select(d => d.Hall).Where(h => h > 0)));
+        Dofus2Monsters.KeepQuiet(byRoom.Keys.Concat(byId.Values.Select(d => d.Hall).Where(h => h > 0)).Concat(quiet)
+            .Concat(byRoom.Values.Select(r => r.Item2.Exit).Where(e => e > 0)));
         Dofus2Log.Info(Tag, $"{byId.Count} dungeons, {byRoom.Count} rooms");
     }
 
@@ -67,12 +71,17 @@ internal static class Dofus2Dungeons
             r.GetProperty("monsters").EnumerateArray()
                 .Select(m => (Kind: Dofus2Monsters.Kind(m[0].GetInt32()), Grade: m[1].GetInt32()))
                 .Where(m => m.Kind is { Look.BonesId: > 0 })
-                .Select(m => (m.Kind!, m.Grade)).ToList()))
+                .Select(m => (m.Kind!, m.Grade)).ToList(),
+            r.TryGetProperty("exit", out var exit) ? exit.GetInt64() : 0,
+            r.TryGetProperty("whole", out var whole) && whole.GetBoolean()))
             .Where(r => Dofus2Maps.Exists(r.Map)).ToList();
 
     public static Dungeon? Get(int id) => _byId.GetValueOrDefault(id);
 
     public static bool IsRoom(long mapId) => _byRoom.ContainsKey(mapId);
+
+    /// <summary>The dungeon a room is of and its place in the run (-1 for one chosen in the hall), or null when the map is no room.</summary>
+    public static (Dungeon Dungeon, int Index)? At(long mapId) => _byRoom.TryGetValue(mapId, out var at) ? (at.Dungeon, at.Index) : null;
 
     /// <summary>The room's own group, or null when the map is no dungeon room.</summary>
     public static Room? RoomOf(long mapId) => _byRoom.TryGetValue(mapId, out var at) ? at.Room : null;
@@ -80,11 +89,15 @@ internal static class Dofus2Dungeons
     /// <summary>A party of up to four meets four of the room's eight monsters; each further member brings one more.</summary>
     public static int GroupSize(int players, int members) => Math.Min(Math.Clamp(players, 4, 8), members);
 
+    /// <summary>The same for the group of one room, which may be one that always comes whole.</summary>
+    public static int GroupSize(long roomMap, int players, int members) =>
+        RoomOf(roomMap) is { Whole: true } ? members : GroupSize(players, members);
+
     public static bool HasKeys(Dofus2Player player, int dungeonId) =>
         Get(dungeonId) is { } dungeon && dungeon.Keys.All(key => player.Inventory.Any(i => i.Gid == key && i.Position == Dofus2Items.Bag));
 
     /// <summary>The guardian's reply: the keys go, and the character stands in the first room.</summary>
-    public static async Task EnterAsync(Dofus2Player player, int dungeonId)
+    public static async Task EnterAsync(Dofus2Player player, int dungeonId, bool called = false)
     {
         if (Get(dungeonId) is not { } dungeon || !HasKeys(player, dungeonId)) return;
         foreach (int key in dungeon.Keys)
@@ -92,8 +105,9 @@ internal static class Dofus2Dungeons
             var item = player.Inventory.First(i => i.Gid == key && i.Position == Dofus2Items.Bag);
             await Dofus2Inventory.DestroyAsync(player, item.Uid, 1);
         }
-        Dofus2Log.Info(Tag, $"{player.Character.Name} enters {dungeon.Name} ({dungeon.Id})");
+        Dofus2Log.Info(Tag, $"character {player.Character.Id} enters {dungeon.Name} ({dungeon.Id})");
         await Dofus2World.TeleportAsync(player, dungeon.Rooms[0].Map, ArrivalCell(dungeon.Rooms[0]));
+        if (!called) await Dofus2Parties.OfferDungeonAsync(player, dungeonId);
     }
 
     /// <summary>One of the boss rooms, chosen from the hall of the dungeon it belongs to.</summary>
@@ -110,9 +124,10 @@ internal static class Dofus2Dungeons
         await ExitAsync(player, dungeon);
     }
 
-    private static Task ExitAsync(Dofus2Player player, Dungeon dungeon)
+    private static Task ExitAsync(Dofus2Player player, Dungeon dungeon, long own = 0)
     {
-        long exit = Dofus2Maps.Exists(dungeon.Exit) ? dungeon.Exit : dungeon.Entrance;
+        Dofus2DungeonBonus.Over(player.Character.Id);
+        long exit = Dofus2Maps.Exists(own) ? own : Dofus2Maps.Exists(dungeon.Exit) ? dungeon.Exit : dungeon.Entrance;
         return Dofus2World.TeleportAsync(player, exit, Dofus2Maps.NearestWalkable(exit, 300));
     }
 
@@ -130,17 +145,19 @@ internal static class Dofus2Dungeons
             }
             else if (at.Index >= 0 && at.Dungeon.Hall > 0)
             {
+                // Without branches behind it, the hall is only the way out.
+                if (at.Dungeon.Branches.Count == 0) Dofus2DungeonBonus.Over(player.Character.Id);
                 await Dofus2World.TeleportAsync(player, at.Dungeon.Hall, Dofus2Maps.NearestWalkable(at.Dungeon.Hall, 300));
             }
             else
             {
-                Dofus2Log.Info(Tag, $"{player.Character.Name} finishes {at.Dungeon.Name} ({at.Dungeon.Id})");
-                await ExitAsync(player, at.Dungeon);
+                Dofus2Log.Info(Tag, $"character {player.Character.Id} finishes {at.Dungeon.Name} ({at.Dungeon.Id})");
+                await ExitAsync(player, at.Dungeon, at.Room.Exit);
             }
         }
         catch (Exception ex)
         {
-            Dofus2Log.Warn(Tag, $"moving {player.Character.Name} on from {roomMap}: {ex.Message}");
+            Dofus2Log.Warn(Tag, $"moving character {player.Character.Id} on from {roomMap}: {ex.Message}");
         }
     });
 

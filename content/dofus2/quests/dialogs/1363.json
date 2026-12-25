@@ -1,0 +1,23 @@
+{
+ "npc": 1363,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "criterion": "Pm=57939713",
+   "message": 8154
+  }
+ ],
+ "messages": {
+  "8154": [
+   {
+    "reply": 8147,
+    "criterion": "Pm=57939713&Qa=648&Qo=4009",
+    "do": [
+     "quest.objective:648:4009",
+     "map.go:54159661:300"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "npc": 820,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=158&Xs=308",
+   "message": 3432
+  },
+  {
+   "criterion": "Qa=158",
+   "message": 3433
+  }
+ ],
+ "messages": {
+  "3432": [
+   {
+    "reply": 3041,
+    "criterion": "Qa=158&Qo=635",
+    "do": [
+     "quest.objective:158:635"
+    ],
+    "next": 3433
+   }
+  ],
+  "3433": []
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "npc": 597,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "offer": true,
+   "message": 2403
+  }
+ ],
+ "messages": {
+  "2403": [
+   {
+    "reply": 13319,
+    "criterion": "Qa=938&Qo=5704",
+    "do": [
+     "item.give:13268:1",
+     "quest.objective:938:5704"
+    ],
+    "next": 11858
+   },
+   {
+    "reply": 2043,
+    "next": 2404
+   }
+  ],
+  "2404": [],
+  "11858": [
+   {
+    "reply": 13320
+   }
+  ]
+ }
+}

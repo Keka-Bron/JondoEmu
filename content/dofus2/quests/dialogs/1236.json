@@ -1,0 +1,132 @@
+{
+ "npc": 1236,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Pm=56623104&Qa=612",
+   "message": 7698
+  },
+  {
+   "criterion": "Pm=56624128&Qa=612",
+   "message": 7699
+  },
+  {
+   "criterion": "Pm=56625152&Qa=612",
+   "message": 7700
+  },
+  {
+   "criterion": "Pm=54175012&Qf=612",
+   "message": 7701
+  },
+  {
+   "criterion": "Pm=148752&Qf=612",
+   "message": 7702
+  },
+  {
+   "criterion": "Pm=148752&Qa=612",
+   "message": 7697
+  },
+  {
+   "criterion": "Pm=148752&Xc=612",
+   "message": 7697
+  },
+  {
+   "criterion": "Pm=148752",
+   "message": 7697
+  }
+ ],
+ "messages": {
+  "7697": [
+   {
+    "reply": 7760,
+    "criterion": "Qa=612",
+    "do": [
+     "map.go:56623104:300"
+    ]
+   },
+   {
+    "reply": 8213,
+    "criterion": "PL<50",
+    "next": 8214
+   },
+   {
+    "reply": 7760,
+    "criterion": "Xc=612",
+    "do": [
+     "quest.begin:612",
+     "map.go:56623104:300"
+    ]
+   }
+  ],
+  "7698": [
+   {
+    "reply": 7761,
+    "criterion": "Qa=612&Qo=3697",
+    "do": [
+     "quest.objective:612:3697",
+     "map.go:56624128:300"
+    ]
+   },
+   {
+    "reply": 7761,
+    "criterion": "Qa=612",
+    "do": [
+     "map.go:56624128:300"
+    ]
+   }
+  ],
+  "7699": [
+   {
+    "reply": 7762,
+    "criterion": "Qa=612&Qo=3698",
+    "do": [
+     "quest.objective:612:3698",
+     "map.go:56625152:300"
+    ]
+   },
+   {
+    "reply": 7762,
+    "criterion": "Qa=612",
+    "do": [
+     "map.go:56625152:300"
+    ]
+   }
+  ],
+  "7700": [
+   {
+    "reply": 7763,
+    "criterion": "Qa=612&Qo=3699",
+    "do": [
+     "quest.objective:612:3699",
+     "map.go:54175012:286"
+    ]
+   },
+   {
+    "reply": 7763,
+    "criterion": "Qa=612",
+    "do": [
+     "map.go:54175012:286"
+    ]
+   }
+  ],
+  "7701": [
+   {
+    "reply": 7758,
+    "criterion": "Qf=612",
+    "do": [
+     "map.go:148752:300"
+    ]
+   }
+  ],
+  "7702": [
+   {
+    "reply": 7760,
+    "criterion": "Qf=612",
+    "do": [
+     "map.go:54175012:286"
+    ]
+   }
+  ],
+  "8214": []
+ }
+}

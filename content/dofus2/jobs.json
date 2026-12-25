@@ -1,0 +1,21 @@
+{
+ "_comment": "What the 2.07 client's job data lacks. recipes: an item a workshop skill also makes, out of these ingredients. gathers: what a gathering skill brings in, over Skills.d2o.",
+ "recipes": [
+  {"skill": 63, "item": 1019, "ingredients": [[884, 10], [420, 10], [384, 5]], "why": "dofus2.org, the hats of levels 20 to 40."},
+  {"skill": 64, "item": 1021, "ingredients": [[420, 10], [459, 4]], "why": "solomonk.fr, item 1021: a secret recipe."},
+  {"skill": 27, "item": 2151, "ingredients": [[1773, 3], [1734, 2], [1732, 1], [2150, 1]], "why": "solomonk.fr, item 2151."},
+  {"skill": 23, "item": 1463, "ingredients": [[7032, 10], [311, 1]], "why": "The later world's recipe; the client's item has none."},
+  {"skill": 23, "item": 11701, "ingredients": [[11705, 1], [11239, 1], [11475, 10], [11371, 5], [11370, 5]], "why": "The NPC's own message (1298, 8288)."},
+  {"skill": 63, "item": 11281, "ingredients": [[11227, 5], [11136, 5], [11248, 2], [11243, 2], [11222, 2], [447, 5], [312, 5], [444, 5]], "why": "dofus.jeuxonline.info/article/14141 and dofuspourlesnoobs.com, hotel of ice."},
+  {"skill": 20, "item": 11279, "ingredients": [[6457, 1], [11107, 7], [11117, 5], [11222, 1], [11226, 1], [11243, 2], [11257, 2], [578, 1]], "why": "dofus.jeuxonline.info/article/14141 and dofuspourlesnoobs.com, hotel of ice."},
+  {"skill": 32, "item": 11280, "ingredients": [[447, 5], [312, 25], [444, 10], [445, 10], [443, 5], [747, 1], [1334, 1], [9941, 1]], "why": "dofus.jeuxonline.info/article/14141 and dofuspourlesnoobs.com, hotel of ice."},
+  {"skill": 12, "item": 11282, "ingredients": [[11223, 4], [11224, 2], [11229, 10], [11241, 10], [11238, 2], [11120, 4], [11254, 2], [11250, 10]], "why": "dofus.jeuxonline.info/article/14141 and dofuspourlesnoobs.com, hotel of ice."},
+  {"skill": 171, "item": 11292, "ingredients": [[7602, 1], [11231, 2], [11227, 10], [11249, 2], [11243, 10], [11255, 2], [11253, 10], [11246, 2]], "why": "dofus2.org, quest page 216, for the craft of a handyman out of the bamboo things; dofus.jeuxonline.info/article/14141 for the rest. Which thing goes with which is INFERRED by the names."},
+  {"skill": 171, "item": 11293, "ingredients": [[7619, 1], [11226, 2], [11229, 10], [11239, 2], [11247, 10], [11256, 2], [11254, 10], [11241, 10]], "why": "dofus2.org, quest page 216, for the craft of a handyman out of the bamboo things; dofus.jeuxonline.info/article/14141 for the rest. Which thing goes with which is INFERRED by the names."},
+  {"skill": 171, "item": 11294, "ingredients": [[7787, 1], [11228, 2], [11223, 10], [11242, 2], [11248, 10], [11251, 2], [11257, 10], [11222, 2]], "why": "dofus2.org, quest page 216, for the craft of a handyman out of the bamboo things; dofus.jeuxonline.info/article/14141 for the rest. Which thing goes with which is INFERRED by the names."},
+  {"skill": 171, "item": 11295, "ingredients": [[7762, 1], [11224, 2], [11230, 10], [11240, 2], [11238, 10], [11252, 2], [11250, 10], [11225, 10]], "why": "dofus2.org, quest page 216, for the craft of a handyman out of the bamboo things; dofus.jeuxonline.info/article/14141 for the rest. Which thing goes with which is INFERRED by the names."}
+ ],
+ "gathers": [
+  {"skill": 189, "item": 11106, "why": "The Skills table of the later world: fishing in Frigost brings this fish; the 2.07 client's row names the shiny sardine of the sea."}
+ ]
+}

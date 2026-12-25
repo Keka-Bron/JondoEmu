@@ -1,0 +1,19 @@
+{
+ "npc": 475,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=52&PO<6779,1",
+   "message": 1977
+  }
+ ],
+ "messages": {
+  "1934": [
+   {
+    "reply": 1684,
+    "next": 1963
+   }
+  ],
+  "1963": []
+ }
+}

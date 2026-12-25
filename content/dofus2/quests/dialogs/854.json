@@ -1,0 +1,154 @@
+{
+ "npc": 854,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qo=806",
+   "message": 9893
+  },
+  {
+   "criterion": "Qo=804",
+   "message": 9893
+  },
+  {
+   "criterion": "Qo=800",
+   "message": 9893
+  },
+  {
+   "criterion": "Qo=771",
+   "message": 9893
+  },
+  {
+   "criterion": "Qo=5067",
+   "message": 3770
+  },
+  {
+   "criterion": "Qo=5058",
+   "message": 9887
+  },
+  {
+   "criterion": "Qo=5066",
+   "message": 9898
+  },
+  {
+   "criterion": "Qo=5065",
+   "message": 9896
+  },
+  {
+   "criterion": "Qo=5064",
+   "message": 9894
+  },
+  {
+   "criterion": "Qo=5063",
+   "message": 9892
+  },
+  {
+   "criterion": "Xc=178",
+   "message": 9896
+  },
+  {
+   "criterion": "Xc=195",
+   "message": 9894
+  },
+  {
+   "criterion": "Xc=196",
+   "message": 9892
+  },
+  {
+   "criterion": "Xc=197",
+   "message": 9898
+  },
+  {
+   "criterion": "Xc=787",
+   "message": 3765
+  },
+  {
+   "criterion": "Xc=788",
+   "message": 9890
+  },
+  {
+   "criterion": "Xc=789",
+   "message": 9900
+  },
+  {
+   "criterion": "Qf=788",
+   "message": 9900
+  }
+ ],
+ "messages": {
+  "3765": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=787",
+    "do": [
+     "quest.begin:787"
+    ]
+   }
+  ],
+  "3770": [],
+  "9887": [],
+  "9890": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=788",
+    "do": [
+     "quest.begin:788"
+    ]
+   },
+   {
+    "reply": 10630,
+    "criterion": "Xc=788",
+    "do": [
+     "quest.begin:788"
+    ],
+    "next": 9892
+   }
+  ],
+  "9892": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=196",
+    "do": [
+     "quest.begin:196"
+    ]
+   }
+  ],
+  "9893": [],
+  "9894": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=195",
+    "do": [
+     "quest.begin:195"
+    ]
+   }
+  ],
+  "9896": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=178",
+    "do": [
+     "quest.begin:178"
+    ]
+   }
+  ],
+  "9898": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=197",
+    "do": [
+     "quest.begin:197"
+    ]
+   }
+  ],
+  "9900": [
+   {
+    "reply": 10630,
+    "criterion": "Xc=789",
+    "do": [
+     "quest.begin:789"
+    ]
+   }
+  ]
+ }
+}

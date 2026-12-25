@@ -1,7 +1,10 @@
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Jondo.Dofus2.Data;
 using Jondo.Dofus2.Protocol;
+using Jondo.Unity.Server.Managers;
+using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -11,6 +14,11 @@ internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<
     /// <summary>Summoned, it takes one of its summoner's summon slots; and it plays turns of its own.</summary>
     public bool TakesSlot { get; init; } = true;
     public bool CanPlay { get; init; } = true;
+
+    public int Race { get; init; }
+
+    /// <summary>A dungeon's guardian.</summary>
+    public bool Boss { get; init; }
 
     /// <summary>Its spells and, for each, the spell level of its first grade, its second... (content/dofus2/monster_spells.json).</summary>
     public IReadOnlyList<(int Spell, IReadOnlyList<int> Levels)> Spells { get; init; } = [];
@@ -23,7 +31,16 @@ internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<
 }
 
 internal sealed record Dofus2MonsterGrade(int Grade, int Level, int Life, int ActionPoints, int MovementPoints,
-                                          int Earth, int Air, int Fire, int Water, int Neutral, long Experience);
+                                          int Earth, int Air, int Fire, int Water, int Neutral, long Experience)
+{
+    public int Wisdom { get; init; }
+    public int ApDodge { get; init; }
+    public int MpDodge { get; init; }
+
+    /// <summary>What it holds and gets away with. The 2.x client has none for monsters: it is the one of the same
+    /// monster in the world base, and nothing for those that are gone from it.</summary>
+    public int? Agility { get; init; }
+}
 
 /// <summary>A group of monsters standing on a role-play map.</summary>
 internal sealed class Dofus2MonsterGroup
@@ -32,6 +49,24 @@ internal sealed class Dofus2MonsterGroup
     public required long MapId { get; init; }
     public required int CellId { get; set; }
     public required List<(Dofus2MonsterKind Kind, int Grade)> Monsters { get; init; }
+
+    /// <summary>Those who fight on the side of whoever attacks it: a quest's companions.</summary>
+    public List<(Dofus2MonsterKind Kind, int Grade)> Allies { get; init; } = [];
+
+    /// <summary>The fight is lost once one of them falls.</summary>
+    public bool AlliesMustLive { get; init; }
+
+    /// <summary>An item called it: nothing takes its place once it is gone.</summary>
+    public bool Called { get; init; }
+
+    /// <summary>It has come for one character and never stands on the map: a resource's protector.</summary>
+    public bool Ambush { get; init; }
+
+    /// <summary>Whoever called it out of a soul stone has it alone until then.</summary>
+    public (long Character, DateTime Until)? Owner { get; set; }
+
+    public bool OpenTo(Dofus2Player player) =>
+        Owner is not { } owner || owner.Character == player.Character.Id || owner.Until < DateTime.UtcNow;
 }
 
 /// <summary>
@@ -58,6 +93,7 @@ internal static class Dofus2Monsters
     private static Dictionary<int, int> _areaOfSubArea = [];
     private static List<Dofus2MonsterKind> _incarnam = [];
     private static Dictionary<int, List<(Dofus2MonsterKind Kind, double Frequency)>> _roster = [];
+    private static Dictionary<long, (Dofus2MonsterKind Kind, int Cell)> _lairs = [];
 
     /// <summary>Maps that never get wild monsters: dungeon rooms (they have their own) and the like.</summary>
     private static HashSet<long> _quiet = [];
@@ -71,26 +107,59 @@ internal static class Dofus2Monsters
     private static readonly ConcurrentDictionary<long, List<Dofus2MonsterGroup>> Groups = new();
     private static int _nextId = 1000;
 
+    /// <summary>The agility of each grade of the world base's monsters.</summary>
+    private static Dictionary<int, List<int>> ReadAgilities()
+    {
+        var agilities = new Dictionary<int, List<int>>();
+        try
+        {
+            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id, Grades FROM Monsters WHERE Grades IS NOT NULL AND Grades <> ''";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                using var json = JsonDocument.Parse(reader.GetString(1));
+                if (!json.RootElement.TryGetProperty("Array", out var grades)) continue;
+                agilities[reader.GetInt32(0)] = [.. grades.EnumerateArray()
+                    .Select(g => g.TryGetProperty("agility", out var agility) && agility.TryGetInt32(out int value) ? Math.Max(0, value) : 0)];
+            }
+        }
+        catch (SqliteException error)
+        {
+            Dofus2Log.Warn("2.x monsters", $"no agilities for the tackles: {error.Message}");
+        }
+        return agilities;
+    }
+
     public static void Open(string clientFolder)
     {
         var common = Path.Combine(clientFolder, "data", "common");
         var kinds = new Dictionary<int, Dofus2MonsterKind>();
         var incarnam = new List<Dofus2MonsterKind>();
         var spells = ReadSpells();
+        var agilities = ReadAgilities();
         foreach (var monster in D2oFile.Open(Path.Combine(common, "Monsters.d2o")).ReadAll())
         {
             int id = Convert.ToInt32(monster["id"]);
-            var grades = ((IList)monster["grades"]!).Cast<Dictionary<string, object?>>().Select(g => new Dofus2MonsterGrade(
+            var agility = agilities.GetValueOrDefault(id) ?? [];
+            var grades = ((IList)monster["grades"]!).Cast<Dictionary<string, object?>>().Select((g, i) => new Dofus2MonsterGrade(
                 Convert.ToInt32(g["grade"]), Convert.ToInt32(g["level"]), Convert.ToInt32(g["lifePoints"]),
                 Convert.ToInt32(g["actionPoints"]), Convert.ToInt32(g["movementPoints"]),
                 Convert.ToInt32(g["earthResistance"]), Convert.ToInt32(g["airResistance"]), Convert.ToInt32(g["fireResistance"]),
-                Convert.ToInt32(g["waterResistance"]), Convert.ToInt32(g["neutralResistance"]), Convert.ToInt64(g["gradeXp"]))).ToList();
+                Convert.ToInt32(g["waterResistance"]), Convert.ToInt32(g["neutralResistance"]), Convert.ToInt64(g["gradeXp"]))
+            {
+                Wisdom = Convert.ToInt32(g["wisdom"]), ApDodge = Convert.ToInt32(g["paDodge"]), MpDodge = Convert.ToInt32(g["pmDodge"]),
+                Agility = agility.Count == 0 ? null : agility[Math.Min(i, agility.Count - 1)],
+            }).ToList();
             if (grades.Count == 0) continue;
             var kind = new Dofus2MonsterKind(id, Dofus2Looks.Parse(monster["look"] as string ?? ""), grades,
                                              monster.TryGetValue("canTackle", out var tackle) && tackle is true)
             {
                 TakesSlot = monster.GetValueOrDefault("useSummonSlot") is not false,
                 CanPlay = monster.GetValueOrDefault("canPlay") is not false,
+                Race = Convert.ToInt32(monster["race"]), Boss = monster.GetValueOrDefault("isBoss") is true,
                 Spells = spells.GetValueOrDefault(id) ?? [],
             };
             kinds[id] = kind;
@@ -107,6 +176,7 @@ internal static class Dofus2Monsters
         _areaOfSubArea = D2oFile.Open(Path.Combine(common, "SubAreas.d2o")).ReadAll()
             .ToDictionary(s => Convert.ToInt32(s["id"]), s => Convert.ToInt32(s["areaId"]));
         _roster = ReadRoster(kinds);
+        _lairs = ReadLairs(kinds);
         Dofus2Log.Info(Tag, $"{kinds.Count} monsters, {incarnam.Count} of them wander Incarnam, " +
                             $"{_roster.Values.Sum(r => r.Count)} live in {_roster.Count} subareas");
     }
@@ -149,11 +219,51 @@ internal static class Dofus2Monsters
         return roster;
     }
 
+    /// <summary>The maps where a monster stands alone, and its cell there.</summary>
+    private static Dictionary<long, (Dofus2MonsterKind Kind, int Cell)> ReadLairs(Dictionary<int, Dofus2MonsterKind> kinds)
+    {
+        var lairs = new Dictionary<long, (Dofus2MonsterKind, int)>();
+        try
+        {
+            var root = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile("dofus2/monster_spawns.json"))).RootElement;
+            foreach (var lair in root.GetProperty("lairs").EnumerateArray())
+                if (kinds.TryGetValue(lair.GetProperty("monster").GetInt32(), out var kind))
+                    lairs[lair.GetProperty("map").GetInt64()] = (kind, lair.GetProperty("cell").GetInt32());
+        }
+        catch (Exception ex)
+        {
+            Dofus2Log.Warn(Tag, $"the monsters' lairs could not be read: {ex.Message}");
+        }
+        return lairs;
+    }
+
+    private static Dofus2MonsterGroup InLair(long mapId, (Dofus2MonsterKind Kind, int Cell) lair) => new()
+    {
+        Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = lair.Cell,
+        Monsters = [(lair.Kind, lair.Kind.Grades[Random.Shared.Next(Math.Min(5, lair.Kind.Grades.Count))].Grade)],
+    };
+
+    /// <summary>The monsters that the groups of a map are drawn from: neither those with a lair nor, in a cave, its bosses.</summary>
+    private static List<(Dofus2MonsterKind Kind, double Frequency)> Drawn(long mapId)
+    {
+        if (_lairs.ContainsKey(mapId) || !_roster.TryGetValue(Dofus2Maps.SubAreaOf(mapId), out var roster)) return [];
+        bool cave = InCave(mapId);
+        return roster.Where(r => !(cave && r.Kind.Boss) && _lairs.Values.All(l => l.Kind.Id != r.Kind.Id)).ToList();
+    }
+
     /// <summary>Maps that keep no wild monsters (the dungeon rooms, which get theirs from their dungeon).</summary>
     public static void KeepQuiet(IEnumerable<long> maps)
     {
         foreach (long map in maps) _quiet.Add(map);
+        _caves = null;
     }
+
+    /// <summary>The subareas with monsters that have neither streets nor dungeon rooms: caves, whose maps have them.</summary>
+    private static HashSet<int>? _caves;
+
+    private static bool InCave(long mapId) => (_caves ??= [.. _roster.Keys.Except(
+        Dofus2Maps.InSubAreas([.. _roster.Keys]).Where(m => Dofus2Interactives.IsOutdoor(m) || _quiet.Contains(m)).Select(Dofus2Maps.SubAreaOf))])
+        .Contains(Dofus2Maps.SubAreaOf(mapId));
 
     /// <summary>The monsters whose own spells are known; the others punch.</summary>
     public static IEnumerable<int> WithSpells => _kinds.Values.Where(k => k.Spells.Count > 0).Select(k => k.Id);
@@ -166,15 +276,56 @@ internal static class Dofus2Monsters
     /// <summary>The groups on a map, made the first time someone looks at it.</summary>
     public static List<Dofus2MonsterGroup> On(long mapId) => Groups.GetOrAdd(mapId, Spawn);
 
+    /// <summary>A map where the monster wanders at this moment, or else one of its region where it may appear.</summary>
+    public static long? HauntOf(int monster)
+    {
+        foreach (var (map, lair) in _lairs)
+            if (lair.Kind.Id == monster) return map;
+        var regions = _roster.Where(r => r.Value.Any(m => m.Kind.Id == monster)).Select(r => r.Key).ToHashSet();
+        if (regions.Count == 0) return null;
+        var maps = Dofus2Maps.InSubAreas(regions).Where(m => Lives(monster, m)).Order().ToList();
+        foreach (long map in maps)
+        {
+            var groups = On(map);
+            lock (groups) if (groups.Any(g => g.Monsters.Any(m => m.Kind.Id == monster))) return map;
+        }
+        return maps.Count == 0 ? null : maps[0];
+    }
+
+    /// <summary>Whether the monster may appear on that very map.</summary>
+    internal static bool Lives(int monster, long mapId) =>
+        _lairs.TryGetValue(mapId, out var lair) ? lair.Kind.Id == monster : Wild(mapId) && Drawn(mapId).Any(m => m.Kind.Id == monster);
+
     public static Dofus2MonsterGroup? At(long mapId, int cellId)
     {
         var groups = On(mapId);
         lock (groups) return groups.FirstOrDefault(g => g.CellId == cellId);
     }
 
+    /// <summary>A lone monster that falls on a character, for a fight and nothing else; null where no fight fits.</summary>
+    public static Dofus2MonsterGroup? Ambush(long mapId, int cellId, Dofus2MonsterKind kind, int gradeIndex) =>
+        Place(mapId, [(kind, kind.Grades[gradeIndex].Grade)], Random.Shared) is null ? null : new Dofus2MonsterGroup
+        {
+            Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = cellId,
+            Monsters = [(kind, kind.Grades[gradeIndex].Grade)], Ambush = true,
+        };
+
+    /// <summary>The same with several monsters: a quest's fight, with those who help in it.</summary>
+    public static Dofus2MonsterGroup? Ambush(long mapId, int cellId, List<(Dofus2MonsterKind Kind, int Grade)> monsters,
+        List<(Dofus2MonsterKind Kind, int Grade)>? allies = null, bool alliesMustLive = false) =>
+        Place(mapId, monsters, Random.Shared) is null ? null : new Dofus2MonsterGroup
+        {
+            Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = cellId, Monsters = monsters, Ambush = true,
+            Allies = allies ?? [], AlliesMustLive = alliesMustLive,
+        };
+
+    /// <summary>A walkable cell where a group may stand on the map, or -1.</summary>
+    public static int RoomFor(long mapId) => Place(mapId, [], Random.Shared)?.CellId ?? -1;
+
     /// <summary>Takes a group off its map (into a fight); a new one takes its place later.</summary>
     public static bool Take(Dofus2MonsterGroup group)
     {
+        if (group.Ambush) return true;
         // The tutorial's foes stay for whoever comes next.
         if (Dofus2Tutorial.FoeOn(group.MapId) is not null) return true;
         var groups = On(group.MapId);
@@ -182,13 +333,27 @@ internal static class Dofus2Monsters
         {
             if (!groups.Remove(group)) return false;
         }
+        if (group.Called) return true;
         _ = Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_ =>
         {
-            var again = Dofus2Dungeons.RoomOf(group.MapId) is { } room ? Fixed(room) : Make(group.MapId, Random.Shared);
+            var again = Dofus2Dungeons.RoomOf(group.MapId) is { } room ? Fixed(room)
+                : _lairs.TryGetValue(group.MapId, out var lair) ? InLair(group.MapId, lair) : Make(group.MapId, Random.Shared);
             if (again is null) return;
             lock (groups) groups.Add(again);
         });
         return true;
+    }
+
+    /// <summary>A group that an item calls onto a map.</summary>
+    public static Dofus2MonsterGroup Summon(long mapId, int cell, List<(Dofus2MonsterKind Kind, int Grade)> monsters)
+    {
+        var group = new Dofus2MonsterGroup
+        {
+            Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = cell, Monsters = monsters, Called = true,
+        };
+        var groups = On(mapId);
+        lock (groups) groups.Add(group);
+        return group;
     }
 
     private static List<Dofus2MonsterGroup> Spawn(long mapId)
@@ -208,6 +373,7 @@ internal static class Dofus2Monsters
             });
             return groups;
         }
+        if (_lairs.TryGetValue(mapId, out var lair)) return [InLair(mapId, lair)];
         if (!Wild(mapId)) return groups;
         var random = new Random(unchecked((int)mapId));
         int count = 1 + random.Next(Incarnam(mapId) ? 2 : 3);
@@ -222,13 +388,13 @@ internal static class Dofus2Monsters
         _areaOfSubArea.TryGetValue(Dofus2Maps.SubAreaOf(mapId), out int area) && area == IncarnamArea;
 
     /// <summary>
-    /// Whether wild monsters live on the map: an outdoor map of a subarea with monsters (Incarnam's all have them),
+    /// Whether wild monsters live on the map: an outdoor map or a cave of a subarea with monsters (Incarnam's all have them),
     /// that is no dungeon room, has no zaap and is not where characters start or the shops stand.
     /// </summary>
     public static bool Wild(long mapId)
     {
         if (_quiet.Contains(mapId) || Dofus2Tutorial.Is(mapId) || mapId == Dofus2Maps.Start.MapId || Dofus2Shops.HasShops(mapId)) return false;
-        if (!Dofus2Interactives.IsOutdoor(mapId) || Dofus2Interactives.HasTeleporter(mapId)) return false;
+        if (!Dofus2Interactives.IsOutdoor(mapId) && !InCave(mapId) || Dofus2Interactives.HasTeleporter(mapId)) return false;
         return _roster.ContainsKey(Dofus2Maps.SubAreaOf(mapId)) || (Incarnam(mapId) && _incarnam.Count > 0);
     }
 
@@ -240,7 +406,7 @@ internal static class Dofus2Monsters
         while (roll >= sizes[size]) roll -= sizes[size++];
         size++;
         var monsters = new List<(Dofus2MonsterKind, int)>();
-        if (_roster.TryGetValue(Dofus2Maps.SubAreaOf(mapId), out var roster))
+        if (Drawn(mapId) is { Count: > 0 } roster)
         {
             double total = roster.Sum(r => r.Frequency);
             for (int i = 0; i < size; i++)
@@ -305,7 +471,7 @@ internal static class Dofus2Monsters
                     .Select(n => new AlternativeMonstersInGroupLightInformations
                     {
                         PlayerCount = n == 4 ? 1 : n,
-                        Monsters = group.Monsters.Take(Dofus2Dungeons.GroupSize(n, group.Monsters.Count)).Select(Light).ToList(),
+                        Monsters = group.Monsters.Take(Dofus2Dungeons.GroupSize(group.MapId, n, group.Monsters.Count)).Select(Light).ToList(),
                     }).ToList(),
             }
             : new GroupMonsterStaticInformations { MainCreatureLightInfos = Light(group.Monsters[0]), Underlings = Underlings(group) },

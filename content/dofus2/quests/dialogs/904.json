@@ -1,0 +1,103 @@
+{
+ "npc": 904,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Qa=220&Xd=881&Xd!926",
+   "message": 10749
+  },
+  {
+   "criterion": "Qf=215&Qa!221&Qf!221",
+   "message": 3984
+  },
+  {
+   "criterion": "Qa=221&Xd=883&Xd!884",
+   "message": 3986
+  },
+  {
+   "criterion": "Qa=221&Xd=884&Xd!885",
+   "message": 3987
+  },
+  {
+   "criterion": "Qa=215&Xd=927&Xd!5463",
+   "message": 3984
+  },
+  {
+   "offer": true,
+   "message": 3983
+  }
+ ],
+ "messages": {
+  "3983": [
+   {
+    "reply": 3481,
+    "criterion": "Qa=215&Qo=860",
+    "do": [
+     "quest.objective:215:860"
+    ],
+    "next": 3987
+   },
+   {
+    "reply": 3480
+   }
+  ],
+  "3984": [
+   {
+    "reply": 3482,
+    "criterion": "Qa=215&Qo=5463",
+    "do": [
+     "quest.objective:215:5463"
+    ],
+    "next": 3988
+   },
+   {
+    "reply": 3485,
+    "criterion": "Qa!221&Qf!221",
+    "next": 3985
+   }
+  ],
+  "3985": [
+   {
+    "reply": 3486
+   },
+   {
+    "reply": 3487,
+    "criterion": "Xc=221",
+    "do": [
+     "quest.begin:221",
+     "quest.fight:528"
+    ]
+   }
+  ],
+  "3986": [
+   {
+    "reply": 3481,
+    "criterion": "Qa=221&Qo=884",
+    "do": [
+     "quest.objective:221:884"
+    ],
+    "next": 3987
+   }
+  ],
+  "3987": [
+   {
+    "reply": 3519,
+    "criterion": "Qa=221&Xd!885&Xd=884",
+    "do": [
+     "quest.fight:529"
+    ]
+   }
+  ],
+  "3988": [],
+  "10749": [
+   {
+    "reply": 11841,
+    "criterion": "Qa=220&Xd=881&Qo=926",
+    "do": [
+     "quest.objective:220:926",
+     "quest.fight:535"
+    ]
+   }
+  ]
+ }
+}

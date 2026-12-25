@@ -1,0 +1,34 @@
+{
+ "npc": 635,
+ "why": "Written by tools/dofus2/quests_from_36.py from the 3.6 content; do not edit by hand.",
+ "start": [
+  {
+   "criterion": "Xc=98",
+   "message": 2548
+  },
+  {
+   "criterion": "Xc=100",
+   "message": 2709
+  }
+ ],
+ "messages": {
+  "2548": [
+   {
+    "reply": 2322,
+    "criterion": "Xc=98",
+    "do": [
+     "quest.begin:98"
+    ]
+   }
+  ],
+  "2709": [
+   {
+    "reply": 2322,
+    "criterion": "Xc=100",
+    "do": [
+     "quest.begin:100"
+    ]
+   }
+  ]
+ }
+}
