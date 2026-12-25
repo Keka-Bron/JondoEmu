@@ -36,7 +36,7 @@ namespace Jondo.Unity.Launcher.Packs
             try
             {
                 string path = Path.Combine(clientRoot, RelativePath);
-                if (!File.Exists(path)) return FlashVersion(clientRoot);
+                if (!File.Exists(path)) return FlashVersion(clientRoot) ?? WakfuVersion(clientRoot);
 
                 foreach (string line in File.ReadLines(path))
                 {
@@ -54,6 +54,17 @@ namespace Jondo.Unity.Launcher.Packs
             }
 
             return null;
+        }
+
+        /// <summary>The Wakfu client says its version where it names its error reports: <c>release=1.94.3+82</c>.</summary>
+        private static string? WakfuVersion(string clientRoot)
+        {
+            string reports = Path.Combine(clientRoot, "sentry.properties");
+            if (!File.Exists(Path.Combine(clientRoot, GameVersion.WakfuContent)) || !File.Exists(reports)) return null;
+            const string key = "release=";
+            string? release = Array.Find(File.ReadAllLines(reports), line => line.StartsWith(key, StringComparison.Ordinal));
+            string value = release?[key.Length..].Split('+')[0].Trim() ?? "";
+            return Shape.IsMatch(value) ? value : null;
         }
 
         /// <summary>

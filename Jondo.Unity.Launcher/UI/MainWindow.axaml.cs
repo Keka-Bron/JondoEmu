@@ -1077,7 +1077,7 @@ namespace Jondo.Unity.Launcher.UI
             {
                 Title = Textos.WhereIsTheClient(_idioma),
                 AllowMultiple = false,
-                FileTypeFilter = juego.IsFlash ? TiposDeClienteFlash() : TiposDeCliente(),
+                FileTypeFilter = juego.IsFlash ? TiposDeClienteFlash() : juego.IsWakfu ? TiposDeClienteWakfu() : TiposDeCliente(),
             };
 
             string actual = LauncherService.ResolveClient();
@@ -1114,6 +1114,13 @@ namespace Jondo.Unity.Launcher.UI
                 string swf = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ruta))!, GameVersion.FlashContent);
                 if (!File.Exists(swf)) { Avisar(VersionTexts.FlashClientHow(_idioma)); return; }
                 ruta = swf;
+            }
+            else if (juego.IsWakfu)
+            {
+                // Any file of its folder will do here too.
+                if (ClientInstallation.InDirectory(Path.GetDirectoryName(Path.GetFullPath(ruta))!, juego) is not { } wakfu)
+                { Avisar(VersionTexts.NoClient(_idioma, juego.Client)); return; }
+                ruta = wakfu.Executable;
             }
             else if (!Setup.ClientCdn.RunsHere(Setup.ClientCdn.PlatformOf(ruta))) { Avisar(SetupTexts.ClientCannotRunHere(_idioma)); return; }
 

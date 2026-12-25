@@ -1,0 +1,70 @@
+using System.Net.Sockets;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Network;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+
+namespace Jondo.Unity.Server.Wakfu;
+
+/// <summary>
+/// Starts the Wakfu server beside the Dofus ones, with a port and characters of its own and the accounts of the
+/// emulator. It needs nothing of the client to answer; with the client's folder at hand it also knows the ground.
+/// </summary>
+public static class WakfuFrontend
+{
+    private static readonly TimeSpan LookAgainEvery = TimeSpan.FromSeconds(20);
+
+    private static WakfuServer? _server;
+
+    public static bool Running => _server is not null;
+
+    public static void Start()
+    {
+        if (Running) return;
+        try
+        {
+            var settings = new WakfuSettings { Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress };
+            _server = new WakfuServer(settings, new WakfuAccounts(), new SqliteCharacters(Paths.WorldConnectionString), Log);
+            _server.Start();
+            Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");
+            _ = Task.Run(FindTheGroundAsync);
+        }
+        catch (SocketException e)
+        {
+            // Another server on this machine may have it; the Dofus side does not depend on this one.
+            Log($"Wakfu server off, port {ServerPorts.Wakfu}: {e.SocketErrorCode}");
+        }
+    }
+
+    /// <summary>The launcher may install the client with the server already open, so a missing one is waited for.</summary>
+    private static async Task FindTheGroundAsync()
+    {
+        while (_server is { } server)
+        {
+            if (ClientFolder() is { } folder)
+            {
+                server.UseClient(folder);
+                Log($"the ground of the worlds comes from {folder}");
+                return;
+            }
+
+            await Task.Delay(LookAgainEvery);
+        }
+    }
+
+    /// <summary>JONDO_WAKFU_CLIENT, else the client the launcher knows, else its folder beside the emulator.</summary>
+    internal static string? ClientFolder()
+    {
+        string? set = Environment.GetEnvironmentVariable("JONDO_WAKFU_CLIENT");
+        if (!string.IsNullOrWhiteSpace(set) && HasWorlds(set)) return Path.GetFullPath(set);
+        if (ClientInstallation.Find(GameVersion.Wakfu) is { } known && HasWorlds(known.Root)) return known.Root;
+        string name = "Cliente " + GameVersion.Wakfu.Client;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (Path.Combine(dir.FullName, name) is var folder && HasWorlds(folder)) return folder;
+        return null;
+    }
+
+    private static bool HasWorlds(string folder) => Directory.Exists(Path.Combine(folder, "contents", "maps", "tplg"));
+
+    private static void Log(string line) => Console.WriteLine($"[Wakfu] {line}");
+}

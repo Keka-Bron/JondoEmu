@@ -1,0 +1,154 @@
+using Jondo.Wakfu.Server.World;
+using Microsoft.Data.Sqlite;
+
+namespace Jondo.Wakfu.Server.Characters;
+
+/// <summary>The characters in a table of their own of whatever SQLite database the server is given.</summary>
+public sealed class SqliteCharacters : IWakfuCharacters
+{
+    private const int UniqueBroken = 2067;
+    private const string Columns =
+        "Id, AccountId, Name, Breed, Appearance, World, X, Y, Altitude, Direction, Experience, Nation, SortOrder, IsNew";
+
+    private readonly string _connection;
+
+    public SqliteCharacters(string connectionString)
+    {
+        _connection = connectionString;
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText =
+            """
+            CREATE TABLE IF NOT EXISTS WakfuCharacters (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                AccountId INTEGER NOT NULL,
+                Name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                Breed INTEGER NOT NULL,
+                Appearance BLOB NOT NULL,
+                World INTEGER NOT NULL,
+                X INTEGER NOT NULL,
+                Y INTEGER NOT NULL,
+                Altitude INTEGER NOT NULL,
+                Direction INTEGER NOT NULL,
+                Experience INTEGER NOT NULL,
+                Nation INTEGER NOT NULL,
+                SortOrder INTEGER NOT NULL,
+                IsNew INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS WakfuCharactersByAccount ON WakfuCharacters (AccountId);
+            """;
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<WakfuCharacter> Of(long accountId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = $"SELECT {Columns} FROM WakfuCharacters WHERE AccountId = $account ORDER BY SortOrder, Id";
+        command.Parameters.AddWithValue("$account", accountId);
+        using SqliteDataReader row = command.ExecuteReader();
+        List<WakfuCharacter> characters = [];
+        while (row.Read())
+            characters.Add(new WakfuCharacter(
+                row.GetInt64(0), row.GetInt64(1), row.GetString(2), row.GetInt32(3), row.GetFieldValue<byte[]>(4),
+                new Place(row.GetInt64(5), row.GetInt32(6), row.GetInt32(7), row.GetInt16(8)))
+            {
+                Direction = row.GetInt32(9),
+                Experience = row.GetInt64(10),
+                Nation = row.GetInt32(11),
+                Order = row.GetInt32(12),
+                IsNew = row.GetBoolean(13),
+            });
+        return characters;
+    }
+
+    public WakfuCharacter? Add(WakfuCharacter character)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText =
+            """
+            INSERT INTO WakfuCharacters (AccountId, Name, Breed, Appearance, World, X, Y, Altitude, Direction, Experience, Nation, SortOrder, IsNew)
+            SELECT $account, $name, $breed, $appearance, $world, $x, $y, $altitude, $direction, $experience, $nation,
+                   COALESCE(MAX(SortOrder) + 1, 0), $new
+            FROM WakfuCharacters WHERE AccountId = $account
+            RETURNING Id, SortOrder
+            """;
+        Bind(command, character);
+        command.Parameters.AddWithValue("$account", character.AccountId);
+        command.Parameters.AddWithValue("$breed", character.Breed);
+        try
+        {
+            using SqliteDataReader row = command.ExecuteReader();
+            row.Read();
+            return character with { Id = row.GetInt64(0), Order = row.GetInt32(1) };
+        }
+        catch (SqliteException e) when (e.SqliteExtendedErrorCode == UniqueBroken)
+        {
+            return null;
+        }
+    }
+
+    public void Save(WakfuCharacter character)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText =
+            """
+            UPDATE WakfuCharacters SET Name = $name, Appearance = $appearance, World = $world, X = $x, Y = $y,
+                Altitude = $altitude, Direction = $direction, Experience = $experience, Nation = $nation, IsNew = $new
+            WHERE Id = $id
+            """;
+        Bind(command, character);
+        command.Parameters.AddWithValue("$id", character.Id);
+        command.ExecuteNonQuery();
+    }
+
+    public bool Delete(long accountId, long characterId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "DELETE FROM WakfuCharacters WHERE Id = $id AND AccountId = $account";
+        command.Parameters.AddWithValue("$id", characterId);
+        command.Parameters.AddWithValue("$account", accountId);
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    public void Sort(long accountId, IReadOnlyList<long> characterIds)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        for (int order = 0; order < characterIds.Count; order++)
+        {
+            using SqliteCommand command = db.CreateCommand();
+            command.Transaction = all;
+            command.CommandText = "UPDATE WakfuCharacters SET SortOrder = $order WHERE Id = $id AND AccountId = $account";
+            command.Parameters.AddWithValue("$order", order);
+            command.Parameters.AddWithValue("$id", characterIds[order]);
+            command.Parameters.AddWithValue("$account", accountId);
+            command.ExecuteNonQuery();
+        }
+
+        all.Commit();
+    }
+
+    private static void Bind(SqliteCommand command, WakfuCharacter character)
+    {
+        command.Parameters.AddWithValue("$name", character.Name);
+        command.Parameters.AddWithValue("$appearance", character.Appearance);
+        command.Parameters.AddWithValue("$world", character.Place.World);
+        command.Parameters.AddWithValue("$x", character.Place.X);
+        command.Parameters.AddWithValue("$y", character.Place.Y);
+        command.Parameters.AddWithValue("$altitude", character.Place.Altitude);
+        command.Parameters.AddWithValue("$direction", character.Direction);
+        command.Parameters.AddWithValue("$experience", character.Experience);
+        command.Parameters.AddWithValue("$nation", character.Nation);
+        command.Parameters.AddWithValue("$new", character.IsNew);
+    }
+
+    private SqliteConnection Open()
+    {
+        var db = new SqliteConnection(_connection);
+        db.Open();
+        return db;
+    }
+}

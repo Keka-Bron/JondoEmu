@@ -1,5 +1,8 @@
 namespace Jondo.Unity.Launcher;
 
+/// <summary>Where Ankama's CDN keeps a client: the game, the branch of its releases, and the build of the version.</summary>
+public sealed record CdnSource(string Game, string Release, string? Build = null);
+
 /// <summary>
 /// A version of the game the emulator is built for: the protocol its server speaks, the clients that speak it and
 /// what the launcher does with them.
@@ -38,6 +41,30 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
         ReleasedIn = "August 2012",
     };
 
+    /// <summary>
+    /// Wakfu, another game of the same world: its client is Java, and every server answers it on a port of its own,
+    /// with the accounts of the emulator and characters apart.
+    /// </summary>
+    public static GameVersion Wakfu { get; } = new("wakfu", "Wakfu 1.94.3", ["1.94.3"], UsesClientMods: false)
+    {
+        IsWakfu = true,
+        Cdn = new CdnSource("wakfu", "main", "1.94.3.5490.345"),
+        FolderPrefix = "Cliente Wakfu ",
+    };
+
+    /// <summary>The file a Wakfu client's folder is known by: its settings.</summary>
+    public const string WakfuContent = "config.properties";
+
+    public bool IsWakfu { get; init; }
+
+    /// <summary>Any server plays it, on ports of its own: it neither needs one of its own nor closes the one open.</summary>
+    public bool PlayedByAnyServer => IsFlash || IsWakfu;
+
+    public CdnSource Cdn { get; init; } = new("dofus", "dofus3");
+
+    /// <summary>What the folder of a downloaded client is called, before its number.</summary>
+    public string FolderPrefix { get; init; } = "Cliente ";
+
     /// <summary>The file a Flash client's folder is known by: the game itself, which AIR runs.</summary>
     public const string FlashContent = "DofusInvoker.swf";
 
@@ -64,7 +91,7 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     public bool ZaapsFromAnywhere { get; init; }
 
     /// <summary>The ones the launcher offers, the usual one first.</summary>
-    public static IReadOnlyList<GameVersion> Offered { get; } = [Stable, Experimental, Flash];
+    public static IReadOnlyList<GameVersion> Offered { get; } = [Stable, Experimental, Flash, Wakfu];
 
     /// <summary>The one this build speaks.</summary>
     public static GameVersion Compiled =>

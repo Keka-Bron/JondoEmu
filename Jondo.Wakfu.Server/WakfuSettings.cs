@@ -1,0 +1,27 @@
+using System.Net;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server;
+
+public sealed record WakfuSettings
+{
+    /// <summary>One port for both halves: the client leaves the login and comes back to the same place for the world.</summary>
+    public int Port { get; init; } = 5558;
+
+    /// <summary>Which address of the machine it listens on; only the machine itself unless told otherwise.</summary>
+    public IPAddress Address { get; init; } = IPAddress.Loopback;
+
+    public string ClientVersion { get; init; } = "1.94.3";
+
+    public int ServerId { get; init; } = 1;
+
+    public string ServerName { get; init; } = "Jondo";
+
+    public Community Community { get; init; } = Community.International;
+
+    public int CharactersPerAccount { get; init; } = 5;
+
+    /// <summary>Where a new character opens its eyes: the arrival of Incarnam.</summary>
+    public Place Start { get; init; } = new(1071, 11, 1, -13);
+}

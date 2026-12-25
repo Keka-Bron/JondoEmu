@@ -8,4 +8,5 @@ public static class ServerPorts
     public const int Chat = 6337;
     public const int Haapi = 8888;
     public const int Zaap = 15881;
+    public const int Wakfu = 5558;
 }

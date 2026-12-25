@@ -1,0 +1,124 @@
+using System.Security.Cryptography;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Characters;
+
+namespace Jondo.Wakfu.Server;
+
+/// <summary>
+/// The way in: key, credentials, server list, and the ticket that opens the world. The client closes the link after
+/// the ticket and opens another one, where it asks for a key again and shows the ticket.
+/// </summary>
+public sealed class LoginHandler(
+    WakfuSettings settings, IWakfuAccounts accounts, IWakfuCharacters characters, CharacterHandler choice,
+    LoginKey key, WorldTickets tickets, Action<string> log)
+{
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["ClientVersion"] = VersionAsync;
+        handlers["PublicKeyRequest"] = KeyAsync;
+        handlers["PasswordLogin"] = PasswordAsync;
+        handlers["TokenLogin"] = TokenAsync;
+        handlers["ServerListRequest"] = ServersAsync;
+        handlers["WorldTokenRequest"] = TicketAsync;
+        handlers["WorldLogin"] = WorldAsync;
+        handlers["ServerPingRequest"] = PingAsync;
+        handlers["HaapiApiKeyRequest"] = (_, _) => Task.CompletedTask;
+        handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
+    }
+
+    private Task VersionAsync(WakfuConnection client, WireReader body)
+    {
+        client.Version = ClientVersion.Read(body);
+        return Task.CompletedTask;
+    }
+
+    private static Task PingAsync(WakfuConnection client, WireReader body)
+    {
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        return client.SendAsync(new PingResult(ServerPingRequest.Read(body), now, now));
+    }
+
+    private Task KeyAsync(WakfuConnection client, WireReader body)
+    {
+        client.Salt = BitConverter.ToInt64(RandomNumberGenerator.GetBytes(8));
+        return client.SendAsync(new ServerPublicKey(client.Salt, key.Public));
+    }
+
+    private Task PasswordAsync(WakfuConnection client, WireReader body)
+    {
+        PasswordLogin login = PasswordLogin.Read(key.Open(body));
+        return AnswerAsync(client, login.Salt, () => accounts.ByPassword(login.Login, login.Password, client.RemoteIp));
+    }
+
+    private Task TokenAsync(WakfuConnection client, WireReader body)
+    {
+        TokenLogin login = TokenLogin.Read(key.Open(body));
+        return AnswerAsync(client, login.Salt, () => accounts.ByLauncherToken(login.Token, client.RemoteIp));
+    }
+
+    private Task AnswerAsync(WakfuConnection client, long salt, Func<LoginAnswer> ask)
+    {
+        LoginAnswer answer = salt == client.Salt ? ask() : new LoginAnswer(LoginCode.WrongCredentials, null);
+        client.Salt = 0;
+        client.Account = answer.Account;
+        if (answer.Account is not { } account)
+        {
+            log($"login refused with code {answer.Code}");
+            return client.SendAsync(new DispatchLoginResult(answer.Code, null));
+        }
+
+        log($"account {account.Id} signed in");
+        return client.SendAsync(new DispatchLoginResult(
+            LoginCode.Accepted,
+            new DispatchAccount(account.Id, account.Id, (int)settings.Community, account.Nickname)));
+    }
+
+    private async Task ServersAsync(WakfuConnection client, WireReader body)
+    {
+        if (client.Account is not { } account)
+            return;
+
+        var server = new GameServer(
+            settings.ServerId, settings.ServerName, settings.Community, client.LocalIp, [settings.Port]);
+        var world = new WorldInfo(settings.ServerId, client.Version?.ToBytes() ?? [], WorldRules);
+        await client.SendAsync(new ServerList([server], [world]));
+        await client.SendAsync(new CharacterCounts(
+            new Dictionary<int, int> { [settings.ServerId] = characters.Of(account.Id).Count }));
+    }
+
+    private Task TicketAsync(WakfuConnection client, WireReader body)
+    {
+        if (client.Account is not { } account)
+            return Task.CompletedTask;
+
+        WorldTokenRequest request = WorldTokenRequest.Read(body);
+        return client.SendAsync(request.ServerId == settings.ServerId
+            ? new WorldTokenResult(LoginCode.Accepted, tickets.Issue(account))
+            : new WorldTokenResult(LoginCode.WrongCredentials, ""));
+    }
+
+    private async Task WorldAsync(WakfuConnection client, WireReader body)
+    {
+        WorldLogin login = WorldLogin.Read(body);
+        if (tickets.Redeem(login.Token) is not { } account)
+        {
+            log("world login refused: no such ticket");
+            await client.SendAsync(new WorldLoginResult(LoginCode.WrongCredentials, null));
+            return;
+        }
+
+        client.Account = account;
+        client.InWorld = true;
+        log($"account {account.Id} came in");
+        await client.SendAsync(new WorldLoginResult(
+            LoginCode.Accepted,
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community)));
+        await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
+        await choice.SendListAsync(client, account);
+    }
+
+    /// <summary>What the world tells the client about itself; everything left out keeps the client's own default.</summary>
+    private static readonly IReadOnlyDictionary<WorldProperty, string> WorldRules =
+        new Dictionary<WorldProperty, string>();
+}

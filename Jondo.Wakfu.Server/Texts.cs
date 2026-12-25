@@ -1,0 +1,19 @@
+namespace Jondo.Wakfu.Server;
+
+/// <summary>What the server itself says, in the languages of the client; English for any other.</summary>
+internal static class Texts
+{
+    public static string StaffUsage(string language) => In(language,
+        "Commands: .goto WORLD [X Y]", "Comandos: .goto MUNDO [X Y]", "Commandes : .goto MONDE [X Y]", "Comandos: .goto MUNDO [X Y]");
+
+    public static string NoGround(string language) => In(language,
+        "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.");
+
+    private static string In(string language, string en, string es, string fr, string pt) => language switch
+    {
+        "es" => es,
+        "fr" => fr,
+        "pt" => pt,
+        _ => en,
+    };
+}

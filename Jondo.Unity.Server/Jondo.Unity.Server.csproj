@@ -62,6 +62,7 @@
     <ProjectReference Include="..\Jondo.Unity.World\Jondo.Unity.World.csproj" />
     <ProjectReference Include="..\Jondo.Dofus2.Protocol\Jondo.Dofus2.Protocol.csproj" />
     <ProjectReference Include="..\Jondo.Dofus2.Data\Jondo.Dofus2.Data.csproj" />
+    <ProjectReference Include="..\Jondo.Wakfu.Server\Jondo.Wakfu.Server.csproj" />
     <ProjectReference Include="..\Jondo.Unity.Sprites\Jondo.Unity.Sprites.csproj" />
   </ItemGroup>
 

@@ -72,9 +72,18 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static string ExecutableFor(string platform) => platform == Windows ? "Dofus.exe" : "Dofus.x64";
 
+        /// <summary>The file a client of that version is known and started by.</summary>
+        public static string ExecutableFor(string platform, string version)
+            => IsWakfu(version) ? GameVersion.WakfuContent : ExecutableFor(platform);
+
+        private static bool IsWakfu(string version) => GameVersion.ByClient(version) is { IsWakfu: true };
+
         /// <summary>The platform of a client's executable, by its name.</summary>
         public static string PlatformOf(string executable)
-            => executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Windows : Linux;
+            => executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+               // Wakfu's is the same file on both; the Java it brings tells them apart.
+               || (Path.GetFileName(executable) == GameVersion.WakfuContent
+                   && File.Exists(Path.Combine(Path.GetDirectoryName(executable) ?? "", "jre", "bin", "javaw.exe"))) ? Windows : Linux;
 
         /// <summary>
         /// The executable the player meant when choosing a file of a client: Linux clients start
@@ -96,7 +105,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// was, and «Cliente 3.6.10.11 Linux» for Linux, so that both can sit side by side.
         /// </summary>
         public static string FolderName(string version, string platform)
-            => platform == Windows ? $"Cliente {version}" : $"Cliente {version} Linux";
+            => (GameVersion.ByClient(version) ?? GameVersion.Stable).FolderPrefix + version + (platform == Windows ? "" : " Linux");
 
         /// <summary>The platform whose client is in <paramref name="folder"/>, by its executable; null when none is.</summary>
         public static string? PlatformIn(string folder)
@@ -121,15 +130,16 @@ namespace Jondo.Unity.Launcher.Setup
                                                     CancellationToken cancel)
         {
             string target = Path.GetFullPath(folder);
-            string executable = Path.Combine(target, ExecutableFor(platform));
+            string executable = Path.Combine(target, ExecutableFor(platform, version));
             string other = platform == Windows ? Linux : Windows;
-            if (File.Exists(Path.Combine(target, ExecutableFor(other))))
+            if (!IsWakfu(version) && File.Exists(Path.Combine(target, ExecutableFor(other))))
                 throw new SetupException($"«{target}» holds the {other} client; each platform's client needs a folder of its own.");
 
             bool pointed = PointsAtTheEmulator(target);
             var manifest = await ManifestAsync(http, version, platform, reading, cancel);
-            await DownloadAsync(http, Fragments(manifest), target, progress, cancel);
-            if (!File.Exists(executable)) throw new SetupException("The CDN's files did not make a Dofus client.");
+            await DownloadAsync(http, Fragments(manifest), target, progress, cancel, ManifestStore.SourceOf(version).Game);
+            if (!File.Exists(executable)) throw new SetupException("The CDN's files did not make a client.");
+            if (IsWakfu(version)) return executable;
 
             if (RunsHere(platform) && (!OperatingSystem.IsWindows() || pointed))
                 new ClientInstallation(executable).Configure();
@@ -152,7 +162,10 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>Whether a fragment of the manifest is part of a playable client: all but the texture packs.</summary>
         public static bool IsPartOfTheClient(string fragment)
-            => !TexturePack.All.Any(p => p.Fragment.Equals(fragment, StringComparison.Ordinal));
+            => fragment != WakfuHd && !TexturePack.All.Any(p => p.Fragment.Equals(fragment, StringComparison.Ordinal));
+
+        /// <summary>Wakfu's finer textures, which go in place of the usual ones: the client needs one of the two.</summary>
+        private const string WakfuHd = "texturesHD";
 
         public static IReadOnlyList<CytrusFragment> Fragments(CytrusManifest manifest)
             => manifest.Fragments().Where(f => IsPartOfTheClient(f.Name)).ToList();
@@ -191,7 +204,8 @@ namespace Jondo.Unity.Launcher.Setup
         /// fragment after the other; a fragment already finished is not looked at again.
         /// </summary>
         public static async Task DownloadAsync(HttpClient http, IReadOnlyList<CytrusFragment> fragments, string folder,
-                                               IProgress<ClientCdnProgress>? progress, CancellationToken cancel)
+                                               IProgress<ClientCdnProgress>? progress, CancellationToken cancel,
+                                               string game = ManifestStore.Game)
         {
             string target = Path.GetFullPath(folder);
             string prefix = target + Path.DirectorySeparatorChar;
@@ -207,7 +221,7 @@ namespace Jondo.Unity.Launcher.Setup
             Directory.CreateDirectory(work);
             long total = fragments.Sum(f => f.Size);
             long before = 0;
-            var downloader = new PackDownloader(http);
+            var downloader = new PackDownloader(http) { Game = game };
 
             foreach (var fragment in fragments)
             {

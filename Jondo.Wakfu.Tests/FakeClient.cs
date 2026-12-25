@@ -1,0 +1,107 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>Says what the real client says, in the order it says it.</summary>
+internal sealed class FakeClient : IDisposable
+{
+    private const byte Dispatch = 8;
+    private const byte World = 1;
+
+    private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
+
+    private readonly TcpClient _socket = new();
+
+    public static async Task<FakeClient> ConnectAsync(int port)
+    {
+        var client = new FakeClient();
+        await client._socket.ConnectAsync(IPAddress.Loopback, port);
+        return client;
+    }
+
+    public Stream Stream => _socket.GetStream();
+
+    public Task SayAsync(string name, byte channel, byte[] body) =>
+        Stream.WriteAsync(Frames.ToServer(Profile.ToServer[name], channel, body)).AsTask();
+
+    /// <summary>The next message, which has to be the one named; null when the server hung up.</summary>
+    public async Task<WireReader?> HearAsync(string name)
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Frame? frame = await Frames.ReadFromServerAsync(Stream, patience.Token);
+        if (frame is not { } heard)
+            return null;
+        Assert.Equal(name, Profile.ToClient.Single(pair => pair.Value == heard.Opcode).Key);
+        return new WireReader(heard.Body);
+    }
+
+    /// <summary>The next message with that name, letting any other go by.</summary>
+    public async Task<WireReader> WaitForAsync(string name)
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
+            if (Profile.ToClient[name] == heard.Opcode)
+                return new WireReader(heard.Body);
+        throw new EndOfStreamException($"the server hung up before {name}");
+    }
+
+    /// <summary>Goes through the login and the ticket, up to the screen with the characters.</summary>
+    public static async Task<(FakeClient Client, WireReader Characters)> ArriveAsync(int port, string login)
+    {
+        string ticket;
+        using (FakeClient door = await ConnectAsync(port))
+        {
+            var (salt, key) = await door.AskKeyAsync();
+            await door.SayPasswordAsync(salt, key, login, "");
+            await door.HearAsync("DispatchLoginResult");
+            ticket = await door.AskTicketAsync(1);
+        }
+
+        FakeClient client = await ConnectAsync(port);
+        await client.AskKeyAsync(world: true);
+        await client.EnterWorldAsync(ticket);
+        return (client, await client.WaitForAsync("CharacterList"));
+    }
+
+    public async Task<(long Salt, RSA Key)> AskKeyAsync(bool world = false)
+    {
+        byte channel = world ? World : Dispatch;
+        await SayAsync("ClientVersion", channel,
+            new WireWriter().Byte(1).Short(94).Byte(3).ShortText("-1").ToArray());
+        await SayAsync("PublicKeyRequest", channel, []);
+        WireReader answer = (await HearAsync("ServerPublicKey"))!;
+        long salt = answer.Long();
+        var key = RSA.Create();
+        key.ImportSubjectPublicKeyInfo(answer.Rest(), out _);
+        return (salt, key);
+    }
+
+    public Task SayPasswordAsync(long salt, RSA key, string login, string password) =>
+        SayAsync("PasswordLogin", Dispatch, Locked(key,
+            new WireWriter().Long(salt).ShortText(login).ShortText(password)));
+
+    public Task SayTokenAsync(long salt, RSA key, string token) =>
+        SayAsync("TokenLogin", Dispatch, Locked(key, new WireWriter().Long(salt).ShortText(token)));
+
+    public async Task<string> AskTicketAsync(int serverId)
+    {
+        await SayAsync("WorldTokenRequest", Dispatch, new WireWriter().Int(serverId).Bool(false).ToArray());
+        WireReader answer = (await HearAsync("WorldTokenResult"))!;
+        return answer.Byte() == 0 ? answer.LongText() : "";
+    }
+
+    public async Task<WireReader> EnterWorldAsync(string ticket)
+    {
+        await SayAsync("WorldLogin", World, new WireWriter().LongText(ticket).LongText("").ToArray());
+        return (await HearAsync("WorldLoginResult"))!;
+    }
+
+    private static byte[] Locked(RSA key, WireWriter clear) =>
+        new WireWriter().Block(key.Encrypt(clear.ToArray(), RSAEncryptionPadding.Pkcs1)).ToArray();
+
+    public void Dispose() => _socket.Dispose();
+}

@@ -21,7 +21,6 @@ namespace Jondo.Unity.Launcher.Packs
     internal sealed class ManifestStore
     {
         public const string Game = "dofus";
-        public const string Release = "dofus3";
         private readonly string _platform;
 
         private readonly HttpClient _http;
@@ -30,7 +29,7 @@ namespace Jondo.Unity.Launcher.Packs
         public ManifestStore(HttpClient http, string folder, string platform = "windows")
         {
             _http = http;
-            _folder = Path.Combine(folder, platform);
+            _folder = folder;
             _platform = platform;
         }
 
@@ -41,12 +40,17 @@ namespace Jondo.Unity.Launcher.Packs
         public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
         /// <summary>The CDN's name for a client version: 3.6.10.11 is <c>6.0_3.6.10.11</c>.</summary>
-        public static string ReleaseName(string version) => CytrusCdn.ReleasePrefix + version;
+        public static string ReleaseName(string version) => CytrusCdn.ReleasePrefix + (SourceOf(version).Build ?? version);
+
+        /// <summary>Where the CDN keeps that client; Dofus for a number of no version offered.</summary>
+        public static CdnSource SourceOf(string version) => GameVersion.ByClient(version)?.Cdn ?? GameVersion.Stable.Cdn;
 
         public static string UrlFor(string version, string platform = "windows")
-            => CytrusCdn.ManifestUrl(Game, Release, platform, ReleaseName(version));
+            => CytrusCdn.ManifestUrl(SourceOf(version).Game, SourceOf(version).Release, platform, ReleaseName(version));
 
-        public string PathFor(string version) => Path.Combine(_folder, ReleaseName(version) + ".manifest");
+        public string PathFor(string version)
+            => Path.Combine(SourceOf(version).Game == Game ? _folder : Path.Combine(_folder, SourceOf(version).Game),
+                            _platform, ReleaseName(version) + ".manifest");
 
         /// <summary>The manifest for <paramref name="version"/>, from the cache or from the CDN.</summary>
         public async Task<CytrusManifest> GetAsync(string version, ProgressMeter meter, CancellationToken cancel)
@@ -65,7 +69,7 @@ namespace Jondo.Unity.Launcher.Packs
                 }
             }
 
-            Directory.CreateDirectory(_folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             string url = UrlFor(version, _platform);
             string half = file + ".download";
 
@@ -136,7 +140,8 @@ namespace Jondo.Unity.Launcher.Packs
         {
             try
             {
-                foreach (string other in Directory.GetFiles(_folder, CytrusCdn.ReleasePrefix + "*.manifest"))
+                string folder = Path.GetDirectoryName(keep)!;
+                foreach (string other in Directory.GetFiles(folder, CytrusCdn.ReleasePrefix + "*.manifest"))
                 {
                     if (!string.Equals(Path.GetFullPath(other), Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase))
                         TryDelete(other);
@@ -144,7 +149,7 @@ namespace Jondo.Unity.Launcher.Packs
 
                 // Before the cache was split by platform, the Windows manifests lay one folder up.
                 // Nothing reads them there any more.
-                string? parent = Path.GetDirectoryName(Path.GetFullPath(_folder));
+                string? parent = Path.GetDirectoryName(Path.GetFullPath(folder));
                 if (parent != null && Directory.Exists(parent))
                     foreach (string legacy in Directory.GetFiles(parent, CytrusCdn.ReleasePrefix + "*.manifest"))
                         TryDelete(legacy);

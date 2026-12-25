@@ -405,6 +405,13 @@ namespace Jondo.Unity.Launcher.UI
             };
         }
 
+        /// <summary>The Wakfu client is chosen by any file of its folder.</summary>
+        private static FilePickerFileType[] TiposDeClienteWakfu() => new[]
+        {
+            new FilePickerFileType(GameVersion.WakfuContent + ", zaap-start") { Patterns = new[] { GameVersion.WakfuContent, "zaap-start.*" } },
+            FilePickerFileTypes.All,
+        };
+
         /// <summary>The 2.07 client is chosen by its game file, or any file beside it.</summary>
         private static FilePickerFileType[] TiposDeClienteFlash() => new[]
         {

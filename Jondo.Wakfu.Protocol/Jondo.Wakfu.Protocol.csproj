@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Wakfu network protocol, written with normal names. What changes from one client version to the next (opcodes and the
+    obfuscated class behind each name) is only in Profiles/<version>.json.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Profiles\*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -50,6 +50,9 @@ namespace Jondo.Unity.Launcher.Packs
 
         public PackDownloader(HttpClient http) => _http = http;
 
+        /// <summary>The game whose bundles they are, as the CDN names it.</summary>
+        public string Game { get; init; } = ManifestStore.Game;
+
         public int Concurrency { get; init; } = 4;
 
         public int Attempts { get; init; } = 5;
@@ -241,7 +244,7 @@ namespace Jondo.Unity.Launcher.Packs
             using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             stall.CancelAfter(StallTimeout);
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, CytrusCdn.BundleUrl(ManifestStore.Game, job.Hash));
+            using var request = new HttpRequestMessage(HttpMethod.Get, CytrusCdn.BundleUrl(Game, job.Hash));
             request.Headers.Range = new RangeHeaderValue(job.RangeStart, job.RangeEnd - 1);
 
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stall.Token);

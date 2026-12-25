@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Wakfu side of the emulator: it signs a player in, lists the world and serves it. It knows nothing of the
+    account database; whoever starts it hands over an IWakfuAccounts.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Jondo.Wakfu.Protocol\Jondo.Wakfu.Protocol.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <!-- The one Microsoft.Data.Sqlite brings carries CVE-2025-6965; Jondo.Unity.Server pins the same one. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+  </ItemGroup>
+</Project>

@@ -104,6 +104,10 @@ public sealed record ClientInstallation(string Executable)
         // A Flash client is its game file: AIR, not an executable of its own, runs it.
         if (game is { IsFlash: true })
             return File.Exists(Path.Combine(root, GameVersion.FlashContent)) ? new(Path.GetFullPath(Path.Combine(root, GameVersion.FlashContent))) : null;
+        // A Wakfu client is started by the Java it brings; its settings tell its folder from any other.
+        if (game is { IsWakfu: true })
+            return File.Exists(Path.Combine(root, GameVersion.WakfuContent)) && Directory.Exists(Path.Combine(root, "contents"))
+                ? new(Path.GetFullPath(Path.Combine(root, GameVersion.WakfuContent))) : null;
         foreach (string name in new[] { ExecutableName, "Dofus.x64", "Dofus.exe" }.Distinct())
         {
             string executable = Path.Combine(root, name);
@@ -147,9 +151,9 @@ public sealed record ClientInstallation(string Executable)
             {
                 // The launcher downloads the Linux client beside the Windows one, under a name of
                 // its own; on Linux it is the one preferred.
-                if (!OperatingSystem.IsWindows() && InDirectory(Path.Combine(parent, "Cliente " + version + " Linux")) is { } native)
+                if (!OperatingSystem.IsWindows() && InDirectory(Path.Combine(parent, game.FolderPrefix + version + " Linux"), game) is { } native)
                     return native;
-                if (InDirectory(Path.Combine(parent, "Cliente " + version), game) is { } installation) return installation;
+                if (InDirectory(Path.Combine(parent, game.FolderPrefix + version), game) is { } installation) return installation;
             }
         return fallbackDirectory.Length > 0 ? InDirectory(fallbackDirectory, game) : null;
     }

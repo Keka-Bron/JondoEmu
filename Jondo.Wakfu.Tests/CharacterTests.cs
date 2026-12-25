@@ -1,0 +1,143 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class CharacterTests : IAsyncLifetime
+{
+    private const byte Channel = 2;
+    private const byte WorldChannel = 6;
+    private static readonly byte[] Look = [8, 1, 16, 2];
+
+    private readonly CharacterStore _characters = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(
+            new WakfuSettings { Port = 0, CharactersPerAccount = 2 }, new FakeAccounts(), _characters, _ => { });
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _characters.Dispose();
+    }
+
+    [Fact]
+    public async Task A_character_is_made_listed_and_taken_into_the_world()
+    {
+        using (FakeClient maker = await ArriveAsync("one", 0))
+        {
+            Assert.Equal(0, await CreateAsync(maker, "Belnador"));
+            Assert.Equal(0, (await maker.HearAsync("CharacterSelectionResult"))!.Byte());
+            await maker.WaitForAsync("CharacterInformation");
+            await maker.WaitForAsync("EnterWorld");
+        }
+
+        long id = _characters.Of(3).Single().Id;
+        using FakeClient client = await ArriveAsync("one", 1);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        Assert.Equal(0, (await client.HearAsync("CharacterSelectionResult"))!.Byte());
+
+        WireReader information = await client.WaitForAsync("CharacterInformation");
+        Assert.Equal(0, information.Short());
+        var local = new WireReader(information.Block());
+        Assert.Equal((int)CharacterForm.Local, local.Byte());
+        Assert.Equal(id, local.Long());
+        Assert.Equal(new BuildSheets(0, [new BuildSheet(0, "Belnador", 1)]).Pack(), information.Block());
+        Assert.Empty(information.Block());
+        Assert.Equal(0, information.Left);
+
+        WireReader entered = await client.WaitForAsync("EnterWorld");
+        var position = new WireReader(entered.Raw(entered.Short()));
+        Assert.Equal((int)CharacterForm.Position, position.Byte());
+        Assert.Equal(id, position.Long());
+        position.Raw(9);
+        Assert.Equal((11, 1), (position.Int(), position.Int()));
+
+        await client.SayAsync("PlayerLanguage", WorldChannel, "es"u8.ToArray());
+        Assert.True((await client.HearAsync("ActorSpawnPhase"))!.Bool());
+        Assert.False((await client.HearAsync("ActorSpawnPhase"))!.Bool());
+        Assert.False(_characters.Of(3).Single().IsNew);
+    }
+
+    [Fact]
+    public async Task A_taken_or_a_bad_name_and_one_too_many_are_refused_with_the_clients_own_codes()
+    {
+        Keep("Belnador");
+        using FakeClient first = await ArriveAsync("one", 1);
+        Assert.Equal(103, await CreateAsync(first, "x"));
+        Keep("Toralin");
+        Assert.Equal(104, await CreateAsync(first, "Selmaris"));
+
+        using FakeClient other = await ArriveAsync("other", 0);
+        Assert.Equal(102, await CreateAsync(other, "BELNADOR"));
+        Assert.Empty(_characters.Of(5));
+    }
+
+    [Fact]
+    public async Task Nobody_deletes_or_plays_the_character_of_another()
+    {
+        WakfuCharacter owned = Keep("Belnador");
+        using FakeClient thief = await ArriveAsync("other", 0);
+        await thief.SayAsync("CharacterDeletionRequest", Channel, new WireWriter().Long(owned.Id).ToArray());
+        WireReader answer = (await thief.HearAsync("CharacterDeletionResult"))!;
+        Assert.Equal((owned.Id, (byte)1), (answer.Long(), answer.Byte()));
+        await thief.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(owned.Id).LongText("Belnador").ToArray());
+        Assert.Equal(1, (await thief.HearAsync("CharacterSelectionResult"))!.Byte());
+
+        using FakeClient owner = await ArriveAsync("one", 1);
+        await owner.SayAsync("CharacterDeletionRequest", Channel, new WireWriter().Long(owned.Id).ToArray());
+        answer = (await owner.HearAsync("CharacterDeletionResult"))!;
+        Assert.Equal((owned.Id, (byte)0), (answer.Long(), answer.Byte()));
+        Assert.Empty(_characters.Of(3));
+    }
+
+    [Fact]
+    public void The_order_the_player_leaves_is_kept()
+    {
+        long[] ids = [Keep("Belnador").Id, Keep("Toralin").Id, Keep("Selmaris").Id];
+        _characters.Sort(3, [ids[2], ids[0], ids[1]]);
+        Assert.Equal([ids[2], ids[0], ids[1]], _characters.Of(3).Select(character => character.Id));
+    }
+
+    [Theory]
+    [InlineData("Belnador", true)]
+    [InlineData("Bel-Nador d'Or", true)]
+    [InlineData("Belnador-", false)]
+    [InlineData("Bel--nador", false)]
+    [InlineData("Bel1ador", false)]
+    [InlineData("Bela", false)]
+    public void Names_follow_the_rules_of_the_creation_screen(string name, bool valid) =>
+        Assert.Equal(valid, CharacterNames.IsValid(name));
+
+    [Fact]
+    public void Every_name_made_up_is_a_valid_one()
+    {
+        var random = new Random(1);
+        Assert.All(Enumerable.Range(0, 500), _ => Assert.True(CharacterNames.IsValid(CharacterNames.MakeUp(random))));
+    }
+
+    /// <summary>A character of the account that signs in as "one".</summary>
+    private WakfuCharacter Keep(string name) =>
+        _characters.Add(new WakfuCharacter(0, 3, name, 1, Look, new WakfuSettings().Start))!;
+
+    private static async Task<int> CreateAsync(FakeClient client, string name)
+    {
+        await client.SayAsync("CharacterCreationRequest", Channel,
+            new WireWriter().Long(-1).Short(8).ShortText(name).Bool(false).Short(Look.Length).Raw(Look).ToArray());
+        return (await client.HearAsync("CharacterCreationResult"))!.Byte();
+    }
+
+    private async Task<FakeClient> ArriveAsync(string login, int characters)
+    {
+        (FakeClient client, WireReader list) = await FakeClient.ArriveAsync(_server.Port, login);
+        Assert.Equal(characters, list.Byte());
+        return client;
+    }
+}

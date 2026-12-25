@@ -1,0 +1,64 @@
+using System.Net;
+using System.Net.Sockets;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Server;
+
+/// <summary>One client on the wire.</summary>
+public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
+{
+    private readonly NetworkStream _stream = client.GetStream();
+    private readonly SemaphoreSlim _writing = new(1, 1);
+
+    public string RemoteIp { get; } = AddressOf(client.Client.RemoteEndPoint);
+
+    /// <summary>The address the client reached us by, so the world can be told to it as the same one.</summary>
+    public string LocalIp { get; } = AddressOf(client.Client.LocalEndPoint);
+
+    public ClientVersion? Version { get; set; }
+
+    /// <summary>The number that went out with the key; a login that does not bring it back is not an answer to it.</summary>
+    public long Salt { get; set; }
+
+    public WakfuAccount? Account { get; set; }
+
+    /// <summary>Who the player is playing; null at the choice screen.</summary>
+    public Characters.WakfuCharacter? Character { get; set; }
+
+    /// <summary>The cells of its last walk, which it may still be on.</summary>
+    public IReadOnlyList<World.Place> Walk { get; set; } = [];
+
+    /// <summary>What it speaks, for the others to see beside its words.</summary>
+    public SpokenLanguages Spoken { get; set; } = new(0, 2);
+
+    public string Language { get; set; } = "en";
+
+    /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
+    public bool InWorld { get; set; }
+
+    public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
+
+    public async Task SendAsync(IToClient message, CancellationToken stop = default)
+    {
+        var writer = new WireWriter();
+        message.Write(writer);
+        byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());
+
+        await _writing.WaitAsync(stop);
+        try
+        {
+            await _stream.WriteAsync(frame, stop);
+        }
+        finally
+        {
+            _writing.Release();
+        }
+    }
+
+    private static string AddressOf(EndPoint? point) =>
+        point is IPEndPoint ip
+            ? (ip.Address.IsIPv4MappedToIPv6 ? ip.Address.MapToIPv4() : ip.Address).ToString()
+            : "127.0.0.1";
+}

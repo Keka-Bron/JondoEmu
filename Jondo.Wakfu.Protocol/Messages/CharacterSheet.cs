@@ -1,0 +1,192 @@
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Protocol.Messages;
+
+/// <summary>What the server knows of a character, whatever message tells it.</summary>
+public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Breed, byte[] Appearance)
+{
+    public long Experience { get; init; }
+    public int Nation { get; init; }
+    public long World { get; init; }
+    public int X { get; init; }
+    public int Y { get; init; }
+    public short Altitude { get; init; }
+    public int Direction { get; init; }
+    public int Index { get; init; }
+    public int Health { get; init; }
+
+    private const int BaseHealth = 50;
+    private const int HealthPerLevel = 10;
+
+    /// <summary>The health of a character of that level with nothing on.</summary>
+    public static int HealthAt(int level) => BaseHealth + HealthPerLevel * level;
+
+    /// <summary>True until the character has entered the world for the first time.</summary>
+    public bool IsNew { get; init; }
+
+    private const int NoPhoenix = -1;
+
+    /// <summary>Two numbers, two long numbers and the empty lists between them: an account without rights or limits.</summary>
+    private const int AccountInformationSize = 41;
+
+    /// <summary>The bag of a character that has none: no owner, no rooms and nobody allowed in.</summary>
+    private const int NoBagSize = 48;
+
+    /// <summary>A character of the choice screen, its parts in the client's order.</summary>
+    public byte[] ForTheList()
+    {
+        var writer = new WireWriter().Byte((int)CharacterForm.List);
+        Identity(writer);
+        writer.Byte(0);                                  // equipment sheet in use
+        Look(writer);
+        writer.Byte(0);                                  // equipment seen
+        Creation(writer);
+        writer.Long(Experience);
+        writer.Int(Nation);
+        writer.Long(0).Long(0).ShortText("");            // guild: id, blazon and name
+        writer.Long(World);
+        writer.Short(Index);
+        return writer.ToArray();
+    }
+
+    /// <summary>Everything the player's own client keeps of its character.</summary>
+    public byte[] ForItsPlayer()
+    {
+        var writer = new WireWriter().Byte((int)CharacterForm.Local);
+        Identity(writer);
+        writer.Long(0).Long(0);                          // guild: blazon and id
+        writer.Int(Health);
+        Position(writer);
+        Look(writer);
+        writer.Short(0);                                 // shortcut bars
+        writer.Short(0);                                 // landmarks
+        writer.Int(NoPhoenix);
+        writer.Short(0).Bool(false).Bool(false);         // spells, and whether they have to be given again
+        writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
+        writer.Short(0);                                 // bags
+        writer.Short(0);                                 // items about to be lost
+        writer.Bool(false).Bool(false);                  // what only two breeds have
+        writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
+        writer.Raw(new byte[NoBagSize]);
+        writer.Bool(false).Bool(false).Short(0);         // challenges: going on, offered and past
+        writer.Long(Experience);
+        writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
+        writer.Int(Nation);
+        writer.Short(0).Short(0);                        // citizen points and offended nations
+        writer.Bool(false);                              // passport
+        writer.Bool(false).Bool(false);                  // away, do not disturb
+        writer.Bool(false).Bool(false);                  // pet and mount
+        Achievements(writer);
+        writer.Raw(new byte[AccountInformationSize]);
+        writer.Short(0);                                 // locks
+        writer.Short(0).Short(0).Short(0);               // personal effects
+        writer.Bool(false);                              // playing time limits
+        writer.Bool(false);                              // properties in the world
+        writer.Bool(true);                               // visible
+        writer.Bool(false);                              // occupation
+        writer.Short(sizeof(int)).Int(0);                // spell decks
+        writer.Short(0);                                 // dungeons done
+        writer.Byte(0);                                  // equipment seen
+        writer.Bool(false);                              // costume
+        writer.Short(Index);
+        writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
+        return writer.ToArray();
+    }
+
+    /// <summary>What the clients around keep of it.</summary>
+    public byte[] ForOthers()
+    {
+        var writer = new WireWriter().Byte((int)CharacterForm.OtherPlayer);
+        Identity(writer);
+        writer.Long(0).Long(0);                          // guild: blazon and id
+        Position(writer);
+        Look(writer);
+        writer.Bool(false).Bool(false);                  // what only two breeds have
+        writer.Short(0);                                 // characteristics anybody may know
+        writer.Bool(false);                              // properties in a fight
+        writer.Int(0).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false); // no fight
+        writer.Byte(0);                                  // equipment seen
+        writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
+        writer.Bool(false);                              // properties in the world
+        writer.Long(0);                                  // group
+        writer.Bool(false).Bool(false);                  // pet and mount
+        writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
+        writer.Bool(false);                              // occupation
+        writer.Long(Experience);
+        writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
+        writer.Int(Nation);
+        writer.Short(0).Short(0);                        // citizen points and offended nations
+        writer.Long(0).Long(0).Short(0).Text("");        // guild: id, blazon, level and name
+        writer.Raw(new byte[NoNationRankSize]);
+        writer.Bool(false).Bool(false);                  // away, do not disturb
+        writer.Raw(new byte[RemoteAccountSize]);
+        writer.Bool(true);                               // visible
+        writer.Bool(false);                              // costume
+        writer.Short(0);                                 // level lowered to
+        writer.Bool(false);                              // hero of another player
+        return writer.ToArray();
+    }
+
+    private const int NoObstacle = -1;
+
+    /// <summary>Rank, trades, vote, opinion, candidacy and duel rank of somebody without any.</summary>
+    private const int NoNationRankSize = 27;
+
+    private const int RemoteAccountSize = 23;
+
+    /// <summary>Who it is and where it stands: what opens a world.</summary>
+    public byte[] ForItsPosition()
+    {
+        var writer = new WireWriter().Byte((int)CharacterForm.Position);
+        writer.Long(Id).Byte(PlayerKind).Long(OwnerId);
+        Position(writer);
+        return writer.ToArray();
+    }
+
+    private const int PlayerKind = 0;
+
+    /// <summary>Id, kind and owner, name and breed: how every big form starts.</summary>
+    private void Identity(WireWriter writer) =>
+        writer.Long(Id).Byte(PlayerKind).Long(OwnerId).Text(Name).Short(Breed);
+
+    private void Look(WireWriter writer) => writer.Short(Appearance.Length).Raw(Appearance);
+
+    private void Position(WireWriter writer)
+    {
+        writer.Int(X).Int(Y).Short(Altitude).Long(World).Byte(Direction);
+        writer.Bool(false);                              // where it left its own bag
+        writer.Int(X).Int(Y).Short(Altitude).Long(World); // where it was before
+    }
+
+    /// <summary>None done nor going on. The block cannot be left out: the client reads it whatever its length.</summary>
+    private static void Achievements(WireWriter writer)
+    {
+        byte[] none = new WireWriter()
+            .Int(AchievementsFormat)
+            .Byte(0)                                     // last ones done
+            .Int(0).Int(0).Int(0)                        // variables, achievements and objectives
+            .Byte(0)                                     // followed ones
+            .ToArray();
+        writer.Short(none.Length).Raw(none).Bool(false); // and not compressed
+    }
+
+    /// <summary>The newest layout of the block that the client reads.</summary>
+    private const int AchievementsFormat = 5;
+
+    private void Creation(WireWriter writer)
+    {
+        writer.Bool(IsNew);
+        if (IsNew) writer.Bool(true).Bool(false).Short(0).Bool(false);
+    }
+}
+
+/// <summary>The first byte of a serialized character: which parts follow.</summary>
+public enum CharacterForm
+{
+    Creation = 1,
+    Fighter = 2,
+    List = 5,
+    Local = 10,
+    OtherPlayer = 11,
+    Position = 28,
+}

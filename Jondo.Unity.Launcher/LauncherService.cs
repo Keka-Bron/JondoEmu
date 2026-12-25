@@ -358,6 +358,7 @@ namespace Jondo.Unity.Launcher
                 }
                 var game = UI.LauncherPreferences.GameVersion;
                 if (game.IsFlash) return LaunchFlash(clientPath, token);
+                if (game.IsWakfu) return LaunchWakfu(clientPath, token ?? "");
                 var installation = new ClientInstallation(clientPath);
                 // Without mods to send it here, the client's own settings do.
                 if (!game.UsesClientMods && installation.Setting("ConfigUrl") != ClientInstallation.ConfigUrl) installation.Configure();
@@ -620,6 +621,45 @@ namespace Jondo.Unity.Launcher
             if (client == null) return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ClientStartFailed };
             Console.WriteLine($"[Launcher] 2.07 client started ({language}, {host}).");
             return new Result { Success = true };
+        }
+
+        /// <summary>The Wakfu client, with a launch of the server's: it takes the session from it and asks for no account.</summary>
+        private static Result LaunchWakfu(string clientPath, string token)
+        {
+            if (!ControlClient.ServidorVivo())
+                return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ServidorSinResponder };
+            string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
+            var answer = ControlClient.Pedir("lanzamiento", new { token, idioma = language });
+            if (answer.Cuerpo() is not { } launch) return new Result { Success = false, Message = MensajeDeSilencio(answer) };
+            if (!launch.GetProperty("bien").GetBoolean())
+                return new Result { Success = false, Message = EnCristiano(launch.TryGetProperty("motivo", out var why) ? why.GetString() ?? "" : "") };
+
+            long accountId = launch.GetProperty("cuenta").GetInt64();
+            int instanceId = launch.GetProperty("instancia").GetInt32();
+            string hash = launch.GetProperty("hash").GetString() ?? "";
+            Action release = LaunchCleanup(accountId, instanceId, token, hash, Devolver);
+            try
+            {
+                string host = UI.LauncherPreferences.ServerIsLocal ? "127.0.0.1" : UI.LauncherPreferences.ServerHost;
+                var client = System.Diagnostics.Process.Start(Setup.WakfuClient.StartInfo(
+                    System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(clientPath))!, host, language, instanceId, hash));
+                if (client == null)
+                {
+                    release();
+                    return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ClientStartFailed };
+                }
+                _arrancadosAqui[accountId] = hash;
+                client.Exited += (s, e) => release();
+                client.EnableRaisingEvents = true;
+                MaximizeWhenReady(client);
+                Console.WriteLine($"[Launcher] Wakfu client {instanceId} started ({language}, {host}).");
+                return new Result { Success = true };
+            }
+            catch
+            {
+                release();
+                throw;
+            }
         }
 
         public static string ResolveClient(GameVersion? game = null)

@@ -1,0 +1,138 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>
+/// Who is in each world and whom each one sees. A player hears only of those near enough: they appear as they come
+/// into sight, their walks are told while they stay, and they go when they leave it.
+/// </summary>
+public sealed class Population
+{
+    /// <summary>How many cells away somebody is still seen: more than fits on the widest screen.</summary>
+    public const int Sight = 4 * MapBlock.Side;
+
+    private sealed class Member(WakfuConnection client)
+    {
+        public WakfuConnection Client { get; } = client;
+        public HashSet<Member> Seen { get; } = [];
+        public long Id => Client.Character!.Id;
+        public Place Place => Client.Character!.Place;
+    }
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<WakfuConnection, Member> _members = [];
+
+    public int Count
+    {
+        get { lock (_gate) return _members.Count; }
+    }
+
+    /// <summary>Somebody has its world on screen: it and those around it see each other.</summary>
+    public Task EnterAsync(WakfuConnection client)
+    {
+        lock (_gate)
+        {
+            if (!_members.TryAdd(client, new Member(client)))
+                return Task.CompletedTask;
+        }
+
+        return MoveAsync(client, null);
+    }
+
+    /// <summary>Somebody has moved, its place already the new one; those who saw it leave are told how.</summary>
+    public async Task MoveAsync(WakfuConnection client, IToClient? how)
+    {
+        List<(WakfuConnection To, IToClient What)> news = [];
+        lock (_gate)
+        {
+            if (!_members.TryGetValue(client, out Member? mover))
+                return;
+            foreach (Member other in _members.Values)
+            {
+                if (other == mover)
+                    continue;
+                bool near = InSight(mover.Place, other.Place), known = mover.Seen.Contains(other);
+                if (near && known && how is not null)
+                    news.Add((other.Client, how));
+                else if (near && !known)
+                {
+                    mover.Seen.Add(other);
+                    other.Seen.Add(mover);
+                    news.Add((client, Spawn(other)));
+                    news.Add((other.Client, Spawn(mover)));
+                }
+                else if (!near && known)
+                    Part(mover, other, news);
+            }
+        }
+
+        await TellAsync(news);
+    }
+
+    /// <summary>Somebody and all it sees.</summary>
+    public IReadOnlyList<WakfuConnection> Around(WakfuConnection client)
+    {
+        lock (_gate)
+            return _members.TryGetValue(client, out Member? center)
+                ? [client, .. center.Seen.Select(member => member.Client)]
+                : [];
+    }
+
+    public IReadOnlyList<WakfuConnection> Everybody()
+    {
+        lock (_gate)
+            return [.. _members.Keys];
+    }
+
+    public WakfuConnection? Named(string name)
+    {
+        lock (_gate)
+            return _members.Keys.FirstOrDefault(
+                client => string.Equals(client.Character!.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public async Task LeaveAsync(WakfuConnection client)
+    {
+        List<(WakfuConnection To, IToClient What)> news = [];
+        lock (_gate)
+        {
+            if (!_members.Remove(client, out Member? gone))
+                return;
+            foreach (Member other in gone.Seen.ToList())
+                Part(gone, other, news);
+        }
+
+        await TellAsync(news.Where(item => item.To != client));
+    }
+
+    private static void Part(Member one, Member other, List<(WakfuConnection, IToClient)> news)
+    {
+        one.Seen.Remove(other);
+        other.Seen.Remove(one);
+        news.Add((one.Client, new ActorDespawn([(ActorKind.Player, other.Id)])));
+        news.Add((other.Client, new ActorDespawn([(ActorKind.Player, one.Id)])));
+    }
+
+    private static bool InSight(Place one, Place other) =>
+        one.World == other.World && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
+
+    private static ActorSpawn Spawn(Member member) =>
+        new([new SpawnedActor(ActorKind.Player, member.Id, WorldEntry.SheetOf(member.Client.Character!).ForOthers())]);
+
+    public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)
+    {
+        foreach (var (to, what) in news)
+        {
+            try
+            {
+                await to.SendAsync(what);
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+            {
+                // Its own link says that it is gone; the others still have to be told.
+            }
+        }
+    }
+}

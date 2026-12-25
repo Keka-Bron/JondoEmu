@@ -15,12 +15,14 @@ namespace Jondo.Unity.Launcher.UI
 
         public static string Name(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "Estable", "Stable", "Stable", "Estável")
+            : game.IsWakfu ? "Wakfu"
             : game.IsFlash ? T(i, "Clásica", "Classic", "Classique", "Clássica")
             : T(i, "Experimental", "Experimental", "Expérimentale", "Experimental");
 
         /// <summary>What it is in two words, beside its number.</summary>
         public static string Tagline(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "la más completa", "the most complete", "la plus complète", "a mais completa")
+            : game.IsWakfu ? T(i, "otro juego, misma cuenta", "another game, same account", "un autre jeu, même compte", "outro jogo, mesma conta")
             : game.IsFlash ? T(i, "el cliente Flash", "the Flash client", "le client Flash", "o cliente Flash")
             : T(i, "nueva raza y mapas", "new class and maps", "nouvelle classe et cartes", "nova classe e mapas");
 
@@ -34,6 +36,10 @@ namespace Jondo.Unity.Launcher.UI
                                 "Under construction: NPCs, quests, monsters, dungeons, fights, zaaps, shops, parties and trades are in; some content is still missing. Your accounts are the same; the characters are separate. The client asks for your account and password.",
                                 "En construction : PNJ, quêtes, monstres, donjons, combats, zaaps, boutiques, groupes et échanges sont là ; il manque encore du contenu. Tes comptes sont les mêmes ; les personnages sont à part. Le client demande ton compte et ton mot de passe.",
                                 "Em construção: já há NPCs, missões, monstros, masmorras, combates, zaaps, lojas, grupos e trocas; ainda falta conteúdo. Suas contas são as mesmas; os personagens são separados. O cliente pede sua conta e senha.") :
+            game.IsWakfu ? T(i, "Recién empezado: ya puedes crear personajes, entrar en Incarnam, caminar y chatear con otros; aún no hay combates, PNJ ni misiones. Tus cuentas son las mismas; los personajes van aparte.",
+                                "Just begun: you can already make characters, enter Incarnam, walk and chat with others; there are no fights, NPCs or quests yet. Your accounts are the same; the characters are separate.",
+                                "Tout juste commencé : tu peux déjà créer des personnages, entrer à Incarnam, marcher et discuter ; pas encore de combats, de PNJ ni de quêtes. Tes comptes sont les mêmes ; les personnages sont à part.",
+                                "Recém-começado: já dá para criar personagens, entrar em Incarnam, andar e conversar; ainda não há combates, NPCs nem missões. Suas contas são as mesmas; os personagens são separados.") :
             T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
                  "Being tried out: some things may fail. Your accounts are the same; the characters are separate.",
                  "En test : certaines choses peuvent échouer. Tes comptes sont les mêmes ; les personnages sont à part.",

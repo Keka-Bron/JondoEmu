@@ -46,6 +46,8 @@ namespace Jondo.Unity.Server.Network
             if (key == "autoConnectType") return Task.FromResult("0");
             if (key == "language" && ClientLaunchRegistry.TryGetByGameSession(gameSession, out var launch) && launch != null)
                 return Task.FromResult(launch.Language);
+            // Wakfu asks whether its finer textures are installed; the launcher downloads the usual ones.
+            if (key == "texture_pack_hd") return Task.FromResult("false");
             if (key == "connectionPort") return Task.FromResult(Launcher.ClientPorts.Game.ToString());
             throw new TApplicationException(TApplicationException.ExceptionType.MissingResult, "Setting not found");
         }

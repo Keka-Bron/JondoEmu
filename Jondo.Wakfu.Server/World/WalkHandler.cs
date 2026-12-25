@@ -1,0 +1,43 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Characters;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>Walking: the client goes on its own, and the server follows it while the ground allows it.</summary>
+public sealed class WalkHandler(IWakfuCharacters characters, Population population, Action<string> log)
+{
+    /// <summary>The ground; without it (no client folder at hand) every walk is believed.</summary>
+    public WorldMaps? Maps { get; set; }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WalkRequest"] = WalkAsync;
+
+    private async Task WalkAsync(WakfuConnection client, WireReader body)
+    {
+        WalkPath path = WalkRequest.Read(body).Path;
+        if (client.Character is not { } character || path.Steps.Count == 0)
+            return;
+
+        List<Place> cells =
+            [.. path.Cells().Select(cell => new Place(character.Place.World, cell.X, cell.Y, cell.Altitude))];
+        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(CanStand))
+        {
+            log($"character {character.Id} cannot walk from {cells[0]} to {cells[^1]}: back to {character.Place}");
+            client.Walk = [];
+            await client.SendAsync(
+                new ActorTeleport(character.Id, character.Place.X, character.Place.Y, character.Place.Altitude));
+            return;
+        }
+
+        client.Walk = cells;
+        client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };
+        characters.Save(character);
+        await population.MoveAsync(client, new ActorWalk(character.Id, path));
+    }
+
+    /// <summary>A walk starts where the last one ended, or anywhere along it when the player changes its mind midway.</summary>
+    private static bool IsOnItsWay(WakfuConnection client, WakfuCharacter character, Place start) =>
+        start == character.Place || client.Walk.Contains(start);
+
+    private bool CanStand(Place place) => Maps is not { } maps || maps.CanStand(place);
+}

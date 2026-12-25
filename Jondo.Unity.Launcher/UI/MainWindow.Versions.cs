@@ -47,9 +47,9 @@ namespace Jondo.Unity.Launcher.UI
             {
                 if (opcion == null) return new Grid();
                 bool nueva = opcion.Juego != GameVersion.Stable;
-                bool flash = opcion.Juego.IsFlash;
-                var claro = flash ? Color.Parse("#FDBA74") : nueva ? Color.Parse("#A78BFA") : LauncherSkin.Gold;
-                var oscuro = flash ? Color.Parse("#9A3412") : nueva ? Color.Parse("#5B21B6") : Color.Parse("#7A5B12");
+                bool flash = opcion.Juego.IsFlash, wakfu = opcion.Juego.IsWakfu;
+                var claro = flash ? Color.Parse("#FDBA74") : wakfu ? Color.Parse("#5EEAD4") : nueva ? Color.Parse("#A78BFA") : LauncherSkin.Gold;
+                var oscuro = flash ? Color.Parse("#9A3412") : wakfu ? Color.Parse("#0F766E") : nueva ? Color.Parse("#5B21B6") : Color.Parse("#7A5B12");
 
                 var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
                 var insignia = new Border
@@ -63,7 +63,7 @@ namespace Jondo.Unity.Launcher.UI
                     },
                     Child = new Icon
                     {
-                        Kind = flash ? "clock" : nueva ? "flask" : "shield", Width = 22, Height = 22, Foreground = Brushes.White,
+                        Kind = flash ? "clock" : wakfu ? "globe" : nueva ? "flask" : "shield", Width = 22, Height = 22, Foreground = Brushes.White,
                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     },
                 };
@@ -74,7 +74,7 @@ namespace Jondo.Unity.Launcher.UI
                     FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis,
                     Inlines =
                     [
-                        new Run(opcion.Juego.Title) { FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(flash ? Color.Parse("#FED7AA") : nueva ? Color.Parse("#C4B5FD") : LauncherSkin.LightGold) },
+                        new Run(opcion.Juego.Title) { FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(flash ? Color.Parse("#FED7AA") : wakfu ? Color.Parse("#99F6E4") : nueva ? Color.Parse("#C4B5FD") : LauncherSkin.LightGold) },
                         new Run(" · " + VersionTexts.Tagline(_idioma, opcion.Juego)) { Foreground = new SolidColorBrush(LauncherSkin.TextSecondary) },
                     ],
                 });
@@ -129,7 +129,7 @@ namespace Jondo.Unity.Launcher.UI
             // Somebody else's server has the version it has.
             SelectorVersion.IsEnabled = local;
             SelectorVersion.Classes.Set("experimental", _estadoVersion.Game != GameVersion.Stable);
-            var porProbar = estados.FirstOrDefault(e => e.Game != GameVersion.Stable && !e.Game.IsFlash && !e.ServerThere);
+            var porProbar = estados.FirstOrDefault(e => e.Game != GameVersion.Stable && !e.Game.PlayedByAnyServer && !e.ServerThere);
             BotonNovedad.IsVisible = local && _estadoVersion.Game == GameVersion.Stable && porProbar != null;
             if (porProbar != null) BotonNovedad.Content = VersionTexts.Novelty(_idioma, porProbar.Game);
 
@@ -247,7 +247,7 @@ namespace Jondo.Unity.Launcher.UI
         private async Task<bool> AbrirElServidorDeLaVersionAsync()
         {
             var juego = LauncherPreferences.GameVersion;
-            if (!LauncherPreferences.ServerIsLocal || (_servidorEnLinea && (_protocoloDelServidor == juego.Protocol || juego.IsFlash))) return true;
+            if (!LauncherPreferences.ServerIsLocal || (_servidorEnLinea && (_protocoloDelServidor == juego.Protocol || juego.PlayedByAnyServer))) return true;
             if (!await ConfirmarElCambioAsync(juego)) return false;
 
             bool abierto;
@@ -271,7 +271,7 @@ namespace Jondo.Unity.Launcher.UI
         private async Task<bool> ConfirmarElCambioAsync(GameVersion juego)
         {
             int dentro = LauncherService.ActiveCount;
-            return dentro == 0 || _protocoloDelServidor == juego.Protocol || (juego.IsFlash && _servidorEnLinea)
+            return dentro == 0 || _protocoloDelServidor == juego.Protocol || (juego.PlayedByAnyServer && _servidorEnLinea)
                    || await Dialogs.ConfirmAsync(this, VersionTexts.ChangeTitle(_idioma), VersionTexts.ChangeQuestion(_idioma, juego.Client, dentro),
                                                  VersionTexts.Change(_idioma), SetupTexts.Cancel(_idioma));
         }
@@ -303,7 +303,7 @@ namespace Jondo.Unity.Launcher.UI
             {
                 string? elegida = await PedirCarpetaDelCdnAsync(plataforma, plan.Version);
                 if (elegida == null) return;
-                plan = plan with { Folder = elegida, Verifies = File.Exists(Path.Combine(elegida, ClientCdn.ExecutableFor(plataforma))) };
+                plan = plan with { Folder = elegida, Verifies = File.Exists(Path.Combine(elegida, ClientCdn.ExecutableFor(plataforma, plan.Version))) };
             }
             // The usual version's client comes with its mods: the settings' own download, which ends offering them.
             if (juego == GameVersion.Stable) { await DescargarDelCdnAsync(plataforma, plan); return; }

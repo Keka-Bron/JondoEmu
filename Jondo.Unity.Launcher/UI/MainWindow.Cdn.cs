@@ -65,7 +65,7 @@ namespace Jondo.Unity.Launcher.UI
                             ?? (actual.Length > 0 ? Path.GetDirectoryName(suCarpeta) : Path.GetDirectoryName(Path.GetFullPath(Paths.Root)));
             if (padre == null) return new PlanCdn(version, "", false);
             string destino = Path.Combine(padre, ClientCdn.FolderName(version, plataforma));
-            return new PlanCdn(version, destino, File.Exists(Path.Combine(destino, ClientCdn.ExecutableFor(plataforma))));
+            return new PlanCdn(version, destino, File.Exists(Path.Combine(destino, ClientCdn.ExecutableFor(plataforma, version))));
         }
 
         private void RefrescarCdn()
@@ -108,7 +108,7 @@ namespace Jondo.Unity.Launcher.UI
                 plan = plan with
                 {
                     Folder = elegida,
-                    Verifies = File.Exists(Path.Combine(elegida, ClientCdn.ExecutableFor(plataforma))),
+                    Verifies = File.Exists(Path.Combine(elegida, ClientCdn.ExecutableFor(plataforma, plan.Version))),
                 };
             }
             await DescargarDelCdnAsync(plataforma, plan);

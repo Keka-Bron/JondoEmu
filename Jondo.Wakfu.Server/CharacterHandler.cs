@@ -1,0 +1,111 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Characters;
+
+namespace Jondo.Wakfu.Server;
+
+/// <summary>The choice screen: the list of the account, and making, deleting, sorting and choosing a character.</summary>
+public sealed class CharacterHandler(
+    WakfuSettings settings, IWakfuCharacters characters, WorldEntry world, Action<string> log)
+{
+    private const int SuggestedNames = 10;
+
+    private static class CreationCode
+    {
+        public const int Done = 0;
+        public const int NameTaken = 102;
+        public const int InvalidName = 103;
+        public const int TooMany = 104;
+    }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["CharacterNameSuggestionsRequest"] = SuggestAsync;
+        handlers["CharacterCreationRequest"] = CreateAsync;
+        handlers["CharacterDeletionRequest"] = DeleteAsync;
+        handlers["CharacterOrderSaveRequest"] = SortAsync;
+        handlers["CharacterSelectionRequest"] = SelectAsync;
+    }
+
+    public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
+    {
+        IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
+        await WorldEntry.SendEquipmentAsync(client, owned);
+        await client.SendAsync(new CharacterList([.. owned.Select(character => WorldEntry.SheetOf(character).ForTheList())]));
+    }
+
+    private Task SuggestAsync(WakfuConnection client, WireReader body) =>
+        client.SendAsync(new CharacterNameSuggestions(
+            [.. Enumerable.Range(0, SuggestedNames).Select(_ => CharacterNames.MakeUp(Random.Shared)).Distinct()]));
+
+    private async Task CreateAsync(WakfuConnection client, WireReader body)
+    {
+        if (Choosing(client) is not { } account)
+            return;
+
+        CharacterCreationRequest request = CharacterCreationRequest.Read(body);
+        (int code, WakfuCharacter? made) = Create(account, request);
+        await client.SendAsync(new CharacterCreationResult(code));
+        if (made is null)
+        {
+            log($"account {account.Id} could not make a character: code {code}");
+            return;
+        }
+
+        // The client does not go back to the list: it waits for the world with the character it has just made.
+        await PlayAsync(client, made);
+    }
+
+    private (int Code, WakfuCharacter? Made) Create(WakfuAccount account, CharacterCreationRequest request)
+    {
+        if (!CharacterNames.IsValid(request.Name))
+            return (CreationCode.InvalidName, null);
+        if (characters.Of(account.Id).Count >= settings.CharactersPerAccount)
+            return (CreationCode.TooMany, null);
+
+        WakfuCharacter? made = characters.Add(
+            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, settings.Start));
+        return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
+    }
+
+    private Task DeleteAsync(WakfuConnection client, WireReader body)
+    {
+        if (Choosing(client) is not { } account)
+            return Task.CompletedTask;
+
+        long id = CharacterDeletionRequest.Read(body).CharacterId;
+        return client.SendAsync(new CharacterDeletionResult(id, characters.Delete(account.Id, id) ? 0 : 1));
+    }
+
+    private Task SortAsync(WakfuConnection client, WireReader body)
+    {
+        if (Choosing(client) is { } account)
+            characters.Sort(account.Id, CharacterOrderSaveRequest.Read(body).Characters);
+        return Task.CompletedTask;
+    }
+
+    private async Task SelectAsync(WakfuConnection client, WireReader body)
+    {
+        if (Choosing(client) is not { } account)
+            return;
+
+        long id = CharacterSelectionRequest.Read(body).CharacterId;
+        if (characters.Of(account.Id).FirstOrDefault(character => character.Id == id) is not { } chosen)
+        {
+            await client.SendAsync(new CharacterSelectionResult(1));
+            return;
+        }
+
+        await PlayAsync(client, chosen);
+    }
+
+    private async Task PlayAsync(WakfuConnection client, WakfuCharacter character)
+    {
+        await client.SendAsync(new CharacterSelectionResult(0));
+        await world.EnterAsync(client, character);
+    }
+
+    /// <summary>The account of a client that is at the choice screen, and nobody else's.</summary>
+    private static WakfuAccount? Choosing(WakfuConnection client) =>
+        client is { InWorld: true, Character: null } ? client.Account : null;
+}

@@ -1,0 +1,214 @@
+using System.Buffers.Binary;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>One floor of a cell: how high it is, how thick, and whether somebody can stand on it.</summary>
+public readonly record struct Ground(short Altitude, byte Height, bool Hollow, sbyte Cost, byte Murmur, short Properties)
+{
+    private const sbyte Blocked = -1;
+
+    public bool Walkable => !Hollow && Cost != Blocked;
+}
+
+/// <summary>
+/// A square of 18 by 18 cells of a world, as the client keeps it in its topology archives (little endian, unlike the
+/// wire). There are six ways of writing one, from a square that is all the same to one with several floors in a cell.
+/// </summary>
+public sealed class MapBlock
+{
+    public const int Side = 18;
+    private const int Cells = Side * Side;
+
+    private readonly byte[]? _closed;
+    private readonly Ground[] _grounds;
+    private readonly int[]? _groundOfCell;
+    private readonly Dictionary<int, List<int>>? _floors;
+
+    private MapBlock(int x, int y, byte[]? closed, Ground[] grounds, int[]? groundOfCell, Dictionary<int, List<int>>? floors)
+    {
+        X = x;
+        Y = y;
+        _closed = closed;
+        _grounds = grounds;
+        _groundOfCell = groundOfCell;
+        _floors = floors;
+    }
+
+    /// <summary>The first cell of the square.</summary>
+    public int X { get; }
+
+    public int Y { get; }
+
+    /// <summary>Every floor of a cell given in world coordinates; none when the cell is closed.</summary>
+    public IEnumerable<Ground> At(int x, int y)
+    {
+        int cell = (y - Y) * Side + (x - X);
+        if (x < X || y < Y || x >= X + Side || y >= Y + Side)
+            throw new ArgumentOutOfRangeException(nameof(x), $"({x}, {y}) is not in the square of ({X}, {Y})");
+        if (_closed is not null && (_closed[cell >> 3] & (0x80 >> (cell & 7))) != 0)
+            return [];
+        if (_floors is not null && _floors.TryGetValue(cell, out List<int>? floors))
+            return floors.Select(floor => _grounds[floor]);
+        return [_grounds[_groundOfCell?[cell] ?? 0]];
+    }
+
+    public static MapBlock Read(ReadOnlySpan<byte> bytes)
+    {
+        var reader = new Reader(bytes);
+        MapBlock block = Read(ref reader);
+        if (reader.Left != 0)
+            throw new InvalidDataException($"a map square with {reader.Left} bytes too many");
+        int known = block._grounds.Length;
+        if (block._groundOfCell?.Any(ground => ground >= known) == true
+            || block._floors?.Values.Any(floors => floors.Any(floor => floor >= known)) == true)
+            throw new InvalidDataException("a map square points at a ground it does not have");
+        return block;
+    }
+
+    private static MapBlock Read(ref Reader reader)
+    {
+        int kind = reader.Byte() & 0x0F;
+        int x = reader.Short() * Side;
+        int y = reader.Short() * Side;
+        short altitude = reader.Short();
+        if (kind == 0)
+            return new MapBlock(x, y, null, [reader.Flat(altitude)], null, null);
+
+        byte[] closed = reader.Raw((Cells + 7) / 8);
+        switch (kind)
+        {
+            case 1:
+                return new MapBlock(x, y, closed, reader.Many(Cells, altitude), Straight(), null);
+            case 2:
+            {
+                Ground[] grounds = reader.Many(reader.Byte(), altitude);
+                uint[] words = reader.Ints(reader.Byte());
+                return new MapBlock(x, y, closed, grounds, Unpack(words, grounds.Length), null);
+            }
+            case 3:
+                return new MapBlock(x, y, closed, reader.Many(Cells, null), Straight(), null);
+            case 4:
+            {
+                Ground[] grounds = reader.Many(reader.Byte(), null);
+                ulong[] words = reader.Longs(reader.Byte());
+                return new MapBlock(x, y, closed, grounds, Unpack(words, grounds.Length), null);
+            }
+            case 5:
+            {
+                Ground[] grounds = reader.Many(reader.Byte(), null);
+                // Zero stands for a cell with several floors, so every number is one ahead.
+                int[] numbers = Unpack(reader.Longs(reader.Byte()), grounds.Length + 1);
+                Dictionary<int, List<int>> floors = [];
+                foreach (uint entry in reader.Ints(reader.UShort()))
+                {
+                    int cell = (int)(entry >> 8 & 0xFF) * Side + (int)(entry & 0xFF);
+                    if (!floors.TryGetValue(cell, out List<int>? list))
+                        floors[cell] = list = [];
+                    list.Add((int)(entry >> 16));
+                }
+
+                for (int cell = 0; cell < Cells; cell++)
+                {
+                    if (numbers[cell] == 0)
+                        floors.TryAdd(cell, []);
+                    else
+                    {
+                        floors.Remove(cell);
+                        numbers[cell]--;
+                    }
+                }
+
+                return new MapBlock(x, y, closed, grounds, numbers, floors);
+            }
+            default:
+                throw new InvalidDataException($"a map square of kind {kind}");
+        }
+    }
+
+    private static int[] Straight()
+    {
+        int[] same = new int[Cells];
+        for (int cell = 0; cell < Cells; cell++)
+            same[cell] = cell;
+        return same;
+    }
+
+    private static int[] Unpack(uint[] words, int values) =>
+        Unpack(values, 32, words.Length, word => words[word]);
+
+    private static int[] Unpack(ulong[] words, int values) =>
+        Unpack(values, 64, words.Length, word => words[word]);
+
+    /// <summary>Numbers packed with just the bits they need; none of them straddles two words.</summary>
+    private static int[] Unpack(int values, int wordSize, int words, Func<int, ulong> word)
+    {
+        int bits = 0;
+        while (1 << bits < values)
+            bits++;
+        int[] numbers = new int[Cells];
+        if (bits == 0)
+            return numbers;
+        int perWord = wordSize / bits;
+        if (words * perWord < Cells)
+            throw new InvalidDataException($"{words} words do not number {Cells} cells");
+        for (int cell = 0; cell < Cells; cell++)
+            numbers[cell] = (int)(word(cell / perWord) >> bits * (cell % perWord) & (1UL << bits) - 1);
+        return numbers;
+    }
+
+    private ref struct Reader(ReadOnlySpan<byte> bytes)
+    {
+        private ReadOnlySpan<byte> _left = bytes;
+
+        public readonly int Left => _left.Length;
+
+        public byte Byte() => Raw(1)[0];
+
+        public short Short() => BinaryPrimitives.ReadInt16LittleEndian(Raw(2));
+
+        public ushort UShort() => BinaryPrimitives.ReadUInt16LittleEndian(Raw(2));
+
+        public byte[] Raw(int count)
+        {
+            if (count > _left.Length)
+                throw new InvalidDataException($"a map square ends {count - _left.Length} bytes short");
+            byte[] taken = _left[..count].ToArray();
+            _left = _left[count..];
+            return taken;
+        }
+
+        public uint[] Ints(int count)
+        {
+            uint[] words = new uint[count];
+            for (int at = 0; at < count; at++)
+                words[at] = BinaryPrimitives.ReadUInt32LittleEndian(Raw(4));
+            return words;
+        }
+
+        public ulong[] Longs(int count)
+        {
+            ulong[] words = new ulong[count];
+            for (int at = 0; at < count; at++)
+                words[at] = BinaryPrimitives.ReadUInt64LittleEndian(Raw(8));
+            return words;
+        }
+
+        public Ground Flat(short altitude) =>
+            new(altitude, 0, false, (sbyte)Byte(), Byte(), Short());
+
+        /// <summary>Grounds that share an altitude, or that each bring their own with their height and flags.</summary>
+        public Ground[] Many(int count, short? altitude)
+        {
+            Ground[] grounds = new Ground[count];
+            for (int at = 0; at < count; at++)
+            {
+                Ground flat = Flat(altitude ?? 0);
+                grounds[at] = altitude is not null
+                    ? flat
+                    : flat with { Altitude = Short(), Height = Byte(), Hollow = (Byte() & 1) != 0 };
+            }
+
+            return grounds;
+        }
+    }
+}

@@ -1,0 +1,82 @@
+using System.Collections.Concurrent;
+using System.IO.Compression;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>A place to stand: a world (the client calls it an instance), a cell and how high it is.</summary>
+public readonly record struct Place(long World, int X, int Y, short Altitude);
+
+/// <summary>The ground of every world, read from the client's own archives as it is needed.</summary>
+public sealed class WorldMaps(string clientFolder)
+{
+    private readonly string _folder = Path.Combine(clientFolder, "contents", "maps", "tplg");
+    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<(int, int), MapBlock>> _worlds = new();
+
+    public bool Exists(long world) => File.Exists(ArchiveOf(world));
+
+    /// <summary>Every floor of a cell; none where the world has nothing.</summary>
+    public IEnumerable<Ground> At(long world, int x, int y) =>
+        BlocksOf(world).TryGetValue((SquareOf(x), SquareOf(y)), out MapBlock? block)
+            ? block.At(x, y)
+            : [];
+
+    public (int X, int Y) MiddleOf(long world)
+    {
+        IReadOnlyDictionary<(int, int), MapBlock> blocks = BlocksOf(world);
+        return blocks.Count == 0 ? (0, 0) : ((int)blocks.Values.Average(block => block.X), (int)blocks.Values.Average(block => block.Y));
+    }
+
+    public bool CanStand(Place place) =>
+        At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude);
+
+    /// <summary>The nearest place somebody can stand on around a cell, or null in a world without any.</summary>
+    public Place? Nearest(long world, int x, int y, int reach = 200)
+    {
+        for (int far = 0; far <= reach; far++)
+            for (int dx = -far; dx <= far; dx++)
+                for (int dy = -far; dy <= far; dy++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != far)
+                        continue;
+                    foreach (Ground ground in At(world, x + dx, y + dy))
+                        if (ground.Walkable)
+                            return new Place(world, x + dx, y + dy, ground.Altitude);
+                }
+
+        return null;
+    }
+
+    public IReadOnlyDictionary<(int, int), MapBlock> BlocksOf(long world) => _worlds.GetOrAdd(world, Read);
+
+    private static int SquareOf(int cell) => (int)Math.Floor(cell / (double)MapBlock.Side);
+
+    private string ArchiveOf(long world) => Path.Combine(_folder, $"{world}.jar");
+
+    private IReadOnlyDictionary<(int, int), MapBlock> Read(long world)
+    {
+        Dictionary<(int, int), MapBlock> blocks = [];
+        if (!Exists(world))
+            return blocks;
+
+        using ZipArchive archive = ZipFile.OpenRead(ArchiveOf(world));
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            string[] name = entry.FullName.Split('_');
+            if (name.Length != 2 || !int.TryParse(name[0], out int x) || !int.TryParse(name[1], out int y))
+                continue;
+            using Stream stream = entry.Open();
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            try
+            {
+                blocks[(x, y)] = MapBlock.Read(bytes.ToArray());
+            }
+            catch (InvalidDataException)
+            {
+                // A few abandoned worlds still carry squares of an older format, which the client does not read either.
+            }
+        }
+
+        return blocks;
+    }
+}

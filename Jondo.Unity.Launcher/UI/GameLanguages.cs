@@ -66,6 +66,14 @@ namespace Jondo.Unity.Launcher.UI
                             .Select(f => Path.GetFileNameWithoutExtension(f)["i18n_".Length..].ToLowerInvariant())
                             .Where(EsCodigo));
                     }
+                    // Wakfu's, one i18n_{code}.jar per language in contents/i18n.
+                    else if (Path.GetFileName(clientExecutable) == GameVersion.WakfuContent)
+                    {
+                        enDisco.AddRange(Directory.EnumerateFiles(
+                                Path.Combine(Path.GetDirectoryName(clientExecutable) ?? "", "contents", "i18n"), "i18n_*.jar")
+                            .Select(f => Path.GetFileNameWithoutExtension(f)["i18n_".Length..].ToLowerInvariant())
+                            .Where(EsCodigo));
+                    }
                     else if (Directory.Exists(carpeta))
                     {
                         enDisco.AddRange(Directory.EnumerateFiles(carpeta, "*.bin")
