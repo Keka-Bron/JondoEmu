@@ -23,7 +23,11 @@ public static class WakfuFrontend
         if (Running) return;
         try
         {
-            var settings = new WakfuSettings { Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress };
+            var settings = new WakfuSettings
+            {
+                Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress,
+                ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
+            };
             _server = new WakfuServer(settings, new WakfuAccounts(), new SqliteCharacters(Paths.WorldConnectionString), Log);
             _server.Start();
             Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");

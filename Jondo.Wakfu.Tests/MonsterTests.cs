@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -11,7 +12,7 @@ public sealed class MonsterTests
 {
     private const int Iop = 8, Gobball = 1, Jabs = 4785, Shaker = 4780;
 
-    private static string Content => MonsterArea.DefaultFile;
+    private static string Content => new WakfuSettings().ContentFolder;
 
     [Theory]
     [InlineData("", true)]

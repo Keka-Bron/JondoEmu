@@ -10,8 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Jondo.Wakfu.Tests" />
-    <!-- Apart from the content folder of the Dofus server, which can share the output. -->
-    <Content Include="Content\*.json" Link="wakfu\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- For whoever runs it on its own; the emulator reads them where they are. -->
+    <Content Include="..\content\wakfu\*.json" Link="wakfu\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Jondo.Wakfu.Protocol\Jondo.Wakfu.Protocol.csproj" />

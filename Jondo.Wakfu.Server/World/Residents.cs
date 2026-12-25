@@ -15,8 +15,9 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
         JsonSerializer.Deserialize<NpcContent>(File.ReadAllText(file), JsonSerializerOptions.Web)
         ?? throw new InvalidDataException($"{file} is empty");
 
-    /// <summary>The one that ships beside the server.</summary>
-    public static NpcContent Shipped() => Read(Path.Combine(AppContext.BaseDirectory, "wakfu", "npcs.json"));
+    /// <summary>What the emulator ships; without it there is simply nobody.</summary>
+    public static NpcContent Load(string contentFolder) =>
+        Path.Combine(contentFolder, "npcs.json") is var file && File.Exists(file) ? Read(file) : new NpcContent([], new Dictionary<int, int>(), []);
 }
 
 /// <summary>Those who live in the worlds: they are there when a player arrives, and they talk.</summary>

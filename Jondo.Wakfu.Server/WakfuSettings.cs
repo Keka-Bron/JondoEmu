@@ -20,6 +20,9 @@ public sealed record WakfuSettings
 
     public Community Community { get; init; } = Community.International;
 
+    /// <summary>Where what the client does not know is written: the places of the monsters and what the NPCs answer.</summary>
+    public string ContentFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "wakfu");
+
     public int CharactersPerAccount { get; init; } = 5;
 
     /// <summary>Where a new character opens its eyes: the arrival of Incarnam.</summary>

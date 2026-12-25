@@ -23,8 +23,9 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
     };
 
-    public static string DefaultFile => Path.Combine(AppContext.BaseDirectory, "wakfu", "monsters.json");
-
-    public static IReadOnlyList<MonsterArea> Load(string file) =>
-        File.Exists(file) ? JsonSerializer.Deserialize<List<MonsterArea>>(File.ReadAllText(file), Format) ?? [] : [];
+    public static IReadOnlyList<MonsterArea> Load(string contentFolder)
+    {
+        string file = Path.Combine(contentFolder, "monsters.json");
+        return File.Exists(file) ? JsonSerializer.Deserialize<List<MonsterArea>>(File.ReadAllText(file), Format) ?? [] : [];
+    }
 }

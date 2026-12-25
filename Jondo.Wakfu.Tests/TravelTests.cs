@@ -83,7 +83,7 @@ public sealed class TravelTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } client)
             return;
-        NpcContent content = NpcContent.Shipped();
+        NpcContent content = NpcContent.Load(new WakfuSettings().ContentFolder);
         IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
         var maps = new WorldMaps(client);
         Assert.NotEmpty(content.Npcs);

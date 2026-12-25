@@ -27,6 +27,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
     private readonly WorldEntry _world;
+    private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
 
@@ -36,6 +37,7 @@ public sealed class WakfuServer : IAsyncDisposable
     {
         _profile = ProtocolProfile.For(settings.ClientVersion);
         _log = log;
+        _content = settings.ContentFolder;
         _listener = new TcpListener(settings.Address, settings.Port);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -49,7 +51,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _fights.AddTo(_handlers);
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
-        _residents = new Residents(NpcContent.Shipped(), log);
+        _residents = new Residents(NpcContent.Load(settings.ContentFolder), log);
         _residents.AddTo(_handlers);
         world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync]);
         new ChatHandler(_population, new StaffCommands(world, _walks, log)).AddTo(_handlers);
@@ -72,7 +74,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
-        _population.Monsters = new MonsterGroups(_walks.Maps, Monster.All(folder), MonsterArea.Load(MonsterArea.DefaultFile));
+        _population.Monsters = new MonsterGroups(_walks.Maps, Monster.All(folder), MonsterArea.Load(_content));
         _world.Spells = new SpellBook(folder);
         _fights.Challengers = Challengers.From(folder);
     }
