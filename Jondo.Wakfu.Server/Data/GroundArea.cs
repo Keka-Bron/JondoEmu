@@ -4,6 +4,9 @@ namespace Jondo.Wakfu.Server.Data;
 /// <param name="Kind">The client's word for it: GLYPH, TRAP, AURA, BARREL…</param>
 public sealed record GroundArea(int Id, string Kind)
 {
+    /// <summary>Whether the effects that do not ask for areas find it all the same.</summary>
+    public bool IsTarget { get; init; }
+
     public AreaShape Shape { get; init; }
     public IReadOnlyList<int> Size { get; init; } = [];
 
@@ -31,7 +34,7 @@ public sealed record GroundArea(int Id, string Kind)
         row.Int();                                       // script
         int shape = row.Int(), times = row.Int();
         int targets = row.Int();
-        row.Bool();
+        bool target = row.Bool();
         row.Bool();
         row.Bool();
         row.Bool();
@@ -48,7 +51,7 @@ public sealed record GroundArea(int Id, string Kind)
         row.Many(() => (row.Int(), row.Int(), row.Text()));
         return new GroundArea(id, kind.Trim())
         {
-            Shape = (AreaShape)shape, Size = size, Times = times, SetOffBy = setOff, UndoneBy = undone, EndedBy = ended,
+            IsTarget = target, Shape = (AreaShape)shape, Size = size, Times = times, SetOffBy = setOff, UndoneBy = undone, EndedBy = ended,
             Effects = effects, Properties = properties, Values = values, Delays = delays, Most = Math.Max(most, targets),
         };
     }

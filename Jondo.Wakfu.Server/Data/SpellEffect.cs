@@ -33,6 +33,10 @@ public enum EffectTargets : long
     NotAreaOwner = 1L << 48,
 
     Fighter = 1L << 47,
+    NotArea = 1L << 49,
+
+    /// <summary>All areas count too; without it only those that are always targets do.</summary>
+    AreasToo = 1L << 51,
 
     /// <summary>What nobody in a fight is for now, such as knocked out.</summary>
     OnlySomethingElse = KnockedOut | 1L << 9 | 1L << 10 | 1L << 40 | 1L << 45,
@@ -128,6 +132,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
 
     public bool EndsWithTurn { get; init; }
 
+    /// <summary>Put on somebody in its own turn, that turn is not one of them.</summary>
+    public bool NotThisTurn { get; init; }
+
     /// <summary>
     /// What it waits for, by the client's numbers: before something is worked out, before and (fourth) after it is done, after
     /// all of it is, and whatever has nothing to do with that. The third list ends it, and the last one tells what this is.
@@ -202,8 +209,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         long[] targets = row.Longs();
         row.Bool();
         var turns = new PerLevel(row.Int(), row.Float());
-        bool endsWithTurn = row.Bool();
-        row.Bool();
+        bool endsWithTurn = row.Bool(), notThisTurn = row.Bool();
         row.Short();                                     // turns before it starts, base and step
         row.Float();
         float[] values = row.Floats();
@@ -239,6 +245,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Values = [.. values.Chunk(2).Where(pair => pair.Length == 2).Select(pair => new PerLevel(pair[0], pair[1]))],
             Turns = turns,
             EndsWithTurn = endsWithTurn,
+            NotThisTurn = notThisTurn,
             Triggers = triggers,
             Listens = listens,
             HitsWhenSetOff = hits,

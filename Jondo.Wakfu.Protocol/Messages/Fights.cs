@@ -290,6 +290,21 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>For armour, how much more there was room for: the client gives no more than this.</summary>
     public int? Room { get; init; }
 
+    /// <summary>It stays until it is told to go: without this the client keeps for ever what is not a state.</summary>
+    public bool Stays { get; init; }
+
+    /// <summary>It has been carried out, and there is something to undo.</summary>
+    public bool Done { get; init; }
+
+    /// <summary>What it comes from: a state with its level, or something on the ground by its number.</summary>
+    public (EffectOrigin Kind, long Id)? Origin { get; init; }
+
+    /// <summary>For room for more of something: how much of it comes along, and whether it goes away with the room.</summary>
+    public (int Given, bool Lowers)? Boost { get; init; }
+
+    /// <summary>For what is set to be so much: whether the most there can be of it is set too.</summary>
+    public bool? SetsMost { get; init; }
+
     /// <summary>For a state, which one and its level, in one number.</summary>
     public int? State { get; init; }
 
@@ -331,13 +346,29 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, new ProtoWriter().Bytes(1, summon.Pack())).Message(12, new ProtoWriter().Number(1, summon.Id));
         else if (Room is { } room)
             effect.Message(8, new ProtoWriter().Number(12, (int)Characteristic.Armor).Number(19, room).Number(25, Value));
+        else if (Boost is { } boost)
+            effect.Message(8, new ProtoWriter().Number(10, boost.Given).Flag(31, boost.Given != 0).Flag(32, boost.Lowers));
+        else if (SetsMost is { } most)                   // and the amount is not a share
+            effect.Message(8, new ProtoWriter().Flag(17, most).Flag(18, false));
         else if (State is { } state)                     // no date and no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
                 .Number(21, -1).Number(22, -1).Number(50, 0));
+        if (Origin is { } from)
+            effect.Number(9, (int)from.Kind).Number(10, from.Id);
+        if (Stays)                                       // the client is given no date: it is told when it goes
+            effect.Message(11, new ProtoWriter().Flag(1, true).Number(2, -1).Message(3, new ProtoWriter().Number(1, 0).Number(2, -1).Flag(3, false))
+                .Number(4, -1).Flag(5, Done));
         return effect.ToArray();
     }
 
     private static ProtoWriter Point(Cell cell) => new ProtoWriter().Number(1, cell.X).Number(2, cell.Y).Number(3, cell.Altitude);
+}
+
+/// <summary>What effects come from, by the client's numbers.</summary>
+public enum EffectOrigin
+{
+    State = 1,
+    Area = 3,
 }
 
 /// <summary>Somebody called to a fight, as the client needs to make it: the rest it has in its own tables.</summary>
@@ -395,7 +426,7 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        byte[] body = Effect.Body();
+        byte[] body = (Effect with { Done = true }).Body();
         writer.Int(Effect.Kind).Short(body.Length).Raw(body).Long(Effect.TargetId).Long(Effect.Uid);
     }
 }

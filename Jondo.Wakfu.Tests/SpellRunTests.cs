@@ -209,6 +209,6 @@ public sealed class SpellRunTests
                     nothing.Add($"{breed.Id}:{row.Id}");
             }
 
-        Assert.True(nothing.Count <= 28, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
+        Assert.True(nothing.Count <= 27, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
     }
 }

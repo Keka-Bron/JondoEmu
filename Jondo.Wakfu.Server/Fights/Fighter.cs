@@ -16,6 +16,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     /// <summary>Makes ready a kind of monster at a level, zero being its lowest, to be called to the fight.</summary>
     public Func<int, int, Challenger?> SummonOf { get; init; } = (_, _) => null;
 
+    /// <summary>Another spell, at a level.</summary>
+    public Func<int, int, FightSpell?> SpellOf { get; init; } = (_, _) => null;
+
     /// <summary>What it does when the blow is a critical one; empty when that changes nothing.</summary>
     public IReadOnlyList<SpellEffect> CriticalEffects { get; init; } = [];
 
@@ -106,7 +109,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int RoomForArmor => Who.Kind != ActorKind.Player ? int.MaxValue
         : Math.Max(0, Blow.Round(MostHealth * (ArmorShare + Stat(FighterStat.ArmorLimit)) / 100f) - Armor);
 
-    public int MostHealth => Who.Health;
+    private int _mostHealth = who.Health;
+
+    public int MostHealth => Math.Max(1, _mostHealth + Boost(EffectAction.HealthBoost, 0));
+    public int MostWakfuPoints => Math.Max(0, Who.WakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
@@ -116,7 +122,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public List<Lasting> Lasting { get; } = [];
 
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
-    public int Stat(FighterStat stat) => Who.Stat(stat)
+    public int Stat(FighterStat stat) => Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Who.Stat(stat)
         + (stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery) ? by.Stat(stat) : 0) + Lasting.Sum(each =>
         StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
 
@@ -134,7 +140,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         FighterStat.Health => (Health, MostHealth),
         FighterStat.ActionPoints => (ActionPoints, MostActionPoints),
         FighterStat.MovementPoints => (MovementPoints, MostMovementPoints),
-        FighterStat.WakfuPoints => (WakfuPoints, Who.WakfuPoints),
+        FighterStat.WakfuPoints => (WakfuPoints, MostWakfuPoints),
         FighterStat.Armor => (Armor, Armor + (Who.Kind == ActorKind.Player ? RoomForArmor : 0)),
         _ => (Stat(stat), Stat(stat)),
     };
@@ -196,15 +202,56 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>Takes health away, once armour is gone, and gives back how much really went of both.</summary>
     public int Hurt(int amount, bool throughArmor = false)
     {
-        int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Health);
+        int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
+        int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));
         Armor -= stopped;
         Health -= taken;
         return stopped + taken;
     }
 
+    /// <summary>Dies, whatever would keep it alive.</summary>
+    public void Fall() => Health = 0;
+
+    /// <summary>Has so much health and no other, and may have no more room for it than that.</summary>
+    public void SetHealth(int amount, bool most)
+    {
+        if (most)
+            _mostHealth = amount;
+        Health = Math.Clamp(amount, 1, MostHealth);
+    }
+
+    /// <summary>More or less of something at once; its health does not go for that.</summary>
+    public void Give(FighterStat what, int amount)
+    {
+        switch (what)
+        {
+            case FighterStat.Health:
+                Health = Math.Max(1, Health + amount);
+                break;
+            case FighterStat.ActionPoints:
+                ActionPoints = Math.Max(0, ActionPoints + amount);
+                break;
+            case FighterStat.MovementPoints:
+                MovementPoints = Math.Max(0, MovementPoints + amount);
+                break;
+            case FighterStat.WakfuPoints:
+                WakfuPoints = Math.Max(0, WakfuPoints + amount);
+                break;
+        }
+    }
+
+    /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
+    public void Fit()
+    {
+        Health = Math.Min(Health, MostHealth);
+        ActionPoints = Math.Min(ActionPoints, MostActionPoints);
+        MovementPoints = Math.Min(MovementPoints, MostMovementPoints);
+        WakfuPoints = Math.Min(WakfuPoints, MostWakfuPoints);
+    }
+
     public int Heal(int amount)
     {
-        int given = Math.Min(amount, MostHealth - Health);
+        int given = Math.Clamp(amount, 0, Math.Max(0, MostHealth - Health));
         Health += given;
         return given;
     }
@@ -216,7 +263,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             Level = Who.Level,
             Gauges =
             [
-                new Gauge(Characteristic.Health, Health, Who.Health),
+                new Gauge(Characteristic.Health, Health, MostHealth),
                 new Gauge(Characteristic.ActionPoints, ActionPoints, Who.ActionPoints),
                 new Gauge(Characteristic.MovementPoints, MovementPoints, Who.MovementPoints),
                 new Gauge(Characteristic.WakfuPoints, WakfuPoints, Who.WakfuPoints),

@@ -18,7 +18,7 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 {
     public IReadOnlySet<int> Ids { get; } = ids;
     public Fighter? Caster { get; } = caster;
-    public Fighter? Target { get; } = target;
+    public Fighter? Target { get; set; } = target;
 
     /// <summary>Null for an event.</summary>
     public SpellEffect? Effect { get; init; }

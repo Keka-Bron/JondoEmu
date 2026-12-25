@@ -196,6 +196,61 @@ public sealed class TriggerTests
     }
 
     [Fact]
+    public void Health_can_be_set_have_more_room_or_stop_at_the_least()
+    {
+        var (fight, me, one, _) = Met(Spell(), (1, 0), (9, 0));
+        me.ActionPoints = 40;
+        fight.Cast(me, Spell(Does(EffectAction.SetHealth, Enemy, 40, 0)), one.Cell);
+        Assert.Equal((40, 100), (one.Health, one.MostHealth));
+        fight.Cast(me, Spell(Does(EffectAction.SetHealth, Enemy, 50, 0, 1)), one.Cell);
+        Assert.Equal((50, 100), (one.Health, one.MostHealth));
+        fight.Cast(me, Spell(Does(EffectAction.SetHealth, Enemy, 30, 1)), one.Cell);
+        Assert.Equal((30, 30), (one.Health, one.MostHealth));
+        fight.Cast(me, Spell(Does(EffectAction.HealthBoost, Enemy, 20, 1, 0) with { Turns = new PerLevel(1, 0) }), one.Cell);
+        Assert.Equal((50, 50), (one.Health, one.MostHealth));
+        fight.Age(one, starting: true);
+        Assert.Equal((30, 30), (one.Health, one.MostHealth));
+        fight.Cast(me, Spell(Does(EffectAction.LeastHealth, Enemy, 1) with { Turns = new PerLevel(3, 0) }), one.Cell);
+        fight.Cast(me, Spell(Strikes(500)), one.Cell);
+        Assert.Equal(1, one.Health);
+        fight.Cast(me, Spell(Does(EffectAction.Kill, Enemy)), one.Cell);
+        Assert.False(one.Alive);
+    }
+
+    [Fact]
+    public void A_blow_may_fall_on_somebody_else_and_a_spell_may_cast_another()
+    {
+        SpellEffect shield = Does(EffectAction.Redirect, EffectTargets.InArea, 50) with
+        {
+            Triggers = [[], [.. FightEvent.Of(Strikes(1), false, false)], [], [], [], [], []], Turns = new PerLevel(3, 0),
+        };
+        var (fight, me, one, other) = Met(Spell(), (1, 0), (2, 0));
+        me.ActionPoints = other.ActionPoints = 40;
+        FightSpell blow = Spell(Strikes(20)) with { Id = 7 };
+        fight.Cast(other, Spell(shield), one.Cell);
+        fight.Cast(me, blow, one.Cell);
+        Assert.Equal((100, 90), (one.Health, other.Health));
+        FightSpell opens = Spell(Does(EffectAction.CastSpell, Enemy, 7)) with { SpellOf = (id, _) => id == 7 ? blow : null };
+        int before = me.ActionPoints;
+        fight.Cast(me, opens, other.Cell);
+        Assert.Equal((70, before - 4), (other.Health, me.ActionPoints));
+    }
+
+    [Fact]
+    public void What_is_far_or_on_the_other_side_counts()
+    {
+        SpellEffect inner = Strikes(0) with { Id = 3, Values = [new PerLevel(0, 5)] };
+        FightSpell far = Spell(Does(EffectAction.GroupByDistance, Enemy, 2)) with { Inside = _ => [inner] };
+        var (fight, me, one, other) = Met(far, (3, 0), (9, 0));
+        me.ActionPoints = 40;
+        fight.Cast(me, far, one.Cell);
+        Assert.Equal(70, one.Health);                    // three cells, two levels for each, five for each level
+        SpellEffect jump = Does(EffectAction.TeleportCaster, EffectTargets.InArea);
+        fight.Cast(me, Spell(Does(EffectAction.GroupInSymmetry, EffectTargets.InArea, 1)) with { Inside = _ => [jump] }, one.Cell);
+        Assert.Equal((6, 0), (me.Cell.X, me.Cell.Y));
+    }
+
+    [Fact]
     public void Some_of_those_called_never_have_a_turn_and_the_client_is_told()
     {
         var called = new Challenger(0, ActorKind.Monster, 77, 5, default) { Health = 30, Properties = [FightProperty.HasNoTurns] };
@@ -227,6 +282,43 @@ public sealed class TriggerTests
         fight.Cast(mine, Spell(Strikes(1) with { Targets = EffectTargets.Summoner }), one.Cell);
         fight.Cast(me, Spell(Does(EffectAction.Kill, EffectTargets.OwnSummon)), one.Cell);
         Assert.Equal((99, false, true), (me.Health, mine.Alive, theirs.Alive));
+    }
+
+    /// <summary>The Sinistro of the Xelor: it takes its health from who calls it.</summary>
+    [Fact]
+    public void A_summon_of_the_client_gets_its_share_of_health()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int xelor = 5, sinistro = 777;
+        FightSpell calls = new FightSpells(new SpellBook(client), Monster.All(client)).OfBreed(xelor, 33).Single(spell => spell.Id == sinistro);
+        var (fight, me, _, _) = Met(calls, (5, 0), (9, 0));
+        fight.Cast(me, calls, new Cell(2, 0, 0));
+        Fighter summon = fight.Fighters[3];
+        Assert.InRange(summon.Health, 2, 99);
+        Assert.Equal(summon.MostHealth, summon.Health);
+        Assert.DoesNotContain(summon, fight.Order);
+    }
+
+    /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>
+    [Fact]
+    public void Points_that_come_for_a_turn_go_with_it()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int xelor = 5, devotion = 2839;
+        FightSpell gives = new FightSpells(new SpellBook(client)).OfBreed(xelor, 33).Single(spell => spell.Id == devotion);
+        var (fight, me, _, _) = Met(gives, (5, 0), (9, 0));
+        fight.Cast(me, gives, me.Cell);
+        Assert.Equal(6, me.ActionPoints);
+        fight.Age(me, starting: false);
+        me.Rest();
+        fight.Age(me, starting: true);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal((9, 9), (me.ActionPoints, me.MostActionPoints));
+        fight.Age(me, starting: false);
+        Assert.Equal((6, 6), (me.ActionPoints, me.MostActionPoints));
+        Assert.Empty(me.Lasting);
     }
 
     /// <summary>Nothing of the client's own spells may break a fight, however they get mixed.</summary>

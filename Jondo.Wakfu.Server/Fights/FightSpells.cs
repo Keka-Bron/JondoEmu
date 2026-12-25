@@ -59,7 +59,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         FightSpell made = new(spell.Id, spell.Id, level, 0, 0, 0, effects)
         {
             CriticalEffects = [.. book.EffectsOf(spell, level, critical: true)],
-            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State, AreaOf = book.Area, SummonOf = Summoned,
+            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State, AreaOf = book.Area, SummonOf = Summoned, SpellOf = (id, at) => book.Spell(id) is { } other ? Of(other, at) : null,
             Power = effects.Sum(effect => PowerOf(effect, level, Deepest)),
         };
         return Cast(made, spell.Cast) with { Others = [.. spell.OtherCasts.Select(other => (other.Criterion, Cast(made, other.Cast)))] };

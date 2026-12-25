@@ -49,6 +49,23 @@ public sealed class GroundTests
     }
 
     [Fact]
+    public void What_a_group_finds_on_the_ground_goes_on_to_those_inside()
+    {
+        SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row) with { Turns = new PerLevel(-1, 0) };
+        SpellEffect outer = Does(EffectAction.Group, EffectTargets.OwnArea | EffectTargets.AreasToo, 1, 1) with { Id = 20 };
+        SpellEffect inner = Does(EffectAction.Group, EffectTargets.InArea, 0) with { Id = 21, Criterion = "GetDistanceBetweenCasterAndTarget() == 4" };
+        SpellEffect push = Does(EffectAction.Push, EffectTargets.InArea, 3) with { Area = AreaShape.FreeCells, AreaSize = [1, 0] };
+        SpellEffect self = Does(EffectAction.Group, EffectTargets.Caster, 0) with { Id = 22 };
+        FightSpell spell = Spell(left, outer, Does(EffectAction.ClearKindOnGround, EffectTargets.OwnArea | EffectTargets.AreasToo, Row)) with
+        {
+            AreaOf = _ => Glyph(), Inside = effect => effect.Id switch { 20 => [inner], 21 => [self], 22 => [push], _ => [] },
+        };
+        var (fight, me, one, _) = Met(spell, (1, 0), (0, 5));
+        fight.Cast(me, spell, new Cell(4, 0, 0));
+        Assert.Equal((4, 0), (one.Cell.X, fight.Zones.Count));
+    }
+
+    [Fact]
     public void A_state_can_be_put_on_the_ground_and_asked_for()
     {
         var state = new SpellState(8, MaxLevel: 50);

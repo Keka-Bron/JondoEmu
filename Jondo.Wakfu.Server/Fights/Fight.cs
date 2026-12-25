@@ -150,7 +150,7 @@ public sealed partial class Fight
     {
         if (_phase == FightPhase.Over || FighterOf(client) is not { Alive: true } fighter)
             return;
-        fighter.Hurt(fighter.Health, throughArmor: true);
+        fighter.Fall();
         Dies(fighter, fighter);
         if (!Finish() && Current == fighter)
             EndTurn();
