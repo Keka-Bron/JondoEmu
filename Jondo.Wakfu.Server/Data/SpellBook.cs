@@ -8,6 +8,7 @@ public sealed class SpellBook(string clientFolder)
     private readonly Shelf<Spell> _spells = new(clientFolder, TableId.Spell, Data.Spell.Read);
     private readonly Shelf<SpellEffect> _effects = new(clientFolder, TableId.StaticEffect, SpellEffect.Read);
     private readonly Shelf<SpellState> _states = new(clientFolder, TableId.State, SpellState.Read);
+    private readonly Shelf<GroundArea> _areas = new(clientFolder, TableId.AreaEffect, GroundArea.Read);
     private readonly Shelf<int[]> _groups = new(clientFolder, TableId.EffectGroup, row => { row.Int(); return row.Ints(); });
 
     private readonly Lazy<ILookup<int, Spell>> _byBreed = new(() =>
@@ -20,6 +21,8 @@ public sealed class SpellBook(string clientFolder)
     public SpellEffect? Effect(int id) => _effects.Get(id);
 
     public SpellState? State(int id) => _states.Get(id);
+
+    public GroundArea? Area(int id) => _areas.Get(id);
 
     /// <summary>What a spell does at a level, with a critical hit or without one.</summary>
     public IEnumerable<SpellEffect> EffectsOf(Spell spell, int level, bool critical) =>

@@ -1,0 +1,267 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Xunit;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What waits for something to happen, and what changes the thing that set it off.</summary>
+public sealed class TriggerTests
+{
+    private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
+
+    /// <summary>A group that waits on whoever it falls on until something of a list happens.</summary>
+    private static SpellEffect Waits(int list, int id, EffectTargets on, TriggerListener listens, TriggerRole hits, TriggerRole casts, int times = -1) =>
+        Does(EffectAction.Group, on) with
+        {
+            Id = 50, Turns = new PerLevel(-1, 0), Times = new PerLevel(times, 0), Listens = listens, HitsWhenSetOff = hits, CastsWhenSetOff = casts,
+            Triggers = [.. Enumerable.Range(0, 7).Select(at => at == list ? new[] { id } : [])],
+        };
+
+    private static FightSpell With(SpellEffect waits, params SpellEffect[] inside) => Spell(waits) with { Inside = effect => effect.Id == 50 ? inside : [] };
+
+    private static SpellEffect Strikes(int amount) => Does(EffectKind.FireDamage, EffectTargets.Anybody, amount) with { Id = 60 };
+
+    [Fact]
+    public void At_the_start_of_the_turn_of_its_holder_it_goes_off_once()
+    {
+        FightSpell spell = With(Waits(5, FightEvent.TurnStart, Enemy, TriggerListener.Target, TriggerRole.Holder, TriggerRole.Same, times: 1), Strikes(10));
+        var (fight, me, one, other) = Met(spell, (1, 0), (2, 0));
+        fight.Cast(me, spell, one.Cell);
+        fight.Raise(FightEvent.TurnStart, me);
+        fight.Raise(FightEvent.TurnStart, other);
+        Assert.Equal(100, one.Health);
+        fight.Raise(FightEvent.TurnStart, one);
+        fight.Raise(FightEvent.TurnStart, one);
+        Assert.Equal((90, 0), (one.Health, one.Lasting.Count));
+    }
+
+    [Fact]
+    public void Who_hits_the_holder_is_hit_back_and_that_goes_no_further()
+    {
+        FightSpell thorns = With(Waits(3, FightEvent.Damage, EffectTargets.InArea, TriggerListener.Target, TriggerRole.OutsideCaster, TriggerRole.Holder), Strikes(5));
+        var (fight, me, one, _) = Met(thorns, (1, 0), (9, 0));
+        fight.Cast(me, thorns, me.Cell);
+        fight.Cast(me, thorns, one.Cell);                // both have it on
+        FightSpell blow = Spell(Strikes(10) with { Targets = Enemy });
+        fight.Cast(me, blow, one.Cell);
+        Assert.Equal((85, 95), (one.Health, me.Health)); // hit, hit back, and hit back for that: no more
+    }
+
+    [Fact]
+    public void A_blow_grows_or_is_nothing_by_what_was_waiting_for_it()
+    {
+        FightSpell stronger = With(Waits(0, FightEvent.Damage, EffectTargets.Caster, TriggerListener.Caster, TriggerRole.OutsideTarget, TriggerRole.Holder),
+            Does(EffectAction.ChangeBonus, EffectTargets.Anybody, 50) with { Id = 61, Criterion = "IsActivatedByElement(1)" });
+        FightSpell blow = Spell(Strikes(10) with { Targets = Enemy }), water = Spell(Does(EffectKind.WaterDamage, Enemy, 10));
+        var (fight, me, one, _) = Met(stronger, (1, 0), (9, 0));
+        fight.Cast(me, stronger, me.Cell);
+        fight.Cast(me, water, one.Cell);
+        Assert.Equal(90, one.Health);
+        fight.Cast(me, blow, one.Cell);
+        Assert.Equal(75, one.Health);
+
+        FightSpell immune = With(Waits(1, FightEvent.Damage, Enemy, TriggerListener.Target, TriggerRole.Holder, TriggerRole.Holder),
+            Does(EffectAction.ChangeValue, EffectTargets.Anybody, 0, -100, 0) with { Id = 62 });
+        (fight, me, one, _) = Met(immune, (1, 0), (9, 0));
+        fight.Cast(me, immune, one.Cell);
+        fight.Cast(me, blow, one.Cell);
+        Assert.Equal(100, one.Health);
+    }
+
+    [Fact]
+    public void A_death_is_noticed_by_who_caused_it()
+    {
+        FightSpell feeds = With(Waits(5, FightEvent.Death, EffectTargets.Caster, TriggerListener.Caster, TriggerRole.Holder, TriggerRole.Holder),
+            Does(EffectAction.ActionPointsGain, EffectTargets.Anybody, 3) with { Id = 63 });
+        var (fight, me, one, _) = Met(feeds, (1, 0), (9, 0));
+        fight.Cast(me, feeds, me.Cell);
+        one.Hurt(95);
+        fight.Cast(me, Spell(Strikes(10) with { Targets = Enemy }), one.Cell);
+        Assert.False(one.Alive);
+        Assert.Equal(6 - 2 - 2 + 3, me.ActionPoints);
+    }
+
+    [Fact]
+    public void What_lasts_until_something_happens_goes_with_it()
+    {
+        SpellEffect until = Does(EffectAction.Nothing, EffectTargets.Caster) with
+        {
+            Id = 70, Turns = new PerLevel(1, 0), Listens = TriggerListener.Anybody, Triggers = [[], [], [FightEvent.AfterCast], [], [], [], []],
+        };
+        SpellEffect asks = Strikes(10) with { Targets = Enemy, Criterion = "HasEffectWithSpecificId(\"caster\", 70)" };
+        FightSpell spell = Spell(until, asks);
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal((90, 0), (one.Health, me.Lasting.Count));
+    }
+
+    [Fact]
+    public void Armour_goes_before_health()
+    {
+        FightSpell gives = Spell(Does(EffectAction.ArmorGift, Friend, 20)), blow = Spell(Strikes(15) with { Targets = EffectTargets.InArea });
+        var (fight, me, _, _) = Met(gives, (1, 0), (9, 0), stat => stat == FighterStat.ArmorReceived ? 50 : 0);
+        fight.Cast(me, gives, me.Cell);
+        Assert.Equal(30, me.Armor);
+        fight.Cast(me, blow, me.Cell);
+        Assert.Equal((15, 100), (me.Armor, me.Health));
+        fight.Cast(me, Spell(Strikes(5) with { Targets = EffectTargets.InArea, Marks = [(int)EffectMark.ThroughArmor] }), me.Cell);
+        Assert.Equal((15, 95), (me.Armor, me.Health));
+    }
+
+    [Fact]
+    public void A_critical_hit_does_its_own_effects()
+    {
+        FightSpell spell = Spell(Strikes(10) with { Targets = Enemy }) with { CriticalEffects = [Strikes(20) with { Targets = Enemy, Critical = true }] };
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0), stat => stat switch
+        {
+            FighterStat.CriticalHit => 100, FighterStat.CriticalMastery => 50, FighterStat.NonCriticalMastery => 500, _ => 0,
+        });
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(70, one.Health);
+    }
+
+    [Fact]
+    public void Half_the_points_are_lost_when_wills_are_even()
+    {
+        FightSpell spell = Spell(Does(EffectAction.ActionPointsLoss, Enemy, 4));
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(4, one.ActionPoints);
+    }
+
+    [Fact]
+    public void A_group_takes_its_level_from_what_somebody_has()
+    {
+        SpellEffect blow = Does(EffectKind.FireDamage, EffectTargets.Anybody) with { Id = 80, Values = [new PerLevel(0, 0.5f)] };
+        SpellEffect byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 1, 0, 0, 0, 1, 4) with { Id = 50 }; // of the health it lacks
+        FightSpell spell = Spell(byHealth) with { Inside = effect => effect.Id == 50 ? [blow] : [] };
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        one.Hurt(40);
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(60 - 20, one.Health);
+    }
+
+    [Theory]
+    [InlineData("cost = if (GetX() == 1) then (3) else if (GetX() == 2) then (2) else (1); GetY() >= cost", 1, 3, true)]
+    [InlineData("cost = if (GetX() == 1) then (3) else if (GetX() == 2) then (2) else (1); GetY() >= cost", 1, 2, false)]
+    [InlineData("cost = if (GetX() == 1) then (3) else if (GetX() == 2) then (2) else (1); GetY() >= cost", 2, 2, true)]
+    [InlineData("cost = if (GetX() == 1) then (3) else if (GetX() == 2) then (2) else (1); GetY() >= cost", 7, 0, false)]
+    public void A_condition_may_name_what_it_needs(string condition, int x, int y, bool holds) =>
+        Assert.Equal(holds, Criterion.Holds(condition, (name, _) => name == "getx" ? x : name == "gety" ? y : 0));
+
+    [Fact]
+    public void Some_spells_go_on_oneself_and_some_farther_with_range()
+    {
+        FightSpell spell = Spell(Strikes(1)) with { MinRange = 1, MaxRange = 3, OnFreeCellOnly = false };
+        var (fight, me, _, _) = Met(spell, (1, 0), (9, 0), stat => stat == FighterStat.Range ? 2 : 0);
+        bool Can(FightSpell what, int x) => fight.CanCast(me, what, me.Cell, new Cell(x, 0, 0));
+        Assert.False(Can(spell, 0));
+        Assert.True(Can(spell with { OnItself = true }, 0));
+        Assert.False(Can(spell, 4));
+        Assert.True(Can(spell with { RangeCanGrow = true }, 5));
+        Assert.False(Can(spell with { RangeCanGrow = true }, 6));
+        Assert.True(Can(spell, 1));
+        Assert.False(Can(spell with { OnFreeCellOnly = true }, 1));
+    }
+
+    [Fact]
+    public void A_spell_may_cost_something_else_while_a_condition_holds()
+    {
+        FightSpell spell = Spell(Strikes(1) with { Targets = Enemy });
+        spell = spell with { Others = [("GetCharac(\"MP\", \"caster\") >= 2", spell with { Cost = 0, MovementCost = 2 })] };
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal((6, 1), (me.ActionPoints, me.MovementPoints));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal((4, 1), (me.ActionPoints, me.MovementPoints));
+    }
+
+    [Fact]
+    public void Who_is_called_plays_next_and_goes_with_who_called()
+    {
+        var called = new Challenger(0, ActorKind.Monster, 77, 5, default) { Health = 30, ActionPoints = 6, MovementPoints = 3, Properties = [FightProperty.UsesSummonerMastery] };
+        FightSpell spell = Spell(Does(EffectAction.Summon, EffectTargets.InArea, 77, -2) with { Id = 64 }) with { SummonOf = (kind, level) => kind == 77 && level == 10 ? called : null };
+        var (fight, me, one, other) = Met(spell, (3, 0), (4, 0), stat => stat == FighterStat.ElementalMastery ? 40 : 0);
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(3, fight.Fighters.Count);           // somebody is there
+        fight.Cast(me, spell, new Cell(2, 0, 0));
+        Fighter summon = fight.Fighters[3];
+        Assert.Equal((me, me.Team, 30, 40), (summon.Summoner, summon.Team, summon.Health, summon.Stat(FighterStat.ElementalMastery)));
+        Assert.True(summon.Id < 0 && fight.Fighters.Count(each => each.Id == summon.Id) == 1);
+        fight.Cast(one, Spell(Does(EffectAction.Kill, EffectTargets.InArea)), me.Cell);
+        Assert.False(summon.Alive);
+        Assert.True(fight.Over);
+    }
+
+    [Fact]
+    public void Some_of_those_called_never_have_a_turn_and_the_client_is_told()
+    {
+        var called = new Challenger(0, ActorKind.Monster, 77, 5, default) { Health = 30, Properties = [FightProperty.HasNoTurns] };
+        FightSpell calls = Spell(Does(EffectAction.Summon, EffectTargets.InArea, 77, -2)) with { SummonOf = (_, _) => called };
+        var (fight, me, _, _) = Met(calls, (3, 0), (4, 0));
+        fight.Cast(me, calls, new Cell(2, 0, 0));
+        Assert.Equal(4, fight.Fighters.Count);
+        Assert.DoesNotContain(fight.Fighters[3], fight.Order);
+        fight.Cast(me, Spell(Does(EffectAction.Summon, EffectTargets.InArea, 77, -2)) with { SummonOf = (_, _) => called with { Properties = [] } }, new Cell(1, 0, 0));
+        Assert.Contains(fight.Fighters[4], fight.Order);
+        byte[] sheet = new SummonSheet(-9, 77, 5, 30, 1, 3, 0, 1, [114, 1]).Pack();
+        Assert.Equal([0, 2, 114, 1, 1, 1], sheet[^20..^14]);
+    }
+
+    [Fact]
+    public void An_effect_may_look_for_the_summons_of_who_casts_it()
+    {
+        var called = new Challenger(0, ActorKind.Monster, 77, 5, default) { Health = 30, ActionPoints = 6 };
+        FightSpell calls = Spell(Does(EffectAction.Summon, EffectTargets.InArea, 77, -2)) with { SummonOf = (_, _) => called };
+        var (fight, me, one, other) = Met(calls, (3, 0), (4, 0));
+        me.ActionPoints = one.ActionPoints = 20;
+        fight.Cast(me, calls, new Cell(2, 0, 0));
+        fight.Cast(one, calls, new Cell(5, 0, 0));
+        (Fighter mine, Fighter theirs) = (fight.Fighters[3], fight.Fighters[4]);
+        fight.Cast(me, Spell(Strikes(1) with { Targets = EffectTargets.Summoned }), one.Cell);
+        Assert.Equal((29, 29, 100), (mine.Health, theirs.Health, one.Health));
+        fight.Cast(me, Spell(Strikes(1) with { Targets = EffectTargets.NotSummoned | EffectTargets.Enemies }), one.Cell);
+        Assert.Equal((29, 29, 99, 99), (mine.Health, theirs.Health, one.Health, other.Health));
+        fight.Cast(mine, Spell(Strikes(1) with { Targets = EffectTargets.Summoner }), one.Cell);
+        fight.Cast(me, Spell(Does(EffectAction.Kill, EffectTargets.OwnSummon)), one.Cell);
+        Assert.Equal((99, false, true), (me.Health, mine.Alive, theirs.Alive));
+    }
+
+    /// <summary>Nothing of the client's own spells may break a fight, however they get mixed.</summary>
+    [Fact]
+    public void All_the_spells_of_a_breed_go_on_together_for_many_turns()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        int waited = 0;
+        foreach (Breed breed in Breed.All(client).Values)
+        {
+            IReadOnlyList<FightSpell> known = [.. spells.OfBreed(breed.Id, 50).Select(spell => spell with { Cost = 0, WakfuCost = 0, MovementCost = 0, MinRange = 0, MaxRange = 20, InLineOnly = false, PerTurn = 0, PerTarget = 0, Cooldown = 0 })];
+            var lots = new Random(breed.Id);
+            var (fight, me, one, other) = Met(known[0], (2, 0), (3, 1), stat => stat == FighterStat.CriticalHit ? 30 : 0);
+            foreach (int turn in Enumerable.Range(0, 60))
+            {
+                Fighter who = fight.Fighters[turn % 3];
+                fight.Age(who, starting: true);
+                fight.Raise(FightEvent.TurnStart, who);
+                foreach (int _ in Enumerable.Range(0, 4))
+                {
+                    foreach (Fighter each in fight.Fighters)
+                        each.Heal(1000);
+                    Fighter at = fight.Fighters[lots.Next(3)];
+                    fight.Cast(who, known[lots.Next(known.Count)], lots.Next(4) == 0 ? new Cell(lots.Next(-4, 5), lots.Next(-4, 5), 0) : at.Cell);
+                    waited = Math.Max(waited, fight.Fighters.Sum(each => each.Lasting.Count(what => what.Waits)));
+                }
+
+                fight.Raise(FightEvent.TurnEnd, who);
+                fight.Age(who, starting: false);
+                Assert.All(fight.Fighters, each => Assert.True(each.Lasting.Count < 400 && each.Health <= each.MostHealth && each.Armor >= 0));
+            }
+        }
+
+        Assert.True(waited > 3);
+    }
+}

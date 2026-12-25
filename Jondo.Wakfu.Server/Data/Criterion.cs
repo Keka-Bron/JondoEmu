@@ -21,8 +21,7 @@ public static partial class Criterion
         var words = new Words([.. Word().Matches(criterion).Select(match => match.Value)], answer);
         try
         {
-            double value = words.Either();
-            return words.Finished && value != 0;
+            return words.All() != 0;
         }
         catch (FormatException)
         {
@@ -37,7 +36,36 @@ public static partial class Criterion
     {
         private int _at;
 
-        public bool Finished => _at == words.Length;
+        /// <summary>What was worked out on the way and given a name.</summary>
+        private readonly Dictionary<string, double> _named = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Some give names to what they need later, one after another; the last one is the condition.</summary>
+        public double All()
+        {
+            while (_at + 1 < words.Length && char.IsLetter(words[_at][0]) && words[_at + 1] == "=")
+            {
+                string name = words[_at];
+                _at += 2;
+                _named[name] = Chosen();
+                Need(";");
+            }
+
+            double value = Chosen();
+            Take(";");
+            return _at == words.Length ? value : throw new FormatException(words[_at]);
+        }
+
+        /// <summary>One thing if something holds, and another if not.</summary>
+        private double Chosen()
+        {
+            if (!Take("if"))
+                return Either();
+            double holds = Either();
+            Need("then");
+            double yes = Chosen();
+            double no = Take("else") ? Chosen() : 0;
+            return holds != 0 ? yes : no;
+        }
 
         private bool Take(params ReadOnlySpan<string> any)
         {
@@ -61,7 +89,7 @@ public static partial class Criterion
 
         private static double Truth(bool holds) => holds ? 1 : 0;
 
-        public double Either()
+        private double Either()
         {
             double value = Both();
             while (Take("or", "||"))
@@ -155,7 +183,7 @@ public static partial class Criterion
             }
 
             string name = word.ToLowerInvariant();
-            return name == "true" ? 1 : answer(name, given);
+            return name == "true" ? 1 : _named.TryGetValue(name, out double known) ? known : answer(name, given);
         }
     }
 }

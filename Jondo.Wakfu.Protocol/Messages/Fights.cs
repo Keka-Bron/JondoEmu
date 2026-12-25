@@ -77,9 +77,15 @@ public sealed record FightGround(long World, int X, int Y, int Width, int Height
 /// <summary>Whose turn it is and who comes after.</summary>
 public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long Id, int Initiative)> Order, int Current)
 {
+    /// <summary>How far the turns are: none yet, or in the middle of the current one.</summary>
+    private const int Initial = 0, InTurn = 1;
+
+    /// <summary>When the current turn is over, by the client's clock; nothing while there is none.</summary>
+    public long TurnEnds { get; init; }
+
     public byte[] Pack()
     {
-        var writer = new WireWriter().Short(Round).Int(Turns).Byte(0).Long(0);
+        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Current < 0 ? Initial : InTurn).Long(TurnEnds);
         foreach (int _ in Enumerable.Range(0, 2))        // the order of this round, and the one of the next
         {
             writer.Byte(Order.Count);
@@ -188,6 +194,16 @@ public sealed record FightRound(int FightId, int Number, short Round, FightTimel
     }
 }
 
+/// <summary>The turns as they stand, for a client that has lost track of them and asks.</summary>
+public sealed record FightTimelineNow(int FightId, FightTimeline Timeline) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] timeline = Timeline.Pack();
+        writer.Int(FightId).Short(timeline.Length).Raw(timeline);
+    }
+}
+
 /// <summary>Whose turn comes next. The client does not start a turn it was not told to make ready for.</summary>
 public sealed record FighterTurnReady(int FightId, int Number, long FighterId, long Milliseconds) : FightAction(FightId, Number)
 {
@@ -264,6 +280,16 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>The number of an effect that stays, by which it is taken away later; the others need none.</summary>
     public long Uid { get; init; }
 
+    /// <summary>For what is left on the ground, its number and level; and where it is.</summary>
+    public GroundLeft? Ground { get; init; }
+    public Cell? At { get; init; }
+
+    /// <summary>For a summon, who it is.</summary>
+    public SummonSheet? Summon { get; init; }
+
+    /// <summary>For armour, how much more there was room for: the client gives no more than this.</summary>
+    public int? Room { get; init; }
+
     /// <summary>For a state, which one and its level, in one number.</summary>
     public int? State { get; init; }
 
@@ -285,7 +311,12 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     internal byte[] Body()
     {
         ProtoWriter effect = new ProtoWriter()
-            .Number(1, Uid != 0 ? Uid : Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value).Number(6, CasterId).Number(7, TargetId);
+            .Number(1, Uid != 0 ? Uid : Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value);
+        if (At is { } at)
+            effect.Message(5, Point(at));
+        effect.Number(6, CasterId);
+        if (Summon is null)                              // it is not there yet for the client
+            effect.Number(7, TargetId);
         if (Path.Count > 0)
             effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
         else if (Lands is { } there)
@@ -294,6 +325,12 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
         }
 
+        else if (Ground is { } ground)                  // looking the way of its caster, and going when the effect does
+            effect.Message(8, new ProtoWriter().Number(14, ground.Level).Number(16, -1).Flag(17, false).Number(21, ground.Uid));
+        else if (Summon is { } summon)
+            effect.Message(8, new ProtoWriter().Bytes(1, summon.Pack())).Message(12, new ProtoWriter().Number(1, summon.Id));
+        else if (Room is { } room)
+            effect.Message(8, new ProtoWriter().Number(12, (int)Characteristic.Armor).Number(19, room).Number(25, Value));
         else if (State is { } state)                     // no date and no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
                 .Number(21, -1).Number(22, -1).Number(50, 0));
@@ -301,6 +338,44 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     }
 
     private static ProtoWriter Point(Cell cell) => new ProtoWriter().Number(1, cell.X).Number(2, cell.Y).Number(3, cell.Altitude);
+}
+
+/// <summary>Somebody called to a fight, as the client needs to make it: the rest it has in its own tables.</summary>
+/// <param name="Properties">Those of its kind too: the client does not look them up, and some say whether it has turns.</param>
+/// <param name="Slot">Its number among the bodies in the way on the ground.</param>
+public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int Direction, int Slot, int Team, long SummonerId,
+    IReadOnlyList<int> Properties)
+{
+    private const int NotOfItems = -1;
+
+    /// <summary>Its turn is counted from the one of who calls it, and is the next.</summary>
+    private const int AfterSummoner = 2;
+
+    public byte[] Pack()
+    {
+        WireWriter writer = new WireWriter()
+            .Bool(false)                                     // the server plays it
+            .Short(Breed).Short(0).Int(Health).Long(Id).Short(Level).Byte(Slot) // with the name of its kind
+            .Bool(false).Bool(false)                         // a copy of nobody
+            .Int(Direction).Long(NotOfItems).Bool(false)
+            .Short(Properties.Count);
+        foreach (int property in Properties)
+            writer.Byte(property).Byte(1);               // how many times it has it
+        return writer.Byte(AfterSummoner).Long(SummonerId).Int(1).Byte(Team).ToArray();
+    }
+}
+
+/// <summary>Something on the ground of a fight, by the number it is known by from then on.</summary>
+public readonly record struct GroundLeft(long Uid, int Level);
+
+/// <summary>Something that was on the ground is no longer there.</summary>
+public sealed record GroundCleared(int FightId, int Number, long Uid) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(Uid);
+    }
 }
 
 /// <summary>An effect that stays is put on somebody, before it is carried out.</summary>
@@ -325,7 +400,7 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
     }
 }
 
-/// <summary>Somebody has died: until it is told, the client goes on waiting for its turns.</summary>
+/// <summary>Somebody has died. Until it is told, the client goes on waiting for its turns.</summary>
 public sealed record FighterDeath(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
     /// <summary>Of the four states of a fighter: playing, knocked out, dead and fled.</summary>

@@ -4,9 +4,9 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>
-/// The spells of the client's tables with the numbers a fight uses, those of a hit that is not critical.
+/// The spells of the client's tables with the numbers a fight uses.
 /// </summary>
-public sealed class FightSpells(SpellBook book)
+public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster>? monsters = null)
 {
     /// <summary>How deep groups are followed; the client's own never go past a few.</summary>
     private const int Deepest = 6;
@@ -23,22 +23,57 @@ public sealed class FightSpells(SpellBook book)
            select Of(spell, known.At(level)),
     ];
 
+    /// <summary>A monster as it comes to a fight at a level.</summary>
+    public Challenger Of(Monster kind, int level, long id, World.Place place)
+    {
+        int Has(FighterStat stat) => kind.At(stat, level);
+        return new Challenger(id, ActorKind.Monster, kind.Id, level, place)
+        {
+            Health = Math.Max(1, Has(FighterStat.Health)),
+            ActionPoints = Has(FighterStat.ActionPoints),
+            MovementPoints = Has(FighterStat.MovementPoints),
+            WakfuPoints = Has(FighterStat.WakfuPoints),
+            Initiative = Has(FighterStat.Initiative),
+            Stat = Has,
+            Properties = kind.FightProperties,
+            Spells = OfMonster(kind, level),
+        };
+    }
+
+    private Challenger? Summoned(int kind, int level) =>
+        monsters?.GetValueOrDefault(kind) is { } monster ? Of(monster, level > 0 ? level : monster.MinLevel, 0, default) : null;
+
+    /// <summary>The levels at which a character has room for one more passive spell.</summary>
+    private static readonly int[] RoomForPassives = [10, 20, 30, 50, 100, 200];
+
+    /// <summary>The first passive spells of a breed that there is room for, until a player can choose.</summary>
+    public IReadOnlyList<FightSpell> PassivesOf(int breed, int level) =>
+    [
+        .. book.Of(breed, level).Where(spell => spell.IsPassive).OrderBy(spell => spell.FromLevel).ThenBy(spell => spell.Order)
+            .Take(RoomForPassives.Count(from => from <= level)).Select(spell => Of(spell, level)),
+    ];
+
     public FightSpell Of(Spell spell, int level)
     {
         IReadOnlyList<SpellEffect> effects = [.. book.EffectsOf(spell, level, critical: false)];
-        CastRules rules = spell.Cast;
-        return new FightSpell(
-            spell.Id, spell.Id, level, rules.Cost(FighterStat.ActionPoints, level),
-            rules.MinRange.Whole(level), rules.MaxRange.Whole(level), effects)
+        FightSpell made = new(spell.Id, spell.Id, level, 0, 0, 0, effects)
         {
-            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State,
+            CriticalEffects = [.. book.EffectsOf(spell, level, critical: true)],
+            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State, AreaOf = book.Area, SummonOf = Summoned,
             Power = effects.Sum(effect => PowerOf(effect, level, Deepest)),
-            MovementCost = rules.Cost(FighterStat.MovementPoints, level),
-            WakfuCost = rules.Cost(FighterStat.WakfuPoints, level),
-            PerTurn = rules.PerTurn.Whole(level), PerTarget = rules.PerTarget, Cooldown = rules.Cooldown,
-            InLineOnly = rules.InLineOnly,
         };
+        return Cast(made, spell.Cast) with { Others = [.. spell.OtherCasts.Select(other => (other.Criterion, Cast(made, other.Cast)))] };
     }
+
+    private static FightSpell Cast(FightSpell spell, CastRules rules) => spell with
+    {
+        Cost = rules.Cost(FighterStat.ActionPoints, spell.Level),
+        MovementCost = rules.Cost(FighterStat.MovementPoints, spell.Level),
+        WakfuCost = rules.Cost(FighterStat.WakfuPoints, spell.Level),
+        MinRange = rules.MinRange.Whole(spell.Level), MaxRange = rules.MaxRange.Whole(spell.Level),
+        PerTurn = rules.PerTurn.Whole(spell.Level), PerTarget = rules.PerTarget, Cooldown = rules.Cooldown,
+        InLineOnly = rules.InLineOnly, OnFreeCellOnly = rules.OnFreeCellOnly, OnItself = rules.OnItself, RangeCanGrow = rules.RangeCanGrow,
+    };
 
     /// <summary>The blows an enemy next to the caster takes from an effect and from those inside it.</summary>
     private int PowerOf(SpellEffect effect, int level, int deep)

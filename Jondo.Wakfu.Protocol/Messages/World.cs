@@ -69,6 +69,9 @@ public static class ActorKind
 
     /// <summary>Monsters and the people the server plays: below zero, which is how the client tells them from players.</summary>
     public const int Monster = 1, Npc = 1;
+
+    /// <summary>What is left on the ground of a fight.</summary>
+    public const int Ground = 2;
 }
 
 /// <summary>Somebody who appears; the bytes are a serialized character or its like, by kind.</summary>

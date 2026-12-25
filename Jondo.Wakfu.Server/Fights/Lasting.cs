@@ -2,7 +2,7 @@ using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
 
-/// <summary>Something put on a fighter that stays for a while: a state, or a characteristic that is not its own.</summary>
+/// <summary>Something put on a fighter that stays for a while: a state, a characteristic that is not its own, or what waits for something.</summary>
 public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighter holder, int turns)
 {
     /// <summary>The number the clients know it by.</summary>
@@ -10,6 +10,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 
     public SpellEffect Effect { get; } = effect;
     public Fighter Caster { get; } = caster;
+
+    /// <summary>Whom it was cast on, which is not always who has it.</summary>
+    public Fighter Target { get; init; } = holder;
     public Fighter Holder { get; } = holder;
 
     /// <summary>How many turns are left to it; below zero it does not end by itself.</summary>
@@ -29,4 +32,21 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 
     /// <summary>The state that brought it: they go together.</summary>
     public Lasting? Source { get; init; }
+
+    /// <summary>What it keeps on the ground, if it does.</summary>
+    internal Zone? Zone { get; init; }
+
+    /// <summary>What on the ground has put it on.</summary>
+    internal Zone? From { get; init; }
+
+    /// <summary>What carries it out when something sets it off.</summary>
+    internal SpellRun? Run { get; init; }
+
+    /// <summary>How many times more it can be set off; below zero there is no end.</summary>
+    public int Times { get; set; } = -1;
+
+    public bool Waits => Run is not null;
+
+    /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
+    public bool Shown { get; init; } = true;
 }

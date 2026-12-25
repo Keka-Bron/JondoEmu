@@ -12,19 +12,30 @@ public enum EffectTargets : long
     Caster = 1L << 1,
     Allies = 1L << 2,
     Enemies = 1L << 3,
-    NotSummoned = 1L << 5,
-    EffectArea = 1L << 6,
     Players = 1L << 4,
+    Summoned = 1L << 5,
+    EffectArea = 1L << 6,
     OtherAllies = 1L << 7,
     NotCaster = 1L << 8,
+    OwnSummon = 1L << 12,
     KnockedOut = 1L << 14,
+    NotOwnSummon = 1L << 34,
     Monsters = 1L << 41,
-    Summoned = 1L << 44,
+
+    /// <summary>Who has called the caster.</summary>
+    Summoner = 1L << 42,
+
+    OwnArea = 1L << 43,
+    NotSummoned = 1L << 44,
+
+    /// <summary>For what an area does: who has put it, or anybody but that one.</summary>
+    AreaOwner = 1L << 46,
+    NotAreaOwner = 1L << 48,
+
     Fighter = 1L << 47,
 
-    /// <summary>What nobody in a fight is for now: an area, a summon, somebody knocked out…</summary>
-    OnlySomethingElse = EffectArea | KnockedOut | Summoned | 1L << 9 | 1L << 10 | 1L << 12 | 1L << 40 | 1L << 42 | 1L << 43 | 1L << 45
-        | 1L << 46 | 1L << 48,
+    /// <summary>What nobody in a fight is for now, such as knocked out.</summary>
+    OnlySomethingElse = KnockedOut | 1L << 9 | 1L << 10 | 1L << 40 | 1L << 45,
 }
 
 /// <summary>The shape of the cells an effect reaches, by the client's numbers.</summary>
@@ -45,6 +56,52 @@ public enum AreaShape
     Cone = 13,
     InvertedCone = 14,
     Nothing = 32767,
+}
+
+/// <summary>Marks of an effect, by the client's numbers.</summary>
+public enum EffectMark
+{
+    /// <summary>Set off even by what is quiet.</summary>
+    AlwaysSetOff = 1,
+    CannotBeBlocked = 2,
+    Area = 4,
+    Quiet = 5,
+
+    /// <summary>It sets nothing off, not even those that always are.</summary>
+    Silent = 6,
+    SingleTarget = 22,
+    Close = 23,
+    Far = 24,
+    ThroughArmor = 28,
+    IgnoresWillpower = 30,
+}
+
+/// <summary>By the client's numbers.</summary>
+public enum TriggerListener : byte
+{
+    Nobody = 0,
+
+    /// <summary>It is set off by what its holder does.</summary>
+    Caster = 1,
+
+    /// <summary>It is set off by what is done to its holder.</summary>
+    Target = 2,
+    Anybody = 3,
+}
+
+/// <summary>Somebody in what set an effect off, or in the effect itself; by the client's numbers.</summary>
+public enum TriggerRole : byte
+{
+    Nobody = 0,
+
+    /// <summary>Whoever it was from the start: the target for a target, the caster for a caster.</summary>
+    Same = 1,
+    Holder = 2,
+
+    /// <summary>The other one of its own: the caster for a target, the target for a caster.</summary>
+    Other = 3,
+    OutsideCaster = 4,
+    OutsideTarget = 5,
 }
 
 /// <summary>One thing that a spell, a state or another effect does.</summary>
@@ -80,6 +137,25 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>Whether it does nothing until something else happens.</summary>
     public bool Waits => Triggers.Where((list, which) => which is not (2 or 6) && list.Count > 0).Any();
 
+    /// <summary>What part whoever has it on plays in what happens, for it to be set off.</summary>
+    public TriggerListener Listens { get; init; }
+
+    /// <summary>On whom it falls, and in whose name, once set off.</summary>
+    public TriggerRole HitsWhenSetOff { get; init; }
+    public TriggerRole CastsWhenSetOff { get; init; }
+
+    /// <summary>Of several set off at once, the highest goes first.</summary>
+    public int Priority { get; init; }
+
+    /// <summary>Whether it stays on who puts it and not on the target.</summary>
+    public bool StaysOnCaster { get; init; }
+
+    /// <summary>How many times it goes before it is spent; below zero there is no end.</summary>
+    public PerLevel Times { get; init; }
+
+    /// <summary>Whether it sets nothing off.</summary>
+    public bool Quiet { get; init; }
+
     /// <summary>Out of a hundred.</summary>
     public PerLevel Chance { get; init; }
 
@@ -94,6 +170,8 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
 
     /// <summary>Marks of the client: 2 cannot be blocked, 4 area, 22 single target, 23 close, 24 far, 28 goes through armour…</summary>
     public IReadOnlyList<int> Marks { get; init; } = [];
+
+    public bool Has(EffectMark mark) => Marks.Contains((int)mark);
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
 
@@ -130,20 +208,20 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         row.Float();
         float[] values = row.Floats();
         PerLevel chance = PerLevel.Read(row);
-        row.Byte();
-        row.Byte();
-        row.Byte();
-        row.Int();
-        row.Bool();
-        row.Short();                                     // how many times it goes, base and step
-        row.Float();
+        var listens = (TriggerListener)row.Byte();
+        var hits = (TriggerRole)row.Byte();
+        var casts = (TriggerRole)row.Byte();
+        int priority = row.Int();
+        bool onCaster = row.Bool();
+        var times = new PerLevel(row.Short(), row.Float());
         int mostTargets = row.Byte();
         row.Bool();
         row.Text();                                      // what the client shows
         int minLevel = row.Int(), maxLevel = row.Int();
         string criterion = row.Text(), kind = row.Text();
         row.Text();
-        for (int flag = 0; flag < 6; flag++)
+        bool quiet = row.Bool();
+        for (int flag = 0; flag < 5; flag++)
             row.Bool();
         row.Int();
         row.Bool();
@@ -162,6 +240,13 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Turns = turns,
             EndsWithTurn = endsWithTurn,
             Triggers = triggers,
+            Listens = listens,
+            HitsWhenSetOff = hits,
+            CastsWhenSetOff = casts,
+            Priority = priority,
+            StaysOnCaster = onCaster,
+            Times = times,
+            Quiet = quiet,
             Chance = chance,
             MostTargets = mostTargets,
             MinLevel = minLevel,

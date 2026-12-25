@@ -36,6 +36,7 @@ public sealed partial class Fight
     private readonly List<IToClient> _news = [];
     private readonly long _started;
     private List<Fighter> _order = [];
+    internal IReadOnlyList<Fighter> Order => _order;
     private int _turn = -1;
     private int _turns;
     private int _number;
@@ -65,6 +66,7 @@ public sealed partial class Fight
     }
 
     public int Id { get; }
+    public Action<string> Log { private get; init; } = _ => { };
     public Arena Arena { get; }
     public IReadOnlyList<Fighter> Fighters => _fighters;
     public Fighter? Current => _phase == FightPhase.Going ? _order[_turn] : null;
@@ -124,8 +126,9 @@ public sealed partial class Fight
     {
         if (Mine(client) is { } fighter
             && fighter.Who.Spells.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
-            && Arena.At(target.X, target.Y) is { } cell)
-            Cast(fighter, spell, cell);
+            && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, spell, cell))
+            return;
+        Log($"fight {Id}: spell {spellUid} at {target.X},{target.Y} is not cast");
     });
 
     public Task PassAsync(WakfuConnection client) => DoAsync(() =>
@@ -134,13 +137,21 @@ public sealed partial class Fight
             EndTurn();
     });
 
+    /// <summary>Tells a client that has lost track of the turns how they stand.</summary>
+    public async Task RecoverAsync(WakfuConnection client)
+    {
+        FightTimeline? now = null;
+        await DoAsync(() => now = Timeline(Current is { } fighter ? _order.Where(each => each.Alive).ToList().IndexOf(fighter) : NobodyYet));
+        await client.SendAsync(new FightTimelineNow(Id, now!));
+    }
+
     /// <summary>A player goes away from the fight, or from the game: it counts as beaten.</summary>
     public Task LeaveAsync(WakfuConnection client) => DoAsync(() =>
     {
         if (_phase == FightPhase.Over || FighterOf(client) is not { Alive: true } fighter)
             return;
-        fighter.Hurt(fighter.Health);
-        Tell(new FighterDeath(Id, NextNumber(), fighter.Id));
+        fighter.Hurt(fighter.Health, throughArmor: true);
+        Dies(fighter, fighter);
         if (!Finish() && Current == fighter)
             EndTurn();
     });
@@ -159,35 +170,58 @@ public sealed partial class Fight
         if (done.Count < 2)
             return false;
         fighter.MovementPoints -= done.Count - 1;
+        Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         fighter.Direction = Towards(done[^2], done[^1]);
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done));
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, done.Count - 1, 0));
+        _setOff = 0;
+        Moved(fighter, before);
         Tell(new FightActionsEnd(Id));
+        Finish();
         return true;
     }
 
     public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target)
     {
         int far = Arena.Distance(from, target);
-        return far >= spell.MinRange && far <= spell.MaxRange && fighter.ActionPoints >= spell.Cost
+        int most = Math.Max(spell.MinRange, spell.MaxRange + (spell.RangeCanGrow ? fighter.Stat(FighterStat.Range) : 0));
+        bool reaches = far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most;
+        return reaches && (!spell.OnFreeCellOnly || StandingAt(target) is null) && fighter.ActionPoints >= spell.Cost
             && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
             && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y) && fighter.HasLeft(spell, target);
     }
 
     public bool Cast(Fighter fighter, FightSpell spell, Cell target)
     {
+        spell = Now(fighter, spell, target);
         if (!CanCast(fighter, spell, fighter.Cell, target))
             return false;
         fighter.Spend(spell, target);
+        bool critical = spell.CriticalEffects.Count > 0 && Luck(fighter.Stat(FighterStat.CriticalHit));
+        FightSpell? before = Casting;
+        (Casting, _setOff) = (spell, 0);
         if (target != fighter.Cell)
             fighter.Direction = Towards(fighter.Cell, target);
-        Tell(new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target));
+        Tell(new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
-        new SpellRun(this, spell).Go(fighter, target);
+        Raise(FightEvent.BeforeCast, fighter);
+        new SpellRun(this, spell, critical).Go(fighter, target);
+        Raise(FightEvent.AfterCast, fighter);
+        Casting = before;
         Tell(new FightActionsEnd(Id));
         Finish();
         return true;
+    }
+
+    /// <summary>A spell as it is cast now: some cost or reach something else while a condition holds.</summary>
+    private FightSpell Now(Fighter fighter, FightSpell spell, Cell target)
+    {
+        FightSpell now = spell;
+        foreach (var (criterion, cast) in spell.Others)
+            if (Criterion.Holds(criterion, new FightQuestions(this, fighter, StandingAt(target), target, spell, spell.Level).Answer))
+                now = cast;
+        return now;
     }
 
     private Fighter? Mine(WakfuConnection client) => Current is { } fighter && fighter.Who.Client == client ? fighter : null;
@@ -200,6 +234,9 @@ public sealed partial class Fight
         _order = TurnOrder.Of(Id, _fighters);
         Tell(new FightPlacementEnd(Id));
         Tell(new FightStart(Id, 0));
+        foreach (Fighter fighter in _fighters.ToList())
+            foreach (FightSpell passive in fighter.Who.Passives)
+                new SpellRun(this, passive).Stand(fighter);
         NewRound();
         NextTurn();
     }
@@ -209,15 +246,30 @@ public sealed partial class Fight
         _round++;
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
         Tell(new FightActionsEnd(Id));
+        foreach (Fighter fighter in _fighters.Where(each => each.Alive).ToList())
+            Raise(FightEvent.RoundStart, fighter);
     }
 
     private void EndTurn()
     {
-        Age(Current!, starting: false);
-        Current!.Rest();
-        Tell(new FighterTurnEnd(Id, NextNumber(), Current.Id));
+        CloseTurn(Current!);
+        if (!Finish())
+            NextTurn();
+    }
+
+    private void CloseTurn(Fighter fighter)
+    {
+        _setOff = 0;
+        if (fighter.Alive)
+        {
+            Raise(FightEvent.TurnEnding, fighter);
+            Raise(FightEvent.TurnEnd, fighter);
+        }
+
+        Age(fighter, starting: false);
+        fighter.Rest();
+        Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
         Tell(new FightActionsEnd(Id));
-        NextTurn();
     }
 
     /// <summary>Goes on to the next one alive; those the server plays do it at once, until a player's turn comes.</summary>
@@ -239,32 +291,44 @@ public sealed partial class Fight
             Age(fighter, starting: true);
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
+            _setOff = 0;
+            Raise(FightEvent.AnyTurnStart, fighter);
+            Raise(FightEvent.TurnStart, fighter);
+            StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));
+            if (Finish())
+                return;
+            if (!fighter.Alive)                          // what waited for its turn has killed it
+            {
+                CloseTurn(fighter);
+                continue;
+            }
+
             if (fighter.Who.Client is not null)
             {
                 AfterAsync(TurnTime + Slack, EndTurn);
                 return;
             }
 
-            MonsterMind.Play(this, fighter);
+            if (!fighter.Has(FightProperty.SkipsTurn))
+                MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
-            Age(fighter, starting: false);
-            fighter.Rest();
-            Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
-            Tell(new FightActionsEnd(Id));
+            CloseTurn(fighter);
+            if (Finish())
+                return;
         }
     }
 
     /// <summary>Ends the fight once only one side is left standing.</summary>
     private bool Finish()
     {
-        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive)))
+        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive && each.Summoner is null)))
             return false;
         _phase = FightPhase.Over;
         _step++;
-        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive)?.Team ?? 1;
-        ILookup<bool, Fighter> sides = _fighters.ToLookup(fighter => fighter.Team == winner);
+        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Summoner is null)?.Team ?? 1;
+        ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]));
         Tell(new FightActionsEnd(Id));
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
@@ -288,7 +352,14 @@ public sealed partial class Fight
 
     internal int NextNumber() => ++_number;
 
-    private void Tell(IToClient what) => _news.Add(what);
+    /// <summary>Hears all that the clients are told.</summary>
+    internal Action<IToClient>? Overheard { get; init; }
+
+    private void Tell(IToClient what)
+    {
+        _news.Add(what);
+        Overheard?.Invoke(what);
+    }
 
     /// <summary>Does something once some time has gone by without the fight going on to its next step.</summary>
     private async void AfterAsync(TimeSpan time, Action then)

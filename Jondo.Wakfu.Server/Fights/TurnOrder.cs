@@ -6,8 +6,9 @@ namespace Jondo.Wakfu.Server.Fights;
 /// </summary>
 public static class TurnOrder
 {
-    public static List<Fighter> Of(int fight, IReadOnlyList<Fighter> fighters)
+    public static List<Fighter> Of(int fight, IReadOnlyList<Fighter> all)
     {
+        List<Fighter> fighters = [.. all.Where(each => !each.Has(FightProperty.HasNoTurns))];
         Queue<Fighter>[] sides =
         [
             .. Enumerable.Range(0, 2).Select(team => new Queue<Fighter>(fighters.Where(each => each.Team == team)

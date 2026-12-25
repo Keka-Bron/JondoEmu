@@ -5,13 +5,38 @@ public static class EffectAction
 {
     public const int LifeStealHeal = 24, NeutralHeal = 25;
     public const int ActionPointsGain = 33, MovementPointsGain = 43, WakfuPointsGain = 193;
-    public const int MovementPointsLoss = 48, ActionPointsLoss = 55;
+    public const int MovementPointsLoss = 48, ActionPointsLoss = 55, WakfuPointsLoss = 194;
     public const int AirHeal = 251, EarthHeal = 253, WaterHeal = 258, FireHeal = 259, LightHeal = 1084;
 
     public const int Push = 300, Pull = 301, TeleportCaster = 302, Approach = 305, Swap = 422;
 
     /// <summary>More of them, and more to have at every turn, for as long as it lasts.</summary>
-    public const int ActionPointsBoost = 31, MovementPointsBoost = 41;
+    public const int ActionPointsBoost = 31, MovementPointsBoost = 41, ActionPointsLower = 56, MovementPointsLower = 57;
+
+    /// <summary>One characteristic or another: its third number says which.</summary>
+    public const int AnyGain = 39, AnyLoss = 40;
+
+    /// <summary>What takes the blows before health does: so much of it, or by who gives it and who gets it.</summary>
+    public const int ArmorGain = 1010, ArmorLoss = 1011, ArmorGift = 1013;
+
+    public const int Kill = 28, Turn = 303, GoAway = 331, TeleportTarget = 340;
+
+    /// <summary>Nothing by itself: it is there to be seen by others.</summary>
+    public const int Nothing = 400, NothingOnCell = 402;
+
+    /// <summary>Takes away an effect that lasts, by its row.</summary>
+    public const int Dispel = 421;
+
+    /// <summary>One of the client's marks of what somebody can do in a fight, or cannot.</summary>
+    public const int Property = 447;
+
+    /// <summary>These change what set them off: how much it comes to, or what is added to it at the end.</summary>
+    public const int ChangeValue = 430, ChangeBonus = 1093;
+
+    public const int Summon = 307, SendAway = 332;
+
+    /// <summary>Leaves something on the ground, and takes it away: one kind of them, or all with a number below zero.</summary>
+    public const int LeaveOnGround = 315, ClearGround = 843;
 
     public const int PutState = 304, TakeState = 321;
 
@@ -20,6 +45,18 @@ public static class EffectAction
 
     /// <summary>These only gather other effects.</summary>
     public const int Group = 330, GroupOnTargets = 345, GroupOnCells = 349, OneAfterAnother = 865, GroupByLevel = 999, GroupByState = 844;
+
+    /// <summary>The level of those inside comes from a characteristic, from health, from what set it off or by lot.</summary>
+    public const int GroupByStat = 913, GroupByHealth = 1047, GroupByCause = 1020, GroupByLot = 1076;
+
+    /// <summary>Those inside do as much as what set it off, or a share of it.</summary>
+    public const int GroupWithValue = 1103;
+
+    /// <summary>All inside, so many times.</summary>
+    public const int GroupTimes = 949;
+
+    /// <summary>Whether it only gathers others, with the six numbers all of those begin with.</summary>
+    public static bool Gathers(int action) => action is Group or GroupByLevel or GroupByState or GroupByStat or GroupByHealth or GroupByCause or GroupWithValue;
 
     /// <summary>The element of a heal, or null when it is not one.</summary>
     public static Element? HealElement(int action) => action switch
@@ -36,8 +73,8 @@ public static class EffectAction
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GroupOnCells => true,
-        Group => effect.Values.Count > 2 && effect.Values[2].Rounded(1) == 0,
-        _ => false,
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or Summon => true,
+        ClearGround => !effect.Targets.HasFlag(EffectTargets.EffectArea),
+        _ => Gathers(effect.Action) && effect.Values.Count > 2 && effect.Values[2].Rounded(1) == 0,
     };
 }

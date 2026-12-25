@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Data;
@@ -46,6 +47,36 @@ public sealed class FightTests
         Assert.Equal([-2L], result.Losers.Select(each => each.Id));
         Assert.True(fight.Over);
         Assert.InRange(result.Rounds, 3, 6);             // 30 of health, 10 a turn, and a round or two to arrive
+    }
+
+    [Fact]
+    public async Task The_turns_are_the_ones_the_client_expects_when_somebody_dies()
+    {
+        List<IToClient> told = [];
+        var clock = new HandClock();
+        var ended = new TaskCompletionSource<FightResult>();
+        var fight = new Fight(7, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 500, Bite)], [Beast(-2, 5, 10), Beast(-3, 6, 10), Beast(-4, 7, 10)],
+            clock, result => { ended.SetResult(result); return Task.CompletedTask; }) { Overheard = told.Add };
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        List<long> expected = [];                        // the turns still to come, as the client keeps them
+        foreach (IToClient each in told)
+            switch (each)
+            {
+                case FightRound round:
+                    expected = [.. round.Timeline.Order.Select(one => one.Id)];
+                    break;
+                case FighterDeath gone:
+                    expected.Remove(gone.FighterId);         // it may have had its turn already
+                    break;
+                case FighterTurnReady ready:
+                    Assert.Equal(expected[0], ready.FighterId);
+                    expected.RemoveAt(0);
+                    break;
+            }
+        Assert.Equal(3, told.Count(each => each is FighterDeath));
     }
 
     [Fact]

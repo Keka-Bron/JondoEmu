@@ -1,0 +1,74 @@
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Fights;
+using Xunit;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What is left on the ground of a fight.</summary>
+public sealed class GroundTests
+{
+    private const int Row = 5, ComesIn = 10001, GoesOut = 10002, TurnStart = 10000;
+
+    private static FightSpell Leaves(GroundArea row, int turns, SpellEffect does) =>
+        Spell(Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row) with { Turns = new PerLevel(turns, 0) }) with
+        {
+            AreaOf = id => id == Row ? row : null, EffectOf = id => id == 9 ? does with { Id = 9 } : null,
+        };
+
+    private static GroundArea Glyph(params int[] on) => new(Row, "GLYPH") { Shape = AreaShape.Cross, Size = [1], Times = -1, SetOffBy = on, UndoneBy = [GoesOut], Effects = [9] };
+
+    [Fact]
+    public void It_goes_with_the_turns_of_who_left_it()
+    {
+        FightSpell spell = Leaves(Glyph(TurnStart), 1, Does(EffectKind.FireDamage, Enemy, 10));
+        var (fight, me, one, _) = Met(spell, (3, 0), (9, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Single(fight.Zones);
+        Assert.True(fight.Zones[0].Covers(new Cell(3, 1, 0)) && !fight.Zones[0].Covers(new Cell(4, 1, 0)));
+        fight.Age(one, starting: true);
+        Assert.Single(fight.Zones);
+        fight.Age(me, starting: true);
+        Assert.Empty(fight.Zones);
+        Assert.Empty(me.Lasting);
+    }
+
+    [Fact]
+    public void Coming_in_puts_something_on_and_going_out_takes_it_off()
+    {
+        FightSpell spell = Leaves(Glyph(ComesIn), 3, Does(80, EffectTargets.InArea, 50) with { Turns = new PerLevel(-1, 0) });
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, new Cell(4, 0, 0));
+        Assert.Equal(0, one.Stat(FighterStat.ElementalResistance));
+        FightSpell push = Spell(Does(EffectAction.Push, Enemy, 2));
+        fight.Cast(me, push, one.Cell);
+        Assert.Equal((3, 50), (one.Cell.X, one.Stat(FighterStat.ElementalResistance)));
+        fight.Cast(me, Spell(Does(EffectAction.Pull, Enemy, 1)), one.Cell);
+        Assert.Equal((2, 0), (one.Cell.X, one.Stat(FighterStat.ElementalResistance)));
+    }
+
+    [Fact]
+    public void A_state_can_be_put_on_the_ground_and_asked_for()
+    {
+        var state = new SpellState(8, MaxLevel: 50);
+        SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row) with { Turns = new PerLevel(2, 0) };
+        SpellEffect marks = Does(EffectAction.PutState, EffectTargets.InArea | EffectTargets.EffectArea, 8, 40, -1) with { Criterion = "IsOwnSpecificArea(5)" };
+        FightSpell spell = Spell(left, marks) with { AreaOf = _ => Glyph(), StateOf = _ => state };
+        var (fight, me, one, _) = Met(spell, (5, 0), (9, 0));
+        me.ActionPoints = 20;
+        fight.Cast(me, spell, new Cell(2, 0, 0));
+        Assert.Equal(40, fight.Zones[0].Body.InState(8)!.Level);
+        SpellEffect other = Does(EffectAction.ClearGround, EffectTargets.InArea | EffectTargets.EffectArea, 6);
+        fight.Cast(me, Spell(other), new Cell(2, 0, 0));
+        Assert.Single(fight.Zones);
+        SpellEffect takes = Does(EffectAction.ClearGround, EffectTargets.InArea, -1) with { Criterion = "CellContainsSpecificEffectArea(5, True)" };
+        fight.Cast(me, Spell(takes), new Cell(3, 0, 0));
+        Assert.Single(fight.Zones);
+        fight.Cast(me, Spell(takes), new Cell(2, 0, 0));
+        Assert.Empty(fight.Zones);
+        fight.Cast(me, spell, new Cell(2, 0, 0));
+        fight.Cast(me, Spell(other with { Values = [new PerLevel(-1, 0)], Criterion = "IsOwnSpecificArea(5) and HasState(8)" }), new Cell(2, 0, 0));
+        Assert.Empty(fight.Zones);
+    }
+}

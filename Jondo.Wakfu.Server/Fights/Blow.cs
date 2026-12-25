@@ -1,0 +1,127 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>How much a blow or a heal comes to, worked out as the client does.</summary>
+internal static class Blow
+{
+    /// <summary>How somebody is hit: from the side and from behind it hurts more.</summary>
+    private const int FromTheSide = 10, FromBehind = 25;
+
+    /// <summary>What stops a blow leaves four fifths of it.</summary>
+    private const double Blocked = 0.8;
+
+    /// <summary>Up to so many cells away it counts as close.</summary>
+    private const int CloseBy = 2;
+
+    /// <summary>What the second number of a blow or a heal lets in: what the caster adds, and what the target takes away.</summary>
+    [Flags]
+    private enum Counts
+    {
+        Caster = 1,
+        Target = 2,
+        Both = Caster | Target,
+    }
+
+    private static Counts CountsOf(SpellEffect effect, int level) => effect.Values.Count > 1 ? (Counts)effect.Values[1].Rounded(level) : Counts.Both;
+
+    public static int Damage(Fighter caster, Fighter target, SpellEffect effect, Element element, int level, int amount, int bonus, bool indirect)
+    {
+        Counts counts = CountsOf(effect, level);
+        bool casters = counts.HasFlag(Counts.Caster), targets = counts.HasFlag(Counts.Target);
+        float blow = amount;
+        if (casters)
+            blow *= 1 + Mastery(caster, target, effect, element, heals: false) / 100f;
+        if (targets)
+            blow *= Left(target, element, effect.Critical, IsFromBehind(caster, target));
+        blow *= (100 + Facing(caster, target)) / 100f;
+        int more = casters ? caster.Stat(FighterStat.DamageInflicted) + (indirect ? caster.Stat(FighterStat.IndirectDamage) : 0) + bonus : 0;
+        blow *= (100 + Math.Max(-50, more) - (targets ? target.Stat(FighterStat.DamageReduction) : 0)) / 100f;
+        return Math.Max(1, Round(blow));
+    }
+
+    public static int Heal(Fighter caster, Fighter target, SpellEffect effect, Element element, int level, int amount, int bonus)
+    {
+        Counts counts = CountsOf(effect, level);
+        float heal = amount;
+        if (counts.HasFlag(Counts.Caster))
+            heal *= (1 + Mastery(caster, target, effect, element, heals: true) / 100f) * (100 + caster.Stat(FighterStat.HealsPerformed) + bonus) / 100f;
+        if (counts.HasFlag(Counts.Target))
+            heal -= heal * target.Stat(FighterStat.HealingResistance) / 100f;
+        return Math.Max(1, Round(heal));
+    }
+
+    /// <summary>Armour that takes the blows instead of health: more by who gives it and by who gets it, and up to a share of health.</summary>
+    public static int Armor(Fighter caster, Fighter target, SpellEffect effect, int level, int amount, int bonus)
+    {
+        const int byGiver = 1, byWhoGetsIt = 2;
+        int counts = effect.Values.Count > 1 ? effect.Values[1].Rounded(level) : byGiver | byWhoGetsIt;
+        int more = ((counts & byGiver) != 0 && caster != target ? caster.Stat(FighterStat.ArmorGiven) : 0)
+            + ((counts & byWhoGetsIt) != 0 ? target.Stat(FighterStat.ArmorReceived) : 0);
+        float armor = (int)(amount * Math.Max(0, 1 + more / 100f));
+        if (effect.Values.Count > 2 && (Element)effect.Values[2].Rounded(level) is not Element.Neutral and var element)
+            armor = (int)(armor * Math.Max(0, 1 + Mastery(caster, target, effect, element, heals: false) / 100f));
+        if (counts != 0)
+            armor = (int)(armor * Math.Max(0, 1 + bonus / 100f));
+        return Math.Clamp((int)armor, 0, target.RoomForArmor);
+    }
+
+    /// <summary>The third number of a blow or a heal: a share of somebody's health in place of an amount.</summary>
+    public static int Share(int amount, int of, Fighter caster, Fighter target)
+    {
+        int health = of switch
+        {
+            1 => caster.MostHealth,
+            2 => caster.Health,
+            3 => caster.MostHealth - caster.Health,
+            4 => target.MostHealth,
+            5 => target.Health,
+            6 => target.MostHealth - target.Health,
+            _ => 100,
+        };
+        return Round(health * amount / 100f);
+    }
+
+    public static int Round(float number) => (int)MathF.Floor(number + 0.5f);
+
+    public static int AfterBlock(int amount) => (int)Math.Ceiling(amount * Blocked);
+
+    private static int Facing(Fighter caster, Fighter target)
+    {
+        if (caster == target || caster.Cell == target.Cell)
+            return 0;
+        int way = Fight.Towards(target.Cell, caster.Cell);
+        return way == target.Direction ? 0 : way == (target.Direction + 4) % 8 ? FromBehind : FromTheSide;
+    }
+
+    public static bool IsFromBehind(Fighter caster, Fighter target) => Facing(caster, target) == FromBehind;
+
+    /// <summary>All that adds to an amount of an element, besides what is added at the end.</summary>
+    private static int Mastery(Fighter caster, Fighter target, SpellEffect effect, Element element, bool heals)
+    {
+        bool close = effect.Has(EffectMark.Close) || (!effect.Has(EffectMark.Far) && Arena.Distance(caster.Cell, target.Cell) <= CloseBy);
+        int all = caster.Stat(FighterStat.ElementalMastery) + caster.Own(element, FighterStat.FireMastery)
+            + caster.Stat(effect.Critical ? FighterStat.CriticalMastery : FighterStat.NonCriticalMastery)
+            + caster.Stat(close ? FighterStat.MeleeMastery : FighterStat.DistanceMastery);
+        if (heals)
+            all += caster.Stat(FighterStat.HealingMastery);
+        else if (IsFromBehind(caster, target))
+            all += caster.Stat(FighterStat.RearMastery);
+        if (effect.Has(EffectMark.SingleTarget))
+            all += caster.Stat(FighterStat.SingleTargetMastery);
+        if (effect.Has(EffectMark.Area))
+            all += caster.Stat(FighterStat.AreaMastery);
+        if (2 * caster.Health < caster.MostHealth)
+            all += caster.Stat(FighterStat.BerserkMastery);
+        return all;
+    }
+
+    /// <summary>How much of a blow is left after a resistance: each hundred takes a fifth away, and never more than nine tenths.</summary>
+    private static float Left(Fighter target, Element element, bool critical, bool fromBehind)
+    {
+        int resistance = target.Stat(FighterStat.ElementalResistance) + target.Own(element, FighterStat.FireResistance)
+            + (critical ? target.Stat(FighterStat.CriticalResistance) : 0) + (fromBehind ? target.Stat(FighterStat.RearResistance) : 0);
+        return Math.Max(0.1f, MathF.Ceiling(100 * MathF.Pow(0.8f, resistance / 100f)) / 100);
+    }
+}

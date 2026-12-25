@@ -3,7 +3,14 @@ namespace Jondo.Wakfu.Server.Data;
 /// <summary>Which characteristic an effect changes and which way, for those that are only a number to add.</summary>
 public static class StatChange
 {
-    public static (FighterStat Stat, int Sign)? Of(int action) => action switch
+    public static (FighterStat Stat, int Sign)? Of(SpellEffect effect) => effect.Action switch
+    {
+        EffectAction.AnyGain or EffectAction.AnyLoss when effect.Values.Count > 2 =>
+            ((FighterStat)effect.Values[2].Rounded(1), effect.Action == EffectAction.AnyGain ? 1 : -1),
+        _ => Of(effect.Action),
+    };
+
+    private static (FighterStat Stat, int Sign)? Of(int action) => action switch
     {
         26 => (FighterStat.HealingMastery, 1),
         70 => (FighterStat.HealingResistance, 1),
@@ -49,6 +56,11 @@ public static class StatChange
         27 => (FighterStat.HealingMastery, -1),
         72 => (FighterStat.HealingResistance, -1),
         90 => (FighterStat.ElementalResistance, -1),
+        92 or 96 => (FighterStat.EarthResistance, -1),
+        93 or 97 => (FighterStat.FireResistance, -1),
+        94 or 98 => (FighterStat.WaterResistance, -1),
+        95 or 99 => (FighterStat.AirResistance, -1),
+        100 => (FighterStat.ElementalResistance, -1),
         128 => (FighterStat.DamageReduction, -1),
         129 => (FighterStat.DamageInflicted, -1),
         130 => (FighterStat.ElementalMastery, -1),

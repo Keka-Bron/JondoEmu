@@ -9,10 +9,10 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>What each kind of effect does to those in a fight.</summary>
 public sealed class SpellRunTests
 {
-    private const EffectTargets Enemy = EffectTargets.InArea | EffectTargets.Enemies;
+    internal const EffectTargets Enemy = EffectTargets.InArea | EffectTargets.Enemies;
 
     /// <summary>One against two on flat ground, all where the test wants them and with the turn for the first one.</summary>
-    private static (Fight Fight, Fighter Me, Fighter One, Fighter Other) Met(
+    internal static (Fight Fight, Fighter Me, Fighter One, Fighter Other) Met(
         FightSpell spell, (int X, int Y) one, (int X, int Y) other, Func<FighterStat, int>? stat = null)
     {
         Challenger Who(long id, int x) => new(id, ActorKind.Monster, 1, 10, new Place(1, x, 0, 0))
@@ -27,9 +27,9 @@ public sealed class SpellRunTests
         return (fight, me, first, second);
     }
 
-    private static FightSpell Spell(params SpellEffect[] effects) => new(1, 1, 10, Cost: 2, MinRange: 0, MaxRange: 9, effects);
+    internal static FightSpell Spell(params SpellEffect[] effects) => new(1, 1, 10, Cost: 2, MinRange: 0, MaxRange: 9, effects);
 
-    private static SpellEffect Does(int action, EffectTargets targets, params float[] values) => new(1, action, 1)
+    internal static SpellEffect Does(int action, EffectTargets targets, params float[] values) => new(1, action, 1)
     {
         Area = AreaShape.Point, Targets = targets, Chance = new PerLevel(100, 0), MaxLevel = 200,
         Values = [.. values.Select(value => new PerLevel(value, 0))],
@@ -185,7 +185,7 @@ public sealed class SpellRunTests
         if (MapTests.Client is not { } client)
             return;
         var book = new SpellBook(client);
-        var spells = new FightSpells(book);
+        var spells = new FightSpells(book, Monster.All(client));
         List<string> nothing = [];
         int all = 0;
         foreach (Breed breed in Breed.All(client).Values)
@@ -209,6 +209,6 @@ public sealed class SpellRunTests
                     nothing.Add($"{breed.Id}:{row.Id}");
             }
 
-        Assert.True(nothing.Count <= 39, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
+        Assert.True(nothing.Count <= 28, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
     }
 }

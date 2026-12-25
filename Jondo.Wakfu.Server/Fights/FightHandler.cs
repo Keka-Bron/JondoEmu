@@ -40,6 +40,7 @@ public sealed class FightHandler(
             return In(client, fight => fight.CastAsync(client, cast.SpellUid, cast.Target));
         };
         handlers["FighterTurnEndRequest"] = (client, _) => In(client, fight => fight.PassAsync(client));
+        handlers["FightRecoveryRequest"] = (client, _) => In(client, fight => fight.RecoverAsync(client));
         handlers["LeaveFightRequest"] = (client, _) => LeaveAsync(client);
         handlers["FightLeft"] = (client, _) => LeftAsync(client);
         handlers["FightActionGroupEnd"] = (_, _) => Task.CompletedTask;
@@ -96,7 +97,7 @@ public sealed class FightHandler(
         var fight = new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client)],
             [.. challengers.Of(group).OrderByDescending(monster => monster.Id == target)], clock,
-            result => EndAsync(result, group));
+            result => EndAsync(result, group)) { Log = log };
         _fights[client] = fight;
         client.Walk = [];
         log($"fight {fight.Id}: character {character.Id} against {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
@@ -110,7 +111,7 @@ public sealed class FightHandler(
         List<Fighter> players = [.. result.Fight.Fighters.Where(fighter => fighter.Who.Client is not null)];
         long share = won ? group.Experience / players.Count : 0;
         List<FightShare> shares = [];
-        foreach (Fighter fighter in result.Fight.Fighters)
+        foreach (Fighter fighter in result.Fight.Fighters.Where(each => each.Summoner is null))
         {
             if (fighter.Who.Client is not { Character: { } character } client)
             {

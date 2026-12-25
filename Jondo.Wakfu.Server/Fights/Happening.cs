@@ -1,0 +1,114 @@
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>When, in the course of an effect, those that wait for it are set off; the numbers are the lists of <see cref="SpellEffect.Triggers"/>.</summary>
+public enum Moment
+{
+    BeforeWorkingOut = 0,
+    BeforeDoing = 1,
+    AfterDoing = 3,
+
+    /// <summary>For what is not an effect: a turn that starts, a spell that is cast…</summary>
+    Event = 5,
+}
+
+/// <summary>Something that goes on in a fight and may set off what waits for it: an effect, or an event of the fight itself.</summary>
+internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter? target)
+{
+    public IReadOnlySet<int> Ids { get; } = ids;
+    public Fighter? Caster { get; } = caster;
+    public Fighter? Target { get; } = target;
+
+    /// <summary>Null for an event.</summary>
+    public SpellEffect? Effect { get; init; }
+    public FightSpell? Spell { get; init; }
+
+    /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
+    public bool Indirect { get; init; }
+
+    /// <summary>How much it comes to: those set off before it is done may change it.</summary>
+    public int Value { get; set; }
+
+    /// <summary>In hundredths, added up to what the damage inflicted adds.</summary>
+    public int Bonus { get; set; }
+
+    public static Happening Of(int id, Fighter who, Fighter? target = null) => new(new HashSet<int> { id }, who, target ?? who);
+}
+
+/// <summary>What sets effects off, by the client's numbers.</summary>
+public static class FightEvent
+{
+    public const int Heal = 1, Damage = 2;
+
+    /// <summary>A turn of the holder starts; it is about to end, and it ends.</summary>
+    public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
+
+    public const int RoundStart = 1003, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+
+    private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
+
+    /// <summary>All that somebody may be waiting for of an effect.</summary>
+    internal static IReadOnlySet<int> Of(SpellEffect effect, bool indirect, bool fromBehind)
+    {
+        HashSet<int> ids = [0, .. effect.Triggers.ElementAtOrDefault(6) ?? []];
+        if (effect.DamageElement is { } element)
+        {
+            ids.Add(Damage);
+            if (element switch
+                {
+                    Element.Fire => 5, Element.Water => 6, Element.Air => 7, Element.Earth => 8, Element.Stasis => 9, Element.Light => 11, _ => 0,
+                } is > 0 and var its)
+                ids.Add(its);
+            if (fromBehind)
+                ids.Add(FromBehind);
+            if (indirect)
+                ids.Add(Indirect);
+            foreach (var (mark, id) in new[] { (EffectMark.Area, Area), (EffectMark.SingleTarget, SingleTarget), (EffectMark.Far, Far), (EffectMark.Close, Close) })
+                if (effect.Has(mark))
+                    ids.Add(id);
+        }
+        else if (EffectAction.HealElement(effect.Action) is not null)
+            ids.Add(Heal);
+
+        if (effect.Action == EffectAction.LifeStealHeal)
+            ids.Add(20);
+        if (Movement(effect.Action) is > 0 and var moves)
+            ids.Add(moves);
+        if (StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both)
+            ids.Add(change.Sign > 0 ? both.Gain : both.Loss);
+        return ids;
+    }
+
+    private static int Movement(int action) => action switch
+    {
+        EffectAction.Swap => 184, EffectAction.Push => 187, EffectAction.Pull => 188, EffectAction.Kill => 192, EffectAction.Approach => 193,
+        EffectAction.GoAway => 194, EffectAction.TeleportCaster => 197, EffectAction.TeleportTarget => 198, EffectAction.Summon => 2130,
+        EffectAction.TakeState => 2225, EffectAction.PutState => 2226, EffectAction.ActionPointsGain => 51, EffectAction.ActionPointsBoost => 53,
+        EffectAction.ActionPointsLoss => 77, EffectAction.ActionPointsLower => 78, EffectAction.MovementPointsGain => 61,
+        EffectAction.MovementPointsBoost => 63, EffectAction.MovementPointsLoss => 79, EffectAction.MovementPointsLower => 80,
+        EffectAction.WakfuPointsGain => 67, EffectAction.WakfuPointsLoss => 68, EffectAction.ArmorGain or EffectAction.ArmorGift => 2235,
+        EffectAction.ArmorLoss => 2236, _ => 0,
+    };
+
+    /// <summary>The numbers of having more of something and of having less.</summary>
+    private static (int Gain, int Loss) OfStat(FighterStat stat) => stat switch
+    {
+        FighterStat.Lock => (211, 212), FighterStat.Dodge => (209, 210), FighterStat.CriticalHit => (222, 221), FighterStat.Range => (205, 206),
+        FighterStat.RearMastery => (213, 214), FighterStat.RearResistance => (215, 216), FighterStat.HealingMastery => (181, 182),
+        FighterStat.ElementalMastery => (121, 122), FighterStat.FireMastery => (161, 162), FighterStat.WaterMastery => (131, 132),
+        FighterStat.EarthMastery => (141, 142), FighterStat.AirMastery => (151, 152), FighterStat.ElementalResistance => (71, 72),
+        FighterStat.FireResistance => (111, 112), FighterStat.WaterResistance => (81, 82), FighterStat.EarthResistance => (91, 92),
+        FighterStat.AirResistance => (101, 102), FighterStat.Initiative => (173, 174), FighterStat.DamageInflicted => (245, 246),
+        FighterStat.CriticalMastery => (217, 218), FighterStat.CriticalResistance => (219, 220), FighterStat.Willpower => (2255, 2256),
+        FighterStat.Block => (223, 224), FighterStat.ArmorLimit => (2315, 2316), FighterStat.ArmorErosion => (2317, 2318),
+        FighterStat.StasisMastery => (165, 166), FighterStat.StasisResistance => (115, 116), FighterStat.IndirectDamage => (241, 242),
+        FighterStat.MeleeMastery => (225, 226), FighterStat.DistanceMastery => (227, 228), FighterStat.SingleTargetMastery => (229, 230),
+        FighterStat.AreaMastery => (231, 232), FighterStat.BerserkMastery => (233, 234), FighterStat.LightMastery => (167, 168),
+        FighterStat.LightResistance => (117, 118), FighterStat.QuadramentalBreeze => (2244, 2245), FighterStat.HealsPerformed => (239, 240),
+        FighterStat.OuginakResource => (2252, 2253), FighterStat.ArmorGiven => (2264, 2265), FighterStat.ArmorReceived => (2266, 2267),
+        FighterStat.StasisPoints => (2272, 2273),
+        >= FighterStat.FecaResource and <= FighterStat.FoggernautResource => (2283 + 2 * (stat - FighterStat.FecaResource), 2284 + 2 * (stat - FighterStat.FecaResource)),
+        _ => default,
+    };
+}

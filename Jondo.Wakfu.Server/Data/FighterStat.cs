@@ -35,6 +35,11 @@ public enum FighterStat
     DamageReduction = 49,
     Charge = 50,
     CriticalMastery = 52,
+
+    /// <summary>What each breed gathers in a fight, one after another up to the Foggernaut's.</summary>
+    FecaResource = 54,
+    FoggernautResource = 69,
+
     Willpower = 86,
     Block = 87,
     ArmorLimit = 88,
@@ -56,6 +61,7 @@ public enum FighterStat
     LightResistance = 110,
     QuadramentalBreeze = 111,
     HealsPerformed = 114,
+    OuginakResource = 117,
     ArmorGiven = 120,
     ArmorReceived = 121,
     StasisPoints = 123,

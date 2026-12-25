@@ -8,6 +8,9 @@ public sealed record SpellState(int Id, int MaxLevel)
 
     public bool EndsWithTurn { get; init; }
 
+    /// <summary>What takes it away, by the numbers of the triggers.</summary>
+    public IReadOnlyList<int> EndedBy { get; init; } = [];
+
     /// <summary>Whether another of the same level or more takes its place.</summary>
     public bool Replaceable { get; init; }
 
@@ -26,7 +29,7 @@ public sealed record SpellState(int Id, int MaxLevel)
     {
         int id = row.Int();
         short maxLevel = row.Short();
-        row.Ints();                                      // what ends it
+        int[] endedBy = row.Ints();
         int[] turns = row.Ints();
         row.Ints();                                      // the same in half turns
         bool endsWithTurn = row.Bool();
@@ -49,6 +52,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         row.Short();
         return new SpellState(id, maxLevel)
         {
+            EndedBy = endedBy,
             Turns = new PerLevel(turns.ElementAtOrDefault(0), turns.ElementAtOrDefault(1) / 1000f),
             EndsWithTurn = endsWithTurn,
             Replaceable = replaceable,

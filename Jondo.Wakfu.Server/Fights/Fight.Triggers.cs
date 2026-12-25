@@ -1,0 +1,87 @@
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>What waits on somebody for something to happen, and is set off or taken away by it.</summary>
+public sealed partial class Fight
+{
+    /// <summary>However effects set each other off, after so many in one go something is wrong and they stop.</summary>
+    private const int MostSetOff = 500;
+
+    /// <summary>What is being carried out because of something else: nothing sets itself off again.</summary>
+    private readonly HashSet<(int Effect, long Caster, long Target)> _goingOn = [];
+    private int _setOff;
+
+    /// <summary>The spell being cast, for the conditions that ask for it.</summary>
+    internal FightSpell? Casting { get; private set; }
+
+    /// <summary>An event of the fight itself, such as a turn that starts.</summary>
+    internal void Raise(int id, Fighter who, Fighter? target = null) => Raise(Happening.Of(id, who, target), Moment.Event);
+
+    /// <summary>Sets off all that was waiting for something, and takes away what lasted only until then.</summary>
+    internal void Raise(Happening what, Moment moment)
+    {
+        if (what.Effect?.Has(EffectMark.Silent) == true)
+            return;
+        bool quiet = what.Effect is { } effect && (effect.Quiet || effect.Has(EffectMark.Quiet));
+        List<Lasting> ended = [], ready = [];
+        foreach (Lasting each in _fighters.SelectMany(fighter => fighter.Lasting))
+        {
+            if (each.Effect == what.Effect || (quiet && !each.Effect.Has(EffectMark.AlwaysSetOff)) || !Concerns(each, what))
+                continue;
+            if (moment is Moment.AfterDoing or Moment.Event && (Meets(each.Effect, 2, what) || (each.State?.EndedBy.Any(what.Ids.Contains) ?? false)))
+                ended.Add(each);
+            if (each.Waits && Meets(each.Effect, (int)moment, what))
+                ready.Add(each);
+        }
+
+        foreach (Lasting each in ended)
+            TakeAway(each);
+        foreach (Lasting each in ready.OrderByDescending(each => each.Effect.Priority).ThenBy(each => each.Effect.Id).ThenBy(each => each.Uid))
+            if (each.Holder.Lasting.Contains(each))
+                SetOff(each, what);
+    }
+
+    private static bool Meets(SpellEffect effect, int list, Happening what) =>
+        effect.Triggers.ElementAtOrDefault(list) is { Count: > 0 } ids && ids.Any(what.Ids.Contains);
+
+    private static bool Concerns(Lasting waiting, Happening what) => waiting.Effect.Listens switch
+    {
+        TriggerListener.Caster => what.Caster == waiting.Holder,
+        TriggerListener.Anybody => true,
+        _ => what.Target == waiting.Holder,
+    };
+
+    private void SetOff(Lasting waiting, Happening what)
+    {
+        Fighter? target = waiting.Effect.HitsWhenSetOff switch
+        {
+            TriggerRole.Holder => waiting.Holder,
+            TriggerRole.Other => waiting.Caster,
+            TriggerRole.OutsideCaster => what.Caster,
+            TriggerRole.OutsideTarget => what.Target,
+            _ => waiting.Target,
+        };
+        Fighter? caster = waiting.Effect.CastsWhenSetOff switch
+        {
+            TriggerRole.Holder => waiting.Holder,
+            TriggerRole.Other => waiting.Target,
+            TriggerRole.OutsideCaster => what.Caster,
+            TriggerRole.OutsideTarget => what.Target,
+            _ => waiting.Caster,
+        };
+        if (Over || caster is null || target is null || waiting.Run is null || _setOff >= MostSetOff
+            || !_goingOn.Add((waiting.Effect.Id, caster.Id, target.Id)))
+            return;
+        _setOff++;
+        try
+        {
+            if (waiting.Run.SetOff(waiting, caster, target, what) && waiting.Times > 0 && --waiting.Times == 0)
+                TakeAway(waiting);
+        }
+        finally
+        {
+            _goingOn.Remove((waiting.Effect.Id, caster.Id, target.Id));
+        }
+    }
+}

@@ -10,6 +10,7 @@ public enum Characteristic : byte
     MovementPoints = 3,
     WakfuPoints = 4,
     Initiative = 35,
+    Armor = 97,
 }
 
 /// <summary>How much somebody has of something now, and how much it can have.</summary>

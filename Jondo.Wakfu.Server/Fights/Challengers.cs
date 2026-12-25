@@ -9,24 +9,11 @@ namespace Jondo.Wakfu.Server.Fights;
 public sealed class Challengers(FightSpells spells, IReadOnlyDictionary<int, Breed> breeds)
 {
     public static Challengers From(string clientFolder) =>
-        new(new FightSpells(new SpellBook(clientFolder)), Breed.All(clientFolder));
+        new(new FightSpells(new SpellBook(clientFolder), Monster.All(clientFolder)), Breed.All(clientFolder));
 
     public IReadOnlyList<Challenger> Of(MonsterGroup group) => [.. group.Monsters.Select(Of)];
 
-    public Challenger Of(WorldMonster monster)
-    {
-        int Has(FighterStat stat) => monster.Kind.At(stat, monster.Level);
-        return new Challenger(monster.Id, ActorKind.Monster, monster.Kind.Id, monster.Level, monster.Place)
-        {
-            Health = Math.Max(1, Has(FighterStat.Health)),
-            ActionPoints = Has(FighterStat.ActionPoints),
-            MovementPoints = Has(FighterStat.MovementPoints),
-            WakfuPoints = Has(FighterStat.WakfuPoints),
-            Initiative = Has(FighterStat.Initiative),
-            Stat = Has,
-            Spells = spells.OfMonster(monster.Kind, monster.Level),
-        };
-    }
+    public Challenger Of(WorldMonster monster) => spells.Of(monster.Kind, monster.Level, monster.Id, monster.Place);
 
     public Challenger Of(WakfuCharacter character, WakfuConnection client)
     {
@@ -42,6 +29,7 @@ public sealed class Challengers(FightSpells spells, IReadOnlyDictionary<int, Bre
             Initiative = breed.At(FighterStat.Initiative, level),
             Stat = stat => breed.At(stat, level),
             Spells = spells.OfBreed(character.Breed, level),
+            Passives = spells.PassivesOf(character.Breed, level),
             Client = client,
         };
     }

@@ -10,7 +10,7 @@ public static class MonsterMind
         Fighter? enemy = Enemy(fight, self);
         if (enemy is null)
             return;
-        if (Best(fight, self, self.Cell, enemy.Cell) is null)
+        if (Best(fight, self, self.Cell, enemy.Cell) is null && !self.Has(FightProperty.DoesNotMove))
             Approach(fight, self, enemy);
         while (!fight.Over && enemy.Alive && Best(fight, self, self.Cell, enemy.Cell) is { } spell)
             fight.Cast(self, spell, enemy.Cell);
@@ -21,7 +21,7 @@ public static class MonsterMind
             .MinBy(other => Arena.Distance(self.Cell, other.Cell));
 
     private static FightSpell? Best(Fight fight, Fighter self, Cell from, Cell target) =>
-        self.Who.Spells.Where(spell => spell.Hurts && (spell.Cost > 0 || spell.PerTurn > 0) && fight.CanCast(self, spell, from, target))
+        self.Has(FightProperty.CannotCast) ? null : self.Who.Spells.Where(spell => spell.Hurts && (spell.Cost > 0 || spell.PerTurn > 0) && fight.CanCast(self, spell, from, target))
             .MaxBy(spell => spell.Power / (spell.Cost + 1.0));
 
     /// <summary>Walks towards the enemy only as far as it takes to reach it with something.</summary>
