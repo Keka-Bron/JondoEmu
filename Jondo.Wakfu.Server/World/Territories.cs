@@ -17,6 +17,9 @@ public sealed class Territories
     /// <summary>Whoever is this much above the lowest of its family is another boss of its dungeon.</summary>
     private const int SameKindOfLevel = 12;
 
+    /// <summary>The dungeons of the first group of levels are of 12, and its crafts of 1.</summary>
+    private const int FirstGroupEnds = 20;
+
     private const int Astrub = 527, BowMeows = 563;
 
     private readonly WorldMaps _maps;
@@ -72,6 +75,10 @@ public sealed class Territories
             };
         }).Where(area => area.Groups > 0)),
     ];
+
+    /// <summary>The level of the crafts for the resources of a territory, by who lives there.</summary>
+    public int CraftLevelOf(Protector protector) =>
+        protector.Monsters.SelectMany(wanted => _dungeons[wanted.Family]).Select(dungeon => dungeon.Level).DefaultIfEmpty(1).Min() is var level && level < FirstGroupEnds ? 1 : level;
 
     /// <summary>The usual ones of a family: those of its dungeon but the boss, or whoever can be fought when it has none.</summary>
     private Monster[] KindsOf(int family)

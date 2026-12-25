@@ -25,6 +25,10 @@ public sealed record GoalContent
     public bool Competitive { get; init; }
     public int AtLevel { get; init; }
 
+    /// <summary>Taking one of these resources, or making one of these items, as many times as it says.</summary>
+    public IReadOnlyList<int> Collect { get; init; } = [];
+    public IReadOnlyList<int> Make { get; init; } = [];
+
     /// <summary>Using one of these things of the world.</summary>
     public IReadOnlyList<long> Use { get; init; } = [];
 

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 
@@ -24,6 +25,9 @@ public sealed class Scenery
 
     /// <summary>What the client's folder says there is; without it, nothing.</summary>
     public WorldElements? Elements { get; set; }
+
+    /// <summary>What else there is in the cells that come into sight.</summary>
+    public Func<long, Func<Place, bool>, IEnumerable<IToClient>> More { get; set; } = (_, _) => [];
 
     /// <summary>The world has just been loaded: the client is on its square and has nothing yet.</summary>
     public Task ArriveAsync(WakfuConnection client)
@@ -111,6 +115,8 @@ public sealed class Scenery
         ];
         if (fresh.Count > 0)
             await client.SendAsync(new ElementsAppear(fresh));
+        foreach (IToClient more in More(place.World, cell => SquareOf(cell) is var of && Touch(of, square) && !(sameWorld && Touch(of, last))))
+            await client.SendAsync(more);
     }
 
     /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
@@ -129,7 +135,7 @@ public sealed class Scenery
     private static bool Touch((int X, int Y) one, (int X, int Y) other) =>
         Math.Abs(one.X - other.X) <= 1 && Math.Abs(one.Y - other.Y) <= 1;
 
-    private static (int X, int Y) SquareOf(Place place) => SquareOf(place.X, place.Y);
+    public static (int X, int Y) SquareOf(Place place) => SquareOf(place.X, place.Y);
 
     private static (int X, int Y) SquareOf(int x, int y) =>
         ((int)Math.Floor(x / (double)MapBlock.Side), (int)Math.Floor(y / (double)MapBlock.Side));

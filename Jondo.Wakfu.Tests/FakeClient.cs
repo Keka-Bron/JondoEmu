@@ -35,7 +35,7 @@ internal sealed class FakeClient : IDisposable
         Frame? frame = await Frames.ReadFromServerAsync(Stream, patience.Token);
         if (frame is not { } heard)
             return null;
-        Assert.Equal(name, Profile.ToClient.Single(pair => pair.Value == heard.Opcode).Key);
+        Assert.Contains(name, Profile.ToClient.Where(pair => pair.Value == heard.Opcode).Select(pair => pair.Key));
         return new WireReader(heard.Body);
     }
 

@@ -12,6 +12,7 @@ public enum ElementKind : short
     Trigger = 2,
     StopTrigger = 3,
     ZoneTrigger = 6,
+    CraftTable = 8,
     Door = 12,
     Generic = 21,
     BoatBoard = 24,

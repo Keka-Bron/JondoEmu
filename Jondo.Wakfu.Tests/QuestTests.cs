@@ -48,7 +48,7 @@ public sealed class QuestTests : IAsyncLifetime
         {
             Assert.Contains(goal.Key, book.Goals.Keys);
             Assert.All(goal.Value.Talk.Concat(goal.Value.Kill), kind => Assert.Contains(kind, kinds.Keys));
-            Assert.All(goal.Value.Items, item => Assert.Contains(item.Key, items.Keys));
+            Assert.All(goal.Value.Items.Keys.Concat(goal.Value.Make), item => Assert.Contains(item, items.Keys));
             Assert.True(goal.Value.Quest == 0 || book.Quests.ContainsKey(goal.Value.Quest));
             Assert.True(goal.Value.Reach == 0 || book.Goals[goal.Key].Places.Count > 0);
         });

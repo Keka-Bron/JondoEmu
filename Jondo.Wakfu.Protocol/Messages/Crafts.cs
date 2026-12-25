@@ -1,0 +1,103 @@
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Protocol.Messages;
+
+/// <summary>A resource of the ground, at one of its steps.</summary>
+public readonly record struct GroundResource(int Kind, int X, int Y, int Altitude, int Step);
+
+/// <summary>The resources of a square of the map that comes into sight. The client forgets them with their square.</summary>
+public sealed record ResourcesAppear(int SquareX, int SquareY, IReadOnlyList<GroundResource> Resources) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        ProtoWriter all = new ProtoWriter().Number(1, SquareX).Number(2, SquareY);
+        foreach (GroundResource one in Resources)
+            all.Message(3, new ProtoWriter().Number(1, one.Kind).Number(2, one.X).Number(3, one.Y).Number(4, one.Altitude)
+                .Number(5, one.Step).Flag(6, false).Number(7, 0).Number(8, 0));
+        writer.Raw(all.ToArray());
+    }
+}
+
+/// <summary>A resource goes to another of its steps.</summary>
+public sealed record ResourceGrows(int X, int Y, int Altitude, int Step) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(X).Int(Y).Short(Altitude).Short(Step).Long(0).Int(0);
+}
+
+/// <summary>What somebody is busy with, by the client's numbers.</summary>
+public static class Occupation
+{
+    public const short Collecting = 3, Making = 8;
+
+    public const byte Begins = 1, Cancelled = 2, Ends = 3;
+}
+
+/// <summary>The player wants something of a resource.</summary>
+public sealed record CollectRequest(int Collect, int X, int Y)
+{
+    public static CollectRequest Read(WireReader body)
+    {
+        var asked = new ProtoReader(body.Raw(body.Left));
+        int At(int field) => (int)(asked.Number(field) ?? 0);
+        return new(At(1), At(2), At(3));
+    }
+}
+
+/// <summary>Somebody begins, or ends, getting something of a resource.</summary>
+public sealed record CollectStarts(long CharacterId, int X, int Y, int Craft, int Collect, long Milliseconds) : IToClient
+{
+    public byte State { get; init; } = Occupation.Begins;
+
+    public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Collecting).Long(CharacterId)
+        .Long(Milliseconds).Byte(0).Int(X).Int(Y).Byte(Craft).Int(Collect).Byte(0).Double(0).Int(0);
+}
+
+/// <summary>The player has done, or left, what it was busy with.</summary>
+public sealed record OccupationEndRequest(byte State, short Occupation)
+{
+    public const byte Done = 2, Left = 3;
+
+    public static OccupationEndRequest Read(WireReader body) => new(body.Byte(), body.Short());
+}
+
+/// <summary>The experience of the account in its crafts. It stays until the client closes.</summary>
+public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience) : IToClient
+{
+    /// <summary>The place of this among all that the client keeps with the account.</summary>
+    private const int CraftsBlock = 14;
+
+    public void Write(WireWriter writer)
+    {
+        var all = new ProtoWriter();
+        foreach ((int craft, long experience) in Experience)
+            all.Message(1, new ProtoWriter().Number(1, craft).Message(2, new ProtoWriter().Number(1, experience)
+                .Message(2, new ProtoWriter().Number(1, 0).Number(2, 0).Number(3, 0).Number(4, 0)))); // how many things done
+        writer.Int(1).Int(CraftsBlock).Block(all.ToArray());
+    }
+}
+
+/// <summary>More experience in a craft.</summary>
+public sealed record CraftExperienceGain(int Craft, long Gained) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Craft).Long(Gained);
+}
+
+/// <summary>The player wants to make something on a table, so many times.</summary>
+public sealed record MakeRequest(long TableId, int Recipe, int Times)
+{
+    public static MakeRequest Read(WireReader body) => new(body.Long(), body.Int(), body.Int());
+}
+
+/// <summary>The player begins to make something: its client says when the time is over.</summary>
+public sealed record MakingBegins(long TableId, int Recipe, long Milliseconds) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(TableId).Int(Recipe).Byte(0).Long(Milliseconds).Long(0);
+}
+
+/// <summary>What came of wanting to make something.</summary>
+public sealed record MakingAnswer(byte Result, int Craft, int Level) : IToClient
+{
+    public const byte Fine = 0, UnknownRecipe = 3, TooFar = 7, NotOnThisTable = 8, BadIngredients = 10, TooEarly = 12, Failed = 13;
+
+    public void Write(WireWriter writer) => writer.Byte(Result).Int(Craft).Short(Level);
+}

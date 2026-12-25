@@ -1,0 +1,182 @@
+using System.Runtime.CompilerServices;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Crafts;
+
+/// <summary>Getting what the ground gives, making things with it, and what one learns with that.</summary>
+public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, TimeProvider clock, Action<string> log)
+{
+    /// <summary>How far one may be from a resource, in cells, and how much sooner than it should a client may say it is over.</summary>
+    private const int Reach = 2, Hurry = 300;
+
+    private const int MostTimes = 1000;
+
+    /// <summary>What somebody is doing.</summary>
+    private sealed class Work
+    {
+        public GrowingResource? Resource { get; init; }
+        public Collect? Collect { get; init; }
+        public Recipe? Recipe { get; init; }
+        public long Table { get; init; }
+        public int Left { get; set; }
+        public DateTimeOffset Over { get; set; }
+    }
+
+    private readonly ConditionalWeakTable<WakfuConnection, Work> _works = [];
+    private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
+    private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
+    private IReadOnlyDictionary<int, CraftTable> _tables = new Dictionary<int, CraftTable>();
+
+    public ResourceFields? Fields { get; private set; }
+
+    public void UseClient(string folder, ResourceFields fields) =>
+        (_loot, _recipes, _tables, Fields) = (LootList.All(folder), Recipe.All(folder), CraftTable.All(folder), fields);
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["CollectRequest"] = (client, body) => CollectAsync(client, CollectRequest.Read(body));
+        handlers["MakeRequest"] = (client, body) => MakeAsync(client, MakeRequest.Read(body));
+        handlers["OccupationEndRequest"] = (client, body) => EndAsync(client, OccupationEndRequest.Read(body));
+    }
+
+    /// <summary>The crafts of whoever has just come in, for its client.</summary>
+    public Task ArriveAsync(WakfuConnection client) =>
+        Fields is not null && client.Account is { } account ? client.SendAsync(new KnownCrafts(store.Of(account.Id))) : Task.CompletedTask;
+
+    /// <summary>What there is of the ground in some squares of a world.</summary>
+    public IEnumerable<IToClient> In(long world, Func<Place, bool> where) =>
+        Fields?.In(world).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
+            .Select(square => new ResourcesAppear(square.Key.X, square.Key.Y, [.. square.Select(each => each.Sheet)])) ?? [];
+
+    private int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
+
+    private async Task CollectAsync(WakfuConnection client, CollectRequest asked)
+    {
+        await LeaveAsync(client);
+        if (client is not { Character: { Place: var place } character, Account: not null } || Fields?.At(place.World, asked.X, asked.Y) is not { } resource
+            || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
+            return;
+        if (Math.Max(Math.Abs(place.X - asked.X), Math.Abs(place.Y - asked.Y)) > Reach || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
+            || !Fields.Hold(resource, client))
+        {
+            log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
+            return;
+        }
+
+        _works.AddOrUpdate(client, new Work { Resource = resource, Collect = collect, Over = clock.GetUtcNow().AddMilliseconds(collect.Milliseconds - Hurry) });
+        var begins = new CollectStarts(character.Id, asked.X, asked.Y, collect.Craft, collect.Id, collect.Milliseconds);
+        await client.SendAsync(begins);
+        await population.TellAroundAsync(client, begins);
+    }
+
+    private async Task MakeAsync(WakfuConnection client, MakeRequest asked)
+    {
+        await LeaveAsync(client);
+        if (client.Account is null || _recipes.GetValueOrDefault(asked.Recipe) is not { } recipe)
+            return;
+        int level = LevelOf(client, recipe.Craft);
+        byte answer =
+            travels.AtHand(client, asked.TableId) is not { Kind: ElementKind.CraftTable } element || !int.TryParse(element.Parameter, out int id)
+                || _tables.GetValueOrDefault(id) is not { } table ? MakingAnswer.TooFar
+            : table.Craft != recipe.Craft || (table.Recipes.Count > 0 && !table.Recipes.Contains(recipe.Id)) || level < recipe.Level ? MakingAnswer.NotOnThisTable
+            : quests.QuestionsOf(client)?.Holds(recipe.When) == false ? MakingAnswer.UnknownRecipe
+            : HasAll(client, recipe) ? MakingAnswer.Fine : MakingAnswer.BadIngredients;
+        if (answer != MakingAnswer.Fine)
+        {
+            log($"character {client.Character?.Id} cannot make recipe {recipe.Id}: {answer}");
+            await client.SendAsync(new MakingAnswer(answer, recipe.Craft, level));
+            return;
+        }
+
+        await BeginAsync(client, new Work { Recipe = recipe, Table = asked.TableId, Left = Math.Clamp(asked.Times, 1, MostTimes) });
+    }
+
+    private static bool HasAll(WakfuConnection client, Recipe recipe) =>
+        client.Belongings is { } belongings && recipe.Ingredients.All(each => belongings.Count(each.Item) >= each.Quantity);
+
+    private Task BeginAsync(WakfuConnection client, Work work)
+    {
+        work.Over = clock.GetUtcNow().AddMilliseconds(work.Recipe!.Milliseconds - Hurry);
+        _works.AddOrUpdate(client, work);
+        return client.SendAsync(new MakingBegins(work.Table, work.Recipe.Id, work.Recipe.Milliseconds));
+    }
+
+    private async Task EndAsync(WakfuConnection client, OccupationEndRequest ended)
+    {
+        if (!_works.TryGetValue(client, out Work? work))
+            return;
+        if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over)
+        {
+            await LeaveAsync(client);
+            return;
+        }
+
+        _works.Remove(client);
+        if (work is { Resource: { } resource, Collect: { } collect })
+            await GetAsync(client, resource, collect);
+        else if (work.Recipe is { } recipe && await MadeAsync(client, recipe) && --work.Left > 0 && HasAll(client, recipe))
+            await BeginAsync(client, work);
+    }
+
+    /// <summary>Stops whatever somebody was doing, for nothing.</summary>
+    public async Task LeaveAsync(WakfuConnection client)
+    {
+        if (!_works.TryGetValue(client, out Work? work))
+            return;
+        _works.Remove(client);
+        if (work is { Resource: { } resource, Collect: { } collect })
+        {
+            await Fields!.LetGoAsync(resource, taken: false);
+            await TellEndAsync(client, resource, collect);
+        }
+    }
+
+    private Task TellEndAsync(WakfuConnection client, GrowingResource resource, Collect collect) => client.Character is not { } character ? Task.CompletedTask
+        : population.TellAroundAsync(client, new CollectStarts(character.Id, resource.Place.X, resource.Place.Y, collect.Craft, collect.Id, 0) { State = Occupation.Ends });
+
+    private async Task GetAsync(WakfuConnection client, GrowingResource resource, Collect collect)
+    {
+        await Fields!.LetGoAsync(resource, taken: true);
+        await TellEndAsync(client, resource, collect);
+        foreach (var (item, quantity) in _loot.GetValueOrDefault(collect.LootList)?.Draw(Random.Shared) ?? [])
+            await items.GiveAsync(client, item, quantity);
+        await LearnAsync(client, collect.Craft, CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio));
+        await quests.CollectedAsync(client, resource.Kind);
+    }
+
+    private async Task<bool> MadeAsync(WakfuConnection client, Recipe recipe)
+    {
+        if (!HasAll(client, recipe))
+            return false;
+        foreach (var (item, quantity) in recipe.Ingredients)
+            await items.TakeAsync(client, item, quantity);
+        int level = LevelOf(client, recipe.Craft);
+        if (Random.Shared.Next(100) >= recipe.Luck)
+        {
+            await client.SendAsync(new MakingAnswer(MakingAnswer.Failed, recipe.Craft, level));
+            return true;
+        }
+
+        foreach (var (item, quantity) in recipe.Products)
+            await items.GiveAsync(client, item, quantity);
+        await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each));
+        await quests.MadeAsync(client, recipe);
+        return true;
+    }
+
+    private async Task LearnAsync(WakfuConnection client, int craft, long gained)
+    {
+        if (craft == 0 || gained <= 0)
+            return;
+        int before = LevelOf(client, craft);
+        store.Add(client.Account!.Id, craft, gained);
+        await client.SendAsync(new CraftExperienceGain(craft, gained));
+        if (LevelOf(client, craft) is var now && now > before)
+            log($"account {client.Account.Id} is of level {now} in craft {craft}");
+    }
+}

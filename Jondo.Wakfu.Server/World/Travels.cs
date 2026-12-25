@@ -42,7 +42,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
-        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable => true,
+        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable => true,
         _ => false,
     };
 
@@ -93,7 +93,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
-    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind != ElementKind.Activable && Scenery.IsShown(element) && CanBeUsed(element));
+    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind is not (ElementKind.Activable or ElementKind.CraftTable) && Scenery.IsShown(element) && CanBeUsed(element));
 
     /// <summary>The tables are not always exact about the floor, so it is the nearest one to what they say.</summary>
     private async Task LandAsync(WakfuConnection client, Place place, TeleporterUseRequest? into = null)

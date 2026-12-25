@@ -39,6 +39,8 @@ public sealed class WireWriter
         return this;
     }
 
+    public WireWriter Double(double value) => Long(BitConverter.DoubleToInt64Bits(value));
+
     public WireWriter Float(float value)
     {
         BinaryPrimitives.WriteSingleBigEndian(Take(4), value);

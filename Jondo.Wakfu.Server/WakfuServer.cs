@@ -5,6 +5,7 @@ using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
@@ -27,6 +28,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly Scenery _scenery = new();
     private readonly Travels _travels;
     private readonly DeviceHandler _devices;
+    private readonly CraftHandler _crafts;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -69,9 +71,12 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.UsedAsync = _quests.UsedAsync;
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
         _devices.AddTo(_handlers);
+        _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, clock ?? TimeProvider.System, log);
+        _crafts.AddTo(_handlers);
+        _scenery.More = _crafts.In;
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync]);
         _walks.Walked = _quests.ArrivedAsync;
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
@@ -96,7 +101,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents.UseClient(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons) };
+        var territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons);
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
+        _crafts.UseClient(folder, new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population));
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
@@ -157,6 +164,7 @@ public sealed class WakfuServer : IAsyncDisposable
             }
             finally
             {
+                await _crafts.LeaveAsync(client);
                 await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
             }
@@ -190,6 +198,8 @@ public sealed class WakfuServer : IAsyncDisposable
         await _accepting;
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();
+        if (_crafts.Fields is { } fields)
+            await fields.DisposeAsync();
         _key.Dispose();
         _stop.Dispose();
     }

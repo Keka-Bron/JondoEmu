@@ -1,0 +1,88 @@
+namespace Jondo.Wakfu.Server.Data;
+
+/// <summary>The kinds of resources there are, by the client's numbers.</summary>
+public enum ResourceKind
+{
+    Tree = 1,
+    Crop = 2,
+    Ore = 7,
+    Plant = 10,
+    Fish = 20,
+}
+
+/// <summary>What one can get of a resource at one of its steps.</summary>
+/// <param name="Craft">The craft it is for, and at which level of it.</param>
+/// <param name="Milliseconds">How long it takes.</param>
+/// <param name="LootList">What it gives.</param>
+/// <param name="Ratio">The experience of it.</param>
+public sealed record Collect(int Id, int Craft, int Level, int Milliseconds, int LootList, float Ratio);
+
+/// <summary>Something that grows, or not, in the ground of the worlds.</summary>
+public sealed record Resource(int Id, ResourceKind Kind)
+{
+    /// <summary>The step of what has just been taken.</summary>
+    public const int Taken = 16;
+
+    /// <summary>Whether nobody can stand where it is.</summary>
+    public bool Blocks { get; init; }
+
+    public IReadOnlyDictionary<int, IReadOnlyList<Collect>> Steps { get; init; } = new Dictionary<int, IReadOnlyList<Collect>>();
+
+    /// <summary>The craft level it wants; 0 when it is for none.</summary>
+    public int Level => Steps.Values.SelectMany(step => step).Where(collect => collect.LootList != 0).Select(collect => collect.Level).DefaultIfEmpty().Min();
+
+    /// <summary>The last of its steps, the rarest one.</summary>
+    public int LastStep => Steps.Keys.Where(step => step != Taken).DefaultIfEmpty(1).Max();
+
+    public static IReadOnlyDictionary<int, Resource> All(string clientFolder) =>
+        GameTable.Open(clientFolder, TableId.Resource).Rows(Read, whole: false).ToDictionary(resource => resource.Id);
+
+    private static Resource Read(RowReader row)
+    {
+        int id = row.Int();
+        var kind = (ResourceKind)row.Int();
+        row.Int();                                       // how long it lasts, and the weather it likes
+        row.Short();
+        row.Short();
+        bool blocks = row.Bool();
+        row.Bool();
+        row.Bool();
+        row.Bool();
+        row.Short();
+        row.Ints();                                      // its properties, and the monsters it turns into
+        row.Ints();
+        var steps = row.Many(() =>
+        {
+            int step = row.Int();
+            Collect[] collects = row.Many(() => ReadCollect(row));
+            for (int skipped = 0; skipped < 6; skipped++) // how it looks and sounds
+                row.Int();
+            return (step, collects);
+        });
+        return new Resource(id, kind)
+        {
+            Blocks = blocks, Steps = steps.GroupBy(each => each.step).ToDictionary(same => same.Key, same => (IReadOnlyList<Collect>)same.First().collects),
+        };
+    }
+
+    private static Collect ReadCollect(RowReader row)
+    {
+        int id = row.Int(), craft = row.Int();
+        row.Int();                                       // its place in the menu
+        int level = row.Int();
+        row.Int();                                       // how many players it takes, and what they seem to do
+        row.Int();
+        int milliseconds = row.Int();
+        row.Int();
+        row.Int();
+        row.Text();
+        row.Bool();
+        int list = row.Int();
+        float ratio = row.Float();
+        row.Int();
+        row.Many(() => (row.Int(), row.Short(), row.Short()));
+        row.Int();
+        row.Bool();
+        return new Collect(id, craft, level, milliseconds, list, ratio);
+    }
+}

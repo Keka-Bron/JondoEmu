@@ -13,6 +13,8 @@ public sealed class QuestBook
         ByTalk = Look(goal => goal.Talk);
         ByKill = Look(goal => goal.Kill);
         ByUse = content.Goals.SelectMany(goal => goal.Value.Use.Select(element => (element, goal: goal.Key))).ToLookup(each => each.element, each => each.goal);
+        ByCollect = Look(goal => goal.Collect);
+        ByMake = Look(goal => goal.Make);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
@@ -42,6 +44,8 @@ public sealed class QuestBook
     public ILookup<int, int> ByKill { get; }
     public ILookup<int, int> ByDungeon { get; }
     public ILookup<long, int> ByUse { get; }
+    public ILookup<int, int> ByCollect { get; }
+    public ILookup<int, int> ByMake { get; }
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
     public IReadOnlyList<int> ByLevel { get; }

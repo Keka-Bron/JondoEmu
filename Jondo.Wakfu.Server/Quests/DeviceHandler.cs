@@ -66,8 +66,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 await worlds.TravelAsync(client, place);
                 break;
             case ActivableEffect.LootList when _loot.GetValueOrDefault(Number(0)) is { } list:
-                foreach (LootListEntry entry in list.Entries.Where(entry => Random.Shared.NextDouble() < entry.Rate))
-                    await items.GiveAsync(client, entry.Item, Math.Max(1, entry.Quantity));
+                foreach (var (item, quantity) in list.Draw(Random.Shared))
+                    await items.GiveAsync(client, item, quantity);
                 await quests.DoneAsync(client, step.Goals);
                 break;
             case ActivableEffect.Kamas:

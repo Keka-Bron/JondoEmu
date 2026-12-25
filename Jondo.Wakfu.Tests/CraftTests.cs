@@ -1,0 +1,103 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What the ground gives and what is made of it.</summary>
+public sealed class CraftTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const int Farmer = 64;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    [Fact]
+    public void Crafts_go_up_as_the_client_counts()
+    {
+        Assert.Equal([0, 19, 75, 7500, 8534], new[] { 1, 2, 3, 21, 22 }.Select(CraftExperience.Of));
+        Assert.Equal([1, 1, 2, 3, 21, 22], new long[] { 0, 18, 19, 150, 7501, 8534 }.Select(CraftExperience.LevelAt));
+        Assert.Equal((150L, 150L, 75L, 0L), (CraftExperience.Gain(1, 1, 1.5f), CraftExperience.Gain(21, 1, 1.5f), CraftExperience.Gain(26, 1, 1.5f), CraftExperience.Gain(31, 1, 1.5f)));
+    }
+
+    [Fact]
+    public void A_list_gives_one_of_its_things_each_time()
+    {
+        var list = new LootList(1, 1, [new(5, 0.5, 1, 3), new(6, 0.5, 2, 2)]);
+        var luck = new Random(1);
+        List<(int Item, int Quantity)> all = [.. Enumerable.Range(0, 200).SelectMany(_ => list.Draw(luck))];
+        Assert.Equal(200, all.Count);
+        Assert.All(all, each => Assert.True(each is (5, >= 1 and <= 3) or (6, 2)));
+    }
+
+    [Fact]
+    public void Every_recipe_and_table_is_read()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        IReadOnlyDictionary<int, Recipe> recipes = Recipe.All(client);
+        IReadOnlyDictionary<int, CraftTable> tables = CraftTable.All(client);
+        IReadOnlyDictionary<int, Item> items = new ItemBook(client).Items;
+        Assert.True(recipes.Count > 5000 && tables.Count > 20);
+        Assert.All(recipes.Values, recipe => Assert.True(recipe.Luck is > 0 and <= 100 && recipe.Products.All(product => product.Quantity > 0)));
+        Assert.True(recipes.Values.Count(recipe => recipe.Products.All(product => items.ContainsKey(product.Item))) > 5000);
+        Assert.Contains(tables.Values, table => table.Craft == Farmer && table.Recipes.Count > 0 && table.Recipes.All(recipes.ContainsKey));
+    }
+
+    [Fact]
+    public async Task A_plant_of_wheat_is_cut_and_grows_again()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        var elements = new WorldElements(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        await using var fields = new ResourceFields(client, maps, elements, new Territories(client, maps, elements, kinds, new Dungeons(client, maps, kinds)), new Population());
+        Assert.True(fields.In(527).Count > 800);
+        GrowingResource wheat = fields.In(527).First(each => each.Kind is { Kind: ResourceKind.Crop, Level: 1 } && each.Step == 2);
+
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], wheat.Place with { X = wheat.Place.X + 1 }) { IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        (FakeClient arrived, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = arrived;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await me.WaitForAsync("ResourcesAppear");
+
+        Collect straw = wheat.Kind.Steps[2][0];
+        await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, straw.Id).Number(2, wheat.Place.X).Number(3, wheat.Place.Y).ToArray());
+        WireReader begins = await me.WaitForAsync("CollectStarts");
+        Assert.Equal((Occupation.Begins, Occupation.Collecting, id, (long)straw.Milliseconds), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
+        await Task.Delay(straw.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting).ToArray());
+        WireReader grows;
+        do                                               // the others grow meanwhile
+            grows = await me.WaitForAsync("ResourceGrows");
+        while ((grows.Int(), grows.Int()) != (wheat.Place.X, wheat.Place.Y));
+        Assert.Equal((wheat.Place.Altitude, (short)Resource.Taken), (grows.Short(), grows.Short()));
+        WireReader learnt = await me.WaitForAsync("CraftExperienceGain");
+        Assert.Equal((Farmer, 150L), (learnt.Int(), learnt.Long()));
+        Assert.Equal(150, _store.Storage.Crafts.Of(3)[Farmer]);
+    }
+}

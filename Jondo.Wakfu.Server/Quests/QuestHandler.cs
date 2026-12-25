@@ -59,6 +59,13 @@ public sealed class QuestHandler(
         client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
             ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime) : null;
 
+    /// <summary>Something of the ground has been taken.</summary>
+    public Task CollectedAsync(WakfuConnection client, Resource resource) => DoAsync(client, book => book.ByCollect[resource.Id].Select(goal => (goal, 1)));
+
+    /// <summary>Something has been made.</summary>
+    public Task MadeAsync(WakfuConnection client, Recipe recipe) =>
+        DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity))));
+
     /// <summary>Goals that something of the world was there for.</summary>
     public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals) => DoAsync(client, _ => goals.Select(goal => (goal, 1)));
 
