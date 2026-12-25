@@ -4,29 +4,30 @@
 
 > 💬 **Want to test or contribute?** Join the [Jondo Discord server](https://discord.gg/NMtXeTnkr) to report bugs, try new builds and talk about development.
 
-High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11-Stable and 3.8.2.5-Experimental)** written in C# (**.NET 10**), with decoupled modular projects, a SQLite data layer, a combat engine driven entirely by client data — PvM, duels and Koliseo — a cross-platform launcher and a world editor.
+High-performance server emulator for the **Ankama worlds**: **Dofus 3 (Unity)**, **Dofus 2.07 (Flash)** and **Wakfu**, written in C# (**.NET 10**), with decoupled modular projects, a SQLite data layer, combat engines driven entirely by client data, a cross-platform launcher and a world editor.
 
-> ⚠️ **Runs against Dofus 3 clients 3.6.10.11 and 3.6.10.10.** The live game is on 3.8, so the
-> official launcher does not provide a client that works here — the [installer](#-quick-start)
-> downloads the right one. Ankama renames every protobuf message on some patches; the toolchain for that is in
-> [Surviving the next patch](#-surviving-the-next-patch). Roadmap: Migration to 3.8 is planned on January 2027.
->
-> 🧪 **Experimental: client 3.8.2.5.** Choose it in the launcher, above the play button: it downloads that
-> client and sets up its server beside the usual one, with the same accounts and separate characters. Expect
-> things that do not work yet.
->
-> 🧪 **Experimental: Dofus 2.07 (August 2012, Flash).** Choose «2.07 (August 2012)» in the launcher. Ankama no
-> longer serves this client and the emulator does not host it: the launcher opens the community's archived copy
-> in your browser, then finds the downloaded `Release_2.7.6.rar` and unpacks it, checking every file. Its server
-> runs beside the usual one, with the same accounts and separate characters. So far: the world with its
-> monsters, NPCs, doors, zaaps and zaapis, fights, experience, characteristics and spells, inventory, equipment
-> and drops, the Kolizeum, parties, trades, alignment, houses, mounts, professions, and most of its quests,
-> which are being checked one by one.
->
-> 🧪 **Experimental: Wakfu 1.94.** Choose «Wakfu» in the launcher: it downloads the client from Ankama and starts
-> it against your own server, with the same accounts and separate characters. A first, basic version: making
-> characters, walking its worlds with others, chat, zaaps and other transport, a few NPCs, monsters, and
-> turn-based fights with spells, experience and levels. No quests, items, professions or dungeons yet.
+## 🎮 Playable versions
+
+One installation plays them all: choose the version in the launcher, above the play button. The accounts are the same everywhere; Dofus 3.8, Dofus 2.07 and Wakfu each keep characters of their own.
+
+| Version | Status | Client | Runs on |
+|---|---|---|---|
+| **Dofus 3.6.10.11** (Unity) | ✅ Main version | Downloaded by the [installer](#-quick-start) | Windows, Linux |
+| **Dofus 3.8.2.5** (Unity) | 🧪 Experimental | Downloaded by the launcher | Windows, Linux |
+| **Dofus 2.07** (Flash, August 2012) | 🧪 Experimental | The community's archived copy, unpacked and checked by the launcher | Windows |
+| **Wakfu 1.94** (Java) | 🧪 Experimental, first version | Downloaded by the launcher | Windows; Linux not tried yet |
+
+**What each one has so far**
+
+- **Dofus 3.6.10.11**: everything in [Emulation status](#-emulation-status). Client 3.6.10.10 works too.
+- **Dofus 3.8.2.5**: the same server and content as 3.6, with the Beliade class, its new quests and the draconic runes. Expect things that do not work yet.
+- **Dofus 2.07**: the world with its monsters, NPCs, zaaps and zaapis, fights, spells, equipment and drops, the Kolizeum, parties, trades, bid houses, alignment, houses, mounts, professions, and most of its quests, which are being checked one by one. Choose «2.07 (August 2012)»: Ankama no longer serves this client and the emulator does not host it, so the launcher opens the archived copy in your browser and then finds the downloaded `Release_2.7.6.rar`.
+- **Wakfu 1.94**: characters, the continuous worlds with other players in them, chat, zaaps and other transport, a few NPCs, monsters, and turn-based fights with spells, states, experience and levels. No quests, items, professions or dungeons yet.
+
+> ⚠️ Ankama's own launcher only provides the current client of the live game, which does not work here: let the
+> installer and the launcher fetch the right ones. Ankama renames every protobuf message on some patches; the
+> toolchain for that is in [Surviving the next patch](#-surviving-the-next-patch). Roadmap: the migration of the
+> main version to 3.8 is planned for January 2027.
 
 ## 🧙 Class spells: debug status
 
@@ -92,7 +93,8 @@ chained sub-spells against what each spell's sheet says.
 
 &nbsp;
 
-> **New here?** [Quick Start](#-quick-start) is one installer that leaves everything ready ·
+> **New here?** [Playable versions](#-playable-versions) says which games it runs ·
+> [Quick Start](#-quick-start) is one installer that leaves everything ready ·
 > [What you get](#-what-you-get) is what lands on disk ·
 > [Playing together](#playing-together-over-the-network) opens your server to a friend's machine
 
@@ -167,9 +169,9 @@ It is an **administrator**, so every command and the [admin window (F10)](#-admi
 
 > ⚠️ The test account's password is published right here. Before opening a server to other machines (`JONDO_PUBLIC_BIND=1`), change it or lower its role (a deleted one comes back at the next start): anybody who knows it is an administrator.
 
-### The Dofus client
+### The Dofus 3.6 client
 
-The live game is on 3.6.11.12 and Ankama's launcher only provides the current version, which this emulator does not support. The installer fetches 3.6.10.11 by itself; the same client is here:
+Ankama's launcher only provides the current version of the live game, which this emulator does not support. The installer fetches 3.6.10.11 by itself; the same client is here:
 
 **⬇️ [Dofus 3.6.10.11 — download](https://mega.nz/file/EIcmDRaK#lRP1LPKjc1fBLzRHDNWieTxPWNeufdNhE-OYEUTj_f0)**
 
@@ -227,6 +229,8 @@ Player and administrator actions are logged in `logs/activity.jsonl`. Credential
 ---
 
 ## ✅ Emulation status
+
+This is the state of the main version, Dofus 3.6. The others are summed up in [Playable versions](#-playable-versions).
 
 ✅ done · 🟡 partial · 🚧 in progress · ❌ missing
 
@@ -1085,9 +1089,11 @@ Shared:
 * **`Jondo.Unity.Protocol`** — message definitions and the generated `Op` layer
 * **`Jondo.Unity.Protocol.Connection`**, **`Jondo.Unity.Protocol.Game`** (and their `.Wire`) — the connection and game message codecs
 * **`Jondo.Unity.World`** — world and fight logic, buffs, areas, geometry and criteria
+* **`Jondo.Dofus2.Protocol`**, **`Jondo.Dofus2.Data`** — the messages and the data files of the Flash client, for Dofus 2.07
+* **`Jondo.Wakfu.Protocol`**, **`Jondo.Wakfu.Server`** — the messages, the world and the fights of Wakfu
 * **`Jondo.Unity.Sprites`** — draws characters and NPCs out of the client's own bones and skins
 * **`Jondo.Unity.Cytrus`** — reads Ankama's Cytrus manifests for the texture packs
-* **`Jondo.Unity.Tests`** and the three `*.Tests` suites — the xUnit tests, and the gate on publishing
+* **`Jondo.Unity.Tests`** and the other `*.Tests` suites — the xUnit tests, and the gate on publishing
 * **`Jondo.Unity.Mcp`** — the MCP server that plays the emulator through the real client, for testing
 
 The protocol toolchain, which the emulator does not depend on:
