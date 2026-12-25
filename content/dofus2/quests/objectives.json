@@ -35424,6 +35424,7 @@
    "objective": 5451,
    "kind": "auto",
    "only": true,
+   "criterion": "PO<12959,1",
    "give": [
     [
      12959,
@@ -35436,6 +35437,7 @@
    "objective": 5451,
    "kind": "auto",
    "only": true,
+   "criterion": "PO<12962,1",
    "give": [
     [
      12962,

@@ -123,6 +123,31 @@ public sealed class Dofus2QuestRepairTests
         finally { Dofus2QuestMemory.Clock = clock; }
     }
 
+    /// <summary>The next quest it offers was said first, and the lost one could not be given up.</summary>
+    [Fact]
+    public async Task Who_lost_a_race_can_say_so_before_being_offered_another_quest()
+    {
+        if (!Dofus2QuestPlayer.Ready()) return;
+        const int race = 857, next = 874, giver = 1527, about = 10691;
+        using var seat = await MsgsSeat.ComeAsync();
+        var player = seat.Player;
+        var clock = Dofus2QuestMemory.Clock;
+        var now = DateTimeOffset.UtcNow;
+        try
+        {
+            Dofus2QuestMemory.Clock = () => now;
+            await new Dofus2QuestPlayer(seat).MeetAsync(Dofus2QuestContent.StartOf(next));
+            await new Dofus2QuestPlayer(seat).MeetAsync($"Qa={race}");
+            Assert.True(Dofus2Quests.CanStart(player, next));
+            now += TimeSpan.FromSeconds(421);
+            var (map, npc) = Dofus2Npcs.PlacesOf(giver)[0];
+            player.MapId = map;
+            var heard = await seat.DoAsync(new NpcGenericActionRequestMessage { NpcId = npc.ActorId, NpcActionId = 3, NpcMapId = (int)map });
+            Assert.Equal((uint)about, Assert.Single(heard.OfType<NpcDialogQuestionMessage>()).MessageIdValue);
+        }
+        finally { Dofus2QuestMemory.Clock = clock; }
+    }
+
     [Fact]
     public async Task The_companions_of_a_quests_fight_stand_with_the_character()
     {

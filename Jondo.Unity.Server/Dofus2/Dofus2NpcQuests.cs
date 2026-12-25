@@ -4,7 +4,7 @@ namespace Jondo.Unity.Server.Dofus2;
 internal static partial class Dofus2Npcs
 {
     private const string StartsQuest = "quest.start:", ValidatesObjective = "quest.objective:", BeginsQuest = "quest.begin:",
-        HandsOver = "quest.hand:", QuestFight = "quest.fight:";
+        HandsOver = "quest.hand:", QuestFight = "quest.fight:", DropsQuest = "quest.drop:";
 
     /// <summary>Whether it starts or moves any quest at all, for anybody.</summary>
     public static bool HasQuests(Npc npc) => _overlays.ContainsKey(npc.NpcId) || Dofus2AlignQuests.Heards.Any(h => h.Npc == npc.NpcId)
@@ -48,6 +48,7 @@ internal static partial class Dofus2Npcs
                         if (action.StartsWith(BeginsQuest) && Startable(player, action) is > 0 and var quest) start.Add(quest);
                         if ((action.StartsWith(ValidatesObjective) || action.StartsWith(HandsOver)) && Dofus2Quests.Awaits(player, Arg(1), Arg(2)))
                             validate.Add(Arg(1));
+                        if (action.StartsWith(DropsQuest)) more |= Dofus2Quests.IsActive(player, Arg(1));
                         if (action.StartsWith(QuestFight)) more |= Dofus2QuestFights.May(player, parts[1]);
                     }
                     // What a quest's reply gives or marks without closing anything yet.
