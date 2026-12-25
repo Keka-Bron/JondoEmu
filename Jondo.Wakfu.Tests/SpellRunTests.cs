@@ -132,6 +132,41 @@ public sealed class SpellRunTests
     }
 
     [Fact]
+    public void A_state_brings_what_it_does_adds_up_and_goes_with_its_turns()
+    {
+        SpellEffect weakens = Does(90, EffectTargets.Anybody, 100) with { Id = 21 };
+        var state = new SpellState(5, MaxLevel: 3) { Turns = new PerLevel(1, 0), Cumulative = true, Replaceable = true, EndsWithTurn = true, Effects = [21] };
+        SpellEffect put = Does(EffectAction.PutState, Enemy, 5, 2, -1);
+        SpellEffect blow = Does(EffectKind.FireDamage, Enemy, 10) with { Criterion = "GetStateLevel(5) == 3 and HasStateFromUser(5, \"target\")" };
+        FightSpell spell = Spell(blow, put) with { EffectOf = id => id == 21 ? weakens : null, StateOf = id => id == 5 ? state : null };
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal((2, -100, 100), (one.InState(5)!.Level, one.Stat(FighterStat.ElementalResistance), one.Health));
+        fight.Cast(me, spell, one.Cell);                 // two and two, but three at the most
+        Assert.Equal((3, -100, 2), (one.InState(5)!.Level, one.Stat(FighterStat.ElementalResistance), one.Lasting.Count));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(100 - 13, one.Health);              // a quarter more without that resistance
+        fight.Age(one, starting: true);
+        Assert.NotNull(one.InState(5));
+        fight.Age(one, starting: false);
+        Assert.Empty(one.Lasting);
+        Assert.Equal(0, one.Stat(FighterStat.ElementalResistance));
+    }
+
+    [Fact]
+    public void More_movement_lasts_its_turns_and_no_longer()
+    {
+        FightSpell spell = Spell(Does(EffectAction.MovementPointsBoost, EffectTargets.Caster, 2, 1, 0) with { Turns = new PerLevel(1, 0) });
+        var (fight, me, _, _) = Met(spell, (1, 0), (9, 0));
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal((5, 5), (me.MovementPoints, me.MostMovementPoints));
+        me.Rest();
+        Assert.Equal(5, me.MovementPoints);
+        fight.Age(me, starting: true);
+        Assert.Equal((3, 3), (me.MovementPoints, me.MostMovementPoints));
+    }
+
+    [Fact]
     public void Shapes_turn_with_the_caster()
     {
         Assert.Equal(13, EffectArea.Cells(AreaShape.Circle, [2], default, 1).Count());
@@ -164,7 +199,7 @@ public sealed class SpellRunTests
                     var (fight, me, one, other) = Met(spell, (x == 0 ? 1 : x == 3 ? 1 : x, 0), (x, 2));
                     me.Hurt(50);
                     me.WakfuPoints = 3;
-                    string Now() => string.Join(';', fight.Fighters.Select(who => (who.Cell, who.Health, who.ActionPoints, who.MovementPoints, who.WakfuPoints)));
+                    string Now() => string.Join(';', fight.Fighters.Select(who => (who.Cell, who.Health, who.ActionPoints, who.MovementPoints, who.WakfuPoints, who.Lasting.Count)));
                     string before = Now();
                     fight.Cast(me, spell, new Cell(x, y, 0));
                     done |= Now() != before;
@@ -174,6 +209,6 @@ public sealed class SpellRunTests
                     nothing.Add($"{breed.Id}:{row.Id}");
             }
 
-        Assert.True(nothing.Count <= 90, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
+        Assert.True(nothing.Count <= 39, $"{nothing.Count} of {all} do nothing: {string.Join(' ', nothing)}");
     }
 }

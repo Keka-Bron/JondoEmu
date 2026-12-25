@@ -20,6 +20,10 @@ internal sealed class FightQuestions(Fight fight, Fighter caster, Fighter? targe
             "getdistancebetweencasterandtarget" => Arena.Distance(caster.Cell, target?.Cell ?? cell),
             "istargetcellfree" => Yes(fight.StandingAt(cell) is null),
             "haslineofsight" => 1,
+            "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(who?.InState((int)first) is { } state
+                && (name != "hasstatefromuser" || state.Caster == caster)
+                && (name != "hasstatefromlevel" || state.Level >= Second(given))),
+            "getstatelevel" => who?.InState((int)first)?.Level ?? 0,
             "isspellindeck" => Yes(caster.Who.Spells.Any(each => each.Id == (int)first)),
             "isbreedid" => Yes(who?.Who.Breed == (int)first),
             "getfightcurrenttableturn" => fight.Round,
@@ -41,6 +45,8 @@ internal sealed class FightQuestions(Fight fight, Fighter caster, Fighter? targe
         };
     }
 
+    private static double Second(IReadOnlyList<CriterionValue> given) => given.Where(each => each.Text is null).ElementAtOrDefault(1).Number;
+
     private static double Yes(bool holds) => holds ? 1 : 0;
 
     private static double Percent(Fighter? who, FighterStat stat) => who is null ? 0 : Has(who, stat) is var has && has.Most > 0 ? 100.0 * has.Now / has.Most : 0;
@@ -58,8 +64,8 @@ internal sealed class FightQuestions(Fight fight, Fighter caster, Fighter? targe
     private static (int Now, int Most) Has(Fighter who, FighterStat stat) => stat switch
     {
         FighterStat.Health => (who.Health, who.Who.Health),
-        FighterStat.ActionPoints => (who.ActionPoints, who.Who.ActionPoints),
-        FighterStat.MovementPoints => (who.MovementPoints, who.Who.MovementPoints),
+        FighterStat.ActionPoints => (who.ActionPoints, who.MostActionPoints),
+        FighterStat.MovementPoints => (who.MovementPoints, who.MostMovementPoints),
         FighterStat.WakfuPoints => (who.WakfuPoints, who.Who.WakfuPoints),
         _ => default,
     };

@@ -10,8 +10,16 @@ public static class EffectAction
 
     public const int Push = 300, Pull = 301, TeleportCaster = 302, Approach = 305, Swap = 422;
 
+    /// <summary>More of them, and more to have at every turn, for as long as it lasts.</summary>
+    public const int ActionPointsBoost = 31, MovementPointsBoost = 41;
+
+    public const int PutState = 304, TakeState = 321;
+
+    /// <summary>The state itself, as the clients are told of it: no row of the table is one.</summary>
+    public const int State = 310;
+
     /// <summary>These only gather other effects.</summary>
-    public const int Group = 330, GroupOnTargets = 345, GroupOnCells = 349, OneAfterAnother = 865, GroupByLevel = 999;
+    public const int Group = 330, GroupOnTargets = 345, GroupOnCells = 349, OneAfterAnother = 865, GroupByLevel = 999, GroupByState = 844;
 
     /// <summary>The element of a heal, or null when it is not one.</summary>
     public static Element? HealElement(int action) => action switch

@@ -83,6 +83,65 @@ public sealed partial class Fight
         Tell(Of(caster, other, effect, 0) with { Lands = caster.Cell, OtherLands = other.Cell });
     }
 
+    /// <summary>Puts on somebody a characteristic that is not its own; without turns to last, or a state behind, it is for good.</summary>
+    internal int PutOn(Fighter caster, Fighter target, SpellEffect effect, int value, int turns, Lasting? state)
+    {
+        Stay(new Lasting(NextNumber(), effect, caster, target, turns == 0 ? -1 : turns)
+        {
+            Value = value, Source = state, EndsWithTurn = effect.EndsWithTurn,
+        });
+        if (effect.Action == EffectAction.ActionPointsBoost)
+            target.ActionPoints += value;
+        else if (effect.Action == EffectAction.MovementPointsBoost)
+            target.MovementPoints += value;
+        return value;
+    }
+
+    internal Lasting PutOn(Fighter caster, Fighter target, SpellEffect effect, SpellState state, int level) => Stay(
+        new Lasting(NextNumber(), effect, caster, target, state.Turns.Rounded(level) is > 0 and var turns ? turns : -1)
+        {
+            State = state, Level = level, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
+        });
+
+    private Lasting Stay(Lasting what)
+    {
+        what.Holder.Lasting.Add(what);
+        Tell(new EffectApplication(Of(what)));
+        Tell(Of(what));
+        return what;
+    }
+
+    /// <summary>Takes away something that lasted, and with a state all that came with it.</summary>
+    internal void TakeAway(Lasting what)
+    {
+        Fighter holder = what.Holder;
+        if (!holder.Lasting.Remove(what))
+            return;
+        foreach (Lasting child in holder.Lasting.Where(each => each.Source == what).ToList())
+            TakeAway(child);
+        holder.ActionPoints = Math.Min(holder.ActionPoints, holder.MostActionPoints);
+        holder.MovementPoints = Math.Min(holder.MovementPoints, holder.MostMovementPoints);
+        Tell(new EffectRemoval(Of(what)));
+    }
+
+    /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
+    internal void Age(Fighter fighter, bool starting)
+    {
+        foreach (Lasting what in _fighters.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
+        {
+            if (starting && what.Turns > 0)
+                what.Turns--;
+            if (what.Turns == 0 && starting != what.EndsWithTurn)
+                TakeAway(what);
+        }
+    }
+
+    private EffectExecution Of(Lasting what) =>
+        new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.Effect.Id, what.Caster.Id, what.Holder.Id, what.Value)
+        {
+            Uid = what.Uid, State = what.State is { } state ? EffectExecution.StateOf(state.Id, what.Level) : null,
+        };
+
     private EffectExecution Of(Fighter caster, Fighter target, SpellEffect effect, int value) =>
         new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value);
 }

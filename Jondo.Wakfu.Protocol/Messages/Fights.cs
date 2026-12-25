@@ -261,6 +261,15 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public Cell? Lands { get; init; }
     public Cell? OtherLands { get; init; }
 
+    /// <summary>The number of an effect that stays, by which it is taken away later; the others need none.</summary>
+    public long Uid { get; init; }
+
+    /// <summary>For a state, which one and its level, in one number.</summary>
+    public int? State { get; init; }
+
+    /// <summary>The state and its level as the client keeps them together.</summary>
+    public static int StateOf(int id, int level) => id << 16 | (level & 0xFFFF);
+
     /// <summary>What a cast or a walk costs to whoever does it.</summary>
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
         new(fight, number, EffectKind.Spending, AnyRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
@@ -268,8 +277,15 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
+        byte[] bytes = Body();
+        writer.Bool(false).Int(Kind).Short(bytes.Length).Raw(bytes); // for real, not only shown
+    }
+
+    /// <summary>The effect itself, the same whether it is carried out, put on or taken away.</summary>
+    internal byte[] Body()
+    {
         ProtoWriter effect = new ProtoWriter()
-            .Number(1, Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value).Number(6, CasterId).Number(7, TargetId);
+            .Number(1, Uid != 0 ? Uid : Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value).Number(6, CasterId).Number(7, TargetId);
         if (Path.Count > 0)
             effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
         else if (Lands is { } there)
@@ -278,11 +294,35 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
         }
 
-        byte[] bytes = effect.ToArray();
-        writer.Bool(false).Int(Kind).Short(bytes.Length).Raw(bytes); // for real, not only shown
+        else if (State is { } state)                     // no date and no turns: the client knows how long it is
+            effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
+                .Number(21, -1).Number(22, -1).Number(50, 0));
+        return effect.ToArray();
     }
 
     private static ProtoWriter Point(Cell cell) => new ProtoWriter().Number(1, cell.X).Number(2, cell.Y).Number(3, cell.Altitude);
+}
+
+/// <summary>An effect that stays is put on somebody, before it is carried out.</summary>
+public sealed record EffectApplication(EffectExecution Effect) : FightAction(Effect.FightId, Effect.Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        byte[] body = Effect.Body();
+        writer.Int(Effect.Kind).Short(body.Length).Raw(body);
+    }
+}
+
+/// <summary>An effect that stayed goes, and what it had changed with it.</summary>
+public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.FightId, Effect.Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        byte[] body = Effect.Body();
+        writer.Int(Effect.Kind).Short(body.Length).Raw(body).Long(Effect.TargetId).Long(Effect.Uid);
+    }
 }
 
 /// <summary>Somebody has died: until it is told, the client goes on waiting for its turns.</summary>

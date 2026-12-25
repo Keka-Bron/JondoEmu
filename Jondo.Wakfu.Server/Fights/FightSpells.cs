@@ -31,7 +31,7 @@ public sealed class FightSpells(SpellBook book)
             spell.Id, spell.Id, level, rules.Cost(FighterStat.ActionPoints, level),
             rules.MinRange.Whole(level), rules.MaxRange.Whole(level), effects)
         {
-            Inside = book.Within,
+            Inside = book.Within, EffectOf = book.Effect, StateOf = book.State,
             Power = effects.Sum(effect => PowerOf(effect, level, Deepest)),
             MovementCost = rules.Cost(FighterStat.MovementPoints, level),
             WakfuCost = rules.Cost(FighterStat.WakfuPoints, level),

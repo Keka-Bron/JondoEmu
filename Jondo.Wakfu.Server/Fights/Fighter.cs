@@ -9,6 +9,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     /// <summary>Finds the effects inside another.</summary>
     public Func<SpellEffect, IEnumerable<SpellEffect>> Inside { get; init; } = _ => [];
 
+    public Func<int, SpellEffect?> EffectOf { get; init; } = _ => null;
+    public Func<int, SpellState?> StateOf { get; init; } = _ => null;
+
     /// <summary>What its blow takes away when nothing special happens, for the server to choose by.</summary>
     public int Power { get; init; }
 
@@ -42,6 +45,39 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>What it has of everything else: masteries, resistances…</summary>
     public Func<FighterStat, int> Stat { get; init; } = _ => 0;
 
+    /// <summary>The player behind it; null when the server plays it.</summary>
+    public WakfuConnection? Client { get; init; }
+}
+
+/// <summary>Somebody in a fight.</summary>
+public sealed class Fighter(Challenger who, int team, Cell cell)
+{
+    public Challenger Who { get; } = who;
+    public long Id => Who.Id;
+    public int Team { get; } = team;
+    public Cell Cell { get; set; } = cell;
+    public int Direction { get; set; }
+    public bool Ready { get; set; } = who.Client is null;
+    public int Health { get; private set; } = who.Health;
+    public int ActionPoints { get; set; } = who.ActionPoints;
+    public int MovementPoints { get; set; } = who.MovementPoints;
+    public int WakfuPoints { get; set; } = who.WakfuPoints;
+    public bool Alive => Health > 0;
+
+    /// <summary>What has been put on it and stays.</summary>
+    public List<Lasting> Lasting { get; } = [];
+
+    /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
+    public int Stat(FighterStat stat) => Who.Stat(stat) + Lasting.Sum(each =>
+        StatChange.Of(each.Effect.Action) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
+
+    public int MostActionPoints => Math.Max(0, Who.ActionPoints + Boost(EffectAction.ActionPointsBoost));
+    public int MostMovementPoints => Math.Max(0, Who.MovementPoints + Boost(EffectAction.MovementPointsBoost));
+
+    private int Boost(int action) => Lasting.Where(each => each.Effect.Action == action).Sum(each => each.Value);
+
+    public Lasting? InState(int id) => Lasting.Find(each => each.State?.Id == id);
+
     /// <summary>An amount with what its mastery of an element adds to it.</summary>
     public float WithMastery(int amount, Element element) =>
         amount * (1 + (Stat(FighterStat.ElementalMastery) + Own(element, FighterStat.FireMastery)) / 100f);
@@ -62,25 +98,6 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
         Element.Air => Stat(ofFire + 3),
         _ => 0,
     };
-
-    /// <summary>The player behind it; null when the server plays it.</summary>
-    public WakfuConnection? Client { get; init; }
-}
-
-/// <summary>Somebody in a fight.</summary>
-public sealed class Fighter(Challenger who, int team, Cell cell)
-{
-    public Challenger Who { get; } = who;
-    public long Id => Who.Id;
-    public int Team { get; } = team;
-    public Cell Cell { get; set; } = cell;
-    public int Direction { get; set; }
-    public bool Ready { get; set; } = who.Client is null;
-    public int Health { get; private set; } = who.Health;
-    public int ActionPoints { get; set; } = who.ActionPoints;
-    public int MovementPoints { get; set; } = who.MovementPoints;
-    public int WakfuPoints { get; set; } = who.WakfuPoints;
-    public bool Alive => Health > 0;
 
     private readonly Dictionary<long, int> _lastCast = [];
     private readonly List<(long Spell, Cell Target)> _casts = [];
@@ -112,8 +129,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What it has spent, or lost, comes back once its turn is over; its wakfu lasts the fight.</summary>
     public void Rest()
     {
-        ActionPoints = Who.ActionPoints;
-        MovementPoints = Who.MovementPoints;
+        ActionPoints = MostActionPoints;
+        MovementPoints = MostMovementPoints;
     }
 
     /// <summary>Takes health away and gives back how much really went.</summary>

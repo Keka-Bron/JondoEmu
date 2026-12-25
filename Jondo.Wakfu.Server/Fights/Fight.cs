@@ -213,6 +213,7 @@ public sealed partial class Fight
 
     private void EndTurn()
     {
+        Age(Current!, starting: false);
         Current!.Rest();
         Tell(new FighterTurnEnd(Id, NextNumber(), Current.Id));
         Tell(new FightActionsEnd(Id));
@@ -235,6 +236,7 @@ public sealed partial class Fight
                 continue;
             _turns++;
             fighter.StartTurn();
+            Age(fighter, starting: true);
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
             Tell(new FightActionsEnd(Id));
@@ -247,6 +249,7 @@ public sealed partial class Fight
             MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
+            Age(fighter, starting: false);
             fighter.Rest();
             Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
             Tell(new FightActionsEnd(Id));

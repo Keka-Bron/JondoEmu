@@ -69,6 +69,17 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>In turns; zero is at once and -1 for ever.</summary>
     public PerLevel Turns { get; init; }
 
+    public bool EndsWithTurn { get; init; }
+
+    /// <summary>
+    /// What it waits for, by the client's numbers: before something is worked out, before and (fourth) after it is done, after
+    /// all of it is, and whatever has nothing to do with that. The third list ends it, and the last one tells what this is.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<int>> Triggers { get; init; } = [];
+
+    /// <summary>Whether it does nothing until something else happens.</summary>
+    public bool Waits => Triggers.Where((list, which) => which is not (2 or 6) && list.Count > 0).Any();
+
     /// <summary>Out of a hundred.</summary>
     public PerLevel Chance { get; init; }
 
@@ -108,13 +119,12 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         row.Short();                                     // the area that has to be empty: order, sizes and shape
         row.Ints();
         row.Short();
-        for (int list = 0; list < 7; list++)             // what sets it off and what ends it
-            row.Ints();
+        int[][] triggers = [.. Enumerable.Range(0, 7).Select(_ => row.Ints())]; // what sets it off, what ends it, and what it sets off
         bool critical = row.Text().StartsWith("CRITICAL", StringComparison.Ordinal);
         long[] targets = row.Longs();
         row.Bool();
         var turns = new PerLevel(row.Int(), row.Float());
-        row.Bool();
+        bool endsWithTurn = row.Bool();
         row.Bool();
         row.Short();                                     // turns before it starts, base and step
         row.Float();
@@ -150,6 +160,8 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Critical = critical,
             Values = [.. values.Chunk(2).Where(pair => pair.Length == 2).Select(pair => new PerLevel(pair[0], pair[1]))],
             Turns = turns,
+            EndsWithTurn = endsWithTurn,
+            Triggers = triggers,
             Chance = chance,
             MostTargets = mostTargets,
             MinLevel = minLevel,
