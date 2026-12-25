@@ -267,6 +267,19 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     }
 }
 
+/// <summary>Somebody has died: until it is told, the client goes on waiting for its turns.</summary>
+public sealed record FighterDeath(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
+{
+    /// <summary>Of the four states of a fighter: playing, knocked out, dead and fled.</summary>
+    private const int Dead = 2;
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Byte(Dead);
+    }
+}
+
 /// <summary>The client plays all it has been told so far.</summary>
 public sealed record FightActionsEnd(int FightId) : FightNotice(FightId);
 

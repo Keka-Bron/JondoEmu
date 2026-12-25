@@ -138,6 +138,7 @@ public sealed class Fight
         if (_phase == FightPhase.Over || FighterOf(client) is not { Alive: true } fighter)
             return;
         fighter.Hurt(fighter.Health);
+        Tell(new FighterDeath(Id, NextNumber(), fighter.Id));
         if (!Finish() && Current == fighter)
             EndTurn();
     });
@@ -198,6 +199,8 @@ public sealed class Fight
             : 0;
         if (value > 0)
             Tell(new EffectExecution(Id, NextNumber(), effect.Kind, effect.Uid, caster.Id, target.Id, value));
+        if (!target.Alive)
+            Tell(new FighterDeath(Id, NextNumber(), target.Id));
     }
 
     private Fighter? Mine(WakfuConnection client) => Current is { } fighter && fighter.Who.Client == client ? fighter : null;
@@ -207,7 +210,7 @@ public sealed class Fight
         if (_phase != FightPhase.Placement)
             return;
         _phase = FightPhase.Going;
-        _order = [.. _fighters.OrderByDescending(fighter => fighter.Who.Initiative).ThenBy(fighter => fighter.Team)];
+        _order = TurnOrder.Of(Id, _fighters);
         Tell(new FightPlacementEnd(Id));
         Tell(new FightStart(Id, 0));
         NewRound();
@@ -288,7 +291,7 @@ public sealed class Fight
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
-        [.. (_order.Count > 0 ? _order : _fighters).Where(each => each.Alive).Select(each => (each.Id, each.Who.Initiative))],
+        [.. (_order.Count > 0 ? _order : TurnOrder.Of(Id, _fighters)).Where(each => each.Alive).Select(each => (each.Id, each.Who.Initiative))],
         current);
 
     internal int NextNumber() => ++_number;

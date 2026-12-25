@@ -85,6 +85,26 @@ public sealed class FightTests
         Assert.True(fight.Cast(self, rare, beside));
     }
 
+    /// <summary>As the client itself put four of them in order.</summary>
+    [Fact]
+    public void The_sides_take_turns_from_the_faster_one()
+    {
+        Challenger Who(long id, int level, int initiative) => Beast(id, id > 0 ? 0 : 5, 10) with { Level = level, Initiative = initiative };
+        var fight = new Fight(1, new Arena(new Place(1, 0, 0, 0), null), [Who(1, 6, 0)],
+            [Who(-2000020, 3, 8), Who(-2000022, 3, 12), Who(-2000021, 3, 12)], new HandClock(), _ => Task.CompletedTask);
+        Assert.Equal([-2000021L, 1L, -2000022L, -2000020L], TurnOrder.Of(1, fight.Fighters).Select(each => each.Id));
+    }
+
+    [Theory]
+    [InlineData(1, -1, -2)]
+    [InlineData(2, -2, -1)]
+    public void Between_equals_the_number_of_the_fight_decides(int number, long first, long second)
+    {
+        var fight = new Fight(number, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 10)], [Beast(-2, 3, 10)],
+            new HandClock(), _ => Task.CompletedTask);
+        Assert.Equal([first, second], TurnOrder.Of(number, fight.Fighters).Select(each => each.Id));
+    }
+
     [Fact]
     public void Nobody_walks_through_another_nor_farther_than_it_can()
     {

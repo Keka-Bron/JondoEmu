@@ -17,6 +17,7 @@
     "FighterMove": { "opcode": 13106, "class": "cyL" },
     "SpellCast": { "opcode": 12518, "class": "cyW" },
     "EffectExecution": { "opcode": 12545, "class": "cyT" },
+    "FighterDeath": { "opcode": 12099, "class": "cyG" },
     "FightActionsEnd": { "opcode": 12731, "class": "cyC" },
     "FightEnd": { "opcode": 12072, "class": "cyB" },
     "FightReport": { "opcode": 13255, "class": "cyF" },
