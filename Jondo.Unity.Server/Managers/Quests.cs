@@ -2349,7 +2349,9 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>
         /// Closes the objectives in hand bound to others being done (QuestBindingKind.Objectives):
-        /// the tutorial's 19253, once 1629's five resources are gathered.
+        /// the tutorial's 19253, once 1629's five resources are gathered. Also those bound to a quest
+        /// that is done only once and was finished before they came up («Las cuatro voluntades», 2122,
+        /// taken after the riders' last quests): it will not finish again to close them.
         /// </summary>
         internal static async Task AfterObjectivesAsync(GameSession session)
         {
@@ -2371,11 +2373,19 @@ namespace Jondo.Unity.Server.Managers
                             log.Finished(binding.VictoryQuest) && binding.AfterObjectives.All(log.ObjectiveDone)
                             && (binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion)),
                         QuestBindingKind.Lineage => Lineages.OfBreed(SessionContext.State.Breed).Count == 0,
+                        QuestBindingKind.Quests => binding.Quests.Any(DoneForGood)
+                            && binding.AfterObjectives.All(before => run.Done.Contains(before) || log.ObjectiveDone(before))
+                            && (binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion)),
                         _ => false,
                     };
-                    if (ready) await CloseAsync(session, binding);
+                    if (!ready) continue;
+                    if (binding.Kind == QuestBindingKind.Quests && binding.Gives.Count == 0)
+                        await TickAsync(session, run.QuestId, objective.Id);
+                    else await CloseAsync(session, binding);
                 }
             }
+
+            bool DoneForGood(int quest) => log.Finished(quest) && _book.Of(quest) is { Repeatable: false };
         }
 
         /// <summary>

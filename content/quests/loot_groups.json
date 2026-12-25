@@ -3994,6 +3994,29 @@
           "maxQuantity": 3
         }
       ]
+    },
+    {
+      "id": 9,
+      "displayChances": false,
+      "items": [
+        { "itemId": 11543, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11544, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11545, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11546, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11547, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11548, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11549, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11550, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11551, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11552, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11553, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11554, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11555, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11556, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11557, "weight": 1, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 11558, "weight": 1, "minQuantity": 1, "maxQuantity": 1 }
+      ],
+      "why": "The Apewicube (11134): the sixteen elemental fragments come only out of it (dofus2.org, tutorial 265). One each, equal weights: INFERRED."
     }
   ]
 }

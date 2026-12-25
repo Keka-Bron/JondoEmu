@@ -1933,6 +1933,15 @@ namespace Jondo.Unity.Replay.Tests
                 return Closed() ? result : null;
             }
 
+            // Its three missions are replayed on their own. They are over before the last
+            // conversation, which is then held with nothing handed over for it.
+            if (quest.Id == 2406 && binding?.Kind == QuestBindingKind.Quests)
+            {
+                foreach (int mission in binding.Quests) Finish(mission);
+                await QuestEngine.AfterObjectivesAsync(_session);
+                return Closed() ? How.WithItems : null;
+            }
+
             // First with what the quest has given; then with what it asks for put in the bag.
             // And then with the way to each of its replies opened, whatever it looks for.
             var replies = RepliesFor(objective.Id).Take(4).ToList();
