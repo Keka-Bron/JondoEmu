@@ -254,6 +254,13 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>What is spent has no row of its own, and the client takes no effect without one: any does.</summary>
     private const long AnyRow = 223;
 
+    /// <summary>The cells somebody is moved through, the last one where it stays: what pushes and pulls need.</summary>
+    public IReadOnlyList<Cell> Path { get; init; } = [];
+
+    /// <summary>Where somebody goes at once; for two that change places, where the caster goes and where the other one does.</summary>
+    public Cell? Lands { get; init; }
+    public Cell? OtherLands { get; init; }
+
     /// <summary>What a cast or a walk costs to whoever does it.</summary>
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
         new(fight, number, EffectKind.Spending, AnyRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
@@ -261,10 +268,21 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        byte[] effect = new ProtoWriter()
-            .Number(1, Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value).Number(6, CasterId).Number(7, TargetId).ToArray();
-        writer.Bool(false).Int(Kind).Short(effect.Length).Raw(effect); // for real, not only shown
+        ProtoWriter effect = new ProtoWriter()
+            .Number(1, Number).Number(2, EffectUid).Number(3, EffectUid).Number(4, Value).Number(6, CasterId).Number(7, TargetId);
+        if (Path.Count > 0)
+            effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
+        else if (Lands is { } there)
+        {
+            ProtoWriter more = new ProtoWriter().Message(15, Point(there)).Flag(33, true);
+            effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
+        }
+
+        byte[] bytes = effect.ToArray();
+        writer.Bool(false).Int(Kind).Short(bytes.Length).Raw(bytes); // for real, not only shown
     }
+
+    private static ProtoWriter Point(Cell cell) => new ProtoWriter().Number(1, cell.X).Number(2, cell.Y).Number(3, cell.Altitude);
 }
 
 /// <summary>Somebody has died: until it is told, the client goes on waiting for its turns.</summary>

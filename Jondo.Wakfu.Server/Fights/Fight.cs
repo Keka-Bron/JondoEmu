@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
@@ -15,7 +16,7 @@ public sealed record FightResult(Fight Fight, IReadOnlyList<Fighter> Winners, IR
 /// One fight, from taking places to its end. Whatever happens in it happens one thing at a time, and the clients hear
 /// of it in the same order.
 /// </summary>
-public sealed class Fight
+public sealed partial class Fight
 {
     public static readonly TimeSpan PlacementTime = TimeSpan.FromSeconds(45);
     public static readonly TimeSpan TurnTime = TimeSpan.FromSeconds(30);
@@ -68,6 +69,7 @@ public sealed class Fight
     public IReadOnlyList<Fighter> Fighters => _fighters;
     public Fighter? Current => _phase == FightPhase.Going ? _order[_turn] : null;
     public bool Over => _phase == FightPhase.Over;
+    public int Round => _round;
 
     private Cell Where(Challenger who, Cell? taken) =>
         Arena.Nearest(new Cell(who.Place.X, who.Place.Y, who.Place.Altitude)).First(cell => cell != taken);
@@ -182,25 +184,10 @@ public sealed class Fight
             fighter.Direction = Towards(fighter.Cell, target);
         Tell(new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target));
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
-        if (StandingAt(target) is { } hit)
-            foreach (FightEffect effect in spell.Effects)
-                Apply(fighter, hit, effect);
+        new SpellRun(this, spell).Go(fighter, target);
         Tell(new FightActionsEnd(Id));
         Finish();
         return true;
-    }
-
-    private void Apply(Fighter caster, Fighter target, FightEffect effect)
-    {
-        if (!target.Alive)
-            return;
-        int value = EffectKind.IsDamage(effect.Kind) ? target.Hurt(effect.Amount)
-            : effect.Kind == EffectKind.NeutralHeal ? target.Heal(effect.Amount)
-            : 0;
-        if (value > 0)
-            Tell(new EffectExecution(Id, NextNumber(), effect.Kind, effect.Uid, caster.Id, target.Id, value));
-        if (!target.Alive)
-            Tell(new FighterDeath(Id, NextNumber(), target.Id));
     }
 
     private Fighter? Mine(WakfuConnection client) => Current is { } fighter && fighter.Who.Client == client ? fighter : null;
@@ -226,7 +213,8 @@ public sealed class Fight
 
     private void EndTurn()
     {
-        Tell(new FighterTurnEnd(Id, NextNumber(), Current!.Id));
+        Current!.Rest();
+        Tell(new FighterTurnEnd(Id, NextNumber(), Current.Id));
         Tell(new FightActionsEnd(Id));
         NextTurn();
     }
@@ -246,7 +234,7 @@ public sealed class Fight
             if (!fighter.Alive)
                 continue;
             _turns++;
-            fighter.Rest();
+            fighter.StartTurn();
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
             Tell(new FightActionsEnd(Id));
@@ -259,6 +247,7 @@ public sealed class Fight
             MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
+            fighter.Rest();
             Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
             Tell(new FightActionsEnd(Id));
         }

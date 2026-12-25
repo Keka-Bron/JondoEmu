@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
 using Xunit;
@@ -10,7 +11,14 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The rules of a fight, between fighters the server plays on flat ground.</summary>
 public sealed class FightTests
 {
-    private static readonly FightSpell Bite = new(1, 1, 1, Cost: 3, MinRange: 1, MaxRange: 1, [new FightEffect(EffectKind.FireDamage, 1, 5)]);
+    private static readonly FightSpell Bite = new(1, 1, 1, Cost: 3, MinRange: 1, MaxRange: 1, 
+    [
+        new SpellEffect(1, EffectKind.FireDamage, 1)
+        {
+            Area = AreaShape.Point, Targets = EffectTargets.InArea | EffectTargets.Enemies,
+            Values = [new PerLevel(5, 0)], Chance = new PerLevel(100, 0), MaxLevel = 200,
+        },
+    ]) { Power = 5 };
 
     private static Challenger Beast(long id, int x, int health, params FightSpell[] spells) =>
         new(id, ActorKind.Monster, 1, 1, new Place(1, x, 0, 0))
@@ -69,6 +77,7 @@ public sealed class FightTests
         Fighter self = fight.Fighters[0];
         self.Cell = new Cell(0, 0, 0);
         self.Rest();
+        self.StartTurn();
         Cell ahead = new(4, 0, 0), beside = new(0, 4, 0);
         Assert.False(fight.CanCast(self, line, self.Cell, new Cell(5, 0, 0)));
         Assert.False(fight.CanCast(self, line, self.Cell, new Cell(1, 1, 0)));
@@ -80,8 +89,10 @@ public sealed class FightTests
         Assert.True(fight.Cast(self, rare, beside));
         Assert.Equal(2, self.ActionPoints);
         self.Rest();
+        self.StartTurn();
         Assert.False(fight.Cast(self, rare, beside));
         self.Rest();
+        self.StartTurn();
         Assert.True(fight.Cast(self, rare, beside));
     }
 

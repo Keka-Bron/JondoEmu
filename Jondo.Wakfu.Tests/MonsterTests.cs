@@ -100,15 +100,15 @@ public sealed class MonsterTests
         Challenger monster = makes.Of(new WorldMonster(-9, gobball, 8, new Place(1, 0, 0, 0)));
         Assert.Equal((ActorKind.Monster, 54, 6, 3, 8), (monster.Kind, monster.Health, monster.ActionPoints, monster.MovementPoints, monster.Initiative));
         FightSpell bite = Assert.Single(monster.Spells);
-        Assert.True(bite is { Hurts: true, Cost: > 0 } && bite.Effects[0].Amount > 0);
+        Assert.True(bite is { Hurts: true, Cost: > 0, Power: > 0 });
 
         var iop = new WakfuCharacter(3, 1, "Belnador", Iop, [], new Place(1, 0, 0, 0));
         Challenger player = makes.Of(iop, null!);
         Assert.Equal((60, 6, 4, 6), (player.Health, player.ActionPoints, player.MovementPoints, player.WakfuPoints));
         FightSpell shaker = player.Spells.Single(spell => spell.Id == Shaker);
-        Assert.Equal((2, 1, 3, 1), (shaker.Cost, shaker.MinRange, shaker.MaxRange, shaker.Effects.Count));
-        Assert.Equal((EffectKind.EarthDamage, 2), (shaker.Effects[0].Kind, shaker.Effects[0].Amount));
-        Assert.Single(player.Spells.Single(spell => spell.Id == Jabs).Effects);
+        Assert.Equal((2, 1, 3), (shaker.Cost, shaker.MinRange, shaker.MaxRange));
+        Assert.Equal((Element.Earth, 2), (shaker.Effects.First(effect => effect.DamageElement is not null).DamageElement!.Value, shaker.Power));
+        Assert.True(player.Spells.Single(spell => spell.Id == Jabs).Hurts);
     }
 
     [Fact]

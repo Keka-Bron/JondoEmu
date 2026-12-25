@@ -23,6 +23,7 @@ public sealed class Challengers(FightSpells spells, IReadOnlyDictionary<int, Bre
             MovementPoints = Has(FighterStat.MovementPoints),
             WakfuPoints = Has(FighterStat.WakfuPoints),
             Initiative = Has(FighterStat.Initiative),
+            Stat = Has,
             Spells = spells.OfMonster(monster.Kind, monster.Level),
         };
     }
@@ -39,6 +40,7 @@ public sealed class Challengers(FightSpells spells, IReadOnlyDictionary<int, Bre
             MovementPoints = breed.At(FighterStat.MovementPoints, level),
             WakfuPoints = breed.At(FighterStat.WakfuPoints, level),
             Initiative = breed.At(FighterStat.Initiative, level),
+            Stat = stat => breed.At(stat, level),
             Spells = spells.OfBreed(character.Breed, level),
             Client = client,
         };

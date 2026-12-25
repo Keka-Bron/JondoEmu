@@ -1,13 +1,17 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
 
-/// <summary>What a spell does to whoever is on its cell.</summary>
-public sealed record FightEffect(int Kind, long Uid, int Amount);
-
 /// <summary>A spell as a fighter has it, with the numbers of its level.</summary>
-public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRange, int MaxRange, IReadOnlyList<FightEffect> Effects)
+public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRange, int MaxRange, IReadOnlyList<SpellEffect> Effects)
 {
+    /// <summary>Finds the effects inside another.</summary>
+    public Func<SpellEffect, IEnumerable<SpellEffect>> Inside { get; init; } = _ => [];
+
+    /// <summary>What its blow takes away when nothing special happens, for the server to choose by.</summary>
+    public int Power { get; init; }
+
     public int MovementCost { get; init; }
     public int WakfuCost { get; init; }
 
@@ -20,7 +24,7 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     public bool InLineOnly { get; init; }
 
-    public bool Hurts => Effects.Any(effect => EffectKind.IsDamage(effect.Kind));
+    public bool Hurts => Power > 0;
 }
 
 /// <summary>Who comes to a fight, before it has a place in it.</summary>
@@ -34,6 +38,30 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     public int WakfuPoints { get; init; }
     public int Initiative { get; init; }
     public IReadOnlyList<FightSpell> Spells { get; init; } = [];
+
+    /// <summary>What it has of everything else: masteries, resistances…</summary>
+    public Func<FighterStat, int> Stat { get; init; } = _ => 0;
+
+    /// <summary>An amount with what its mastery of an element adds to it.</summary>
+    public float WithMastery(int amount, Element element) =>
+        amount * (1 + (Stat(FighterStat.ElementalMastery) + Own(element, FighterStat.FireMastery)) / 100f);
+
+    /// <summary>How much of a blow is left after its resistance: each hundred takes a fifth away, and never more than nine tenths.</summary>
+    public float Left(Element element)
+    {
+        int resistance = Stat(FighterStat.ElementalResistance) + Own(element, FighterStat.FireResistance);
+        return Math.Max(0.1f, MathF.Ceiling(100 * MathF.Pow(0.8f, resistance / 100f)) / 100);
+    }
+
+    /// <summary>The four elements go one after another in the client's list, from fire on.</summary>
+    private int Own(Element element, FighterStat ofFire) => element switch
+    {
+        Element.Fire => Stat(ofFire),
+        Element.Water => Stat(ofFire + 1),
+        Element.Earth => Stat(ofFire + 2),
+        Element.Air => Stat(ofFire + 3),
+        _ => 0,
+    };
 
     /// <summary>The player behind it; null when the server plays it.</summary>
     public WakfuConnection? Client { get; init; }
@@ -75,11 +103,15 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         _casts.Add((spell.Uid, target));
     }
 
-    /// <summary>What it has to spend is whole again at each of its turns; its wakfu lasts the fight.</summary>
-    public void Rest()
+    public void StartTurn()
     {
         _turns++;
         _casts.Clear();
+    }
+
+    /// <summary>What it has spent, or lost, comes back once its turn is over; its wakfu lasts the fight.</summary>
+    public void Rest()
+    {
         ActionPoints = Who.ActionPoints;
         MovementPoints = Who.MovementPoints;
     }

@@ -22,7 +22,7 @@ public static class MonsterMind
 
     private static FightSpell? Best(Fight fight, Fighter self, Cell from, Cell target) =>
         self.Who.Spells.Where(spell => spell.Hurts && (spell.Cost > 0 || spell.PerTurn > 0) && fight.CanCast(self, spell, from, target))
-            .MaxBy(spell => spell.Effects.Sum(effect => effect.Amount) / (spell.Cost + 1.0));
+            .MaxBy(spell => spell.Power / (spell.Cost + 1.0));
 
     /// <summary>Walks towards the enemy only as far as it takes to reach it with something.</summary>
     private static void Approach(Fight fight, Fighter self, Fighter enemy)

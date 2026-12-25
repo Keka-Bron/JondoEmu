@@ -5,16 +5,26 @@ namespace Jondo.Wakfu.Server.Data;
 public enum EffectTargets : long
 {
     Anybody = 0,
+
+    /// <summary>Without it an effect falls on whoever fits, wherever it is.</summary>
+    InArea = 1L << 0,
+
     Caster = 1L << 1,
     Allies = 1L << 2,
     Enemies = 1L << 3,
     NotSummoned = 1L << 5,
     EffectArea = 1L << 6,
+    Players = 1L << 4,
     OtherAllies = 1L << 7,
     NotCaster = 1L << 8,
     KnockedOut = 1L << 14,
+    Monsters = 1L << 41,
     Summoned = 1L << 44,
     Fighter = 1L << 47,
+
+    /// <summary>What nobody in a fight is for now: an area, a summon, somebody knocked out…</summary>
+    OnlySomethingElse = EffectArea | KnockedOut | Summoned | 1L << 9 | 1L << 10 | 1L << 12 | 1L << 40 | 1L << 42 | 1L << 43 | 1L << 45
+        | 1L << 46 | 1L << 48,
 }
 
 /// <summary>The shape of the cells an effect reaches, by the client's numbers.</summary>
@@ -61,6 +71,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
 
     /// <summary>Out of a hundred.</summary>
     public PerLevel Chance { get; init; }
+
+    /// <summary>On how many of those it could; zero is on all of them.</summary>
+    public int MostTargets { get; init; }
 
     public int MinLevel { get; init; }
     public int MaxLevel { get; init; }
@@ -112,9 +125,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         row.Byte();
         row.Int();
         row.Bool();
-        row.Short();
+        row.Short();                                     // how many times it goes, base and step
         row.Float();
-        row.Byte();
+        int mostTargets = row.Byte();
         row.Bool();
         row.Text();                                      // what the client shows
         int minLevel = row.Int(), maxLevel = row.Int();
@@ -138,6 +151,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Values = [.. values.Chunk(2).Where(pair => pair.Length == 2).Select(pair => new PerLevel(pair[0], pair[1]))],
             Turns = turns,
             Chance = chance,
+            MostTargets = mostTargets,
             MinLevel = minLevel,
             MaxLevel = maxLevel,
             Criterion = criterion,
