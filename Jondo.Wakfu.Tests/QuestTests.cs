@@ -1,0 +1,89 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The quests of the client with our own content for them.</summary>
+public sealed class QuestTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const int Meeting = 5568, House = 895, Level10 = 60_000;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private static QuestBook Book(string client) => new(Quest.All(client), Quest.Variables(client), QuestContent.Load(new WakfuSettings().ContentFolder));
+
+    [Fact]
+    public void Our_content_only_speaks_of_what_the_client_has()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        IReadOnlyDictionary<int, Item> items = new ItemBook(client).Items;
+        HashSet<int> replies = [.. Dialog.All(client).Values.SelectMany(dialog => dialog.Replies).Select(reply => reply.Id)];
+        Assert.True(book.Quests.Count > 3000 && book.Content.Goals.Count > 2000);
+        Assert.All(book.Content.Goals, goal =>
+        {
+            Assert.Contains(goal.Key, book.Goals.Keys);
+            Assert.All(goal.Value.Talk.Concat(goal.Value.Kill), kind => Assert.Contains(kind, kinds.Keys));
+            Assert.All(goal.Value.Items, item => Assert.Contains(item.Key, items.Keys));
+            Assert.True(goal.Value.Quest == 0 || book.Quests.ContainsKey(goal.Value.Quest));
+            Assert.True(goal.Value.Reach == 0 || book.Goals[goal.Key].Places.Count > 0);
+        });
+        Assert.All(book.Content.Starts, start => Assert.True(replies.Contains(start.Key) && book.Quests.ContainsKey(start.Value)));
+        Assert.All(book.Content.Ends, end => Assert.True(replies.Contains(end.Key) && book.Goals.ContainsKey(end.Value)));
+    }
+
+    [Fact]
+    public async Task The_first_quest_begins_in_its_house_and_goes_on_by_talking_and_leaving()
+    {
+        if (MapTests.Client is null)
+            return;
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(House, 0, 1, 0)) { Experience = Level10, IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        WireReader started = await me.WaitForAsync("QuestStarted");
+        Assert.Equal((id, Meeting), (started.Long(), started.Int()));
+
+        const int welcome = 7115, last = 7118;
+        long mammy = -1_000_001 - NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index().First(npc => npc.Item.World == House).Index;
+        await me.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(mammy).Long(1).ToArray());
+        Assert.Equal(welcome, (await me.WaitForAsync("DialogOpen")).Int());
+        foreach (var (dialog, reply, next) in new[] { (welcome, 15205, 7116), (7116, 15208, 7117), (7117, 15209, last), (last, 15210, DialogStep.End) })
+        {
+            await me.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+            Assert.Equal(next, (await me.WaitForAsync("DialogStep")).Int());
+        }
+
+        WireReader goal = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, 11508), (goal.Long(), goal.Int()));
+        QuestLog log = _store.Storage.Quests.Of(id);
+        Assert.True(log.Started.ContainsKey(Meeting) && log.Goals.Contains(11508) && log.Followed.Contains(Meeting));
+    }
+}

@@ -4,20 +4,29 @@ namespace Jondo.Wakfu.Server.Data;
 public sealed record DialogReply(int Id, string Criterion, int Kind, bool OnlyForTheClient);
 
 /// <summary>What somebody says, by number: the words are in the client's texts, and so are those of the replies.</summary>
-public sealed record Dialog(int Id, IReadOnlyList<DialogReply> Replies)
+/// <param name="When">What has to hold for somebody to begin with this; empty for what only follows, or is always said.</param>
+public sealed record Dialog(int Id, IReadOnlyList<DialogReply> Replies, string When = "")
 {
+    private const string ByNpc = "npc";
+
+    /// <summary>The kind of people who say it, for those of which the client knows it; 0 is not known.</summary>
+    public int Speaker { get; init; }
+
     public static IReadOnlyDictionary<int, Dialog> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Dialog).Rows(Read, whole: true).ToDictionary(dialog => dialog.Id);
 
     private static Dialog Read(RowReader row)
     {
         int id = row.Int();
+        string speaker = row.Text();
         row.Text();
-        row.Text();
-        row.Text();
+        string when = row.Text();
         var replies = new DialogReply[row.Int()];
         for (int at = 0; at < replies.Length; at++)
             replies[at] = new DialogReply(row.Int(), row.Text(), row.Int(), row.Bool());
-        return new Dialog(id, replies);
+        return new Dialog(id, replies, when)
+        {
+            Speaker = speaker.StartsWith(ByNpc, StringComparison.Ordinal) && int.TryParse(speaker.AsSpan(ByNpc.Length), out int kind) ? kind : 0,
+        };
     }
 }

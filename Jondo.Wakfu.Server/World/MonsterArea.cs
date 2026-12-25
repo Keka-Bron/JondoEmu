@@ -23,9 +23,13 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
     };
 
+    private sealed record QuestAreas(IReadOnlyList<MonsterArea> Areas);
+
+    /// <summary>The places of our own and those where the quests have something to beat.</summary>
     public static IReadOnlyList<MonsterArea> Load(string contentFolder)
     {
-        string file = Path.Combine(contentFolder, "monsters.json");
-        return File.Exists(file) ? JsonSerializer.Deserialize<List<MonsterArea>>(File.ReadAllText(file), Format) ?? [] : [];
+        T? Read<T>(string name) where T : class =>
+            Path.Combine(contentFolder, name) is var file && File.Exists(file) ? JsonSerializer.Deserialize<T>(File.ReadAllText(file), Format) : null;
+        return [.. Read<List<MonsterArea>>("monsters.json") ?? [], .. Read<QuestAreas>("quest_monsters.json")?.Areas ?? []];
     }
 }

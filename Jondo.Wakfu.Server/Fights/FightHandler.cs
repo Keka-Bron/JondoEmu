@@ -4,13 +4,14 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>Starts the fights players ask for, hands each one what its players do, and settles it when it ends.</summary>
 public sealed class FightHandler(
-    IWakfuCharacters characters, ItemHandler items, Population population, WalkHandler walks, TimeProvider clock, Action<string> log)
+    IWakfuCharacters characters, ItemHandler items, QuestHandler quests, Population population, WalkHandler walks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How far away somebody can be attacked from: the client asks for no farther than this.</summary>
     private const int Reach = 25;
@@ -70,6 +71,14 @@ public sealed class FightHandler(
             return;
         if (_gains.TryRemove(client, out ExperienceGain? gain))
             await client.SendAsync(gain);
+        await HealAsync(client);
+    }
+
+    /// <summary>Gives somebody out of a fight all the health it can have.</summary>
+    public async Task HealAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character || IsFighting(client))
+            return;
         int health = Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
         await client.SendAsync(new HealthNow(character.Id, health, health));
     }
@@ -168,6 +177,8 @@ public sealed class FightHandler(
             await Population.TellAsync([(client, report), (client, new FightActionsEnd(result.Fight.Id))]);
             await MonsterGroups.ForgetAsync(group, client);
             await population.MoveAsync(client, null);
+            if (won)
+                await quests.BeatenAsync(client, [.. group.Monsters.Select(monster => monster.Kind.Id)]);
         }
 
         await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));

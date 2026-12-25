@@ -11,6 +11,9 @@ public sealed class WalkHandler(
     /// <summary>The ground; without it (no client folder at hand) every walk is believed.</summary>
     public WorldMaps? Maps { get; set; }
 
+    /// <summary>Whoever has something to do when somebody has walked.</summary>
+    public Func<WakfuConnection, Task> Walked { get; set; } = _ => Task.CompletedTask;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WalkRequest"] = WalkAsync;
 
     private async Task WalkAsync(WakfuConnection client, WireReader body)
@@ -36,6 +39,7 @@ public sealed class WalkHandler(
         characters.Save(character);
         await population.MoveAsync(client, new ActorWalk(character.Id, path));
         await scenery.WalkAsync(client, cells, request.PerCell);
+        await Walked(client);
     }
 
     /// <summary>A walk starts where the last one ended, or anywhere along it when the player changes its mind midway.</summary>

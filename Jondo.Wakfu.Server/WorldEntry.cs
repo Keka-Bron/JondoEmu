@@ -4,12 +4,13 @@ using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
 
 /// <summary>Puts a chosen character in its world, and fills the world once the client has loaded it.</summary>
-public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Population population, Scenery scenery, Action<string> log)
+public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, QuestHandler quests, Population population, Scenery scenery, Action<string> log)
 {
     /// <summary>The spells of the breeds; none without a client's folder to take them from.</summary>
     public Fights.Challengers? Challengers { get; set; }
@@ -37,7 +38,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, P
         int level = Experience.LevelAt(character.Experience);
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
-        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen };
+        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Quests = quests.Open(client, character.Id) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         if (Spells is { } book)

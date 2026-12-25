@@ -8,6 +8,7 @@ using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
@@ -31,6 +32,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly WorldEntry _world;
     private readonly ItemHandler _items;
     private readonly BuildHandler _builds;
+    private readonly QuestHandler _quests;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -52,18 +54,22 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
         _builds.AddTo(_handlers);
-        WorldEntry world = _world = new WorldEntry(characters, _items, _population, _scenery, log);
+        _quests = new QuestHandler(storage.Quests, characters, _items, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
+        _quests.AddTo(_handlers);
+        WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
         world.AddTo(_handlers);
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
-        _fights = new FightHandler(characters, _items, _population, _walks, clock ?? TimeProvider.System, log);
+        _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? TimeProvider.System, log);
         _fights.AddTo(_handlers);
         _items.IsBusy = _fights.IsFighting;
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
-        _residents = new Residents(NpcContent.Load(settings.ContentFolder), log);
+        _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync]);
+        _walks.Walked = _quests.ArrivedAsync;
+        _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
         var choice = new CharacterHandler(settings, characters, world, _items, log);
         choice.AddTo(_handlers);
@@ -89,6 +95,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _world.Spells = spells;
         _items.UseClient(folder, spells);
         _builds.Spells = spells;
+        _quests.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }

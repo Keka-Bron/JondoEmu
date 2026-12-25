@@ -1,0 +1,50 @@
+using System.Text.Json;
+
+namespace Jondo.Wakfu.Server.Quests;
+
+/// <summary>How a goal is reached: any of what it has, and all of what it asks for.</summary>
+public sealed record GoalContent
+{
+    /// <summary>Talking to one of these kinds of people is enough.</summary>
+    public IReadOnlyList<int> Talk { get; init; } = [];
+
+    /// <summary>Beating these kinds of monsters, so many of them all together.</summary>
+    public IReadOnlyList<int> Kill { get; init; } = [];
+    public int Times { get; init; } = 1;
+
+    /// <summary>Being that near of one of its places, in cells; 0 is that going there does nothing.</summary>
+    public int Reach { get; init; }
+
+    /// <summary>Being out of the world it is in.</summary>
+    public bool Leave { get; init; }
+
+    /// <summary>Having finished this other quest.</summary>
+    public int Quest { get; init; }
+
+    /// <summary>Being of this level.</summary>
+    public int Level { get; init; }
+
+    /// <summary>Whether that level only counts with a fight won after it.</summary>
+    public bool Win { get; init; }
+
+    /// <summary>What has to be handed over, by its number and how many.</summary>
+    public IReadOnlyDictionary<int, int> Items { get; init; } = new Dictionary<int, int>();
+}
+
+/// <summary>What the client does not say of its quests: what fulfils each goal, and which words give or end one.</summary>
+/// <param name="Starts">The quest each reply gives.</param>
+/// <param name="Ends">The goal each reply fulfils.</param>
+public sealed record QuestContent(
+    IReadOnlyDictionary<int, GoalContent> Goals, IReadOnlyDictionary<int, int> Starts, IReadOnlyDictionary<int, int> Ends)
+{
+    public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
+
+    /// <summary>What the emulator ships; without it quests are only there to be seen.</summary>
+    public static QuestContent Load(string contentFolder)
+    {
+        string file = Path.Combine(contentFolder, "quests.json");
+        return File.Exists(file)
+            ? JsonSerializer.Deserialize<QuestContent>(File.ReadAllText(file), JsonSerializerOptions.Web) ?? throw new InvalidDataException($"{file} is empty")
+            : None;
+    }
+}

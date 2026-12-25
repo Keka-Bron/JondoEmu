@@ -33,6 +33,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The ways it is played, and which of them now.</summary>
     public Builds.CharacterBuilds? Builds { get; set; }
 
+    /// <summary>What its character has done of its quests.</summary>
+    public Quests.QuestLog? Quests { get; set; }
+
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 

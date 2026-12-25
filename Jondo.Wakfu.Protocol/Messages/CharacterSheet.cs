@@ -16,6 +16,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public int Health { get; init; }
     public SpellSheet Spells { get; init; } = SpellSheet.None;
     public IReadOnlyList<BagSheet> Bags { get; init; } = [];
+    public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
 
     /// <summary>What it is seen to wear.</summary>
     public IReadOnlyList<(int Position, int Kind)> Worn { get; init; } = [];
@@ -86,7 +87,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false);                              // passport
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Bool(false).Bool(false);                  // pet and mount
-        Achievements(writer);
+        Quests.Write(writer);
         writer.Short(0).Int(FullSubscription).Raw(new byte[AccountInformationRest]); // no staff rights
         writer.Short(0);                                 // locks
         writer.Short(0).Short(0).Short(0);               // personal effects
@@ -172,21 +173,6 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false);                              // where it left its own bag
         writer.Int(X).Int(Y).Short(Altitude).Long(World); // where it was before
     }
-
-    /// <summary>None done nor going on. The block cannot be left out: the client reads it whatever its length.</summary>
-    private static void Achievements(WireWriter writer)
-    {
-        byte[] none = new WireWriter()
-            .Int(AchievementsFormat)
-            .Byte(0)                                     // last ones done
-            .Int(0).Int(0).Int(0)                        // variables, achievements and objectives
-            .Byte(0)                                     // followed ones
-            .ToArray();
-        writer.Short(none.Length).Raw(none).Bool(false); // and not compressed
-    }
-
-    /// <summary>The newest layout of the block that the client reads.</summary>
-    private const int AchievementsFormat = 5;
 
     private void Creation(WireWriter writer)
     {

@@ -90,8 +90,8 @@ public sealed class TravelTests : IAsyncLifetime
         foreach (Npc npc in content.Npcs)
         {
             Assert.True(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)), $"{npc}");
-            HashSet<int> seen = [npc.Dialog];
-            Queue<int> left = new([npc.Dialog]);
+            HashSet<int> seen = [.. npc.Dialogs.Append(npc.Dialog).Where(dialog => dialog != 0)];
+            Queue<int> left = new(seen);
             while (left.TryDequeue(out int id))
                 foreach (DialogReply reply in dialogs[id].Replies)
                 {
