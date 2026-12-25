@@ -1,0 +1,27 @@
+{
+  "about": "Ours: the client has who these are and every word they say, but neither where they stand nor which words follow a reply.",
+  "npcs": [
+    { "name": "Otomai, where characters arrive", "kind": 4272, "world": 1071, "x": 13, "y": 0, "altitude": -13, "direction": 3, "dialog": 3486 },
+    { "name": "Otomai, beside the zaap of Incarnam", "kind": 4272, "world": 1076, "x": 46, "y": 0, "altitude": -40, "direction": 3, "dialog": 3486 },
+    { "name": "Master Hoot, beside the zaap of Astrub", "kind": 1245, "world": 527, "x": 3, "y": 32, "altitude": 0, "direction": 3, "dialog": 2438 },
+    { "name": "Hooly, beside the zaap of the Celestial Island", "kind": 5461, "world": 1385, "x": 4, "y": -20, "altitude": 7, "direction": 3, "dialog": 5759 }
+  ],
+  "replies": {
+    "8704": 3489, "8712": 3514, "8786": 3486,
+    "8755": 3504, "8756": 3507, "8761": 3486, "8763": 3506, "8759": 3486,
+    "8706": 3503, "8751": 3486,
+    "8753": 3491, "8716": 3486,
+    "8702": 3488, "8710": 3486,
+    "8705": 3490, "8714": 3516, "8791": 3486,
+    "8788": 3515, "8789": 3486,
+
+    "5914": 2439, "5922": 2438,
+    "5915": 2440, "5923": 2438,
+    "5918": 2446, "5930": 2438,
+
+    "13286": 5771, "13284": 5759,
+    "13268": 5760, "13270": 5759,
+    "13272": 5761, "13273": 5759
+  },
+  "endings": [8707, 8787, 8762, 8760, 8752, 8717, 8711, 8792, 8790, 5913, 13269, 13285, 13271, 13274]
+}

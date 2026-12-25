@@ -43,6 +43,7 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, Action<s
         return maps.Nearest(asked[0], x, y);
     }
 
-    private static Task SayAsync(WakfuConnection client, string text) =>
+    /// <summary>A line of the server's own in the chat of one player.</summary>
+    internal static Task SayAsync(WakfuConnection client, string text) =>
         client.SendAsync(new VicinityChat(new Speaker(0, ServerName, 0, 0), text));
 }

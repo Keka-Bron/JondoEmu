@@ -3,8 +3,11 @@ using Jondo.Wakfu.Protocol.Wire;
 namespace Jondo.Wakfu.Protocol.Messages;
 
 /// <summary>One of the builds a character changes between: its own equipment, spells and aptitudes.</summary>
-public sealed record BuildSheet(int Index, string Name, int Level, int Icon = 0)
+/// <param name="Level">The level it is played at, for who wants a lower one than its own.</param>
+public sealed record BuildSheet(int Index, string Name, int Level = BuildSheet.OwnLevel, int Icon = 0)
 {
+    private const int OwnLevel = -1;
+
     internal ProtoWriter Pack() => new ProtoWriter().Number(1, Index).Text(2, Name).Number(3, Level).Number(7, Icon);
 }
 

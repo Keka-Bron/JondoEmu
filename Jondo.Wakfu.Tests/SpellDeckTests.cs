@@ -1,0 +1,26 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The spells that go with a character.</summary>
+public sealed class SpellDeckTests
+{
+    private const int Iop = 8, Shaker = 4780;
+
+    [Fact]
+    public void A_new_character_has_the_first_spells_of_its_breed_at_hand()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var book = new SpellBook(client);
+        SpellSheet fresh = SpellDeck.Of(book, Iop, 1);
+        Assert.Equal((3, 3, 0), (fresh.All.Count, fresh.Active.Count, fresh.Passive.Count));
+        Assert.Contains(Shaker, fresh.Active);
+
+        SpellSheet veteran = SpellDeck.Of(book, Iop, 200);
+        Assert.Equal((12, 6), (veteran.Active.Count, veteran.Passive.Count));
+        Assert.True(veteran.All.Count > 35);
+    }
+}

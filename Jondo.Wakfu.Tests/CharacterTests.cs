@@ -49,8 +49,8 @@ public sealed class CharacterTests : IAsyncLifetime
         var local = new WireReader(information.Block());
         Assert.Equal((int)CharacterForm.Local, local.Byte());
         Assert.Equal(id, local.Long());
-        Assert.Equal(new BuildSheets(0, [new BuildSheet(0, "Belnador", 1)]).Pack(), information.Block());
-        Assert.Empty(information.Block());
+        Assert.Equal(new BuildSheets(0, [new BuildSheet(0, "Belnador")]).Pack(), information.Block());
+        Assert.Equal(new AptitudeSheet(0, 1).Pack(), information.Block());
         Assert.Equal(0, information.Left);
 
         WireReader entered = await client.WaitForAsync("EnterWorld");

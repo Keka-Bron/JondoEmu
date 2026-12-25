@@ -20,7 +20,13 @@ High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11-Stable an
 > in your browser, then finds the downloaded `Release_2.7.6.rar` and unpacks it, checking every file. Its server
 > runs beside the usual one, with the same accounts and separate characters. So far: the world with its
 > monsters, NPCs, doors, zaaps and zaapis, fights, experience, characteristics and spells, inventory, equipment
-> and drops, the Kolizeum, and the first Incarnam quest.
+> and drops, the Kolizeum, parties, trades, alignment, houses, mounts, professions, and most of its quests,
+> which are being checked one by one.
+>
+> 🧪 **Experimental: Wakfu 1.94.** Choose «Wakfu» in the launcher: it downloads the client from Ankama and starts
+> it against your own server, with the same accounts and separate characters. A first, basic version: making
+> characters, walking its worlds with others, chat, zaaps and other transport, a few NPCs, monsters, and
+> turn-based fights with spells, experience and levels. No quests, items, professions or dungeons yet.
 
 ## 🧙 Class spells: debug status
 
@@ -243,6 +249,7 @@ Built with **Avalonia**, the same toolkit as the Studio.
 - ✅ The Windows or Linux client from Ankama's CDN in *Settings*: downloads it whole, or checks the one in use and fetches only what is missing or damaged; on Windows the Linux client can be saved to take to another computer
 - ✅ *News* page: the notes of the latest configured release, kept for offline starts, and the roadmap
 - 🟡 Dofus 2.07 (August 2012, Flash): the client from the archive the player downloads, every file checked, with the AIR runtime included and the language picked in the launcher
+- 🟡 Wakfu 1.94: downloaded from Ankama and started against your own server, in the language picked in the launcher
 - ✅ Animated neon sign and falling stars
 - 🟡 Sign-in through the website (browser, PKCE), for servers that have one configured
 

@@ -3,8 +3,11 @@ using Jondo.Wakfu.Protocol.Wire;
 namespace Jondo.Wakfu.Protocol.Messages;
 
 /// <summary>What one build of a character wears: the item worn at each position.</summary>
-public sealed record EquipmentSheet(int Index, int Level)
+/// <param name="Level">The level it is played at, for who wants a lower one than its own.</param>
+public sealed record EquipmentSheet(int Index, int Level = EquipmentSheet.OwnLevel)
 {
+    private const int OwnLevel = -1;
+
     public IReadOnlyDictionary<int, long> Worn { get; init; } = new Dictionary<int, long>();
 
     internal ProtoWriter Pack()

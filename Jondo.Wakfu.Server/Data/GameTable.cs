@@ -17,6 +17,7 @@ public sealed class GameTable
     private readonly ReadOnlyMemory<byte> _rowBytes;
     private readonly Row[] _rows;
     private readonly int _salt;
+    private readonly Lazy<Dictionary<long, Row>> _byId;
 
     private GameTable(TableId id, byte[] bytes)
     {
@@ -31,6 +32,7 @@ public sealed class GameTable
         for (int left = reader.Byte(); left > 0; left--)
             SkipIndex(reader);
         _rowBytes = bytes.AsMemory(reader.Position);
+        _byId = new(() => _rows.ToDictionary(row => row.Id));
     }
 
     public TableId Id { get; }
@@ -48,18 +50,27 @@ public sealed class GameTable
         return new GameTable(id, bytes);
     }
 
+    /// <summary>One row by its number, which has to be read whole; null when there is no such row.</summary>
+    public T? Find<T>(long id, Func<RowReader, T> read) where T : class =>
+        _byId.Value.TryGetValue(id, out Row row)
+            ? Take(new RowReader(_rowBytes, (int)Id, _salt), row, read, whole: true)
+            : null;
+
     /// <param name="whole">Whether the reader takes the whole row; if so, one of another size is a wrong layout.</param>
     public IEnumerable<T> Rows<T>(Func<RowReader, T> read, bool whole = false)
     {
         var reader = new RowReader(_rowBytes, (int)Id, _salt);
         foreach (Row row in _rows)
-        {
-            reader.MoveTo(row.Offset, row.Key);
-            T made = read(reader);
-            if (whole ? reader.Position != row.Offset + row.Size : reader.Position > row.Offset + row.Size)
-                throw new InvalidDataException($"{Id} {row.Id}: {reader.Position - row.Offset} bytes read of {row.Size}");
-            yield return made;
-        }
+            yield return Take(reader, row, read, whole);
+    }
+
+    private T Take<T>(RowReader reader, Row row, Func<RowReader, T> read, bool whole)
+    {
+        reader.MoveTo(row.Offset, row.Key);
+        T made = read(reader);
+        if (whole ? reader.Position != row.Offset + row.Size : reader.Position > row.Offset + row.Size)
+            throw new InvalidDataException($"{Id} {row.Id}: {reader.Position - row.Offset} bytes read of {row.Size}");
+        return made;
     }
 
     private static void SkipIndex(RowReader reader)

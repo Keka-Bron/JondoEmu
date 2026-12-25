@@ -1,0 +1,171 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.IO.Compression;
+using System.Text;
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Server.Data;
+
+/// <summary>What something to use in a world is, by the client's own numbers; the ones the server cares for.</summary>
+public enum ElementKind : short
+{
+    Trigger = 2,
+    StopTrigger = 3,
+    ZoneTrigger = 6,
+    Door = 12,
+    Generic = 21,
+    BoatBoard = 24,
+    Zaap = 26,
+    Drago = 47,
+    Boat = 48,
+    Cannon = 49,
+    Teleporter = 51,
+    DialogMachine = 58,
+    ZaapOutOnly = 70,
+}
+
+/// <summary>Something to use that the client's own maps have: the client knows how it looks and where it is.</summary>
+public sealed record WorldElement(long Id, ElementKind Kind, int X, int Y, short Altitude)
+{
+    /// <summary>What it was made with; for a teleporter, its row in the table.</summary>
+    public string Parameter { get; init; } = "";
+
+    public short State { get; init; }
+    public bool Visible { get; init; }
+    public bool Usable { get; init; }
+    public bool Blocks { get; init; }
+    public byte Direction { get; init; }
+
+    /// <summary>The client makes it by itself as it loads the map; nobody has to say it is there.</summary>
+    public bool FromTheClient { get; init; }
+
+    /// <summary>The cells that set it off besides its own, for the ones that are stepped on.</summary>
+    public IReadOnlyList<(int X, int Y, short Altitude)> Cells { get; init; } = [];
+}
+
+/// <summary>The things to use of every world, from the client's archives (<c>contents/maps/env</c>), as they are needed.</summary>
+public sealed class WorldElements(string clientFolder)
+{
+    private const int DescriptionPart = 1;
+
+    private readonly string _folder = Path.Combine(clientFolder, "contents", "maps", "env");
+    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<long, WorldElement>> _worlds = new();
+
+    public IReadOnlyDictionary<long, WorldElement> Of(long world) => _worlds.GetOrAdd(world, Read);
+
+    public IEnumerable<long> Worlds() =>
+        Directory.EnumerateFiles(_folder, "*.jar").Select(file => long.Parse(Path.GetFileNameWithoutExtension(file))).Order();
+
+    private IReadOnlyDictionary<long, WorldElement> Read(long world)
+    {
+        Dictionary<long, WorldElement> elements = [];
+        string file = Path.Combine(_folder, $"{world}.jar");
+        if (!File.Exists(file))
+            return elements;
+
+        using ZipArchive archive = ZipFile.OpenRead(file);
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            if (!IsSquare(entry.FullName))
+                continue;
+            using Stream stream = entry.Open();
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            try
+            {
+                foreach (WorldElement element in ReadSquare(bytes.ToArray()))
+                    elements[element.Id] = element;
+            }
+            catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException)
+            {
+                // A few abandoned worlds carry squares of an older format, as they do of ground.
+            }
+        }
+
+        return elements;
+    }
+
+    private static bool IsSquare(string name)
+    {
+        string[] parts = name.Split('_');
+        return parts.Length == 2 && parts.All(part => int.TryParse(part, out _));
+    }
+
+    /// <summary>A square of map: its particles, sounds and moods are skipped to get to the things to use.</summary>
+    private static IEnumerable<WorldElement> ReadSquare(byte[] bytes)
+    {
+        const int particle = 4 + 4 + 1 + 4 + 4, sound = 4 + 4;
+        var reader = new Reader(bytes);
+        reader.Skip(1 + 2 + 2);
+        reader.Skip(reader.Byte() * particle);
+        reader.Skip(reader.Byte() * sound);
+        if (reader.Byte() is var moods and > 0)
+        {
+            reader.Skip(moods * sizeof(int));
+            reader.Skip(reader.Byte());
+        }
+
+        var elements = new WorldElement?[reader.Byte()];
+        for (int at = 0; at < elements.Length; at++)
+        {
+            long id = reader.Long();
+            var kind = (ElementKind)reader.Short();
+            reader.Skip(reader.Byte() * sizeof(int));
+            byte[] data = reader.Take((ushort)reader.Short());
+            bool own = (reader.Byte() & 0x80) != 0;
+            reader.Skip(sizeof(short));
+            elements[at] = Describe(id, kind, data) is { } element ? element with { FromTheClient = own } : null;
+        }
+
+        return elements.OfType<WorldElement>();
+    }
+
+    private static WorldElement? Describe(long id, ElementKind kind, byte[] data)
+    {
+        if (data.Length == 0 || !SerialParts.Unpack(data).TryGetValue(DescriptionPart, out byte[]? part))
+            return null;
+        var body = new WireReader(part);
+        body.Short();
+        int x = body.Int(), y = body.Int();
+        short altitude = body.Short(), state = body.Short();
+        bool visible = body.Bool(), usable = body.Bool();
+        byte direction = body.Byte();
+        body.Short();
+        var cells = new (int, int, short)[body.Short()];
+        for (int at = 0; at < cells.Length; at++)
+            cells[at] = (body.Int(), body.Int(), body.Short());
+        string parameter = Encoding.UTF8.GetString(body.Raw((ushort)body.Short()));
+        body.Raw(body.Byte());
+        body.Int();
+        bool blocks = body.Left >= 2 && body.Bool();
+        return new WorldElement(id, kind, x, y, altitude)
+        {
+            Parameter = parameter, State = state, Visible = visible, Usable = usable, Blocks = blocks,
+            Direction = direction, Cells = cells,
+        };
+    }
+
+    /// <summary>Little endian, as every file of the client is; what an element says of itself is not.</summary>
+    private sealed class Reader(byte[] bytes)
+    {
+        private int _position;
+
+        public byte Byte() => Next(1)[0];
+
+        public short Short() => BinaryPrimitives.ReadInt16LittleEndian(Next(sizeof(short)));
+
+        public long Long() => BinaryPrimitives.ReadInt64LittleEndian(Next(sizeof(long)));
+
+        public byte[] Take(int count) => Next(count).ToArray();
+
+        public void Skip(int count) => _position += count;
+
+        private ReadOnlySpan<byte> Next(int count)
+        {
+            if (count > bytes.Length - _position)
+                throw new InvalidDataException($"{count} bytes wanted, {bytes.Length - _position} left");
+            _position += count;
+            return bytes.AsSpan(_position - count, count);
+        }
+    }
+}

@@ -39,11 +39,31 @@ public sealed class RowReader
 
     public string Text() => Encoding.UTF8.GetString(Take(Int()));
 
-    public int[] Ints()
+    public double Double() => BinaryPrimitives.ReadDoubleLittleEndian(Next(8));
+
+    public int[] Ints() => Many(Int);
+
+    public long[] Longs() => Many(Long);
+
+    public short[] Shorts() => Many(Short);
+
+    public float[] Floats() => Many(Float);
+
+    public sbyte[] Bytes() => Many(Byte);
+
+    public string[] Texts() => Many(Text);
+
+    /// <summary>A list: how many there are and then each.</summary>
+    public T[] Many<T>(Func<T> one)
     {
-        int[] all = new int[Int()];
+        int count = Int();
+        if (count < 0 || count > _bytes.Length - Position)
+            throw new InvalidDataException($"a list of {count} at {Position} of {_bytes.Length}");
+        if (count == 0)
+            return [];
+        var all = new T[count];
         for (int at = 0; at < all.Length; at++)
-            all[at] = Int();
+            all[at] = one();
         return all;
     }
 

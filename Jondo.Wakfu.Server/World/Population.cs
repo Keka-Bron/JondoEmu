@@ -24,6 +24,9 @@ public sealed class Population
     private readonly Lock _gate = new();
     private readonly Dictionary<WakfuConnection, Member> _members = [];
 
+    /// <summary>The monsters of the worlds, once there is a client's folder to take them from.</summary>
+    public MonsterGroups? Monsters { get; set; }
+
     public int Count
     {
         get { lock (_gate) return _members.Count; }
@@ -69,6 +72,8 @@ public sealed class Population
         }
 
         await TellAsync(news);
+        if (Monsters is { } monsters)
+            await monsters.LookAsync(client);
     }
 
     /// <summary>Somebody and all it sees.</summary>
@@ -95,6 +100,7 @@ public sealed class Population
 
     public async Task LeaveAsync(WakfuConnection client)
     {
+        Monsters?.Forget(client);
         List<(WakfuConnection To, IToClient What)> news = [];
         lock (_gate)
         {
@@ -115,7 +121,7 @@ public sealed class Population
         news.Add((other.Client, new ActorDespawn([(ActorKind.Player, one.Id)])));
     }
 
-    private static bool InSight(Place one, Place other) =>
+    internal static bool InSight(Place one, Place other) =>
         one.World == other.World && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
 
     private static ActorSpawn Spawn(Member member) =>

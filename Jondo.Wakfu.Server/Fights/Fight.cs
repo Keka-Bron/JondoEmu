@@ -1,0 +1,337 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>How a fight ended.</summary>
+public sealed record FightResult(Fight Fight, IReadOnlyList<Fighter> Winners, IReadOnlyList<Fighter> Losers)
+{
+    public TimeSpan Lasted { get; init; }
+    public int Rounds { get; init; }
+}
+
+/// <summary>
+/// One fight, from taking places to its end. Whatever happens in it happens one thing at a time, and the clients hear
+/// of it in the same order.
+/// </summary>
+public sealed class Fight
+{
+    public static readonly TimeSpan PlacementTime = TimeSpan.FromSeconds(45);
+    public static readonly TimeSpan TurnTime = TimeSpan.FromSeconds(30);
+
+    /// <summary>What the clients take to draw a turn before theirs begins, on top of its time.</summary>
+    private static readonly TimeSpan Slack = TimeSpan.FromSeconds(5);
+
+    private const int CellsToStart = 16;
+
+    /// <summary>In the order of the turns, before the first of a round.</summary>
+    private const int NobodyYet = -1;
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly TimeProvider _clock;
+    private readonly Func<FightResult, Task> _ended;
+    private readonly List<Fighter> _fighters = [];
+    private readonly List<IToClient> _news = [];
+    private readonly long _started;
+    private List<Fighter> _order = [];
+    private int _turn = -1;
+    private int _turns;
+    private int _number;
+    private short _round;
+    private int _step;
+    private FightPhase _phase = FightPhase.Placement;
+
+    private enum FightPhase
+    {
+        Placement,
+        Going,
+        Over,
+    }
+
+    public Fight(
+        int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
+        TimeProvider clock, Func<FightResult, Task> ended)
+    {
+        (Id, Arena, _clock, _ended) = (id, arena, clock, ended);
+        _started = clock.GetTimestamp();
+        Cell first = Where(attackers[0], null), second = Where(defenders[0], first);
+        arena.Share(first, second, CellsToStart);
+        Take(attackers, 0, first);
+        Take(defenders, 1, second);
+        foreach (Fighter fighter in _fighters)
+            fighter.Direction = Towards(fighter.Cell, fighter.Team == 0 ? second : first);
+    }
+
+    public int Id { get; }
+    public Arena Arena { get; }
+    public IReadOnlyList<Fighter> Fighters => _fighters;
+    public Fighter? Current => _phase == FightPhase.Going ? _order[_turn] : null;
+    public bool Over => _phase == FightPhase.Over;
+
+    private Cell Where(Challenger who, Cell? taken) =>
+        Arena.Nearest(new Cell(who.Place.X, who.Place.Y, who.Place.Altitude)).First(cell => cell != taken);
+
+    private void Take(IReadOnlyList<Challenger> side, int team, Cell middle)
+    {
+        foreach (Challenger who in side)
+            _fighters.Add(new Fighter(who, team, Arena.Nearest(middle)
+                .First(cell => Arena.SideOf(cell) == team && StandingAt(cell) is null)));
+    }
+
+    public Fighter? StandingAt(Cell cell) => _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Cell == cell);
+
+    public Fighter? FighterOf(WakfuConnection client) => _fighters.FirstOrDefault(fighter => fighter.Who.Client == client);
+
+    public Task StartAsync() => DoAsync(() =>
+    {
+        Tell(Creation());
+        Tell(new FightPlacementStart(Id, (int)PlacementTime.TotalMilliseconds));
+        Tell(new FightCreationEnd(Id));                  // lets go of all said since the creation
+        AfterAsync(PlacementTime, Begin);
+    });
+
+    public Task PlaceAsync(WakfuConnection client, Cell wanted) => DoAsync(() =>
+    {
+        if (_phase != FightPhase.Placement || FighterOf(client) is not { Ready: false } fighter
+            || Arena.At(wanted.X, wanted.Y) is not { } cell || Arena.SideOf(cell) != fighter.Team || StandingAt(cell) is not null)
+            return;
+        fighter.Cell = cell;
+        Tell(new FighterPlaced(Id, fighter.Id, cell));
+    });
+
+    public Task ReadyAsync(WakfuConnection client, bool ready) => DoAsync(() =>
+    {
+        if (_phase != FightPhase.Placement || FighterOf(client) is not { } fighter)
+            return;
+        fighter.Ready = ready;
+        Tell(new FighterReady(Id, fighter.Id, ready));
+        if (_fighters.All(each => each.Ready))
+            Begin();
+    });
+
+    public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
+    {
+        if (Mine(client) is not { } fighter || path.Count == 0)
+            return;
+        List<Cell> way = path[0] == fighter.Cell ? [.. path] : [fighter.Cell, .. path];
+        Walk(fighter, way);
+    });
+
+    public Task CastAsync(WakfuConnection client, long spellUid, Cell target) => DoAsync(() =>
+    {
+        if (Mine(client) is { } fighter
+            && fighter.Who.Spells.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
+            && Arena.At(target.X, target.Y) is { } cell)
+            Cast(fighter, spell, cell);
+    });
+
+    public Task PassAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (Mine(client) is not null)
+            EndTurn();
+    });
+
+    /// <summary>A player goes away from the fight, or from the game: it counts as beaten.</summary>
+    public Task LeaveAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (_phase == FightPhase.Over || FighterOf(client) is not { Alive: true } fighter)
+            return;
+        fighter.Hurt(fighter.Health);
+        if (!Finish() && Current == fighter)
+            EndTurn();
+    });
+
+    /// <summary>Walks as much of a way as can be walked; false when it cannot even start.</summary>
+    public bool Walk(Fighter fighter, IReadOnlyList<Cell> way)
+    {
+        List<Cell> done = [fighter.Cell];
+        foreach (Cell next in way.Skip(1).Take(fighter.MovementPoints))
+        {
+            if (!Arena.Around(done[^1]).Contains(next) || StandingAt(next) is not null)
+                break;
+            done.Add(next);
+        }
+
+        if (done.Count < 2)
+            return false;
+        fighter.MovementPoints -= done.Count - 1;
+        fighter.Cell = done[^1];
+        fighter.Direction = Towards(done[^2], done[^1]);
+        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done));
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, done.Count - 1, 0));
+        Tell(new FightActionsEnd(Id));
+        return true;
+    }
+
+    public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target)
+    {
+        int far = Arena.Distance(from, target);
+        return far >= spell.MinRange && far <= spell.MaxRange && fighter.ActionPoints >= spell.Cost
+            && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
+            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y) && fighter.HasLeft(spell, target);
+    }
+
+    public bool Cast(Fighter fighter, FightSpell spell, Cell target)
+    {
+        if (!CanCast(fighter, spell, fighter.Cell, target))
+            return false;
+        fighter.Spend(spell, target);
+        if (target != fighter.Cell)
+            fighter.Direction = Towards(fighter.Cell, target);
+        Tell(new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target));
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        if (StandingAt(target) is { } hit)
+            foreach (FightEffect effect in spell.Effects)
+                Apply(fighter, hit, effect);
+        Tell(new FightActionsEnd(Id));
+        Finish();
+        return true;
+    }
+
+    private void Apply(Fighter caster, Fighter target, FightEffect effect)
+    {
+        if (!target.Alive)
+            return;
+        int value = EffectKind.IsDamage(effect.Kind) ? target.Hurt(effect.Amount)
+            : effect.Kind == EffectKind.NeutralHeal ? target.Heal(effect.Amount)
+            : 0;
+        if (value > 0)
+            Tell(new EffectExecution(Id, NextNumber(), effect.Kind, effect.Uid, caster.Id, target.Id, value));
+    }
+
+    private Fighter? Mine(WakfuConnection client) => Current is { } fighter && fighter.Who.Client == client ? fighter : null;
+
+    private void Begin()
+    {
+        if (_phase != FightPhase.Placement)
+            return;
+        _phase = FightPhase.Going;
+        _order = [.. _fighters.OrderByDescending(fighter => fighter.Who.Initiative).ThenBy(fighter => fighter.Team)];
+        Tell(new FightPlacementEnd(Id));
+        Tell(new FightStart(Id, 0));
+        NewRound();
+        NextTurn();
+    }
+
+    private void NewRound()
+    {
+        _round++;
+        Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
+        Tell(new FightActionsEnd(Id));
+    }
+
+    private void EndTurn()
+    {
+        Tell(new FighterTurnEnd(Id, NextNumber(), Current!.Id));
+        Tell(new FightActionsEnd(Id));
+        NextTurn();
+    }
+
+    /// <summary>Goes on to the next one alive; those the server plays do it at once, until a player's turn comes.</summary>
+    private void NextTurn()
+    {
+        while (_phase == FightPhase.Going)
+        {
+            if (++_turn >= _order.Count)
+            {
+                _turn = 0;
+                NewRound();
+            }
+
+            Fighter fighter = _order[_turn];
+            if (!fighter.Alive)
+                continue;
+            _turns++;
+            fighter.Rest();
+            Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
+            Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
+            Tell(new FightActionsEnd(Id));
+            if (fighter.Who.Client is not null)
+            {
+                AfterAsync(TurnTime + Slack, EndTurn);
+                return;
+            }
+
+            MonsterMind.Play(this, fighter);
+            if (_phase != FightPhase.Going)
+                return;
+            Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
+            Tell(new FightActionsEnd(Id));
+        }
+    }
+
+    /// <summary>Ends the fight once only one side is left standing.</summary>
+    private bool Finish()
+    {
+        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive)))
+            return false;
+        _phase = FightPhase.Over;
+        _step++;
+        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive)?.Team ?? 1;
+        ILookup<bool, Fighter> sides = _fighters.ToLookup(fighter => fighter.Team == winner);
+        Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]));
+        Tell(new FightActionsEnd(Id));
+        Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
+        {
+            Lasted = _clock.GetElapsedTime(_started), Rounds = _round,
+        };
+        return true;
+    }
+
+    private FightResult? Result { get; set; }
+
+    private FightCreation Creation() => new(
+        Id, FightKind.Monsters, Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]), Timeline(NobodyYet),
+        [.. _fighters.Select((fighter, slot) => new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(slot)))],
+        _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
+
+    private FightTimeline Timeline(int current) => new(
+        _round, _turns,
+        [.. (_order.Count > 0 ? _order : _fighters).Where(each => each.Alive).Select(each => (each.Id, each.Who.Initiative))],
+        current);
+
+    internal int NextNumber() => ++_number;
+
+    private void Tell(IToClient what) => _news.Add(what);
+
+    /// <summary>Does something once some time has gone by without the fight going on to its next step.</summary>
+    private async void AfterAsync(TimeSpan time, Action then)
+    {
+        int step = ++_step;
+        await Task.Delay(time, _clock);
+        await DoAsync(() =>
+        {
+            if (step == _step && _phase != FightPhase.Over)
+                then();
+        });
+    }
+
+    private async Task DoAsync(Action what)
+    {
+        FightResult? result;
+        await _gate.WaitAsync();
+        try
+        {
+            what();
+            List<WakfuConnection> clients = [.. _fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>()];
+            await Population.TellAsync(_news.SelectMany(news => clients.Select(client => (client, news))));
+            _news.Clear();
+            (result, Result) = (Result, null);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (result is not null)
+            await _ended(result);
+    }
+
+    /// <summary>The way to look from a cell to another, as the client counts them; in a fight there are four.</summary>
+    public static int Towards(Cell from, Cell to)
+    {
+        (int x, int y) = (to.X - from.X, to.Y - from.Y);
+        return Math.Abs(x) >= Math.Abs(y) ? (x >= 0 ? 1 : 5) : (y >= 0 ? 3 : 7);
+    }
+}

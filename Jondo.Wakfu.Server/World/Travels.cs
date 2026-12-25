@@ -1,0 +1,109 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>Zaaps, dragos, boats and teleporters: where each leads is in the client's own tables, and the player only says which way.</summary>
+public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scenery, Action<string> log)
+{
+    /// <summary>How far from something a player can still be using it; the client walks up to it first.</summary>
+    private const int Reach = 6;
+
+    private readonly Dictionary<ElementKind, IReadOnlyDictionary<int, Station>> _stations = [];
+    private IReadOnlyDictionary<int, Teleporter> _teleporters = new Dictionary<int, Teleporter>();
+
+    public void UseClient(string folder)
+    {
+        _stations[ElementKind.Zaap] = Station.Zaaps(folder).ToDictionary(station => station.Id);
+        _stations[ElementKind.Drago] = Station.Dragos(folder).ToDictionary(station => station.Id);
+        _stations[ElementKind.Boat] = Station.Boats(folder).ToDictionary(station => station.Id);
+        _teleporters = Teleporter.All(folder);
+    }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["ElementActionRequest"] = (_, _) => Task.CompletedTask;    // the client opens the window by itself
+        handlers["TeleporterUseRequest"] = GoThroughAsync;
+        handlers["TravelRequest"] = TravelAsync;
+    }
+
+    /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
+    public Task ArriveAsync(WakfuConnection client) => _stations.Count == 0
+        ? Task.CompletedTask
+        : client.SendAsync(new KnownTravels(new Dictionary<TravelKind, IReadOnlyList<int>>
+        {
+            [TravelKind.Zaap] = [.. _stations[ElementKind.Zaap].Keys],
+            [TravelKind.Drago] = [.. _stations[ElementKind.Drago].Keys],
+        }));
+
+    public static bool CanBeUsed(WorldElement element) => element.Kind switch
+    {
+        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter => true,
+        _ => false,
+    };
+
+    private Task GoThroughAsync(WakfuConnection client, WireReader body)
+    {
+        TeleporterUseRequest request = TeleporterUseRequest.Read(body);
+        if (AtHand(client, request.ElementId) is not { Kind: ElementKind.Teleporter } element
+            || !int.TryParse(element.Parameter, out int id) || !_teleporters.TryGetValue(id, out Teleporter? teleporter)
+            || teleporter.Exits.FirstOrDefault(exit => exit.Id == request.ExitId) is not { } exit)
+        {
+            log($"character {client.Character?.Id} cannot go through {request.ElementId} by {request.ExitId}");
+            return Task.CompletedTask;
+        }
+
+        return exit.World == client.Character!.Place.World || HasWayOut(exit.World)
+            ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude))
+            : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
+    }
+
+    private Task TravelAsync(WakfuConnection client, WireReader body)
+    {
+        TravelRequest request = TravelRequest.Read(body);
+        if (AtHand(client, request.FromId) is not { } from || !_stations.TryGetValue(from.Kind, out var stations)
+            || !stations.TryGetValue((int)request.ToId, out Station? to))
+        {
+            log($"character {client.Character?.Id} cannot travel from {request.FromId} to {request.ToId}");
+            return Task.CompletedTask;
+        }
+
+        long world = to.World ?? client.Character!.Place.World;
+        if (scenery.Elements?.Of(world).GetValueOrDefault(to.Id) is not { } station)
+        {
+            log($"there is no {from.Kind} {to.Id} in world {world}");
+            return Task.CompletedTask;
+        }
+
+        return LandAsync(client, new Place(world, to.X, to.Y, station.Altitude));
+    }
+
+    /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
+    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => Scenery.IsShown(element) && CanBeUsed(element));
+
+    /// <summary>The tables are not always exact about the floor, so it is the nearest one to what they say.</summary>
+    private async Task LandAsync(WakfuConnection client, Place place)
+    {
+        if (walks.Maps is { } maps && !maps.CanStand(place))
+        {
+            if (await Task.Run(() => maps.Nearest(place.World, place.X, place.Y)) is not { } near)
+            {
+                log($"there is nowhere to stand at {place}");
+                return;
+            }
+
+            place = near;
+        }
+
+        log($"character {client.Character!.Id} travels to {place}");
+        await worlds.TravelAsync(client, place);
+    }
+
+    private WorldElement? AtHand(WakfuConnection client, long id) =>
+        client.Character is { } character
+        && scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) is { } element
+        && Math.Abs(element.X - character.Place.X) <= Reach && Math.Abs(element.Y - character.Place.Y) <= Reach
+            ? element
+            : null;
+}

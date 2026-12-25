@@ -1,0 +1,136 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>
+/// The things to use of the worlds. The client keeps nine squares of map around the one the server says, and knows of
+/// nothing to use in them until it is told; so each player is moved from square to square, at the pace it walks and
+/// not when it says where it goes, and hears of what each new one has.
+/// </summary>
+public sealed class Scenery
+{
+    private sealed class View
+    {
+        public long World { get; set; } = long.MinValue;
+        public (int X, int Y) Square { get; set; }
+        public CancellationTokenSource Walk { get; set; } = new();
+        public SemaphoreSlim Turn { get; } = new(1, 1);
+    }
+
+    private readonly ConditionalWeakTable<WakfuConnection, View> _views = [];
+
+    /// <summary>What the client's folder says there is; without it, nothing.</summary>
+    public WorldElements? Elements { get; set; }
+
+    /// <summary>The world has just been loaded: the client is on its square and has nothing yet.</summary>
+    public Task ArriveAsync(WakfuConnection client)
+    {
+        _views.GetOrCreateValue(client).World = long.MinValue;
+        return JumpAsync(client);
+    }
+
+    /// <summary>The player is all at once somewhere else of its world.</summary>
+    public Task JumpAsync(WakfuConnection client) =>
+        client.Character is { } character ? WalkAsync(client, [character.Place], TimeSpan.Zero) : Task.CompletedTask;
+
+    public async Task WalkAsync(WakfuConnection client, IReadOnlyList<Place> cells, TimeSpan perCell)
+    {
+        if (Elements is null)
+            return;
+        View view = _views.GetOrCreateValue(client);
+        CancellationToken stop = Restart(view);
+        await MoveAsync(client, view, cells[0], stop);
+        if (cells.Any(cell => SquareOf(cell) != view.Square))
+            _ = FollowAsync(client, view, cells, perCell, stop);
+    }
+
+    private async Task FollowAsync(
+        WakfuConnection client, View view, IReadOnlyList<Place> cells, TimeSpan perCell, CancellationToken stop)
+    {
+        try
+        {
+            long began = Stopwatch.GetTimestamp();
+            for (int at = 1; at < cells.Count; at++)
+            {
+                if (SquareOf(cells[at]) == SquareOf(cells[at - 1]))
+                    continue;
+                TimeSpan left = perCell * at - Stopwatch.GetElapsedTime(began);
+                if (left > TimeSpan.Zero)
+                    await Task.Delay(left, stop);
+                await MoveAsync(client, view, cells[at], stop);
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or ObjectDisposedException)
+        {
+            // Another walk took its place, or nobody is there any more.
+        }
+    }
+
+    private static CancellationToken Restart(View view)
+    {
+        var next = new CancellationTokenSource();
+        CancellationTokenSource last;
+        lock (view)
+            (last, view.Walk) = (view.Walk, next);
+        last.Cancel();
+        return next.Token;
+    }
+
+    private async Task MoveAsync(WakfuConnection client, View view, Place place, CancellationToken stop)
+    {
+        await view.Turn.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (!stop.IsCancellationRequested)
+                await TellAsync(client, view, place);
+        }
+        finally
+        {
+            view.Turn.Release();
+        }
+    }
+
+    /// <summary>What is new to a client that comes to a square: the squares around it that were not around the last one.</summary>
+    private async Task TellAsync(WakfuConnection client, View view, Place place)
+    {
+        (int X, int Y) square = SquareOf(place), last = view.Square;
+        bool sameWorld = view.World == place.World;
+        if (sameWorld && square == last)
+            return;
+        (view.World, view.Square) = (place.World, square);
+        await client.SendAsync(new MapCenter(place.X, place.Y)); // on arrival too: its small map waits for it
+        List<ElementState> fresh =
+        [
+            .. Elements!.Of(place.World).Values
+                .Where(element => IsShown(element) && Touch(SquareOf(element.X, element.Y), square)
+                    && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
+                .Select(StateOf),
+        ];
+        if (fresh.Count > 0)
+            await client.SendAsync(new ElementsAppear(fresh));
+    }
+
+    /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
+    public static bool IsShown(WorldElement element) => !element.FromTheClient && element.Kind switch
+    {
+        ElementKind.Trigger or ElementKind.StopTrigger or ElementKind.ZoneTrigger or ElementKind.Door => false,
+        ElementKind.Zaap => true,
+        _ => element.Visible,
+    };
+
+    private static ElementState StateOf(WorldElement element) => new(element.Id, element.State)
+    {
+        Usable = Travels.CanBeUsed(element), Blocks = element.Blocks, Direction = element.Direction,
+    };
+
+    private static bool Touch((int X, int Y) one, (int X, int Y) other) =>
+        Math.Abs(one.X - other.X) <= 1 && Math.Abs(one.Y - other.Y) <= 1;
+
+    private static (int X, int Y) SquareOf(Place place) => SquareOf(place.X, place.Y);
+
+    private static (int X, int Y) SquareOf(int x, int y) =>
+        ((int)Math.Floor(x / (double)MapBlock.Side), (int)Math.Floor(y / (double)MapBlock.Side));
+}

@@ -9,6 +9,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Jondo.Wakfu.Tests" />
+    <!-- Apart from the content folder of the Dofus server, which can share the output. -->
+    <Content Include="Content\*.json" Link="wakfu\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Jondo.Wakfu.Protocol\Jondo.Wakfu.Protocol.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
     <!-- The one Microsoft.Data.Sqlite brings carries CVE-2025-6965; Jondo.Unity.Server pins the same one. -->

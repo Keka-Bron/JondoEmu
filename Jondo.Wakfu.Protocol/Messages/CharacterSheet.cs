@@ -14,6 +14,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public int Direction { get; init; }
     public int Index { get; init; }
     public int Health { get; init; }
+    public SpellSheet Spells { get; init; } = SpellSheet.None;
 
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
@@ -26,8 +27,11 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 
     private const int NoPhoenix = -1;
 
-    /// <summary>Two numbers, two long numbers and the empty lists between them: an account without rights or limits.</summary>
-    private const int AccountInformationSize = 41;
+    /// <summary>The level of an account that has paid: with a lower one the client does not let it fight nor go far.</summary>
+    private const int FullSubscription = 107;
+
+    /// <summary>What follows the level in the account of the player and in the one of others: nothing special.</summary>
+    private const int AccountInformationRest = 35, RemoteAccountRest = 19;
 
     /// <summary>The bag of a character that has none: no owner, no rooms and nobody allowed in.</summary>
     private const int NoBagSize = 48;
@@ -61,7 +65,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // shortcut bars
         writer.Short(0);                                 // landmarks
         writer.Int(NoPhoenix);
-        writer.Short(0).Bool(false).Bool(false);         // spells, and whether they have to be given again
+        Spells.WriteAll(writer);
         writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
         writer.Short(0);                                 // bags
         writer.Short(0);                                 // items about to be lost
@@ -77,14 +81,14 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Bool(false).Bool(false);                  // pet and mount
         Achievements(writer);
-        writer.Raw(new byte[AccountInformationSize]);
+        writer.Short(0).Int(FullSubscription).Raw(new byte[AccountInformationRest]); // no staff rights
         writer.Short(0);                                 // locks
         writer.Short(0).Short(0).Short(0);               // personal effects
         writer.Bool(false);                              // playing time limits
         writer.Bool(false);                              // properties in the world
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // occupation
-        writer.Short(sizeof(int)).Int(0);                // spell decks
+        Spells.WriteDeck(writer);
         writer.Short(0);                                 // dungeons done
         writer.Byte(0);                                  // equipment seen
         writer.Bool(false);                              // costume
@@ -104,7 +108,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(false);                  // what only two breeds have
         writer.Short(0);                                 // characteristics anybody may know
         writer.Bool(false);                              // properties in a fight
-        writer.Int(0).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false); // no fight
+        writer.Int(NoFight).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false);
         writer.Byte(0);                                  // equipment seen
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
         writer.Bool(false);                              // properties in the world
@@ -119,7 +123,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(0).Long(0).Short(0).Text("");        // guild: id, blazon, level and name
         writer.Raw(new byte[NoNationRankSize]);
         writer.Bool(false).Bool(false);                  // away, do not disturb
-        writer.Raw(new byte[RemoteAccountSize]);
+        writer.Int(FullSubscription).Raw(new byte[RemoteAccountRest]);
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // costume
         writer.Short(0);                                 // level lowered to
@@ -127,12 +131,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         return writer.ToArray();
     }
 
-    private const int NoObstacle = -1;
+    private const int NoObstacle = -1, NoFight = -1;
 
     /// <summary>Rank, trades, vote, opinion, candidacy and duel rank of somebody without any.</summary>
     private const int NoNationRankSize = 27;
-
-    private const int RemoteAccountSize = 23;
 
     /// <summary>Who it is and where it stands: what opens a world.</summary>
     public byte[] ForItsPosition()

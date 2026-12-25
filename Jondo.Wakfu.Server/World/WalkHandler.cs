@@ -5,7 +5,8 @@ using Jondo.Wakfu.Server.Characters;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>Walking: the client goes on its own, and the server follows it while the ground allows it.</summary>
-public sealed class WalkHandler(IWakfuCharacters characters, Population population, Action<string> log)
+public sealed class WalkHandler(
+    IWakfuCharacters characters, Population population, Scenery scenery, Action<string> log)
 {
     /// <summary>The ground; without it (no client folder at hand) every walk is believed.</summary>
     public WorldMaps? Maps { get; set; }
@@ -14,7 +15,8 @@ public sealed class WalkHandler(IWakfuCharacters characters, Population populati
 
     private async Task WalkAsync(WakfuConnection client, WireReader body)
     {
-        WalkPath path = WalkRequest.Read(body).Path;
+        WalkRequest request = WalkRequest.Read(body);
+        WalkPath path = request.Path;
         if (client.Character is not { } character || path.Steps.Count == 0)
             return;
 
@@ -33,6 +35,7 @@ public sealed class WalkHandler(IWakfuCharacters characters, Population populati
         client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };
         characters.Save(character);
         await population.MoveAsync(client, new ActorWalk(character.Id, path));
+        await scenery.WalkAsync(client, cells, request.PerCell);
     }
 
     /// <summary>A walk starts where the last one ended, or anywhere along it when the player changes its mind midway.</summary>

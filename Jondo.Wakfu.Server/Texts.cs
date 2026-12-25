@@ -9,6 +9,10 @@ internal static class Texts
     public static string NoGround(string language) => In(language,
         "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.");
 
+    public static string NoWayBack(string language) => In(language,
+        "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
+        "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.");
+
     private static string In(string language, string en, string es, string fr, string pt) => language switch
     {
         "es" => es,

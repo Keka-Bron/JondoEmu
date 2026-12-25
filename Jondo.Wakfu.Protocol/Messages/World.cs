@@ -50,6 +50,12 @@ public sealed record EnterWorld(byte[] Position) : IToClient
     }
 }
 
+/// <summary>The time in the world, the real one: some doors and zaaps only open on certain days.</summary>
+public sealed record WorldClock(DateTimeOffset Now) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Now.ToUnixTimeMilliseconds());
+}
+
 /// <summary>True opens the first batch of actors of a world: the client holds its loading screen until false.</summary>
 public sealed record ActorSpawnPhase(bool Starting) : IToClient
 {
@@ -60,6 +66,9 @@ public sealed record ActorSpawnPhase(bool Starting) : IToClient
 public static class ActorKind
 {
     public const int Player = 0;
+
+    /// <summary>Monsters and the people the server plays: below zero, which is how the client tells them from players.</summary>
+    public const int Monster = 1, Npc = 1;
 }
 
 /// <summary>Somebody who appears; the bytes are a serialized character or its like, by kind.</summary>

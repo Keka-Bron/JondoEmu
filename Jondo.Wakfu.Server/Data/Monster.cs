@@ -1,24 +1,199 @@
 namespace Jondo.Wakfu.Server.Data;
 
+/// <summary>A spell a monster has; at the level of the monster unless it says one.</summary>
+public readonly record struct MonsterSpell(int Spell, int Level)
+{
+    public int At(int monsterLevel) => Level < 0 ? monsterLevel : Level;
+}
+
+/// <summary>What a monster may leave and how often, from 0 to 1.</summary>
+public readonly record struct MonsterDrop(int Item, double Rate);
+
 /// <summary>A kind of monster, as the client's own table has it.</summary>
 public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
 {
+    private const int CannotBeAttacked = 13;
+
+    /// <summary>What it has at its lowest level.</summary>
     public int Health { get; init; }
     public int WakfuPoints { get; init; }
     public int ActionPoints { get; init; }
     public int MovementPoints { get; init; }
 
+    /// <summary>Everything it has at its lowest level and what each level over it adds.</summary>
+    public IReadOnlyDictionary<FighterStat, PerLevel> Characteristics { get; init; } = new Dictionary<FighterStat, PerLevel>();
+
+    /// <summary>How many ordinary monsters of its level it is worth.</summary>
+    public float ExperienceFactor { get; init; }
+
+    public IReadOnlyList<MonsterSpell> Spells { get; init; } = [];
+    public IReadOnlyList<MonsterDrop> Drops { get; init; } = [];
+
+    /// <summary>What it is like in a fight (28 can be thrown…) and in the world (8 does not attack, 13 cannot be attacked…).</summary>
+    public IReadOnlyList<int> FightProperties { get; init; } = [];
+    public IReadOnlyList<int> WorldProperties { get; init; } = [];
+
+    /// <summary>The states it is always in: three numbers for each, the state, its level and a mark.</summary>
+    public IReadOnlyList<short> States { get; init; } = [];
+
+    /// <summary>How it walks and runs, by the client's numbers: 1 is 300 ms a cell, 2 is 600, 3 is 1000 and 4 is 1200.</summary>
+    public int WalkSpeed { get; init; }
+    public int RunSpeed { get; init; }
+
+    /// <summary>Its number among the pictures that move.</summary>
+    public int Look { get; init; }
+    public int Height { get; init; }
+
+    public bool CanBeAttacked => !WorldProperties.Contains(CannotBeAttacked);
+
+    public int At(FighterStat of, int level) =>
+        Characteristics.TryGetValue(of, out PerLevel value) ? (int)value.Base + (int)((level - MinLevel) * (double)value.Step) : 0;
+
+    public long ExperienceAt(int level) => (long)Math.Round(Experience.OfMonster(level) * (double)ExperienceFactor);
+
     public static IReadOnlyDictionary<int, Monster> All(string clientFolder) =>
-        GameTable.Open(clientFolder, TableId.Monster).Rows(Read).ToDictionary(monster => monster.Id);
+        GameTable.Open(clientFolder, TableId.Monster).Rows(Read, whole: true).ToDictionary(monster => monster.Id);
+
+    /// <summary>The numbers of a row in its order, null for the ones the client does not use.</summary>
+    private static readonly FighterStat?[] Early =
+    [
+        FighterStat.Health, FighterStat.WakfuPoints, FighterStat.ActionPoints, FighterStat.MovementPoints,
+        FighterStat.Range, FighterStat.Initiative, null, FighterStat.Block, FighterStat.Willpower,
+        FighterStat.CriticalHit, null, null,
+    ];
+
+    private static readonly FighterStat?[] Late =
+    [
+        FighterStat.Lock, FighterStat.FireMastery, FighterStat.WaterMastery, FighterStat.EarthMastery,
+        FighterStat.AirMastery, FighterStat.FireResistance, FighterStat.WaterResistance,
+        FighterStat.EarthResistance, FighterStat.AirResistance, FighterStat.Dodge,
+    ];
 
     private static Monster Read(RowReader row)
     {
-        var monster = new Monster(row.Int(), row.Int(), row.Short(), row.Short());
+        var monster = new Monster(row.Int(), row.Int(), row.Short(), row.Short()) { ExperienceFactor = row.Float() };
         row.Float();
+
+        int[] early = Numbers(row, Early.Length);
+        int knockOut = row.Int();
+        float[] earlySteps = Steps(row, Early.Length);
+        Numbers(row, 3);
+        int[] late = Numbers(row, Late.Length);
+        Numbers(row, 3);
         row.Float();
+        float[] lateSteps = Steps(row, Late.Length);
+        Steps(row, 3);
+
+        Dictionary<FighterStat, PerLevel> all = new() { [FighterStat.KnockOutTurns] = new PerLevel(knockOut, 0) };
+        Keep(all, Early, early, earlySteps);
+        Keep(all, Late, late, lateSteps);
+
+        row.Bool();                                      // whether it hunts players
+        row.Short();
+        row.Short();
+        row.Short();
+        row.Int();
+        int[] fight = row.Ints(), world = row.Ints();
+        short[] states = row.Shorts();
+        MonsterSpell[] spells = row.Many(() => new MonsterSpell(row.Int(), row.Int()));
+        row.Byte();                                      // its rank
+        short walk = row.Short(), run = row.Short();
+        row.Short();                                     // how far it strays and sees
+        row.Short();
+        row.Many(() => Action(row));
+        row.Many(() => Harvest(row));
+        row.Many(() => (row.Int(), row.Int(), row.Int(), row.Bool()));
+        row.Many(() => (row.Int(), row.Int(), row.Int()));
+        row.Int();
+        row.Short();
+        row.Int();
+        MonsterDrop[] drops = row.Many(() => Drop(row));
+        int height = row.Int();
+        row.Int();
+        row.Ints();
+        row.Many(() => (row.Text(), row.Texts()));
+        row.Many(() => (row.Int(), row.Int()));
+        row.Many(() => (row.Byte(), row.Text()));
+        int look = row.Int();
+        row.Int();
+        row.Text();
+        row.Int();
+
         return monster with
         {
-            Health = row.Int(), WakfuPoints = row.Int(), ActionPoints = row.Int(), MovementPoints = row.Int(),
+            Health = early[0], WakfuPoints = early[1], ActionPoints = early[2], MovementPoints = early[3],
+            Characteristics = all, Spells = spells, Drops = drops, FightProperties = fight, WorldProperties = world,
+            States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height,
         };
+    }
+
+    private static int[] Numbers(RowReader row, int count)
+    {
+        var numbers = new int[count];
+        for (int at = 0; at < count; at++)
+            numbers[at] = row.Int();
+        return numbers;
+    }
+
+    private static float[] Steps(RowReader row, int count)
+    {
+        var steps = new float[count];
+        for (int at = 0; at < count; at++)
+            steps[at] = row.Float();
+        return steps;
+    }
+
+    private static void Keep(
+        Dictionary<FighterStat, PerLevel> all, FighterStat?[] names, int[] bases, float[] steps)
+    {
+        for (int at = 0; at < names.Length; at++)
+            if (names[at] is { } name)
+                all[name] = new PerLevel(bases[at], steps[at]);
+    }
+
+    /// <summary>What a player may do with it besides fighting it.</summary>
+    private static int Action(RowReader row)
+    {
+        int id = row.Int();
+        row.Byte();
+        row.Text();
+        row.Bool();
+        row.Bool();
+        row.Int();
+        row.Bool();
+        row.Int();
+        row.Int();
+        return id;
+    }
+
+    private static int Harvest(RowReader row)
+    {
+        int id = row.Int();
+        row.Int();
+        row.Int();
+        row.Int();
+        row.Text();
+        row.Float();
+        row.Int();
+        row.Int();
+        row.Int();
+        row.Many(() => (row.Int(), row.Short(), row.Short()));
+        row.Bool();
+        return id;
+    }
+
+    private static MonsterDrop Drop(RowReader row)
+    {
+        int item = row.Int();
+        row.Byte();
+        row.Short();
+        row.Short();
+        row.Short();
+        row.Bool();
+        row.Short();
+        double rate = row.Double();
+        row.Ints();
+        row.Bool();
+        return new MonsterDrop(item, rate);
     }
 }

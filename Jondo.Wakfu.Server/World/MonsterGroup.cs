@@ -1,0 +1,40 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>A monster standing in the world.</summary>
+public sealed class WorldMonster(long id, Monster kind, int level, Place place)
+{
+    public long Id { get; } = id;
+    public Monster Kind { get; } = kind;
+    public int Level { get; } = level;
+
+    /// <summary>Where it came to be, which it does not go far from.</summary>
+    public Place Home { get; } = place;
+    public Place Place { get; internal set; } = place;
+    public int Direction { get; internal set; }
+
+    internal MonsterSheet Sheet(MonsterGroup group) => new(Id, Kind.Id, Level, group.Id)
+    {
+        World = Place.World, X = Place.X, Y = Place.Y, Altitude = Place.Altitude, Direction = Direction,
+        Group = [.. group.Monsters.Select(monster => (monster.Kind.Id, monster.Level))],
+    };
+}
+
+/// <summary>Monsters that go about together and fight together.</summary>
+public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldMonster> monsters)
+{
+    public long Id { get; } = id;
+    public IReadOnlyList<WorldMonster> Monsters { get; } = monsters;
+
+    /// <summary>What it is all worth to those who beat it.</summary>
+    public long Experience => Monsters.Sum(monster => monster.Kind.ExperienceAt(monster.Level));
+
+    /// <summary>Taken by a fight: nobody sees it nor can attack it.</summary>
+    public bool Fighting { get; internal set; }
+
+    internal MonsterArea Area { get; } = area;
+    internal HashSet<WakfuConnection> Watchers { get; } = [];
+    internal Place Middle => Monsters[0].Home;
+}

@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
@@ -19,7 +21,12 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Dictionary<string, WakfuHandler> _handlers = [];
     private readonly Population _population = new();
+    private readonly Scenery _scenery = new();
+    private readonly Travels _travels;
+    private readonly Residents _residents;
     private readonly WalkHandler _walks;
+    private readonly FightHandler _fights;
+    private readonly WorldEntry _world;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
 
@@ -34,10 +41,17 @@ public sealed class WakfuServer : IAsyncDisposable
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
 
         settings = settings with { Port = Port };
-        var world = new WorldEntry(characters, _population, log);
+        WorldEntry world = _world = new WorldEntry(characters, _population, _scenery, log);
         world.AddTo(_handlers);
-        _walks = new WalkHandler(characters, _population, log);
+        _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
+        _fights = new FightHandler(characters, _population, _walks, clock ?? TimeProvider.System, log);
+        _fights.AddTo(_handlers);
+        _travels = new Travels(world, _walks, _scenery, log);
+        _travels.AddTo(_handlers);
+        _residents = new Residents(NpcContent.Shipped(), log);
+        _residents.AddTo(_handlers);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync]);
         new ChatHandler(_population, new StaffCommands(world, _walks, log)).AddTo(_handlers);
         var choice = new CharacterHandler(settings, characters, world, log);
         choice.AddTo(_handlers);
@@ -48,8 +62,20 @@ public sealed class WakfuServer : IAsyncDisposable
 
     public int Port { get; }
 
-    /// <summary>Takes the ground of the worlds from a client's folder; before that every walk is believed.</summary>
-    public void UseClient(string folder) => _walks.Maps = new WorldMaps(folder);
+    /// <summary>
+    /// Takes the worlds from a client's folder: their ground, who and what there is in them and where it leads, and the
+    /// spells to fight with. Before that every walk is believed, and there is nothing else.
+    /// </summary>
+    public void UseClient(string folder)
+    {
+        _walks.Maps = new WorldMaps(folder);
+        _travels.UseClient(folder);
+        _scenery.Elements = new WorldElements(folder);
+        _residents.UseClient(folder);
+        _population.Monsters = new MonsterGroups(_walks.Maps, Monster.All(folder), MonsterArea.Load(MonsterArea.DefaultFile));
+        _world.Spells = new SpellBook(folder);
+        _fights.Challengers = Challengers.From(folder);
+    }
 
     public void Start() => _accepting = AcceptAsync();
 
@@ -101,6 +127,7 @@ public sealed class WakfuServer : IAsyncDisposable
             }
             finally
             {
+                await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
             }
         }
@@ -115,7 +142,15 @@ public sealed class WakfuServer : IAsyncDisposable
             return;
         }
 
-        await handler(client, new WireReader(frame.Body));
+        try
+        {
+            await handler(client, new WireReader(frame.Body));
+        }
+        catch (Exception e) when (e is not (IOException or OperationCanceledException or ObjectDisposedException
+            or InvalidDataException or CryptographicException))
+        {
+            _log($"{name} failed: {e}");                 // a fault of ours; the player goes on playing
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -123,6 +158,8 @@ public sealed class WakfuServer : IAsyncDisposable
         await _stop.CancelAsync();
         _listener.Stop();
         await _accepting;
+        if (_population.Monsters is { } monsters)
+            await monsters.DisposeAsync();
         _key.Dispose();
         _stop.Dispose();
     }

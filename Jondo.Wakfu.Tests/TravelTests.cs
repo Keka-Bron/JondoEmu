@@ -1,0 +1,201 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The things to use, the ways to travel and those who talk; what reads the client is skipped without it.</summary>
+public sealed class TravelTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const long FloatingStones = 26540, IncarnamZaap = 26730, AstrubZaap = 19249;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    [Fact]
+    public void An_element_travels_as_the_part_the_client_reads()
+    {
+        var writer = new WireWriter();
+        new ElementsAppear([new ElementState(7, 2) { Usable = false, Blocks = true, Direction = 3 }]).Write(writer);
+        var body = new WireReader(writer.ToArray());
+        Assert.Equal(((short)1, 7L), (body.Short(), body.Long()));
+        byte[] state = SerialParts.Unpack(body.Raw(body.Short()))[2];
+        Assert.Equal([0, 2, 1, 0, 0, 1, 0, 3, 0, 0, 0, 0], state);
+        Assert.Equal(0, body.Left);
+    }
+
+    [Fact]
+    public void Somebody_to_talk_to_takes_the_bytes_the_clients_own_class_writes()
+    {
+        // One byte of form, then every part of it as the client's own writer leaves them for an empty NPC.
+        int[] parts = [8, 9, 2, 2, 38, 1, 4, 1, 10, 1, 10, 4, 2, 2, 16, 2, 1];
+        Assert.Equal(1 + parts.Sum(), new NpcSheet(-1, 4272, 1).ToBytes().Length);
+    }
+
+    [Fact]
+    public void Every_zaap_drago_and_boat_is_something_to_use_in_its_world()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var elements = new WorldElements(client);
+        foreach (Station zaap in Station.Zaaps(client))
+            Assert.Equal(ElementKind.Zaap, elements.Of(zaap.World!.Value)[zaap.Id].Kind);
+        foreach (Station boat in Station.Boats(client))
+            Assert.Equal(ElementKind.Boat, elements.Of(boat.World!.Value)[boat.Id].Kind);
+        HashSet<long> dragos = [.. elements.Worlds().SelectMany(world => elements.Of(world).Values)
+            .Where(element => element.Kind == ElementKind.Drago).Select(element => element.Id)];
+        Assert.True(Station.Dragos(client).Count(drago => dragos.Contains(drago.Id)) > 100);
+    }
+
+    [Fact]
+    public void Teleporters_lead_to_ground()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        List<TeleporterExit> exits =
+            [.. Teleporter.All(client).Values.SelectMany(teleporter => teleporter.Exits).Where(exit => maps.Exists(exit.World))];
+        int solid = exits.Count(exit => maps.CanStand(new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)));
+        Assert.True(solid > exits.Count * 0.99, $"{solid} of {exits.Count}");
+    }
+
+    [Fact]
+    public void Our_npcs_stand_somewhere_and_every_reply_of_theirs_leads_on_or_out()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        NpcContent content = NpcContent.Shipped();
+        IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
+        var maps = new WorldMaps(client);
+        Assert.NotEmpty(content.Npcs);
+        foreach (Npc npc in content.Npcs)
+        {
+            Assert.True(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)), $"{npc}");
+            HashSet<int> seen = [npc.Dialog];
+            Queue<int> left = new([npc.Dialog]);
+            while (left.TryDequeue(out int id))
+                foreach (DialogReply reply in dialogs[id].Replies)
+                {
+                    bool leads = content.Replies.TryGetValue(reply.Id, out int next);
+                    Assert.True(leads != content.Endings.Contains(reply.Id), $"reply {reply.Id} of {id}");
+                    if (leads && seen.Add(next))
+                        left.Enqueue(next);
+                }
+        }
+    }
+
+    [Fact]
+    public async Task From_where_characters_are_born_one_gets_to_astrub_by_oneself()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterAsync(new WakfuSettings().Start with { X = 34, Y = 0, Altitude = -33 });
+        await client.WaitForAsync("KnownTravels");
+        Assert.Contains(FloatingStones, Elements(await client.WaitForAsync("ElementsAppear")));
+        int exit = Teleporter.All(MapTests.Client)[2238].Exits.Single().Id;
+        await client.SayAsync("TeleporterUseRequest", WorldChannel,
+            new WireWriter().Long(FloatingStones).Int(exit).Bool(false).Int(2).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        Assert.Equal(1076, _store.Of(3).Single().Place.World);
+
+        // The zaap is still far: asking for it from here is refused, and beside it it takes the player.
+        await client.SayAsync("TravelRequest", WorldChannel, new WireWriter().Long(IncarnamZaap).Long(AstrubZaap).ToArray());
+        client.Dispose();
+        _store.Save(_store.Of(3).Single() with { Place = new Place(1076, 44, -1, -40) });
+        using FakeClient again = await EnterAsync(null);
+        await again.SayAsync("TravelRequest", WorldChannel, new WireWriter().Long(IncarnamZaap).Long(AstrubZaap).ToArray());
+        await again.WaitForAsync("EnterWorld");
+        Assert.Equal(new Place(527, 0, 32, 0), _store.Of(3).Single().Place);
+    }
+
+    [Fact]
+    public async Task Walking_into_another_square_moves_the_map_and_tells_what_is_new()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterAsync(new Place(527, 8, 53, 0));
+        await client.WaitForAsync("MapCenter");
+        HashSet<long> known = [.. Elements(await client.WaitForAsync("ElementsAppear"))];
+        const byte south = 3;
+        var walk = new WireWriter().Int(1);
+        new WalkPath(8, 53, 0, [new Step(south, 0), new Step(south, 0)]).Write(walk);
+        await client.SayAsync("WalkRequest", WorldChannel, walk.ToArray());
+        WireReader center = await client.WaitForAsync("MapCenter");
+        Assert.Equal((8, 54), (center.Int(), center.Int()));
+        Assert.All(Elements(await client.WaitForAsync("ElementsAppear")), id => Assert.DoesNotContain(id, known));
+    }
+
+    [Fact]
+    public async Task Somebody_answers_and_says_goodbye()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterAsync(new WakfuSettings().Start);
+        long npc;
+        do                                               // the monsters around come by the same message
+        {
+            WireReader spawn = await client.WaitForAsync("ActorSpawn");
+            Assert.Equal((false, ActorKind.Npc), (spawn.Bool(), spawn.Byte() > 0 ? spawn.Byte() : -1));
+            npc = spawn.Long();
+        } while (npc < -1_999_999);
+
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(npc).Long(850).ToArray());
+        WireReader open = await client.WaitForAsync("DialogOpen");
+        Assert.Equal((3486, (byte)2, npc), (open.Int(), open.Byte(), open.Long()));
+        Assert.Equal(3489, await ReplyAsync(client, 3486, 8704));
+        Assert.Equal(DialogStep.End, await ReplyAsync(client, 3486, 8707));
+        Assert.Equal(DialogStep.End, await ReplyAsync(client, 3486, 5914));   // a reply of another conversation
+    }
+
+    private static async Task<int> ReplyAsync(FakeClient client, int dialog, int reply)
+    {
+        await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+        return (await client.WaitForAsync("DialogStep")).Int();
+    }
+
+    private static List<long> Elements(WireReader body)
+    {
+        List<long> ids = [];
+        for (int left = body.Short(); left > 0; left--)
+        {
+            ids.Add(body.Long());
+            body.Raw(body.Short());
+        }
+
+        return ids;
+    }
+
+    /// <summary>Comes in with a new character at a place, or with the one there already is.</summary>
+    private async Task<FakeClient> EnterAsync(Place? place)
+    {
+        WakfuCharacter character = place is { } start
+            ? _store.Add(new WakfuCharacter(0, 3, "Belnador", 1, [8, 1], start))!
+            : _store.Of(3).Single();
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        await client.SayAsync("CharacterSelectionRequest", Channel,
+            new WireWriter().Long(character.Id).LongText(character.Name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "es"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        return client;
+    }
+}

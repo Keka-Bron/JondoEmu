@@ -54,6 +54,11 @@ public sealed record WalkPath(int X, int Y, short Altitude, IReadOnlyList<Step> 
 /// <summary>The player walks. The client is already on its way: it does not wait to be told.</summary>
 public sealed record WalkRequest(int Kind, WalkPath Path)
 {
+    private const int Slowly = 0;
+
+    /// <summary>How long the client takes for each cell: it runs unless it is a few steps, or told not to.</summary>
+    public TimeSpan PerCell => TimeSpan.FromMilliseconds(Kind == Slowly ? 600 : 300);
+
     public static WalkRequest Read(WireReader body) => new(body.Int(), WalkPath.Read(body));
 }
 

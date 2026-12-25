@@ -1,0 +1,23 @@
+// Where monsters live. The client only knows what each kind is like (its tables MONSTER and MONSTER_TYPE), not where
+// it stands, so the places are ours: families whose own names and levels suit each one. World and cells as in .goto.
+[
+  // Incarnam, the island where one wakes up: a monster at a time.
+  { "name": "Arrival island, east", "world": 1071, "x": 25, "y": 8, "radius": 7, "groups": 2, "biggest": 1, "maxLevel": 2, "monsters": [4015] },
+  { "name": "Arrival island, north east", "world": 1071, "x": 26, "y": -10, "radius": 7, "groups": 2, "biggest": 2, "maxLevel": 3, "monsters": [4015, 4014] },
+  { "name": "Arrival island, north", "world": 1071, "x": 7, "y": -16, "radius": 6, "groups": 1, "biggest": 2, "maxLevel": 3, "monsters": [4014] },
+
+  // Incarnam Plains, by its zaap and on northwards: embrysouls and wodents (not 5455: its only blow costs nothing, and how often it may be given is not counted yet).
+  { "name": "Plains, by the zaap", "world": 1076, "x": 28, "y": -8, "radius": 10, "groups": 3, "biggest": 2, "maxLevel": 3, "monsters": [4015, 4014] },
+  { "name": "Plains, west", "world": 1076, "x": 9, "y": -14, "radius": 9, "groups": 2, "biggest": 2, "maxLevel": 4, "monsters": [5456, 4015] },
+  { "name": "Plains, middle", "world": 1076, "x": 30, "y": -30, "radius": 11, "groups": 3, "biggest": 3, "maxLevel": 4, "monsters": [4014, 4013] },
+  { "name": "Plains, east", "world": 1076, "x": 50, "y": -30, "radius": 11, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 6, "monsters": [5456] },
+  { "name": "Plains, north", "world": 1076, "x": 33, "y": -52, "radius": 12, "groups": 3, "smallest": 2, "biggest": 4, "maxLevel": 7, "monsters": [4013, 4014, 5456] },
+
+  // Astrub, around its two zaaps: the youngest of the tofus, the gobballs and the bow meows, then their elders.
+  { "name": "Astrub, south of the zaap", "world": 527, "x": 4, "y": 62, "radius": 12, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 6, "monsters": [6] },
+  { "name": "Astrub, east of the zaap", "world": 527, "x": 34, "y": 36, "radius": 12, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 6, "monsters": [2, 39] },
+  { "name": "Astrub, west of the zaap", "world": 527, "x": -36, "y": 30, "radius": 12, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 7, "monsters": [2616, 2617, 2598] },
+  { "name": "Astrub, by the western zaap", "world": 527, "x": -196, "y": -36, "radius": 12, "groups": 3, "smallest": 2, "biggest": 4, "maxLevel": 10, "monsters": [1, 2, 39] },
+  { "name": "Astrub, south of the western zaap", "world": 527, "x": -222, "y": -2, "radius": 12, "groups": 3, "smallest": 2, "biggest": 4, "maxLevel": 10, "monsters": [4, 6] },
+  { "name": "Astrub, north of the western zaap", "world": 527, "x": -214, "y": -70, "radius": 12, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 10, "monsters": [124, 125, 123] }
+]

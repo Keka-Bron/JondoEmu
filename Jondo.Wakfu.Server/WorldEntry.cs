@@ -1,14 +1,19 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
 
 /// <summary>Puts a chosen character in its world, and fills the world once the client has loaded it.</summary>
-public sealed class WorldEntry(IWakfuCharacters characters, Population population, Action<string> log)
+public sealed class WorldEntry(IWakfuCharacters characters, Population population, Scenery scenery, Action<string> log)
 {
-    private const int StartingLevel = 1;
+    /// <summary>The spells of the breeds; none without a client's folder to take them from.</summary>
+    public SpellBook? Spells { get; set; }
+
+    /// <summary>Whoever has something to show to a player whose world has just loaded.</summary>
+    public List<Func<WakfuConnection, Task>> Arrivals { get; } = [];
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -26,12 +31,17 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
         }
 
         client.Character = character;
+        int level = Experience.LevelAt(character.Experience);
         CharacterSheet sheet = SheetOf(character);
+        if (Spells is { } book)
+            sheet = sheet with { Spells = SpellDeck.Of(book, character.Breed, level) };
+        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
         await client.SendAsync(new AccountKamas(0));
         await SendEquipmentAsync(client, [character]);
         await client.SendAsync(new CharacterInformation(sheet.ForItsPlayer())
         {
-            Builds = new BuildSheets(0, [new BuildSheet(0, character.Name, StartingLevel)]),
+            Builds = new BuildSheets(0, [new BuildSheet(0, character.Name)]),
+            Aptitudes = new AptitudeSheet(0, level).Pack(),
         });
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()));
         log($"character {character.Id} goes into world {character.Place.World}");
@@ -54,6 +64,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
             var jump = new ActorTeleport(character.Id, place.X, place.Y, place.Altitude);
             await client.SendAsync(jump);
             await population.MoveAsync(client, jump);
+            await scenery.JumpAsync(client);
         }
         else
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()));
@@ -63,7 +74,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
     public static async Task SendEquipmentAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)
     {
         await client.SendAsync(new AccountEquipment(characters.ToDictionary(
-            character => character.Id, IReadOnlyList<EquipmentSheet> (_) => [new EquipmentSheet(0, StartingLevel)])));
+            character => character.Id,
+            IReadOnlyList<EquipmentSheet> (_) => [new EquipmentSheet(0)])));
         foreach (WakfuCharacter character in characters)
             await client.SendAsync(new CharacterEquipment(character.Id));
     }
@@ -78,7 +90,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
             Y = character.Place.Y,
             Altitude = character.Place.Altitude,
             Direction = character.Direction,
-            Health = CharacterSheet.HealthAt(StartingLevel),
+            Health = CharacterSheet.HealthAt(Experience.LevelAt(character.Experience)),
             Index = character.Order,
             IsNew = character.IsNew,
         };
@@ -95,6 +107,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, Population populatio
 
         await client.SendAsync(new ActorSpawnPhase(true));
         await population.EnterAsync(client);
+        foreach (Func<WakfuConnection, Task> arrive in Arrivals)
+            await arrive(client);
         await client.SendAsync(new ActorSpawnPhase(false));
         log($"character {character.Id} has loaded world {character.Place.World}");
     }

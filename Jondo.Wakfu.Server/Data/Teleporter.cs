@@ -1,0 +1,47 @@
+namespace Jondo.Wakfu.Server.Data;
+
+/// <summary>Where one way out of a teleporter leads, and what the client says it asks for.</summary>
+public sealed record TeleporterExit(int Id, int X, int Y, int Altitude, int World, sbyte Direction)
+{
+    /// <summary>The client's own condition, in its script; empty lets anybody through.</summary>
+    public string Criterion { get; init; } = "";
+
+    /// <summary>How long the client itself waits before it asks to go through, in milliseconds.</summary>
+    public short Delay { get; init; }
+}
+
+/// <summary>A stair, a door, a boat: something that takes whoever uses it to one of its exits.</summary>
+public sealed record Teleporter(int Id, IReadOnlyList<TeleporterExit> Exits)
+{
+    public static IReadOnlyDictionary<int, Teleporter> All(string clientFolder) =>
+        GameTable.Open(clientFolder, TableId.Teleporter).Rows(Read, whole: true).ToDictionary(teleporter => teleporter.Id);
+
+    private static Teleporter Read(RowReader row)
+    {
+        int id = row.Int();
+        var exits = new TeleporterExit[row.Int()];
+        for (int at = 0; at < exits.Length; at++)
+            exits[at] = ReadExit(row);
+        return new Teleporter(id, exits);
+    }
+
+    private static TeleporterExit ReadExit(RowReader row)
+    {
+        var exit = new TeleporterExit(row.Int(), row.Int(), row.Int(), row.Int(), row.Int(), row.Byte()) { Criterion = row.Text() };
+        row.Int();                              // how it looks in the menu
+        row.Int();                              // the particles of leaving
+        exit = exit with { Delay = row.Short() };
+        row.Int();                              // the item it takes, how many, and the kamas
+        row.Short();
+        row.Short();
+        row.Bool();
+        row.Bool();
+        row.Bool();
+        row.Int();
+        row.Text();                             // the loading screen
+        row.Int();
+        row.Int();
+        row.Int();
+        return exit;
+    }
+}
