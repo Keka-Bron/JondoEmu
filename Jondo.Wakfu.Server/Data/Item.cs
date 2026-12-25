@@ -35,6 +35,9 @@ public sealed record Item(int Id, int Type, int Level)
     public IReadOnlyList<int> Properties { get; init; } = [];
 
     /// <summary>From 0, old, to 7, epic, by the client's numbers.</summary>
+    /// <summary>The first of the rarities that only come out of what is hard.</summary>
+    public const int Legendary = 4;
+
     public int Rarity { get; init; }
 
     public const int Relic = 5, Epic = 7;

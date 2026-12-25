@@ -11,6 +11,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     private const int Reach = 6;
 
     private readonly Dictionary<ElementKind, IReadOnlyDictionary<int, Station>> _stations = [];
+
+    /// <summary>Told of whoever goes through a teleporter, by its number.</summary>
+    public Func<WakfuConnection, long, Task>? UsedAsync { get; set; }
     private IReadOnlyDictionary<int, Teleporter> _teleporters = new Dictionary<int, Teleporter>();
 
     public void UseClient(string folder)
@@ -23,8 +26,8 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
-        handlers["ElementActionRequest"] = (_, _) => Task.CompletedTask;    // the client opens the window by itself
         handlers["TeleporterUseRequest"] = GoThroughAsync;
+        handlers["DungeonDifficultyRequest"] = MakeHarderAsync;
         handlers["TravelRequest"] = TravelAsync;
     }
 
@@ -39,11 +42,11 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
-        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter => true,
+        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable => true,
         _ => false,
     };
 
-    private Task GoThroughAsync(WakfuConnection client, WireReader body)
+    private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {
         TeleporterUseRequest request = TeleporterUseRequest.Read(body);
         if (AtHand(client, request.ElementId) is not { Kind: ElementKind.Teleporter } element
@@ -51,12 +54,22 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             || teleporter.Exits.FirstOrDefault(exit => exit.Id == request.ExitId) is not { } exit)
         {
             log($"character {client.Character?.Id} cannot go through {request.ElementId} by {request.ExitId}");
-            return Task.CompletedTask;
+            return;
         }
 
-        return exit.World == client.Character!.Place.World || HasWayOut(exit.World)
-            ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude))
-            : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
+        if (UsedAsync is { } used)
+            await used(client, element.Id);
+        await (exit.World == client.Character!.Place.World || HasWayOut(exit.World)
+            ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude), request)
+            : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language)));
+    }
+
+    private static Task MakeHarderAsync(WakfuConnection client, WireReader body)
+    {
+        if (client is not { Run: { } run, Character: { } character })
+            return Task.CompletedTask;
+        client.Run = run = run.Changed(DungeonDifficultyRequest.Read(body).Stasis);
+        return client.SendAsync(new DungeonDifficulty(character.Id, run.Sheet));
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)
@@ -80,10 +93,10 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
-    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => Scenery.IsShown(element) && CanBeUsed(element));
+    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind != ElementKind.Activable && Scenery.IsShown(element) && CanBeUsed(element));
 
     /// <summary>The tables are not always exact about the floor, so it is the nearest one to what they say.</summary>
-    private async Task LandAsync(WakfuConnection client, Place place)
+    private async Task LandAsync(WakfuConnection client, Place place, TeleporterUseRequest? into = null)
     {
         if (walks.Maps is { } maps && !maps.CanStand(place))
         {
@@ -97,10 +110,12 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         }
 
         log($"character {client.Character!.Id} travels to {place}");
-        await worlds.TravelAsync(client, place);
+        await (into is null ? worlds.TravelAsync(client, place)
+            : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
     }
 
-    private WorldElement? AtHand(WakfuConnection client, long id) =>
+    /// <summary>What a player wants to use, if it is there and near.</summary>
+    public WorldElement? AtHand(WakfuConnection client, long id) =>
         client.Character is { } character
         && scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) is { } element
         && Math.Abs(element.X - character.Place.X) <= Reach && Math.Abs(element.Y - character.Place.Y) <= Reach

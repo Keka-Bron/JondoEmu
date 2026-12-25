@@ -86,4 +86,48 @@ public sealed class QuestTests : IAsyncLifetime
         QuestLog log = _store.Storage.Quests.Of(id);
         Assert.True(log.Started.ContainsKey(Meeting) && log.Goals.Contains(11508) && log.Followed.Contains(Meeting));
     }
+
+    [Fact]
+    public void Things_of_the_world_say_which_goals_they_are_for()
+    {
+        var step = new ActivableStep(ActivableEffect.Script, "IsAchievementRunning(12) and !IsAchievementObjectiveComplete(34) and not  IsAchievementObjectiveComplete(56) and IsAchievementObjectiveComplete(78)", []);
+        Assert.Equal([34, 56], step.Goals);
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        IReadOnlyDictionary<int, Activable> all = Activable.All(client);
+        List<int> goals = [.. all.Values.SelectMany(each => each.Actions).SelectMany(action => action.Groups).SelectMany(group => group.Steps).SelectMany(each => each.Goals).Distinct()];
+        Assert.True(all.Count > 1000 && goals.Count(book.Goals.ContainsKey) > 400, $"{all.Count} things, {goals.Count} goals");
+        Assert.All(goals.Intersect(book.Content.Goals.Keys), goal => Assert.True(book.Content.Goals[goal].Reach == 0, $"{goal} is also done by getting near"));
+        IReadOnlyDictionary<int, LootList> lists = LootList.All(client);
+        Assert.Contains(lists.Values, list => list.Entries.Any(entry => entry.Rate is > 0 and <= 1));
+    }
+
+    [Fact]
+    public async Task A_grave_is_honoured_by_using_it()
+    {
+        const int spirits = 2142, soldier = 4236;
+        const short honour = 561;
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement grave = new WorldElements(folder).Of(527).Values.First(element => element.Kind == ElementKind.Activable && Math.Max(Math.Abs(element.X - 24), Math.Abs(element.Y - 113)) <= 1);
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 25, 115, 0)) { Experience = 25 * Level10, IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        int started;
+        do
+        {
+            WireReader quest = await me.WaitForAsync("QuestStarted");
+            quest.Long();
+            started = quest.Int();
+        } while (started != spirits);
+
+        await me.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(grave.Id).Short(honour).Short(0).ToArray());
+        WireReader goal = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, soldier), (goal.Long(), goal.Int()));
+    }
 }

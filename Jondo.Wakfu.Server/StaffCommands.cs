@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
-/// <c>.item ID [N]</c>, <c>.kamas N</c>.</summary>
+/// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>.</summary>
 public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log)
 {
     private const string ServerName = "Jondo";
@@ -29,6 +29,13 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         if (words[0] == ".kamas" && numbers.Length == 1)
         {
             await items.PayAsync(client, numbers[0]);
+            return true;
+        }
+
+        if (words[0] == ".strength" && numbers.Length == 1)
+        {
+            log($"staff: character {character.Id} strikes {numbers[0]} for each 100");
+            client.Strength = Math.Clamp(numbers[0], 1, 1_000_000);
             return true;
         }
 

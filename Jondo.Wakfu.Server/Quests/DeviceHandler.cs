@@ -1,0 +1,97 @@
+using System.Globalization;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Quests;
+
+/// <summary>The things of the world one looks into, opens or sets going: what they give and the goals of quests they are for.</summary>
+public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travels travels, WorldEntry worlds, Action<string> log)
+{
+    private IReadOnlyDictionary<int, Activable> _activables = new Dictionary<int, Activable>();
+    private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
+
+    public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["ElementActionRequest"] = async (client, body) =>
+    {
+        ElementActionRequest asked = ElementActionRequest.Read(body);
+        if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
+        {
+            await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any()));
+            await quests.UsedAsync(client, element.Id);
+        }
+    };
+
+    private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>
+        int.TryParse(element.Parameter, out int id) ? _activables.GetValueOrDefault(id)?.Actions : null;
+
+    private IEnumerable<ActivableGroup> GroupsFor(WakfuConnection client, ActivableAction action) =>
+        quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When)) : [];
+
+    private async Task UseAsync(WakfuConnection client, ActivableAction? action)
+    {
+        if (action is null || client is not { Character: { } character, Belongings: { } belongings, Account: { } account } || quests.QuestionsOf(client) is not { } questions
+            || GroupsFor(client, action).ToList() is not { Count: > 0 } groups)
+            return;
+        int quantity = Math.Max(1, action.Quantity);
+        if ((action.Item != 0 && belongings.Count(action.Item) < quantity) || items.Kamas(account.Id) < action.Kamas)
+        {
+            log($"character {character.Id} lacks what action {action.Id} asks for");
+            return;
+        }
+
+        if (action is { Item: not 0, TakesItem: true })
+            await items.TakeAsync(client, action.Item, quantity);
+        if (action.Kamas > 0)
+            await items.PayAsync(client, -action.Kamas);
+
+        double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
+        ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
+        log($"character {character.Id} does action {action.Id}");
+        foreach (ActivableStep step in chosen.Steps.Where(step => questions.Holds(step.When)).ToList())
+            await StepAsync(client, step);
+    }
+
+    private async Task StepAsync(WakfuConnection client, ActivableStep step)
+    {
+        int Number(int at) => at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
+        switch (step.Effect)
+        {
+            case ActivableEffect.Script:
+                await quests.DoneAsync(client, step.Goals);
+                break;
+            case ActivableEffect.Teleport when PlaceOf(step.Parameters) is { } place:
+                await worlds.TravelAsync(client, place);
+                break;
+            case ActivableEffect.LootList when _loot.GetValueOrDefault(Number(0)) is { } list:
+                foreach (LootListEntry entry in list.Entries.Where(entry => Random.Shared.NextDouble() < entry.Rate))
+                    await items.GiveAsync(client, entry.Item, Math.Max(1, entry.Quantity));
+                await quests.DoneAsync(client, step.Goals);
+                break;
+            case ActivableEffect.Kamas:
+                await items.PayAsync(client, Number(0));
+                break;
+            case ActivableEffect.Quest:
+                await quests.StartAsync(client, Number(0));
+                break;
+            case ActivableEffect.Item:
+                await items.GiveAsync(client, Number(0), Math.Max(1, Number(1)));
+                await quests.DoneAsync(client, step.Goals);
+                break;
+            default:
+                log($"what does {step.Effect} is not done yet");
+                break;
+        }
+    }
+
+    /// <summary>A cell written as the client does, <c>{x,y,z}</c>, and its world.</summary>
+    private static Place? PlaceOf(IReadOnlyList<string> parameters)
+    {
+        if (parameters.Count < 2 || !int.TryParse(parameters[1], out int world))
+            return null;
+        int[] cell = [.. parameters[0].Trim('{', '}', ' ').Split(',').Select(each => int.TryParse(each, out int number) ? number : 0)];
+        return cell.Length == 3 ? new Place(world, cell[0], cell[1], (short)cell[2]) : null;
+    }
+}

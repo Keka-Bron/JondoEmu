@@ -15,6 +15,19 @@ public sealed record GoalContent
     /// <summary>Being that near of one of its places, in cells; 0 is that going there does nothing.</summary>
     public int Reach { get; init; }
 
+    /// <summary>Beating the boss of this dungeon; and, when it says so, before or after everybody with it.</summary>
+    public int Dungeon { get; init; }
+    public bool BossFirst { get; init; }
+    public bool BossLast { get; init; }
+
+    /// <summary>The least level of stasis, whether in the competition, and the highest level of the player; 0 is any.</summary>
+    public int Stasis { get; init; }
+    public bool Competitive { get; init; }
+    public int AtLevel { get; init; }
+
+    /// <summary>Using one of these things of the world.</summary>
+    public IReadOnlyList<long> Use { get; init; } = [];
+
     /// <summary>Being out of the world it is in.</summary>
     public bool Leave { get; init; }
 

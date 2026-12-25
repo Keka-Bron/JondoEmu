@@ -112,7 +112,7 @@ public sealed class FightHandler(
             return;
         var fight = new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds)],
-            [.. challengers.Of(group).OrderByDescending(monster => monster.Id == target)], clock,
+            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock,
             result => EndAsync(result, group)) { Log = log };
         _fights[client] = fight;
         client.Walk = [];
@@ -125,9 +125,15 @@ public sealed class FightHandler(
     private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, MonsterGroup group)
     {
         List<(int Item, int Quantity)> loot = [];
-        foreach (var (item, quantity) in Loot.Of(group.Monsters.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared))
+        foreach (var (item, quantity) in Loot.Of(group.Monsters.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared,
+                     client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100))
+        {
+            if (client.Run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
+                continue;
             if (await items.GiveAsync(client, item, quantity, announced: false) is > 0 and var got)
                 loot.Add((item, got));
+        }
+
         return loot;
     }
 
@@ -146,7 +152,8 @@ public sealed class FightHandler(
                 continue;
             }
 
-            long earned = fighter.Alive ? share : 0, before = character.Experience;
+            int gain = client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100;
+            long earned = fighter.Alive ? share * gain / 100 : 0, before = character.Experience;
             character = character with
             {
                 Experience = before + earned,
@@ -178,7 +185,17 @@ public sealed class FightHandler(
             await MonsterGroups.ForgetAsync(group, client);
             await population.MoveAsync(client, null);
             if (won)
+            {
                 await quests.BeatenAsync(client, [.. group.Monsters.Select(monster => monster.Kind.Id)]);
+                if (client.Run is { } run)
+                    client.Run = run with { Begun = true };
+                if (group.Area.Boss != 0)
+                {
+                    List<Fighter> fallen = [.. result.Fallen.Where(each => each.Who.Client is null && each.Summoner is null)];
+                    await quests.ClearedAsync(client, group.Area.Dungeon,
+                        fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss);
+                }
+            }
         }
 
         await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));

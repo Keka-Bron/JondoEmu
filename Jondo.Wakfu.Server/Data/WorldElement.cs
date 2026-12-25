@@ -16,6 +16,7 @@ public enum ElementKind : short
     Generic = 21,
     BoatBoard = 24,
     Zaap = 26,
+    Activable = 39,
     Drago = 47,
     Boat = 48,
     Cannon = 49,
@@ -49,32 +50,39 @@ public sealed class WorldElements(string clientFolder)
     private const int DescriptionPart = 1;
 
     private readonly string _folder = Path.Combine(clientFolder, "contents", "maps", "env");
-    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<long, WorldElement>> _worlds = new();
+    private readonly ConcurrentDictionary<long, (IReadOnlyDictionary<long, WorldElement> Elements, IReadOnlyDictionary<(int, int), int> Moods)> _worlds = new();
 
-    public IReadOnlyDictionary<long, WorldElement> Of(long world) => _worlds.GetOrAdd(world, Read);
+    public IReadOnlyDictionary<long, WorldElement> Of(long world) => _worlds.GetOrAdd(world, Read).Elements;
+
+    /// <summary>The mood of each square of a world, light and music: every territory has its own.</summary>
+    public IReadOnlyDictionary<(int X, int Y), int> MoodsOf(long world) => _worlds.GetOrAdd(world, Read).Moods;
 
     public IEnumerable<long> Worlds() =>
         Directory.EnumerateFiles(_folder, "*.jar").Select(file => long.Parse(Path.GetFileNameWithoutExtension(file))).Order();
 
-    private IReadOnlyDictionary<long, WorldElement> Read(long world)
+    private (IReadOnlyDictionary<long, WorldElement>, IReadOnlyDictionary<(int, int), int>) Read(long world)
     {
         Dictionary<long, WorldElement> elements = [];
+        Dictionary<(int, int), int> moods = [];
         string file = Path.Combine(_folder, $"{world}.jar");
         if (!File.Exists(file))
-            return elements;
+            return (elements, moods);
 
         using ZipArchive archive = ZipFile.OpenRead(file);
         foreach (ZipArchiveEntry entry in archive.Entries)
         {
-            if (!IsSquare(entry.FullName))
+            if (SquareOf(entry.FullName) is not { } square)
                 continue;
             using Stream stream = entry.Open();
             using var bytes = new MemoryStream();
             stream.CopyTo(bytes);
             try
             {
-                foreach (WorldElement element in ReadSquare(bytes.ToArray()))
+                IEnumerable<WorldElement> all = ReadSquare(bytes.ToArray(), out int? mood);
+                foreach (WorldElement element in all)
                     elements[element.Id] = element;
+                if (mood is { } own)
+                    moods[square] = own;
             }
             catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException)
             {
@@ -82,18 +90,17 @@ public sealed class WorldElements(string clientFolder)
             }
         }
 
-        return elements;
+        return (elements, moods);
     }
 
-    private static bool IsSquare(string name)
-    {
-        string[] parts = name.Split('_');
-        return parts.Length == 2 && parts.All(part => int.TryParse(part, out _));
-    }
+    private static (int, int)? SquareOf(string name) =>
+        name.Split('_') is [var x, var y] && int.TryParse(x, out int column) && int.TryParse(y, out int row) ? (column, row) : null;
 
     /// <summary>A square of map: its particles, sounds and moods are skipped to get to the things to use.</summary>
-    private static IEnumerable<WorldElement> ReadSquare(byte[] bytes)
+    /// <param name="mood">The first of its moods, which is the one of nearly all its cells.</param>
+    private static IEnumerable<WorldElement> ReadSquare(byte[] bytes, out int? mood)
     {
+        mood = null;
         const int particle = 4 + 4 + 1 + 4 + 4, sound = 4 + 4;
         var reader = new Reader(bytes);
         reader.Skip(1 + 2 + 2);
@@ -101,7 +108,8 @@ public sealed class WorldElements(string clientFolder)
         reader.Skip(reader.Byte() * sound);
         if (reader.Byte() is var moods and > 0)
         {
-            reader.Skip(moods * sizeof(int));
+            mood = reader.Int();
+            reader.Skip((moods - 1) * sizeof(int));
             reader.Skip(reader.Byte());
         }
 
@@ -153,6 +161,8 @@ public sealed class WorldElements(string clientFolder)
         public byte Byte() => Next(1)[0];
 
         public short Short() => BinaryPrimitives.ReadInt16LittleEndian(Next(sizeof(short)));
+
+        public int Int() => BinaryPrimitives.ReadInt32LittleEndian(Next(sizeof(int)));
 
         public long Long() => BinaryPrimitives.ReadInt64LittleEndian(Next(sizeof(long)));
 

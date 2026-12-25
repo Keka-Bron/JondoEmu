@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Jondo.Wakfu.Server.World;
 
@@ -17,6 +18,14 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
 
     /// <summary>The highest level that comes, whatever the kind may reach; zero is no limit.</summary>
     public int MaxLevel { get; init; }
+
+    /// <summary>The ground they are on, when it is not a circle around a cell.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Place>? Ground { get; init; }
+
+    /// <summary>The dungeon it is a room of, and who is always in its group when it is the last one; 0 is none.</summary>
+    public int Dungeon { get; init; }
+    public int Boss { get; init; }
 
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)
     {

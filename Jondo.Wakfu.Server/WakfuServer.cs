@@ -26,6 +26,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly Population _population = new();
     private readonly Scenery _scenery = new();
     private readonly Travels _travels;
+    private readonly DeviceHandler _devices;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -65,6 +66,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.IsBusy = _fights.IsFighting;
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
+        _travels.UsedAsync = _quests.UsedAsync;
+        _devices = new DeviceHandler(_quests, _items, _travels, world, log);
+        _devices.AddTo(_handlers);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
         world.Arrivals.AddRange([_travels.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync]);
@@ -90,12 +94,15 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
-        _population.Monsters = new MonsterGroups(_walks.Maps, Monster.All(folder), MonsterArea.Load(_content));
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        var dungeons = new Dungeons(folder, _walks.Maps, kinds);
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons) };
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
         _builds.Spells = spells;
         _quests.UseClient(folder);
+        _devices.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }

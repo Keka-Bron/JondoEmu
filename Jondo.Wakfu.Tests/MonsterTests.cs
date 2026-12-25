@@ -61,6 +61,64 @@ public sealed class MonsterTests
     }
 
     [Fact]
+    public void Every_dungeon_has_its_boss_at_its_far_end()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        var dungeons = new Dungeons(client, maps, kinds);
+        Assert.True(dungeons.All.Count > 120);
+        List<(int Dungeon, IReadOnlyList<MonsterArea> Areas)> rooms = [.. dungeons.All.AsParallel().Select(each => (each.Id, dungeons.AreasOf(each.World)))];
+        Assert.True(rooms.Count(each => dungeons.All.First(dungeon => dungeon.Id == each.Dungeon) is var dungeon && dungeon.Rooms is >= 1 and <= 4 && each.Areas.Count == dungeon.Rooms) > 90);
+        Assert.All(rooms, each =>
+        {
+            Assert.Single(each.Areas, area => area.Boss != 0);
+            Assert.True(each.Areas[^1].Boss != 0 && kinds[each.Areas[^1].Boss].MinLevel >= each.Areas[0].Monsters.Max(kind => kinds[kind].MinLevel), $"{each.Dungeon}");
+            Assert.All(each.Areas, area => Assert.NotNull(maps.Nearest(area.World, area.X, area.Y, 2)));
+        });
+        Assert.True(rooms.Average(each => each.Areas.Count) is > 2 and < 4, $"{rooms.Average(each => each.Areas.Count)}: {string.Join(" ", rooms.Select(each => $"{each.Dungeon}:{each.Areas.Count}"))}");
+    }
+
+    [Fact]
+    public void Every_territory_has_the_families_its_protector_wants()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        var territories = new Territories(client, maps, new WorldElements(client), kinds, new Dungeons(client, maps, kinds));
+        List<MonsterArea> areas = [.. territories.Worlds.AsParallel().SelectMany(territories.AreasOf)];
+        Assert.True(areas.Count > 90 && territories.Worlds.Count() > 40, $"{areas.Count} areas");
+        Assert.All(areas, area =>
+        {
+            Assert.True(area.Groups > 0 && area.Ground!.Count > 500, area.Name);
+            Assert.All(area.Monsters, kind => Assert.True(kinds[kind].CanBeAttacked));
+        });
+
+        // Astrub: tofus in the fields, treechnids in the forest, piwis up in the mountains.
+        foreach (var (kind, x, y) in new[] { (6, -128, -34), (3212, 40, 86), (90, -1, -161), (1, -245, -87) })
+            Assert.Contains(areas, area => area.World == 527 && area.Monsters.Contains(kind) && area.Ground!.Any(cell => cell.X / 18 == x / 18 && cell.Y / 18 == y / 18));
+    }
+
+    [Fact]
+    public void A_harder_dungeon_has_stronger_monsters_and_leaves_more()
+    {
+        Dungeon three = new(1, 36, 0, 5, 3, []) { HasStasis = true }, alone = three with { Rooms = 0 };
+        Assert.Equal((310, 200), (Stasis.Health(three.Rooms, 5), Stasis.Damage(three.Rooms, 5)));
+        Assert.Equal((1300, 280), (Stasis.Health(alone.Rooms, 10), Stasis.Damage(alone.Rooms, 10)));
+        Assert.Equal((188, 400), (Stasis.Gain(5, competitive: false), Stasis.Gain(5, competitive: true)));
+
+        DungeonRun run = DungeonRun.Into(three, playerLevel: 50, stasis: 25, competitive: true)!;
+        Assert.Equal((10, true), (run.Level, run.Competitive));
+        Assert.False(DungeonRun.Into(three, playerLevel: 51, stasis: 3, competitive: true)!.Competitive);
+        run = run.Changed(4) with { Begun = true };
+        Assert.Equal((4, 3), (run.Changed(6).Level, run.Changed(3).Level));
+        Assert.Equal(2, DungeonRun.Into(three with { HasStasis = false }, 50, 7, true)!.Changed(5).Level);
+        Assert.Null(DungeonRun.Into(null, 50, 2, false));
+    }
+
+    [Fact]
     public async Task A_group_is_taken_once_freed_and_comes_back_after_being_beaten()
     {
         if (MapTests.Client is not { } client)

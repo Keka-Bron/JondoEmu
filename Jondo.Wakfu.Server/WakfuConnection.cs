@@ -39,6 +39,12 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 
+    /// <summary>The dungeon it is in and how it plays it; null outside.</summary>
+    public World.DungeonRun? Run { get; set; }
+
+    /// <summary>What its blows are of what they would be, in hundredths; only the staff changes its own.</summary>
+    public int Strength { get; set; } = 100;
+
     /// <summary>What it speaks, for the others to see beside its words.</summary>
     public SpokenLanguages Spoken { get; set; } = new(0, 2);
 

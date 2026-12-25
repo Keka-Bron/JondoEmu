@@ -35,6 +35,22 @@ public sealed record PlaceDifficulty(int MinLevel = 0, int MaxLevel = 0, int Lev
         .Flag(5, FightGoingOn).Flag(6, CompetitionCancelled).Number(8, MinLevel).ToArray();
 }
 
+/// <summary>A dungeon is now harder or easier for one who is in it.</summary>
+public sealed record DungeonDifficulty(long CharacterId, PlaceDifficulty Difficulty) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] difficulty = Difficulty.Pack();
+        writer.Long(CharacterId).Int(difficulty.Length).Raw(difficulty);
+    }
+}
+
+/// <summary>The player makes the dungeon it is in harder or easier.</summary>
+public sealed record DungeonDifficultyRequest(long CharacterId, int Stasis)
+{
+    public static DungeonDifficultyRequest Read(WireReader body) => new(body.Long(), body.Int());
+}
+
 /// <summary>Takes the player into a world: the client clears the scene and loads the map around the character.</summary>
 public sealed record EnterWorld(byte[] Position) : IToClient
 {

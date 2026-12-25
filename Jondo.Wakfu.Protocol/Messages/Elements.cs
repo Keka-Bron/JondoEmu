@@ -59,7 +59,12 @@ public sealed record ElementActionRequest(long ElementId, short Action)
 /// <summary>The player goes through a teleporter, by the exit it chose or the only one there is.</summary>
 public sealed record TeleporterUseRequest(long ElementId, int ExitId)
 {
-    public static TeleporterUseRequest Read(WireReader body) => new(body.Long(), body.Int());
+    /// <summary>For a dungeon: playing at its own level for the better winnings, and how hard.</summary>
+    public bool Competitive { get; init; }
+    public int Stasis { get; init; }
+
+    public static TeleporterUseRequest Read(WireReader body) =>
+        new(body.Long(), body.Int()) { Competitive = body.Bool(), Stasis = body.Int() };
 }
 
 /// <summary>The player leaves from a zaap or its like towards another; both are numbered as the elements they are.</summary>

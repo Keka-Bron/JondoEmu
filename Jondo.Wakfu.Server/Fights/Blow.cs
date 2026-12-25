@@ -38,6 +38,7 @@ internal static class Blow
         blow *= (100 + Facing(caster, target)) / 100f;
         int more = casters ? caster.Stat(FighterStat.DamageInflicted) + (indirect ? caster.Stat(FighterStat.IndirectDamage) : 0) + bonus : 0;
         blow *= (100 + Math.Max(-50, more) - (targets ? target.Stat(FighterStat.DamageReduction) : 0)) / 100f;
+        blow *= caster.Who.Strength / 100f;
         return Math.Max(1, Round(blow));
     }
 

@@ -50,6 +50,12 @@ public sealed class MonsterGroups : IAsyncDisposable
         _walking = WalkAroundAsync();
     }
 
+    /// <summary>The rooms of the dungeons, which have monsters as well.</summary>
+    public Dungeons? Dungeons { get; init; }
+
+    /// <summary>And the territories, with the families that live in them.</summary>
+    public Territories? Territories { get; init; }
+
     /// <summary>The group of a monster somebody wants to attack; null when it is no monster of ours or it is taken.</summary>
     public MonsterGroup? OfActor(long actorId)
     {
@@ -181,7 +187,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     {
         if (!_filled.Add(world))
             return;
-        foreach (MonsterArea area in _areas[world])
+        foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
                 Gather(area);
     }
@@ -200,7 +206,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
-            Monster kind = kinds[_dice.Next(kinds.Length)];
+            Monster kind = monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
             int highest = Math.Max(kind.MinLevel, area.MaxLevel > 0 ? Math.Min(kind.MaxLevel, area.MaxLevel) : kind.MaxLevel);
             monsters.Add(new WorldMonster(--_lastId, kind, _dice.Next(kind.MinLevel, highest + 1), own)
             {
@@ -222,7 +228,8 @@ public sealed class MonsterGroups : IAsyncDisposable
         for (int left = Tries; left > 0; left--)
         {
             int x = area.X + _dice.Next(-area.Radius, area.Radius + 1), y = area.Y + _dice.Next(-area.Radius, area.Radius + 1);
-            if (_maps.Nearest(area.World, x, y, reach: 2) is not { } place || Steps(place).Count() < 2)
+            Place? drawn = area.Ground is { Count: > 0 } ground ? ground[_dice.Next(ground.Count)] : _maps.Nearest(area.World, x, y, reach: 2);
+            if (drawn is not { } place || Steps(place).Count() < 2)
                 continue;
             found = place;
             if (_groups.All(group => group.Middle.World != place.World || Far(group.Middle, place) > 2 * Roam))

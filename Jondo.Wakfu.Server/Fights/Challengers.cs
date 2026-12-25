@@ -17,7 +17,15 @@ public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDic
             items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder));
     }
 
-    public IReadOnlyList<Challenger> Of(MonsterGroup group) => [.. group.Monsters.Select(Of)];
+    /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
+    public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
+    [
+        .. group.Monsters.Select(Of).Select(each => run is null ? each : each with
+        {
+            Health = Math.Max(1, (int)((long)each.Health * Stasis.Health(run.Dungeon.Rooms, run.Level) / 100)),
+            Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),
+        }),
+    ];
 
     public Challenger Of(WorldMonster monster) => spells.Of(monster.Kind, monster.Level, monster.Id, monster.Place);
 
@@ -50,6 +58,7 @@ public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDic
             Passives = [.. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With)],
             Weapons = [.. builds?.Worn.Select(each => (each.Item.Uid, Kind: items.KindOf(each.Item))).Where(each => each.Kind is { ActionPoints: > 0 } or { WakfuPoints: > 0 })
                 .Select(each => spells.Of(each.Uid, each.Kind!, items.UsesOf(each.Kind!))) ?? []],
+            Strength = client?.Strength ?? 100,
             Client = client,
         };
     }

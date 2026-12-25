@@ -10,6 +10,9 @@ public sealed record FightResult(Fight Fight, IReadOnlyList<Fighter> Winners, IR
 {
     public TimeSpan Lasted { get; init; }
     public int Rounds { get; init; }
+
+    /// <summary>Those who died, one after another.</summary>
+    public IReadOnlyList<Fighter> Fallen { get; init; } = [];
 }
 
 /// <summary>
@@ -342,10 +345,12 @@ public sealed partial class Fight
         Tell(new FightActionsEnd(Id));
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
         {
-            Lasted = _clock.GetElapsedTime(_started), Rounds = _round,
+            Lasted = _clock.GetElapsedTime(_started), Rounds = _round, Fallen = [.. _fallen],
         };
         return true;
     }
+
+    private readonly List<Fighter> _fallen = [];
 
     private FightResult? Result { get; set; }
 

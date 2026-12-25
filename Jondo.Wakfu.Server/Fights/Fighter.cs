@@ -74,6 +74,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>What it has of everything else: masteries, resistances…</summary>
     public Func<FighterStat, int> Stat { get; init; } = _ => 0;
 
+    /// <summary>What its blows are of what they would be, in hundredths: dungeons make them harder.</summary>
+    public int Strength { get; init; } = 100;
+
     /// <summary>What it can do in a fight, or cannot, whatever happens; by the client's numbers.</summary>
     public IReadOnlyList<int> Properties { get; init; } = [];
 

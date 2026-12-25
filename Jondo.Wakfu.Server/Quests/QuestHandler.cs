@@ -59,6 +59,12 @@ public sealed class QuestHandler(
         client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
             ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime) : null;
 
+    /// <summary>Goals that something of the world was there for.</summary>
+    public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals) => DoAsync(client, _ => goals.Select(goal => (goal, 1)));
+
+    /// <summary>Something of the world has been used, which may be all a goal wants.</summary>
+    public Task UsedAsync(WakfuConnection client, long element) => DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+
     /// <summary>Somebody has been talked to.</summary>
     public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));
 
@@ -78,6 +84,15 @@ public sealed class QuestHandler(
         int level = Experience.LevelAt(client.Character?.Experience ?? 0);
         await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal].Level <= level).Select(goal => (goal, 1)));
     }
+
+    /// <summary>The boss of a dungeon has been beaten.</summary>
+    /// <param name="first">Whether it fell before all the others.</param>
+    /// <param name="last">Whether it fell after them.</param>
+    public Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last) =>
+        DoAsync(client, book => book.ByDungeon[dungeon]
+            .Where(goal => content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
+                && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
+                && (how.AtLevel == 0 || Experience.LevelAt(client.Character!.Experience) <= how.AtLevel)).Select(goal => (goal, 1)));
 
     /// <summary>A character is somewhere else, or of another level.</summary>
     public async Task ArrivedAsync(WakfuConnection client)

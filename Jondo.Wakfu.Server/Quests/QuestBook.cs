@@ -12,6 +12,8 @@ public sealed class QuestBook
         Goals = quests.Values.SelectMany(quest => quest.Goals).DistinctBy(goal => goal.Id).ToDictionary(goal => goal.Id);
         ByTalk = Look(goal => goal.Talk);
         ByKill = Look(goal => goal.Kill);
+        ByUse = content.Goals.SelectMany(goal => goal.Value.Use.Select(element => (element, goal: goal.Key))).ToLookup(each => each.element, each => each.goal);
+        ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
             .SelectMany(goal => goal.Places.Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
@@ -38,6 +40,8 @@ public sealed class QuestBook
     /// <summary>The goals there may be news of when somebody is talked to, beaten, a quest is finished, a world is walked, a level reached.</summary>
     public ILookup<int, int> ByTalk { get; }
     public ILookup<int, int> ByKill { get; }
+    public ILookup<int, int> ByDungeon { get; }
+    public ILookup<long, int> ByUse { get; }
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
     public IReadOnlyList<int> ByLevel { get; }

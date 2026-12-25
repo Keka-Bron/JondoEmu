@@ -52,12 +52,15 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             Builds = builds.Sheets,
             Aptitudes = builds.Aptitudes,
         });
-        await client.SendAsync(new EnterWorld(sheet.ForItsPosition()));
+        client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
+        await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new() });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
 
     /// <summary>Takes a character somewhere else at once: across its own world, or into another one.</summary>
-    public async Task TravelAsync(WakfuConnection client, Place place)
+    /// <param name="stasis">How hard it wants the dungeon it goes into.</param>
+    /// <param name="competitive">Whether it wants it at its own level.</param>
+    public async Task TravelAsync(WakfuConnection client, Place place, int stasis = Data.Stasis.Normal, bool competitive = false)
     {
         if (client.Character is not { } character)
             return;
@@ -76,8 +79,13 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             await scenery.JumpAsync(client);
         }
         else
-            await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()));
+        {
+            client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new() });
+        }
     }
+
+    private static int LevelOf(WakfuCharacter character) => Experience.LevelAt(character.Experience);
 
     public static CharacterSheet SheetOf(WakfuCharacter character) =>
         new(character.Id, character.AccountId, character.Name, character.Breed, character.Appearance)
