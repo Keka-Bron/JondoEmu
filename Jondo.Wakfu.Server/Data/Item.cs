@@ -11,6 +11,36 @@ public enum WornAt
 /// <summary>What happens when somebody uses an item: learns a recipe, opens a bag, plays a game script…</summary>
 public sealed record ItemAction(int Id, int Kind, bool Consumes, string Criterion, IReadOnlyList<string> Values);
 
+/// <summary>A bonus for the sockets of an item, which gets better with the shards that are put in it.</summary>
+/// <param name="Doubled">Where an item that has it is worn when it counts twice.</param>
+/// <param name="Costs">The shards for each level, from the one before.</param>
+/// <param name="ItemLevels">The level an item needs for each of them.</param>
+public sealed record SocketBonus(int Colour, IReadOnlyList<WornAt> Doubled, IReadOnlyList<int> Costs, IReadOnlyList<int> ItemLevels)
+{
+    /// <summary>All the shards it takes to have it at a level.</summary>
+    public int ShardsFor(int level) => Costs.Take(level).Sum();
+
+    /// <summary>The level it has with some shards.</summary>
+    public int LevelWith(int shards)
+    {
+        int level = 0;
+        while (level < Costs.Count && (shards -= Costs[level]) >= 0)
+            level++;
+        return level;
+    }
+
+    /// <summary>The highest it can be in an item.</summary>
+    public int HighestIn(int itemLevel) => ItemLevels.TakeWhile(least => least <= itemLevel).Count();
+}
+
+/// <summary>What a sublimation asks of the item it goes with.</summary>
+/// <param name="Colours">The colours its sockets have to have one after another; the epic and the relic ones ask for the item to be so instead.</param>
+public sealed record Sublimation(int HighestLevel, IReadOnlyList<int> Colours, bool Epic, bool Relic)
+{
+    /// <summary>It has a place of its own, besides the one for those with colours.</summary>
+    public bool IsSpecial => Epic || Relic;
+}
+
 /// <summary>A kind of item, as the client's own table has it.</summary>
 public sealed record Item(int Id, int Type, int Level)
 {
@@ -55,8 +85,11 @@ public sealed record Item(int Id, int Type, int Level)
     public int FewestSockets { get; init; }
     public int MostSockets { get; init; }
 
-    /// <summary>The colours of its sockets when they are always the same.</summary>
-    public IReadOnlyList<int> SocketPattern { get; init; } = [];
+    /// <summary>What it gives when it is put in a socket; null when it is nothing of the kind.</summary>
+    public SocketBonus? SocketBonus { get; init; }
+
+    /// <summary>What it asks of the item it goes with, when it is a sublimation.</summary>
+    public Sublimation? Sublimation { get; init; }
 
     /// <summary>What it does to who wears it, or to who is hit with it, in <see cref="TableId.StaticEffect"/>.</summary>
     public IReadOnlyList<int> Effects { get; init; } = [];
@@ -98,30 +131,17 @@ public sealed record Item(int Id, int Type, int Level)
             row.Texts();
             return new ItemAction(number, kind, consumes, criterion, values);
         });
-        if (row.Bool())                                  // a sublimation: where it goes
-        {
-            row.Byte();
-            row.Bytes();
-            row.Ints();
-            row.Ints();
+        SocketBonus? bonus = row.Bool() ? new SocketBonus(row.Byte(), [.. row.Bytes().Select(position => (WornAt)position)], row.Ints(), row.Ints()) : null;
+        if (bonus is not null)
             row.Bool();
-        }
-
-        int[] pattern = [];
-        if (row.Bool())                                  // the sockets it always comes with
-        {
-            row.Int();
-            pattern = [.. row.Bytes().Select(colour => (int)colour)];
-            row.Bool();
-            row.Bool();
-        }
+        Sublimation? sublimation = row.Bool() ? new Sublimation(row.Int(), [.. row.Bytes().Select(colour => (int)colour)], row.Bool(), row.Bool()) : null;
 
         row.Many(() => 0);
         return new Item(id, type, level)
         {
             Set = set, Criteria = criteria, Stack = Math.Max(1, stack), ActionPoints = action, MovementPoints = movement, WakfuPoints = wakfu,
             MinRange = min, MaxRange = max, OnFreeCellOnly = free, InSightOnly = sight, InLineOnly = line, Properties = properties,
-            Rarity = rarity, Binding = binding, FewestSockets = fewest, MostSockets = most, SocketPattern = pattern, Effects = effects, Actions = actions,
+            Rarity = rarity, Binding = binding, FewestSockets = fewest, MostSockets = most, SocketBonus = bonus, Sublimation = sublimation, Effects = effects, Actions = actions,
         };
     }
 }

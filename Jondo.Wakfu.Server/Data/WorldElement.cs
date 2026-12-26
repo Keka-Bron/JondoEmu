@@ -28,6 +28,7 @@ public enum ElementKind : short
     DialogMachine = 58,
     GuildChest = 60,
     ZaapOutOnly = 70,
+    EnchantingTable = 78,
 }
 
 /// <summary>Something to use that the client's own maps have: the client knows how it looks and where it is.</summary>

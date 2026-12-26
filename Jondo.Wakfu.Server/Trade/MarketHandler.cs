@@ -247,11 +247,7 @@ public sealed class MarketHandler
 
     /// <summary>Whether there is a board of the market near enough; everywhere, before the worlds are read.</summary>
     private bool IsAtBoard(WakfuConnection client) =>
-        _scenery.Elements is not { } elements || (client.Character is { Place: var place }
-            && elements.Of(place.World).Values.Any(element => element.Kind == ElementKind.MarketBoard && Math.Max(Math.Abs(element.X - place.X), Math.Abs(element.Y - place.Y)) <= Reach));
-
-    /// <summary>How far from a board it still works, in cells.</summary>
-    private const int Reach = 6;
+        client.Character is { Place: var place } && _scenery.IsBeside(place, ElementKind.MarketBoard);
 
     private static double ShareOf(MarketTime time) => time switch { MarketTime.SevenDays => 1.0 / 3, MarketTime.FourteenDays => 0.5, _ => 1 };
 

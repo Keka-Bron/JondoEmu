@@ -107,6 +107,7 @@ public sealed class WakfuServer : IAsyncDisposable
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = bags.Back;
         _walks.HasFloor = bags.HasFloor;
+        new EnchantingHandler(_items, _scenery, log).AddTo(_handlers);
         _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
         _guildChests.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>

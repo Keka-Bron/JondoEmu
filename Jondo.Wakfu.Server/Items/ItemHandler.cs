@@ -103,11 +103,7 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
         if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Quantity: 1, Sockets.Count: 0 } item
             || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
             return;
-        const int red = 1, blue = 3;
-        int count = Random.Shared.Next(Math.Max(1, kind.FewestSockets), kind.MostSockets + 1);
-        Socket[] sockets = kind.SocketPattern.Count > 0
-            ? [.. kind.SocketPattern.Select(colour => new Socket(colour))]
-            : [.. Enumerable.Range(0, count).Select(_ => new Socket(Random.Shared.Next(red, blue + 1)))];
+        Socket[] sockets = [.. Enumerable.Range(0, SocketRolls.Count(kind, Random.Shared)).Select(_ => new Socket(SocketRolls.Colour(Random.Shared)))];
         await client.SendAsync(new ItemRevealed(belongings.Change(uid, each => each with { Sockets = sockets })!.Sheet));
     }
 

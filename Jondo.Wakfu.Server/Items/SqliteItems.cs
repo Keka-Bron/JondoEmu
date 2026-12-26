@@ -49,11 +49,11 @@ public sealed class SqliteItems : IWakfuItems
         using SqliteDataReader row = command.ExecuteReader();
         List<OwnedItem> items = [];
         while (row.Read())
-            items.Add(new OwnedItem(row.GetInt64(0), characterId, row.GetInt32(1))
+            items.Add(Enchanted(new OwnedItem(row.GetInt64(0), characterId, row.GetInt32(1))
             {
                 Quantity = row.GetInt32(2), Bag = row.GetInt64(3), Place = row.GetInt32(4),
-                Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Sockets = SocketsIn(row.GetString(7)), Locked = row.GetBoolean(8),
-            });
+                Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Locked = row.GetBoolean(8),
+            }, row.GetString(7)));
         return items;
     }
 
@@ -68,7 +68,7 @@ public sealed class SqliteItems : IWakfuItems
                 "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked)",
                 ("$uid", item.Uid), ("$owner", item.Owner), ("$kind", item.Kind), ("$quantity", item.Quantity), ("$bag", item.Bag),
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
-                ("$sockets", string.Join(',', item.Sockets.Select(socket => $"{socket.Colour}:{socket.Rune}:{socket.Shards}"))), ("$locked", item.Locked));
+                ("$sockets", TextOf(item)), ("$locked", item.Locked));
         all.Commit();
     }
 
@@ -91,6 +91,23 @@ public sealed class SqliteItems : IWakfuItems
             return null;
         all.Commit();
         return Kamas(accountId);
+    }
+
+    /// <summary>The sockets, and after them the sublimations and the charges if it has any.</summary>
+    private static string TextOf(OwnedItem item)
+    {
+        string sockets = string.Join(',', item.Sockets.Select(socket => $"{socket.Colour}:{socket.Rune}:{socket.Shards}"));
+        return (item.Sublimation, item.SpecialSublimation, item.Charges) == (0, 0, 0) ? sockets : $"{sockets};{item.Sublimation}:{item.SpecialSublimation}:{item.Charges}";
+    }
+
+    private static OwnedItem Enchanted(OwnedItem item, string text)
+    {
+        string[] parts = text.Split(';');
+        item = item with { Sockets = SocketsIn(parts[0]) };
+        if (parts.Length < 2)
+            return item;
+        int[] more = [.. parts[1].Split(':').Select(int.Parse)];
+        return item with { Sublimation = more[0], SpecialSublimation = more[1], Charges = more[2] };
     }
 
     private static Socket[] SocketsIn(string text) =>

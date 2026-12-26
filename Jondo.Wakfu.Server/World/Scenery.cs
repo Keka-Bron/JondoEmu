@@ -26,6 +26,13 @@ public sealed class Scenery
     /// <summary>What the client's folder says there is; without it, nothing.</summary>
     public WorldElements? Elements { get; set; }
 
+    /// <summary>How far from something it still works, in cells.</summary>
+    private const int Reach = 6;
+
+    /// <summary>Whether there is something of a kind near enough; everywhere, before the worlds are read.</summary>
+    public bool IsBeside(Place place, ElementKind kind) => Elements is not { } elements
+        || elements.Of(place.World).Values.Any(element => element.Kind == kind && Math.Max(Math.Abs(element.X - place.X), Math.Abs(element.Y - place.Y)) <= Reach);
+
     /// <summary>What else there is in the cells that come into sight.</summary>
     public Func<long, Func<Place, bool>, IEnumerable<IToClient>> More { get; set; } = (_, _) => [];
 

@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Data;
 
@@ -26,9 +27,34 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
 
     public Item? KindOf(OwnedItem item) => items.Items.GetValueOrDefault(item.Kind);
 
+    /// <summary>The effects of something on whoever wears it that count at a level.</summary>
+    private void AddAt(Bonuses all, Item kind, int level, int times = 1)
+    {
+        List<SpellEffect> waiting = [];
+        foreach (SpellEffect effect in EffectsOf(kind).Where(effect => kind.SocketBonus is null || (level > 0 && level >= effect.MinLevel && level <= effect.MaxLevel)))
+            for (int left = times; left > 0; left--)
+                if (!all.Add(effect, level, effects.Within))
+                    waiting.Add(effect);
+        if (waiting.Count > 0)
+            all.Passives.Add(new Fights.FightSpell(kind.Id, kind.Id, level, 0, 0, 0, waiting));
+    }
+
+    /// <summary>What the bonuses in its sockets give, twice in the places they are best for, and its sublimations.</summary>
+    private void AddEnchanted(Bonuses all, OwnedItem owned, Item kind)
+    {
+        foreach (Socket socket in owned.Sockets.Where(socket => socket.Rune != 0))
+            if (items.Items.GetValueOrDefault(socket.Rune) is { SocketBonus: { } bonus } rune)
+                AddAt(all, rune, bonus.LevelWith(socket.Shards), items.Types.GetValueOrDefault(kind.Type)?.Positions.Any(bonus.Doubled.Contains) == true ? 2 : 1);
+        foreach (int sublimation in new[] { owned.Sublimation, owned.SpecialSublimation })
+            if (items.Items.GetValueOrDefault(sublimation) is { } row)
+                AddAt(all, row, 1);
+    }
+
     public void AddTo(Bonuses all, IEnumerable<OwnedItem> worn)
     {
         List<(OwnedItem Owned, Item Kind)> each = [.. worn.Where(item => items.Items.ContainsKey(item.Kind)).Select(item => (item, items.Items[item.Kind]))];
+        foreach (var (owned, kind) in each)
+            AddEnchanted(all, owned, kind);
         foreach (var (owned, kind) in each)
             foreach (SpellEffect effect in EffectsOf(kind))
                 if (effect.Action is Bonuses.SomeMastery or Bonuses.SomeResistance)

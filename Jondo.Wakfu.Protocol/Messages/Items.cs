@@ -19,6 +19,15 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     /// <summary>Its sockets, once they have been revealed.</summary>
     public IReadOnlyList<Socket> Sockets { get; init; } = [];
 
+    /// <summary>The sublimations it has, by their items: the one that goes by the colours, and the epic or relic one.</summary>
+    public int Sublimation { get; init; }
+    public int SpecialSublimation { get; init; }
+
+    /// <summary>How many times more its sockets can be changed.</summary>
+    public int Charges { get; init; }
+
+    public bool IsEnchanted => Sockets.Count > 0 || SpecialSublimation != 0;
+
     private bool HasElements => (Damage | Resistance) != 0;
 
     internal void Write(WireWriter writer)
@@ -31,13 +40,13 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     internal void WriteParts(WireWriter writer)
     {
         writer.Bool(false).Bool(false);                  // a pet and its experience
-        writer.Bool(Sockets.Count > 0);
-        if (Sockets.Count > 0)
+        writer.Bool(IsEnchanted);
+        if (IsEnchanted)
         {
             writer.Short(Sockets.Count);
             for (int place = 0; place < Sockets.Count; place++)
                 writer.Byte(place).Int(Sockets[place].Rune).Byte(Sockets[place].Colour).Int(Sockets[place].Shards);
-            writer.Short(0).Int(0).Int(0).Byte(0);       // more properties, sublimations and charges
+            writer.Short(0).Int(Sublimation).Int(SpecialSublimation).Byte(Charges); // and before them, no more properties
         }
 
         writer.Bool(false).Bool(false);                  // a companion and who it is bound to
@@ -50,7 +59,7 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     internal ProtoWriter Pack()
     {
         ProtoWriter item = new ProtoWriter().Number(1, Uid).Number(2, Kind).Number(3, Quantity);
-        if (Sockets.Count > 0)
+        if (IsEnchanted)
             item.Message(52, PackSockets());
         return HasElements ? item.Message(56, new ProtoWriter().Number(1, Damage).Number(2, Resistance)) : item;
     }
@@ -60,7 +69,11 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
         var sockets = new ProtoWriter();
         for (int place = 0; place < Sockets.Count; place++)
             sockets.Message(1, new ProtoWriter().Number(10, place).Number(11, Sockets[place].Rune).Number(12, Sockets[place].Colour).Number(14, Sockets[place].Shards));
-        return sockets;
+        if (Sublimation != 0)
+            sockets.Number(3, Sublimation);
+        if (SpecialSublimation != 0)
+            sockets.Number(4, SpecialSublimation);
+        return Charges != 0 ? sockets.Number(9, Charges) : sockets;
     }
 
     /// <summary>All the items somebody has among its equipment.</summary>

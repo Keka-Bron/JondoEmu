@@ -22,13 +22,18 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     /// <summary>Its sockets, once they have been revealed.</summary>
     public IReadOnlyList<Socket> Sockets { get; init; } = [];
 
+    /// <summary>The sublimations it has, by their items, and the changes of its sockets that are left.</summary>
+    public int Sublimation { get; init; }
+    public int SpecialSublimation { get; init; }
+    public int Charges { get; init; }
+
     /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
     public bool Locked { get; init; }
 
-    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Damage = Damage, Resistance = Resistance, Sockets = Sockets };
+    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges };
 
     /// <summary>Whether both could be together in one place.</summary>
-    public bool Is(OwnedItem other) => (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && Sockets.Count == 0 && other.Sockets.Count == 0;
+    public bool Is(OwnedItem other) => (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
 }
 
 /// <summary>Where the items and the money are kept.</summary>
