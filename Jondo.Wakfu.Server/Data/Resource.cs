@@ -42,6 +42,25 @@ public sealed record Resource(int Id, ResourceKind Kind)
     /// <summary>Whether nobody can stand where it is.</summary>
     public bool Blocks { get; init; }
 
+    /// <summary>The temperatures between which it grows best.</summary>
+    public int Coldest { get; init; }
+    public int Warmest { get; init; }
+
+    /// <summary>The rain it likes best: 1 none, 2 light, 3 heavy; 0 when it is all the same to it.</summary>
+    public int BestRain { get; init; }
+
+    /// <summary>Those that care for no weather have as much between both as there can be.</summary>
+    public bool LikesAnyTemperature => Warmest - Coldest is 0 or >= 55;
+
+    /// <summary>Ours: how many times longer it takes to grow; the client only says that it is slower out of what it likes, and how far it can stand.</summary>
+    public double SlownessAt(float temperature)
+    {
+        if (LikesAnyTemperature || (temperature >= Coldest && temperature <= Warmest))
+            return 1;
+        int more = (Warmest - Coldest) / 2;
+        return temperature >= Coldest - more && temperature <= Warmest + more ? 2 : 4;
+    }
+
     /// <summary>The monsters it turns into; 0 is none.</summary>
     public int Family { get; init; }
 
@@ -62,9 +81,7 @@ public sealed record Resource(int Id, ResourceKind Kind)
     {
         int id = row.Int();
         var kind = (ResourceKind)row.Int();
-        row.Int();                                       // how long it lasts, and the weather it likes
-        row.Short();
-        row.Short();
+        int rain = row.Int(), coldest = row.Short(), warmest = row.Short();
         bool blocks = row.Bool();
         row.Bool();
         row.Bool();
@@ -82,7 +99,7 @@ public sealed record Resource(int Id, ResourceKind Kind)
         });
         return new Resource(id, kind)
         {
-            Blocks = blocks, Family = family, Steps = steps.GroupBy(each => each.step).ToDictionary(same => same.Key, same => (IReadOnlyList<Collect>)same.First().collects),
+            Coldest = coldest, Warmest = warmest, BestRain = rain, Blocks = blocks, Family = family, Steps = steps.GroupBy(each => each.step).ToDictionary(same => same.Key, same => (IReadOnlyList<Collect>)same.First().collects),
         };
     }
 

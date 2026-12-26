@@ -39,16 +39,19 @@ public readonly record struct Wish(int Family, int Fewest, int Most);
 /// <param name="Chosen">Whether it comes up.</param>
 public sealed record ChallengeOffer(long Uid, int Challenge, int Price, TimeSpan Lasts, DateTimeOffset? Since = null, bool Chosen = false);
 
+/// <summary>A change of weather that a territory can buy, or has bought.</summary>
+public sealed record ClimateOffer(long Uid, int Bonus, int Price, TimeSpan Lasts, DateTimeOffset? Since = null);
+
 /// <summary>Who looks after a territory. What it has nothing to say of is left out.</summary>
 /// <param name="Nation">Whose it is; 0 when it is of none, for which the client has a nation too.</param>
 /// <param name="Zone">The name of the territory, among the client's texts.</param>
 /// <param name="Creature">The number of its creature in the world.</param>
 public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
 {
-    private const byte MarketTax = 1, ChallengeItem = 1, OneByOne = 1;
+    private const byte MarketTax = 1, ChallengeItem = 1, ClimateItem = 3, OneByOne = 1;
 
-    /// <summary>What the client wraps a challenge for sale in.</summary>
-    private const int ChallengePaper = 5055;
+    /// <summary>What the client wraps a challenge and a change of weather for sale in.</summary>
+    private const int ChallengePaper = 5055, ClimatePaper = 5071;
 
     /// <summary>What it takes of what is put in the market; null where nobody rules.</summary>
     public float? Tax { get; init; }
@@ -66,6 +69,7 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
 
     /// <summary>What it sells to its nation, that goes with the wallet, and what it has sold.</summary>
     public IReadOnlyList<ChallengeOffer> Offers { get; init; } = [];
+    public IReadOnlyList<ClimateOffer> Climates { get; init; } = [];
 
     /// <summary>For when a player comes into its world.</summary>
     internal byte[] Pack()
@@ -104,7 +108,12 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
 
         writer.Bool(false);                              // what it bets when it fights
         WriteTaxes(writer);
-        writer.Bool(false);                              // its weather
+        ClimateOffer[] running = [.. Climates.Where(each => each.Since is not null)];
+        writer.Bool(Wallet is not null);
+        if (Wallet is not null)
+            writer.Short(running.Length);
+        foreach (ClimateOffer each in running)
+            writer.Long(each.Since!.Value.ToUnixTimeMilliseconds()).Int(each.Bonus);
         writer.Bool(Satisfaction is not null);
         if (Satisfaction is { } satisfaction)
             writer.Byte((sbyte)satisfaction);
@@ -153,15 +162,20 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
     private void WriteShop(WireWriter writer)
     {
         const int shops = 4;
-        writer.Long(ShopOf(0)).Short(Offers.Count);
-        foreach (var (place, offer) in Offers.Index())
+        void WriteItem(int place, byte kind, int what, TimeSpan lasts, DateTimeOffset? since, long uid, int paper, int price)
         {
-            writer.Short(place).Byte(ChallengeItem).Int(offer.Challenge).Long((long)offer.Lasts.TotalMilliseconds).Long(offer.Since?.ToUnixTimeMilliseconds() ?? -1);
-            new ItemSheet(offer.Uid, ChallengePaper, 1).Write(writer);
-            writer.Short(OneByOne).Int(offer.Price);
+            writer.Short(place).Byte(kind).Int(what).Long((long)lasts.TotalMilliseconds).Long(since?.ToUnixTimeMilliseconds() ?? -1);
+            new ItemSheet(uid, paper, 1).Write(writer);
+            writer.Short(OneByOne).Int(price);
         }
 
-        for (int empty = 1; empty < shops; empty++)
+        writer.Long(ShopOf(0)).Short(Offers.Count);
+        foreach (var (place, offer) in Offers.Index())
+            WriteItem(place, ChallengeItem, offer.Challenge, offer.Lasts, offer.Since, offer.Uid, ChallengePaper, offer.Price);
+        writer.Long(ShopOf(1)).Short(Climates.Count);
+        foreach (var (place, offer) in Climates.Index())
+            WriteItem(place, ClimateItem, offer.Bonus, offer.Lasts, offer.Since, offer.Uid, ClimatePaper, offer.Price);
+        for (int empty = 2; empty < shops; empty++)
             writer.Long(ShopOf(empty)).Short(0);
     }
 
@@ -169,12 +183,13 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
 }
 
 /// <summary>How a territory is run, for its window.</summary>
-public sealed record ProtectorManagement(ProtectorSheet Protector) : IToClient
+/// <param name="Forecast">Null where there is no weather.</param>
+public sealed record ProtectorManagement(ProtectorSheet Protector, WeatherForecast? Forecast = null) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        byte[] sheet = Protector.PackManagement();
-        writer.Int(Protector.Id).Short(sheet.Length).Raw(sheet).Short(0);     // and no weather
+        byte[] sheet = Protector.PackManagement(), weather = Forecast?.Pack() ?? [];
+        writer.Int(Protector.Id).Short(sheet.Length).Raw(sheet).Short(weather.Length).Raw(weather);
     }
 }
 

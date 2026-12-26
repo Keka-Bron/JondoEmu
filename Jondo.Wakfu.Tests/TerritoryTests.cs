@@ -61,13 +61,18 @@ public sealed class TerritoryTests : IAsyncLifetime
         _store.Add(new WakfuCharacter(0, login.Length, name, 8, [1, 2], place) { IsNew = false, Nation = nation })!.Id;
 
     /// <summary>What a window of a territory is told.</summary>
-    private sealed record Window(int Kamas, Dictionary<LandFund, int> Funds, float? Tax, List<(int Challenge, long Since, long Uid, int Price)> Shop, List<int> Chosen, List<int> Monsters, List<int> Resources);
+    internal sealed record Window(int Kamas, Dictionary<LandFund, int> Funds, float? Tax, List<(int Challenge, long Since, long Uid, int Price)> Shop, List<int> Chosen, List<int> Monsters, List<int> Resources)
+    {
+        public List<(int Bonus, long Since, long Uid, int Price)> Climates { get; init; } = [];
+        public byte[] Weather { get; init; } = [];
+    }
 
-    private static Window Read(WireReader body, int protector)
+    internal static Window Read(WireReader body, int protector)
     {
         Assert.Equal(protector, body.Int());
         var sheet = new WireReader(body.Raw((ushort)body.Short()));
-        Assert.Equal((0, 0), (body.Short(), body.Left));
+        byte[] weather = body.Raw((ushort)body.Short());
+        Assert.Equal(0, body.Left);
         Assert.Equal((protector, false, false, false, true), (sheet.Int(), sheet.Bool(), sheet.Bool(), sheet.Bool(), sheet.Bool()));
         T[] Many<T>(Func<T> one) => [.. Enumerable.Range(0, sheet.Short()).Select(_ => one())];
         List<int> chosen = [];
@@ -80,21 +85,21 @@ public sealed class TerritoryTests : IAsyncLifetime
         }
 
         Assert.True(sheet.Bool());
-        List<(int, long, long, int)> shop = [];
+        List<(int, long, long, int)>[] shops = [[], [], [], []];
         for (int kind = 0; kind < 4; kind++)
         {
             sheet.Long();
-            shop.AddRange(Many(() =>
+            shops[kind].AddRange(Many(() =>
             {
                 sheet.Short();
-                Assert.Equal(1, sheet.Byte());
-                int challenge = sheet.Int();
-                Assert.Equal((long)TimeSpan.FromDays(7).TotalMilliseconds, sheet.Long());
+                Assert.Equal(kind == 0 ? 1 : 3, sheet.Byte());
+                int what = sheet.Int();
+                Assert.Equal((long)TimeSpan.FromDays(kind == 0 ? 7 : 1).TotalMilliseconds, sheet.Long());
                 long since = sheet.Long(), uid = sheet.Long();
-                Assert.Equal((5055, (short)1), (sheet.Int(), sheet.Short()));
+                Assert.Equal((kind == 0 ? 5055 : 5071, (short)1), (sheet.Int(), sheet.Short()));
                 Assert.All(sheet.Raw(8), part => Assert.Equal(0, part));
                 Assert.Equal(1, sheet.Short());
-                return (challenge, since, uid, sheet.Int());
+                return (what, since, uid, sheet.Int());
             }));
         }
 
@@ -109,7 +114,8 @@ public sealed class TerritoryTests : IAsyncLifetime
             tax = sheet.Float();
         }
 
-        Assert.False(sheet.Bool());
+        Assert.True(sheet.Bool());
+        Assert.Equal(shops[1].Where(each => each.Item2 >= 0).Select(each => (each.Item2, each.Item1)), Many(() => (sheet.Long(), sheet.Int())));
         Assert.True(sheet.Bool());
         sheet.Byte();
         for (int wishes = 0; wishes < 2; wishes++)
@@ -119,12 +125,12 @@ public sealed class TerritoryTests : IAsyncLifetime
         }
 
         Assert.True(sheet.Bool());
-        var window = new Window(kamas, funds, tax, shop, chosen, [.. Many(sheet.Int)], [.. Many(sheet.Int)]);
+        var window = new Window(kamas, funds, tax, shops[0], chosen, [.. Many(sheet.Int)], [.. Many(sheet.Int)]) { Climates = shops[1], Weather = weather };
         Assert.Equal(0, sheet.Left);
         return window;
     }
 
-    private static async Task<Window> AskAsync(FakeClient client, int protector, string request, WireWriter body)
+    internal static async Task<Window> AskAsync(FakeClient client, int protector, string request, WireWriter body)
     {
         await client.SayAsync(request, WorldChannel, body.ToArray());
         return Read(await client.WaitForAsync("ProtectorManagement"), protector);

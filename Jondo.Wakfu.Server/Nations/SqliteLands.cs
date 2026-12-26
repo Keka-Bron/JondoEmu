@@ -9,6 +9,9 @@ namespace Jondo.Wakfu.Server.Nations;
 /// <param name="Chosen">Whether it comes up.</param>
 public sealed record BoughtChallenge(int Id, DateTimeOffset Since, bool Chosen);
 
+/// <summary>A change of weather a territory has bought.</summary>
+public sealed record BoughtClimate(int Id, DateTimeOffset Since);
+
 /// <summary>How a territory is run, whichever its nation is.</summary>
 /// <param name="Protector">The number of who looks after it.</param>
 public sealed record Land(int Protector)
@@ -30,6 +33,9 @@ public sealed record Land(int Protector)
     public int? Granted { get; init; }
 
     public ImmutableList<BoughtChallenge> Challenges { get; init; } = [];
+
+    /// <summary>Only one lasts at a time.</summary>
+    public BoughtClimate? Climate { get; init; }
 
     /// <summary>The families of monsters and the kinds of resources that are protected in it.</summary>
     public ImmutableSortedSet<int> Monsters { get; init; } = [];
@@ -60,8 +66,13 @@ public sealed class SqliteLands : IWakfuLands
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS WakfuLands (Protector INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL, ForChallenges INTEGER NOT NULL, ForClimate INTEGER NOT NULL, ForSpecies INTEGER NOT NULL,
-                Tax REAL NOT NULL, Granted INTEGER, Challenges TEXT NOT NULL, Monsters TEXT NOT NULL, Resources TEXT NOT NULL)
+                Tax REAL NOT NULL, Granted INTEGER, Challenges TEXT NOT NULL, Monsters TEXT NOT NULL, Resources TEXT NOT NULL, Climate INTEGER, ClimateSince INTEGER)
             """;
+        command.ExecuteNonQuery();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('WakfuLands') WHERE name = 'Climate'";
+        if ((long)command.ExecuteScalar()! != 0)
+            return;
+        command.CommandText = "ALTER TABLE WakfuLands ADD COLUMN Climate INTEGER; ALTER TABLE WakfuLands ADD COLUMN ClimateSince INTEGER";
         command.ExecuteNonQuery();
     }
 
@@ -76,7 +87,7 @@ public sealed class SqliteLands : IWakfuLands
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Kamas, ForChallenges, ForClimate, ForSpecies, Tax, Granted, Challenges, Monsters, Resources FROM WakfuLands WHERE Protector = $protector";
+        command.CommandText = "SELECT Kamas, ForChallenges, ForClimate, ForSpecies, Tax, Granted, Challenges, Monsters, Resources, Climate, ClimateSince FROM WakfuLands WHERE Protector = $protector";
         command.Parameters.AddWithValue("$protector", protector);
         using SqliteDataReader row = command.ExecuteReader();
         if (!row.Read())
@@ -89,6 +100,7 @@ public sealed class SqliteLands : IWakfuLands
             Tax = row.GetFloat(4), Granted = row.IsDBNull(5) ? null : row.GetInt32(5),
             Challenges = [.. Words(row.GetString(6)).Select(each => each.Split(':')).Select(each => new BoughtChallenge(Number(each[0]), DateTimeOffset.FromUnixTimeSeconds(long.Parse(each[1], CultureInfo.InvariantCulture)), each[2] == "1"))],
             Monsters = [.. Words(row.GetString(7)).Select(Number)], Resources = [.. Words(row.GetString(8)).Select(Number)],
+            Climate = row.IsDBNull(9) ? null : new BoughtClimate(row.GetInt32(9), DateTimeOffset.FromUnixTimeSeconds(row.GetInt64(10))),
         };
     }
 
@@ -103,13 +115,14 @@ public sealed class SqliteLands : IWakfuLands
         foreach (Land land in lands)
         {
             using SqliteCommand command = db.CreateCommand();
-            command.CommandText = "INSERT OR REPLACE INTO WakfuLands VALUES ($protector, $kamas, $challenges, $climate, $species, $tax, $granted, $bought, $monsters, $resources)";
+            command.CommandText = "INSERT OR REPLACE INTO WakfuLands VALUES ($protector, $kamas, $challenges, $climate, $species, $tax, $granted, $bought, $monsters, $resources, $climateBought, $climateSince)";
             foreach (var (name, value) in new (string, object)[]
             {
                 ("$protector", land.Protector), ("$kamas", land.Kamas), ("$challenges", land.Funds[LandFund.Challenges]), ("$climate", land.Funds[LandFund.Climate]), ("$species", land.Funds[LandFund.Species]),
                 ("$tax", land.Tax), ("$granted", land.Granted ?? (object)DBNull.Value),
                 ("$bought", string.Join(' ', land.Challenges.Select(each => $"{each.Id}:{each.Since.ToUnixTimeSeconds()}:{(each.Chosen ? 1 : 0)}"))),
                 ("$monsters", string.Join(' ', land.Monsters)), ("$resources", string.Join(' ', land.Resources)),
+                ("$climateBought", land.Climate?.Id ?? (object)DBNull.Value), ("$climateSince", land.Climate?.Since.ToUnixTimeSeconds() ?? (object)DBNull.Value),
             })
                 command.Parameters.AddWithValue(name, value);
             command.ExecuteNonQuery();

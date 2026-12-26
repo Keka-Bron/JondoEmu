@@ -9,6 +9,8 @@ public enum TableId
     Boat = 8,
     LevelGain = 16,
     Soil = 32,
+    ClimateBonus = 20,
+    ClimateBonusList = 21,
     CraftTable = 24,
     Dialog = 27,
     Drago = 28,

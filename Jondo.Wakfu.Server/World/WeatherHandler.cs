@@ -1,0 +1,70 @@
+using System.Runtime.CompilerServices;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>Tells each player the weather of the territory it is in, as it changes, and what it will be like.</summary>
+public sealed class WeatherHandler(TimeProvider clock)
+{
+    /// <summary>As many days as the client has room for.</summary>
+    private const int DaysAhead = 5;
+
+    private readonly ConditionalWeakTable<WakfuConnection, string> _known = [];
+    private Dictionary<int, Climate> _climates = [];
+    private Territories? _territories;
+
+    /// <summary>What those who govern a territory have changed of its weather, by who looks after it, and from when until when.</summary>
+    public Func<int, (ClimateBonus Bonus, DateTimeOffset Since, DateTimeOffset Until)?> ChangeOf { get; set; } = _ => null;
+
+    public void UseClient(string folder, Territories territories)
+    {
+        IReadOnlyDictionary<int, Resource> resources = Resource.All(folder);
+        (_territories, _climates) = (territories, territories.All.ToDictionary(each => each.Protector.Id, each => Climate.Of(territories.LandOf(each.Protector), resources)));
+    }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WeatherRequest"] = (client, _) =>
+        client.Character is { Place: var place } && _territories?.At(place) is { } here && ForecastOf(here.Id) is { } forecast ? client.SendAsync(new WeatherHistory(forecast)) : Task.CompletedTask;
+
+    private ClimateBonus? BonusOn(int protector, long day) =>
+        ChangeOf(protector) is var (bonus, since, until) && until > WeatherCalendar.BeginningOf(day) && since < WeatherCalendar.BeginningOf(day + 1) ? bonus : null;
+
+    /// <summary>The weather of a territory from now on; null when there is nobody to look after it.</summary>
+    public WeatherForecast? ForecastOf(int protector)
+    {
+        if (!_climates.TryGetValue(protector, out Climate? climate))
+            return null;
+        long today = WeatherCalendar.At(clock.GetUtcNow()).Day;
+        DayWeather[] days = [.. Enumerable.Range(0, DaysAhead).Select(ahead => climate.DayOf(today + ahead, BonusOn(protector, today + ahead)))];
+        return new WeatherForecast(days, days.Select(day => day.Season).Distinct().ToDictionary(season => season, climate.Within));
+    }
+
+    private WeatherInformation? Now(int protector)
+    {
+        if (!_climates.TryGetValue(protector, out Climate? climate))
+            return null;
+        DateTimeOffset now = clock.GetUtcNow();
+        var (day, gone) = WeatherCalendar.At(now);
+        DayWeather today = climate.DayOf(day, BonusOn(protector, day));
+        return new WeatherInformation(now, (int)MathF.Round(climate.TemperatureAt(day, gone)), climate.GustAt(today, day, gone), today);
+    }
+
+    /// <summary>How warm it is somewhere; null where there is no weather.</summary>
+    public float? TemperatureAt(Place place) => _territories?.At(place) is { } here && Now(here.Id) is { } now ? now.Temperature + now.Day.Warmer : null;
+
+    /// <summary>Tells a player the weather when it is not what it was. It is said again every minute, for a client that was not ready for it.</summary>
+    public async Task LookAsync(WakfuConnection client, Protector? here)
+    {
+        if (here is null || Now(here.Id) is not { } now)
+        {
+            _known.Remove(client);
+            return;
+        }
+
+        string all = $"{here.Id}|{now.At.ToUnixTimeSeconds() / 60}|{now.Temperature}|{now.Gust}|{now.Day}";
+        if (_known.TryGetValue(client, out string? known) && known == all)
+            return;
+        _known.AddOrUpdate(client, all);
+        await client.SendAsync(now);
+    }
+}

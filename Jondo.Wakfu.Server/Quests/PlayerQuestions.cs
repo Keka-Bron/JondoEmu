@@ -65,6 +65,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "canbuildbridge" => Yes(CanBridge(first)),
             "isadmin" => Yes(client.Account?.Staff == true),
             "isday" => Yes(now.Hour is >= Dawn and < Dusk),
+            "isseason" => Yes(Enum.TryParse(text, ignoreCase: true, out Protocol.Messages.Season season) && season == World.WeatherCalendar.SeasonAt(new DateTimeOffset(now, TimeSpan.Zero))),
             "getdungeondifficulty" => client.Run?.Level ?? 0,
             "getdate" => given.Count >= 3 ? Date(given) : Seconds(now),
             "isafter" => Yes(Seconds(now) >= Date(given)),

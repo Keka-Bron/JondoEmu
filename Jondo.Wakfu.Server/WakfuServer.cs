@@ -71,6 +71,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly HavenWorldHandler _havens;
     private readonly WorldStates _states;
     private readonly LandHandler _lands;
+    private readonly WeatherHandler _weather;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -231,11 +232,19 @@ public sealed class WakfuServer : IAsyncDisposable
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
         prizes.AddTo(_handlers);
         _states = new WorldStates(_population) { Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
-        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = _fights.IsFighting, ProtectorsIn = _residents.ProtectorsIn };
+        WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System);
+        weather.AddTo(_handlers);
+        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = _fights.IsFighting, ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
+        weather.ChangeOf = lands.ChangeOf;
         lands.AddTo(_handlers);
         nations.HoldingOf = lands.HoldingOf;
         (_market.RuledTax, _market.Taxed) = (lands.TaxOn, lands.Collect);
-        (_challenges.Bought, _ecosystems.Looked, _fights.Hunts) = (lands.ComingUp, lands.LookAsync, lands.HuntAsync);
+        (_challenges.Bought, _fights.Hunts) = (lands.ComingUp, lands.HuntAsync);
+        _ecosystems.Looked = async (client, here, living) =>
+        {
+            await lands.LookAsync(client, here, living);
+            await weather.LookAsync(client, here);
+        };
         BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
         {
             Home = settings.Start, IsFighting = _fights.IsFighting, MeetAsync = _fights.MeetAsync,
@@ -341,7 +350,7 @@ public sealed class WakfuServer : IAsyncDisposable
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
-        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { Hatched = _population.Monsters.HatchAsync };
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
@@ -365,6 +374,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
+        _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);

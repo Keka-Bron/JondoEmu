@@ -14,11 +14,17 @@ namespace Jondo.Wakfu.Server.Nations;
 /// </summary>
 public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHandler items, Population population, WorldStates states, TimeProvider clock, Action<string> log)
 {
-    private const long Leaders = Minister.Governor | Minister.Deputy, Money = Leaders | 1 << 6, Challenges = Leaders | 1 << 7, Species = Leaders | 1 << 10;
+    private const long Leaders = Minister.Governor | Minister.Deputy, Money = Leaders | 1 << 6, Challenges = Leaders | 1 << 7, Weather = Leaders | 1 << 5, Species = Leaders | 1 << 10;
 
     /// <summary>Ours: how long a challenge is bought for, what it costs by the level it is from, and how many a territory can choose from.</summary>
     private static readonly TimeSpan Bought = TimeSpan.FromDays(7);
     private const int BasePrice = 1000, PricePerLevel = 50, MostOffers = 3;
+
+    /// <summary>Ours: what the client means by 1 when it says how long a change of weather lasts.</summary>
+    private static readonly TimeSpan ClimateUnit = TimeSpan.FromDays(1);
+
+    /// <summary>What the numbers of the changes of weather begin at in the shops, far from those of the challenges.</summary>
+    private const int ClimateUids = 1_000_000;
 
     /// <summary>The client takes for gone what there is less than this of, for as many as there may be.</summary>
     private const float Gone = 0.05f;
@@ -40,6 +46,12 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     private IReadOnlyDictionary<int, (IReadOnlyList<SpeciesCare> Monsters, IReadOnlyList<SpeciesCare> Resources)> _cares =
         new Dictionary<int, (IReadOnlyList<SpeciesCare>, IReadOnlyList<SpeciesCare>)>();
 
+    private IReadOnlyDictionary<int, ClimateBonus> _bonuses = new Dictionary<int, ClimateBonus>();
+    private IReadOnlyDictionary<int, IReadOnlyList<int>> _climates = new Dictionary<int, IReadOnlyList<int>>();
+
+    /// <summary>The weather that comes to a territory, by who looks after it.</summary>
+    public Func<int, WeatherForecast?> ForecastOf { get; init; } = _ => null;
+
     public Func<WakfuConnection, bool> IsFighting { get; init; } = _ => false;
 
     /// <summary>Who looks after the territories of a world, as creatures in it.</summary>
@@ -47,8 +59,11 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
 
     /// <param name="living">What lives and grows in the territory of somebody.</param>
     /// <param name="unlisted">The challenges that no territory has of its own: ours, those are what they can buy.</param>
-    public void UseClient(string folder, Territories territories, Func<Protector, Ecosystem> living, IReadOnlyList<Challenge> unlisted) =>
+    public void UseClient(string folder, Territories territories, Func<Protector, Ecosystem> living, IReadOnlyList<Challenge> unlisted)
+    {
         (_territories, _living, _unlisted, _cares) = (territories, living, unlisted, SpeciesCare.All(folder));
+        (_bonuses, _climates) = (ClimateBonus.All(folder), ClimateBonus.Lists(folder));
+    }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -84,9 +99,17 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             if (!_lands.TryGetValue(protector, out Land? land))
                 _lands[protector] = land = store.Find(protector) ?? new Land(protector) { Kamas = nations.ProtectorOf(protector)?.Kamas ?? 0 };
             DateTimeOffset now = clock.GetUtcNow();
+            if (land.Climate is { } climate && climate.Since + LastsOf(climate.Id) <= now)
+                _lands[protector] = land = land with { Climate = null };
             return land.Challenges.Any(each => each.Since + Bought <= now) ? _lands[protector] = land with { Challenges = land.Challenges.RemoveAll(each => each.Since + Bought <= now) } : land;
         }
     }
+
+    private TimeSpan LastsOf(int climate) => ClimateUnit * (_bonuses.GetValueOrDefault(climate)?.Lasts ?? 0);
+
+    /// <summary>What a territory has changed of its weather, from when and until when.</summary>
+    public (ClimateBonus Bonus, DateTimeOffset Since, DateTimeOffset Until)? ChangeOf(int protector) =>
+        Of(protector).Climate is { } climate && _bonuses.TryGetValue(climate.Id, out ClimateBonus? bonus) ? (bonus, climate.Since, climate.Since + LastsOf(climate.Id)) : null;
 
     /// <param name="change">Gives null for what cannot be done.</param>
     private bool Change(int protector, Func<Land, Land?> change)
@@ -135,7 +158,7 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     private Task ShowAsync(WakfuConnection client, Protector protector)
     {
         Land land = Of(protector.Id);
-        return client.SendAsync(new ProtectorManagement(SheetOf(protector) with { Wallet = (land.Kamas, land.Funds), Offers = OffersOf(protector, land) }));
+        return client.SendAsync(new ProtectorManagement(SheetOf(protector) with { Wallet = (land.Kamas, land.Funds), Offers = OffersOf(protector, land), Climates = ClimatesOf(protector, land) }, ForecastOf(protector.Id)));
     }
 
     private async Task TellAsync(IEnumerable<WakfuConnection> clients, int protector)
@@ -211,7 +234,15 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
         ];
     }
 
-    private Task BuyAsync(WakfuConnection client, int id, long uid) => RunAsync(client, id, Challenges, land =>
+    private IReadOnlyList<ClimateOffer> ClimatesOf(Protector protector, Land land) =>
+    [
+        .. (_climates.GetValueOrDefault(protector.Climates) ?? []).Select(id => _bonuses.GetValueOrDefault(id)).OfType<ClimateBonus>().Select(each =>
+            new ClimateOffer(((long)protector.Id << 32) + ClimateUids + each.Id, each.Id, each.Price, LastsOf(each.Id), land.Climate?.Id == each.Id ? land.Climate.Since : null)),
+    ];
+
+    private Task BuyAsync(WakfuConnection client, int id, long uid) => (int)uid >= ClimateUids ? RunAsync(client, id, Weather, land =>
+        nations.ProtectorOf(id) is { } protector && ClimatesOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer && land.Spend(LandFund.Climate, offer.Price) is { } left
+            ? left with { Climate = new BoughtClimate(offer.Bonus, clock.GetUtcNow()) } : null) : RunAsync(client, id, Challenges, land =>
         nations.ProtectorOf(id) is { } protector && OffersOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer && land.Spend(LandFund.Challenges, offer.Price) is { } left
             ? left with { Challenges = left.Challenges.Add(new BoughtChallenge(offer.Challenge, clock.GetUtcNow(), Chosen: true)) } : null);
 

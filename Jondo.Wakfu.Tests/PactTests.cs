@@ -64,10 +64,15 @@ public sealed class PactTests : IAsyncLifetime
                 Assert.Equal((byte)Pact.Opportunist, (await client.WaitForAsync("PactPending")).Byte());
             }
 
-            WireReader seen = await _clock.UntilAsync(first.WaitForAsync("PactOf"), PactHandler.Settling);
-            Assert.Contains(seen.Long(), new[] { firstId, secondId });
-            Assert.Equal(((byte)Pact.Opportunist, true), (seen.Byte(), seen.Bool()));
-            await second.WaitForAsync("PactOf");
+            HashSet<long> settled = [];
+            while (settled.Count < 2)                    // each of them in its own time
+            {
+                WireReader seen = await _clock.UntilAsync(first.WaitForAsync("PactOf"), PactHandler.Settling);
+                settled.Add(seen.Long());
+                Assert.Equal(((byte)Pact.Opportunist, true), (seen.Byte(), seen.Bool()));
+            }
+
+            Assert.Equal([firstId, secondId], settled.Order());
 
             await first.SayAsync("DuelRequest", WorldChannel,
                 new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Attack).ToArray());

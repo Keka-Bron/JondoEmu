@@ -14,6 +14,9 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
     public int Challenges { get; init; }
     public int Rares { get; init; }
 
+    /// <summary>The list of the changes of weather it sells.</summary>
+    public int Climates { get; init; }
+
     /// <summary>The money it begins with.</summary>
     public int Kamas { get; init; }
 
@@ -29,8 +32,7 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
         row.Int();                                       // who it is
         int challenges = row.Int();
         row.Int();
-        int rares = row.Int();
-        row.Int();
+        int rares = row.Int(), climates = row.Int();
         int nation = row.Int();
         int zone = row.Int();
         int kamas = row.Int();
@@ -38,6 +40,6 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
         row.Ints();
         row.Many(() => (row.Int(), row.Int(), row.Int(), row.Int()));
         Wanted One() => new(row.Int(), row.Short(), row.Short());
-        return protector with { Nation = nation, Kamas = kamas, Challenges = challenges, Rares = rares, Monsters = row.Many(One), Resources = row.Many(One) };
+        return protector with { Nation = nation, Kamas = kamas, Climates = climates, Challenges = challenges, Rares = rares, Monsters = row.Many(One), Resources = row.Many(One) };
     }
 }

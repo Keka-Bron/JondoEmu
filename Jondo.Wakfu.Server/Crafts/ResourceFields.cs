@@ -48,6 +48,12 @@ public sealed class ResourceFields : IAsyncDisposable
 
     public Action<Place, IReadOnlyCollection<GrowingResource>> Changed { get; set; } = (_, _) => { };
 
+    /// <summary>How warm it is somewhere; null where there is no weather.</summary>
+    public Func<Place, float?> TemperatureAt { get; set; } = _ => null;
+
+    /// <summary>How long something takes to its next step in the weather there is.</summary>
+    private TimeSpan GrowthOf(Resource kind, Place place) => TemperatureAt(place) is { } temperature ? Growing * kind.SlownessAt(temperature) : Growing;
+
     private readonly Lock _gate = new();
     private readonly WorldElements _elements;
     private readonly WorldMaps _maps;
@@ -97,7 +103,7 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell) || !Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y)))
             return null;
-        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + Growing };
+        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell) };
         lock (_gate)
             if (!Of(cell).TryAdd((cell.X, cell.Y), made))
                 return null;
@@ -201,7 +207,7 @@ public sealed class ResourceFields : IAsyncDisposable
             bool stays = next != Resource.Taken && resource.Kind.Steps.ContainsKey(next);
             resource.Step = stays ? next : Resource.Taken;
             if (resource.GrowsAt != DateTimeOffset.MaxValue)
-                resource.GrowsAt = _clock.GetUtcNow() + Growing;
+                resource.GrowsAt = _clock.GetUtcNow() + GrowthOf(resource.Kind, resource.Place);
             if (resource.Planted && !stays)
                 Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
         }
@@ -312,7 +318,7 @@ public sealed class ResourceFields : IAsyncDisposable
                             hatched.Add(resource);
                         else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource) is { } next)
                         {
-                            (resource.Step, resource.GrowsAt) = (next, now + Growing);
+                            (resource.Step, resource.GrowsAt) = (next, now + GrowthOf(resource.Kind, resource.Place));
                             grown.Add(resource);
                         }
 
