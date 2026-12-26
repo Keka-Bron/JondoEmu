@@ -7,6 +7,9 @@ public readonly record struct Wanted(int Family, int Fewest, int Most);
 /// <param name="Zone">The name of the territory, among the client's texts.</param>
 public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
 {
+    /// <summary>The nation that holds its territory; 0 when none does.</summary>
+    public int Nation { get; init; }
+
     public IReadOnlyList<Wanted> Monsters { get; init; } = [];
     public IReadOnlyList<Wanted> Resources { get; init; } = [];
 
@@ -16,14 +19,15 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
     private static Protector Read(RowReader row)
     {
         int id = row.Int();
-        for (int skipped = 0; skipped < 6; skipped++)    // who it is, its territory, its nation and what it gives
+        for (int skipped = 0; skipped < 5; skipped++)    // who it is, its territory and what it gives
             row.Int();
+        int nation = row.Int();
         int zone = row.Int();
         row.Int();                                       // the money it begins with
         var protector = new Protector(id, zone, row.Int(), row.Int(), row.Short());
         row.Ints();
         row.Many(() => (row.Int(), row.Int(), row.Int(), row.Int()));
         Wanted One() => new(row.Int(), row.Short(), row.Short());
-        return protector with { Monsters = row.Many(One), Resources = row.Many(One) };
+        return protector with { Nation = nation, Monsters = row.Many(One), Resources = row.Many(One) };
     }
 }

@@ -28,6 +28,7 @@ public enum ElementKind : short
     DialogMachine = 58,
     GuildChest = 60,
     ZaapOutOnly = 70,
+    NationBoard = 75,
     EnchantingTable = 78,
 }
 

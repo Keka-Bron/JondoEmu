@@ -131,6 +131,18 @@ public sealed class SqliteCharacters : IWakfuCharacters
         all.Commit();
     }
 
+    public IReadOnlyDictionary<int, int> Citizens()
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Nation, COUNT(*) FROM WakfuCharacters GROUP BY Nation";
+        using SqliteDataReader row = command.ExecuteReader();
+        Dictionary<int, int> all = [];
+        while (row.Read())
+            all[row.GetInt32(0)] = row.GetInt32(1);
+        return all;
+    }
+
     private static void Bind(SqliteCommand command, WakfuCharacter character)
     {
         command.Parameters.AddWithValue("$name", character.Name);

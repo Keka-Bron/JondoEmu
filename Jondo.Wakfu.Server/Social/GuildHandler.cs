@@ -135,6 +135,13 @@ public sealed partial class GuildHandler : IAsyncDisposable
             : Population.TellAsync(_population.Around(client).Where(each => each != client).Select(each => (each, (IToClient)new GuildSeen(character.Id, character.Nation, client.Guild))));
     }
 
+    /// <summary>Somebody is of another nation now, which goes with its guild.</summary>
+    public async Task ShowNationAsync(WakfuConnection client)
+    {
+        await GiveAllAsync(client, Of(client));
+        await ShowAsync(client, Of(client));
+    }
+
     private Task GiveAllAsync(WakfuConnection client, Guild? guild) =>
         client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet)) : Task.CompletedTask;
 

@@ -33,4 +33,7 @@ public interface IWakfuCharacters
     bool Delete(long accountId, long characterId);
 
     void Sort(long accountId, IReadOnlyList<long> characterIds);
+
+    /// <summary>How many characters are of each nation.</summary>
+    IReadOnlyDictionary<int, int> Citizens();
 }

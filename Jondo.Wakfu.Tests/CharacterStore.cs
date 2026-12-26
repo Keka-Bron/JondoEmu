@@ -32,5 +32,7 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 
     public void Sort(long accountId, IReadOnlyList<long> characterIds) => _store.Sort(accountId, characterIds);
 
+    public IReadOnlyDictionary<int, int> Citizens() => _store.Citizens();
+
     public void Dispose() => _alive.Dispose();
 }

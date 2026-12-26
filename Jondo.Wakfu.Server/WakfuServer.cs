@@ -13,6 +13,7 @@ using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Ladders;
 using Jondo.Wakfu.Server.Looks;
+using Jondo.Wakfu.Server.Nations;
 using Jondo.Wakfu.Server.Pets;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
@@ -51,6 +52,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly BuildHandler _builds;
     private readonly ItemUses _uses;
     private readonly CompanionHandler _companions;
+    private readonly NationHandler _nations;
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly string _content;
@@ -144,9 +146,12 @@ public sealed class WakfuServer : IAsyncDisposable
             return Task.CompletedTask;
         };
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
+        NationHandler nations = _nations = new NationHandler(characters, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
+        nations.AddTo(_handlers);
+        _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([nations.ArriveAsync, companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -173,6 +178,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
+        _nations.UseClient(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons);
