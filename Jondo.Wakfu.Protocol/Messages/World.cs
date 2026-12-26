@@ -86,6 +86,9 @@ public static class ActorKind
     /// <summary>Monsters and the people the server plays: below zero, which is how the client tells them from players.</summary>
     public const int Monster = 1, Npc = 1;
 
+    /// <summary>One more fighter of a player. It comes to sight as a monster does, and says in its sheet what it is.</summary>
+    public const int Companion = 5;
+
     /// <summary>What is left on the ground of a fight.</summary>
     public const int Ground = 2;
 }

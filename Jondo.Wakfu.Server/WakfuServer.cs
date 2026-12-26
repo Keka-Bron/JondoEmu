@@ -5,6 +5,7 @@ using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Companions;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -48,6 +49,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly ItemHandler _items;
     private readonly BuildHandler _builds;
     private readonly ItemUses _uses;
+    private readonly CompanionHandler _companions;
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly string _content;
@@ -97,12 +99,16 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = pets.GetOffAsync;
         _fights.Fell = pets.FellAsync;
-        _uses = new ItemUses(_items, looks, _quests, _crafts, world, log);
-        _uses.AddTo(_handlers);
         _scenery.More = _crafts.In;
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
+        CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
+        companions.AddTo(_handlers);
+        _fights.FollowersOf = companions.FightersOf;
+        _fights.FollowerEarnsAsync = companions.EarnAsync;
+        _uses = new ItemUses(_items, looks, _quests, _crafts, companions, world, log);
+        _uses.AddTo(_handlers);
         world.Copies.PartyOf = _parties.With;
         world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
         world.Copies.IsKept = (each, copy) => _population.Monsters?.IsKept(each, copy) == true;
@@ -136,7 +142,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([companions.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -179,7 +185,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _uses.UseClient(folder);
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
-        _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _world.Challengers = _companions.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>

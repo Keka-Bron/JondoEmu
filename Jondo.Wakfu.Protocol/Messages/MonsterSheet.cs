@@ -22,10 +22,18 @@ public sealed record MonsterSheet(long Id, int Breed, int Level, long GroupId)
     /// <summary>Zero would be a fight like any other, and the client lets nobody attack who is already in one.</summary>
     private const int NoFight = -1;
 
+    /// <summary>One of <see cref="ActorKind"/>.</summary>
+    public int Kind { get; init; } = ActorKind.Monster;
+
+    /// <summary>For a companion: its account, the character that brings it and which one it is.</summary>
+    public long OwnerId { get; init; }
+    public long BroughtBy { get; init; }
+    public long Companion { get; init; }
+
     public byte[] Pack()
     {
         var writer = new WireWriter().Byte((int)CharacterForm.OtherPlayer);
-        writer.Long(Id).Byte(ActorKind.Monster).Long(0);
+        writer.Long(Id).Byte(Kind).Long(OwnerId);
         writer.Text("");                                 // the client has its name
         writer.Short(Breed);
         writer.Int(X).Int(Y).Short(Altitude).Long(World).Byte(Direction).Bool(false);
@@ -41,7 +49,7 @@ public sealed record MonsterSheet(long Id, int Breed, int Level, long GroupId)
         writer.Short(0).Short(0);                        // how far it sees and attacks: what its breed says
         writer.Short(0);                                 // what cannot be taken from it now
         writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
-        writer.Long(0).Long(0);                          // nobody's companion
+        writer.Long(BroughtBy).Long(Companion);
         writer.Short(0);                                 // level lowered to
         writer.Bool(false);                              // hero of another player
         return writer.ToArray();

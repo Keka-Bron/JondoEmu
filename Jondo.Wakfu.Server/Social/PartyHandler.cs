@@ -12,6 +12,11 @@ public sealed class Party(long id, WakfuConnection leader)
     public long Id { get; } = id;
     public WakfuConnection Leader { get; set; } = leader;
     public List<WakfuConnection> Members { get; } = [leader];
+
+    /// <summary>The companions some of them bring, as the others see them.</summary>
+    public List<(WakfuConnection Owner, long Id, byte[] Sheet)> Followers { get; } = [];
+
+    public int Count => Members.Count + Followers.Count;
 }
 
 /// <summary>The parties: who asks whom, who leads and where each one is.</summary>
@@ -19,6 +24,9 @@ public sealed class PartyHandler : IAsyncDisposable
 {
     /// <summary>As many as fight together.</summary>
     public const int Most = 6;
+
+    /// <summary>How many companions each one can bring.</summary>
+    private const int MostFollowers = 2;
 
     private static readonly TimeSpan BetweenNews = TimeSpan.FromSeconds(2);
 
@@ -80,8 +88,8 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             Party? party = _parties.GetValueOrDefault(client);
-            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : _parties.ContainsKey(other) ? PartyError.AlreadyInParty
-                : party is not null && party.Leader != client ? PartyError.NoRights : party?.Members.Count >= Most ? PartyError.Full
+            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : _parties.GetValueOrDefault(other)?.Members.Count > 1 ? PartyError.AlreadyInParty
+                : party is not null && party.Leader != client ? PartyError.NoRights : party?.Count >= Most ? PartyError.Full
                 : _asked.ContainsKey(other) ? PartyError.Waiting : 0;
             if (error == 0)
                 _asked[other!] = client;
@@ -95,6 +103,7 @@ public sealed class PartyHandler : IAsyncDisposable
         Party? party;
         WakfuConnection? from;
         int error = 0;
+        long left = 0;
         lock (_gate)
         {
             if (!_asked.Remove(client, out from))
@@ -102,14 +111,20 @@ public sealed class PartyHandler : IAsyncDisposable
             party = _parties.GetValueOrDefault(from);
             if (!answer.Accepted)
                 error = PartyError.Refused;
-            else if (from.Character is null || client.Character is null || _parties.ContainsKey(client))
+            else if (from.Character is null || client.Character is null || _parties.GetValueOrDefault(client)?.Members.Count > 1)
                 error = PartyError.NotThere;
-            else if (party?.Members.Count >= Most)
+            else if ((party?.Count ?? 1) + (_parties.GetValueOrDefault(client)?.Count ?? 1) > Most)
                 error = PartyError.Full;
             else
             {
-                party ??= _parties[from] = new Party(((long)PartyUpdate.Party << 56) | (uint)Interlocked.Increment(ref _lastId), from);
+                party ??= Open(from);
                 party.Members.Add(client);
+                if (_parties.GetValueOrDefault(client) is { } alone)
+                {
+                    party.Followers.AddRange(alone.Followers);
+                    left = alone.Id;
+                }
+
                 _parties[client] = party;
             }
         }
@@ -121,7 +136,55 @@ public sealed class PartyHandler : IAsyncDisposable
         }
 
         _log($"character {client.Character!.Id} joins party {party!.Id & uint.MaxValue}");
+        if (left != 0)
+            await client.SendAsync(new PartyOver(left));
         await TellAllAsync(party);
+    }
+
+    private Party Open(WakfuConnection leader) =>
+        _parties[leader] = new Party(((long)PartyUpdate.Party << 56) | (uint)Interlocked.Increment(ref _lastId), leader);
+
+    /// <summary>The companions that go with somebody now.</summary>
+    public IReadOnlyList<long> FollowersOf(WakfuConnection client)
+    {
+        lock (_gate)
+            return _parties.TryGetValue(client, out Party? party) ? [.. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)] : [];
+    }
+
+    /// <summary>A companion goes with its player from now on, who is in a party with it if it was in none.</summary>
+    /// <returns>One of the errors of <see cref="FollowerAnswer"/>.</returns>
+    public async Task<int> FollowAsync(WakfuConnection client, long id, byte[] sheet)
+    {
+        Party party;
+        lock (_gate)
+        {
+            party = _parties.GetValueOrDefault(client) ?? Open(client);
+            if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= MostFollowers || party.Followers.Exists(each => each.Id == id))
+                return FollowerAnswer.FullParty;
+            party.Followers.Add((client, id, sheet));
+        }
+
+        await TellAllAsync(party);
+        return FollowerAnswer.Ok;
+    }
+
+    /// <summary>A companion no longer goes with its player.</summary>
+    public async Task StayAsync(WakfuConnection client, long id)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        lock (_gate)
+        {
+            if (!_parties.TryGetValue(client, out Party? party) || party.Followers.RemoveAll(each => each.Id == id && (each.Owner == client || party.Leader == client)) == 0)
+                return;
+            news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, [id]))));
+            if (party.Count == 1)
+            {
+                _parties.Remove(party.Members[0]);
+                news.Add((party.Members[0], new PartyOver(party.Id)));
+            }
+        }
+
+        await Population.TellAsync(news);
     }
 
     private Task TellAllAsync(Party party)
@@ -131,7 +194,7 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             members = [.. party.Members.Where(member => member.Character is not null)];
-            update = new PartyUpdate(party.Id, party.Leader.Character?.Id ?? 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member, member == party.Leader).Pack()))]);
+            update = new PartyUpdate(party.Id, party.Leader.Character?.Id ?? 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member, member == party.Leader).Pack())), .. party.Followers.Select(each => (each.Id, each.Sheet))]);
         }
 
         return Population.TellAsync(members.Select(member => (member, (IToClient)update)));
@@ -139,6 +202,12 @@ public sealed class PartyHandler : IAsyncDisposable
 
     private async Task ExcludeAsync(WakfuConnection client, long member)
     {
+        if (member < 0)
+        {
+            await StayAsync(client, member);
+            return;
+        }
+
         WakfuConnection? out_;
         lock (_gate)
         {
@@ -167,19 +236,20 @@ public sealed class PartyHandler : IAsyncDisposable
             if (!_parties.Remove(client, out Party? party))
                 return;
             party.Members.Remove(client);
-            long gone = client.Character?.Id ?? 0;
+            long[] gone = [client.Character?.Id ?? 0, .. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)];
+            party.Followers.RemoveAll(each => each.Owner == client);
             news.Add((client, new PartyOver(party.Id)));
-            news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, [gone]))));
-            if (party.Members.Count == 1)
+            news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, gone))));
+            if (party.Count == 1)
             {
                 _parties.Remove(party.Members[0]);
                 news.Add((party.Members[0], new PartyOver(party.Id)));
                 party.Members.Clear();
             }
-            else if (party.Leader == client)
+            else if (party.Leader == client && party.Members.Count > 0)
             {
                 party.Leader = party.Members[0];
-                news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyLeader(party.Leader.Character!.Id, gone))));
+                news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyLeader(party.Leader.Character!.Id, gone[0]))));
             }
         }
 

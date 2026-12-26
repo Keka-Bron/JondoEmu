@@ -29,6 +29,9 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     /// <summary>When it is a pet or a mount, how it is.</summary>
     public PetSheet? Pet { get; init; }
 
+    /// <summary>The experience of the companion that comes out of it, when one has been in the game before.</summary>
+    public long? Companion { get; init; }
+
     public bool IsEnchanted => Sockets.Count > 0 || SpecialSublimation != 0;
 
     private bool HasElements => (Damage | Resistance) != 0;
@@ -54,7 +57,10 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
             writer.Short(0).Int(Sublimation).Int(SpecialSublimation).Byte(Charges); // and before them, no more properties
         }
 
-        writer.Bool(false).Bool(false);                  // a companion and who it is bound to
+        writer.Bool(Companion is not null);
+        if (Companion is { } experience)
+            writer.Long(experience);
+        writer.Bool(false);                              // who it is bound to
         writer.Bool(HasElements);
         if (HasElements)
             writer.Byte(Damage).Byte(Resistance);
@@ -68,6 +74,8 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
             item.Message(50, Pet.Pack());
         if (IsEnchanted)
             item.Message(52, PackSockets());
+        if (Companion is { } experience)
+            item.Message(54, new ProtoWriter().Number(1, experience));
         return HasElements ? item.Message(56, new ProtoWriter().Number(1, Damage).Number(2, Resistance)) : item;
     }
 

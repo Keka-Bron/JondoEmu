@@ -86,6 +86,12 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 
     /// <summary>The player behind it; null when the server plays it.</summary>
     public WakfuConnection? Client { get; init; }
+
+    /// <summary>Which of the companions of its player it is; 0 when it is none.</summary>
+    public long Companion { get; init; }
+
+    /// <summary>Whether it is a player itself, and not something of one.</summary>
+    public bool IsPlayer => Kind == ActorKind.Player && Client is not null;
 }
 
 /// <summary>What somebody can do in a fight, or cannot; by the client's numbers.</summary>
@@ -289,6 +295,14 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What its client reckons with, to tell the player beforehand what will happen.</summary>
     private static readonly FighterStat[] Shown = [.. Enum.GetValues<FighterStat>().Where(stat => stat is not (FighterStat.Health or FighterStat.ActionPoints
         or FighterStat.MovementPoints or FighterStat.WakfuPoints or FighterStat.Initiative or FighterStat.Armor or FighterStat.VirtualHealth or FighterStat.Barrier))];
+
+    /// <summary>A companion as those around see it come: it was not in the world before the fight.</summary>
+    public SpawnedActor? Arrival(long world) => Who is not { Kind: ActorKind.Companion, Client.Character: { } character } ? null
+        : new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
+        {
+            Kind = ActorKind.Companion, OwnerId = character.AccountId, BroughtBy = character.Id, Companion = Who.Companion,
+            World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
+        }.Pack());
 
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)

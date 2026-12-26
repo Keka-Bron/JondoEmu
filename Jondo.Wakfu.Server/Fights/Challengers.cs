@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Companions;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
@@ -8,13 +9,18 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>Makes ready for a fight those who come to it from the world, out of the client's tables.</summary>
-public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDictionary<int, Breed> breeds, ItemEffects items, AbilityBook abilities)
+public sealed class Challengers(
+    SpellBook book, FightSpells spells, IReadOnlyDictionary<int, Breed> breeds, ItemEffects items, AbilityBook abilities, IReadOnlyDictionary<int, Monster> monsters)
 {
+    /// <summary>The family of all the companions.</summary>
+    private const int CompanionFamily = 594;
+
     public static Challengers From(string clientFolder, ItemEffects? items = null, AbilityBook? abilities = null)
     {
         var book = new SpellBook(clientFolder);
-        return new(book, new FightSpells(book, Monster.All(clientFolder)), Breed.All(clientFolder),
-            items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder));
+        IReadOnlyDictionary<int, Monster> monsters = Monster.All(clientFolder);
+        return new(book, new FightSpells(book, monsters), Breed.All(clientFolder),
+            items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder), monsters);
     }
 
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
@@ -28,6 +34,40 @@ public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDic
     ];
 
     public Challenger Of(WorldMonster monster) => spells.Of(monster.Kind, monster.Level, monster.Id, monster.Place);
+
+    public bool IsCompanion(int kind) => monsters.GetValueOrDefault(kind)?.Family == CompanionFamily;
+
+    /// <summary>A companion beside the player who plays it, with what it wears.</summary>
+    public Challenger? Of(Companion companion, WakfuConnection client, IReadOnlyList<OwnedItem> worn)
+    {
+        if (client.Character is not { } character || monsters.GetValueOrDefault(companion.Kind) is not { } kind)
+            return null;
+        int level = companion.LevelWith(character.Experience);
+        var more = new Bonuses();
+        items.AddTo(more, worn);
+        Challenger bare = spells.Of(kind, level, companion.FighterId, character.Place);
+        return bare with
+        {
+            Kind = ActorKind.Companion, Companion = companion.Uid,
+            Name = companion.Name,
+            Health = Math.Max(1, Blow.Round((bare.Health + more[FighterStat.Health]) * (100 + more.MoreHealth) / 100f)),
+            ActionPoints = bare.ActionPoints + more[FighterStat.ActionPoints],
+            MovementPoints = bare.MovementPoints + more[FighterStat.MovementPoints],
+            WakfuPoints = bare.WakfuPoints + more[FighterStat.WakfuPoints],
+            Initiative = bare.Initiative + more[FighterStat.Initiative],
+            Stat = stat => bare.Stat(stat) + more[stat],
+            Passives = [.. bare.Passives, .. more.Passives.Select(spells.With)],
+            Weapons = WeaponsOf(worn),
+            Strength = client.Strength,
+            Client = client,
+        };
+    }
+
+    private IReadOnlyList<FightSpell> WeaponsOf(IEnumerable<OwnedItem> worn) =>
+    [
+        .. worn.Select(each => (each.Uid, Kind: items.KindOf(each))).Where(each => each.Kind is { ActionPoints: > 0 } or { WakfuPoints: > 0 })
+            .Select(each => spells.Of(each.Uid, each.Kind!, items.UsesOf(each.Kind!))),
+    ];
 
     /// <summary>All the health of a character, with what its build adds.</summary>
     public int HealthOf(WakfuCharacter character, CharacterBuilds? builds)
@@ -56,8 +96,7 @@ public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDic
             Stat = Has,
             Spells = spells.Of(deck.Active, level),
             Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With)],
-            Weapons = [.. builds?.Worn.Select(each => (each.Item.Uid, Kind: items.KindOf(each.Item))).Where(each => each.Kind is { ActionPoints: > 0 } or { WakfuPoints: > 0 })
-                .Select(each => spells.Of(each.Uid, each.Kind!, items.UsesOf(each.Kind!))) ?? []],
+            Weapons = WeaponsOf(builds?.Worn.Select(each => each.Item) ?? []),
             Strength = client?.Strength ?? 100,
             Client = client,
         };

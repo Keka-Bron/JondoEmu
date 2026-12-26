@@ -100,7 +100,7 @@ internal sealed class FightQuestions(
             "casterandtargethavesameoriginalcontroller" => Yes(target is not null && Player(caster) == Player(target)),
             "isoriginalcontroller" => Yes(target is not null && caster.Summoner == target),
             "geteffectcasteroriginalcontroller" => Player(caster).Id,
-            "gethumanalliescountinrange" => Near(who, first).Count(each => each.Team == who!.Team && each.Who.Client is not null),
+            "gethumanalliescountinrange" => Near(who, first).Count(each => each.Team == who!.Team && each.Who.IsPlayer),
             "hassurroundingcellwithownsummon" => Yes(who is not null && fight.Fighters.Any(each =>
                 each.Alive && each.Summoner == caster && each.Who.Breed == (int)first && Arena.Distance(each.Cell, who.Cell) == 1)),
             "isobstacle" => Yes(!fight.IsFree(cell)),

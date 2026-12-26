@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Companions;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Looks;
@@ -9,13 +10,13 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Items;
 
 /// <summary>What the items of the bags do when somebody uses them: they teach, open, give or take somewhere.</summary>
-public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, CraftHandler crafts, WorldEntry worlds, Action<string> log)
+public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, CraftHandler crafts, CompanionHandler companions, WorldEntry worlds, Action<string> log)
 {
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
-    private static class Use
+    internal static class Use
     {
         public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Items = 36, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59;
+            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59;
     }
 
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
@@ -43,7 +44,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             return;
         }
 
-        if (Prepare(client, kind, action) is not { } use)
+        if (Prepare(client, item, kind, action) is not { } use)
         {
             log($"character {character.Id}: use {action.Kind} of item {kind.Id} does nothing");
             return;
@@ -58,7 +59,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     }
 
     /// <summary>What a use would do; null when it would do nothing, and then the item stays.</summary>
-    private Func<Task>? Prepare(WakfuConnection client, Item kind, ItemAction action)
+    private Func<Task>? Prepare(WakfuConnection client, OwnedItem item, Item kind, ItemAction action)
     {
         int[] numbers = [.. NumbersOf(action)];
         int first = numbers.FirstOrDefault();
@@ -73,6 +74,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             Use.Cosmetic when !looks.Knows(client, (CosmeticKind)first, kind.Id) => () => looks.LearnAsync(client, (CosmeticKind)first, kind.Id),
             Use.Experience when first > 0 => () => quests.EarnAsync(client, first),
             Use.Merge when numbers.Length > 1 => () => GiveAsync(client, [(numbers[1], 1)]),
+            Use.Companion when companions.HasRoomFor(client, first) => () => companions.AddAsync(client, first, item.Companion ?? numbers.Skip(1).LastOrDefault()),
             Use.SplitSet when items.Book?.Sets.GetValueOrDefault(first) is { } set => () => GiveAsync(client, [.. set.Items.Select(each => (each, 1))]),
             Use.LootList when _loot.GetValueOrDefault(first) is { } list => () => GiveAsync(client, list.Draw(Random.Shared)),
             Use.Items when first > 0 => () => GiveAsync(client, [(first, Math.Max(1, numbers.ElementAtOrDefault(1)))]),

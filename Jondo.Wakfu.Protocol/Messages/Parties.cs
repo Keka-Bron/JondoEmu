@@ -18,7 +18,7 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
     public int Health { get; init; }
     public int MostHealth { get; init; }
 
-    private const int WhoPart = 0, FightPart = 1, DeadPart = 2, LevelPart = 3, PlacePart = 4, HealthPart = 5, LoweredPart = 7;
+    private const int WhoPart = 0, FightPart = 1, DeadPart = 2, LevelPart = 3, PlacePart = 4, HealthPart = 5, CompanionPart = 6, LoweredPart = 7;
 
     /// <summary>The level it has not been lowered to.</summary>
     private const short NotLowered = -1;
@@ -30,6 +30,18 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
         (LevelPart, new WireWriter().Short(Level).ToArray()),
         Where, Healthy,
         (LoweredPart, new WireWriter().Short(NotLowered).ToArray()));
+
+    /// <summary>A companion one of the party brings; its number goes below zero.</summary>
+    public static byte[] Pack(CompanionSheet companion)
+    {
+        var sheet = new WireWriter();
+        companion.Write(sheet);
+        return SerialParts.Pack(
+            (WhoPart, new WireWriter().Long(companion.AccountId).Long(-companion.Uid).ShortText(companion.Name).Short(companion.Kind).Bool(false).Byte(0).ToArray()),
+            (FightPart, new WireWriter().Bool(false).ToArray()),
+            (DeadPart, new WireWriter().Bool(false).ToArray()),
+            (CompanionPart, sheet.ToArray()));
+    }
 
     /// <summary>Only what changes all the time.</summary>
     public byte[] PackNews() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Where, Healthy);

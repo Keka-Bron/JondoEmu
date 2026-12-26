@@ -11,6 +11,9 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
     /// <summary>How deep groups are followed; the client's own never go past a few.</summary>
     private const int Deepest = 6;
 
+    /// <summary>How many numbers say each state a monster is always in.</summary>
+    private const int NumbersOfState = 3;
+
     /// <summary>The active spells a breed has at a level, which is also the level they are cast at.</summary>
     public IReadOnlyList<FightSpell> OfBreed(int breed, int level) =>
         [.. book.Of(breed, level).Where(spell => !spell.IsPassive).Select(spell => Of(spell, level))];
@@ -19,7 +22,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
     [
         .. from known in monster.Spells
            let spell = book.Spell(known.Spell)
-           where spell is not null
+           where spell is { IsPassive: false }
            select Of(spell, known.At(level)),
     ];
 
@@ -37,6 +40,11 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             Stat = Has,
             Properties = kind.FightProperties,
             Spells = OfMonster(kind, level),
+            Passives =
+            [
+                .. kind.States.Chunk(NumbersOfState).Where(each => each.Length == NumbersOfState).Select(each => Being(each[0], each[1] < 0 ? level : each[1])),
+                .. from known in kind.Spells let spell = book.Spell(known.Spell) where spell is { IsPassive: true } select Of(spell, known.At(level)),
+            ],
         };
     }
 

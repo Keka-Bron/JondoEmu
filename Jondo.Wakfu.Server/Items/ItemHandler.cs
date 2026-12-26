@@ -70,21 +70,26 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
         new(character) { Items = ItemSheet.PackAll(belongings?.Equipment.Select(item => item.Sheet) ?? []) };
 
     /// <summary>Of what a player wants to wear, all that it can: its own, of its level, in its place and none twice.</summary>
-    public IReadOnlyDictionary<int, long> Wearable(WakfuConnection client, IReadOnlyDictionary<int, long> wanted, int level)
+    public IReadOnlyDictionary<int, long> Wearable(WakfuConnection client, IReadOnlyDictionary<int, long> wanted, int level) =>
+        client.Belongings is { } belongings ? Wearable(belongings.Owner, uid => belongings.Find(uid) is { Bag: >= OwnedItem.Worn } item ? item : null, wanted, level) : new Dictionary<int, long>();
+
+    /// <param name="owner">Who wants to wear it, for the log.</param>
+    /// <param name="find">Finds an item among those it can put on.</param>
+    public IReadOnlyDictionary<int, long> Wearable(long owner, Func<long, OwnedItem?> find, IReadOnlyDictionary<int, long> wanted, int level)
     {
         Dictionary<int, long> worn = [];
-        if (client.Belongings is not { } belongings || Book is not { } book)
+        if (Book is not { } book)
             return worn;
         List<Item> kinds = [];
         HashSet<WornAt> blocked = [];
         foreach (var (position, uid) in wanted.OrderBy(each => each.Key))
         {
-            if (belongings.Find(uid) is not { Quantity: 1, Bag: >= OwnedItem.Worn } item || worn.ContainsValue(uid)
+            if (find(uid) is not { Quantity: 1 } item || worn.ContainsValue(uid)
                 || book.Items.GetValueOrDefault(item.Kind) is not { } kind || kind.Level > level || Unrevealed(item, kind)
                 || book.Types.GetValueOrDefault(kind.Type) is not { } type || !type.Positions.Contains((WornAt)position) || blocked.Contains((WornAt)position)
                 || kinds.Any(other => other.Id == kind.Id || (other.Rarity == kind.Rarity && kind.Rarity is Item.Relic or Item.Epic)))
             {
-                log($"character {belongings.Owner} cannot wear {uid} at {position}");
+                log($"{owner} cannot wear {uid} at {position}");
                 continue;
             }
 
@@ -157,6 +162,15 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
         await from.SendAsync(new InventoryChanges(giver.Remove(uid, quantity), Announced: true));
         OwnedItem given = item with { Uid = quantity == item.Quantity ? uid : store.NextUid(), Owner = taker.Owner, Quantity = quantity, Locked = false };
         await to.SendAsync(new InventoryChanges(taker.Add(item.Kind, quantity, out _, given), Announced: true));
+    }
+
+    /// <summary>Takes an item out of the bags of a player to keep it somewhere else.</summary>
+    public async Task<OwnedItem?> TakeOutAsync(WakfuConnection client, long uid)
+    {
+        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Bag: > 0 } item)
+            return null;
+        await client.SendAsync(new InventoryChanges(belongings.Remove(uid), Announced: false));
+        return item;
     }
 
     /// <summary>Gives a player something that was kept somewhere else, as it was.</summary>

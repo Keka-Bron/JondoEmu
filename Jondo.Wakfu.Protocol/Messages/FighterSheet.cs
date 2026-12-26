@@ -50,7 +50,7 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
             writer.Byte(property).Byte(1);               // and how many times over
         writer.Short(Breed);
         writer.Bool(false);                              // the client does not play it by itself
-        if (Kind == ActorKind.Monster)
+        if (Kind is ActorKind.Monster or ActorKind.Companion)
             writer.Short(Level).Short(0);                // and no states
         else
             WriteGauges(writer, []);

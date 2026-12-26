@@ -30,13 +30,16 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     /// <summary>When it is a pet or a mount, how it is.</summary>
     public PetSheet? Pet { get; init; }
 
+    /// <summary>The experience of the companion in it, when it has been out before.</summary>
+    public long? Companion { get; init; }
+
     /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
     public bool Locked { get; init; }
 
-    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet };
+    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Companion = Companion, Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet };
 
     /// <summary>Whether both could be together in one place.</summary>
-    public bool Is(OwnedItem other) => Pet is null && other.Pet is null && (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
+    public bool Is(OwnedItem other) => Pet is null && other.Pet is null && Companion is null && other.Companion is null && (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
 }
 
 /// <summary>Where the items and the money are kept.</summary>

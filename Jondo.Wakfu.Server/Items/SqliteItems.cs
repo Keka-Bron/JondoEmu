@@ -35,10 +35,12 @@ public sealed class SqliteItems : IWakfuItems
             CREATE TABLE IF NOT EXISTS WakfuPurses (AccountId INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL);
             """;
         command.ExecuteNonQuery();
-        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('WakfuItems') WHERE name = 'Pet'";
-        if ((long)command.ExecuteScalar()! == 0)
+        foreach (string later in new[] { "Pet TEXT", "Companion INTEGER" })
         {
-            command.CommandText = "ALTER TABLE WakfuItems ADD COLUMN Pet TEXT";
+            command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('WakfuItems') WHERE name = '{later.Split(' ')[0]}'";
+            if ((long)command.ExecuteScalar()! != 0)
+                continue;
+            command.CommandText = $"ALTER TABLE WakfuItems ADD COLUMN {later}";
             command.ExecuteNonQuery();
         }
 
@@ -52,7 +54,7 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
+        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet, Companion FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
         command.Parameters.AddWithValue("$owner", characterId);
         using SqliteDataReader row = command.ExecuteReader();
         List<OwnedItem> items = [];
@@ -62,6 +64,7 @@ public sealed class SqliteItems : IWakfuItems
                 Quantity = row.GetInt32(2), Bag = row.GetInt64(3), Place = row.GetInt32(4),
                 Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Locked = row.GetBoolean(8),
                 Pet = row.IsDBNull(9) ? null : JsonSerializer.Deserialize<PetSheet>(row.GetString(9)),
+                Companion = row.IsDBNull(10) ? null : row.GetInt64(10),
             }, row.GetString(7)));
         return items;
     }
@@ -74,11 +77,11 @@ public sealed class SqliteItems : IWakfuItems
             Run(db, all, "DELETE FROM WakfuItems WHERE Uid = $uid", ("$uid", uid));
         foreach (OwnedItem item in changed)
             Run(db, all,
-                "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked, $pet)",
+                "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked, $pet, $companion)",
                 ("$uid", item.Uid), ("$owner", item.Owner), ("$kind", item.Kind), ("$quantity", item.Quantity), ("$bag", item.Bag),
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
                 ("$sockets", TextOf(item)), ("$locked", item.Locked),
-                ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)));
+                ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)), ("$companion", item.Companion is { } experience ? experience : DBNull.Value));
         all.Commit();
     }
 
