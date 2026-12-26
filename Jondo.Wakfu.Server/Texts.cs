@@ -13,6 +13,9 @@ internal static class Texts
         "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
         "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.");
 
+    public static string Reported(string language, string by, string who) => In(language,
+        $"{by} says that {who} is played by a machine.", $"{by} dice que a {who} lo juega una máquina.", $"{by} dit que {who} est joué par une machine.", $"{by} diz que {who} é jogado por uma máquina.");
+
     private static string In(string language, string en, string es, string fr, string pt) => language switch
     {
         "es" => es,

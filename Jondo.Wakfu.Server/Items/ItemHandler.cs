@@ -35,6 +35,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["ChooseElementsRequest"] = (client, body) => ChooseAsync(client, ChooseElementsRequest.Read(body));
         handlers["MoveItemRequest"] = (client, body) => MoveAsync(client, MoveItemRequest.Read(body));
         handlers["CarryBagRequest"] = (client, body) => CarryAsync(client, CarryBagRequest.Read(body));
+        handlers["BagShiftRequest"] = (client, body) => ShiftAsync(client, body.Long(), body.Byte());
         handlers["PutBagAwayRequest"] = (client, body) => PutAwayAsync(client, PutBagAwayRequest.Read(body));
         handlers["MoreUidsRequest"] = (client, _) => client.SendAsync(new MoreUids(NewUids()));
         handlers["DropOnBagRequest"] = (client, body) => DropAsync(client, DropOnBagRequest.Read(body));
@@ -221,6 +222,12 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
         await client.SendAsync(new InventoryChanges([new ItemGone(bag.Uid)], Announced: false));
         await client.SendAsync(new BagCarried(belongings.Owner, belongings.Sheets.First(sheet => sheet.Uid == bag.Uid)));
+    }
+
+    private async Task ShiftAsync(WakfuConnection client, long uid, int place)
+    {
+        if (client.Belongings?.Shift(uid, place) is { } moved)
+            await client.SendAsync(new BagMoved(uid, moved.Bag.Place, moved.Other is { } other ? (other.Uid, other.Place) : null));
     }
 
     private async Task PutAwayAsync(WakfuConnection client, PutBagAwayRequest asked)

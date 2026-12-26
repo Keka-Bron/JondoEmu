@@ -89,6 +89,9 @@ public sealed record OutfitSheet
 public sealed record KnownLooks(
     IEnumerable<(CosmeticKind Kind, int Id)> Learnt, IEnumerable<CosmeticPreset> Presets, IEnumerable<(long Character, int Preset)> InUse, IEnumerable<int> Emotes, IEnumerable<int> Furniture) : IToClient
 {
+    /// <summary>Those that the player has not looked at yet, which are shown as new.</summary>
+    public ILookup<CosmeticKind, int>? Unseen { get; init; }
+
     private const int CosmeticsBlock = 8, PresetsBlock = 9, EmotesBlock = 10, FurnitureBlock = 11;
 
     public void Write(WireWriter writer)
@@ -99,6 +102,8 @@ public sealed record KnownLooks(
             var category = new ProtoWriter();
             foreach (var (_, id) in kind)
                 category.Message(1, new CosmeticPiece(id).Pack());
+            foreach (int id in Unseen?[kind.Key] ?? [])
+                category.Number(3, id);
             cosmetics.Message(1, new ProtoWriter().Number(1, (int)kind.Key).Message(2, category));
         }
 

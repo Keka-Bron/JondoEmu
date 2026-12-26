@@ -98,7 +98,7 @@ public sealed partial class Fight
     /// <summary>Where it broke out.</summary>
     public Place Middle { get; }
     public IReadOnlyList<Fighter> Fighters => _fighters;
-    public Fighter? Current => _phase == FightPhase.Going ? _order[_turn] : null;
+    public Fighter? Current => _phase == FightPhase.Going && _turn >= 0 ? _order[_turn] : null;
     public bool Over => _phase == FightPhase.Over;
     public int Round => _round;
 
@@ -135,7 +135,7 @@ public sealed partial class Fight
 
     /// <summary>The companions, for those who will not see them any more.</summary>
     public ActorDespawn? Partings =>
-        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave).Select(fighter => (ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null).Select(fighter => (ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
 
     public Task StartAsync() => DoAsync(() =>
     {
@@ -211,12 +211,18 @@ public sealed partial class Fight
         _onlookers.TryRemove(who.Client!, out _);
         Bring(only: who.Client);
         Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
-        Tell(Creation(), only: who.Client);
-        Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: who.Client);
-        Tell(new FightCreationEnd(Id), only: who.Client);
-        foreach (Fighter ready in _fighters.Where(each => each.Ready && each.Who.Client is not null))
-            Tell(new FighterReady(Id, ready.Id, true), only: who.Client);
+        ShowPlacement(who.Client!);
         return 0;
+    }
+
+    /// <summary>Tells a player of a fight whose places are being taken.</summary>
+    private void ShowPlacement(WakfuConnection client)
+    {
+        Tell(Creation(), only: client);
+        Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: client);
+        Tell(new FightCreationEnd(Id), only: client);
+        foreach (Fighter ready in _fighters.Where(each => each.Ready && each.Who.Client is not null))
+            Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
 
     private IEnumerable<WakfuConnection> PlayersOf(int team) =>
@@ -245,6 +251,13 @@ public sealed partial class Fight
             return;
         foreach (WakfuConnection friend in _fighters.Where(each => each.Team == marker.Team).Select(each => each.Who.Client).OfType<WakfuConnection>().Distinct())
             Tell(new FightMark(Id, cell, marker.Id, shape, stays), only: friend);
+    });
+
+    public Task ShowAsync(WakfuConnection client, Cell cell) => DoAsync(() =>
+    {
+        if (FighterOf(client) is { } by && Arena.At(cell.X, cell.Y) is { } shown)
+            foreach (WakfuConnection friend in PlayersOf(by.Team).ToList())
+                Tell(new CellShown(Id, shown, by.Id), only: friend);
     });
 
     public Task CallAsync(WakfuConnection client, bool calling) => DoAsync(() =>
@@ -282,8 +295,9 @@ public sealed partial class Fight
     {
         if (_phase == FightPhase.Over || !_onlookers.TryRemove(client, out _) || !_watchers.TryAdd(client, 0))
             return;
+        _seenLate = true;
         Bring(only: client);
-        Tell(new FightWatched(Creation() with { Timeline = Now() }, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going), only: client);
+        Tell(new FightWatched(Creation() with { Timeline = Now() }, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Speed()), only: client);
     });
 
     /// <summary>Somebody has seen enough, and is one of those around again.</summary>
@@ -548,7 +562,7 @@ public sealed partial class Fight
 
         Age(fighter, starting: false);
         fighter.Rest();
-        Tell(new FighterTurnEnd(Id, NextNumber(), fighter.Id));
+        Tell(TurnEndOf(fighter));
         Tell(new FightActionsEnd(Id));
     }
 
@@ -577,7 +591,7 @@ public sealed partial class Fight
             Age(fighter, starting: true);
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
-            _setOff = 0;
+            (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
             Raise(FightEvent.AnyTurnStart, fighter);
             Raise(FightEvent.TurnStart, fighter);
             StandsAtTurnStart(fighter);
@@ -592,7 +606,8 @@ public sealed partial class Fight
 
             if (PlayerOf(fighter) is not null)
             {
-                AfterAsync(OneTurn + Slack, EndTurn);
+                OfferBonus(fighter);
+                AfterAsync(TimeOf(fighter), EndTurn);
                 return;
             }
 
@@ -704,7 +719,7 @@ public sealed partial class Fight
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];
             _news.Clear();
             await Population.TellAsync(told.SelectMany(news =>
-                (news.Only is { } one ? [one] : news.Outside ? inside.Concat(_onlookers.Keys) : inside).Where(client => client != news.But).Select(client => (client, news.What))).ToList());
+                (news.Only is { } one ? [one] : news.Outside ? inside.Concat(_onlookers.Keys) : inside).Where(client => client != news.But && !_absent.ContainsKey(client)).Select(client => (client, news.What))).ToList());
             (result, Result) = (Result, null);
         }
         finally

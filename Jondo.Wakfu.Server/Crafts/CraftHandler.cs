@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Looks;
@@ -61,6 +62,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         handlers["CollectRequest"] = (client, body) => CollectAsync(client, CollectRequest.Read(body));
         handlers["MonsterCollectRequest"] = (client, body) => TrapAsync(client, MonsterCollectRequest.Read(body));
         handlers["MakeRequest"] = (client, body) => MakeAsync(client, MakeRequest.Read(body));
+        handlers["FreeMakeRequest"] = MixAsync;
         handlers["OccupationEndRequest"] = (client, body) =>
         {
             OccupationEndRequest ended = OccupationEndRequest.Read(body);
@@ -169,6 +171,21 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await BeginAsync(client, new Work { Recipe = recipe, Table = asked.TableId, Left = Math.Clamp(asked.Times, 1, MostTimes) });
+    }
+
+    /// <summary>The player puts things on a table without a recipe: if they are those of one, that is what it makes.</summary>
+    private Task MixAsync(WakfuConnection client, WireReader body)
+    {
+        const byte unknown = 0xFF;                       // the client knows no recipe for them, and says what they are
+        (long at, int wanted, byte how) = (body.Long(), body.Int(), body.Byte());
+        Dictionary<int, int> put = [];
+        while (body.Left >= 6)
+            put[body.Int()] = body.Short();
+        if (how == unknown)
+            wanted = travels.AtHand(client, at) is { Kind: ElementKind.CraftTable } element && int.TryParse(element.Parameter, out int id) && _tables.GetValueOrDefault(id) is { } table
+                && _recipes.Values.Where(recipe => recipe.Craft == table.Craft && recipe.Ingredients.Count == put.Count && (table.Recipes.Count == 0 || table.Recipes.Contains(recipe.Id)))
+                    .FirstOrDefault(recipe => recipe.Ingredients.All(each => put.GetValueOrDefault(each.Item) == each.Quantity)) is { } found ? found.Id : 0;
+        return wanted == 0 ? client.SendAsync(new MakingAnswer(MakingAnswer.UnknownRecipe, 0, 0)) : MakeAsync(client, new MakeRequest(at, wanted, 1));
     }
 
     private static bool HasAll(WakfuConnection client, Recipe recipe) =>

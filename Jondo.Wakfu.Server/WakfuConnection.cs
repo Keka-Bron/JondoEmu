@@ -93,10 +93,18 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         Waiting.Clear();
     }
 
+    /// <summary>Its link is gone. Whatever it is told from then on nobody hears; its character may still be in a fight.</summary>
+    public bool Lost { get; set; }
+
+    /// <summary>Cuts the link: the same player has come in by another one.</summary>
+    public void HangUp() => client.Close();
+
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
     public async Task SendAsync(IToClient message, CancellationToken stop = default)
     {
+        if (Lost)
+            return;
         var writer = new WireWriter();
         message.Write(writer);
         byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());

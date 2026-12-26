@@ -32,6 +32,7 @@ public enum TableId
     State = 67,
     StaticEffect = 68,
     Teleporter = 72,
+    SpeedBonus = 73,
     WorldLootList = 75,
     ChallengeList = 80,
     Zaap = 76,

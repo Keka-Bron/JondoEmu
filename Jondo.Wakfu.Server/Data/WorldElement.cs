@@ -15,6 +15,9 @@ public enum ElementKind : short
     ZoneTrigger = 6,
     CraftTable = 8,
     Door = 12,
+
+    /// <summary>The statue a soul is linked to, to come back to life beside it.</summary>
+    Phoenix = 16,
     LootChest = 19,
     Generic = 21,
     BoatBoard = 24,

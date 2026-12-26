@@ -23,7 +23,13 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public Func<WakfuCharacter, OutfitSheet> OutfitOf { get; set; } = _ => OutfitSheet.None;
     public Func<WakfuCharacter, HavenBagSheet?> HavenBagOf { get; set; } = _ => null;
     public Func<WakfuCharacter, Gobgobs.Gobgob?> GobgobOf { get; set; } = _ => null;
+    public Func<long, int> PhoenixOf { get; set; } = _ => -1;
+    public Func<long, IReadOnlyDictionary<int, Shortcut>> ShortcutsOf { get; set; } = _ => new Dictionary<int, Shortcut>();
+    public Func<long, bool> LearnsFaster { get; set; } = _ => true;
     public Func<WakfuCharacter, Place> Back { get; set; } = character => character.Place;
+
+    /// <summary>Where a character still is, when a fight has kept its place while its player was away; null when none has.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Task<Place?>> Kept { get; set; } = (_, _) => Task.FromResult<Place?>(null);
 
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
@@ -63,7 +69,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             characters.Save(character);
         }
 
-        client.Character = character = character with { Place = Copies.Into(client, character.Id, Back(character), null) };
+        Place? kept = await Kept(client, character);
+        client.Character = character = character with { Place = kept ?? Copies.Into(client, character.Id, Back(character), null) };
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
@@ -75,7 +82,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await Before(client);
         await items.SendOutfitsAsync(client, [character]);
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
-        client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
+        if (kept is null)
+            client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
@@ -83,7 +91,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>A character with all that it carries, wears and knows.</summary>
     private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
     {
-        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet };
+        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;

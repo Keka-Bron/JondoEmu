@@ -48,6 +48,14 @@ public sealed partial class GuildHandler : IAsyncDisposable
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["FoundGuildRequest"] = (client, body) => FoundAsync(client, FoundGuildRequest.Read(body));
+        handlers["GuildMoodRequest"] = (client, body) =>
+        {
+            byte mood = body.Byte();
+            if (client.Character is not { } character || Of(client) is not { } guild || guild.Member(character.Id) is not { } member)
+                return Task.CompletedTask;
+            member = member with { Mood = mood };
+            return ChangeAsync(guild.With(member), new GuildMemberChanged(member));
+        };
         handlers["GuildInviteRequest"] = (client, body) => InviteAsync(client, body.ShortText());
         handlers["GuildAnswerRequest"] = (client, body) => AnswerAsync(client, body.Bool());
         handlers["GuildExcludeRequest"] = (client, body) => ExcludeAsync(client, body.Long());

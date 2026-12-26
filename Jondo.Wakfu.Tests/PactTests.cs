@@ -101,6 +101,10 @@ public sealed class PactTests : IAsyncLifetime
                 _clock.Advance(lasts);
             }
 
+            await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(8).Long(id).ToArray()); // more than there is
+            await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(3).Long(id).Long(1).Short(0).ToArray());
+            await client.WaitForAsync("PactBag");
+            Assert.Equal(4, _store.Storage.Pacts.Of(3).Items[Wheat]);
             await Use(TakesOut);
             await client.WaitForAsync("PactBagEmptied");
             Assert.Equal(altar.Id, (await client.WaitForAsync("AltarUsed")).Long());

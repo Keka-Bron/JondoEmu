@@ -73,6 +73,8 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly HavenWorldHandler _havens;
     private readonly WorldStates _states;
     private readonly LandHandler _lands;
+    private readonly DeathHandler _deaths;
+    private readonly DeckHandler _decks;
     private readonly WeatherHandler _weather;
     private readonly string _content;
     private readonly Action<string> _log;
@@ -135,7 +137,6 @@ public sealed class WakfuServer : IAsyncDisposable
         _gobgobs = new GobgobHandler(storage.Gobgobs, characters, log);
         _gobgobs.AddTo(_handlers);
         world.GobgobOf = _gobgobs.Of;
-        _fights.Rests = _gobgobs.RestAsync;
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
@@ -237,7 +238,31 @@ public sealed class WakfuServer : IAsyncDisposable
         _pacts.AddTo(_handlers);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
         prizes.AddTo(_handlers);
-        _states = new WorldStates(_population) { Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        _states = new WorldStates(_population) { Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
+        var faster = new SecondaryBonus(characters, storage.Traits);
+        faster.AddTo(_handlers);
+        (world.ShortcutsOf, world.LearnsFaster, _fights.FactorOf) = (storage.Shortcuts.Of, faster.IsWanted, faster.Of);
+        _decks = new DeckHandler(_fights, log);
+        _decks.AddTo(_handlers);
+        new ReportHandler(_population, log).AddTo(_handlers);
+        DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log);
+        deaths.AddTo(_handlers);
+        (world.PhoenixOf, _devices.LinkAsync) = (deaths.PhoenixOf, deaths.LinkAsync);
+        _fights.Lost = client => _battles!.IsIn(client) ? Task.CompletedTask : deaths.BeatenAsync(client); // the battles have their own way back
+        _fights.Rests = async client =>
+        {
+            await _gobgobs.RestAsync(client);
+            await deaths.RestAsync(client);
+        };
+        var consumables = new Consumables(_items, _quests, _states, log) { IsDead = deaths.IsDead };
+        consumables.AddTo(_handlers);
+        _handlers["AutoHealRequest"] = async (client, body) =>
+        {
+            body.Long();
+            if (body.Bool() && await consumables.CureAsync(client, DeathHandler.Weakness))
+                await _fights.CureAsync(client, DeathHandler.Weakness);
+        };
         WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System);
         weather.AddTo(_handlers);
         LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = _fights.IsFighting, ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
@@ -261,6 +286,7 @@ public sealed class WakfuServer : IAsyncDisposable
                 await lands.TellTaxesAsync(protector);
             },
         };
+        nations.GiveTerritoryAsync = battles.Conquered;
         battles.AddTo(_handlers);
         _devices.Did = battles.DidAsync;
         _fights.MayAttack = (one, other) => battles.IsIn(one) ? battles.MayAttack(one, other) : _pacts.MayAttack(one, other);
@@ -306,7 +332,8 @@ public sealed class WakfuServer : IAsyncDisposable
             await client.SendAsync(Protocol.Messages.ServerSetting.TaxesAreSet);
         };
         world.Leaving = client => machines.StandAsync(client);
-        world.Arrivals.AddRange([companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Kept = _fights.TakeBackAsync;
+        world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -337,7 +364,7 @@ public sealed class WakfuServer : IAsyncDisposable
     public int Port { get; }
 
     /// <summary>For whoever plays against it from the same program.</summary>
-    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents) Parts => (_quests, _population, _fights, _residents);
+    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
 
     /// <summary>
     /// Takes the worlds from a client's folder: their ground, who and what there is in them and where it leads, and the
@@ -391,7 +418,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.UseClient(folder, spells);
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
-        _builds.Spells = spells;
+        _builds.Spells = _decks.Spells = spells;
         _quests.UseClient(folder);
         _devices.UseClient(folder);
         _uses.UseClient(folder);
@@ -458,6 +485,7 @@ public sealed class WakfuServer : IAsyncDisposable
             }
             finally
             {
+                client.Lost = true;
                 await LeaveAsync(client);
             }
         }
@@ -471,13 +499,14 @@ public sealed class WakfuServer : IAsyncDisposable
         await _exchanges.LeaveAsync(client);
         await _parties.LeaveAsync(client);
         _guildChests.Close(client);
+        _deaths.Leave(client);
         await _guilds.LeaveAsync(client);
         await _friends.LeaveAsync(client);
         _manners.Leave(client);
         _pacts.Forget(client);
         await _battles.PartAsync(client);
         _quests.Forget(client);
-        await _fights.LeaveAsync(client);
+        await (client.Lost ? _fights.DropAsync(client) : _fights.LeaveAsync(client));
         await _population.LeaveAsync(client);
     }
 

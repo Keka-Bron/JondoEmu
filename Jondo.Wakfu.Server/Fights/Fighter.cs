@@ -127,12 +127,15 @@ public static class FightProperty
 /// <summary>Somebody in a fight.</summary>
 public sealed class Fighter(Challenger who, int team, Cell cell)
 {
-    public Challenger Who { get; } = who;
+    public Challenger Who { get; internal set; } = who;
     public long Id => Who.Id;
     public int Team { get; set; } = team;
 
     /// <summary>Whom it has taken up, and who has taken it up; both are on one cell.</summary>
     public Fighter? Carries { get; set; }
+
+    /// <summary>The effect it has taken it up with.</summary>
+    public int CarriesBy { get; set; }
     public Fighter? CarriedBy { get; set; }
     public Cell Cell { get; set; } = cell;
     public int Direction { get; set; }
@@ -355,8 +358,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private static readonly FighterStat[] Shown = [.. Enum.GetValues<FighterStat>().Where(stat => stat is not (FighterStat.Health or FighterStat.ActionPoints
         or FighterStat.MovementPoints or FighterStat.WakfuPoints or FighterStat.Initiative or FighterStat.Armor or FighterStat.VirtualHealth or FighterStat.Barrier))];
 
-    /// <summary>A companion as those around see it come: it was not in the world before the fight.</summary>
-    public SpawnedActor? Arrival(long world) => Who is { FromWave: true }
+    /// <summary>A companion or a summon as somebody sees it come: it was not in the world before the fight.</summary>
+    public SpawnedActor? Arrival(long world) => Who is { FromWave: true } || Summoner is not null
         ? new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
         {
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],

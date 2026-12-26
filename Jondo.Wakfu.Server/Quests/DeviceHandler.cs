@@ -40,6 +40,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
     }
 
+    /// <summary>A soul is linked to a phoenix.</summary>
+    public Func<WakfuConnection, WorldElement, Task> LinkAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>Told of what somebody has done with something, by the number of the action.</summary>
     public Func<WakfuConnection, WorldElement, int, Task> Did { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -51,7 +54,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         const int uses = 0, opens = 12, closes = 13, reads = 28;
         if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId))
             return;
-        if (asked.Action is uses or opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
+        if (asked.Action == uses && travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Phoenix } phoenix)
+            await LinkAsync(client, phoenix);
+        else if (asked.Action is uses or opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action != closes);
         else if (asked.Action == reads && travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.PictureBoard } board)
             await quests.UsedAsync(client, board.Id);    // its client shows what is on it by itself

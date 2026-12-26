@@ -31,6 +31,13 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     {
         handlers["EmoteRequest"] = (client, body) => EmoteAsync(client, EmoteRequest.Read(body));
         handlers["SitRequest"] = (client, _) => SitAsync(client);
+        handlers["CosmeticsSeenRequest"] = (client, body) =>
+        {
+            var kind = (CosmeticKind)body.Int();
+            for (int left = body.Int(); left > 0 && body.Left >= sizeof(int) && client.Account is { } account; left--)
+                store.MarkSeen(account.Id, LessonOf(kind), body.Int());
+            return Task.CompletedTask;
+        };
         handlers["PresetMakeRequest"] = (client, body) => MakeAsync(client, body.ShortText());
         handlers["PresetCopyRequest"] = (client, body) => CopyAsync(client, PresetCopyRequest.Read(body));
         handlers["PresetDropRequest"] = (client, body) => DropAsync(client, body.Int());
@@ -112,7 +119,10 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     /// <summary>All the account has to look like something, before its client shows any of its characters.</summary>
     public Task TellAsync(WakfuConnection client) => client.Account is not { Id: var account } ? Task.CompletedTask : client.SendAsync(new KnownLooks(
         Enum.GetValues<CosmeticKind>().SelectMany(kind => store.Learnt(account, LessonOf(kind)).Select(id => (kind, id))),
-        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture)));
+        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture))
+        {
+            Unseen = store.Unseen(account) is { Count: > 0 } news ? Enum.GetValues<CosmeticKind>().SelectMany(kind => news.Where(each => each.Lesson == LessonOf(kind)).Select(each => (kind, each.Id))).ToLookup(each => each.kind, each => each.Id) : null,
+        });
 
     public OutfitSheet OutfitOf(long account, long character) => PresetOf(account, character) is not { } preset ? OutfitSheet.None : new OutfitSheet
     {
@@ -131,7 +141,11 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     public async Task LearnAsync(WakfuConnection client, CosmeticKind kind, params IReadOnlyList<int> ids)
     {
         if (client.Account is { } account && ids.Where(id => store.Learn(account.Id, LessonOf(kind), id)).ToList() is { Count: > 0 } news)
+        {
+            foreach (int id in news)
+                store.MarkUnseen(account.Id, LessonOf(kind), id);
             await client.SendAsync(new CosmeticsLearnt(kind, news));
+        }
     }
 
     public bool Knows(WakfuConnection client, CosmeticKind kind, int id) =>

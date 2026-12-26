@@ -129,7 +129,7 @@ public sealed partial class Fight
             || target.Has(FightProperty.CannotBeCarried) || target.Has(FightProperty.Stabilized))
             return;
         Cell before = target.Cell;
-        (caster.Carries, target.CarriedBy, target.Cell) = (target, caster, caster.Cell);
+        (caster.Carries, caster.CarriesBy, target.CarriedBy, target.Cell) = (target, effect.Id, caster, caster.Cell);
         Show(caster, target, effect, 0);
         Moved(target, before);
     }

@@ -84,6 +84,9 @@ public static class EffectAction
 
     public const int PutState = 304, TakeState = 321;
 
+    /// <summary>It makes somebody do an emote, or only shows something: the client does it by itself.</summary>
+    public const int DoesEmote = 550, OnlyShows = 400;
+
     /// <summary>The state itself, as the clients are told of it: no row of the table is one.</summary>
     public const int State = 310;
 

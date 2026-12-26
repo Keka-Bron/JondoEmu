@@ -168,15 +168,12 @@ public enum FightStage
 }
 
 /// <summary>The whole of a fight for somebody who only watches it.</summary>
-public sealed record FightWatched(FightCreation Fight, FightStage Stage) : IToClient
+public sealed record FightWatched(FightCreation Fight, FightStage Stage, SpeedGauge Speed) : IToClient
 {
-    /// <summary>What has been won for playing fast: the bonus that comes next, the seconds of each one, and two lists of bonuses.</summary>
-    private static readonly byte[] NothingWon = new WireWriter().Int(0).Byte(0).Byte(0).Byte(0).ToArray();
-
     public void Write(WireWriter writer)
     {
         Fight.Write(writer);
-        writer.Byte((int)Stage).Block(NothingWon);
+        writer.Byte((int)Stage).Block(Speed.Pack());
     }
 }
 
@@ -382,10 +379,14 @@ public sealed record FighterTurnStart(int FightId, int Number, long FighterId, l
 
 public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
+    /// <summary>What it has won for its gauge by playing fast, and the seconds it has taken.</summary>
+    public int Points { get; init; }
+    public int Seconds { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Int(0).Int(0);            // time kept for later, and time points
+        writer.Long(FighterId).Int(Points).Int(Seconds);
     }
 }
 
