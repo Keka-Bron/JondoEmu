@@ -32,6 +32,9 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     /// <summary>The heroes with a player.</summary>
     public Func<WakfuConnection, IEnumerable<WakfuCharacter>> HeroesOf { get; set; } = _ => [];
 
+    /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
+    public Belongings? BagsOf(WakfuConnection client, long character) => Of(client, character)?.Belongings;
+
     private Owner? Of(WakfuConnection client, long character)
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)

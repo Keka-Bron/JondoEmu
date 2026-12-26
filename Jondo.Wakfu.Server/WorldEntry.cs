@@ -27,6 +27,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>What somebody is in the government of its nation; 0 for nothing.</summary>
+    public Func<WakfuCharacter, long> RankOf { get; set; } = _ => 0;
+
     /// <summary>What its client has to know of the world it goes to before it is there.</summary>
     public Func<WakfuConnection, Place, Task> Coming { get; set; } = (_, _) => Task.CompletedTask;
 
@@ -65,7 +68,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
-        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id) };
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));

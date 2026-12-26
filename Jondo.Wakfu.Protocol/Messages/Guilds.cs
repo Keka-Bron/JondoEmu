@@ -79,11 +79,15 @@ public enum GuildRight
 /// <summary>The guild of the player, whole; null is that it has none now.</summary>
 public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) : IToClient
 {
-    private const int NationRankSize = 27, NationMoneySize = 8;
+    private const int NationMoneySize = 8;
+
+    /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
+    public long Rank { get; init; }
 
     public void Write(WireWriter writer)
     {
-        var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation).Raw(new byte[NationRankSize]);
+        var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation);
+        Minister.WriteRank(part, Rank);
         byte[] guild = Guild?.Pack() ?? [];
         part.Short(guild.Length).Raw(guild).Float(0).Raw(new byte[NationMoneySize]);
         writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
@@ -93,12 +97,13 @@ public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) :
 /// <summary>The guild of somebody around.</summary>
 public sealed record GuildSeen(long CharacterId, int Nation, GuildMark Guild) : IToClient
 {
-    private const int NationRankSize = 27;
+    public long Rank { get; init; }
 
     public void Write(WireWriter writer)
     {
-        var part = new WireWriter().Byte((int)CharacterForm.NationAndGuildOfOther).Int(Nation).Raw(new byte[NationRankSize])
-            .Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
+        var part = new WireWriter().Byte((int)CharacterForm.NationAndGuildOfOther).Int(Nation);
+        Minister.WriteRank(part, Rank);
+        part.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
         writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
     }
 }

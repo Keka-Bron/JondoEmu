@@ -36,5 +36,9 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 
     public WakfuCharacter? Find(long id) => _store.Find(id);
 
+    public TimeSpan Played(long id) => _store.Played(id);
+
+    public void Play(long id, TimeSpan more) => _store.Play(id, more);
+
     public void Dispose() => _alive.Dispose();
 }

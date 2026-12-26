@@ -132,8 +132,11 @@ public sealed partial class GuildHandler : IAsyncDisposable
     {
         client.Guild = guild?.Mark ?? GuildMark.None;
         return client.Character is not { } character ? Task.CompletedTask
-            : Population.TellAsync(_population.Around(client).Where(each => each != client).Select(each => (each, (IToClient)new GuildSeen(character.Id, character.Nation, client.Guild))));
+            : Population.TellAsync(_population.Around(client).Where(each => each != client).Select(each => (each, (IToClient)new GuildSeen(character.Id, character.Nation, client.Guild) { Rank = RankOf(character) })));
     }
+
+    /// <summary>What somebody is in the government of its nation; 0 for nothing.</summary>
+    public Func<Characters.WakfuCharacter, long> RankOf { get; set; } = _ => 0;
 
     /// <summary>Somebody is of another nation now, which goes with its guild.</summary>
     public async Task ShowNationAsync(WakfuConnection client)
@@ -143,13 +146,20 @@ public sealed partial class GuildHandler : IAsyncDisposable
     }
 
     private Task GiveAllAsync(WakfuConnection client, Guild? guild) =>
-        client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet)) : Task.CompletedTask;
+        client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet) { Rank = RankOf(character) }) : Task.CompletedTask;
 
     /// <summary>Somebody has just come in: it gets its guild, and the others hear of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
-        if (client.Greeted || client.Character is not { } character || Of(client) is not { } guild)
+        if (client.Greeted || client.Character is not { } character)
             return;
+        if (Of(client) is not { } guild)
+        {
+            if (RankOf(character) != 0)
+                await GiveAllAsync(client, null);        // its rank goes with it
+            return;
+        }
+
         GuildMemberSheet member = Fresh(client, guild.Member(character.Id)!);
         client.Guild = guild.Mark;
         await GiveAllAsync(client, guild = guild.With(member));

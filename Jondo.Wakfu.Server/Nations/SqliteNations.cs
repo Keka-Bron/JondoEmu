@@ -32,6 +32,27 @@ public interface IWakfuNations
     IReadOnlyList<long>? Laws(int nation);
 
     void SetLaws(int nation, IReadOnlyCollection<long> laws);
+
+    /// <summary>Who has each rank of the government, but for whoever governs.</summary>
+    IReadOnlyDictionary<long, long> Ministers(int nation);
+
+    /// <param name="characterId">Null for nobody.</param>
+    void Appoint(int nation, long rank, long? characterId);
+
+    /// <summary>What the citizens of a nation think of who governs it: those that like it but for those that do not.</summary>
+    int Popularity(int nation);
+
+    void Opine(int nation, long characterId, int opinion);
+
+    /// <summary>The government and what was thought of it are over.</summary>
+    void Dissolve(int nation);
+
+    /// <summary>What a nation is or wants to be with others, which are its enemies when nothing is said: 1 allies.</summary>
+    /// <param name="wanted">What it has asked for, or what there is.</param>
+    IReadOnlyDictionary<int, int> Links(int nation, bool wanted);
+
+    /// <param name="link">Null to forget it.</param>
+    void Link(int nation, int other, bool wanted, int? link);
 }
 
 public sealed class SqliteNations : IWakfuNations
@@ -46,7 +67,10 @@ public sealed class SqliteNations : IWakfuNations
             CREATE TABLE IF NOT EXISTS WakfuCandidates (Nation INTEGER NOT NULL, Election INTEGER NOT NULL, Character INTEGER NOT NULL, Slogan TEXT NOT NULL, Votes INTEGER NOT NULL, PRIMARY KEY (Nation, Election, Character));
             CREATE TABLE IF NOT EXISTS WakfuBallots (Nation INTEGER NOT NULL, Election INTEGER NOT NULL, Account INTEGER NOT NULL, PRIMARY KEY (Nation, Election, Account));
             CREATE TABLE IF NOT EXISTS WakfuGovernors (Nation INTEGER PRIMARY KEY, Character INTEGER NOT NULL, Since INTEGER NOT NULL, Speech TEXT NOT NULL, Title INTEGER NOT NULL);
-            CREATE TABLE IF NOT EXISTS WakfuLaws (Nation INTEGER PRIMARY KEY, Laws TEXT NOT NULL)
+            CREATE TABLE IF NOT EXISTS WakfuLaws (Nation INTEGER PRIMARY KEY, Laws TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS WakfuMinisters (Nation INTEGER NOT NULL, Rank INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Nation, Rank));
+            CREATE TABLE IF NOT EXISTS WakfuOpinions (Nation INTEGER NOT NULL, Character INTEGER NOT NULL, Opinion INTEGER NOT NULL, PRIMARY KEY (Nation, Character));
+            CREATE TABLE IF NOT EXISTS WakfuNationLinks (Nation INTEGER NOT NULL, Other INTEGER NOT NULL, Wanted INTEGER NOT NULL, Link INTEGER NOT NULL, PRIMARY KEY (Nation, Other, Wanted))
             """);
     }
 
@@ -123,6 +147,37 @@ public sealed class SqliteNations : IWakfuNations
 
     public IReadOnlyList<long>? Laws(int nation) => Read("SELECT Laws FROM WakfuLaws WHERE Nation = $nation", row => row.GetString(0), ("$nation", nation)).FirstOrDefault() is { } text
         ? [.. text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse)] : null;
+
+    public IReadOnlyDictionary<long, long> Ministers(int nation) =>
+        Read("SELECT Rank, Character FROM WakfuMinisters WHERE Nation = $nation", row => (Rank: row.GetInt64(0), Character: row.GetInt64(1)), ("$nation", nation)).ToDictionary(each => each.Rank, each => each.Character);
+
+    public void Appoint(int nation, long rank, long? characterId)
+    {
+        if (characterId is { } character)
+            Run("INSERT OR REPLACE INTO WakfuMinisters VALUES ($nation, $rank, $character)", ("$nation", nation), ("$rank", rank), ("$character", character));
+        else
+            Run("DELETE FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", ("$nation", nation), ("$rank", rank));
+    }
+
+    public int Popularity(int nation) => Read("SELECT COALESCE(SUM(Opinion), 0) FROM WakfuOpinions WHERE Nation = $nation", row => row.GetInt32(0), ("$nation", nation)).Single();
+
+    public void Opine(int nation, long characterId, int opinion) =>
+        Run("INSERT OR REPLACE INTO WakfuOpinions VALUES ($nation, $character, $opinion)", ("$nation", nation), ("$character", characterId), ("$opinion", opinion));
+
+    public void Dissolve(int nation) =>
+        Run("DELETE FROM WakfuMinisters WHERE Nation = $nation; DELETE FROM WakfuOpinions WHERE Nation = $nation", ("$nation", nation));
+
+    public IReadOnlyDictionary<int, int> Links(int nation, bool wanted) =>
+        Read("SELECT Other, Link FROM WakfuNationLinks WHERE Nation = $nation AND Wanted = $wanted", row => (Other: row.GetInt32(0), Link: row.GetInt32(1)), ("$nation", nation), ("$wanted", wanted))
+            .ToDictionary(each => each.Other, each => each.Link);
+
+    public void Link(int nation, int other, bool wanted, int? link)
+    {
+        if (link is { } value)
+            Run("INSERT OR REPLACE INTO WakfuNationLinks VALUES ($nation, $other, $wanted, $link)", ("$nation", nation), ("$other", other), ("$wanted", wanted), ("$link", value));
+        else
+            Run("DELETE FROM WakfuNationLinks WHERE Nation = $nation AND Other = $other AND Wanted = $wanted", ("$nation", nation), ("$other", other), ("$wanted", wanted));
+    }
 
     public void SetLaws(int nation, IReadOnlyCollection<long> laws) =>
         Run("INSERT OR REPLACE INTO WakfuLaws VALUES ($nation, $laws)", ("$nation", nation), ("$laws", string.Join(' ', laws.Order())));

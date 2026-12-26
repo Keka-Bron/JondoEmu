@@ -35,11 +35,31 @@ public sealed class SqliteCharacters : IWakfuCharacters
                 SortOrder INTEGER NOT NULL,
                 IsNew INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS WakfuCharactersByAccount ON WakfuCharacters (AccountId);
+            CREATE TABLE IF NOT EXISTS WakfuPlayed (Character INTEGER PRIMARY KEY, Milliseconds INTEGER NOT NULL);
             """;
         command.ExecuteNonQuery();
     }
 
     public WakfuCharacter? Find(long id) => Where("Id = $value", id).FirstOrDefault();
+
+    public TimeSpan Played(long id)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Milliseconds FROM WakfuPlayed WHERE Character = $id";
+        command.Parameters.AddWithValue("$id", id);
+        return TimeSpan.FromMilliseconds(command.ExecuteScalar() is long before ? before : 0);
+    }
+
+    public void Play(long id, TimeSpan more)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "INSERT INTO WakfuPlayed VALUES ($id, $more) ON CONFLICT (Character) DO UPDATE SET Milliseconds = Milliseconds + $more";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$more", (long)more.TotalMilliseconds);
+        command.ExecuteNonQuery();
+    }
 
     public IReadOnlyList<WakfuCharacter> Of(long accountId) => Where("AccountId = $value ORDER BY SortOrder, Id", accountId);
 

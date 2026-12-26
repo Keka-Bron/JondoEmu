@@ -8,6 +8,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public long Experience { get; init; }
     public int Nation { get; init; }
 
+    /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
+    public long Rank { get; init; }
+
     /// <summary>What it has done for each nation.</summary>
     public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
     public long World { get; init; }
@@ -144,7 +147,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
-        writer.Raw(new byte[NoNationRankSize]);
+        Minister.WriteRank(writer, Rank);
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Int(FullSubscription).Raw(new byte[RemoteAccountRest]);
         writer.Bool(true);                               // visible
@@ -155,9 +158,6 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     }
 
     private const int NoObstacle = -1, NoFight = -1;
-
-    /// <summary>Rank, trades, vote, opinion, candidacy and duel rank of somebody without any.</summary>
-    private const int NoNationRankSize = 27;
 
     /// <summary>Who it is and where it stands: what opens a world.</summary>
     public byte[] ForItsPosition()

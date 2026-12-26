@@ -57,4 +57,9 @@ public interface IWakfuCharacters
 
     /// <summary>One of them, of whatever account.</summary>
     WakfuCharacter? Find(long id);
+
+    /// <summary>How long one has been played, before now.</summary>
+    TimeSpan Played(long id);
+
+    void Play(long id, TimeSpan more);
 }

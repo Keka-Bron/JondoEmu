@@ -8,7 +8,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Nations;
 
 /// <summary>The four nations: how they are, and who becomes a citizen of them.</summary>
-public sealed class NationHandler : IAsyncDisposable
+public sealed partial class NationHandler : IAsyncDisposable
 {
     private const int Amakna = 30, Bonta = 31, Brakmar = 32, Sufokia = 33;
 
@@ -90,6 +90,8 @@ public sealed class NationHandler : IAsyncDisposable
             if (old?.Since == Election || candidates.Count == 0)
                 continue;
             store.Govern(nation, new InOffice(candidates[0].CharacterId, Election, old?.CharacterId == candidates[0].CharacterId ? old.Speech : "", 0));
+            if (old?.CharacterId != candidates[0].CharacterId)
+                store.Dissolve(nation);
             log($"character {candidates[0].CharacterId} governs nation {nation} with {candidates[0].Votes} votes");
             await TellAsync(nation, new VoteEnds(Election, Election + _mandate, _voting, candidates.Count > 1,
                 characters.Find(candidates[0].CharacterId)?.Name, old is null ? null : characters.Find(old.CharacterId)?.Name));
@@ -128,7 +130,13 @@ public sealed class NationHandler : IAsyncDisposable
 
     private async Task CommandAsync(WakfuConnection client, NationCommand asked)
     {
-        if (client is not { Character: { } character, Account: { } account } || character.Nation == 0 || character.Nation != asked.Nation || asked.Subject != character.Id || !IsVoting)
+        if (client is not { Character: { } character, Account: { } account } || character.Nation == 0 || character.Nation != asked.Nation)
+            return;
+        if (asked.Kind == NationCommand.Dismiss)
+            await DismissAsync(client, asked.Other);
+        else if (asked.Kind == NationCommand.Answer)
+            await AnswerAsync(client, asked.Other, asked.Reply == NationCommand.Yes);
+        if (asked.Subject != character.Id || !IsVoting)
             return;
         int nation = character.Nation, score = store.ScoresOf(character.Id).GetValueOrDefault(nation);
         switch (asked.Kind)
@@ -192,9 +200,13 @@ public sealed class NationHandler : IAsyncDisposable
             return GovernAsync(client, (nation, _) => store.SetLaws(nation, laws));
         };
 
+        handlers["NameMinisterRequest"] = (client, body) => NameAsync(client, NameMinisterRequest.Read(body));
+        handlers["DiplomacyChangeRequest"] = (client, body) => LinkAsync(client, body.Int(), (sbyte)body.Byte());
+        handlers["OpinionRequest"] = (client, body) => OpineAsync(client, (sbyte)body.Byte());
+
         // The pages of the window on politics: what they show goes with the nations.
-        foreach (string page in new[] { "ElectionRequest", "NationLawsRequest", "TerritoriesRequest", "DiplomacyRequest" })
-            handlers[page] = (client, _) => ArriveAsync(client);
+        foreach (string page in new[] { "ElectionRequest", "NationLawsRequest", "TerritoriesRequest", "DiplomacyRequest", "PopularityRequest", "EconomyRequest" })
+            handlers[page] = (client, _) => ShowAsync(client);
     }
 
     /// <summary>Shows the nations to somebody at their board.</summary>
@@ -223,7 +235,11 @@ public sealed class NationHandler : IAsyncDisposable
 
     private NationsNow NationsNow => new([.. All.Select(SheetOf)]);
 
-    private static IReadOnlyDictionary<int, int> LinksOf(int nation) => All.Where(other => other != nation).ToDictionary(other => other, _ => Enemies);
+    private IReadOnlyDictionary<int, int> LinksOf(int nation)
+    {
+        IReadOnlyDictionary<int, int> links = store.Links(nation, wanted: false);
+        return All.Where(other => other != nation).ToDictionary(other => other, other => links.GetValueOrDefault(other, Enemies));
+    }
 
     private NationSheet SheetOf(int nation)
     {
@@ -232,8 +248,8 @@ public sealed class NationHandler : IAsyncDisposable
         {
             Voting = _voting, Between = _mandate, VotesSince = Election, IsVoting = IsVoting,
             Laws = [.. store.Laws(nation) ?? _firstLaws],
-            Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Governor(who, governor.Title, governor.Speech, 0) : null,
-            Links = LinksOf(nation),
+            Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, governor.Title, governor.Speech, store.Popularity(nation)) : null,
+            Links = LinksOf(nation), Asked = store.Links(nation, wanted: true),
             Territories = [.. _protectors.Where(protector => protector.Nation == nation).Select(protector => new HeldTerritory(protector.Id, nation))],
         };
     }

@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.Items;
 
 /// <summary>Gives each player its belongings and does what it asks for with them.</summary>
-public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<string> log)
+public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<string> log)
 {
     private const int UidsAtOnce = 50;
 
@@ -45,6 +45,10 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
             return Task.CompletedTask;
         };
         handlers["DeleteItemRequest"] = (client, body) => DeleteAsync(client, body.Long());
+        handlers["SortBagRequest"] = (client, body) => SortAsync(client, SortBagRequest.Read(body));
+        handlers["HandItemsRequest"] = (client, body) => HandAsync(client, HandItemsRequest.Read(body));
+        handlers["MakeSetRequest"] = (client, body) => MakeSetAsync(client, body.Short(), body.Long());
+        handlers["ItemTrackedRequest"] = (_, _) => Task.CompletedTask;       // its client does all of it
     }
 
     public Belongings? Of(long character) => Book is { } book ? new Belongings(character, store, book) : null;

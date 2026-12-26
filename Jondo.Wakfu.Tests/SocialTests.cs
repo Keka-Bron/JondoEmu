@@ -127,6 +127,41 @@ public sealed class SocialTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task One_throws_dice_turns_round_and_ignores_somebody()
+    {
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        using (first)
+        using (second)
+        {
+            await second.SayAsync("DiceRequest", WorldChannel, new WireWriter().Byte(2).Short(6).ToArray());
+            WireReader thrown = await first.WaitForAsync("DiceThrown");
+            Assert.Equal((2, 6), (thrown.Byte(), thrown.Short()));
+            Assert.All(new[] { thrown.Short(), thrown.Short() }, points => Assert.InRange(points, 1, 6));
+            Assert.Equal("Selmaris", thrown.ShortText());
+            await second.SayAsync("TurnRequest", WorldChannel, [5]);
+            WireReader turned = await first.WaitForAsync("ActorTurns");
+            Assert.Equal((secondId, 5), (turned.Long(), turned.Byte()));
+
+            await first.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            Assert.InRange((await first.WaitForAsync("PlayedTime")).Long(), 0, 60_000);
+            await first.SayAsync("AddIgnoredRequest", WorldChannel, new WireWriter().ShortText("Selmaris").ToArray());
+            Assert.Equal((5L, "Selmaris"), (await first.WaitForAsync("IgnoredAdded")) is var ignored ? (ignored.Long(), ignored.ShortText()) : default);
+            await first.SayAsync("ContactNoteRequest", WorldChannel, new WireWriter().ShortText("Selmaris").ShortText("shouts").ToArray());
+            await first.SayAsync("WhoIsRequest", WorldChannel, new WireWriter().ShortText("Nobody").ToArray());
+            await first.WaitForAsync("WhoIsResult");
+            Assert.True(_store.Storage.Contacts.Of(3).Single() is { Ignored: true, Note: "shouts" });
+            await first.SayAsync("RemoveIgnoredRequest", WorldChannel, new WireWriter().Long(5).ToArray());
+            await first.WaitForAsync("IgnoredRemoved");
+            Assert.Empty(_store.Storage.Contacts.Of(3));
+        }
+
+        for (int wait = 0; wait < 100 && _store.Storage.Characters.Played(firstId) == TimeSpan.Zero; wait++)
+            await Task.Delay(20);
+        Assert.True(_store.Storage.Characters.Played(firstId) > TimeSpan.Zero);
+    }
+
+    [Fact]
     public async Task What_two_agree_on_changes_hands()
     {
         if (MapTests.Client is null)

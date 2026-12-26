@@ -58,12 +58,20 @@ public sealed record Citizen(long Id, string Name, int Breed, byte Sex, byte[] A
     }
 }
 
-/// <summary>Who governs a nation.</summary>
+/// <summary>Somebody of the government of a nation.</summary>
+/// <param name="Rank">What it is in it, a bit for each.</param>
 /// <param name="Title">One of the client's ways to call it.</param>
-public sealed record Governor(Citizen Who, int Title, string Speech, int Popularity)
+/// <param name="Popularity">What its citizens think of it, for whoever governs; null for the others.</param>
+public sealed record Minister(Citizen Who, long Rank, int Title = 0, string Speech = "", int? Popularity = null)
 {
-    /// <summary>The highest of the ranks there are in a government.</summary>
-    public const long Rank = 1 << 1;
+    /// <summary>The highest of the ranks there are in a government, and the one after it.</summary>
+    public const long Governor = 1 << 1, Deputy = 1 << 2, Last = 1 << 10;
+
+    /// <summary>Trades, vote, opinion, candidacy and duel rank, which nobody has yet.</summary>
+    private const int NoneOfTheRest = 19;
+
+    /// <summary>What a character is for its nation, as its own sheets have it.</summary>
+    internal static void WriteRank(WireWriter writer, long rank) => writer.Long(rank).Raw(new byte[NoneOfTheRest]);
 
     internal void Write(WireWriter writer)
     {
@@ -72,7 +80,62 @@ public sealed record Governor(Citizen Who, int Title, string Speech, int Popular
         writer.Short(Who.Breed).Byte(Who.Sex);
         Who.WriteRest(writer);
         Citizen.Text(writer, Speech);
-        writer.Bool(true).Short(Popularity).Int(0);
+        writer.Bool(Popularity is not null);
+        if (Popularity is { } popularity)
+            writer.Short(popularity).Int(0);
+    }
+}
+
+/// <summary>Whoever governs wants the player in the government.</summary>
+public sealed record MinisterAsked(long Rank) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Rank);
+}
+
+/// <summary>Somebody is of the government now, or why it is not.</summary>
+/// <param name="Problem">One of the client's own numbers; 0 when there is none.</param>
+public sealed record MinisterNamed(string Name, long Rank, int Problem = MinisterNamed.None) : IToClient
+{
+    public const int None = 0, Refuses = 10200, Occupied = 10201, Unknown = 10202, Foreigner = 10203, HasRank = 10204, NotEnough = 10207;
+
+    public void Write(WireWriter writer) => writer.Long(Rank).Int(Problem).Raw(Encoding.UTF8.GetBytes(Name));
+}
+
+public sealed record MinisterGone(long CharacterId, string Name, long Rank) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Long(Rank).Int(MinisterNamed.None).Raw(Encoding.UTF8.GetBytes(Name));
+}
+
+/// <summary>Why something of a nation cannot be done, and for how long.</summary>
+public sealed record NationRefuses(int Problem, TimeSpan Wait) : IToClient
+{
+    public const int HasAlly = 10211, HasAsked = 10212;
+
+    public void Write(WireWriter writer) => writer.Int(Problem).Long((long)Wait.TotalMilliseconds);
+}
+
+/// <summary>Whoever governs wants somebody in its government.</summary>
+public readonly record struct NameMinisterRequest(long Rank, string Name)
+{
+    public static NameMinisterRequest Read(WireReader body)
+    {
+        long rank = body.Long();
+        return new NameMinisterRequest(rank, Encoding.UTF8.GetString(body.Raw(body.Int())));
+    }
+}
+
+/// <summary>All the government of a nation.</summary>
+public sealed record GovernmentNow(int Nation, IReadOnlyList<Minister> Ministers) : IToClient
+{
+    /// <summary>The parts it goes with, by the client's number for them all together.</summary>
+    private const int GovernmentOnly = 7;
+
+    public void Write(WireWriter writer)
+    {
+        WireWriter sheet = new WireWriter().Byte(GovernmentOnly).Int(Nation).Int(Ministers.Count);
+        foreach (Minister minister in Ministers)
+            minister.Write(sheet);
+        writer.Int(Nation).Block(sheet.ToArray());
     }
 }
 
@@ -177,7 +240,12 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
 /// <param name="Subject">Whom it is about: who votes for whom, or who wants to govern.</param>
 public sealed record NationCommand(byte Kind, int Nation, long Subject, long Other = 0, string Text = "")
 {
-    public const byte Stand = 5, Vote = 6;
+    public const byte Stand = 5, Vote = 6, Answer = 7, Dismiss = 8;
+
+    /// <summary>For an answer to whoever governs.</summary>
+    public const byte Yes = 1;
+
+    public byte Reply { get; init; }
 
     public static NationCommand Read(WireReader body)
     {
@@ -185,7 +253,8 @@ public sealed record NationCommand(byte Kind, int Nation, long Subject, long Oth
         return kind switch
         {
             Stand => new NationCommand(kind, nation, subject, Text: body.Text()),
-            Vote => new NationCommand(kind, nation, subject, body.Long()),
+            Vote or Dismiss => new NationCommand(kind, nation, subject, body.Long()),
+            Answer => new NationCommand(kind, nation, subject, body.Long()) { Reply = body.Byte() },
             _ => new NationCommand(kind, nation, subject),
         };
     }
@@ -206,7 +275,10 @@ public sealed record NationSheet(int Id)
     /// <summary>How it gets on with others: -1 enemies, 1 allies.</summary>
     public IReadOnlyDictionary<int, int> Links { get; init; } = new Dictionary<int, int>();
     public IReadOnlyList<HeldTerritory> Territories { get; init; } = [];
-    public Governor? Governor { get; init; }
+    public Minister? Governor { get; init; }
+
+    /// <summary>What it has asked others for, as in <see cref="Links"/>.</summary>
+    public IReadOnlyDictionary<int, int> Asked { get; init; } = new Dictionary<int, int>();
 
     public byte[] Pack()
     {
@@ -218,7 +290,9 @@ public sealed record NationSheet(int Id)
         writer.Short(Links.Count);
         foreach (var (other, link) in Links)
             writer.Int(other).Byte(link);
-        writer.Short(0);                                 // nobody asks it for anything
+        writer.Short(Asked.Count);
+        foreach (var (other, link) in Asked)
+            writer.Int(other).Byte(link);
         writer.Short(0).Int(0).Int(0).Short(0);          // nobody in its jail
         writer.Bool(Governor is not null);
         Governor?.Write(writer);

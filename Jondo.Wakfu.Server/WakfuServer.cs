@@ -62,6 +62,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly EcosystemHandler _ecosystems;
     private readonly RanchHandler _ranches;
     private readonly FurnitureHandler _furniture;
+    private readonly MannersHandler _manners;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -82,6 +83,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _items = new ItemHandler(storage.Items, storage.Builds, log);
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
+        _items.BagsOf = _builds.BagsOf;
         _builds.AddTo(_handlers);
         LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log);
         looks.AddTo(_handlers);
@@ -135,6 +137,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _population.Looked = _fights.LookAsync;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
         _friends.AddTo(_handlers);
+        _manners = new MannersHandler(characters, _population, clock ?? TimeProvider.System);
+        _manners.AddTo(_handlers);
+        _quests.PartyOf = client => _parties.With(client);
         _exchanges = new ExchangeHandler(_items, _population, log) { IsBusy = _fights.IsFighting };
         _exchanges.AddTo(_handlers);
         _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? TimeProvider.System, log);
@@ -185,6 +190,7 @@ public sealed class WakfuServer : IAsyncDisposable
         nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
         world.ScoresOf = storage.Nations.ScoresOf;
         _challenges.Served = nations.ServeAsync;
+        _guilds.RankOf = world.RankOf = nations.RankOf;
         nations.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildLadder] = (client, _) => _guilds.ListAsync(client);
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
@@ -198,7 +204,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents.AddTo(_handlers);
         world.Before = nations.ArriveAsync;
         world.Leaving = client => machines.StandAsync(client);
-        world.Arrivals.AddRange([companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -254,7 +260,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.UseClient(folder, spells);
         _furniture.UseClient(folder);
         _market.IsRuled = place => territories.Of(place.World).Count > 0;
-        _market.Names = _chests.Names = new ItemNames(folder);
+        _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = spells;
         _quests.UseClient(folder);
         _devices.UseClient(folder);
@@ -324,6 +330,8 @@ public sealed class WakfuServer : IAsyncDisposable
                 _guildChests.Close(client);
                 await _guilds.LeaveAsync(client);
                 await _friends.LeaveAsync(client);
+                _manners.Leave(client);
+                _quests.Forget(client);
                 await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
             }

@@ -8,7 +8,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Quests;
 
 /// <summary>Follows what the players do and gives, moves on and ends their quests with it.</summary>
-public sealed class QuestHandler(
+public sealed partial class QuestHandler(
     IWakfuQuests store, IWakfuCharacters characters, ItemHandler items, LooksHandler looks, QuestContent content, TimeProvider clock, Action<string> log)
 {
     /// <summary>What each monster gives by itself is so many hundredths of this reward.</summary>
@@ -34,7 +34,9 @@ public sealed class QuestHandler(
     /// <summary>Gives the guild of a player its points.</summary>
     public Func<WakfuConnection, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
 
-    public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["QuestShareRequest"] = (client, body) => ShareAsync(client, body.Int());
         handlers["QuestFollowRequest"] = async (client, body) =>
         {
             QuestFollowRequest asked = QuestFollowRequest.Read(body);
@@ -44,6 +46,7 @@ public sealed class QuestHandler(
                 store.Save(character.Id, quests);
             await client.SendAsync(new QuestFollowed(character.Id, asked.Quest, asked.Followed));
         };
+    }
 
     /// <summary>Forgets the quests that can be done again, and those there is no more time for.</summary>
     /// <returns>Which, and whether they had been done.</returns>

@@ -32,7 +32,11 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
-        handlers["QuestTakeRequest"] = (client, body) => QuestTakeRequest.Read(body) is { Takes: true } asked ? TakeAsync(client, asked.Quest) : Task.CompletedTask;
+        handlers["QuestTakeRequest"] = (client, body) =>
+        {
+            QuestTakeRequest asked = QuestTakeRequest.Read(body);
+            return quests.IsShared(client, asked) ? quests.AnswerAsync(client, asked) : asked.Takes ? TakeAsync(client, asked.Quest) : Task.CompletedTask;
+        };
         handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
     }
 

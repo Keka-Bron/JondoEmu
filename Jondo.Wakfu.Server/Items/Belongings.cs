@@ -205,6 +205,33 @@ public sealed class Belongings
         return true;
     }
 
+    /// <summary>Puts what is in a bag in order from its first place on; those that are the same for the order stay as they were.</summary>
+    /// <returns>What has changed place.</returns>
+    public IReadOnlyList<ItemChange> Sort(OwnedItem bag, Func<OwnedItem, IComparable> key, bool fromTheMost)
+    {
+        List<OwnedItem> before = [.. In(bag.Uid)];
+        List<OwnedItem> after = [.. fromTheMost ? before.OrderByDescending(key) : before.OrderBy(key)];
+        List<OwnedItem> moved = [.. after.Select((item, place) => item with { Place = place }).Where((item, place) => after[place].Place != place)];
+        if (moved.Count == 0)
+            return [];
+        foreach (OwnedItem item in moved)
+            Put(item);
+        Keep();
+        return [.. moved.Select(item => new ItemGone(item.Uid)), .. moved.Select(item => new ItemPut(item.Sheet, bag.Uid, item.Place, Quiet: true))];
+    }
+
+    /// <summary>Takes in something that was somebody else's, as it is.</summary>
+    /// <param name="into">The bag it should go to, if it has room.</param>
+    public IReadOnlyList<ItemChange> Receive(OwnedItem item, long into)
+    {
+        (OwnedItem Bag, int Place)? room = Find(into) is { Bag: OwnedItem.IsBag } wanted && Fits(wanted, item.Kind) && FreePlace(wanted) is { } free ? (wanted, free) : Room(item.Kind);
+        if (room is not var (bag, place))
+            return [];
+        OwnedItem mine = Put(item with { Owner = Owner, Bag = bag.Uid, Place = place });
+        Keep();
+        return [new ItemPut(mine.Sheet, bag.Uid, place, Quiet: true)];
+    }
+
     /// <summary>Puts an item wherever there is room for it in another bag.</summary>
     public IReadOnlyList<ItemChange> MoveInto(long uid, OwnedItem bag)
     {

@@ -9,10 +9,21 @@ namespace Jondo.Wakfu.Server.Social;
 /// <summary>The contacts of the players: who is there, who comes and who goes.</summary>
 public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters characters, Population population)
 {
+    private const int LongestNote = 255;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["AddFriendRequest"] = (client, body) => AddAsync(client, FriendRequests.ReadName(body));
         handlers["RemoveFriendRequest"] = RemoveAsync;
+        handlers["AddIgnoredRequest"] = (client, body) => IgnoreAsync(client, FriendRequests.ReadName(body));
+        handlers["RemoveIgnoredRequest"] = (client, body) => HearAgainAsync(client, body.Long());
+        handlers["ContactNoteRequest"] = (client, body) =>
+        {
+            (string name, string note) = FriendRequests.ReadNote(body);
+            if (client.Account is { } account && note.Length <= LongestNote && store.Of(account.Id).FirstOrDefault(each => each.Name == name) is { } contact)
+                store.Note(account.Id, contact.AccountId, note);
+            return Task.CompletedTask;
+        };
     }
 
     private static Contact Sheet(WakfuCharacter character, bool online) => new(character.AccountId, character.Name)
@@ -21,7 +32,9 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
     };
 
     /// <summary>What an account keeps, with whoever each one plays now, or played.</summary>
-    private Contact Of(KeptContact kept) =>
+    private Contact Of(KeptContact kept) => Now(kept) with { Note = kept.Note };
+
+    private Contact Now(KeptContact kept) =>
         population.Everybody().FirstOrDefault(each => each.Character?.AccountId == kept.AccountId) is { Character: { } playing } ? Sheet(playing, online: true)
         : characters.Of(kept.AccountId).FirstOrDefault(each => each.Name == kept.Name) is { } last ? Sheet(last, online: false) : new Contact(kept.AccountId, kept.Name);
 
@@ -42,6 +55,25 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
 
     private IEnumerable<WakfuConnection> KeepersOf(long accountId) =>
         population.Everybody().Where(each => each.Account is { } account && store.Of(account.Id).Any(kept => kept.AccountId == accountId && !kept.Ignored)).ToList();
+
+    /// <summary>Somebody does not want to read another any more, friend or not.</summary>
+    private Task IgnoreAsync(WakfuConnection client, string name)
+    {
+        if (client.Account is not { } account)
+            return Task.CompletedTask;
+        if (population.Named(name) is not { Character: { } found } || found.AccountId == account.Id)
+            return client.SendAsync(new WhoIsResult(name, null));
+        store.Keep(account.Id, new KeptContact(found.AccountId, found.Name, Ignored: true));
+        return client.SendAsync(new IgnoredAdded(Sheet(found, online: true)));
+    }
+
+    private Task HearAgainAsync(WakfuConnection client, long contact)
+    {
+        if (client.Account is not { } account || store.Of(account.Id).FirstOrDefault(each => each.AccountId == contact && each.Ignored) is not { } kept)
+            return Task.CompletedTask;
+        store.Drop(account.Id, contact);
+        return client.SendAsync(new IgnoredRemoved(new Contact(contact, kept.Name)));
+    }
 
     private Task AddAsync(WakfuConnection client, string name)
     {

@@ -100,6 +100,29 @@ public sealed class ItemTests : IDisposable
     }
 
     [Fact]
+    public void A_bag_is_put_in_order_and_things_are_handed_over()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book);
+        OwnedItem pockets = mine.Bags.Single();
+        int[] kinds = [.. book.Items.Values.Where(item => item.Level > 0 && item.Stack == 1 && item.Binding == 0).Take(6).Select(item => item.Id)];
+        foreach (int kind in kinds)
+            mine.Add(kind, 1, out _);
+        mine.Move(mine.In(pockets.Uid).Last().Uid, pockets.Uid, 20);
+        Assert.NotEmpty(mine.Sort(pockets, item => item.Kind, fromTheMost: true));
+        Assert.Equal(kinds.OrderDescending().Select((kind, place) => (kind, place)), mine.In(pockets.Uid).Select(item => (item.Kind, item.Place)));
+        Assert.Empty(mine.Sort(pockets, item => item.Kind, fromTheMost: true));
+
+        var other = new Belongings(Me + 1, _store.Storage.Items, book);
+        OwnedItem gift = mine.In(pockets.Uid).First();
+        mine.Remove(gift.Uid);
+        Assert.Equal(gift.Uid, Assert.Single(other.Receive(gift, -1)).Uid);
+        Assert.Equal((Me + 1, gift.Kind), (new Belongings(Me + 1, _store.Storage.Items, book).Find(gift.Uid) is { } kept ? (kept.Owner, kept.Kind) : default));
+        Assert.Null(Mine(out _).Find(gift.Uid));
+    }
+
+    [Fact]
     public void What_a_build_wears_leaves_the_bags_and_counts()
     {
         if (_client is null)

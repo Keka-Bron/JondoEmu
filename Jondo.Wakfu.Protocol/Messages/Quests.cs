@@ -74,6 +74,28 @@ public sealed record QuestTakeRequest(int Quest, long CharacterId, bool Takes)
     public static QuestTakeRequest Read(WireReader body) => new(body.Int(), body.Long(), body.Bool());
 }
 
+/// <summary>Somebody of the party would have the player do a quest with it.</summary>
+public sealed record QuestOffered(long CharacterId, int Quest, long From) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest).Long(From);
+}
+
+/// <summary>Who a quest has been offered to.</summary>
+public sealed record QuestSharedWith(IReadOnlyList<long> Characters) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Byte(Characters.Count);
+        foreach (long character in Characters)
+            writer.Long(character);
+    }
+}
+
+public sealed record QuestShareAnswered(int Quest, long CharacterId, bool Takes) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Quest).Long(CharacterId).Bool(Takes);
+}
+
 /// <summary>A quest is as if it had never been given: it can be done again.</summary>
 public sealed record QuestAnew(long CharacterId, int Quest) : IToClient
 {
