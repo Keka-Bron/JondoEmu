@@ -1,0 +1,68 @@
+{
+  "about": "Ours: Moon Island: the Nyl logbook pages, Botan Ficus and old Jacky.",
+  "npcs": [
+    {"name": "Botan Ficus, spiritual leader of the village", "kind": 3873, "world": 999, "x": -8, "y": -37, "altitude": -71, "direction": 3, "dialog": 3298, "dialogs": [3298]},
+    {"name": "Jacky Lilye Tstrong, in the tunnels", "kind": 4017, "world": 1053, "x": 108, "y": -18, "altitude": -20, "direction": 3, "dialog": 3456}
+  ],
+  "snares": [
+    {"world": 999, "x": -8, "y": -37, "reach": 300, "when": "GetItemQuantity(20429) >= 1 and not IsAchievementActive(2895)", "deed": {"quests": [2895]}}
+  ],
+  "replies": {
+    "8629": 3458,
+    "8633": 3457,
+    "8631": 0,
+    "8630": 3459,
+    "8634": 0,
+    "8637": 3460,
+    "8635": 0,
+    "8636": 0,
+    "8148": 0,
+    "8149": 0,
+    "8150": 0,
+    "8626": 3464,
+    "8651": 3465,
+    "8652": 3456,
+    "8653": 0,
+    "8627": 3466,
+    "8654": 0,
+    "8628": 3466,
+    "8643": 3467,
+    "8657": 3467,
+    "8658": 3467,
+    "8663": 3467,
+    "8664": 3467,
+    "8665": 3467,
+    "8655": 0,
+    "8656": 0,
+    "8646": 0,
+    "8649": 0,
+    "8659": 3470,
+    "8667": 3471,
+    "8668": 0,
+    "8660": 0,
+    "8661": 0
+  },
+  "deeds": {
+    "8629": {"when": "IsAchievementRunning(2895)", "goals": [5896]},
+    "8626": {"quests": [2907]},
+    "8628": {"when": "IsAchievementComplete(2907)", "quests": [2909]},
+    "8657": {"when": "IsAchievementRunning(2909) and not IsAchievementObjectiveComplete(5914)", "takes": {"19147": 5}, "goals": [5914]},
+    "8658": {"when": "IsAchievementRunning(2909) and not IsAchievementObjectiveComplete(5915)", "takes": {"19791": 2}, "goals": [5915]},
+    "8663": {"when": "IsAchievementRunning(2909) and not IsAchievementObjectiveComplete(5916)", "takes": {"20148": 2}, "goals": [5916]},
+    "8664": {"when": "IsAchievementRunning(2909) and not IsAchievementObjectiveComplete(5917)", "takes": {"19798": 2}, "goals": [5917]},
+    "8665": {"when": "IsAchievementRunning(2909) and not IsAchievementObjectiveComplete(5918)", "takes": {"20196": 2}, "goals": [5918]},
+    "8661": {"when": "IsAchievementRunning(2909) and IsAchievementObjectiveComplete(5914) and IsAchievementObjectiveComplete(5915) and IsAchievementObjectiveComplete(5916) and IsAchievementObjectiveComplete(5917) and IsAchievementObjectiveComplete(5918) and GetItemQuantity(20440) == 0", "gives": {"20440": 1}}
+  },
+  "goals": {
+    "5896": {},
+    "5914": {},
+    "5915": {},
+    "5916": {},
+    "5917": {},
+    "5918": {},
+    "5923": {"merge": [20423, 20424, 20425, 20426, 20427, 20428]},
+    "5911": {"merge": [20430, 20431, 20433, 20434]},
+    "5912": {"merge": [20435, 20436, 20437, 20438, 20439]},
+    "5919": {"merge": [20440]}
+  }
+}

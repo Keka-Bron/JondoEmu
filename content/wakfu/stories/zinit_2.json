@@ -1,0 +1,64 @@
+{
+  "about": "Ours: Mount Zinit, chapter 2. Ullu in the rooms of the Vessel (present and past), its Greedovores, its levers and its archives.",
+  "npcs": [
+    {"name": "Ullu, in the Screen Room", "kind": 4276, "world": 1121, "x": -38, "y": -58, "altitude": 0, "direction": 3, "dialog": 3892},
+    {"name": "Ullu, in AIRLOCK-12", "kind": 4276, "world": 1121, "x": -12, "y": -211, "altitude": 0, "direction": 3, "dialog": 3892},
+    {"name": "Ullu, in the Screen Room of the past", "kind": 4276, "world": 1121, "x": 236, "y": -62, "altitude": 0, "direction": 3, "dialog": 3893},
+    {"name": "Kali, in the second part of the Upper Slope", "kind": 4278, "world": 1122, "x": 89, "y": -35, "altitude": -50, "direction": 1, "dialog": 3917}
+  ],
+  "replies": {
+    "9849": 3891,
+    "9871": 3893,
+    "9854": 3894,
+    "9873": 3894,
+    "9869": 3892,
+    "9920": 3895
+  },
+  "touches": [
+    {"element": 28091, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}},
+    {"element": 28092, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}},
+    {"element": 28093, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}},
+    {"element": 28094, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}}
+  ],
+  "snares": [
+    {"world": 1122, "x": 0, "y": -71, "reach": 4, "when": "IsAchievementRunning(3579) and not IsAchievementObjectiveComplete(7316)", "deed": {"fight": 5330, "won": {"goals": [7316]}}},
+    {"world": 1121, "x": -35, "y": -60, "reach": 5, "when": "IsAchievementRunning(3244) and IsAchievementObjectiveComplete(7498) and not IsAchievementObjectiveComplete(7499)", "deed": {"goals": [7499]}},
+    {"world": 1121, "x": -26, "y": -186, "reach": 10, "when": "IsAchievementRunning(3604) and not IsAchievementObjectiveComplete(7381)", "deed": {"goals": [7381]}},
+    {"world": 1121, "x": -26, "y": -186, "reach": 10, "when": "IsAchievementRunning(3606) and not IsAchievementObjectiveComplete(7386)", "deed": {"goals": [7386]}},
+    {"world": 1121, "x": 314, "y": -63, "reach": 8, "when": "IsAchievementRunning(3608) and not IsAchievementObjectiveComplete(7392)", "deed": {"goals": [7392]}},
+    {"world": 1121, "x": -14, "y": -204, "reach": 4, "when": "IsAchievementRunning(3609) and not IsAchievementObjectiveComplete(7402)", "deed": {"goals": [7402]}}
+  ],
+  "welcomes": [
+    {"world": 999, "until": 7309, "deed": {"when": "IsAchievementRunning(3572) and not IsAchievementObjectiveComplete(7309) and (IsAchievementComplete(3301) or IsAchievementComplete(3681) or IsAchievementComplete(3762) or IsAchievementComplete(3763) or IsAchievementComplete(3764) or IsAchievementComplete(3765) or IsAchievementComplete(3766) or IsAchievementComplete(3767) or IsAchievementComplete(3768) or IsAchievementComplete(3769) or IsAchievementComplete(3770) or IsAchievementComplete(3771) or IsAchievementComplete(3772))", "goals": [7309]}},
+    {"world": 999, "until": 7310, "deed": {"when": "IsAchievementRunning(3572) and not IsAchievementObjectiveComplete(7310) and IsAchievementComplete(2823) and IsAchievementComplete(2824) and IsAchievementComplete(2825) and IsAchievementComplete(2827) and IsAchievementComplete(2828)", "goals": [7310]}},
+    {"world": 999, "until": 7311, "deed": {"when": "IsAchievementRunning(3572) and not IsAchievementObjectiveComplete(7311) and IsAchievementComplete(2829) and IsAchievementComplete(2830) and IsAchievementComplete(2831) and IsAchievementComplete(2832) and IsAchievementComplete(2833)", "goals": [7311]}}
+  ],
+  "goals": {
+    "7499": {},
+    "7500": {"kill": [4345, 4346, 4347, 4348]},
+    "7381": {},
+    "7383": {"kill": [4345, 4346, 4347, 4348]},
+    "7386": {},
+    "7387": {"use": [28032]},
+    "7389": {"kill": [4345, 4346, 4347, 4348]},
+    "7390": {"talk": [4276]},
+    "7392": {},
+    "7394": {},
+    "7402": {},
+    "7316": {},
+    "7306": {"world": 999},
+    "7309": {},
+    "7310": {},
+    "7311": {},
+    "7313": {"kill": [3867]}
+  },
+  "areas": [
+    {"name": "Greedovores, in the Screen Room", "world": 1121, "x": -32, "y": -57, "radius": 4, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 170, "monsters": [4345, 4346, 4347, 4348]},
+    {"name": "Greedovores, in the Cryo-Ecosystem Room", "world": 1121, "x": -26, "y": -186, "radius": 5, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 170, "monsters": [4345, 4346, 4347, 4348]},
+    {"name": "Greedovores, in the Cryo-Ecosystem Room of the past", "world": 1121, "x": 249, "y": -186, "radius": 5, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 170, "monsters": [4345, 4346, 4347, 4348]},
+    {"name": "Eliotrope Guardians, in the Archive Room", "world": 1121, "x": 289, "y": -65, "radius": 6, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 170, "monsters": [4349]},
+    {"name": "Koko Riko, on Moon Island", "world": 999, "x": -41, "y": 18, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 188, "monsters": [3867]},
+    {"name": "Gengas Kin, on Moon Island", "world": 999, "x": -52, "y": -97, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 188, "monsters": [3868]},
+    {"name": "Dandy Mos Croc, on Moon Island", "world": 999, "x": -8, "y": -151, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 188, "monsters": [3972]}
+  ]
+}

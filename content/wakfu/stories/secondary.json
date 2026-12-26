@@ -1,0 +1,47 @@
+{
+  "about": "Ours: the secondary stories. Places are checked by going there, dungeons by being completed, and the client's films close what its scripts close.",
+  "npcs": [
+    {"name": "Lela, in her tower", "kind": 5481, "world": 1389, "x": 85, "y": 13, "altitude": 0, "direction": 3, "dialog": 0}
+  ],
+  "deeds": {
+    "12061": {"goals": [9993]},
+    "13016": {"goals": [10412]},
+    "13018": {"goals": [10416]},
+    "13109": {"goals": [10528]},
+    "13134": {"goals": [10511]}
+  },
+  "starts": {
+    "12402": 4962
+  },
+  "welcomes": [
+    {"world": 1264, "until": 9824, "deed": {"when": "IsAchievementRunning(4722) and GetRealLevel() >= 81 and not IsAchievementObjectiveComplete(9824)", "goals": [9824]}}
+  ],
+  "snares": [
+    {"world": 1264, "x": -42, "y": -114, "reach": 3, "when": "IsAchievementRunning(4721) and IsAchievementObjectiveComplete(9811) and not IsAchievementObjectiveComplete(9812)", "deed": {"scene": [2406, 20747], "cast": [1386], "then": {"goals": [9812]}}}
+  ],
+  "goals": {
+    "9658": {"reach": 5},
+    "9659": {"reach": 5},
+    "9661": {"reach": 5},
+    "9809": {"world": 1264},
+    "9812": {},
+    "9824": {},
+    "9993": {},
+    "10262": {"world": 1352},
+    "10271": {"world": 1353},
+    "10273": {"use": [33243]},
+    "10274": {"dungeon": 179},
+    "10408": {"kill": [5388]},
+    "10412": {},
+    "10416": {},
+    "10417": {"dungeon": 185},
+    "10462": {"world": 1360},
+    "10464": {"quest": 5046},
+    "10465": {"quest": 5052},
+    "10466": {"quest": 5050},
+    "10511": {},
+    "10528": {},
+    "10560": {"talk": [5481]},
+    "10562": {"talk": [5481]}
+  }
+}

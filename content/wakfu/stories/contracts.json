@@ -1,0 +1,46 @@
+{
+  "about": "Ours: the mercenary contracts and the quests of the Amakna, Sufokia and Brakmar streets. A mercenary of each city stands where the contracts ask for him.",
+  "npcs": [
+    {"name": "Amakna Mercenary, at the guild", "kind": 4783, "world": 1134, "x": 55, "y": -12, "altitude": 7, "direction": 3, "dialog": 0},
+    {"name": "Sufokia Mercenary, at the guild", "kind": 4746, "world": 1135, "x": 50, "y": -28, "altitude": -52, "direction": 3, "dialog": 0},
+    {"name": "Bonta Mercenary, at the guild", "kind": 4863, "world": 1136, "x": -2, "y": 55, "altitude": -59, "direction": 3, "dialog": 0, "dialogs": [4543]},
+    {"name": "Brakmar Mercenary, at the guild", "kind": 4864, "world": 1137, "x": -22, "y": -53, "altitude": -32, "direction": 3, "dialog": 0, "dialogs": [4498]},
+    {"name": "Xav the Baker, at the Gobball fields", "kind": 4802, "world": 1134, "x": 144, "y": 0, "altitude": 5, "direction": 3, "dialog": 0}
+  ],
+  "deeds": {
+    "11351": {"goals": [9292]},
+    "11624": {"goals": [9745]}
+  },
+  "snares": [
+    {"world": 1134, "x": 90, "y": 75, "reach": 3, "when": "IsAchievementRunning(4263) and IsAchievementObjectiveComplete(8809) and not IsAchievementObjectiveComplete(8810)", "deed": {"fight": 4787}},
+    {"world": 1207, "x": -89, "y": -28, "reach": 4, "when": "IsAchievementRunning(4279) and IsAchievementObjectiveComplete(8894) and not IsAchievementObjectiveComplete(8895)", "deed": {"fight": 4879, "with": [4878], "won": {"goals": [8895]}}},
+    {"world": 1135, "x": -76, "y": 35, "reach": 3, "when": "IsAchievementRunning(4233) and IsAchievementObjectiveComplete(8740) and not IsAchievementObjectiveComplete(8741)", "deed": {"fight": 4925, "won": {"scene": [2337, 19777], "cast": [4857], "then": {"goals": [8741]}}}},
+    {"world": 1135, "x": -93, "y": -85, "reach": 4, "when": "IsAchievementRunning(4234) and IsAchievementObjectiveComplete(8745) and not IsAchievementObjectiveComplete(8746) and not IsDay()", "deed": {"scene": [2337, 19791], "then": {"goals": [8746], "scene": [1508, 19794], "then": {"goals": [8761]}}}}
+  ],
+  "goals": {
+    "8741": {},
+    "8746": {},
+    "8761": {},
+    "8786": {"talk": [4783]},
+    "8791": {"dungeon": 138},
+    "8810": {"kill": [4787]},
+    "8820": {"talk": [4783]},
+    "8824": {"dungeon": 139},
+    "8827": {"use": [29267, 29268, 29269]},
+    "8837": {"talk": [4802]},
+    "8895": {},
+    "8905": {"talk": [4746]},
+    "8915": {"talk": [4857]},
+    "8937": {"talk": [4864]},
+    "8938": {"talk": [4746]},
+    "8940": {"talk": [4863]},
+    "9292": {},
+    "9699": {"talk": [4863]},
+    "9740": {"use": [32170]},
+    "9745": {},
+    "11681": {"dungeon": 144}
+  },
+  "scenes": {
+    "8827": [2345, 19890]
+  }
+}

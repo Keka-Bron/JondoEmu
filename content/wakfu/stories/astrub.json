@@ -1,0 +1,55 @@
+{
+  "about": "Ours: Astrub: the craftsmen's taxes, the nations' guards, the Astrub Knight and the prologue's goals.",
+  "npcs": [
+    {"name": "E.Z. Yeast", "kind": 2775, "world": 527, "x": 25, "y": -34, "altitude": 4, "direction": 3, "dialog": 2297},
+    {"name": "N.D. Hammersmith", "kind": 2776, "world": 527, "x": 4, "y": 50, "altitude": 0, "direction": 3, "dialog": 2299},
+    {"name": "Wikan Dewitt", "kind": 3272, "world": 527, "x": 59, "y": 15, "altitude": 4, "direction": 3, "dialog": 2814},
+    {"name": "Missy Amulet", "kind": 2777, "world": 527, "x": -36, "y": 2, "altitude": 3, "direction": 3, "dialog": 2301},
+    {"name": "Amaknian Guard at Astrub", "kind": 1322, "world": 527, "x": 79, "y": -1, "altitude": 4, "direction": 3, "dialog": 2154, "dialogs": [2155, 2154]},
+    {"name": "Bontarian Guard at Astrub", "kind": 1324, "world": 527, "x": 88, "y": -7, "altitude": 4, "direction": 3, "dialog": 2156, "dialogs": [2157, 2156]},
+    {"name": "Brakmarian Guard at Astrub", "kind": 1437, "world": 527, "x": 79, "y": 18, "altitude": 4, "direction": 3, "dialog": 2158, "dialogs": [2159, 2158]},
+    {"name": "Sufokian Guard at Astrub", "kind": 1592, "world": 527, "x": 73, "y": 32, "altitude": 4, "direction": 3, "dialog": 2160, "dialogs": [2161, 2160]},
+    {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 0, "dialogs": [7156, 7155], "says": [{"dialog": 2772, "when": "not IsAchievementActive(1726) and not IsAchievementRunning(5568)"}]}
+  ],
+  "replies": {
+    "6693": 2773,
+    "6694": 0,
+    "5184": 0,
+    "5187": 0
+  },
+  "deeds": {
+    "6694": {"quests": [1726]}
+  },
+  "goals": {
+    "3299": {"kill": [3234, 2603]},
+    "9449": {"talk": [3257]},
+    "11517": {"quest": 1695},
+    "11518": {"quest": 1708}
+  },
+  "ends": {
+    "6849": 4242,
+    "6850": 4242,
+    "6851": 4242,
+    "6852": 4242,
+    "6853": 4242,
+    "6854": 4243,
+    "6855": 4243,
+    "6856": 4243,
+    "6857": 4243,
+    "6858": 4243,
+    "6859": 4244,
+    "6860": 4244,
+    "6861": 4244,
+    "6862": 4244,
+    "6863": 4244,
+    "6864": 4245,
+    "6866": 4245,
+    "6867": 4245,
+    "6868": 4245,
+    "6869": 4245,
+    "6833": 4232,
+    "6836": 4234,
+    "6834": 4233,
+    "6835": 4336
+  }
+}

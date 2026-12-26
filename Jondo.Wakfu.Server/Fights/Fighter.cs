@@ -166,10 +166,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
 
     /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
-    public IEnumerable<FightSpell> Castable => Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
+    public IEnumerable<FightSpell> Castable => Lasting.FindLast(each => each.Instead is not null)?.Instead ?? Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
 
     public int MostActionPoints => Math.Max(0, Who.ActionPoints + Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower));
-    public int MostMovementPoints => Math.Max(0, Who.MovementPoints + Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower));
+    public int MostMovementPoints => Lasting.FindLast(each => each.Effect.Action == EffectAction.SetMovementPoints)?.Value ?? Math.Max(0, Who.MovementPoints + Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower));
 
     private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
 
@@ -242,12 +242,16 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     /// <summary>Takes health away, once armour is gone, and gives back how much really went of both.</summary>
+    /// <summary>All it has been hurt in the fight.</summary>
+    public long Suffered { get; private set; }
+
     public int Hurt(int amount, bool throughArmor = false)
     {
         int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
         int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));
         Armor -= stopped;
         Health -= taken;
+        Suffered += taken;
         return stopped + taken;
     }
 

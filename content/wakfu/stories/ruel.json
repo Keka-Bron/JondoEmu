@@ -1,0 +1,36 @@
+{
+  "about": "Ours: Ruel the Bounty Hunter: the offer, the thief and the three suspects of the court; only the Sadida, with all the clues, is the right one to accuse.",
+  "npcs": [
+    {"name": "Ruel Stroud, by the court", "kind": 4573, "world": 527, "x": -25, "y": 2, "altitude": 0, "direction": 3, "dialog": 4194, "dialogs": [4144, 4195, 4150, 4142, 4146]},
+    {"name": "Pandawa of Ogrest's Cult, a suspect", "kind": 4693, "world": 1214, "x": 4, "y": -3, "altitude": 1, "direction": 3, "dialog": 4155, "acts": {"975": {}, "979": {}}},
+    {"name": "Ouginak of Ogrest's Cult, a suspect", "kind": 4695, "world": 1214, "x": 3, "y": 1, "altitude": 2, "direction": 3, "dialog": 4162, "acts": {"976": {}, "977": {}}},
+    {"name": "Sadida of Ogrest's Cult, a suspect", "kind": 4694, "world": 1214, "x": 6, "y": -1, "altitude": 3, "direction": 3, "dialog": 4173, "acts": {"974": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25019) >= 1", "goals": [8458]}, "978": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25019) >= 1", "goals": [8458]}}}
+  ],
+  "replies": {
+    "10351": 0,
+    "10443": 0,
+    "10446": 0,
+    "10344": 0,
+    "10463": 0,
+    "10434": 0,
+    "10433": 0
+  },
+  "deeds": {
+    "10363": {"when": "GetItemQuantity(25013) == 0", "gives": {"25013": 1}},
+    "10366": {"when": "GetItemQuantity(25014) == 0", "gives": {"25014": 1}},
+    "10390": {"when": "GetItemQuantity(25015) == 0", "gives": {"25015": 1}},
+    "10393": {"when": "GetItemQuantity(25016) == 0", "gives": {"25016": 1}},
+    "10408": {"when": "GetItemQuantity(25017) == 0", "gives": {"25017": 1}},
+    "10421": {"when": "GetItemQuantity(25018) == 0", "gives": {"25018": 1}},
+    "10433": {"when": "GetItemQuantity(25019) == 0", "gives": {"25019": 1}}
+  },
+  "goals": {
+    "8451": {},
+    "8459": {},
+    "8458": {}
+  },
+  "ends": {
+    "10351": 8451,
+    "10344": 8459
+  }
+}

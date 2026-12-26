@@ -1,0 +1,67 @@
+{
+  "about": "Ours: Wabbit Island: Li'l Owain in the Wa's castle, his gear, the Cawwot machine, the warehouse, the Wabbit Temple and the goals told by the Kween's chain.",
+  "npcs": [
+    {"name": "Li'l Owain, in the Wa's castle", "kind": 2585, "world": 1393, "x": 576, "y": 585, "altitude": 0, "direction": 3, "dialog": 2175, "dialogs": [2180]},
+    {"name": "Liz, in her house", "kind": 5547, "world": 1384, "x": 19, "y": -14, "altitude": 6, "direction": 3, "dialog": 5836, "says": [{"dialog": 5842, "when": "IsAchievementRunning(5177) and not IsAchievementObjectiveComplete(10746)"}]},
+    {"name": "Liz, at Inali's sanctuary", "kind": 5576, "world": 1384, "x": -27, "y": -48, "altitude": 6, "direction": 3, "dialog": 5854, "says": [{"dialog": 6113, "when": "IsAchievementRunning(5188) and not IsAchievementObjectiveComplete(10784)"}]},
+    {"name": "Wa Wabbit, holding court at the Fowtwess", "kind": 5581, "world": 1384, "x": -267, "y": -273, "altitude": 40, "direction": 3, "dialog": 0, "says": [{"dialog": 6040, "when": "IsAchievementRunning(5182) and IsAchievementObjectiveComplete(10854) and not IsAchievementObjectiveComplete(10855)"}, {"dialog": 6090, "when": "IsAchievementRunning(5187) and IsAchievementObjectiveComplete(10774) and not IsAchievementObjectiveComplete(10775)"}]},
+    {"name": "Wa Wabbit, awaiting your news", "kind": 5581, "world": 1384, "x": -113, "y": -52, "altitude": 2, "direction": 3, "dialog": 5861},
+    {"name": "Wabbit Stewawd, at the Fowtwess", "kind": 5578, "world": 1384, "x": -265, "y": -272, "altitude": 40, "direction": 3, "dialog": 6017},
+    {"name": "Guawd of the Kween's Cawwots", "kind": 5586, "world": 1384, "x": -288, "y": -186, "altitude": 12, "direction": 3, "dialog": 6084},
+    {"name": "Siw Bows, hiding in the warehouse", "kind": 2584, "world": 598, "x": 0, "y": 0, "altitude": 3, "direction": 3, "dialog": 0, "acts": {"410": {"when": "IsAchievementRunning(1482) and not IsAchievementObjectiveComplete(2753)", "fight": 2584, "won": {"goals": [2753]}}}},
+    {"name": "Pwofessow Womewo, in his fowbidden labowatowy", "kind": 2625, "world": 593, "x": -4, "y": 8, "altitude": 2, "direction": 3, "dialog": 2259}
+  ],
+  "deeds": {
+    "5220": {"quests": [1478]},
+    "5222": {"takes": {"17427": 1, "17428": 1, "17429": 1}, "goals": [2751]},
+    "5437": {"goals": [2948]},
+    "5436": {"takes": {"17535": 1}, "goals": [2835]},
+    "13471": {"takes": {"17535": 1}, "goals": [2835]}
+  },
+  "welcomes": [
+    {"world": 1393, "until": 0, "deed": {"quests": [1481]}}
+  ],
+  "touches": [
+    {"element": 19887, "when": "IsAchievementRunning(1513) and IsAchievementObjectiveComplete(2831) and not IsAchievementObjectiveComplete(2832)", "deed": {"goals": [2832]}},
+    {"element": 20107, "when": "IsAchievementRunning(1567) and not IsAchievementObjectiveComplete(2950)", "deed": {"goals": [2947], "fight": 2608, "won": {"goals": [2950]}}},
+    {"element": 20107, "when": "IsAchievementRunning(1569) and not IsAchievementObjectiveComplete(2951)", "deed": {"goals": [2949], "fight": 2741, "won": {"goals": [2951]}}}
+  ],
+  "counters": {
+    "nbWabbitlationdeLiz": {"kill": [2553]}
+  },
+  "goals": {
+    "2737": {"use": [19982]},
+    "2743": {"use": [19983]},
+    "2744": {"use": [19984]},
+    "2751": {},
+    "2754": {"kill": [2633]},
+    "2755": {"use": [19781]},
+    "2761": {"use": [19781]},
+    "2753": {},
+    "2947": {},
+    "2950": {},
+    "2948": {},
+    "2949": {},
+    "2951": {},
+    "2599": {"talk": [2685, 5581]},
+    "10650": {"talk": [2685, 5581]},
+    "2832": {},
+    "2834": {"make": [17535]},
+    "2835": {},
+    "10638": {"world": 1384},
+    "10822": {"use": [34769]},
+    "10649": {"kill": [2661]},
+    "10686": {"talk": [5948, 5541]},
+    "10755": {"kill": [5471]},
+    "10853": {"kill": [2570]},
+    "10812": {"dungeon": 73},
+    "10836": {"talk": [5537, 5536, 2613]},
+    "10839": {"talk": [5539]},
+    "10758": {"talk": [5546]},
+    "10762": {"talk": [5540]}
+  },
+  "areas": [
+    {"name": "Cawwot Hawvestews in revolt, near the throne room", "world": 1393, "x": 585, "y": 574, "radius": 5, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 145, "monsters": [2633]},
+    {"name": "Temple Guawdian, in the keeper's room", "world": 622, "x": 0, "y": -30, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 125, "monsters": [2661]}
+  ]
+}

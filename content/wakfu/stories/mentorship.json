@@ -1,0 +1,7 @@
+{
+  "about": "Ours: the mentorship: becoming a mentor is offered to new players of level 30 in Astrub.",
+  "welcomes": [
+    {"world": 527, "until": 0, "deed": {"quests": [2966]}}
+  ],
+  "goals": {}
+}

@@ -1,0 +1,25 @@
+{
+  "about": "Ours: the Turquoise, Ivory and Ebony Dofus stories. The damage record against Nox and the island's last secret are left out.",
+  "npcs": [
+    {"name": "Arlemia, at the workers' headquarters", "kind": 5787, "world": 1423, "x": 20, "y": 6, "altitude": -19, "direction": 3, "dialog": 0, "dialogs": [6871]}
+  ],
+  "replies": {
+    "13708": 0
+  },
+  "deeds": {
+    "12362": {"goals": [10109]},
+    "13708": {"goals": [10898]},
+    "15198": {"goals": [11470]}
+  },
+  "snares": [
+    {"world": 1400, "x": 0, "y": -37, "reach": 4, "when": "IsAchievementObjectiveComplete(10908) and not IsAchievementObjectiveComplete(10909)", "deed": {"scene": [2563, 22731], "then": {"goals": [10909]}}}
+  ],
+  "goals": {
+    "10109": {},
+    "10113": {"dungeon": 159, "stasis": 3, "competitive": true},
+    "10898": {},
+    "10908": {"dungeon": 194, "stasis": 2},
+    "10909": {},
+    "11470": {}
+  }
+}

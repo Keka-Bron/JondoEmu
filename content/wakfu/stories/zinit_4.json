@@ -1,0 +1,21 @@
+{
+  "about": "Ours: Mount Zinit, chapter 4. Otomai's replies give the two rounds of dungeons, Moze sits in the Sadida palace.",
+  "npcs": [
+    {"name": "Moze, in the palace", "kind": 1706, "world": 1267, "x": -72, "y": -68, "altitude": -1, "direction": 3, "dialog": 3980},
+    {"name": "Ogrest, in front of his lair", "kind": 4378, "world": 1124, "x": -13, "y": -127, "altitude": 21, "direction": 3, "dialog": 0, "acts": {"908": {"when": "IsAchievementRunning(3873) and not IsAchievementObjectiveComplete(8193)", "fight": 4378, "health": 1500000, "won": {"goals": [8193]}}}}
+  ],
+  "replies": {
+    "10041": 3981,
+    "10043": 3987
+  },
+  "deeds": {
+    "10126": {"quests": [3798]},
+    "10127": {"quests": [3799]},
+    "10041": {"goals": [7834]}
+  },
+  "goals": {
+    "7834": {},
+    "7663": {"reach": 5},
+    "8193": {}
+  }
+}

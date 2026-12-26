@@ -58,6 +58,9 @@ public static class EffectAction
     /// <summary>Another spell to cast by hand while it lasts, in a place of the client's bars.</summary>
     public const int LendSpell = 649;
 
+    /// <summary>Has the spells of a monster instead of its own.</summary>
+    public const int SpellsOfMonster = 933;
+
     /// <summary>As much of a characteristic as there is of another one, whatever that comes to be.</summary>
     public const int CopyStat = 1038;
 

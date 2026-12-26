@@ -101,6 +101,9 @@ public sealed class Challengers(
     }
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
+    public Challenger Playing(WakfuCharacter character, WakfuConnection client, int state) =>
+        Of(character, client) with { Spells = [], Passives = [spells.Being(state, 1)] };
+
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
         int level = Experience.LevelAt(character.Experience);

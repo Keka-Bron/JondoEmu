@@ -1,0 +1,39 @@
+{
+  "about": "Ours: Nations, chapter 2: the sunken temple door, the four archaosologists, Bovis's Lair and the first Orichalcum.",
+  "npcs": [
+    {"name": "Jenry Hones Jr., at the sunken temple door", "kind": 3828, "world": 1003, "x": -10, "y": -10, "altitude": 0, "direction": 3, "dialog": 3266, "dialogs": [3267]},
+    {"name": "Eminerell Lebbocq, at the big dig site", "kind": 4041, "world": 1135, "x": -45, "y": 80, "altitude": -60, "direction": 3, "dialog": 0, "says": [{"dialog": 3293, "when": "IsAchievementRunning(2703)"}]},
+    {"name": "Laura Craft, at the big dig site", "kind": 3814, "world": 1135, "x": -37, "y": 81, "altitude": -60, "direction": 3, "dialog": 3271, "says": [{"dialog": 3272, "when": "IsAchievementRunning(2704)"}]},
+    {"name": "Magnum Bairefute, at the hunters' camp", "kind": 3819, "world": 1134, "x": 16, "y": 8, "altitude": 0, "direction": 3, "dialog": 0, "says": [{"dialog": 3275, "when": "IsAchievementRunning(2705)"}, {"dialog": 3278, "when": "IsAchievementRunning(2707)"}, {"dialog": 3279, "when": "IsAchievementRunning(2709)"}, {"dialog": 3281, "when": "IsAchievementRunning(2712)"}]},
+    {"name": "Jenry Hones Sr., at the Temple of Scriptures", "kind": 2805, "world": 527, "x": -146, "y": 122, "altitude": -3, "direction": 3, "dialog": 2315}
+  ],
+  "replies": {
+    "8066": 3274,
+    "8065": 0,
+    "8071": 3273,
+    "8072": 0,
+    "8074": 3276,
+    "8075": 3277,
+    "8078": 0,
+    "8081": 0,
+    "8084": 3280,
+    "8085": 0,
+    "8087": 0,
+    "8094": 3283,
+    "8098": 3284,
+    "8102": 3285
+  },
+  "goals": {
+    "5335": {"use": [25603, 25604, 25605]},
+    "5336": {},
+    "5346": {},
+    "5349": {}
+  },
+  "ends": {
+    "8073": 5336,
+    "8103": 5349
+  },
+  "snares": [
+    {"world": 1002, "x": 8, "y": -14, "reach": 5, "when": "IsAchievementRunning(2711) and not IsAchievementObjectiveComplete(5346)", "deed": {"fight": 3838, "with": [3838, 3900], "won": {"goals": [5346]}}}
+  ]
+}

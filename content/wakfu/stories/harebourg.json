@@ -1,0 +1,34 @@
+{
+  "about": "Ours: the courtyard of Harebourg Castle and the Count's return by the old Gallewy, its elevator and the site.",
+  "npcs": [
+    {"name": "Porous Slimsis, in the courtyard", "kind": 2392, "world": 508, "x": 20, "y": 10, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"276": {"when": "IsAchievementRunning(1190) and not IsAchievementObjectiveComplete(2313)", "gives": {"15861": 1}, "goals": [2313]}}}
+  ],
+  "welcomes": [
+    {"world": 508, "until": 0, "deed": {"quests": [1189]}},
+    {"world": 508, "until": 0, "deed": {"quests": [1190]}}
+  ],
+  "touches": [
+    {"element": 18088, "when": "IsAchievementRunning(1190) and IsAchievementObjectiveComplete(2149) and IsAchievementObjectiveComplete(2311) and IsAchievementObjectiveComplete(2313) and not IsAchievementObjectiveComplete(2315)", "deed": {"goals": [2315]}},
+    {"element": 20146, "when": "IsAchievementRunning(1422) and not IsAchievementObjectiveComplete(2614)", "deed": {"goals": [2614], "travel": [603, 0, -15, 6]}}
+  ],
+  "snares": [
+    {"world": 602, "x": 6, "y": -75, "reach": 5, "when": "IsAchievementRunning(1492) and not IsAchievementObjectiveComplete(2792)", "deed": {"goals": [2792]}}
+  ],
+  "goals": {
+    "2149": {"kill": [2388]},
+    "2311": {"kill": [2390]},
+    "2313": {},
+    "2315": {},
+    "2793": {"world": 1384},
+    "2609": {"world": 601},
+    "2794": {"world": 602},
+    "2613": {"world": 602},
+    "2792": {},
+    "2614": {},
+    "2615": {"use": [19651]}
+  },
+  "areas": [
+    {"name": "Slimsis, in the courtyard of Harebourg Castle", "world": 508, "x": -30, "y": 0, "radius": 6, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 120, "monsters": [2388]},
+    {"name": "Nileza's Assistant, in the courtyard of Harebourg Castle", "world": 508, "x": -20, "y": -30, "radius": 6, "groups": 1, "smallest": 1, "biggest": 2, "maxLevel": 120, "monsters": [2390]}
+  ]
+}

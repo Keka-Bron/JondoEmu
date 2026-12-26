@@ -327,9 +327,9 @@ public sealed partial class QuestHandler(
         && book.ByCount[counter.Key].Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true));
 
     /// <summary>Takes from a player all that a goal wants, or nothing.</summary>
-    public async Task<bool> HandOverAsync(WakfuConnection client, IReadOnlyDictionary<int, int> wanted)
+    public async Task<bool> HandOverAsync(WakfuConnection client, IReadOnlyDictionary<int, int> wanted, int kamas = 0)
     {
-        if (client.Belongings is not { } belongings || wanted.Any(each => belongings.Count(each.Key) < each.Value))
+        if (client.Belongings is not { } belongings || wanted.Any(each => belongings.Count(each.Key) < each.Value) || kamas > 0 && !await items.PayAsync(client, -kamas))
             return false;
         foreach (var (item, quantity) in wanted)
             await items.TakeAsync(client, item, quantity);

@@ -1,0 +1,26 @@
+{
+  "about": "Ours: the wild lands of the Misty Isle. The Grambos take their goods in the Egg Cavern, and the Bworks' two assaults are fought at their herd.",
+  "npcs": [
+    {"name": "Grambo, among the eggs", "kind": 5749, "world": 1436, "x": -2, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6757, 6867]}
+  ],
+  "deeds": {
+    "14691": {"takes": {"31790": 10}, "goals": [11301]},
+    "14692": {"takes": {"31760": 10}, "goals": [11302]}
+  },
+  "snares": [
+    {"world": 1436, "x": -2, "y": -8, "reach": 20, "when": "IsAchievementRunning(5339) and IsAchievementObjectiveComplete(11297) and IsAchievementObjectiveComplete(11301) and IsAchievementObjectiveComplete(11302) and not IsAchievementObjectiveComplete(11358)", "deed": {"scene": [2595, 23164], "cast": [5749, 5749], "then": {"goals": [11358]}}},
+    {"world": 1401, "x": -73, "y": -205, "reach": 4, "when": "IsAchievementRunning(5340) and not IsAchievementObjectiveComplete(11298)", "deed": {"scene": [2588, 23153], "then": {"goals": [11298]}}},
+    {"world": 1401, "x": 27, "y": -51, "reach": 5, "when": "IsAchievementRunning(5341) and IsAchievementObjectiveComplete(11269) and not IsAchievementObjectiveComplete(11270)", "deed": {"goals": [11270]}},
+    {"world": 1401, "x": 69, "y": -82, "reach": 6, "when": "IsAchievementRunning(5346) and not IsAchievementObjectiveComplete(11185)", "deed": {"fight": 5681, "with": [5681, 5681], "won": {"goals": [11185]}}},
+    {"world": 1401, "x": 69, "y": -82, "reach": 6, "when": "IsAchievementRunning(5346) and IsAchievementObjectiveComplete(11185) and not IsAchievementObjectiveComplete(11186)", "deed": {"fight": 5639, "with": [5639, 5639], "won": {"goals": [11186]}}}
+  ],
+  "goals": {
+    "11185": {},
+    "11186": {},
+    "11270": {},
+    "11298": {},
+    "11301": {},
+    "11302": {},
+    "11358": {}
+  }
+}

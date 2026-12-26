@@ -1,0 +1,20 @@
+{
+  "about": "Ours: Shadofang: the Mayor of Forfut, Jenry Hones Sr. at the Temple of Scriptures, the Evil Door to the item dimension and the ring.",
+  "npcs": [
+    {"name": "Mayor of Forfut", "kind": 1818, "world": 327, "x": 0, "y": 0, "altitude": -45, "direction": 3, "dialog": 1822, "says": [{"dialog": 1821, "when": "IsAchievementObjectiveComplete(8844) and not IsAchievementObjectiveComplete(8849)"}]},
+    {"name": "Jenry Hones Sr., at the Temple of Scriptures", "kind": 2805, "world": 436, "x": 0, "y": 0, "altitude": 0, "direction": 3, "dialog": 2315}
+  ],
+  "deeds": {
+    "10616": {"goals": [8849]},
+    "10619": {"goals": [8856]}
+  },
+  "goals": {
+    "8831": {"world": 327},
+    "8849": {},
+    "8855": {"world": 436},
+    "8856": {},
+    "8862": {"world": 1232},
+    "8850": {"world": 1233},
+    "8851": {"world": 1229}
+  }
+}

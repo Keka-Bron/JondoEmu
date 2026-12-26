@@ -1,0 +1,34 @@
+{
+  "about": "Ours: Eliocalypse chapter 2. Boats and zaaps bring the player to each city; the client's own films close the goals its scripts close.",
+  "npcs": [
+    {"name": "King Sheran Sharm, in his throne room", "kind": 1386, "world": 1264, "x": -70, "y": -108, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [1149]}
+  ],
+  "replies": {
+    "11714": 4779,
+    "11715": 4780
+  },
+  "deeds": {
+    "11653": {"goals": [9753]},
+    "11716": {"goals": [9770]}
+  },
+  "welcomes": [
+    {"world": 1264, "until": 9767, "deed": {"when": "IsAchievementRunning(4703) and GetRealLevel() >= 171 and not IsAchievementObjectiveComplete(9767)", "goals": [9767]}},
+    {"world": 843, "until": 9823, "deed": {"when": "IsAchievementRunning(4706) and not IsAchievementObjectiveComplete(9823)", "scene": [2408, 20760], "then": {"goals": [9823]}}}
+  ],
+  "snares": [
+    {"world": 1136, "x": -41, "y": -27, "reach": 3, "when": "IsAchievementObjectiveComplete(9755) and not IsAchievementObjectiveComplete(9756) and not IsDay()", "deed": {"scene": [2395, 20647], "cast": [5152, 5152, 5152, 5152, 5152], "then": {"scene": [2395, 20648], "cast": [5152], "then": {"scene": [2395, 20649], "cast": [5152, 5152, 5152, 5152], "then": {"scene": [2395, 20650], "cast": [5152], "then": {"scene": [2395, 20651], "cast": [5152], "then": {"goals": [9756]}}}}}}},
+    {"world": 1136, "x": 6, "y": -50, "reach": 6, "when": "IsAchievementObjectiveComplete(9789) and not IsAchievementObjectiveComplete(9790)", "deed": {"scene": [2400, 20739], "then": {"goals": [9790]}}}
+  ],
+  "goals": {
+    "9752": {"world": 1136},
+    "9753": {},
+    "9759": {"world": 1137},
+    "9767": {},
+    "9770": {},
+    "9773": {"world": 923},
+    "9776": {"world": 843},
+    "9779": {"world": 923},
+    "9782": {"world": 843},
+    "9785": {"world": 922}
+  }
+}

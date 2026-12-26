@@ -197,20 +197,34 @@ public sealed partial class FightHandler(
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
     /// <param name="kinds">Who it is, and those at its side.</param>
-    /// <param name="health">What it lasts; 0 is what its kind does.</param>
     /// <param name="after">What happens then, and whether it was won.</param>
-    public async Task MeetAsync(WakfuConnection client, IReadOnlyList<int> kinds, int health, Func<WakfuConnection, bool, Task> after)
+    public async Task MeetAsync(WakfuConnection client, IReadOnlyList<int> kinds, Ordeal how, Func<WakfuConnection, bool, Task> after)
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
         IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true }, place.Copy);
         foreach (MonsterGroup group in come)
         {
-            (group.After, group.Health) = (after, health);
+            (group.After, group.Health, group.Ordeal) = (after, how.Health, how);
             await AttackAsync(client, group.Monsters[0].Id);
             if (!group.Fighting)
                 await monsters.SendAwayAsync([group]);
         }
+    }
+
+    /// <summary>A player plays a game of crates by itself.</summary>
+    /// <param name="after">What happens when it ends, and whether every crate was in its place.</param>
+    public async Task PuzzleAsync(WakfuConnection client, Puzzle puzzle, Func<WakfuConnection, bool, Task> after)
+    {
+        if (client.Character is not { } character || IsFighting(client) || Challengers is not { } challengers || population.Monsters is not { } monsters
+            || challengers.KindOf(puzzle.Crate) is not { } crate)
+            return;
+        Place start = character.Place with { X = puzzle.Start[0], Y = puzzle.Start[1], Altitude = (short)puzzle.Start[2] };
+        var group = new MonsterGroup(0, new MonsterArea(start.World, start.X, start.Y, 0, 0, [puzzle.Crate]) { Passing = true },
+            [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), crate, crate.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))]) { After = after };
+        log($"character {character.Id} plays with {group.Monsters.Count} crates");
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), new Arena(start, walks.Maps, level: true), [challengers.Playing(character, client, puzzle.State) with { Place = start }],
+            [.. challengers.Of(group).Select(each => each with { FromWave = true })], clock, EndAsync, puzzle) { Log = log, Elsewhere = Ask, Against = group });
     }
 
     /// <summary>What somebody was doing ends when it goes to fight.</summary>
@@ -218,6 +232,9 @@ public sealed partial class FightHandler(
 
     /// <summary>Some players have beaten together the boss of a dungeon, in the competition, in so many turns.</summary>
     public Func<IReadOnlyList<WakfuConnection>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
+
+    /// <summary>Some monsters have been beaten, which may have had something for a quest.</summary>
+    public Func<WakfuConnection, IReadOnlyList<int>, Task> Found { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>Somebody has fallen against monsters.</summary>
     public Func<WakfuConnection, Task> Fell { get; set; } = _ => Task.CompletedTask;
@@ -467,6 +484,7 @@ public sealed partial class FightHandler(
                 await after(client, won);
             if (!won)
                 continue;
+            await Found(client, [.. beaten.Select(monster => monster.Kind.Id)]);
             await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], facts);
             await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)

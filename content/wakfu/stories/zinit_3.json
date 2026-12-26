@@ -1,0 +1,54 @@
+{
+  "about": "Ours: Mount Zinit, chapter 3. The Sadida court in the palace (the client's old world 321 has no ground), Otomai on the second part of the Summit and the hand-overs as their dialogs tell them.",
+  "npcs": [
+    {"name": "King Sheran Sharm, in his palace", "kind": 1386, "world": 1267, "x": -68, "y": -76, "altitude": -2, "direction": 3, "dialog": 1149},
+    {"name": "Renata, in the palace", "kind": 1389, "world": 1267, "x": -65, "y": -72, "altitude": -2, "direction": 3, "dialog": 3976},
+    {"name": "Canar, in the palace", "kind": 1388, "world": 1267, "x": -66, "y": -79, "altitude": -2, "direction": 3, "dialog": 3975},
+    {"name": "Otomai, on the second part of the Summit", "kind": 4272, "world": 1124, "x": 26, "y": -121, "altitude": -17, "direction": 3, "dialog": 3966}
+  ],
+  "replies": {
+    "10028": 3977,
+    "10030": 3978,
+    "10037": 3974,
+    "10038": 1149,
+    "10039": 3979,
+    "10050": 3986,
+    "10060": 3991,
+    "10062": 3992,
+    "10064": 3993
+  },
+  "ends": {
+    "10035": 7634,
+    "10033": 7631
+  },
+  "deeds": {
+    "10027": {"goals": [7630]},
+    "10035": {"goals": [7634], "travel": [1149, -3, 1, 0]},
+    "10051": {"takes": {"22791": 10}, "gives": {"22792": 1}, "goals": [7638]},
+    "10059": {"takes": {"22793": 3}, "goals": [7645]},
+    "10061": {"takes": {"22792": 1}, "goals": [7646]},
+    "10063": {"takes": {"22794": 1}, "gives": {"22795": 1}, "goals": [7647]}
+  },
+  "finds": [
+    {"monsters": [4259], "item": 22797, "percent": 100, "when": "IsAchievementRunning(3694) and IsAchievementObjectiveComplete(7655) and not IsAchievementObjectiveComplete(7656)"},
+    {"monsters": [4258], "item": 23754, "percent": 100, "when": "IsAchievementRunning(3694) and IsAchievementObjectiveComplete(7655) and not IsAchievementObjectiveComplete(7657)"}
+  ],
+  "snares": [
+    {"world": 1147, "x": -7, "y": -36, "reach": 3, "when": "IsAchievementRunning(3687) and IsAchievementObjectiveComplete(7639) and not IsAchievementObjectiveComplete(7640)", "deed": {"fight": 4452, "with": [4452, 4452], "won": {"gives": {"22793": 3}, "goals": [7640]}}}
+  ],
+  "goals": {
+    "7629": {"world": 1264},
+    "7630": {},
+    "7631": {},
+    "7634": {},
+    "7635": {"world": 1147},
+    "7638": {},
+    "7640": {},
+    "7645": {},
+    "7646": {},
+    "7647": {},
+    "7653": {"use": [28490]},
+    "7656": {"kill": [4259]},
+    "7657": {"kill": [4258]}
+  }
+}

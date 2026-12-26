@@ -382,6 +382,13 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
                 Keep(effect, scene, target, amount, turns, lent with { Uid = lent.Id },
                     [(10, lent.Id), (14, ValueOf(effect, 3, scene.Level) ?? -1), (19, amount), (20, ValueOf(effect, 1, scene.Level) ?? -1)]);
                 return 0;
+            case EffectAction.SpellsOfMonster when spell.SummonOf(amount, target.Who.Level) is { } whose:
+                fight.Stay(new Lasting(fight.NextNumber(), effect, scene.Caster, target, -1)
+                {
+                    Value = amount, Source = scene.State, From = scene.From, Level = scene.Level, Detail = [(14, ValueOf(effect, 1, scene.Level) ?? 0)],
+                    Instead = [.. whose.Spells.Select(each => each with { Uid = each.Id })], Shown = !scene.IsOwn,
+                });
+                return 0;
             case EffectAction.CopyStat:
                 (int to, bool targets) = (ValueOf(effect, 1, scene.Level) ?? 0, ValueOf(effect, 2, scene.Level) == 1);
                 (int part, int atMost, int atLeast) = (ValueOf(effect, 3, scene.Level) ?? 100, ValueOf(effect, 4, scene.Level) ?? 0, ValueOf(effect, 5, scene.Level) ?? int.MinValue);

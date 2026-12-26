@@ -1,0 +1,72 @@
+{
+  "about": "Ours: The Voyager, prologue: Pandora at home in Astrub, the trip to Chillberg Island and back, the Temple of Scriptures.",
+  "npcs": [
+    {"name": "Pandora, in her house", "kind": 3150, "world": 838, "x": 2, "y": -2, "altitude": 0, "direction": 3, "dialog": 2607},
+    {"name": "Pandora, at the foot of the tower", "kind": 3168, "world": 840, "x": -3, "y": -1, "altitude": -20, "direction": 3, "dialog": 2620},
+    {"name": "Pandora, in the Trophy Room", "kind": 3082, "world": 842, "x": 0, "y": -4, "altitude": 14, "direction": 3, "dialog": 0},
+    {"name": "Pandora, in the machine room", "kind": 3108, "world": 839, "x": -9, "y": 3, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [2622, 2621]}
+  ],
+  "welcomes": [
+    {"world": 527, "until": 0, "deed": {"quests": [1947]}}
+  ],
+  "replies": {
+    "6252": 2611,
+    "6263": 2612,
+    "6264": 2670,
+    "6408": 2660,
+    "6386": 2661,
+    "6402": 2661,
+    "6387": 2662,
+    "6403": 2662,
+    "6388": 2606,
+    "6251": 0,
+    "10551": 0,
+    "6253": 2608,
+    "6254": 0,
+    "6384": 0,
+    "6255": 0,
+    "6290": 0,
+    "6291": 0,
+    "6401": 2665,
+    "6404": 2665,
+    "6389": 2665,
+    "6395": 0,
+    "6390": 2663,
+    "6391": 2664,
+    "6394": 0
+  },
+  "deeds": {
+    "6251": {"when": "IsAchievementRunning(1948)", "goals": [3961]},
+    "6255": {"goals": [3962], "travel": [840, -3, -1, -20]},
+    "6290": {"travel": [527, -151, 111, 0]}
+  },
+  "touches": [
+    {"element": 22323, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22324, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22325, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22326, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22327, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22328, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22329, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22330, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
+    {"element": 22323, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22324, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22325, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22326, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22327, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22328, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22329, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
+    {"element": 22330, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}}
+  ],
+  "goals": {
+    "3959": {"world": 838},
+    "3960": {"world": 838},
+    "3961": {},
+    "3962": {},
+    "3963": {"talk": [3082]},
+    "3964": {},
+    "3965": {},
+    "3967": {"world": 436},
+    "3968": {"use": [22422]}
+  }
+}

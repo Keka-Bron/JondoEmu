@@ -1,0 +1,15 @@
+{
+  "about": "Ours: Shhhudoku Kingdom: the infantry, the king and the truth about Grampar's Tooth.",
+  "snares": [
+    {"world": 1295, "x": -129, "y": -103, "reach": 6, "when": "IsAchievementRunning(4872) and IsAchievementObjectiveComplete(10046) and not IsAchievementObjectiveComplete(10047)", "deed": {"fight": 2074, "with": [2074, 2074], "lost": {"goals": [10047]}}},
+    {"world": 1295, "x": -105, "y": -59, "reach": 6, "when": "IsAchievementRunning(4874) and not IsAchievementObjectiveComplete(10056)", "deed": {"fight": 2100, "won": {"goals": [10056]}}},
+    {"world": 1295, "x": -139, "y": -148, "reach": 6, "when": "IsAchievementRunning(652) and IsAchievementObjectiveComplete(1397)", "deed": {"fight": 2088, "won": {"goals": [1418]}}},
+    {"world": 1295, "x": -139, "y": -148, "reach": 6, "when": "IsAchievementComplete(652) and not IsAchievementActive(653)", "deed": {"quests": [653]}}
+  ],
+  "goals": {
+    "10047": {},
+    "10056": {},
+    "1418": {},
+    "1399": {"make": [14540]}
+  }
+}

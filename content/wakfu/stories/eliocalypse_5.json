@@ -1,0 +1,23 @@
+{
+  "about": "Ours: Eliocalypse chapter 5. Juspark's talk and Rushu's Palace; the pacts, rift fights and other-world elements of Reminiscence are left out.",
+  "npcs": [
+    {"name": "Rushu, in his palace", "kind": 5763, "world": 1391, "x": -40, "y": 6, "altitude": -4, "direction": 3, "dialog": 5609, "says": [{"dialog": 6268, "when": "IsAchievementRunning(4996) and IsAchievementObjectiveComplete(10349) and not IsAchievementObjectiveComplete(11176)"}]}
+  ],
+  "replies": {
+    "12743": 5235
+  },
+  "deeds": {
+    "12452": {"goals": [10287]},
+    "12730": {"goals": [10287]}
+  },
+  "goals": {
+    "10287": {},
+    "10299": {"quest": 4953},
+    "10300": {"quest": 4964},
+    "10301": {"quest": 4986},
+    "10302": {"quest": 4990},
+    "10303": {"quest": 4993},
+    "10347": {"world": 1391},
+    "10524": {"world": 1147}
+  }
+}

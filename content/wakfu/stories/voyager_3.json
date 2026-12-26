@@ -1,0 +1,37 @@
+{
+  "about": "Ours: The Voyager, chapter 3: from the Wiseman of Enurado to the past of the Xelorium and Sram's ambushes.",
+  "npcs": [
+    {"name": "Explorancient, before her house", "kind": 3405, "world": 922, "x": -29, "y": 44, "altitude": -35, "direction": 3, "dialog": 0, "dialogs": [3048, 3050, 3067]}
+  ],
+  "replies": {
+    "7591": 3051,
+    "7592": 0,
+    "7585": 3049,
+    "7584": 0,
+    "7633": 3067,
+    "7587": 0,
+    "7634": 3068,
+    "7635": 3069,
+    "7636": 0,
+    "7638": 0,
+    "7588": 0
+  },
+  "deeds": {
+    "7592": {"when": "IsAchievementActive(2444) or IsAchievementActive(2445) or IsAchievementActive(2531)", "goals": [4846, 4847, 5025, 4848], "travel": [922, -23, 39, -40]}
+  },
+  "snares": [
+    {"world": 922, "x": -23, "y": 39, "reach": 10, "when": "IsAchievementRunning(2447)", "deed": {"fight": 3122, "with": [3122, 3122], "won": {"goals": [4849]}}},
+    {"world": 922, "x": -29, "y": 44, "reach": 6, "when": "IsAchievementRunning(2449)", "deed": {"fight": 3122, "with": [3122, 3122, 3122], "won": {"goals": [4851]}}}
+  ],
+  "touches": [
+    {"element": 25093, "when": "IsAchievementRunning(2448) and IsAchievementObjectiveComplete(4850)", "deed": {"goals": [4855]}}
+  ],
+  "goals": {
+    "4846": {},
+    "4847": {},
+    "5025": {},
+    "4848": {"world": 922},
+    "4849": {},
+    "4851": {}
+  }
+}

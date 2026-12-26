@@ -1,0 +1,30 @@
+{
+  "about": "Ours: the mercenary contracts of Mount Zinit: the pillars, the finds of the Summit, the beasts of the dungeons and Otomai's culprit.",
+  "npcs": [
+    {"name": "Mount Zinit Mercenary, at the Summit post", "kind": 4320, "world": 1124, "x": -12, "y": 1, "altitude": 28, "direction": 3, "dialog": 3999}
+  ],
+  "deeds": {
+    "9798": {"goals": [7037]},
+    "10093": {"goals": [7730]}
+  },
+  "touches": [
+    {"element": 27966, "when": "IsAchievementRunning(3575) and not IsAchievementObjectiveComplete(7447)", "deed": {"goals": [7447]}},
+    {"element": 27967, "when": "IsAchievementRunning(3575) and not IsAchievementObjectiveComplete(7448)", "deed": {"goals": [7448]}},
+    {"element": 27968, "when": "IsAchievementRunning(3575) and not IsAchievementObjectiveComplete(7449)", "deed": {"goals": [7449]}},
+    {"element": 27969, "when": "IsAchievementRunning(3575) and not IsAchievementObjectiveComplete(7450)", "deed": {"goals": [7450]}}
+  ],
+  "goals": {
+    "7037": {},
+    "7447": {},
+    "7448": {},
+    "7449": {},
+    "7450": {},
+    "7730": {},
+    "7518": {"kill": [4327]},
+    "7519": {"use": [28072]},
+    "7727": {"use": [28480]},
+    "7728": {"use": [28481]},
+    "7729": {"use": [28482]},
+    "7739": {"kill": [4400]}
+  }
+}

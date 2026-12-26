@@ -1,0 +1,12 @@
+{
+  "about": "Ours: Bilbiza: the call of the new shores and the Jellix Show.",
+  "welcomes": [
+    {"world": 527, "until": 0, "deed": {"quests": [1512]}},
+    {"world": 527, "until": 0, "deed": {"quests": [1510]}},
+    {"world": 458, "until": 0, "deed": {"quests": [1272]}}
+  ],
+  "goals": {
+    "2826": {"world": 458},
+    "2830": {"world": 458}
+  }
+}

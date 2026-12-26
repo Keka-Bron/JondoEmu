@@ -1,0 +1,21 @@
+{
+  "about": "Ours: Eliocalypse chapter 1. The client's films of Pandalucia close the goals they close in its own scripts; Amalia stands in the Sadida Kingdom.",
+  "npcs": [
+    {"name": "Amalia Sheran Sharm, who has never left the kingdom", "kind": 4571, "world": 1264, "x": -67, "y": -108, "altitude": 0, "direction": 3, "dialog": 4095}
+  ],
+  "deeds": {
+    "11570": {"goals": [9599]}
+  },
+  "welcomes": [
+    {"world": 1252, "until": 9574, "deed": {"when": "IsAchievementRunning(4659) and not IsAchievementObjectiveComplete(9574)", "scene": [2379, 20416], "then": {"goals": [9574]}}},
+    {"world": 1252, "until": 9681, "deed": {"when": "IsAchievementObjectiveComplete(9577) and not IsAchievementObjectiveComplete(9681)", "scene": [2379, 20466], "then": {"goals": [9681]}}}
+  ],
+  "snares": [
+    {"world": 516, "x": 8, "y": -362, "reach": 4, "when": "IsAchievementRunning(4661) and IsAchievementObjectiveComplete(9583) and not IsAchievementObjectiveComplete(9584)", "deed": {"scene": [1528, 20433], "then": {"fight": 2350, "with": [2352, 2353], "won": {"scene": [1528, 20436], "then": {"goals": [9584]}}}}},
+    {"world": 1252, "x": -49, "y": -205, "reach": 3, "when": "IsAchievementRunning(4662) and IsAchievementObjectiveComplete(9597) and not IsAchievementObjectiveComplete(9598)", "deed": {"fight": 4480, "won": {"scene": [2379, 20473], "cast": [5152], "then": {"goals": [9598]}}}},
+    {"world": 1252, "x": -23, "y": -17, "reach": 3, "when": "IsAchievementRunning(4662) and IsAchievementObjectiveComplete(9598) and not IsAchievementObjectiveComplete(9682)", "deed": {"scene": [2379, 20475], "cast": [5152], "then": {"goals": [9682]}}}
+  ],
+  "goals": {
+    "9599": {}
+  }
+}

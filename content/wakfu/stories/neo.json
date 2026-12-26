@@ -1,0 +1,14 @@
+{
+  "about": "Ours: the Neo Hunter hands out one of the boss hunts, and Karn's feast is played through his own talks.",
+  "npcs": [
+    {"name": "Neo Hunter, at the Neo headquarters", "kind": 5818, "world": 1464, "x": 4, "y": 2, "altitude": 0, "direction": 3, "dialog": 7170}
+  ],
+  "deeds": {
+    "14927": {"goals": [11446]},
+    "14945": {"quests": [5546]},
+    "15295": {"oneOf": 951}
+  },
+  "goals": {
+    "11446": {}
+  }
+}

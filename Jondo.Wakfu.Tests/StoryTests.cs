@@ -72,15 +72,25 @@ public sealed class StoryTests
                 Check(replies.Contains(reply) && (next == 0 || dialogs.ContainsKey(next)), $"reply {reply} to {next}");
             foreach (int reply in people.Deeds.Keys)
                 Check(replies.Contains(reply), $"reply {reply} does something");
-            foreach (Deed deed in people.Deeds.Values.Concat(people.Welcomes.Select(each => each.Deed)).Concat(people.Snares.Select(each => each.Deed)).Concat(people.Touches.Select(each => each.Deed)).SelectMany(deed => deed.All))
+            foreach (Deed deed in people.Deeds.Values.Concat(people.Welcomes.Select(each => each.Deed)).Concat(people.Snares.Select(each => each.Deed)).Concat(people.Touches.Select(each => each.Deed)).Concat((people.Npcs ?? []).SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All))
             {
                 Check(deed.Goals.All(goals.Contains) && deed.Quests.All(quests.ContainsKey), $"goals {string.Join(',', deed.Goals)} quests {string.Join(',', deed.Quests)}");
+                Check(deed.Dialog == 0 || dialogs.ContainsKey(deed.Dialog), $"dialog {deed.Dialog}");
                 Check(deed.OneOf == 0 || quests.Values.Any(quest => quest.Category == deed.OneOf), $"one of {deed.OneOf}");
+                if (deed.Puzzle is { } puzzle)
+                {
+                    long where = (people.Npcs ?? []).First(npc => npc.Acts.Values.SelectMany(act => act.All).Contains(deed)).World;
+                    Check(puzzle.Crates.Concat(puzzle.Targets).Append(puzzle.Start).All(cell => maps.CanStand(new Place(where, cell[0], cell[1], (short)cell[2]))) && puzzle.Crates.Count >= puzzle.Targets.Count
+                        && monsters.Contains(puzzle.Crate), $"the crates of {where}");
+                }
+
                 Check((deed.Fight == 0 || monsters.Contains(deed.Fight)) && deed.With.All(monsters.Contains), $"fight {deed.Fight}");
                 Check(deed.Takes.Keys.Concat(deed.Gives.Keys).All(items.Contains), $"items {string.Join(',', deed.Takes.Keys.Concat(deed.Gives.Keys))}");
                 Check(deed.Travel is not [var world, var x, var y, var altitude] || maps.CanStand(new Place(world, x, y, (short)altitude)), $"travel {string.Join(',', deed.Travel)}");
             }
 
+            foreach (Find find in people.Finds)
+                Check(find.Monsters.All(monsters.Contains) && items.Contains(find.Item) && find.Percent is > 0 and <= 100 && find.When.Length > 0, $"find {find.Item}");
             foreach (Snare snare in people.Snares)
                 Check(maps.Nearest(snare.World, snare.X, snare.Y, Math.Max(2, snare.Reach)) is not null, $"nobody walks to {snare.World} {snare.X} {snare.Y}");
         }

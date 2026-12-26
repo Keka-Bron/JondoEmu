@@ -119,7 +119,7 @@ public sealed class Scenery
         List<ElementState> fresh =
         [
             .. Elements!.Of(place.World).Values
-                .Where(element => IsShown(element) && Touch(SquareOf(element.X, element.Y), square)
+                .Where(element => (IsShown(element) || Reveals(client, element.Id)) && Touch(SquareOf(element.X, element.Y), square)
                     && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
                 .Select(StateOf),
         ];
@@ -128,6 +128,9 @@ public sealed class Scenery
         foreach (IToClient more in More(place, cell => SquareOf(cell) is var of && Touch(of, square) && !(sameWorld && Touch(of, last))))
             await client.SendAsync(more);
     }
+
+    /// <summary>Whether a quest of a player shows it something that others do not see.</summary>
+    public Func<WakfuConnection, long, bool> Reveals { get; set; } = (_, _) => false;
 
     /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
     public static bool IsShown(WorldElement element) => !element.FromTheClient && element.Kind switch

@@ -1,0 +1,33 @@
+{
+  "about": "Ours: Mount Zinit, chapter 1. Otomai and Mishell where the client's goals put them, the Silo by walking on it, and the inhibitors by their own sources.",
+  "npcs": [
+    {"name": "Otomai, on the Wild Beach", "kind": 5854, "world": 1118, "x": -5, "y": 5, "altitude": 0, "direction": 3, "dialog": 3849},
+    {"name": "Otomai, on the Lower Slope", "kind": 4273, "world": 1120, "x": 5, "y": 5, "altitude": 4, "direction": 3, "dialog": 3849},
+    {"name": "Mishell, in the Schnek Cave", "kind": 4305, "world": 1119, "x": 46, "y": -3, "altitude": 12, "direction": 3, "dialog": 3845},
+    {"name": "Nostalgic Gravedigger, in Harebourg Castle", "kind": 4308, "world": 508, "x": 26, "y": -31, "altitude": 4, "direction": 3, "dialog": 0, "acts": {"849": {"when": "IsAchievementRunning(3095) and IsAchievementObjectiveComplete(6933) and IsAchievementObjectiveComplete(6934) and IsAchievementObjectiveComplete(6935) and not IsAchievementObjectiveComplete(6936)", "fight": 4308, "won": {"goals": [6936]}}}}
+  ],
+  "deeds": {
+    "9802": {"takes": {"21697": 1}, "goals": [6899]}
+  },
+  "snares": [
+    {"world": 1118, "x": -9, "y": 2, "reach": 1, "when": "IsAchievementRunning(3092) and IsAchievementObjectiveComplete(6449) and not IsAchievementObjectiveComplete(6726)", "deed": {"goals": [6726]}},
+    {"world": 507, "x": 18, "y": 9, "reach": 6, "when": "IsAchievementRunning(3095) and not IsAchievementObjectiveComplete(6932)", "deed": {"goals": [6932]}},
+    {"world": 1120, "x": 5, "y": 5, "reach": 6, "when": "GetRealLevel() >= 140 and not IsAchievementActive(3278) and not IsAchievementComplete(3278)", "deed": {"quests": [3278]}},
+    {"world": 1120, "x": 5, "y": 5, "reach": 6, "when": "IsAchievementRunning(3375) and not IsAchievementObjectiveComplete(7107) and IsAchievementComplete(3322) and IsAchievementComplete(3323) and IsAchievementComplete(3324) and IsAchievementComplete(3325) and IsAchievementComplete(3326) and IsAchievementComplete(3327) and IsAchievementComplete(3328) and IsAchievementComplete(3329) and IsAchievementComplete(3330) and IsAchievementComplete(3331)", "deed": {"goals": [7107], "gives": {"22120": 1}}}
+  ],
+  "goals": {
+    "6439": {"world": 986},
+    "6922": {"kill": [4251]},
+    "6726": {},
+    "6932": {},
+    "6899": {},
+    "6936": {},
+    "7107": {},
+    "7108": {"kill": [4269]},
+    "7109": {"kill": [4293, 4297, 4292]}
+  },
+  "areas": [
+    {"name": "Gray XIII, on the Lower Slope", "world": 1120, "x": -94, "y": -33, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 200, "monsters": [4269]},
+    {"name": "Bwork invasion, on the Lower Slope", "world": 1120, "x": -40, "y": 30, "radius": 6, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 200, "monsters": [4292, 4293, 4297]}
+  ]
+}

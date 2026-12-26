@@ -22,7 +22,8 @@ public sealed class Arena
     private readonly Dictionary<(int, int), IReadOnlyList<Ground>> _floors = [];
 
     /// <param name="maps">The ground of the worlds; without it the arena is flat and open.</param>
-    public Arena(Place middle, WorldMaps? maps)
+    /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false)
     {
         World = middle.World;
         _maps = maps;
@@ -36,7 +37,7 @@ public sealed class Arena
                 (int x, int y) = (from.X + dx, from.Y + dy);
                 if (Math.Abs(x - middle.X) > Reach || Math.Abs(y - middle.Y) > Reach || _ground.ContainsKey((x, y)))
                     continue;
-                if (GroundAt(maps, x, y, from.Altitude) is not { } ground)
+                if (GroundAt(maps, x, y, from.Altitude) is not { } ground || level && ground.Altitude != middle.Altitude)
                     continue;
                 _ground[(x, y)] = ground;
                 left.Enqueue(new Cell(x, y, ground.Altitude));

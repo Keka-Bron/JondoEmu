@@ -1,0 +1,33 @@
+{
+  "about": "Ours: Eliocalypse chapter 4. The client's films close the talks and the two summit fights its scripts close; the last stele and stopping time are left out.",
+  "npcs": [
+    {"name": "Max Arturo, in the antechamber", "kind": 5210, "world": 436, "x": -6, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4845]},
+    {"name": "King Mallory, in the antechamber", "kind": 5209, "world": 436, "x": -4, "y": -1, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4839]},
+    {"name": "Pandora, in the Shhhudoku Kingdom", "kind": 3150, "world": 1295, "x": -231, "y": -45, "altitude": -80, "direction": 3, "dialog": 0, "dialogs": [4822, 4848, 4969, 4962, 2622], "says": [{"dialog": 4848, "when": "IsAchievementRunning(4825) and not IsAchievementObjectiveComplete(9962)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and not IsAchievementObjectiveComplete(9967)"}, {"dialog": 4969, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9971) and IsAchievementObjectiveComplete(10086) and not IsAchievementObjectiveComplete(9972)"}]}
+  ],
+  "replies": {
+    "12341": 5181
+  },
+  "deeds": {
+    "12027": {"goals": [9965]},
+    "11847": {"goals": [9966]},
+    "12039": {"goals": [9967]},
+    "12315": {"goals": [9996]},
+    "12343": {"goals": [9998], "travel": [1124, -2, -57, 24]}
+  },
+  "snares": [
+    {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9968) and not IsAchievementObjectiveComplete(9969)", "deed": {"scene": [1450, 21249], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9969]}}},
+    {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9996) and not IsAchievementObjectiveComplete(9997)", "deed": {"scene": [1450, 21392], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9997]}}},
+    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9987) and not IsAchievementObjectiveComplete(9988)", "deed": {"scene": [2453, 21269], "then": {"goals": [9988]}}},
+    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9998) and not IsAchievementObjectiveComplete(9999)", "deed": {"scene": [2452, 21264], "then": {"fight": 5252, "won": {"scene": [2452, 21375], "then": {"goals": [9999]}}}}}
+  ],
+  "goals": {
+    "9966": {},
+    "9967": {},
+    "9969": {},
+    "9997": {},
+    "9998": {},
+    "9999": {},
+    "9988": {}
+  }
+}

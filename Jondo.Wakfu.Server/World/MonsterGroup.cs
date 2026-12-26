@@ -46,6 +46,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>The health each of them has in a fight, whatever its kind has; 0 is that of its kind.</summary>
     public int Health { get; set; }
 
+    /// <summary>How the fight against it is won besides leaving nobody.</summary>
+    public Fights.Ordeal Ordeal { get; set; }
+
     internal MonsterArea Area { get; } = area;
     internal HashSet<WakfuConnection> Watchers { get; } = [];
     internal Place Middle => Monsters[0].Home;

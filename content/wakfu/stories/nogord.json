@@ -1,0 +1,33 @@
+{
+  "about": "Ours: Nogord Wungleezared: the Strange Old Man by the door of Ingloriom, the young one in the lair of the past.",
+  "npcs": [
+    {"name": "Strange Old Man, by the great door", "kind": 3104, "world": 856, "x": -28, "y": 0, "altitude": 19, "direction": 3, "dialog": 2615, "says": [{"dialog": 3776, "when": "IsAchievementRunning(3065)"}, {"dialog": 3697, "when": "IsAchievementRunning(3009) and not IsAchievementObjectiveComplete(6309)"}], "acts": {"817": {"when": "IsAchievementRunning(3066) and IsAchievementComplete(3003) and not IsAchievementObjectiveComplete(6409)", "goals": [6409]}}},
+    {"name": "Young Weirdo, in the lair of the past", "kind": 4132, "world": 1092, "x": -20, "y": 0, "altitude": 40, "direction": 3, "dialog": 3698, "says": [{"dialog": 3701, "when": "IsAchievementRunning(3007)"}]}
+  ],
+  "replies": {
+    "9342": 3696,
+    "9350": 3699,
+    "9351": 3700
+  },
+  "welcomes": [
+    {"world": 856, "until": 0, "deed": {"quests": [3005]}},
+    {"world": 837, "until": 0, "deed": {"quests": [3005]}}
+  ],
+  "deeds": {
+    "9348": {"goals": [6301]},
+    "9356": {"goals": [6307]},
+    "9352": {"quests": [3007]},
+    "9445": {"goals": [6408]}
+  },
+  "goals": {
+    "6301": {},
+    "6302": {"world": 1093},
+    "6304": {"world": 1092},
+    "6308": {"talk": [4132]},
+    "6307": {},
+    "6309": {"talk": [3104]},
+    "6407": {"talk": [3104]},
+    "6408": {},
+    "6409": {}
+  }
+}

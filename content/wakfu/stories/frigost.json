@@ -1,0 +1,98 @@
+{
+  "about": "Ours: Frigost, the main story. The client places none of it: Chillberg on his ice floe, the hunters north of him, pirates in their lair, Deepboar in the village and his clinic, the library in its own house.",
+  "npcs": [
+    {"name": "Styffen Chillberg, on his ice floe", "kind": 2358, "world": 504, "x": 6, "y": -15, "altitude": 5, "direction": 3, "dialog": 1985},
+    {"name": "David Croquette, at the camp of the Guild of Hunters", "kind": 2394, "world": 504, "x": 0, "y": -60, "altitude": 8, "direction": 3, "dialog": 2047},
+    {"name": "Father Deepboar, in the Snowbound Snowbound Village", "kind": 2370, "world": 507, "x": 12, "y": -18, "altitude": 0, "direction": 3, "dialog": 1986, "says": [{"dialog": 2060, "when": "IsAchievementRunning(1237) and not IsAchievementObjectiveComplete(2210)"}, {"dialog": 2070, "when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2239)"}]},
+    {"name": "Father Deepboar, in his clinic", "kind": 2370, "world": 533, "x": -2, "y": 0, "altitude": 0, "direction": 3, "dialog": 1986, "says": [{"dialog": 2060, "when": "IsAchievementRunning(1237) and not IsAchievementObjectiveComplete(2210)"}, {"dialog": 2070, "when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2239)"}]},
+    {"name": "Klap-Klap, in Harebourg Castle", "kind": 2371, "world": 508, "x": -10, "y": 12, "altitude": 0, "direction": 3, "dialog": 1987},
+    {"name": "Herr Peece, sick in the clinic", "kind": 2420, "world": 533, "x": -8, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"309": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2240)", "goals": [2240]}}},
+    {"name": "Mayor Cantile, sick in the clinic", "kind": 2418, "world": 533, "x": -8, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"317": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2241)", "goals": [2241]}}},
+    {"name": "Cap'n Tankerous, sick in the clinic", "kind": 2415, "world": 533, "x": -5, "y": -3, "altitude": 2, "direction": 3, "dialog": 0, "acts": {"310": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2242)", "goals": [2242]}}},
+    {"name": "Al Ive, sick in the clinic", "kind": 2414, "world": 533, "x": -5, "y": 0, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"311": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2243)", "goals": [2243]}}},
+    {"name": "Hippolyte Thermia, sick in the clinic", "kind": 2416, "world": 533, "x": -5, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"312": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2244)", "goals": [2244]}}},
+    {"name": "Jean-Pierre Kofkof, sick in the clinic", "kind": 2412, "world": 533, "x": -2, "y": -3, "altitude": 2, "direction": 3, "dialog": 0, "acts": {"313": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2245)", "goals": [2245]}}},
+    {"name": "Geoff Rey, sick in the clinic", "kind": 2413, "world": 533, "x": -2, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"314": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2246)", "goals": [2246]}}},
+    {"name": "Lisa Kaya, sick in the clinic", "kind": 2419, "world": 533, "x": 1, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"315": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2247)", "goals": [2247]}}},
+    {"name": "Lou Bricante, sick in the clinic", "kind": 2417, "world": 533, "x": 1, "y": 0, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"316": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2248)", "goals": [2248]}}},
+    {"name": "Quentin Flush, sick in the clinic", "kind": 2411, "world": 533, "x": 1, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"318": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2249)", "goals": [2249]}}}
+  ],
+  "replies": {
+    "4560": 1991,
+    "4562": 1988,
+    "4567": 1990,
+    "4566": 1989,
+    "4594": 1997,
+    "4735": 2074,
+    "4814": 2049,
+    "4738": 2051,
+    "4739": 0,
+    "4740": 2052,
+    "4589": 1993,
+    "4590": 1994,
+    "4592": 2062,
+    "4807": 2071,
+    "4806": 2072,
+    "4773": 2061
+  },
+  "ends": {
+    "4742": 0
+  },
+  "welcomes": [
+    {"world": 527, "until": 0, "deed": {"quests": [1229]}},
+    {"world": 527, "until": 0, "deed": {"quests": [1109]}},
+    {"world": 504, "until": 0, "deed": {"quests": [1109]}}
+  ],
+  "deeds": {
+    "4589": {"gives": {"16102": 1}},
+    "4592": {"goals": [2051]},
+    "4735": {"goals": [2198]},
+    "4594": {"takes": {"16072": 10}, "goals": [2047, 2201]},
+    "4740": {"takes": {"16070": 10}, "goals": [2212]},
+    "4806": {"goals": [2239], "gives": {"16105": 1}},
+    "4773": {"goals": [2210]},
+    "4774": {"fight": 1127, "with": [1127, 1127], "won": {"goals": [2226]}}
+  },
+  "counters": {
+    "nbFrigostPeauGlagla": {"kill": [2402, 2403, 2404, 2405]},
+    "nbCargaisonTaroudium": {"kill": [2398, 2400, 2401]},
+    "nbCarotteTaroudiumOpen": {"collect": [393, 432]}
+  },
+  "goals": {
+    "2202": {"world": 504},
+    "2046": {"talk": [2358]},
+    "2194": {"talk": [2394]},
+    "2198": {},
+    "2212": {},
+    "2228": {"world": 529},
+    "2047": {},
+    "2201": {},
+    "2048": {"use": [18093]},
+    "2173": {"world": 507},
+    "2049": {"talk": [2370, 2421]},
+    "2211": {"world": 533},
+    "2051": {},
+    "2239": {},
+    "2209": {"world": 535},
+    "2225": {"use": [18287]},
+    "2210": {},
+    "2226": {},
+    "2224": {"world": 508},
+    "2065": {"talk": [2371]},
+    "2068": {"world": 537},
+    "2240": {},
+    "2241": {},
+    "2242": {},
+    "2243": {},
+    "2244": {},
+    "2245": {},
+    "2246": {},
+    "2247": {},
+    "2248": {},
+    "2249": {}
+  },
+  "areas": [
+    {"name": "Brrrblis with the Lurgi, below the hunters' camp", "world": 504, "x": -6, "y": -45, "radius": 6, "groups": 3, "smallest": 1, "biggest": 3, "maxLevel": 110, "monsters": [2402, 2403, 2404, 2405]},
+    {"name": "The pirates of the Tyr Anis, in their lair", "world": 529, "x": 5, "y": -10, "radius": 6, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 110, "monsters": [2398, 2400, 2401]}
+  ]
+}

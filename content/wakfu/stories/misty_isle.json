@@ -1,0 +1,70 @@
+{
+  "about": "Ours: the Misty Isle. The client's own films close what its scripts close; the laboratory is searched through its own consoles.",
+  "npcs": [
+    {"name": "Bulak Shub'Tan, in the temple", "kind": 5732, "world": 1417, "x": -2, "y": -25, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6749, 6754, 6819]},
+    {"name": "Crocatzin, by its skeleton", "kind": 5759, "world": 1417, "x": -7, "y": -24, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6834]},
+    {"name": "Milo Tchatch, at the workers' headquarters", "kind": 5727, "world": 1423, "x": 22, "y": 8, "altitude": -19, "direction": 3, "dialog": 0, "says": [{"dialog": 7044, "when": "IsAchievementRunning(5337) and not IsAchievementObjectiveComplete(11465)"}]},
+    {"name": "Nox, in his timeless theatre", "kind": 5718, "world": 1448, "x": 165, "y": -154, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7038]}
+  ],
+  "replies": {
+    "14797": 6836,
+    "14799": 6837,
+    "14800": 6838,
+    "14801": 6839,
+    "14802": 6840,
+    "14803": 6841,
+    "14804": 6842,
+    "14805": 6843,
+    "14806": 6844,
+    "14807": 6845,
+    "14808": 6846,
+    "14809": 6847,
+    "14810": 6848,
+    "15110": 7039,
+    "15111": 7039,
+    "15113": 7040,
+    "15114": 7040,
+    "15115": 7041,
+    "15116": 7041,
+    "15117": 7042,
+    "15118": 7042,
+    "15119": 7043
+  },
+  "deeds": {
+    "14174": {"quests": [5462]},
+    "14379": {"takes": {"21654": 5, "5409": 30}, "goals": [11246]},
+    "14380": {"takes": {"21048": 5, "20659": 10}},
+    "14381": {"takes": {"29030": 20}},
+    "14685": {"goals": [11353], "fight": 5732, "won": {"goals": [11348]}},
+    "14811": {"goals": [11351]},
+    "15111": {"goals": [11466]},
+    "15110": {"goals": [11466]},
+    "15120": {"fight": 5718},
+    "15122": {"scene": [2589, 23580], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}},
+    "15123": {"scene": [2589, 23581], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}},
+    "15124": {"scene": [2589, 23582], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}}
+  },
+  "welcomes": [
+    {"world": 1401, "until": 11244, "deed": {"when": "IsAchievementRunning(5332) and not IsAchievementObjectiveComplete(11244)", "scene": [2588, 23100], "cast": [5617, 5152], "then": {"goals": [11244]}}},
+    {"world": 1407, "until": 11210, "deed": {"when": "IsAchievementRunning(5334) and not IsAchievementObjectiveComplete(11210)", "scene": [2602, 23358], "cast": [5727, 5681, 5681, 5681], "then": {"fight": 5681, "with": [5681, 5681], "won": {"scene": [2602, 23360], "cast": [5727], "then": {"goals": [11210]}}}}}
+  ],
+  "snares": [
+    {"world": 1401, "x": -39, "y": -153, "reach": 4, "when": "IsAchievementRunning(5333) and not IsAchievementObjectiveComplete(11267)", "deed": {"scene": [2588, 23335], "cast": [5727], "then": {"goals": [11267]}}}
+  ],
+  "goals": {
+    "11030": {"world": 1401},
+    "11210": {},
+    "11212": {"quest": 5462},
+    "11216": {"use": [35147]},
+    "11217": {"use": [35148]},
+    "11218": {"use": [35149]},
+    "11219": {"use": [35150, 35151]},
+    "11220": {"use": [35161]},
+    "11221": {"use": [35152]},
+    "11252": {"quest": 5335},
+    "11266": {"world": 1423},
+    "11267": {},
+    "11465": {},
+    "11466": {}
+  }
+}

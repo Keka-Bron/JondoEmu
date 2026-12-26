@@ -91,13 +91,14 @@ public sealed class TravelTests : IAsyncLifetime
             if (deed.Travel is [var world, var x, var y, var altitude])
                 Assert.True(maps.CanStand(new Place(world, x, y, (short)altitude)), $"{world} {x} {y} {altitude}");
         NpcContent[] stories = [.. NpcContent.Stories(new WakfuSettings().ContentFolder).Select(NpcContent.Read)];   // StoryTests looks at theirs
+        HashSet<int> told = [.. stories.SelectMany(story => (story.Replies ?? new Dictionary<int, int>()).Values.Concat((story.Npcs ?? []).SelectMany(npc => npc.Dialogs.Append(npc.Dialog).Concat(npc.Says.Select(each => each.Dialog)))))];
         foreach (Npc npc in content.Npcs.Where(npc => !stories.SelectMany(story => story.Npcs ?? []).Any(theirs => theirs.Name == npc.Name && theirs.World == npc.World)))
         {
             Assert.True(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)), $"{npc}");
             HashSet<int> seen = [.. npc.Dialogs.Append(npc.Dialog).Concat(npc.Actions.Values).Where(dialog => dialog != 0)];
             Queue<int> left = new(seen);
             while (left.TryDequeue(out int id))
-                foreach (DialogReply reply in dialogs[id].Replies)
+                foreach (DialogReply reply in told.Contains(id) ? [] : dialogs[id].Replies)
                 {
                     bool leads = content.Replies.TryGetValue(reply.Id, out int next);
                     Assert.True(leads != content.Endings.Contains(reply.Id) || stories.Any(story => story.Replies?.ContainsKey(reply.Id) == true || story.Deeds.ContainsKey(reply.Id)), $"reply {reply.Id} of {id}");

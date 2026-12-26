@@ -47,6 +47,7 @@ public sealed class MonsterTests
         var maps = new WorldMaps(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
         var spells = new FightSpells(new SpellBook(client));
+        string told = string.Concat(NpcContent.Stories(Content).Select(File.ReadAllText));
         Assert.All(areas, area =>
         {
             Assert.True(maps.Nearest(area.World, area.X, area.Y, area.Radius) is not null, $"{area.Name} has no ground");
@@ -55,7 +56,7 @@ public sealed class MonsterTests
                 Monster kind = kinds[id];
                 Assert.True(kind.CanBeAttacked && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
             });
-            Assert.True(area.Name.Contains(": ") // what a quest asks for may be harmless
+            Assert.True(area.Name.Contains(": ") || told.Contains(area.Name) // what a quest asks for may be harmless
                 || area.Monsters.All(id => spells.OfMonster(kinds[id], kinds[id].MinLevel).Any(spell => spell is { Hurts: true } and ({ Cost: > 0 } or { PerTurn: > 0 }))), $"{area.Name} has somebody who cannot hurt");
         });
     }

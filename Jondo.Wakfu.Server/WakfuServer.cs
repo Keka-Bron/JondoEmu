@@ -202,7 +202,9 @@ public sealed class WakfuServer : IAsyncDisposable
         world.Parting = _residents.PartAsync;
         world.Coming = _ranches.ComingAsync;
         _devices.Story = _residents.TouchAsync;
-        (_residents.TakeAsync, _residents.GiveAsync) = (_quests.HandOverAsync, (client, item, quantity) => _items.GiveAsync(client, item, quantity));
+        _scenery.Reveals = _residents.Reveals;
+        _fights.Found = _residents.FindAsync;
+        (_residents.TakeAsync, _residents.GiveAsync) = (async (client, wanted, kamas) => await _quests.HandOverAsync(client, wanted, kamas), (client, item, quantity) => _items.GiveAsync(client, item, quantity));
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
         world.Before = nations.ArriveAsync;
@@ -253,6 +255,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _crafts.Collected = _challenges.CollectedAsync;
         _residents.Touched = _challenges.TouchedAsync;
         _residents.MeetAsync = _fights.MeetAsync;
+        _residents.PlayAsync = _fights.PuzzleAsync;
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.Won = _challenges.BeatenAsync;
         _challenges.UseClient(folder, _content, territories, fields);

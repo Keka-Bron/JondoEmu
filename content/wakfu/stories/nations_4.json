@@ -1,0 +1,85 @@
+{
+  "about": "Ours: Nations, chapter 4: the Sidimote factory, Charles-Henri of Vileardent, the Mechamummy and the third Orichalcum. The crate experiment is not playable yet.",
+  "npcs": [
+    {"name": "Eminerell Lebbocq, in the Sidimote Moors", "kind": 4041, "world": 1137, "x": 22, "y": -132, "altitude": 7, "direction": 3, "dialog": 3554},
+    {"name": "Tonguetwist LaMouth", "kind": 4044, "world": 1063, "x": -46, "y": 10, "altitude": 0, "direction": 3, "dialog": 3520},
+    {"name": "Savhanna the Silky", "kind": 4043, "world": 1063, "x": -24, "y": 12, "altitude": 4, "direction": 3, "dialog": 3521},
+    {"name": "Skrapur Kutmairo", "kind": 4042, "world": 1063, "x": -31, "y": -5, "altitude": 0, "direction": 3, "dialog": 3523},
+    {"name": "Charles-Henri of Vileardent, in his office", "kind": 4039, "world": 1081, "x": 1, "y": -2, "altitude": 0, "direction": 3, "dialog": 3526, "says": [{"dialog": 3525, "when": "IsAchievementRunning(2927) and not IsAchievementObjectiveComplete(6048) and IsAchievementObjectiveComplete(6046)"}]},
+    {"name": "Eminerell Lebbocq, before the Mechamummy Palace", "kind": 4041, "world": 1083, "x": 4, "y": -30, "altitude": 0, "direction": 3, "dialog": 3572},
+    {"name": "Crate 1 for platform A", "kind": 4112, "world": 1082, "x": 3, "y": -10, "altitude": -5, "direction": 3, "dialog": 0, "acts": {"790": {"when": "IsAchievementObjectiveComplete(6197) and not IsAchievementObjectiveComplete(6065)", "puzzle": {"crate": 4112, "crates": [[3, -10, -5]], "targets": [[6, -7, -5]], "start": [1, -11, -5], "state": 4425, "mark": 1120}, "won": {"goals": [6065]}}}},
+    {"name": "Crate 1 for platform B", "kind": 4112, "world": 1082, "x": 11, "y": 1, "altitude": -5, "direction": 3, "dialog": 0, "acts": {"790": {"when": "IsAchievementObjectiveComplete(6197) and not IsAchievementObjectiveComplete(6066)", "puzzle": {"crate": 4112, "crates": [[11, 1, -5], [12, 0, -5]], "targets": [[11, -2, -5], [15, -2, -5]], "start": [10, 1, -5], "state": 4425, "mark": 1120}, "won": {"goals": [6066]}}}},
+    {"name": "Crate 2 for platform B", "kind": 4112, "world": 1082, "x": 12, "y": 0, "altitude": -5, "direction": 3, "dialog": 0, "acts": {"790": {"when": "IsAchievementObjectiveComplete(6197) and not IsAchievementObjectiveComplete(6066)", "puzzle": {"crate": 4112, "crates": [[11, 1, -5], [12, 0, -5]], "targets": [[11, -2, -5], [15, -2, -5]], "start": [10, 1, -5], "state": 4425, "mark": 1120}, "won": {"goals": [6066]}}}},
+    {"name": "Crate 1 for platform C", "kind": 4112, "world": 1082, "x": 21, "y": -10, "altitude": -5, "direction": 3, "dialog": 0, "acts": {"790": {"when": "IsAchievementObjectiveComplete(6197) and not IsAchievementObjectiveComplete(6067)", "puzzle": {"crate": 4112, "crates": [[21, -10, -5], [22, -8, -5]], "targets": [[18, -9, -5], [20, -8, -5]], "start": [19, -11, -5], "state": 4425, "mark": 1120}, "won": {"goals": [6067]}}}},
+    {"name": "Crate 2 for platform C", "kind": 4112, "world": 1082, "x": 22, "y": -8, "altitude": -5, "direction": 3, "dialog": 0, "acts": {"790": {"when": "IsAchievementObjectiveComplete(6197) and not IsAchievementObjectiveComplete(6067)", "puzzle": {"crate": 4112, "crates": [[21, -10, -5], [22, -8, -5]], "targets": [[18, -9, -5], [20, -8, -5]], "start": [19, -11, -5], "state": 4425, "mark": 1120}, "won": {"goals": [6067]}}}}
+  ],
+  "replies": {
+    "8827": 3562,
+    "8970": 0,
+    "8972": 3563,
+    "8971": 0,
+    "8809": 3564,
+    "8973": 0,
+    "8812": 0,
+    "8831": 0,
+    "8833": 0,
+    "8928": 0,
+    "9013": 3575,
+    "9010": 3576,
+    "9015": 0,
+    "8840": 3526,
+    "8842": 3526,
+    "8844": 0,
+    "8846": 0,
+    "8914": 3568,
+    "9094": 0,
+    "8988": 0,
+    "8998": 3573,
+    "9005": 0,
+    "9008": 0,
+    "9016": 3577,
+    "9017": 3578,
+    "9018": 3579
+  },
+  "deeds": {
+    "8930": {"goals": [6037]},
+    "8985": {"takes": {"9436": 1}, "goals": [6059]},
+    "8986": {"takes": {"20665": 1}},
+    "8987": {"takes": {"11843": 1}},
+    "8993": {"takes": {"12284": 10}},
+    "8994": {"takes": {"2340": 100}},
+    "9019": {"goals": [6088]}
+  },
+  "goals": {
+    "6037": {},
+    "6042": {"world": 1080},
+    "6043": {"use": [26781]},
+    "6044": {"use": [26783]},
+    "6045": {"use": [26784]},
+    "6049": {},
+    "6059": {},
+    "6064": {},
+    "6088": {},
+    "6197": {"talk": [4039]},
+    "6065": {},
+    "6066": {},
+    "6067": {}
+  },
+  "ends": {
+    "9013": 6037,
+    "8840": 6037,
+    "8842": 6037,
+    "9008": 6037,
+    "9096": 6037,
+    "9094": 6049
+  },
+  "areas": [
+    {"name": "Mechamummy Palace, Tutaur'Kama", "world": 1084, "x": 29, "y": -95, "radius": 4, "groups": 1, "biggest": 1, "maxLevel": 45, "monsters": [4054]},
+    {"name": "Mechamummy Palace, the mummies", "world": 1084, "x": 29, "y": -70, "radius": 8, "groups": 2, "biggest": 2, "maxLevel": 45, "monsters": [4050, 4051]}
+  ],
+  "touches": [
+    {"element": 26858, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}},
+    {"element": 26914, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}},
+    {"element": 26915, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}}
+  ]
+}

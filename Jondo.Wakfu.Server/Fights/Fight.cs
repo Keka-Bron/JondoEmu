@@ -25,6 +25,10 @@ public sealed partial class Fight
     public static readonly TimeSpan PlacementTime = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan TurnTime = TimeSpan.FromSeconds(30);
 
+    /// <summary>Ours: how long there is to think in a game that is no fight.</summary>
+    private static readonly TimeSpan GameTime = TimeSpan.FromMinutes(10);
+    private TimeSpan OneTurn => _puzzle is null ? TurnTime : GameTime;
+
     /// <summary>What the clients take to draw a turn before theirs begins, on top of its time.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromSeconds(5);
 
@@ -62,8 +66,9 @@ public sealed partial class Fight
 
     public Fight(
         int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
-        TimeProvider clock, Func<FightResult, Task> ended)
+        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null)
     {
+        _puzzle = puzzle;
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
         _started = clock.GetTimestamp();
         Cell first = Where(attackers[0], null), second = Where(defenders[0], first);
@@ -73,6 +78,9 @@ public sealed partial class Fight
         foreach (Fighter fighter in _fighters)
             fighter.Direction = Towards(fighter.Cell, fighter.Team == 0 ? second : first);
     }
+
+    /// <summary>The game it is, when it is no fight.</summary>
+    private readonly Puzzle? _puzzle;
 
     public int Id { get; }
     public Action<string> Log { private get; init; } = _ => { };
@@ -104,7 +112,7 @@ public sealed partial class Fight
     private void Take(IReadOnlyList<Challenger> side, int team, Cell middle)
     {
         foreach (Challenger who in side)
-            _fighters.Add(new Fighter(who, team, Arena.Nearest(middle)
+            _fighters.Add(new Fighter(who, team, _puzzle is not null && Arena.At(who.Place.X, who.Place.Y) is { } own ? own : Arena.Nearest(middle)
                 .First(cell => Arena.SideOf(cell) == team && StandingAt(cell) is null)));
     }
 
@@ -133,7 +141,10 @@ public sealed partial class Fight
         Tell(Creation());
         Tell(new FightPlacementStart(Id, (int)PlacementTime.TotalMilliseconds));
         Tell(new FightCreationEnd(Id));                  // lets go of all said since the creation
-        AfterAsync(PlacementTime, Begin);
+        if (_puzzle is not null)
+            Begin();
+        else
+            AfterAsync(PlacementTime, Begin);
     });
 
     public Task PlaceAsync(WakfuConnection client, long who, Cell wanted) => DoAsync(() =>
@@ -453,6 +464,9 @@ public sealed partial class Fight
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
                 new SpellRun(this, passive).Stand(fighter);
+        if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
+            foreach (IReadOnlyList<int> cell in _puzzle.Targets)
+                Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, -1, null, null);
         NewRound();
         NextTurn();
     }
@@ -511,8 +525,8 @@ public sealed partial class Fight
             _turns++;
             fighter.StartTurn();
             Age(fighter, starting: true);
-            Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
-            Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)TurnTime.TotalMilliseconds));
+            Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
+            Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
             _setOff = 0;
             Raise(FightEvent.AnyTurnStart, fighter);
             Raise(FightEvent.TurnStart, fighter);
@@ -528,7 +542,7 @@ public sealed partial class Fight
 
             if (fighter.Who.Client is not null)
             {
-                AfterAsync(TurnTime + Slack, EndTurn);
+                AfterAsync(OneTurn + Slack, EndTurn);
                 return;
             }
 
@@ -545,6 +559,19 @@ public sealed partial class Fight
     /// <summary>Ends the fight once only one side is left standing.</summary>
     private bool Finish()
     {
+        if (_phase == FightPhase.Going && _puzzle is { } game && game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }))
+        {
+            End(winner: 0);
+            return true;
+        }
+
+        if (_phase == FightPhase.Going && Against?.Ordeal is { } ordeal && _fighters.Exists(each => each.Team == 0 && each.Alive && each.Summoner is null)
+            && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage))
+        {
+            End(winner: 0);
+            return true;
+        }
+
         if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive && each.Summoner is null)))
             return false;
         int winner = _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Summoner is null)?.Team ?? 1;

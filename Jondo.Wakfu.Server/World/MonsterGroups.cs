@@ -289,6 +289,13 @@ public sealed class MonsterGroups : IAsyncDisposable
             return _filled.Contains((world, copy));
     }
 
+    /// <summary>A number for somebody who is only in a fight.</summary>
+    public long NextId()
+    {
+        lock (_gate)
+            return --_lastId;
+    }
+
     private MonsterGroup? Gather(MonsterArea area, long copy)
     {
         Monster[] kinds = [.. area.Monsters.Select(id => _kinds.GetValueOrDefault(id)).OfType<Monster>()];

@@ -37,6 +37,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public int Before { get; init; }
 
     public FightSpell? Lends { get; init; }
+
+    /// <summary>All the spells there are while it lasts, instead of its own.</summary>
+    public IReadOnlyList<FightSpell>? Instead { get; init; }
     public StatCopy? Copy { get; init; }
 
     /// <summary>What the clients are told of it besides its amount.</summary>

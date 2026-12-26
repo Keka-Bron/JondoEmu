@@ -8,21 +8,21 @@
     {"name": "Hunter of Brakmar", "kind": 5818, "world": 1137, "x": -15, "y": -53, "altitude": -40, "direction": 3, "dialog": 3792, "says": [{"dialog": 5308, "when": "GetRealLevel() >= 216"}, {"dialog": 3796, "when": "GetRealLevel() >= 141"}]}
   ],
   "deeds": {
-    "8951": {"oneOf": 701},
-    "9130": {"oneOf": 702},
-    "9494": {"oneOf": 703},
-    "9513": {"oneOf": 691},
-    "9529": {"oneOf": 692},
-    "9543": {"oneOf": 693},
-    "9557": {"oneOf": 694},
-    "9569": {"oneOf": 695},
-    "9583": {"oneOf": 696},
-    "9597": {"oneOf": 697},
-    "9609": {"oneOf": 698},
-    "9617": {"oneOf": 699},
-    "9629": {"oneOf": 700},
-    "11954": {"oneOf": 809},
-    "12536": {"oneOf": 853},
-    "14040": {"oneOf": 904}
+    "8951": {"quests": [3766], "oneOf": 701},
+    "9130": {"quests": [3765], "oneOf": 702},
+    "9494": {"quests": [3764], "oneOf": 703},
+    "9513": {"quests": [3763], "oneOf": 691},
+    "9529": {"quests": [3762], "oneOf": 692},
+    "9543": {"quests": [3681], "oneOf": 693},
+    "9557": {"quests": [3767], "oneOf": 694},
+    "9569": {"quests": [3768], "oneOf": 695},
+    "9583": {"quests": [3769], "oneOf": 696},
+    "9597": {"quests": [3770], "oneOf": 697},
+    "9609": {"quests": [3771], "oneOf": 698},
+    "9617": {"quests": [3772], "oneOf": 699},
+    "9629": {"quests": [3301], "oneOf": 700},
+    "11954": {"quests": [4786], "oneOf": 809},
+    "12536": {"quests": [4983], "oneOf": 853},
+    "14040": {"quests": [5401], "oneOf": 904}
   }
 }
