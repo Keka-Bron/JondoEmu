@@ -18,6 +18,14 @@ public sealed partial class Fight
     /// <summary>An event of the fight itself, such as a turn that starts.</summary>
     internal void Raise(int id, Fighter who, Fighter? target = null) => Raise(Happening.Of(id, who, target), Moment.Event);
 
+    /// <summary>What waits for somebody to pay with its points comes in at the same moments as with an effect.</summary>
+    private void RaisePaid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
+    {
+        Happening paid = FightEvent.Paid(who, action, movement, wakfu, spell);
+        foreach (Moment moment in new[] { Moment.BeforeWorkingOut, Moment.BeforeDoing, Moment.AfterDoing })
+            Raise(paid, moment);
+    }
+
     /// <summary>Sets off all that was waiting for something, and takes away what lasted only until then.</summary>
     internal void Raise(Happening what, Moment moment)
     {

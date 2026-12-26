@@ -1,0 +1,156 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Xunit;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What happens to the fighters themselves: carried, raised, of the other side, with somebody else's spells.</summary>
+public sealed class FighterTests
+{
+    private const EffectTargets Anybody = EffectTargets.InArea;
+
+    [Fact]
+    public void Whoever_is_taken_up_goes_along_and_can_be_thrown()
+    {
+        FightSpell takes = Spell(Does(EffectAction.Carry, Anybody)), throws = Spell(Does(EffectAction.Throw, Anybody)) with { Uid = 2, Id = 2 };
+        var (fight, me, one, other) = Met(takes, (1, 0), (4, 0));
+        fight.Cast(me, takes, one.Cell);
+        Assert.Equal((one, me, me.Cell), (me.Carries, one.CarriedBy, one.Cell));
+        Assert.Same(me, fight.StandingAt(me.Cell));
+        Assert.True(fight.Walk(me, [me.Cell, new Cell(0, 1, 0)]));
+        Assert.Equal(new Cell(0, 1, 0), one.Cell);
+
+        fight.Cast(me, throws, other.Cell);                                          // there is somebody there
+        Assert.Same(one, me.Carries);
+        fight.Cast(me, throws, new Cell(3, 1, 0));
+        Assert.Equal((null, null, new Cell(3, 1, 0)), (me.Carries, one.CarriedBy, one.Cell));
+        Assert.Equal(new Cell(0, 1, 0), me.Cell);
+    }
+
+    [Fact]
+    public void Somebody_of_the_other_side_is_back_when_it_ends()
+    {
+        SpellEffect turns = Does(EffectAction.ChangeSide, Enemy, 0) with { Turns = new PerLevel(1, 0) };
+        FightSpell spell = Spell(turns);
+        var (fight, me, one, _) = Met(spell, (1, 0), (4, 0));
+        fight.Cast(me, spell, one.Cell);
+        Assert.Equal(0, one.Team);
+        fight.TakeAway(one.Lasting.Single());
+        Assert.Equal(1, one.Team);
+    }
+
+    [Fact]
+    public void Only_a_player_can_be_raised()
+    {
+        FightSpell kills = Spell(Does(EffectAction.Kill, Anybody)), raises = Spell(Does(EffectAction.Raise, Anybody, 30)) with { Uid = 2, Id = 2 };
+        var (fight, me, one, other) = Met(kills, (1, 0), (4, 0), kind: ActorKind.Player);
+        fight.Cast(me, kills, one.Cell);
+        Assert.False(one.Alive);
+        fight.Cast(me, raises, one.Cell);
+        Assert.Equal(30, one.Health);
+
+        (fight, me, one, other) = Met(kills, (1, 0), (4, 0));
+        fight.Cast(me, kills, one.Cell);
+        fight.Cast(me, raises, one.Cell);
+        Assert.False(one.Alive);
+        Assert.True(other.Alive);
+    }
+
+    [Fact]
+    public void An_aura_goes_with_who_has_it()
+    {
+        SpellEffect gift = Does(EffectAction.MovementPointsBoost, Anybody, 2) with { Turns = new PerLevel(-1, 0) };
+        const int turnStart = 10000, comesIn = 10001, goesOut = 10002, putUnder = 10006;
+        var aura = new GroundArea(5, "AURA")
+        {
+            Shape = AreaShape.Circle, Size = [1], Times = -1, SetOffBy = [turnStart, comesIn, putUnder], UndoneBy = [goesOut], Effects = [9],
+        };
+        FightSpell spell = Spell(Does(EffectAction.AuraOn, Anybody, 5) with { Turns = new PerLevel(3, 0) }) with { AreaOf = _ => aura, EffectOf = _ => gift };
+        var (fight, me, one, other) = Met(spell, (2, 0), (4, 0));
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal((5, 3), (me.MostMovementPoints, one.MostMovementPoints));
+        me.MovementPoints = 9;
+        fight.Walk(me, [me.Cell, new Cell(1, 0, 0)]);                                // it comes over the first one
+        Assert.Equal((5, 5, 3), (me.MostMovementPoints, one.MostMovementPoints, other.MostMovementPoints));
+        fight.Walk(me, [me.Cell, new Cell(0, 0, 0)]);
+        Assert.Equal(3, one.MostMovementPoints);
+        fight.TakeAway(me.Lasting.Single(each => each.Zone is not null));
+        Assert.Equal(3, me.MostMovementPoints);
+        Assert.Empty(fight.Zones);
+    }
+
+    [Fact]
+    public void Nobody_goes_through_a_wall()
+    {
+        var wall = new GroundArea(5, "WALL") { Shape = AreaShape.Point, Times = -1 };
+        FightSpell spell = Spell(Does(EffectAction.LeaveThing, Anybody, 5) with { Turns = new PerLevel(1, 0) }) with { AreaOf = _ => wall };
+        var (fight, me, _, _) = Met(spell, (2, 0), (4, 0));
+        fight.Cast(me, spell, new Cell(1, 0, 0));
+        Assert.False(fight.IsFree(new Cell(1, 0, 0)));
+        Assert.False(fight.Walk(me, [me.Cell, new Cell(1, 0, 0)]));
+    }
+
+    [Fact]
+    public void A_spell_can_be_lent_and_a_characteristic_copied()
+    {
+        FightSpell lent = Spell(Does(EffectKind.FireDamage, Enemy, 10)) with { Id = 77, Uid = 3 };
+        FightSpell gives = Spell(Does(EffectAction.LendSpell, Anybody, 2, -1, 77, -1) with { Turns = new PerLevel(1, 0) }) with { SpellOf = (id, _) => id == 77 ? lent : null };
+        var (fight, me, one, _) = Met(gives, (1, 0), (4, 0), stat => stat == FighterStat.Dodge ? 40 : 0);
+        fight.Cast(me, gives, me.Cell);
+        Assert.Contains(me.Castable, spell => spell.Uid == 77);
+
+        FightSpell copies = Spell(Does(EffectAction.CopyStat, Anybody, (int)FighterStat.Dodge, (int)FighterStat.Lock, 0, 50) with { Turns = new PerLevel(-1, 0) });
+        fight.Cast(me, copies, me.Cell);
+        Assert.Equal((20, 40, 0), (me.Stat(FighterStat.Lock), me.Stat(FighterStat.Dodge), one.Stat(FighterStat.Lock)));
+    }
+
+    [Fact]
+    public void What_was_paid_says_how_much_comes_of_it()
+    {
+        SpellEffect heals = Does(EffectAction.NeutralHeal, Anybody) with { Id = 3, Values = [new PerLevel(0, 5)] };
+        const int listAfter = 3, forSpell = 2234;
+        SpellEffect waits = Does(EffectAction.GroupByCost, Anybody, 0, 0, 1, 0, 1, 0, 1, 0, 1) with
+        {
+            Id = 2, Turns = new PerLevel(-1, 0), Triggers = [.. Enumerable.Range(0, 7).Select(list => (IReadOnlyList<int>)(list == listAfter ? [forSpell] : []))],
+        };
+        FightSpell spell = Spell(waits) with { Inside = effect => effect.Id == 2 ? [heals] : [] };
+        var (fight, me, _, _) = Met(spell, (2, 0), (4, 0));
+        me.Hurt(50);
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal(50, me.Health);                                                 // it was paid before
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal(60, me.Health);                                                 // two points, five for each
+    }
+
+    [Fact]
+    public void A_share_of_health_comes_and_goes()
+    {
+        FightSpell spell = Spell(Does(EffectAction.HealthShare, Anybody, 40, 1, 0) with { Turns = new PerLevel(1, 0) });
+        var (fight, me, _, _) = Met(spell, (2, 0), (4, 0));
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal((140, 140), (me.Health, me.MostHealth));
+        fight.TakeAway(me.Lasting.Single());
+        Assert.Equal((100, 100), (me.Health, me.MostHealth));
+    }
+
+    [Fact]
+    public void Portals_take_whoever_walks_and_what_is_cast()
+    {
+        var gate = new GroundArea(5, "GATE") { Shape = AreaShape.Point, Times = -1 };
+        FightSpell opens = Spell(Does(EffectAction.LeaveThing, Anybody, 5)) with { AreaOf = _ => gate };
+        FightSpell blow = Spell(Does(EffectKind.FireDamage, Enemy, 10)) with { Uid = 2, Id = 2, Cost = 1, MaxRange = 2 };
+        var (fight, me, one, _) = Met(opens, (6, 0), (9, 1));
+        Assert.False(fight.CanCast(me, blow, me.Cell, one.Cell));
+        fight.Cast(me, opens, new Cell(1, 0, 0));
+        fight.Cast(me, opens, new Cell(5, 0, 0));
+        Assert.True(fight.Cast(me, blow, one.Cell));
+        Assert.Equal(90, one.Health);
+
+        Assert.True(fight.Walk(me, [me.Cell, new Cell(1, 0, 0)]));
+        Assert.True(fight.Walk(me, [me.Cell, new Cell(5, 0, 0)]));
+        Assert.Equal((new Cell(5, 0, 0), 1), (me.Cell, me.MovementPoints));
+        Assert.False(fight.Walk(me, [me.Cell, new Cell(3, 0, 0)]));                  // there is none there
+    }
+}

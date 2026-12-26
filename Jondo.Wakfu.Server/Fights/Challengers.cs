@@ -55,7 +55,7 @@ public sealed class Challengers(SpellBook book, FightSpells spells, IReadOnlyDic
             Initiative = Has(FighterStat.Initiative),
             Stat = Has,
             Spells = spells.Of(deck.Active, level),
-            Passives = [.. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With)],
+            Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With)],
             Weapons = [.. builds?.Worn.Select(each => (each.Item.Uid, Kind: items.KindOf(each.Item))).Where(each => each.Kind is { ActionPoints: > 0 } or { WakfuPoints: > 0 })
                 .Select(each => spells.Of(each.Uid, each.Kind!, items.UsesOf(each.Kind!))) ?? []],
             Strength = client?.Strength ?? 100,

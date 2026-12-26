@@ -74,6 +74,18 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         });
     }
 
+    /// <summary>What puts a state on whoever has it, as a passive spell of its own.</summary>
+    public FightSpell Being(int state, int level)
+    {
+        const int anyRow = 223, always = -1;             // the client asks for a row of its table and does not look at it
+        var puts = new SpellEffect(anyRow, EffectAction.PutState, 0)
+        {
+            Area = AreaShape.Point, Targets = EffectTargets.Caster, Chance = new PerLevel(100, 0), MaxLevel = short.MaxValue,
+            Values = [new PerLevel(state, 0), new PerLevel(level, 0), new PerLevel(always, 0)],
+        };
+        return With(new FightSpell(-state, -state, level, 0, 0, 0, [puts]));
+    }
+
     /// <summary>Gives a spell the tables that what it does may need.</summary>
     public FightSpell With(FightSpell spell) => spell with
     {

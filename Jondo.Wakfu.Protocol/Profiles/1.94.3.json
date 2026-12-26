@@ -21,6 +21,7 @@
     "EffectApplication": { "opcode": 13282, "class": "cyU" },
     "EffectRemoval": { "opcode": 12355, "class": "cyV" },
     "FighterDeath": { "opcode": 12099, "class": "cyG" },
+    "FighterBack": { "opcode": 12099, "class": "cyG" },
     "GroundCleared": { "opcode": 12094, "class": "cyA" },
     "FightActionsEnd": { "opcode": 12731, "class": "cyC" },
     "FightEnd": { "opcode": 12072, "class": "cyB" },

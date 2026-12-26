@@ -13,9 +13,9 @@ public sealed class SpellRunTests
 
     /// <summary>One against two on flat ground, all where the test wants them and with the turn for the first one.</summary>
     internal static (Fight Fight, Fighter Me, Fighter One, Fighter Other) Met(
-        FightSpell spell, (int X, int Y) one, (int X, int Y) other, Func<FighterStat, int>? stat = null)
+        FightSpell spell, (int X, int Y) one, (int X, int Y) other, Func<FighterStat, int>? stat = null, int kind = ActorKind.Monster)
     {
-        Challenger Who(long id, int x) => new(id, ActorKind.Monster, 1, 10, new Place(1, x, 0, 0))
+        Challenger Who(long id, int x) => new(id, kind, 1, 10, new Place(1, x, 0, 0))
         {
             Health = 100, ActionPoints = 6, MovementPoints = 3, WakfuPoints = 6, Spells = [spell], Stat = stat ?? (_ => 0),
         };

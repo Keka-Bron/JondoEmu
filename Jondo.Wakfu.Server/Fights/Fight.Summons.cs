@@ -12,7 +12,7 @@ public sealed partial class Fight
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
     internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing)
     {
-        if (StandingAt(cell) is not null)
+        if (!IsFree(cell))
             return null;
         int slot = _fighters.Count;
         var summon = new Fighter(who with { Id = -(SummonIds | (uint)NextNumber()), Place = who.Place with { X = cell.X, Y = cell.Y, Altitude = cell.Altitude } }, team, cell)

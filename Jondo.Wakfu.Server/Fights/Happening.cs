@@ -30,6 +30,16 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>How much it comes to: those set off before it is done may change it.</summary>
     public int Value { get; set; }
 
+    /// <summary>Whether it was a critical blow, and whether it has been blocked.</summary>
+    public bool Critical { get; init; }
+    public bool Blocked { get; set; }
+
+    /// <summary>The state it comes from, if it does.</summary>
+    public int State { get; init; }
+
+    /// <summary>What was paid: action, movement and wakfu points.</summary>
+    public (int Action, int Movement, int Wakfu) Cost { get; init; }
+
     /// <summary>In hundredths, added up to what the damage inflicted adds.</summary>
     public int Bonus { get; set; }
 
@@ -47,6 +57,16 @@ public static class FightEvent
     public const int RoundStart = 1003, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
 
     private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
+
+    /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
+    internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
+    {
+        HashSet<int> ids = [];
+        foreach (var (paid, any, forSpell) in new[] { (action, 55, 2234), (movement, 65, 2188), (wakfu, 60, 2263) })
+            if (paid > 0)
+                ids.UnionWith(spell is null ? [any] : [any, forSpell]);
+        return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
+    }
 
     /// <summary>All that somebody may be waiting for of an effect.</summary>
     internal static IReadOnlySet<int> Of(SpellEffect effect, bool indirect, bool fromBehind)

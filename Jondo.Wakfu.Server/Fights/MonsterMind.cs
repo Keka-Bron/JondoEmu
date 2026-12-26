@@ -28,7 +28,7 @@ public static class MonsterMind
     private static void Approach(Fight fight, Fighter self, Fighter enemy)
     {
         IReadOnlyList<Cell>? way = fight.Arena.Way(
-            self.Cell, enemy.Cell, cell => cell != enemy.Cell && fight.StandingAt(cell) is not null);
+            self.Cell, enemy.Cell, cell => cell != enemy.Cell && !fight.IsFree(cell));
         if (way is null)
             return;
         List<Cell> steps = [.. way.Take(way.Count - 1)];

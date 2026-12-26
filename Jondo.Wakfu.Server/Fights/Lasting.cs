@@ -33,6 +33,15 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>The state that brought it: they go together.</summary>
     public Lasting? Source { get; init; }
 
+    /// <summary>The side somebody was of before.</summary>
+    public int Before { get; init; }
+
+    public FightSpell? Lends { get; init; }
+    public StatCopy? Copy { get; init; }
+
+    /// <summary>What the clients are told of it besides its amount.</summary>
+    public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];
+
     /// <summary>What it keeps on the ground, if it does.</summary>
     internal Zone? Zone { get; init; }
 
@@ -49,4 +58,13 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
     public bool Shown { get; init; } = true;
+}
+
+/// <summary>A characteristic that has more for as much as somebody has of another one.</summary>
+/// <param name="Share">How much of it, in hundredths.</param>
+/// <param name="Most">No more than this; zero is no limit.</param>
+public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least)
+{
+    public int Of(FighterStat stat) =>
+        stat != To || stat == From ? 0 : Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Whose.Stat(From) * Share / 100));
 }

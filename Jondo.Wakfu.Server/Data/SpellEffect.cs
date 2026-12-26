@@ -38,8 +38,8 @@ public enum EffectTargets : long
     /// <summary>All areas count too; without it only those that are always targets do.</summary>
     AreasToo = 1L << 51,
 
-    /// <summary>What nobody in a fight is for now, such as knocked out.</summary>
-    OnlySomethingElse = KnockedOut | 1L << 9 | 1L << 10 | 1L << 40 | 1L << 45,
+    /// <summary>What nobody in a fight is for now.</summary>
+    OnlySomethingElse = 1L << 9 | 1L << 10 | 1L << 40 | 1L << 45,
 }
 
 /// <summary>The shape of the cells an effect reaches, by the client's numbers.</summary>

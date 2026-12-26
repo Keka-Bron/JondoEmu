@@ -17,18 +17,19 @@ public sealed partial class Fight
     internal IReadOnlyList<Zone> Zones => _zones;
 
     /// <summary>Leaves something on the ground for as long as the effect says; with no turns, until it is taken away.</summary>
-    internal void Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state)
+    internal void Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
+        Fighter? carrier = null)
     {
         const int gone = 0;
-        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, caster, level, facing ?? caster.Direction, run);
+        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, caster, level, facing ?? caster.Direction, run) { Carrier = carrier };
         _zones.Add(zone);
         if (turns != gone)
-            Stay(new Lasting(NextNumber(), effect, caster, caster, turns)
+            Stay(new Lasting(NextNumber(), effect, caster, carrier ?? caster, turns)
             {
                 Value = row.Id, Zone = zone, Source = state, EndsWithTurn = effect.EndsWithTurn, Level = level,
             });
         else
-            Tell(Of(caster, caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
+            Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
         foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Covers(each.Cell)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
     }
@@ -75,19 +76,38 @@ public sealed partial class Fight
     {
         if (fighter.Cell == before)
             return;
+        if (fighter.Carries is { } load)
+        {
+            Cell from = load.Cell;
+            load.Cell = fighter.Cell;
+            Moved(load, from);
+        }
+
+        foreach (Zone zone in _zones.Where(each => each.Carrier == fighter).ToList())
+        {
+            zone.Body.Cell = fighter.Cell;
+            foreach (Fighter other in _fighters.Where(each => each.Alive && each != fighter).ToList())
+                Reach(zone, other, before is { } left && zone.CoversFrom(left, other.Cell), stays: true);
+        }
+
         foreach (Zone zone in _zones.ToList())
-            if (before is { } left && zone.Covers(left) && !zone.Covers(fighter.Cell))
-            {
-                if (zone.Row.UndoneBy.Contains(GroundEvent.GoesOut))
-                    Undo(zone, fighter);
-            }
-            else if (zone.Covers(fighter.Cell))
-            {
-                if (before is { } same && zone.Covers(same))
-                    Act(zone, fighter, GroundEvent.StopsIn);
-                else
-                    Act(zone, fighter, GroundEvent.ComesIn, GroundEvent.StopsIn);
-            }
+            if (zone.Carrier != fighter)
+                Reach(zone, fighter, before is { } left && zone.Covers(left), stays: false);
+    }
+
+    /// <summary>One of the two has moved, and what was in is out, or the other way round.</summary>
+    /// <param name="stays">Whether it is the ground that moves, and not who is on it.</param>
+    private void Reach(Zone zone, Fighter fighter, bool wasIn, bool stays)
+    {
+        if (!zone.Covers(fighter.Cell))
+        {
+            if (wasIn && zone.Row.UndoneBy.Contains(GroundEvent.GoesOut))
+                Undo(zone, fighter);
+        }
+        else if (!wasIn)
+            Act(zone, fighter, GroundEvent.ComesIn, GroundEvent.StopsIn);
+        else if (!stays)
+            Act(zone, fighter, GroundEvent.StopsIn);
     }
 
     private void StandsAtTurnStart(Fighter fighter)

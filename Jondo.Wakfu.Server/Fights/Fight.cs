@@ -99,7 +99,11 @@ public sealed partial class Fight
                 .First(cell => Arena.SideOf(cell) == team && StandingAt(cell) is null)));
     }
 
-    public Fighter? StandingAt(Cell cell) => _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Cell == cell);
+    /// <summary>Who is on a cell; not somebody whom another one there has taken up.</summary>
+    public Fighter? StandingAt(Cell cell) => _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.CarriedBy is null && fighter.Cell == cell);
+
+    /// <summary>Whether somebody could go to a cell.</summary>
+    public bool IsFree(Cell cell) => StandingAt(cell) is null && !_zones.Exists(zone => zone.Blocks && zone.Covers(cell));
 
     public Fighter? FighterOf(WakfuConnection client) => _fighters.FirstOrDefault(fighter => fighter.Who.Client == client && !fighter.Gone);
 
@@ -234,7 +238,7 @@ public sealed partial class Fight
     public Task CastAsync(WakfuConnection client, long spellUid, Cell target) => DoAsync(() =>
     {
         if (Mine(client) is { } fighter
-            && fighter.Who.Spells.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
+            && fighter.Castable.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
             && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, spell, cell))
             return;
         Log($"fight {Id}: spell {spellUid} at {target.X},{target.Y} is not cast");
@@ -294,9 +298,13 @@ public sealed partial class Fight
     public bool Walk(Fighter fighter, IReadOnlyList<Cell> way)
     {
         List<Cell> done = [fighter.Cell];
-        foreach (Cell next in way.Skip(1).Take(fighter.MovementPoints))
+        bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
+            && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
+        if (byGate)
+            done.Add(way[1]);
+        else foreach (Cell next in way.Skip(1).Take(fighter.MovementPoints))
         {
-            if (!Arena.Around(done[^1]).Contains(next) || StandingAt(next) is not null)
+            if (!Arena.Around(done[^1]).Contains(next) || !IsFree(next))
                 break;
             done.Add(next);
         }
@@ -306,31 +314,52 @@ public sealed partial class Fight
         fighter.MovementPoints -= done.Count - 1;
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
-        fighter.Direction = Towards(done[^2], done[^1]);
-        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done));
+        if (!byGate)
+            fighter.Direction = Towards(done[^2], done[^1]);
+        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { ByGate = byGate });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, done.Count - 1, 0));
         _setOff = 0;
+        PutDown(fighter.CarriedBy);
+        RaisePaid(fighter, 0, done.Count - 1, 0, null);
         Moved(fighter, before);
         Tell(new FightActionsEnd(Id));
         Finish();
         return true;
     }
 
-    public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target)
+    public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target) =>
+        (Reaches(fighter, spell, from, target) || ExitGate(fighter, spell, from, target) is not null) && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.ActionPoints >= spell.Cost
+            && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
+            && fighter.HasLeft(spell, target);
+
+    private static bool Reaches(Fighter fighter, FightSpell spell, Cell from, Cell target)
     {
         int far = Arena.Distance(from, target);
         int most = Math.Max(spell.MinRange, spell.MaxRange + (spell.RangeCanGrow ? fighter.Stat(FighterStat.Range) : 0));
-        bool reaches = far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most;
-        return reaches && (!spell.OnFreeCellOnly || StandingAt(target) is null) && fighter.ActionPoints >= spell.Cost
-            && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
-            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y) && fighter.HasLeft(spell, target);
+        return (far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most)
+            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y);
     }
+
+    private Zone? GateAt(Cell cell) => _zones.Find(zone => zone.IsGate && zone.Cell == cell);
+
+    /// <summary>Where a spell comes out when it goes in by a portal of one's side within its reach: another one from which it reaches the cell.</summary>
+    private Zone? ExitGate(Fighter fighter, FightSpell spell, Cell from, Cell target)
+    {
+        List<Zone> gates = [.. _zones.Where(zone => zone.IsGate && zone.Caster.Team == fighter.Team && StandingAt(zone.Cell) is null)];
+        return gates.Where(way => way.Cell != target && Reaches(fighter, spell, way.Cell, target)
+            && gates.Exists(entry => entry != way && Reaches(fighter, spell, from, entry.Cell))).MinBy(way => Arena.Distance(way.Cell, target));
+    }
+
+    /// <summary>Where the spell being cast comes out of a portal, if it goes by one.</summary>
+    internal Cell? CastFrom { get; private set; }
 
     public bool Cast(Fighter fighter, FightSpell spell, Cell target)
     {
         spell = Now(fighter, spell, target);
         if (!CanCast(fighter, spell, fighter.Cell, target))
             return false;
+        Cell? cameFrom = CastFrom;
+        CastFrom = Reaches(fighter, spell, fighter.Cell, target) ? null : ExitGate(fighter, spell, fighter.Cell, target)?.Cell;
         fighter.Spend(spell, target);
         bool critical = spell.CriticalEffects.Count > 0 && Luck(fighter.Stat(FighterStat.CriticalHit));
         FightSpell? before = Casting;
@@ -341,9 +370,10 @@ public sealed partial class Fight
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         Raise(FightEvent.BeforeCast, fighter);
+        RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
         new SpellRun(this, spell, critical).Go(fighter, target);
         Raise(FightEvent.AfterCast, fighter);
-        Casting = before;
+        (Casting, CastFrom) = (before, cameFrom);
         Tell(new FightActionsEnd(Id));
         Finish();
         return true;
@@ -445,7 +475,7 @@ public sealed partial class Fight
                 return;
             }
 
-            if (!fighter.Has(FightProperty.SkipsTurn))
+            if (!fighter.Has(FightProperty.SkipsTurn) && fighter.Lasting.FindLast(each => each.Effect.Action == EffectAction.PlaysItself)?.Value != 0)
                 MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;

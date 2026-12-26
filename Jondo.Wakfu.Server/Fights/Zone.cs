@@ -8,14 +8,33 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
 {
     public long Uid { get; } = uid;
     public GroundArea Row { get; } = row;
-    public Cell Cell { get; } = cell;
+    /// <summary>Where it is: with whoever has it around, when somebody does.</summary>
+    public Cell Cell => Carrier?.Cell ?? cell;
+    public Fighter? Carrier { get; init; }
     public Fighter Caster { get; } = caster;
     public int Level { get; } = level;
     public SpellRun Run { get; } = run;
 
     private readonly HashSet<(int X, int Y)> _cells = [.. EffectArea.Cells(row.Shape, row.Size, cell, facing)];
 
-    public bool Covers(Cell at) => _cells.Contains((at.X, at.Y));
+    public bool Covers(Cell at) => CoversFrom(Cell, at);
+
+    /// <summary>Whether it would reach a cell from another one.</summary>
+    public bool CoversFrom(Cell middle, Cell at) => _cells.Contains((at.X - middle.X + cell.X, at.Y - middle.Y + cell.Y));
+
+    /// <summary>The client's number for its kind.</summary>
+    public int Type => Row.Kind switch
+    {
+        "GLYPH" => 0, "HOUR" => 1, "BEACON" => 2, "TRAP" => 3, "AURA" => 4, "BATTLEGROUND_BORDER" => 5, "SIMPLE" => 6, "WALL" => 7, "WARP" => 8, "BOMB" => 9,
+        "ENUTROF_DEPOSIT" => 12, "LOOT_AREA" => 13, "SIMPLE_WITH_REM" => 14, "FAKE_FIGHTER" => 15, "BARREL" => 16, "BOMB_COMBO" => 18, "GATE" => 19, "ARTIFACT" => 20,
+        _ => -1,
+    };
+
+    /// <summary>A portal: whoever stands on it can go on from any other of its side.</summary>
+    public bool IsGate => Row.Kind == "GATE";
+
+    /// <summary>Whether nobody can be where it is, as if somebody were.</summary>
+    public bool Blocks => Row.Kind is "WALL" or "FAKE_FIGHTER";
 
     /// <summary>What stands for it where an effect asks for a target: there are states that are put on the ground.</summary>
     public Fighter Body { get; } = new(

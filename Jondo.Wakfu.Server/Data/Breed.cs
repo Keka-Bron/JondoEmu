@@ -4,6 +4,9 @@ namespace Jondo.Wakfu.Server.Data;
 public sealed record Breed(int Id, string Name)
 {
     public required IReadOnlyDictionary<FighterStat, int> Start { get; init; }
+    /// <summary>What it is by itself in every fight: some states, each with its level. Those of its own spells that no deck has come with them.</summary>
+    public IReadOnlyList<(int State, int Level)> States { get; init; } = [];
+
     public IReadOnlyDictionary<FighterStat, float> Gain { get; init; } = new Dictionary<FighterStat, float>();
 
     public int At(FighterStat of, int level) =>
@@ -41,11 +44,11 @@ public sealed record Breed(int Id, string Name)
         row.Int();                                       // its blow without a weapon
         row.Bytes();                                     // elements of its spells
         row.Floats();
-        row.Shorts();                                    // states it always has: state, level and a mark
+        short[] states = row.Shorts();                   // each with its level and a mark
         row.Ints();                                      // spells the creation screen shows
         row.Shorts();                                    // what it is good at, for the same screen
         row.Short();
-        return new Breed(id, name) { Start = start };
+        return new Breed(id, name) { Start = start, States = [.. states.Chunk(3).Where(each => each.Length == 3).Select(each => ((int)each[0], (int)each[1]))] };
     }
 
     private static (int Breed, Dictionary<FighterStat, float> Gain) ReadGain(RowReader row)

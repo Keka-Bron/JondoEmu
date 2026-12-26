@@ -353,12 +353,15 @@ public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : F
 public sealed record FighterMove(int FightId, int Number, long FighterId, int Direction, IReadOnlyList<Cell> Path)
     : FightAction(FightId, Number)
 {
-    private const int Walking = 0;
+    private const int Walking = 0, ThroughGate = 3;
+
+    /// <summary>From one portal to another, with nothing between.</summary>
+    public bool ByGate { get; init; }
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(Walking).Byte(Direction);
+        writer.Long(FighterId).Byte(ByGate ? ThroughGate : Walking).Byte(Direction);
         foreach (Cell cell in Path)
             cell.Write(writer);
     }
@@ -437,6 +440,9 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>For what is set to be so much: whether the most there can be of it is set too.</summary>
     public bool? SetsMost { get; init; }
 
+    /// <summary>What only some effects say, by the number of its field.</summary>
+    public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];
+
     /// <summary>For a state, which one and its level, in one number.</summary>
     public int? State { get; init; }
 
@@ -468,7 +474,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
         else if (Lands is { } there)
         {
-            ProtoWriter more = new ProtoWriter().Message(15, Point(there)).Flag(33, true);
+            ProtoWriter more = Detailed(new ProtoWriter().Message(15, Point(there)).Flag(33, true));
             effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
         }
 
@@ -485,6 +491,8 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
         else if (State is { } state)                     // no date and no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
                 .Number(21, -1).Number(22, -1).Number(50, 0));
+        else if (Detail.Count > 0)
+            effect.Message(8, Detailed(new ProtoWriter()));
         if (Origin is { } from)
             effect.Number(9, (int)from.Kind).Number(10, from.Id);
         if (Stays)                                       // the client is given no date: it is told when it goes
@@ -492,6 +500,8 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
                 .Number(4, -1).Flag(5, Done));
         return effect.ToArray();
     }
+
+    private ProtoWriter Detailed(ProtoWriter to) => Detail.Aggregate(to, (writer, each) => writer.Number(each.Field, each.Value));
 
     private static ProtoWriter Point(Cell cell) => new ProtoWriter().Number(1, cell.X).Number(2, cell.Y).Number(3, cell.Altitude);
 }
@@ -567,12 +577,27 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
 public sealed record FighterDeath(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
     /// <summary>Of the four states of a fighter: playing, knocked out, dead and fled.</summary>
-    private const int Dead = 2;
+    private const int KnockedOut = 1, Dead = 2;
+
+    /// <summary>Whether somebody could still bring it back.</summary>
+    public bool CanBeRaised { get; init; }
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(Dead);
+        writer.Long(FighterId).Byte(CanBeRaised ? KnockedOut : Dead);
+    }
+}
+
+/// <summary>Somebody who was knocked out plays again.</summary>
+public sealed record FighterBack(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
+{
+    private const int Playing = 0;
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Byte(Playing);
     }
 }
 

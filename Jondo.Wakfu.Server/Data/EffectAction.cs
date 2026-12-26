@@ -46,8 +46,32 @@ public static class EffectAction
 
     public const int Summon = 307, SendAway = 332;
 
+    /// <summary>Brings back somebody knocked out, with a share of its health or the least of it.</summary>
+    public const int Raise = 196;
+
+    /// <summary>Takes somebody up, and throws it on a cell.</summary>
+    public const int Carry = 334, Throw = 333;
+
+    /// <summary>Makes somebody of the other side, or leaves it without anybody to play it, for as long as it lasts.</summary>
+    public const int ChangeSide = 1030, PlaysItself = 325;
+
+    /// <summary>Another spell to cast by hand while it lasts, in a place of the client's bars.</summary>
+    public const int LendSpell = 649;
+
+    /// <summary>As much of a characteristic as there is of another one, whatever that comes to be.</summary>
+    public const int CopyStat = 1038;
+
+    /// <summary>More room for health, or less, by a share of it; and more of the most of something else, or less.</summary>
+    public const int HealthShare = 986, MostGain = 1201, MostLoss = 1202;
+
+    /// <summary>These only the clients have a use for: who is tied to whom, and how somebody dies.</summary>
+    public const int Link = 802, DeathScript = 1099;
+
     /// <summary>Leaves something on the ground, and takes it away: one kind of them, or all with a number below zero.</summary>
-    public const int LeaveOnGround = 315, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911;
+    public const int LeaveOnGround = 315, LeaveThing = 339, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911;
+
+    /// <summary>What goes with somebody wherever it goes, and what takes all of that away.</summary>
+    public const int AuraAround = 314, AuraOn = 338, ClearAuras = 316;
 
     public const int PutState = 304, TakeState = 321;
 
@@ -59,6 +83,9 @@ public static class EffectAction
 
     /// <summary>The level of those inside comes from a characteristic, from health, from what set it off or by lot.</summary>
     public const int GroupByStat = 913, GroupByHealth = 1047, GroupByCause = 1020, GroupByLot = 1076;
+
+    /// <summary>The level of those inside comes from what was paid: by what set them off, or for the spell it was of.</summary>
+    public const int GroupByCost = 912, GroupBySpellCost = 910;
 
     /// <summary>Those inside do as much as what set it off, or a share of it.</summary>
     public const int GroupWithValue = 1103;
@@ -82,7 +109,8 @@ public static class EffectAction
     public const int GroupTimes = 949;
 
     /// <summary>Whether it only gathers others, with the six numbers all of those begin with.</summary>
-    public static bool Gathers(int action) => action is Group or GroupByLevel or GroupByState or GroupByStat or GroupByHealth or GroupByCause or GroupWithValue;
+    public static bool Gathers(int action) => action is Group or GroupByLevel or GroupByState or GroupByStat or GroupByHealth or GroupByCause or GroupWithValue
+        or GroupByCost or GroupBySpellCost;
 
     /// <summary>What there is room for more of; the second number says whether it comes with it, and the third whether it goes too.</summary>
     public static FighterStat? Boosts(int action) => action switch
@@ -133,7 +161,7 @@ public static class EffectAction
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or Summon
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or Throw or Summon
             or ClearKindOnGround or ClearCell or GroupInSymmetry => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,

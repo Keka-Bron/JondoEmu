@@ -96,6 +96,8 @@ internal static class Blow
         return way == target.Direction ? 0 : way == (target.Direction + 4) % 8 ? FromBehind : FromTheSide;
     }
 
+    public static bool IsFromTheSide(Fighter caster, Fighter target) => Facing(caster, target) == FromTheSide;
+
     public static bool IsFromBehind(Fighter caster, Fighter target) => Facing(caster, target) == FromBehind;
 
     /// <summary>All that adds to an amount of an element, besides what is added at the end.</summary>

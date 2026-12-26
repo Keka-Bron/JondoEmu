@@ -88,7 +88,7 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 public static class FightProperty
 {
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
-        DoesNotMove = 88, CannotCast = 95;
+        DoesNotMove = 88, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
 
     /// <summary>It never has a turn: what it does is set off by others.</summary>
     public const int HasNoTurns = 114;
@@ -99,7 +99,11 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 {
     public Challenger Who { get; } = who;
     public long Id => Who.Id;
-    public int Team { get; } = team;
+    public int Team { get; set; } = team;
+
+    /// <summary>Whom it has taken up, and who has taken it up; both are on one cell.</summary>
+    public Fighter? Carries { get; set; }
+    public Fighter? CarriedBy { get; set; }
     public Cell Cell { get; set; } = cell;
     public int Direction { get; set; }
 
@@ -124,7 +128,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _mostHealth = who.Health;
 
-    public int MostHealth => Math.Max(1, _mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower));
+    public int MostHealth => Math.Max(1, Blow.Round((_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower)) * (100 + Boost(EffectAction.HealthShare, 0)) / 100f));
     public int MostWakfuPoints => Math.Max(0, Who.WakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
@@ -137,7 +141,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
     public int Stat(FighterStat stat) => Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Who.Stat(stat)
         + (stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery) ? by.Stat(stat) : 0) + Lasting.Sum(each =>
-        StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
+        each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
+
+    /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
+    public IEnumerable<FightSpell> Castable => Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
 
     public int MostActionPoints => Math.Max(0, Who.ActionPoints + Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower));
     public int MostMovementPoints => Math.Max(0, Who.MovementPoints + Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower));
@@ -224,6 +231,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     /// <summary>Dies, whatever would keep it alive.</summary>
     public void Fall() => Health = 0;
+
+    /// <summary>Is alive again with so much health.</summary>
+    public void Rise(int health) => Health = Math.Clamp(health, 1, MostHealth);
 
     /// <summary>Has so much health and no other, and may have no more room for it than that.</summary>
     public void SetHealth(int amount, bool most)
