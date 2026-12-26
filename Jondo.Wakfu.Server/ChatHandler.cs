@@ -36,7 +36,8 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
                 [.. population.Everybody().Where(each => client.Character is { Nation: not 0 } own && each.Character?.Nation == own.Nation)]);
         };
         handlers["BattleChatRequest"] = (client, body) => SayAsync(client, ChatRequest.Read(body), (from, text) => new BattleChat(from, text), SideOf(client));
-        handlers["AwayRequest"] = handlers["DoNotDisturbRequest"] = (_, _) => Task.CompletedTask; // the client itself tells its player what that does
+        // Away, busy and the channels it listens to: the client itself does what that means.
+        handlers["AwayRequest"] = handlers["DoNotDisturbRequest"] = handlers["ChatChannelsRequest"] = (_, _) => Task.CompletedTask;
         handlers["PrivateChatRequest"] = WhisperAsync;
     }
 

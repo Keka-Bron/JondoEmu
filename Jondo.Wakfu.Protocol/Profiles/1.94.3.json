@@ -597,6 +597,7 @@
     "WaitingTakeAllRequest": { "opcode": 13016, "class": "csS" },
     "WaitingBreakRequest": { "opcode": 12844, "class": "cAb" },
     "WaitingCloseRequest": { "opcode": 12286, "class": "csW" },
+    "ChatChannelsRequest": { "opcode": 603, "class": "NT" },
     "TradeChatRequest": { "opcode": 13698, "class": "cpr" },
     "CharacterNameSuggestionsRequest": { "opcode": 22879, "class": "cGS" },
     "CharacterOrderSaveRequest": { "opcode": 22939, "class": "cGU" },
