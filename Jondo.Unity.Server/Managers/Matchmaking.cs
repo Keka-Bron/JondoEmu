@@ -51,6 +51,7 @@ namespace Jondo.Unity.Server.Managers
         {
             public long LeaderId { get; init; }
             public List<long> Members { get; init; } = new();
+            public Dictionary<long, long> HeroControllers { get; init; } = new();
             public List<int> Dungeons { get; init; } = new();
             public DateTime Since { get; init; } = DateTime.UtcNow;
 
@@ -120,6 +121,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     LeaderId = seeker.LeaderId,
                     Members = seeker.Members.ToList(),
+                    HeroControllers = new(seeker.HeroControllers),
                     Dungeons = seeker.Dungeons.ToList(),
                     Since = seeker.Since,
                     CompletingParty = seeker.CompletingParty,
@@ -228,6 +230,9 @@ namespace Jondo.Unity.Server.Managers
                 var match = _matches.Values.FirstOrDefault(m => m.Members.Contains(characterId));
                 if (match == null || (expected != null && match != expected)) return (null, false);
                 match.Accepted.Add(characterId);
+                foreach (var seeker in match.Seekers.Where(s => s.Members.Contains(characterId)))
+                    foreach (var (hero, controller) in seeker.HeroControllers)
+                        if (controller == characterId) match.Accepted.Add(hero);
                 if (!match.AllAccepted) return (match, false);
                 _matches.Remove(match.Id);
                 return (match, true);

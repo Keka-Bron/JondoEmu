@@ -110,7 +110,8 @@ namespace Jondo.Unity.Server.Handlers
             fighter.Conducta = SpellCriteria.SpellOfLevel(companion.StartingSpellLevelId);
 
             // Its master plays it, from his client: its bar and its turns go to him.
-            fighter.DrivenBy = master.Id;
+            fighter.CompanionOwnerId = master.Id;
+            fighter.DrivenBy = master.IsPlayedAlly ? master.DrivenBy : master.Id;
             fighter.IsPlayedAlly = true;
             fighter.HechizosDeInvocado = fighter.SpellIds
                 .Select(spell => (spell, Math.Max(1, fighter.SpellGrades.TryGetValue(spell, out int g) ? g : 1)))

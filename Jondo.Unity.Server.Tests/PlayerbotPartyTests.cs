@@ -213,6 +213,22 @@ public sealed class PlayerbotDungeonQueueTests : IDisposable
     }
 
     [Fact]
+    public void Hero_uses_one_slot_and_accepts_only_with_its_controller()
+    {
+        Matchmaking.Join(new Matchmaking.Seeker { LeaderId = 10, Members = [10, 11],
+            HeroControllers = new() { [11] = 10 }, Dungeons = [7] });
+        foreach (long bot in new long[] { 12, 13 })
+            Matchmaking.Join(new Matchmaking.Seeker { LeaderId = bot, Members = [bot], Dungeons = [7] });
+        var match = Matchmaking.TryMatch(4, DateTime.UtcNow);
+        Assert.NotNull(match);
+        Assert.False(Matchmaking.Accept(12, match).AllAccepted);
+        Assert.DoesNotContain(11L, match.Accepted);
+        Assert.False(Matchmaking.Accept(10, match).AllAccepted);
+        Assert.Contains(11L, match.Accepted);
+        Assert.True(Matchmaking.Accept(13, match).AllAccepted);
+    }
+
+    [Fact]
     public void The_reserve_snapshot_cannot_mutate_or_keep_the_live_queue_locked()
     {
         var since = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);

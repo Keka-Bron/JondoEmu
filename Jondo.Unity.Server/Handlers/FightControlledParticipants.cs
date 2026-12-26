@@ -14,6 +14,14 @@ public static partial class FightHandler
 
     private static readonly ConditionalWeakTable<Fighter, ControlledCharacter> _controlledCharacters = new();
 
+    private static Fighter? AddHeroCompanion(FightInstance fight, Fighter hero, long id)
+    {
+        if (!fight.Reglas.EnfrenteHayMonstruos || !_controlledCharacters.TryGetValue(hero, out var character))
+            return null;
+        using var context = SessionContext.Push(character.Session);
+        return AddCompanion(fight, hero, id);
+    }
+
     private static void AdmitOpeningParticipants(FightInstance fight, GameSession opener,
         IFightParticipantPolicy policy, IReadOnlyList<ControlledFightParticipant> participants)
     {
@@ -56,6 +64,10 @@ public static partial class FightHandler
             });
             if (fighter != null) admitted.Add(fighter);
         }
+        foreach (var hero in admitted.ToArray())
+            lock (fight)
+                if (AddHeroCompanion(fight, hero, fight.SiguienteIdDeInvocado()) is { } companion)
+                    admitted.Add(companion);
         return admitted;
     }
 
