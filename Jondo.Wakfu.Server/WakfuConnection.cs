@@ -57,6 +57,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 
+    /// <summary>What it has been given without room for it in its bags.</summary>
+    public List<Items.OwnedItem> Waiting { get; } = [];
+
     /// <summary>The dungeon it is in and how it plays it; null outside.</summary>
     public World.DungeonRun? Run { get; set; }
 
@@ -84,6 +87,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         (Outfit, Guild, Walk) = (OutfitSheet.None, GuildMark.None, []);
         (Rides, Rests, Greeted, Strength) = (false, false, false, 100);
         States.Clear();
+        Waiting.Clear();
     }
 
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);

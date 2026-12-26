@@ -133,18 +133,23 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new ItemRevealed(belongings.Change(asked.Uid, each => each with { Damage = asked.Damage, Resistance = asked.Resistance })!.Sheet));
     }
 
-    /// <summary>Gives something to a player, as much of it as there is room for.</summary>
+    /// <summary>Gives something to a player.</summary>
+    /// <param name="waits">Whether what finds no room in the bags waits for it, or is left out.</param>
     /// <returns>How many it has got.</returns>
-    public async Task<int> GiveAsync(WakfuConnection client, int kind, int quantity, bool announced = true)
+    public async Task<int> GiveAsync(WakfuConnection client, int kind, int quantity, bool announced = true, bool waits = true)
     {
         if (client.Belongings is not { } belongings || quantity <= 0)
             return 0;
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, announced));
-        if (left > 0)
-            log($"character {belongings.Owner} has no room for {left} of item {kind}");
-        return quantity - left;
+        if (left <= 0)
+            return quantity;
+        log($"character {belongings.Owner} has no room for {left} of item {kind}");
+        if (!waits || Book?.Items.ContainsKey(kind) != true)
+            return quantity - left;
+        await WaitingItems.KeepAsync(client, belongings.Apart(kind, left));
+        return quantity;
     }
 
     /// <summary>Takes something from a player; false, and nothing done, when it does not have so many.</summary>

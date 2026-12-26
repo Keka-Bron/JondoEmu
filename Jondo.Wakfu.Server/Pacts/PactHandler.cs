@@ -196,7 +196,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             await client.SendAsync(new PactBagEmptied());
             Dictionary<int, int> left = [];
             foreach (var (item, quantity) in taken)
-                if (quantity - await items.GiveAsync(client, item, quantity) is > 0 and var rest)
+                if (quantity - await items.GiveAsync(client, item, quantity, waits: false) is > 0 and var rest)
                     left[item] = rest;
             if (left.Count > 0)
             {

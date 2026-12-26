@@ -927,7 +927,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
         List<RanchReward> left = [];
         foreach (RanchReward reward in taken)
-            if (await items.GiveAsync(client, reward.Item, reward.Quantity) is var given && given < reward.Quantity)
+            if (await items.GiveAsync(client, reward.Item, reward.Quantity, waits: false) is var given && given < reward.Quantity)
                 left.Add(reward with { Quantity = reward.Quantity - given });
         if (left.Count > 0)
             lock (_gate)

@@ -1,0 +1,90 @@
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What is given to somebody whose bags are full.</summary>
+public sealed class WaitingItemsTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    [Fact]
+    public async Task What_finds_no_room_waits_until_it_is_put_somewhere_broken_or_given_up()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        Item[] hats = [.. book.Items.Values.Where(item => item.Type == 134 && item.BreaksInto > 0).Take(4)];
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WakfuSettings().Start) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            Task Give(Item what, int many) => client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {what.Id} {many}").ToArray());
+            IEnumerable<OwnedItem> Kept(Item what) => _store.Storage.Items.Of(id).Where(item => item.Kind == what.Id);
+            async Task<long> WaitsAsync(Item what)
+            {
+                await Give(what, 1);
+                WireReader waits = await client.WaitForAsync("ItemsWait");
+                Assert.Equal((id, (byte)0), (waits.Long(), waits.Byte()));
+                long uid = waits.Long();
+                Assert.Equal(what.Id, waits.Int());
+                return uid;
+            }
+
+            await Give(hats[0], 200 * hats[0].Stack);           // more than all the bags
+            await client.WaitForAsync("ItemsWait");
+            await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            int full = Kept(hats[0]).Count();
+            Assert.InRange(full, 1, 199);
+
+            // it waits until there is a place, and goes to it
+            long waiting = await WaitsAsync(hats[1]);
+            Assert.Empty(Kept(hats[1]));
+            (OwnedItem first, OwnedItem last) = (Kept(hats[0]).First(), Kept(hats[0]).Last());   // what they break into takes the first place
+            await client.SayAsync("RecycleRequest", WorldChannel, new WireWriter().Short(2).Long(first.Uid).Long(last.Uid).ToArray());
+            await client.WaitForAsync("ItemsRecycled");
+            await client.SayAsync("WaitingMoveRequest", WorldChannel, new WireWriter().Long(waiting).Short(1).Byte(0).Long(last.Bag).Short(last.Place).ToArray());
+            WireReader taken = await client.WaitForAsync("WaitingTaken");
+            Assert.Equal((id, (byte)1, waiting), (taken.Long(), taken.Byte(), taken.Long()));
+            Assert.Equal((last.Bag, last.Place), Kept(hats[1]).Select(item => (item.Bag, item.Place)).Single());
+
+            // broken where it waits, and given up
+            await Give(hats[0], 5 * hats[0].Stack);
+            await client.WaitForAsync("ItemsWait");
+            waiting = await WaitsAsync(hats[2]);
+            await client.SayAsync("WaitingBreakRequest", WorldChannel, new WireWriter().Long(id).Short(1).Long(waiting).ToArray());
+            await client.WaitForAsync("ItemsRecycled");
+            waiting = await WaitsAsync(hats[3]);
+            await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            await client.SayAsync("WaitingTakeAllRequest", WorldChannel, new WireWriter().Long(id).Long(id).Short(1).Long(waiting).ToArray());
+            await Give(hats[2], 1);
+            await client.WaitForAsync("ItemsWait");
+            Assert.Empty(Kept(hats[3]));
+        }
+    }
+}

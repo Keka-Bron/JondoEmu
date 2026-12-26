@@ -115,6 +115,15 @@ public sealed class Belongings
         return news;
     }
 
+    public long NextUid() => _store.NextUid();
+
+    /// <summary>So many of something as items of their own, that are in no bag yet.</summary>
+    public IReadOnlyList<OwnedItem> Apart(int kind, int quantity)
+    {
+        var made = new OwnedItem(0, Owner, kind) { Pet = _book.Pets.GetValueOrDefault(kind)?.Born };
+        return [.. Enumerable.Range(0, quantity).Chunk(StackOf(kind)).Select(some => made with { Uid = _store.NextUid(), Quantity = some.Length })];
+    }
+
     /// <summary>Whether so many of something would all find a place.</summary>
     public bool HasRoom(OwnedItem like, int quantity)
     {

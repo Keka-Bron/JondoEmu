@@ -32,6 +32,11 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["MachineExchangeRequest"] = (client, body) => ExchangeAsync(client, MachineExchangeRequest.Read(body));
+        handlers["WaitingBreakRequest"] = (client, body) =>
+        {
+            body.Long();                                 // whose they are
+            return handlers["RecycleRequest"](client, body);
+        };
         handlers["RecycleRequest"] = (client, body) =>
         {
             long[] uids = new long[body.Short()];
@@ -74,7 +79,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         int broken = 0;
         foreach (long uid in uids.Distinct())
         {
-            if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item)
+            if ((belongings.Find(uid) ?? client.Waiting.Find(each => each.Uid == uid)) is not { Locked: false } item || (item.Bag <= 0 && !client.Waiting.Contains(item)))
                 continue;
             if (belongings.KindOf(item) is { BreaksInto: > 0 } kind)
             {
@@ -82,7 +87,10 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
                 broken += item.Quantity;
             }
 
-            await client.SendAsync(new InventoryChanges(belongings.Remove(uid), Announced: false));
+            if (client.Waiting.Contains(item))
+                await WaitingItems.TakenAsync(client, [(item, 0)]);
+            else
+                await client.SendAsync(new InventoryChanges(belongings.Remove(uid), Announced: false));
         }
 
         int got = 0;
