@@ -249,7 +249,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (client.Belongings is { } belongings && belongings.Bags.FirstOrDefault(bag => bag.Uid == asked.Bag || bag.Place == asked.Slot) is { } bag
             && belongings.MoveInto(asked.Uid, bag) is { Count: > 0 } news)
-            await client.SendAsync(new InventoryChanges(news, Announced: false));
+            await TellAsync(client, belongings.Owner, news);
     }
 
     private async Task DeleteAsync(WakfuConnection client, long uid)

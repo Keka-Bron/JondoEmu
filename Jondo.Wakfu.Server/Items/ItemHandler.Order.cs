@@ -17,8 +17,26 @@ public sealed partial class ItemHandler
     /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
     public Func<WakfuConnection, long, Belongings?> BagsOf { get; set; } = (client, id) => client.Character?.Id == id ? client.Belongings : null;
 
-    private static Task TellAsync(WakfuConnection client, long character, IReadOnlyList<ItemChange> news) => news.Count == 0 ? Task.CompletedTask
-        : client.SendAsync(client.Character?.Id == character ? new InventoryChanges(news, Announced: false) : new HeroInventoryChanges(character, news));
+    private static async Task TellAsync(WakfuConnection client, long character, IReadOnlyList<ItemChange> news)
+    {
+        foreach (IReadOnlyList<ItemChange> part in InTurns(news))
+            await client.SendAsync(client.Character?.Id == character ? new InventoryChanges(part, Announced: false) : new HeroInventoryChanges(character, part));
+    }
+
+    /// <summary>
+    /// The client keeps one change for each item of a message, the last, and refuses to put what it still has:
+    /// what goes from a place to another has to go in one message and come in the next.
+    /// </summary>
+    internal static IEnumerable<IReadOnlyList<ItemChange>> InTurns(IReadOnlyList<ItemChange> news)
+    {
+        for (IReadOnlyList<ItemChange> left = news; left.Count > 0;)
+        {
+            HashSet<long> told = [];
+            int first = left.TakeWhile(change => told.Add(change.Uid)).Count();
+            yield return [.. left.Take(first)];
+            left = [.. left.Skip(first)];
+        }
+    }
 
     private async Task SortAsync(WakfuConnection client, SortBagRequest asked)
     {
