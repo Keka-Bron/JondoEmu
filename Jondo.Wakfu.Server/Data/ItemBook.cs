@@ -8,10 +8,15 @@ public sealed class ItemBook(string clientFolder)
     private readonly Lazy<IReadOnlyDictionary<int, ItemSet>> _sets = new(() => Keep(clientFolder, TableId.ItemSet, ItemSet.Read, set => set.Id));
     private readonly Lazy<IReadOnlyDictionary<int, BagKind>> _bags = new(() => Keep(clientFolder, TableId.Bags, BagKind.Read, bag => bag.Id));
 
+    private readonly Lazy<IReadOnlyDictionary<int, PetKind>> _pets = new(() => PetKind.All(clientFolder));
+
     public IReadOnlyDictionary<int, Item> Items => _items.Value;
     public IReadOnlyDictionary<int, ItemType> Types => _types.Value;
     public IReadOnlyDictionary<int, ItemSet> Sets => _sets.Value;
     public IReadOnlyDictionary<int, BagKind> Bags => _bags.Value;
+
+    /// <summary>The pets and the mounts, by their items.</summary>
+    public IReadOnlyDictionary<int, PetKind> Pets => _pets.Value;
 
     /// <summary>A family of items and those it belongs to.</summary>
     public IEnumerable<int> FamiliesOf(int type)

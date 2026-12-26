@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Pets;
 
 namespace Jondo.Wakfu.Server.Items;
 
@@ -52,7 +53,9 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
 
     public void AddTo(Bonuses all, IEnumerable<OwnedItem> worn)
     {
-        List<(OwnedItem Owned, Item Kind)> each = [.. worn.Where(item => items.Items.ContainsKey(item.Kind)).Select(item => (item, items.Items[item.Kind]))];
+        // A pet is as good as it has grown, and no good when it is ill or asleep.
+        List<(OwnedItem Owned, Item Kind)> each = [.. worn.Where(item => items.Items.ContainsKey(item.Kind) && (item.Pet is null || PetCare.IsFit(item.Pet))).Select(item => (item, items.Items[item.Kind]))];
+        int LevelOf(OwnedItem owned, Item kind) => owned.Pet is { } pet && items.Pets.GetValueOrDefault(owned.Kind) is { } its ? its.LevelOf(pet) : kind.Level;
         foreach (var (owned, kind) in each)
             AddEnchanted(all, owned, kind);
         foreach (var (owned, kind) in each)
@@ -66,7 +69,7 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
                             all.Add(ofFire + element, effect.Values[0].Rounded(kind.Level));
                 }
                 else
-                    all.Add(effect, kind.Level, effects.Within);
+                    all.Add(effect, LevelOf(owned, kind), effects.Within);
 
         foreach (var set in each.Where(item => item.Kind.Set != 0).DistinctBy(item => item.Kind.Id).GroupBy(item => item.Kind.Set))
             if (items.Sets.GetValueOrDefault(set.Key) is { } made)

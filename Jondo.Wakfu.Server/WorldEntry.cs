@@ -4,6 +4,7 @@ using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Pets;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
@@ -46,6 +47,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = client.Outfit = OutfitOf(character), Quests = quests.Open(client, character.Id), HavenBag = HavenBagOf(character) };
+        client.Rides = false;
+        sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         if (Spells is { } book)

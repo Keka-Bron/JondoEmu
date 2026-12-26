@@ -173,6 +173,12 @@ public sealed class FightHandler(
             [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Against = group });
     }
 
+    /// <summary>What somebody was doing ends when it goes to fight.</summary>
+    public Func<WakfuConnection, Task> Begins { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Somebody has fallen against monsters.</summary>
+    public Func<WakfuConnection, Task> Fell { get; set; } = _ => Task.CompletedTask;
+
     private async Task BeginAsync(Fight fight)
     {
         foreach (Fighter fighter in fight.Fighters)
@@ -182,6 +188,8 @@ public sealed class FightHandler(
                 (_fights[client], client.Walk) = (fight, []);
         }
 
+        foreach (WakfuConnection client in fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().ToList())
+            await Begins(client);
         List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
         _going[fight.Id] = fight;
@@ -202,6 +210,7 @@ public sealed class FightHandler(
             if (error == 0)
             {
                 client.Walk = [];
+                await Begins(client);
                 _byFighter[character.Id] = fight;
                 log($"character {character.Id} joins fight {fight.Id}");
                 return;
@@ -369,6 +378,8 @@ public sealed class FightHandler(
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);
+            if (group is not null && fight.Fighters.Any(fighter => fighter.Who.Client == client && !fighter.Alive))
+                await Fell(client);
             if (!won)
                 continue;
             await quests.BeatenAsync(client, [.. group!.Monsters.Select(monster => monster.Kind.Id)]);

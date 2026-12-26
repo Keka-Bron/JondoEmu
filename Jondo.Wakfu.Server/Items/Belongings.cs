@@ -21,7 +21,7 @@ public sealed class Belongings
     public Belongings(long owner, IWakfuItems store, ItemBook book)
     {
         (Owner, _store, _book) = (owner, store, book);
-        _items = store.Of(owner).ToDictionary(item => item.Uid);
+        _items = store.Of(owner).Select(item => item.Pet is null && book.Pets.GetValueOrDefault(item.Kind) is { } pet ? item with { Pet = pet.Born } : item).ToDictionary(item => item.Uid);
         if (_items.Values.Any(item => item.Bag == OwnedItem.IsBag))
             return;
         Put(new OwnedItem(store.NextUid(), owner, Pockets) { Bag = OwnedItem.IsBag });
@@ -71,7 +71,7 @@ public sealed class Belongings
         left = quantity;
         if (!_book.Items.ContainsKey(kind))
             return [];
-        OwnedItem made = like ?? new OwnedItem(0, Owner, kind);
+        OwnedItem made = like ?? new OwnedItem(0, Owner, kind) { Pet = _book.Pets.GetValueOrDefault(kind)?.Born };
         List<ItemChange> news = [];
         int stack = StackOf(kind);
         foreach (OwnedItem item in Carried.Where(item => item.Is(made) && item.Quantity < stack).ToList())

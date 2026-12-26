@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Pets;
 using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Server.World;
@@ -137,6 +138,9 @@ public sealed class Population
         {
             Worn = member.Client.Builds?.Seen ?? [],
             Outfit = member.Client.Outfit,
+            Pet = PetHandler.Of(member.Client).Pet?.Pet,
+            Mount = PetHandler.Of(member.Client).Mount?.Pet,
+            Rides = member.Client.Rides,
             Guild = member.Client.Guild,
         }).ForOthers())]);
 

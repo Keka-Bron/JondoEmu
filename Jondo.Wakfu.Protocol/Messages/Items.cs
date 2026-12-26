@@ -26,6 +26,9 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     /// <summary>How many times more its sockets can be changed.</summary>
     public int Charges { get; init; }
 
+    /// <summary>When it is a pet or a mount, how it is.</summary>
+    public PetSheet? Pet { get; init; }
+
     public bool IsEnchanted => Sockets.Count > 0 || SpecialSublimation != 0;
 
     private bool HasElements => (Damage | Resistance) != 0;
@@ -39,7 +42,9 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
 
     internal void WriteParts(WireWriter writer)
     {
-        writer.Bool(false).Bool(false);                  // a pet and its experience
+        writer.Bool(Pet is not null);
+        Pet?.Write(writer);
+        writer.Bool(false);                              // experience of its own
         writer.Bool(IsEnchanted);
         if (IsEnchanted)
         {
@@ -59,6 +64,8 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     internal ProtoWriter Pack()
     {
         ProtoWriter item = new ProtoWriter().Number(1, Uid).Number(2, Kind).Number(3, Quantity);
+        if (Pet is not null)
+            item.Message(50, Pet.Pack());
         if (IsEnchanted)
             item.Message(52, PackSockets());
         return HasElements ? item.Message(56, new ProtoWriter().Number(1, Damage).Number(2, Resistance)) : item;

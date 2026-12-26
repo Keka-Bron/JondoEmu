@@ -24,6 +24,11 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public IReadOnlyList<WornPiece> Worn { get; init; } = [];
     public OutfitSheet Outfit { get; init; } = OutfitSheet.None;
 
+    /// <summary>The pet and the mount it goes with, and whether it is on the mount.</summary>
+    public PetSheet? Pet { get; init; }
+    public PetSheet? Mount { get; init; }
+    public bool Rides { get; init; }
+
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
 
@@ -92,7 +97,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0).Short(0);                        // citizen points and offended nations
         writer.Bool(false);                              // passport
         writer.Bool(false).Bool(false);                  // away, do not disturb
-        writer.Bool(false).Bool(false);                  // pet and mount
+        PetSheet.WriteSeen(writer, Pet);
+        PetSheet.WriteSeen(writer, Mount);
         Quests.Write(writer);
         writer.Short(0).Int(FullSubscription).Raw(new byte[AccountInformationRest]); // no staff rights
         writer.Short(0);                                 // locks
@@ -106,7 +112,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Seen(writer);
         Outfit.Write(writer);
         writer.Short(Index);
-        writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
+        writer.Bool(false).Bool(Rides);                  // path being walked
         return writer.ToArray();
     }
 
@@ -126,8 +132,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
         writer.Bool(false);                              // properties in the world
         writer.Long(0);                                  // group
-        writer.Bool(false).Bool(false);                  // pet and mount
-        writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
+        PetSheet.WriteSeen(writer, Pet);
+        PetSheet.WriteSeen(writer, Mount);
+        writer.Bool(false).Bool(Rides);                  // path being walked
         writer.Bool(false);                              // occupation
         writer.Long(Experience);
         writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
@@ -198,5 +205,6 @@ public enum CharacterForm
     NationAndGuildOfOther = 12,
     OwnNationAndGuild = 22,
     Position = 28,
+    Pets = 29,
     Outfit = 30,
 }

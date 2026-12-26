@@ -97,7 +97,15 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         var seen = new WornSeen(character.Id, builds.Seen);
         await client.SendAsync(seen);
         await population.TellAroundAsync(client, seen);
+        await Dressed(client);
     }
+
+    /// <summary>What it wears now may be another pet or another mount.</summary>
+    public Func<WakfuConnection, Task> Dressed { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Something of what it wears is better or worse than it was: its client adds all of it up again.</summary>
+    public Task TellAgainAsync(WakfuConnection client) => client is not { Character: { } character, Builds: { } builds } || Spells is null || items.IsBusy(client) ? Task.CompletedTask
+        : TellAsync(client, character, builds, [], () => client.SendAsync(NowOf(character, Experience.LevelAt(character.Experience), builds.Current, BuildSaved.Ok)));
 
     private async Task UseAsync(WakfuConnection client, int index)
     {

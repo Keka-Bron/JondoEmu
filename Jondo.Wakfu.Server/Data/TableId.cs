@@ -29,6 +29,8 @@ public enum TableId
     Zaap = 76,
     Emote = 81,
     AvatarBreed = 86,
+    Pet = 117,
+    Mount = 144,
     Dungeon = 119,
     Bags = 121,
     Ability = 135,

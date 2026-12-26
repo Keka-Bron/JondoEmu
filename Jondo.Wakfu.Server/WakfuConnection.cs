@@ -36,6 +36,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What its character is seen with besides what it wears.</summary>
     public OutfitSheet Outfit { get; set; } = OutfitSheet.None;
 
+    /// <summary>Whether its character is on its mount.</summary>
+    public bool Rides { get; set; }
+
     /// <summary>The emote it is doing; null when none.</summary>
     public int? Emote { get; set; }
 

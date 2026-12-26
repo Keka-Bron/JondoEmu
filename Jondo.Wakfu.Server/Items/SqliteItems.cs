@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Jondo.Wakfu.Protocol.Messages;
 using Microsoft.Data.Sqlite;
 
@@ -34,6 +35,13 @@ public sealed class SqliteItems : IWakfuItems
             CREATE TABLE IF NOT EXISTS WakfuPurses (AccountId INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL);
             """;
         command.ExecuteNonQuery();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('WakfuItems') WHERE name = 'Pet'";
+        if ((long)command.ExecuteScalar()! == 0)
+        {
+            command.CommandText = "ALTER TABLE WakfuItems ADD COLUMN Pet TEXT";
+            command.ExecuteNonQuery();
+        }
+
         command.CommandText = $"SELECT COALESCE(MAX(Uid), 0) FROM WakfuItems WHERE {OwnNumbers}";
         _last = (long)command.ExecuteScalar()!;
     }
@@ -44,7 +52,7 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
+        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
         command.Parameters.AddWithValue("$owner", characterId);
         using SqliteDataReader row = command.ExecuteReader();
         List<OwnedItem> items = [];
@@ -53,6 +61,7 @@ public sealed class SqliteItems : IWakfuItems
             {
                 Quantity = row.GetInt32(2), Bag = row.GetInt64(3), Place = row.GetInt32(4),
                 Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Locked = row.GetBoolean(8),
+                Pet = row.IsDBNull(9) ? null : JsonSerializer.Deserialize<PetSheet>(row.GetString(9)),
             }, row.GetString(7)));
         return items;
     }
@@ -65,10 +74,11 @@ public sealed class SqliteItems : IWakfuItems
             Run(db, all, "DELETE FROM WakfuItems WHERE Uid = $uid", ("$uid", uid));
         foreach (OwnedItem item in changed)
             Run(db, all,
-                "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked)",
+                "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked, $pet)",
                 ("$uid", item.Uid), ("$owner", item.Owner), ("$kind", item.Kind), ("$quantity", item.Quantity), ("$bag", item.Bag),
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
-                ("$sockets", TextOf(item)), ("$locked", item.Locked));
+                ("$sockets", TextOf(item)), ("$locked", item.Locked),
+                ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)));
         all.Commit();
     }
 

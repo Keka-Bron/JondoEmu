@@ -11,6 +11,7 @@ using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Looks;
+using Jondo.Wakfu.Server.Pets;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.Trade;
@@ -91,6 +92,11 @@ public sealed class WakfuServer : IAsyncDisposable
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
         _quests.CraftLevelOf = _crafts.LevelOf;
+        var pets = new PetHandler(_items, looks, _population, clock ?? TimeProvider.System, log) { DressedAsync = _builds.TellAgainAsync };
+        pets.AddTo(_handlers);
+        _builds.Dressed = pets.ShowAsync;
+        _fights.Begins = pets.GetOffAsync;
+        _fights.Fell = pets.FellAsync;
         _uses = new ItemUses(_items, looks, _quests, world, log);
         _uses.AddTo(_handlers);
         _scenery.More = _crafts.In;
@@ -130,7 +136,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
