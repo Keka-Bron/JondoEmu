@@ -95,6 +95,13 @@ public sealed record Item(int Id, int Type, int Level)
     public IReadOnlyList<int> Effects { get; init; } = [];
     public IReadOnlyList<ItemAction> Actions { get; init; } = [];
 
+    /// <summary>What items are broken into: equipment, and everything else.</summary>
+    public const int Shard = 27083, Powder = 27093;
+
+    /// <summary>What it is broken into, or 0 when it cannot be; and how much of it one gives.</summary>
+    public int BreaksInto { get; init; }
+    public float Worth { get; init; }
+
     internal static Item Read(RowReader row)
     {
         int id = row.Int(), set = row.Short();
@@ -115,9 +122,8 @@ public sealed record Item(int Id, int Type, int Level)
         row.Byte();
         row.Byte();
         int fewest = row.Byte(), most = row.Byte();
-        row.Float();
-        row.Float();
-        row.Byte();
+        float worth = row.Float(), instead = row.Float();
+        int breaksInto = row.Byte();
         int[] effects = row.Ints();
         ItemAction[] actions = row.Many(() =>
         {
@@ -139,6 +145,7 @@ public sealed record Item(int Id, int Type, int Level)
         row.Many(() => 0);
         return new Item(id, type, level)
         {
+            BreaksInto = breaksInto switch { 1 => Shard, 2 => Powder, _ => 0 }, Worth = instead >= 0 ? instead : worth,
             Set = set, Criteria = criteria, Stack = Math.Max(1, stack), ActionPoints = action, MovementPoints = movement, WakfuPoints = wakfu,
             MinRange = min, MaxRange = max, OnFreeCellOnly = free, InSightOnly = sight, InLineOnly = line, Properties = properties,
             Rarity = rarity, Binding = binding, FewestSockets = fewest, MostSockets = most, SocketBonus = bonus, Sublimation = sublimation, Effects = effects, Actions = actions,

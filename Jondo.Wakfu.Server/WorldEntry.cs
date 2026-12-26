@@ -24,6 +24,12 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public Func<WakfuCharacter, HavenBagSheet?> HavenBagOf { get; set; } = _ => null;
     public Func<WakfuCharacter, Place> Back { get; set; } = character => character.Place;
 
+    /// <summary>What it has to leave when it goes somewhere else at once.</summary>
+    public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>What the client has to know before it hears of the character.</summary>
+    public Func<WakfuConnection, Task> Before { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Whoever has something to show to a player whose world has just loaded.</summary>
     public List<Func<WakfuConnection, Task>> Arrivals { get; } = [];
 
@@ -55,6 +61,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             sheet = sheet with { Spells = SpellDeck.Of(book, character.Breed, level, builds.All) };
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
+        await Before(client);
         await items.SendOutfitsAsync(client, [character]);
         await client.SendAsync(new CharacterInformation(sheet.ForItsPlayer())
         {
@@ -76,6 +83,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             return;
         place = Copies.Into(client, character.Id, place, character.Place);
         bool sameWorld = character.Place.IsWith(place);
+        await Leaving(client);
         if (!sameWorld)
             await population.LeaveAsync(client);
 

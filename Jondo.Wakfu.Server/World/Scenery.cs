@@ -26,6 +26,9 @@ public sealed class Scenery
     /// <summary>What the client's folder says there is; without it, nothing.</summary>
     public WorldElements? Elements { get; set; }
 
+    /// <summary>What is not as the client's maps say it is made.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<long, ElementState> Changed { get; } = [];
+
     /// <summary>How far from something it still works, in cells.</summary>
     private const int Reach = 6;
 
@@ -134,9 +137,11 @@ public sealed class Scenery
         _ => element.Visible,
     };
 
-    private static ElementState StateOf(WorldElement element) => new(element.Id, element.State)
+    private ElementState StateOf(WorldElement element) => Changed.GetValueOrDefault(element.Id) ?? AsMade(element);
+
+    public static ElementState AsMade(WorldElement element) => new(element.Id, element.State)
     {
-        Usable = Travels.CanBeUsed(element), Blocks = element.Blocks, Direction = element.Direction,
+        Usable = Travels.CanBeUsed(element), Blocks = element.Blocks, Direction = element.Direction, Sitter = element.Kind == ElementKind.Stool ? 0 : null,
     };
 
     private static bool Touch((int X, int Y) one, (int X, int Y) other) =>

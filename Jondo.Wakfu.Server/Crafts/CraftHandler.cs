@@ -57,9 +57,17 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         handlers["OccupationEndRequest"] = (client, body) =>
         {
             OccupationEndRequest ended = OccupationEndRequest.Read(body);
-            return ended.Occupation == Occupation.Emoting ? looks.StopEmoteAsync(client, itKnows: true) : EndAsync(client, ended);
+            return ended.Occupation switch
+            {
+                Occupation.Emoting => looks.StopEmoteAsync(client, itKnows: true),
+                Occupation.Sitting => GetUp(client, ended.State == OccupationEndRequest.Done),
+                _ => EndAsync(client, ended),
+            };
         };
     }
+
+    /// <summary>Somebody leaves its seat, slowly or at once.</summary>
+    public Func<WakfuConnection, bool, Task> GetUp { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
     public Task ArriveAsync(WakfuConnection client) =>

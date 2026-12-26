@@ -42,7 +42,8 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
-        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard => true,
+        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
+            or ElementKind.ExchangeMachine or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool => true,
         _ => false,
     };
 

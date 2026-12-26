@@ -44,7 +44,7 @@ public sealed record PlantStarts(long CharacterId, int X, int Y, int Craft, int 
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Planting = 2, Collecting = 3, Making = 8, Emoting = 20;
+    public const short Planting = 2, Collecting = 3, Making = 8, Sitting = 16, Emoting = 20;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }

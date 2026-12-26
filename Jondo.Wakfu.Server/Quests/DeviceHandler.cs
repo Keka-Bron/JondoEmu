@@ -16,6 +16,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>What is looked into with a window of its own: who is told that a player opens it, or closes it.</summary>
     public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
 
+    /// <summary>Those that work by themselves; false for all the others.</summary>
+    public Func<WakfuConnection, WorldElement, int, Task<bool>> Machines { get; set; } = (_, _, _) => Task.FromResult(false);
+
     public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -29,6 +32,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         const int opens = 12, closes = 13, reads = 28;
         if (asked.Action is opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action != closes);
+        else if (travels.AtHand(client, asked.ElementId) is { } machine && await Machines(client, machine, asked.Action))
+            await quests.UsedAsync(client, machine.Id);
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
         {
             await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any()));

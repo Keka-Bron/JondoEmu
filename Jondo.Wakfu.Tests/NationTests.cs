@@ -44,9 +44,9 @@ public sealed class NationTests : IAsyncLifetime
         using (client)
         {
             await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            WireReader now = await client.WaitForAsync("NationsNow");      // the client looks for its own before it comes in
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
-            WireReader now = await client.WaitForAsync("NationsNow");
             Assert.Equal(30, now.Int());
             var amakna = new WireReader(now.Block());
             Assert.Equal((17, 30), ((int)amakna.Byte(), amakna.Int()));

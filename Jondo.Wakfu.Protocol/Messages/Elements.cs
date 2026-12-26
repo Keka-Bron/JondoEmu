@@ -5,7 +5,7 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// <summary>How something to use of the world is now; what it is and where it stands the client already has.</summary>
 public sealed record ElementState(long Id, short State)
 {
-    private const int StatePart = 2;
+    private const int StatePart = 2, SitterPart = 8;
 
     public bool Visible { get; init; } = true;
     public bool Usable { get; init; } = true;
@@ -15,7 +15,12 @@ public sealed record ElementState(long Id, short State)
 
     public byte Direction { get; init; }
 
-    public byte[] Pack() => SerialParts.Pack((StatePart, new WireWriter()
+    /// <summary>For a seat, who sits on it, or 0; null for everything else.</summary>
+    public long? Sitter { get; init; }
+
+    public byte[] Pack() => Sitter is { } sitter ? SerialParts.Pack(StateOfIt, (SitterPart, new WireWriter().Long(sitter).ToArray())) : SerialParts.Pack(StateOfIt);
+
+    private (int, byte[]) StateOfIt => (StatePart, new WireWriter()
         .Short(State)
         .Bool(Visible)
         .Bool(Usable)
@@ -24,7 +29,7 @@ public sealed record ElementState(long Id, short State)
         .Bool(false)                                      // stops the eye
         .Byte(Direction)
         .Int(0)                                           // belongs to a challenge, or to the almanac
-        .ToArray()));
+        .ToArray());
 }
 
 /// <summary>
@@ -48,6 +53,46 @@ public sealed record ElementsAppear(IReadOnlyList<ElementState> Elements) : IToC
             writer.Long(element.Id).Short(data.Length).Raw(data);
         }
     }
+}
+
+/// <summary>Something to use that is around has changed.</summary>
+public sealed record ElementChanges(ElementState Element) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] data = Element.Pack();
+        writer.Long(Element.Id).Short(data.Length).Raw(data);
+    }
+}
+
+/// <summary>Somebody sits down on a seat.</summary>
+public sealed record SitsDown(long CharacterId, long SeatId) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Byte(Occupation.Begins).Short(Occupation.Sitting).Long(SeatId).Long(CharacterId);
+}
+
+/// <summary>Somebody gets up from its seat.</summary>
+/// <param name="Slowly">Being seen to; otherwise it is on its feet at once.</param>
+public sealed record GetsUp(long CharacterId, bool Slowly) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Byte(Slowly ? Occupation.Cancelled : Occupation.Ends).Short(Occupation.Sitting).Long(CharacterId).Int(0); // and nothing else to say
+}
+
+/// <summary>One of the exchanges of a machine, so many times.</summary>
+public readonly record struct MachineExchangeRequest(int Exchange, long ElementId, int Machine, int Times, long CharacterId)
+{
+    public static MachineExchangeRequest Read(WireReader body)
+    {
+        int machine = body.Int();
+        long element = body.Long();
+        return new(body.Int(), element, machine, body.Short(), body.Long());
+    }
+}
+
+/// <summary>What has come out of some items that have been broken.</summary>
+public sealed record ItemsRecycled(int Items, int Got) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Items).Int(Got);
 }
 
 /// <summary>The player does something with an element: 0 is to use it, 24 to learn it, as with a zaap.</summary>

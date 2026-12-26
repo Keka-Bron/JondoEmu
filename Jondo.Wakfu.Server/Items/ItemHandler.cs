@@ -44,8 +44,7 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
             client.Belongings?.Lock(lockings.Uids, lockings.Locked);
             return Task.CompletedTask;
         };
-        handlers["DeleteItemRequest"] = (client, body) => DeleteAsync(client, [body.Long()]);
-        handlers["DeleteItemsRequest"] = (client, body) => DeleteAsync(client, [.. Enumerable.Range(0, body.Short()).Select(_ => body.Long())]);
+        handlers["DeleteItemRequest"] = (client, body) => DeleteAsync(client, body.Long());
     }
 
     public Belongings? Of(long character) => Book is { } book ? new Belongings(character, store, book) : null;
@@ -228,12 +227,9 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
             await client.SendAsync(new InventoryChanges(news, Announced: false));
     }
 
-    private async Task DeleteAsync(WakfuConnection client, IReadOnlyList<long> uids)
+    private async Task DeleteAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is not { } belongings)
-            return;
-        List<ItemChange> news = [.. uids.Where(uid => belongings.Find(uid) is { Locked: false }).SelectMany(uid => belongings.Remove(uid))];
-        if (news.Count > 0)
+        if (client.Belongings is { } belongings && belongings.Find(uid) is { Locked: false } && belongings.Remove(uid) is { Count: > 0 } news)
             await client.SendAsync(new InventoryChanges(news, Announced: false));
     }
 }

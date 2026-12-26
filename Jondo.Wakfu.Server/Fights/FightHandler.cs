@@ -80,6 +80,9 @@ public sealed class FightHandler(
     /// <summary>Whoever goes together with somebody; its locked fights are open to them.</summary>
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
+    /// <summary>What the monsters leave besides their own.</summary>
+    public IReadOnlyList<WorldLoot> WorldLoots { get; set; } = [];
+
     /// <summary>The companions who come along with a player, and what they learn.</summary>
     public Func<WakfuConnection, IReadOnlyList<Challenger>> FollowersOf { get; set; } = _ => [];
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
@@ -302,8 +305,11 @@ public sealed class FightHandler(
     private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, MonsterGroup group)
     {
         List<(int Item, int Quantity)> loot = [];
+        long world = client.Character?.Place.World ?? 0;
+        IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => group.Monsters.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance)
+            .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(group.Monsters.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared,
-                     client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100))
+                     client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100).Concat(ofThePlace))
         {
             if (client.Run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
                 continue;

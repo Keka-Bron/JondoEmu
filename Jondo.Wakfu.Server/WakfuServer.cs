@@ -53,6 +53,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly ItemUses _uses;
     private readonly CompanionHandler _companions;
     private readonly NationHandler _nations;
+    private readonly MachineHandler _machines;
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly string _content;
@@ -146,15 +147,22 @@ public sealed class WakfuServer : IAsyncDisposable
             return Task.CompletedTask;
         };
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
+        MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
+        machines.AddTo(_handlers);
+        _devices.Machines = machines.UseAsync;
+        _crafts.GetUp = machines.StandAsync;
         NationHandler nations = _nations = new NationHandler(characters, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
         nations.AddTo(_handlers);
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([nations.ArriveAsync, companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
+        world.Before = nations.ArriveAsync;
+        world.Leaving = client => machines.StandAsync(client);
+        world.Arrivals.AddRange([companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
+            await _machines.StandAsync(client);
             await _quests.ArrivedAsync(client);
         };
         _quests.HealAsync = _fights.HealAsync;
@@ -179,6 +187,8 @@ public sealed class WakfuServer : IAsyncDisposable
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
         _nations.UseClient(folder);
+        _machines.UseClient(folder);
+        _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons);
@@ -252,6 +262,7 @@ public sealed class WakfuServer : IAsyncDisposable
             finally
             {
                 await _crafts.LeaveAsync(client);
+                await _machines.StandAsync(client);
                 await _exchanges.LeaveAsync(client);
                 await _parties.LeaveAsync(client);
                 _guildChests.Close(client);
