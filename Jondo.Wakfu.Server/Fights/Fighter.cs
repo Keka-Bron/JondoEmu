@@ -62,6 +62,10 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.Place Place)
 {
     public string Name { get; init; } = "";
+
+    /// <summary>Nobody sees it in the world: it comes to the fight out of nowhere.</summary>
+    public bool FromWave { get; init; }
+
     public int Health { get; init; }
     public int ActionPoints { get; init; }
     public int MovementPoints { get; init; }
@@ -297,7 +301,12 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         or FighterStat.MovementPoints or FighterStat.WakfuPoints or FighterStat.Initiative or FighterStat.Armor or FighterStat.VirtualHealth or FighterStat.Barrier))];
 
     /// <summary>A companion as those around see it come: it was not in the world before the fight.</summary>
-    public SpawnedActor? Arrival(long world) => Who is not { Kind: ActorKind.Companion, Client.Character: { } character } ? null
+    public SpawnedActor? Arrival(long world) => Who is { FromWave: true }
+        ? new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
+        {
+            World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
+        }.Pack())
+        : Who is not { Kind: ActorKind.Companion, Client.Character: { } character } ? null
         : new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
         {
             Kind = ActorKind.Companion, OwnerId = character.AccountId, BroughtBy = character.Id, Companion = Who.Companion,

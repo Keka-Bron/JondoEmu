@@ -33,6 +33,28 @@ public sealed class Challengers(
         }),
     ];
 
+    public Monster? KindOf(int kind) => monsters.GetValueOrDefault(kind);
+
+    /// <summary>Ours: how much stronger each wave of a rift is than the one before, in hundredths.</summary>
+    private const int HealthPerWave = 10, DamagePerWave = 5;
+
+    /// <summary>Those who come in a wave of a rift: the more players there are the more, and always at least as good as the players.</summary>
+    /// <param name="next">Gives out numbers for them.</param>
+    public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
+    {
+        Monster[] all = [.. rift.Monsters.Select(KindOf).OfType<Monster>()];
+        int many = rift.Ultimate ? (players + 1) / 2 : players + 1;
+        return
+        [
+            .. Enumerable.Range(0, all.Length == 0 ? 0 : many).Select(_ => spells.Of(all[Random.Shared.Next(all.Length)], Math.Max(level, rift.Level), next(), place)).Select(each => each with
+            {
+                FromWave = true,
+                Health = (int)((long)each.Health * (100 + HealthPerWave * (wave - 1)) / 100),
+                Strength = 100 + DamagePerWave * (wave - 1),
+            }),
+        ];
+    }
+
     public Challenger Of(WorldMonster monster) => spells.Of(monster.Kind, monster.Level, monster.Id, monster.Place);
 
     public bool IsCompanion(int kind) => monsters.GetValueOrDefault(kind)?.Family == CompanionFamily;

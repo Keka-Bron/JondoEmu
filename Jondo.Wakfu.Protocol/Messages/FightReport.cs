@@ -25,13 +25,18 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
     public int Rounds { get; init; }
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
+    /// <summary>In a rift, the wave it got to and how many were beaten; null anywhere else.</summary>
+    public (int Wave, int Beaten)? Waves { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Raw(new ProtoWriter()
+        ProtoWriter report = new ProtoWriter()
             .Number(1, FightId).Number(2, (long)Lasted.TotalMilliseconds).Number(3, Rounds).Number(4, WinnerTeam)
-            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)Kind)
-            .Number(14, FightId).ToArray());
+            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)Kind);
+        if (Waves is { } waves)                          // those that count for the ladder, and those there really were
+            report.Number(10, waves.Wave).Number(11, waves.Beaten).Number(12, waves.Wave - 1).Number(13, waves.Beaten);
+        writer.Raw(report.Number(14, FightId).ToArray());
     }
 
     private ProtoWriter Team(int team)

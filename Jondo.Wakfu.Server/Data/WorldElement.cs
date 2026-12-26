@@ -38,6 +38,7 @@ public enum ElementKind : short
     ZaapOutOnly = 70,
     NationBoard = 75,
     ArtisansBook = 80,
+    RiftEntrance = 83,
     EnchantingTable = 78,
 }
 

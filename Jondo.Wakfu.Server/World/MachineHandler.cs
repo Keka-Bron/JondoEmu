@@ -24,7 +24,10 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     private IReadOnlyDictionary<int, ExchangeMachine> _machines = new Dictionary<int, ExchangeMachine>();
     private IReadOnlyDictionary<int, LootChest> _chests = new Dictionary<int, LootChest>();
 
-    public void UseClient(string folder) => (_machines, _chests) = (ExchangeMachine.All(folder), LootChest.All(folder));
+    /// <summary>By their entrances.</summary>
+    public IReadOnlyDictionary<int, Rift> Rifts { get; private set; } = new Dictionary<int, Rift>();
+
+    public void UseClient(string folder) => (_machines, _chests, Rifts) = (ExchangeMachine.All(folder), LootChest.All(folder), Rift.All(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -97,7 +100,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// <returns>False when it is none of these.</returns>
     public async Task<bool> UseAsync(WakfuConnection client, WorldElement element, int action)
     {
-        const int sits = 6, stands = 7, opens = 22;
+        const int sits = 6, stands = 7, enters = 11, opens = 22;
         switch (element.Kind)
         {
             case ElementKind.Stool when action == sits:
@@ -108,6 +111,9 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
                 return true;
             case ElementKind.StreetLight:
                 await ChangeAsync(client.Character!.Place.World, element, StateOf(element) == On ? Off : On);
+                return true;
+            case ElementKind.RiftEntrance when action == enters && int.TryParse(element.Parameter, out int id) && Rifts.GetValueOrDefault(id) is { } rift:
+                await travels.ThroughAsync(client, rift.Teleporter);
                 return true;
             case ElementKind.LootChest when action == opens:
                 await OpenAsync(client, element);

@@ -53,6 +53,7 @@ public sealed partial class Fight
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead)
     {
+        _fallen.Add(dead);
         Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = CanBeRaised(dead) });
         Raise(FightEvent.Death, killer, dead);
         PutDown(dead);

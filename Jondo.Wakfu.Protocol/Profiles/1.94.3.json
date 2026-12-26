@@ -97,6 +97,7 @@
     "SitsDown": { "opcode": 13882, "class": "cwd" },
     "GetsUp": { "opcode": 12733, "class": "cBJ" },
     "Artisans": { "opcode": 14782, "class": "cFA" },
+    "MonsterWave": { "opcode": 12662, "class": "czB" },
     "ItemsRecycled": { "opcode": 13654, "class": "czO" },
     "PartyUpdate": { "opcode": 1103, "class": "OK" },
     "PartyInvitation": { "opcode": 1027, "class": "OM" },

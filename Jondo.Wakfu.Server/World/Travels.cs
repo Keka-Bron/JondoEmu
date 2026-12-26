@@ -44,7 +44,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     {
         ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
             or ElementKind.ExchangeMachine or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool
-            or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook => true,
+            or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook or ElementKind.RiftEntrance => true,
         _ => false,
     };
 
@@ -96,6 +96,10 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
     private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind is not (ElementKind.Activable or ElementKind.CraftTable) && Scenery.IsShown(element) && CanBeUsed(element));
+
+    /// <summary>Takes somebody by a teleporter that is somewhere else.</summary>
+    public Task ThroughAsync(WakfuConnection client, int teleporter) => _teleporters.GetValueOrDefault(teleporter)?.Exits.FirstOrDefault() is { } exit
+        ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)) : Task.CompletedTask;
 
     /// <summary>The tables are not always exact about the floor, so it is the nearest one to what they say.</summary>
     private async Task LandAsync(WakfuConnection client, Place place, TeleporterUseRequest? into = null)

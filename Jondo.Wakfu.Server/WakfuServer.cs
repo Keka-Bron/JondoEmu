@@ -151,6 +151,7 @@ public sealed class WakfuServer : IAsyncDisposable
         machines.AddTo(_handlers);
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
         _devices.Machines = machines.UseAsync;
+        _devices.RiftBegins = _fights.EnterRiftAsync;
         _crafts.GetUp = machines.StandAsync;
         NationHandler nations = _nations = new NationHandler(characters, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
         nations.AddTo(_handlers);
@@ -190,6 +191,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents.UseClient(folder);
         _nations.UseClient(folder);
         _machines.UseClient(folder);
+        _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);

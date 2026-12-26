@@ -312,6 +312,15 @@ public sealed record FightRound(int FightId, int Number, short Round, FightTimel
 }
 
 /// <summary>The turns as they stand, for a client that has lost track of them and asks.</summary>
+public sealed record MonsterWave(int FightId, int Number, int Wave) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Int(Wave);
+    }
+}
+
 public sealed record FightTimelineNow(int FightId, FightTimeline Timeline) : IToClient
 {
     public void Write(WireWriter writer)

@@ -116,7 +116,7 @@ public sealed partial class Fight
 
     /// <summary>The companions, for those who will not see them any more.</summary>
     public ActorDespawn? Partings =>
-        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion).Select(fighter => (ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave).Select(fighter => (ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
 
     public Task StartAsync() => DoAsync(() =>
     {
@@ -486,6 +486,12 @@ public sealed partial class Fight
         {
             if (++_turn >= _order.Count)
             {
+                if (NextWave is not null && _round >= RiftRounds)
+                {
+                    End(winner: 0);
+                    return;
+                }
+
                 _turn = 0;
                 NewRound();
             }
@@ -532,9 +538,17 @@ public sealed partial class Fight
     {
         if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive && each.Summoner is null)))
             return false;
+        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Summoner is null)?.Team ?? 1;
+        if (winner == 0 && ComesAnotherWave())
+            return false;
+        End(winner);
+        return true;
+    }
+
+    private void End(int winner)
+    {
         _phase = FightPhase.Over;
         _step++;
-        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Summoner is null)?.Team ?? 1;
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
@@ -545,7 +559,6 @@ public sealed partial class Fight
         {
             Lasted = _clock.GetElapsedTime(_started), Rounds = _round, Fallen = [.. _fallen],
         };
-        return true;
     }
 
     private readonly List<Fighter> _fallen = [];

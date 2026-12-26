@@ -80,6 +80,43 @@ public sealed class FightTests
     }
 
     [Fact]
+    public async Task In_a_rift_others_come_as_soon_as_all_are_beaten_until_the_last_round()
+    {
+        List<IToClient> told = [];
+        var clock = new HandClock();
+        var ended = new TaskCompletionSource<FightResult>();
+        long last = -10;
+        IReadOnlyList<Challenger> Next(int wave) => [.. Enumerable.Range(0, 2).Select(at => Beast(--last, 3 + at, wave < 4 ? 10 : 1_000_000) with { FromWave = true })];
+        var fight = new Fight(7, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 500, Bite)], Next(1),
+            clock, result => { ended.SetResult(result); return Task.CompletedTask; }) { Overheard = told.Add, NextWave = Next };
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        FightResult result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal((4, 6, Fight.RiftRounds), (fight.Wave, result.Fallen.Count, result.Rounds));
+        Assert.Equal([-1L], result.Winners.Select(each => each.Id));
+        Assert.Equal([2, 3, 4], told.OfType<MonsterWave>().Select(each => each.Wave));
+        List<long> expected = [];                        // as above, with the new ones in between
+        foreach (IToClient each in told)
+            switch (each)
+            {
+                case FightRound round:
+                    expected = [.. round.Timeline.Order.Select(one => one.Id)];
+                    break;
+                case FightTimelineNow now:
+                    expected = [.. now.Timeline.Order.Select(one => one.Id).Skip(now.Timeline.Current + 1)];
+                    break;
+                case FighterDeath gone:
+                    expected.Remove(gone.FighterId);
+                    break;
+                case FighterTurnReady ready:
+                    Assert.Equal(expected[0], ready.FighterId);
+                    expected.RemoveAt(0);
+                    break;
+            }
+    }
+
+    [Fact]
     public void Each_side_starts_on_its_own_cells()
     {
         Fight fight = Of(Beast(-1, 0, 10), Beast(-2, 1, 10));

@@ -38,4 +38,5 @@ public enum TableId
     Bags = 121,
     Ability = 135,
     AbilityCategory = 136,
+    InfiniteWaves = 147,
 }
