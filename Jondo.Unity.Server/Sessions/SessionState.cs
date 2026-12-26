@@ -7,6 +7,8 @@ namespace Jondo.Unity.Server
     /// <summary>Mutable game data owned by exactly one network session.</summary>
     public sealed class SessionState
     {
+        internal DateTime? KeyringRefreshAt { get; set; }
+
         // Player Identity
         public long CharacterId
         {

@@ -66,7 +66,11 @@ namespace Jondo.Unity.Server.Managers
             await QuestFollowers.GiveAsync(session.Stream, Order, 1);
             int boss = book.Of(next)!.Steps[0].Objectives[0].MonsterId;
             var dungeon = DungeonManager.All.Values.FirstOrDefault(d => d.Bosses.Contains(boss));
-            if (dungeon != null) DungeonKeyring.RestoreFreeEntry(session.State.CharacterId, dungeon.Id);
+            if (dungeon != null)
+            {
+                DungeonKeyring.RestoreFreeEntry(session.State.CharacterId, dungeon.Id);
+                await InventoryMessages.RefreshKeyringAsync(session);
+            }
         }
 
         internal static async Task WonAsync(GameSession session)
