@@ -19,6 +19,12 @@ public sealed record VicinityChat(Speaker From, string Text) : ChatLine(From, Te
 
 public sealed record TradeChat(Speaker From, string Text) : ChatLine(From, Text);
 
+/// <summary>Among those of a nation.</summary>
+public sealed record PoliticsChat(Speaker From, string Text) : ChatLine(From, Text);
+
+/// <summary>Among those of a side of a battle.</summary>
+public sealed record BattleChat(Speaker From, string Text) : ChatLine(From, Text);
+
 /// <summary>A channel there is one of for each language.</summary>
 public sealed record CommunityChat(Speaker From, string Text, byte Language) : ChatLine(From, Text)
 {

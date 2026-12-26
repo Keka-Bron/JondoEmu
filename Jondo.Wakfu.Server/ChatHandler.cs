@@ -10,6 +10,9 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
 {
     private const int LongestText = 500;
 
+    /// <summary>Those of the side of a player in the battle it is in.</summary>
+    public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> SideOf { get; init; } = _ => [];
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["SpokenLanguagesRequest"] = LanguagesAsync;
@@ -26,6 +29,14 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
             (byte language, string said) = ChatRequest.ReadWithLanguage(body);
             return SayAsync(client, said, (from, text) => new RecruitmentChat(from, text, language), population.Everybody());
         };
+        handlers["PoliticsChatRequest"] = (client, body) =>
+        {
+            body.Bool();                                 // whether it goes to the allies too, whom the nations of here tell by themselves
+            return SayAsync(client, ChatRequest.Read(body), (from, text) => new PoliticsChat(from, text),
+                [.. population.Everybody().Where(each => client.Character is { Nation: not 0 } own && each.Character?.Nation == own.Nation)]);
+        };
+        handlers["BattleChatRequest"] = (client, body) => SayAsync(client, ChatRequest.Read(body), (from, text) => new BattleChat(from, text), SideOf(client));
+        handlers["AwayRequest"] = handlers["DoNotDisturbRequest"] = (_, _) => Task.CompletedTask; // the client itself tells its player what that does
         handlers["PrivateChatRequest"] = WhisperAsync;
     }
 

@@ -63,6 +63,12 @@ public sealed partial class FightHandler(
                 FightItemUseRequest use = FightItemUseRequest.Read(body, skilled);
                 return In(client, fight => fight.UseItemAsync(client, use.ItemUid, use.Target));
             };
+        foreach (var (name, stays) in new[] { ("FightMarkRequest", true), ("FightUnmarkRequest", false) })
+            handlers[name] = (client, body) =>
+            {
+                (Cell cell, byte shape) = (Cell.Read(body), body.Byte());
+                return In(client, fight => fight.MarkAsync(client, cell, shape, stays));
+            };
         handlers["FighterTurnEndRequest"] = (client, _) => In(client, fight => fight.PassAsync(client));
         handlers["FightRecoveryRequest"] = (client, _) => In(client, fight => fight.RecoverAsync(client));
         handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) => LeaveAsync(client);

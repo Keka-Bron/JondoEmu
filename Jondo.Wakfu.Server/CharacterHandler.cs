@@ -29,6 +29,7 @@ public sealed class CharacterHandler(
         handlers["CharacterCreationRequest"] = CreateAsync;
         handlers["CharacterDeletionRequest"] = DeleteAsync;
         handlers["CharacterOrderSaveRequest"] = SortAsync;
+        handlers["CharacterSwapRequest"] = SwapAsync;
         handlers["CharacterSelectionRequest"] = SelectAsync;
     }
 
@@ -90,6 +91,21 @@ public sealed class CharacterHandler(
         if (Choosing(client) is { } account)
             characters.Sort(account.Id, CharacterOrderSaveRequest.Read(body).Characters);
         return Task.CompletedTask;
+    }
+
+    /// <summary>Two characters change places in the list.</summary>
+    private Task SwapAsync(WakfuConnection client, WireReader body)
+    {
+        (long one, long other) = (body.Long(), body.Long());
+        if (Choosing(client) is not { } account)
+            return Task.CompletedTask;
+        List<long> order = [.. characters.Of(account.Id).Select(character => character.Id)];
+        (int first, int second) = (order.IndexOf(one), order.IndexOf(other));
+        if (first < 0 || second < 0)
+            return client.SendAsync(new CharactersSwapped(false, one, 0, other, 0));
+        (order[first], order[second]) = (other, one);
+        characters.Sort(account.Id, order);
+        return client.SendAsync(new CharactersSwapped(true, one, second, other, first));
     }
 
     private async Task SelectAsync(WakfuConnection client, WireReader body)

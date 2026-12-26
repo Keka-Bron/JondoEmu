@@ -77,6 +77,18 @@ public sealed record FightGround(long World, int X, int Y, int Width, int Height
     }
 }
 
+/// <summary>Somebody has marked a cell for those of its side, or taken the mark away.</summary>
+/// <param name="Shape">One of those the client has.</param>
+public sealed record FightMark(int FightId, Cell Cell, long FighterId, byte Shape, bool Stays) : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        Cell.Write(writer);
+        writer.Long(FighterId).Byte(Shape).Bool(Stays);
+    }
+}
+
 /// <summary>Whose turn it is and who comes after.</summary>
 public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long Id, int Initiative)> Order, int Current)
 {

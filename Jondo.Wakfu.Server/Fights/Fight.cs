@@ -238,6 +238,15 @@ public sealed partial class Fight
         Tell(new FightLock(Id, locked, fighter.Id, fighter.Team), outside: true);
     });
 
+    /// <summary>Marks a cell for those of the side of a player, or takes the mark away.</summary>
+    public Task MarkAsync(WakfuConnection client, Cell cell, byte shape, bool stays) => DoAsync(() =>
+    {
+        if (FighterOf(client) is not { } marker)
+            return;
+        foreach (WakfuConnection friend in _fighters.Where(each => each.Team == marker.Team).Select(each => each.Who.Client).OfType<WakfuConnection>().Distinct())
+            Tell(new FightMark(Id, cell, marker.Id, shape, stays), only: friend);
+    });
+
     public Task CallAsync(WakfuConnection client, bool calling) => DoAsync(() =>
     {
         if (FighterOf(client) is not { } fighter || _phase != FightPhase.Placement)

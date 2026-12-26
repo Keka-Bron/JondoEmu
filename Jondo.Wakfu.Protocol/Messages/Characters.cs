@@ -24,6 +24,12 @@ public sealed record CharacterRenameResult(int Code, string Name) : IToClient
     public void Write(WireWriter writer) => writer.Byte(Code).LongText(Name);
 }
 
+/// <summary>Two characters have changed places in the list.</summary>
+public sealed record CharactersSwapped(bool Done, long First, int FirstPlace, long Second, int SecondPlace) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Bool(Done).Long(First).Short(FirstPlace).Long(Second).Short(SecondPlace);
+}
+
 public sealed record CharacterDeletionResult(long CharacterId, int Code) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(CharacterId).Byte(Code);

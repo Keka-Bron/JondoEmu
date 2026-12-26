@@ -77,6 +77,15 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
     public bool InWorld { get; set; }
 
+    /// <summary>It is at the choice screen again: nothing of the character it was playing stays.</summary>
+    public void StepOut()
+    {
+        (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
+        (Outfit, Guild, Walk) = (OutfitSheet.None, GuildMark.None, []);
+        (Rides, Rests, Greeted, Strength) = (false, false, false, 100);
+        States.Clear();
+    }
+
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
     public async Task SendAsync(IToClient message, CancellationToken stop = default)

@@ -68,6 +68,28 @@ public sealed class CharacterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_player_goes_back_to_its_list_puts_it_in_order_and_plays_another()
+    {
+        Keep("Belnador");
+        Keep("Selmaris");
+        using FakeClient client = await ArriveAsync("one", 2);
+        long[] own = [.. _characters.Of(3).Select(character => character.Id)];
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(own[0]).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "es"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+
+        await client.SayAsync("LeaveWorldRequest", WorldChannel, [0]);
+        await client.WaitForAsync("CharacterList");
+        await client.SayAsync("CharacterSwapRequest", Channel, new WireWriter().Long(own[0]).Long(own[1]).ToArray());
+        Assert.True((await client.WaitForAsync("CharactersSwapped")).Bool());
+        Assert.Equal(own.Reverse(), _characters.Of(3).Select(character => character.Id));
+
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(own[1]).LongText("Selmaris").ToArray());
+        await client.WaitForAsync("EnterWorld");
+    }
+
+    [Fact]
     public async Task A_taken_or_a_bad_name_and_one_too_many_are_refused_with_the_clients_own_codes()
     {
         Keep("Belnador");

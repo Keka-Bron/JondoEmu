@@ -285,9 +285,17 @@ public sealed class WakfuServer : IAsyncDisposable
             await _battles.SteppedAsync(client);
         };
         _quests.HealAsync = _fights.HealAsync;
-        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin }).AddTo(_handlers);
+        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin }) { SideOf = battles.SideOf }.AddTo(_handlers);
         var choice = new CharacterHandler(settings, characters, world, _items, looks, log) { Telling = _ranches.TellAsync };
         choice.AddTo(_handlers);
+        _handlers["LeaveWorldRequest"] = async (client, _) =>
+        {
+            if (client is not { Account: { } account, Character: not null })
+                return;
+            await LeaveAsync(client);
+            client.StepOut();
+            await choice.SendListAsync(client, account);
+        };
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
             .AddTo(_handlers);
@@ -406,21 +414,27 @@ public sealed class WakfuServer : IAsyncDisposable
             }
             finally
             {
-                await _crafts.LeaveAsync(client);
-                await _machines.StandAsync(client);
-                await _exchanges.LeaveAsync(client);
-                await _parties.LeaveAsync(client);
-                _guildChests.Close(client);
-                await _guilds.LeaveAsync(client);
-                await _friends.LeaveAsync(client);
-                _manners.Leave(client);
-                _pacts.Forget(client);
-                await _battles.PartAsync(client);
-                _quests.Forget(client);
-                await _fights.LeaveAsync(client);
-                await _population.LeaveAsync(client);
+                await LeaveAsync(client);
             }
         }
+    }
+
+    /// <summary>The character of a player goes out of the world, and whatever it was doing is over.</summary>
+    private async Task LeaveAsync(WakfuConnection client)
+    {
+        await _crafts.LeaveAsync(client);
+        await _machines.StandAsync(client);
+        await _exchanges.LeaveAsync(client);
+        await _parties.LeaveAsync(client);
+        _guildChests.Close(client);
+        await _guilds.LeaveAsync(client);
+        await _friends.LeaveAsync(client);
+        _manners.Leave(client);
+        _pacts.Forget(client);
+        await _battles.PartAsync(client);
+        _quests.Forget(client);
+        await _fights.LeaveAsync(client);
+        await _population.LeaveAsync(client);
     }
 
     private async Task AnswerAsync(WakfuConnection client, Frame frame)
