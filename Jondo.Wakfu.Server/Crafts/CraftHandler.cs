@@ -9,6 +9,13 @@ using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Crafts;
 
+/// <summary>An item that can be put in the ground.</summary>
+/// <param name="Item">Its number.</param>
+/// <param name="Level">The craft level it wants.</param>
+/// <param name="Kind">What grows from it.</param>
+/// <param name="Gesture">How one seems to do it.</param>
+public sealed record Seed(long Item, int Craft, int Level, int Kind, int Gesture);
+
 /// <summary>Getting what the ground gives, making things with it, and what one learns with that.</summary>
 public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
@@ -17,12 +24,17 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private const int MostTimes = 1000;
 
+    /// <summary>Ours: how long a seed takes to be put in the ground, and how far from the player.</summary>
+    private const int PlantingTime = 2500, PlantingReach = 4;
+
     /// <summary>What somebody is doing.</summary>
     private sealed class Work
     {
         public GrowingResource? Resource { get; init; }
         public Collect? Collect { get; init; }
         public Recipe? Recipe { get; init; }
+        public Seed? Seed { get; init; }
+        public Place Cell { get; init; }
         public long Table { get; init; }
         public int Left { get; set; }
         public DateTimeOffset Over { get; set; }
@@ -123,7 +135,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         _works.Remove(client);
-        if (work is { Resource: { } resource, Collect: { } collect })
+        if (work.Seed is { } seed)
+            await PlantedAsync(client, seed, work.Cell);
+        else if (work is { Resource: { } resource, Collect: { } collect })
             await GetAsync(client, resource, collect);
         else if (work.Recipe is { } recipe && await MadeAsync(client, recipe) && --work.Left > 0 && HasAll(client, recipe))
             await BeginAsync(client, work);
@@ -140,6 +154,41 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await Fields!.LetGoAsync(resource, taken: false);
             await TellEndAsync(client, resource, collect);
         }
+        else if (work.Seed is { } seed)
+            await TellAsync(client, new PlantStarts(client.Character?.Id ?? 0, work.Cell.X, work.Cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Cancelled });
+    }
+
+    private async Task TellAsync(WakfuConnection client, IToClient what)
+    {
+        await client.SendAsync(what);
+        await population.TellAroundAsync(client, what);
+    }
+
+    /// <summary>Begins to put a seed in the ground.</summary>
+    public async Task PlantAsync(WakfuConnection client, Seed seed, int x, int y)
+    {
+        if (client.Character is not { Place: var place } character || Fields is null)
+            return;
+        Place cell = place with { X = x, Y = y };
+        if (Math.Max(Math.Abs(x - place.X), Math.Abs(y - place.Y)) > PlantingReach || LevelOf(client, seed.Craft) < seed.Level || Fields.FloorAt(cell) is not { } floor || !Fields.HasRoom(floor))
+        {
+            log($"character {character.Id} cannot plant {seed.Kind} at {cell}");
+            return;
+        }
+
+        await LeaveAsync(client);
+        _works.AddOrUpdate(client, new Work { Seed = seed, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(PlantingTime - Hurry) });
+        await TellAsync(client, new PlantStarts(character.Id, x, y, seed.Craft, seed.Gesture, PlantingTime));
+    }
+
+    private async Task PlantedAsync(WakfuConnection client, Seed seed, Place cell)
+    {
+        if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 } || await Fields!.PlantAsync(seed.Kind, cell) is not { } planted)
+            return;
+        await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+        await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
+        float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
+        await LearnAsync(client, seed.Craft, CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio));
     }
 
     private Task TellEndAsync(WakfuConnection client, GrowingResource resource, Collect collect) => client.Character is not { } character ? Task.CompletedTask

@@ -25,6 +25,28 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
     /// <summary>The level it is for.</summary>
     public int Level { get; init; }
 
+    /// <summary>It can be done again once it is over, when its rest and its period let it.</summary>
+    public bool Repeats { get; init; }
+
+    /// <summary>How long one has to do it, and how long until it is given again; zero is no matter.</summary>
+    public TimeSpan Lasts { get; init; }
+    public TimeSpan Rests { get; init; }
+
+    /// <summary>It is a new one each time this goes by, a day or a week, counted from a date.</summary>
+    public TimeSpan Period { get; init; }
+    public DateTimeOffset PeriodsFrom { get; init; }
+
+    /// <summary>Whether it was given in the period that goes on now, as its client counts them.</summary>
+    public bool IsOfNow(DateTimeOffset given, DateTimeOffset now) =>
+        Period <= TimeSpan.Zero || given >= PeriodsFrom + Period * Math.Floor((now - PeriodsFrom) / Period);
+
+    /// <summary>Whether one that is done can be given again.</summary>
+    public bool IsReadyAgain(DateTimeOffset given, DateTimeOffset done, DateTimeOffset now) =>
+        Repeats && now >= done + Rests && (Period <= TimeSpan.Zero || !IsOfNow(given, now));
+
+    /// <summary>Whether there is no more time for one that is not done.</summary>
+    public bool IsTooLate(DateTimeOffset given, DateTimeOffset now) => (Lasts > TimeSpan.Zero && now > given + Lasts) || !IsOfNow(given, now);
+
     public static IReadOnlyDictionary<int, Quest> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Achievement).Rows(Read, whole: true).ToDictionary(quest => quest.Id);
 
@@ -67,17 +89,15 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
             row.Bool();
             return new QuestReward(reward, kind, row.Ints());
         });
-        row.Int();                                       // how long it may take, and until it can be done again
-        row.Int();
-        row.Bool();
-        row.Bool();
+        int lasts = row.Int(), rests = row.Int();
+        row.Bool();                                      // whether a party can share it
+        bool repeats = row.Bool();
         row.Bool();
         int level = row.Int();
         row.Int();
         row.Bool();
         row.Int();
-        row.Long();
-        row.Long();
+        long from = row.Long(), period = row.Long();
         row.Bool();
         row.Int();
         row.Bool();
@@ -85,6 +105,10 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
         row.Byte();
         row.Int();
         row.Text();
-        return new Quest(id, category, visible, active, when, goals, rewards) { Kind = row.Int(), Level = level };
+        return new Quest(id, category, visible, active, when, goals, rewards) 
+        {
+            Kind = row.Int(), Level = level, Repeats = repeats, Lasts = TimeSpan.FromSeconds(lasts), Rests = TimeSpan.FromSeconds(rests),
+            Period = TimeSpan.FromSeconds(period), PeriodsFrom = DateTimeOffset.FromUnixTimeMilliseconds(from),
+        };
     }
 }

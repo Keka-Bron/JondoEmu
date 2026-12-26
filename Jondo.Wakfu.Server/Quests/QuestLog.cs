@@ -16,6 +16,19 @@ public sealed class QuestLog
     public Dictionary<int, int> Progress { get; init; } = [];
     public Dictionary<string, long> Variables { get; init; } = [];
     public HashSet<int> Followed { get; init; } = [];
+
+    /// <summary>Forgets all of a quest.</summary>
+    public void Forget(Data.Quest quest)
+    {
+        Started.Remove(quest.Id);
+        Finished.Remove(quest.Id);
+        Followed.Remove(quest.Id);
+        foreach (int goal in quest.Goals.Select(goal => goal.Id))
+        {
+            Goals.Remove(goal);
+            Progress.Remove(goal);
+        }
+    }
 }
 
 /// <summary>Where the logs are kept.</summary>

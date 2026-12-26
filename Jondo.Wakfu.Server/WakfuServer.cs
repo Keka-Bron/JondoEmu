@@ -97,7 +97,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = pets.GetOffAsync;
         _fights.Fell = pets.FellAsync;
-        _uses = new ItemUses(_items, looks, _quests, world, log);
+        _uses = new ItemUses(_items, looks, _quests, _crafts, world, log);
         _uses.AddTo(_handlers);
         _scenery.More = _crafts.In;
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };

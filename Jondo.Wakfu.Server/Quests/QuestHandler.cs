@@ -39,6 +39,37 @@ public sealed class QuestHandler(
             await client.SendAsync(new QuestFollowed(character.Id, asked.Quest, asked.Followed));
         };
 
+    /// <summary>Forgets the quests that can be done again, and those there is no more time for.</summary>
+    /// <returns>Which, and whether they had been done.</returns>
+    private List<(int Quest, bool Done)> Renew(QuestBook book, QuestLog quests)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        List<(int, bool)> old = [];
+        foreach (var (id, given) in quests.Started.ToList())
+        {
+            if (book.Quests.GetValueOrDefault(id) is not { } quest || quest is { Lasts.Ticks: 0, Rests.Ticks: 0, Period.Ticks: 0 })
+                continue;
+            DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given);
+            bool done = quests.Finished.TryGetValue(id, out long end);
+            if (done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
+                continue;
+            quests.Forget(quest);
+            old.Add((id, done));
+        }
+
+        return old;
+    }
+
+    /// <summary>Tells a player which of its quests are new again.</summary>
+    private async Task RenewAsync(WakfuConnection client)
+    {
+        if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || Renew(book, quests) is not { Count: > 0 } old)
+            return;
+        store.Save(character.Id, quests);
+        foreach (var (quest, done) in old)
+            await client.SendAsync(done || book.Quests[quest].Lasts == TimeSpan.Zero ? new QuestAnew(character.Id, quest) : new QuestFailed(character.Id, quest));
+    }
+
     /// <summary>Takes out what a character has done, for its sheet.</summary>
     public QuestSheet Open(WakfuConnection client, long character)
     {
@@ -46,6 +77,8 @@ public sealed class QuestHandler(
         client.Quests = quests;
         if (Book is not { } book)
             return QuestSheet.Fresh;
+        if (Renew(book, quests).Count > 0)
+            store.Save(character, quests);
         IEnumerable<int> known = quests.Started.Keys.Union(quests.Finished.Keys).Where(book.Quests.ContainsKey);
         return new QuestSheet(
             [
@@ -63,8 +96,11 @@ public sealed class QuestHandler(
         client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
             ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime)
             {
+                HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 CraftLevel = craft => CraftLevelOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
             } : null;
+
+    public Task LearnEmoteAsync(WakfuConnection client, int emote) => looks.LearnEmoteAsync(client, emote);
 
     /// <summary>The level of a player in a craft.</summary>
     public Func<WakfuConnection, int, int> CraftLevelOf { get; set; } = (_, _) => 0;
@@ -116,6 +152,7 @@ public sealed class QuestHandler(
     {
         if (client.Character is not { Place: var place } character)
             return;
+        await RenewAsync(client);
         int level = Experience.LevelAt(character.Experience);
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= InView && await StartAsync(client, quest.Id))

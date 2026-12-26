@@ -12,10 +12,12 @@ public sealed record ResourcesAppear(int SquareX, int SquareY, IReadOnlyList<Gro
     {
         ProtoWriter all = new ProtoWriter().Number(1, SquareX).Number(2, SquareY);
         foreach (GroundResource one in Resources)
-            all.Message(3, new ProtoWriter().Number(1, one.Kind).Number(2, one.X).Number(3, one.Y).Number(4, one.Altitude)
-                .Number(5, one.Step).Flag(6, false).Number(7, 0).Number(8, 0));
+            all.Message(3, Pack(one));
         writer.Raw(all.ToArray());
     }
+
+    internal static ProtoWriter Pack(GroundResource one) => new ProtoWriter().Number(1, one.Kind).Number(2, one.X).Number(3, one.Y).Number(4, one.Altitude)
+                .Number(5, one.Step).Flag(6, false).Number(7, 0).Number(8, 0);
 }
 
 /// <summary>A resource goes to another of its steps.</summary>
@@ -24,10 +26,25 @@ public sealed record ResourceGrows(int X, int Y, int Altitude, int Step) : IToCl
     public void Write(WireWriter writer) => writer.Int(X).Int(Y).Short(Altitude).Short(Step).Long(0).Int(0);
 }
 
+/// <summary>A new one in the ground.</summary>
+public sealed record ResourceAppears(GroundResource Resource) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Raw(ResourcesAppear.Pack(Resource).ToArray());
+}
+
+/// <summary>Somebody begins, or ends, putting a seed in the ground.</summary>
+/// <param name="Gesture">How it seems to do it.</param>
+public sealed record PlantStarts(long CharacterId, int X, int Y, int Craft, int Gesture, int Milliseconds) : IToClient
+{
+    public byte State { get; init; } = Occupation.Begins;
+
+    public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Planting).Long(CharacterId).Int(Craft).Int(Milliseconds).Int(Gesture).Int(X).Int(Y);
+}
+
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Collecting = 3, Making = 8, Emoting = 20;
+    public const short Planting = 2, Collecting = 3, Making = 8, Emoting = 20;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }

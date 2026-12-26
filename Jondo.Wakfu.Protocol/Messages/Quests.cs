@@ -62,6 +62,24 @@ public sealed record QuestGoalDone(long CharacterId, int Goal) : IToClient
 }
 
 /// <param name="At">In milliseconds.</param>
+/// <summary>To take a quest that is offered, or not.</summary>
+public sealed record QuestTakeRequest(int Quest, long CharacterId, bool Takes)
+{
+    public static QuestTakeRequest Read(WireReader body) => new(body.Int(), body.Long(), body.Bool());
+}
+
+/// <summary>A quest is as if it had never been given: it can be done again.</summary>
+public sealed record QuestAnew(long CharacterId, int Quest) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest);
+}
+
+/// <summary>The time for a quest is over.</summary>
+public sealed record QuestFailed(long CharacterId, int Quest) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest);
+}
+
 public sealed record QuestDone(long CharacterId, int Quest, long At) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest).Long(At);

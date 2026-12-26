@@ -7,6 +7,11 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
 {
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
     public Func<int, bool> KnowsRecipe { get; init; } = _ => false;
+    public Func<int, bool> HasEmote { get; init; } = _ => false;
+    public Func<bool> IsFighting { get; init; } = () => false;
+
+    /// <summary>Ours: the hours of the day.</summary>
+    private const int Dawn = 6, Dusk = 21;
 
     public bool Holds(string criterion) => Criterion.Holds(criterion, Answer);
 
@@ -44,6 +49,12 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getkamascount" => kamas(),
             "getcraftlevel" => CraftLevel(first),
             "isknownrecipe" => Yes(given.Count > 1 && KnowsRecipe((int)given[1].Number)),
+            "hasemote" => Yes(HasEmote(first)),
+            "isinguild" => Yes(client.Guild.Id != 0),
+            "isinfight" => Yes(IsFighting()),
+            "isadmin" => Yes(client.Account?.Staff == true),
+            "isday" => Yes(now.Hour is >= Dawn and < Dusk),
+            "getdungeondifficulty" => client.Run?.Level ?? 0,
             "getdate" => given.Count >= 3 ? Date(given) : Seconds(now),
             "isafter" => Yes(Seconds(now) >= Date(given)),
             "isbefore" => Yes(Seconds(now) <= Date(given)),

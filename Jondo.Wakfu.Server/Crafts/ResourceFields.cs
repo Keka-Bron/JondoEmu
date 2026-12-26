@@ -16,6 +16,9 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>Who is getting something of it.</summary>
     public WakfuConnection? Taker { get; set; }
 
+    /// <summary>Somebody put it there: once taken it is gone.</summary>
+    public bool Planted { get; init; }
+
     public GroundResource Sheet => new(Kind.Id, Place.X, Place.Y, Place.Altitude, Step);
 }
 
@@ -41,6 +44,7 @@ public sealed class ResourceFields : IAsyncDisposable
     private readonly WorldElements _elements;
     private readonly WorldMaps _maps;
     private readonly Territories _territories;
+    private readonly IReadOnlyDictionary<int, Resource> _all;
     private readonly ILookup<(ResourceKind Kind, int Level), Resource> _kinds;
     private readonly Dictionary<long, Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
@@ -51,7 +55,8 @@ public sealed class ResourceFields : IAsyncDisposable
     public ResourceFields(string clientFolder, WorldMaps maps, WorldElements elements, Territories territories, Population population, TimeProvider? clock = null)
     {
         (_maps, _elements, _territories, _population, _clock) = (maps, elements, territories, population, clock ?? TimeProvider.System);
-        _kinds = Resource.All(clientFolder).Values.Where(resource => resource.Level > 0 && resource.Steps.Values.Any(step => step.Any(collect => collect.Craft != 0)))
+        _all = Resource.All(clientFolder);
+        _kinds = _all.Values.Where(resource => resource.Level > 0 && resource.Steps.Values.Any(step => step.Any(collect => collect.Craft != 0)))
             .OrderBy(resource => resource.Id).ToLookup(resource => (resource.Kind, resource.Level));
         _growing = GrowAsync();
     }
@@ -66,6 +71,28 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         lock (_gate)
             return Of(world).GetValueOrDefault((x, y));
+    }
+
+    /// <summary>The floor of a cell that is nearest to a height.</summary>
+    public Place? FloorAt(Place cell) => _maps.At(cell.World, cell.X, cell.Y).Select(ground => cell with { Altitude = ground.Altitude })
+        .Where(each => _maps.CanStand(each)).OrderBy(each => Math.Abs(each.Altitude - cell.Altitude)).Select(each => (Place?)each).FirstOrDefault();
+
+    /// <summary>Whether a seed would have room in a cell.</summary>
+    public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell.World, cell.X, cell.Y) is null
+        && !_elements.Of(cell.World).Values.Any(element => (element.X, element.Y) == (cell.X, cell.Y));
+
+    /// <summary>Puts in the ground something that will grow.</summary>
+    public async Task<GrowingResource?> PlantAsync(int kind, Place cell)
+    {
+        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell))
+            return null;
+        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = _clock.GetUtcNow() + Growing };
+        lock (_gate)
+            if (!Of(cell.World).TryAdd((cell.X, cell.Y), made))
+                return null;
+        await Population.TellAsync(_population.Everybody().Where(client => client.Character is { } character && Population.InSight(character.Place, cell))
+            .Select(client => (client, (IToClient)new ResourceAppears(made.Sheet))));
+        return made;
     }
 
     /// <summary>One of them is of the one who asks until it is let go; false when somebody else was first.</summary>
@@ -90,6 +117,8 @@ public sealed class ResourceFields : IAsyncDisposable
                 return;
             resource.Step = Resource.Taken;
             resource.GrowsAt = _clock.GetUtcNow() + Growing;
+            if (resource.Planted)
+                Of(resource.Place.World).Remove((resource.Place.X, resource.Place.Y));
         }
 
         await TellAsync([resource]);

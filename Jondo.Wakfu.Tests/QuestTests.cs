@@ -57,6 +57,24 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Some_quests_are_new_again_each_day_or_after_a_rest()
+    {
+        DateTimeOffset monday = new(2026, 1, 5, 0, 0, 0, TimeSpan.Zero);
+        var daily = new Quest(1, 1, true, false, "", [], []) { Repeats = true, Period = TimeSpan.FromDays(1), PeriodsFrom = monday.AddDays(-400) };
+        DateTimeOffset given = monday.AddHours(20), done = monday.AddHours(21);
+        Assert.False(daily.IsReadyAgain(given, done, monday.AddHours(23)));
+        Assert.True(daily.IsReadyAgain(given, done, monday.AddHours(25)));
+        Assert.False(daily.IsTooLate(given, monday.AddHours(23)));
+        Assert.True(daily.IsTooLate(given, monday.AddHours(25)));
+        Assert.False((daily with { Repeats = false }).IsReadyAgain(given, done, monday.AddDays(9)));
+
+        var rests = new Quest(1, 1, true, false, "", [], []) { Repeats = true, Rests = TimeSpan.FromHours(1), Lasts = TimeSpan.FromDays(4) };
+        Assert.False(rests.IsReadyAgain(given, done, done.AddMinutes(59)));
+        Assert.True(rests.IsReadyAgain(given, done, done.AddMinutes(60)));
+        Assert.True(rests.IsTooLate(given, given.AddDays(5)));
+    }
+
+    [Fact]
     public async Task The_first_quest_begins_in_its_house_and_goes_on_by_talking_and_leaving()
     {
         if (MapTests.Client is null)

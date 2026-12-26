@@ -1,5 +1,6 @@
 using System.Globalization;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
@@ -17,10 +18,15 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
 
     public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
 
-    public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["ElementActionRequest"] = async (client, body) =>
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["QuestTakeRequest"] = (client, body) => QuestTakeRequest.Read(body) is { Takes: true } asked ? TakeAsync(client, asked.Quest) : Task.CompletedTask;
+        handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
+    }
+
+    private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int opens = 12, closes = 13;
-        ElementActionRequest asked = ElementActionRequest.Read(body);
         if (asked.Action is opens or closes && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action == opens);
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
@@ -28,7 +34,21 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any()));
             await quests.UsedAsync(client, element.Id);
         }
-    };
+    }
+
+    /// <summary>Takes one of the contracts of a board that is at hand.</summary>
+    private async Task TakeAsync(WakfuConnection client, int quest)
+    {
+        if (quests.Book?.Quests.GetValueOrDefault(quest) is not { } wanted || client.Character is not { } character || quests.QuestionsOf(client) is not { } questions)
+            return;
+        bool offered = travels.Near(client).Where(element => element.Kind == ElementKind.Activable).SelectMany(element => ActionsOf(element) ?? []).SelectMany(action => action.Groups)
+            .SelectMany(group => group.Steps).Any(step => step is { Effect: ActivableEffect.Contracts, Parameters: [var category, ..] }
+                && int.TryParse(category, out int number) && number == wanted.Category && questions.Holds(step.When));
+        if (!offered || wanted.Level > Experience.LevelAt(character.Experience))
+            log($"character {character.Id} asks for quest {quest}, which no board at hand has for it");
+        else
+            await quests.StartAsync(client, quest);
+    }
 
     private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>
         int.TryParse(element.Parameter, out int id) ? _activables.GetValueOrDefault(id)?.Actions : null;
@@ -78,6 +98,11 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 break;
             case ActivableEffect.Kamas:
                 await items.PayAsync(client, Number(0));
+                break;
+            case ActivableEffect.Emote:
+                await quests.LearnEmoteAsync(client, Number(0));
+                break;
+            case ActivableEffect.Contracts:
                 break;
             case ActivableEffect.Quest:
                 await quests.StartAsync(client, Number(0));

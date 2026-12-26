@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Quests;
@@ -8,12 +9,12 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Items;
 
 /// <summary>What the items of the bags do when somebody uses them: they teach, open, give or take somewhere.</summary>
-public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, WorldEntry worlds, Action<string> log)
+public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, CraftHandler crafts, WorldEntry worlds, Action<string> log)
 {
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
     private static class Use
     {
-        public const int Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
+        public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
             LootList = 28, Items = 36, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59;
     }
 
@@ -32,6 +33,13 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         if (items.IsBusy(client) || quests.QuestionsOf(client)?.Holds(action.Criterion) == false)
         {
             log($"character {character.Id} cannot use item {kind.Id} now");
+            return;
+        }
+
+        if (action.Kind == Use.Seed)
+        {
+            if (NumbersOf(action).ToArray() is [var gesture, var craft, var level, var resource])
+                await crafts.PlantAsync(client, new Seed(item.Uid, craft, level, resource, gesture), asked.Cell.X, asked.Cell.Y);
             return;
         }
 

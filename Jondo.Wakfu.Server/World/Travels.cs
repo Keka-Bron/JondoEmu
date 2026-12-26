@@ -114,6 +114,10 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
     }
 
+    /// <summary>All there is around a player that it could use.</summary>
+    public IEnumerable<WorldElement> Near(WakfuConnection client) => client.Character is not { Place: var place } || scenery.Elements is not { } elements ? []
+        : elements.Of(place.World).Values.Where(element => Math.Abs(element.X - place.X) <= Reach && Math.Abs(element.Y - place.Y) <= Reach);
+
     /// <summary>What a player wants to use, if it is there and near.</summary>
     public WorldElement? AtHand(WakfuConnection client, long id) =>
         client.Character is { } character

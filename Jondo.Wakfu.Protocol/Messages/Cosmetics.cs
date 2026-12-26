@@ -245,7 +245,8 @@ public sealed record PresetFillRequest(int Id, CosmeticPreset Preset)
 
 /// <summary>To do with an item what it is for.</summary>
 /// <param name="Action">The number of what it does, for it may do several things.</param>
-public sealed record ItemUseRequest(int Action, long Uid)
+/// <param name="Cell">Where, for those that are used somewhere.</param>
+public sealed record ItemUseRequest(int Action, long Uid, (int X, int Y) Cell)
 {
-    public static ItemUseRequest Read(WireReader body) => new(body.Int(), body.Long());
+    public static ItemUseRequest Read(WireReader body) => new(body.Int(), body.Long(), body.Left >= 8 ? (body.Int(), body.Int()) : default);
 }

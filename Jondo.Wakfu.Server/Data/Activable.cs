@@ -13,6 +13,10 @@ public enum ActivableEffect
     Kamas = 5,
     Quest = 6,
     Emote = 7,
+    Scenario = 10,
+
+    /// <summary>A board with the contracts of a place, which are the quests of one category. Its client opens it by itself.</summary>
+    Contracts = 11,
     Item = 12,
     Heal = 13,
 }
