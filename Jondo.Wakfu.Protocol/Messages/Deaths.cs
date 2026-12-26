@@ -2,7 +2,10 @@ using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Protocol.Messages;
 
-/// <summary>Somebody lies dead in the world, or gets up. The client of who is dead asks it what to do.</summary>
+/// <summary>
+/// Somebody lies dead in the world, or gets up, which its client takes only as <see cref="Occupation.Cancelled"/>.
+/// The client of who is dead asks it what to do.
+/// </summary>
 /// <param name="CanBeRevived">Whether an item can bring it back where it is, and not only its phoenix.</param>
 public sealed record Dead(long CharacterId, bool CanBeRevived, byte State = Occupation.Begins) : IToClient
 {

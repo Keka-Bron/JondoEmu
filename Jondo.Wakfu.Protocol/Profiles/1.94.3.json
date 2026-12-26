@@ -147,7 +147,7 @@
     "SpeciesAnswer": { "opcode": 12833, "class": "cCw" },
     "WeatherInformation": { "opcode": 13030, "class": "cwi" },
     "WeatherHistory": { "opcode": 13137, "class": "cEh" },
-    "ServerSetting": { "opcode": 23664, "class": "cHm" },
+    "SystemConfiguration": { "opcode": 23924, "class": "cHl" },
     "BattleList": { "opcode": 14073, "class": "cGy" },
     "BattleBegins": { "opcode": 15874, "class": "cGz" },
     "BattleJoined": { "opcode": 12766, "class": "cCE" },

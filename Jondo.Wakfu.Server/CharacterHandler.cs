@@ -36,6 +36,7 @@ public sealed class CharacterHandler(
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
+        await client.SendAsync(new SystemConfiguration());
         await looks.TellAsync(client);
         await Telling(client);
         await items.SendOutfitsAsync(client, owned);

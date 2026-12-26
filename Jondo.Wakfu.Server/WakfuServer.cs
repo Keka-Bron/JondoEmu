@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -61,6 +62,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly NationHandler _nations;
     private readonly MachineHandler _machines;
     private readonly SteleHandler _steles;
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _open = new();
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly ChallengeHandler _challenges;
@@ -246,7 +248,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _decks = new DeckHandler(_fights, log);
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);
-        DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log);
+        DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };
         deaths.AddTo(_handlers);
         (world.PhoenixOf, _devices.LinkAsync) = (deaths.PhoenixOf, deaths.LinkAsync);
         _fights.Lost = client => _battles!.IsIn(client) ? Task.CompletedTask : deaths.BeatenAsync(client); // the battles have their own way back
@@ -329,7 +331,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
-            await client.SendAsync(Protocol.Messages.ServerSetting.TaxesAreSet);
         };
         world.Leaving = client => machines.StandAsync(client);
         world.Kept = _fights.TakeBackAsync;
@@ -459,11 +460,15 @@ public sealed partial class WakfuServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Whether somebody is here with that account, choosing a character or playing.</summary>
+    public bool IsHere(long account) => _open.Keys.Any(client => client.Account?.Id == account);
+
     private async Task ServeAsync(TcpClient socket)
     {
         using (socket)
         {
             var client = new WakfuConnection(socket, _profile);
+            _open[client] = 0;
             try
             {
                 while (await client.ReadAsync(_stop.Token) is { } frame)
@@ -487,6 +492,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             finally
             {
                 client.Lost = true;
+                _open.TryRemove(client, out _);
                 await LeaveAsync(client);
             }
         }

@@ -27,6 +27,9 @@ public sealed class DeathHandler(
     private static readonly IReadOnlyDictionary<int, long> Cities = new Dictionary<int, long> { [30] = 1134, [31] = 1136, [32] = 1137, [33] = 1135 };
     private const long Astrub = 527;
 
+    /// <summary>Where the characters begin. Ours: whoever dies in that world, which has no phoenix, comes back there.</summary>
+    public Place? Start { get; init; }
+
     private readonly ConcurrentDictionary<WakfuConnection, byte> _beaten = new(), _dead = new();
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -68,7 +71,7 @@ public sealed class DeathHandler(
     {
         if (!_dead.TryRemove(client, out _) || client.Character is not { } character)
             return;
-        await TellAsync(client, new Dead(character.Id, false, Occupation.Ends));
+        await TellAsync(client, new Dead(character.Id, false, Occupation.Cancelled));
         await states.PutAsync(client, Weakness, WorldStates.AnyRow, WeaknessLevel);
         await worlds.TravelAsync(client, PlaceOf(character));
     }
@@ -86,7 +89,7 @@ public sealed class DeathHandler(
         }
 
         await items.TakeAsync(client, Reviver, 1);
-        await TellAsync(target, new Dead(id, true, Occupation.Ends));
+        await TellAsync(target, new Dead(id, true, Occupation.Cancelled));
     }
 
     /// <summary>Somebody leaves the game: if it is dead, it is at its phoenix when it comes again.</summary>
@@ -100,6 +103,8 @@ public sealed class DeathHandler(
     /// <summary>Where a character comes back: at the statue it is linked to, at that of the world it is in, or at that of its nation.</summary>
     private Place PlaceOf(WakfuCharacter character)
     {
+        if (character.Place.World == Start?.World)
+            return Start.Value;
         if (scenery.Elements is not { } elements)
             return character.Place;
         long city = Cities.GetValueOrDefault(character.Nation, Astrub);

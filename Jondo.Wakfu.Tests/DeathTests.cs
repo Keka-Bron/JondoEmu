@@ -35,9 +35,9 @@ public sealed class DeathTests : IAsyncLifetime
         _store.Dispose();
     }
 
-    private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(int nation = 0)
+    private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(int nation = 0, Place? at = null)
     {
-        _id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Nation = nation, Experience = Experience.Of(40) })!.Id;
+        _id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], at ?? new Place(527, 8, 53, 0)) { IsNew = false, Nation = nation, Experience = Experience.Of(40) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
         await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(_id).LongText("Belnador").ToArray());
         await client.WaitForAsync("EnterWorld");
@@ -55,7 +55,7 @@ public sealed class DeathTests : IAsyncLifetime
     /// <summary>It goes against somebody near and gives up at once, which is losing.</summary>
     private async Task LoseAsync(FakeClient client, WakfuConnection side)
     {
-        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 6, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+        MonsterArea area = new(side.Character!.Place.World, side.Character.Place.X, side.Character.Place.Y, 6, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
         MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
         await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
         await client.WaitForAsync("FightCreationEnd");
@@ -77,7 +77,7 @@ public sealed class DeathTests : IAsyncLifetime
             await LoseAsync(client, side);
             Assert.Equal((Occupation.Begins, Occupation.Dead, _id, true), Read(await client.WaitForAsync("Dead")));
             await client.SayAsync("RespawnRequest", WorldChannel, []);
-            Assert.Equal((Occupation.Ends, Occupation.Dead, _id, false), Read(await client.WaitForAsync("Dead")));
+            Assert.Equal((Occupation.Cancelled, Occupation.Dead, _id, false), Read(await client.WaitForAsync("Dead")));
             await SettleAsync(client);
             Assert.True(side.States.ContainsKey(DeathHandler.Weakness));
             Place back = side.Character!.Place;
@@ -89,6 +89,24 @@ public sealed class DeathTests : IAsyncLifetime
             for (int left = 50; left > 0 && side.States.ContainsKey(DeathHandler.Weakness); left--)
                 await Task.Delay(20);
             Assert.Empty(side.States);
+        }
+    }
+
+    [Fact]
+    public async Task Whoever_dies_where_it_learns_to_play_stays_there()
+    {
+        if (MapTests.Client is null)
+            return;
+        Place start = new WakfuSettings().Start;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(at: start with { X = start.X - 4 });
+        using (client)
+        {
+            await LoseAsync(client, side);
+            await client.WaitForAsync("Dead");
+            await client.SayAsync("RespawnRequest", WorldChannel, []);
+            await client.WaitForAsync("Dead");
+            await SettleAsync(client);
+            Assert.Equal(start, side.Character!.Place);
         }
     }
 
@@ -108,7 +126,7 @@ public sealed class DeathTests : IAsyncLifetime
             await _server.Parts.Residents.GiveAsync(side, KenKo, 1);
             await _server.Parts.Residents.GiveAsync(side, Bandage, 2);
             await client.SayAsync("ReviveRequest", WorldChannel, new WireWriter().Long(_id).ToArray());
-            Assert.Equal((Occupation.Ends, Occupation.Dead, _id, true), Read(await client.WaitForAsync("Dead")));
+            Assert.Equal((Occupation.Cancelled, Occupation.Dead, _id, true), Read(await client.WaitForAsync("Dead")));
             await SettleAsync(client);
             Assert.Equal((0, 0), (side.Belongings!.Count(KenKo), side.States.Count));
 
