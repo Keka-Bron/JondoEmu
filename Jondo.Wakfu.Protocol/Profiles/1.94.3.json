@@ -99,6 +99,7 @@
     "Artisans": { "opcode": 14782, "class": "cFA" },
     "MonsterWave": { "opcode": 12662, "class": "czB" },
     "SteleSheet": { "opcode": 13970, "class": "cDZ" },
+    "HeroInventoryChanges": { "opcode": 13754, "class": "cAc" },
     "HeroInformation": { "opcode": 13667, "class": "cxa" },
     "ItemsRecycled": { "opcode": 13654, "class": "czO" },
     "PartyUpdate": { "opcode": 1103, "class": "OK" },

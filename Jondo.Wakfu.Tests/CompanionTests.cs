@@ -72,6 +72,8 @@ public sealed class CompanionTests : IAsyncLifetime
             WireReader party = await client.WaitForAsync("PartyUpdate");
             long partyId = party.Long();
             Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+            await client.SayAsync("TakeOffAllRequest", WorldChannel, new WireWriter().Long(hero).Long(1).ToArray());         // its builds, and not the other's
+            Assert.Equal(hero, (await client.WaitForAsync("WornInNone")).Long());
             await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(hero).ToArray());
             Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
         }

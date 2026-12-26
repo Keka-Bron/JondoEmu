@@ -190,6 +190,20 @@ public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool An
     }
 }
 
+/// <summary>The same for a hero, who has bags of its own.</summary>
+public sealed record HeroInventoryChanges(long CharacterId, IReadOnlyList<ItemChange> Changes) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(CharacterId).Long(CharacterId);
+        foreach (ItemChange change in Changes)
+        {
+            writer.Long(change.Uid);
+            change.Write(writer);
+        }
+    }
+}
+
 /// <summary>A character carries another bag, which was an item until now.</summary>
 public sealed record BagCarried(long CharacterId, BagSheet Bag) : IToClient
 {

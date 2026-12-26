@@ -69,8 +69,8 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
         new(character) { Items = ItemSheet.PackAll(belongings?.Equipment.Select(item => item.Sheet) ?? []) };
 
     /// <summary>Of what a player wants to wear, all that it can: its own, of its level, in its place and none twice.</summary>
-    public IReadOnlyDictionary<int, long> Wearable(WakfuConnection client, IReadOnlyDictionary<int, long> wanted, int level) =>
-        client.Belongings is { } belongings ? Wearable(belongings.Owner, uid => belongings.Find(uid) is { Bag: >= OwnedItem.Worn } item ? item : null, wanted, level) : new Dictionary<int, long>();
+    public IReadOnlyDictionary<int, long> Wearable(Belongings? belongings, IReadOnlyDictionary<int, long> wanted, int level) =>
+        belongings is not null ? Wearable(belongings.Owner, uid => belongings.Find(uid) is { Bag: >= OwnedItem.Worn } item ? item : null, wanted, level) : new Dictionary<int, long>();
 
     /// <param name="owner">Who wants to wear it, for the log.</param>
     /// <param name="find">Finds an item among those it can put on.</param>

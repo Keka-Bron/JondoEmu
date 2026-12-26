@@ -115,6 +115,7 @@ public sealed class WakfuServer : IAsyncDisposable
         heroes.AddTo(_handlers);
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         _fights.HeroEarnsAsync = heroes.EarnAsync;
+        _builds.HeroesOf = heroes.With;
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _uses = new ItemUses(_items, looks, _quests, _crafts, companions, world, log);
         _uses.AddTo(_handlers);

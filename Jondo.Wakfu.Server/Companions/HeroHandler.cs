@@ -38,13 +38,18 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         await client.SendAsync(new FollowerAnswer(error));
     }
 
+    /// <summary>The heroes that are with a player, where it is.</summary>
+    public IReadOnlyList<WakfuCharacter> With(WakfuConnection client)
+    {
+        IReadOnlyList<long> following = parties.FollowersOf(client);
+        return client.Character is not { } character || following.Count == 0 ? []
+            : [.. characters.Of(character.AccountId).Where(each => following.Contains(each.Id)).Select(each => each with { Place = character.Place })];
+    }
+
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {
-        IReadOnlyList<long> following = parties.FollowersOf(client);
-        return client.Character is not { } character || Challengers is not { } challengers || following.Count == 0 ? []
-            : [.. characters.Of(character.AccountId).Where(each => following.Contains(each.Id))
-                .Select(each => each with { Place = character.Place }).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
+        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
     }
 
     /// <summary>A hero learns from a fight.</summary>
