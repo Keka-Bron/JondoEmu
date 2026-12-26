@@ -46,7 +46,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
         ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
-            or ElementKind.ExchangeMachine or ElementKind.BattleEntrance or ElementKind.PactBoard or ElementKind.PactAltar or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool
+            or ElementKind.ExchangeMachine or ElementKind.BattleEntrance or ElementKind.HavenEntrance or ElementKind.HavenBoard or ElementKind.HavenExit or ElementKind.HavenCollector or ElementKind.ZaapOutOnly or ElementKind.PactBoard or ElementKind.PactAltar or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool
             or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook or ElementKind.RiftEntrance or ElementKind.Stele or ElementKind.RanchChest or ElementKind.RanchDoor or ElementKind.RanchZaap or ElementKind.HavenTeleporter => true,
         _ => false,
     };
@@ -82,7 +82,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     private Task TravelAsync(WakfuConnection client, WireReader body)
     {
         TravelRequest request = TravelRequest.Read(body);
-        if (AtHand(client, request.FromId) is not { } from || !_stations.TryGetValue(from.Kind, out var stations)
+        if (AtHand(client, request.FromId) is not { } from || !_stations.TryGetValue(from.Kind == ElementKind.ZaapOutOnly ? ElementKind.Zaap : from.Kind, out var stations)
             || !stations.TryGetValue((int)request.ToId, out Station? to))
         {
             log($"character {client.Character?.Id} cannot travel from {request.FromId} to {request.ToId}");

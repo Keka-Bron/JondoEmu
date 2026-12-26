@@ -2,15 +2,36 @@ using System.Collections.Concurrent;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Social;
 
-/// <summary>The chests of the guilds, each with the tabs the guild has learnt, and its money.</summary>
+/// <summary>The chests of the guilds, each with the tabs the guild has learnt, those that the buildings of its haven world give it, and its money.</summary>
 public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuChests tabs, ItemHandler bags, TimeProvider clock)
 {
-    private const int Tabs = 4, Size = 40;
+    private const int Tabs = 4, Size = 40, Houses = 8, Manors = 4;
+
+    /// <summary>A box of a chest: a tab that is learnt is all one, those of the houses and the manors have one for each time they are raised.</summary>
+    /// <param name="From">What a house or a manor has to do for the guild to have it, or anything up to <paramref name="To"/>.</param>
+    /// <param name="Nth">How many of them there have to be before.</param>
+    private sealed record Box(int Id, int Tab, int Size, HavenBoon From = 0, HavenBoon To = 0, int Nth = 0);
+
+    private static readonly int[] SizesOfHouses = [5, 7, 8], SizesOfManors = [20, 30];
+
+    /// <summary>The boxes as the client numbers them; the last one, of the smugglers, is not here for nothing is stolen yet.</summary>
+    private static readonly IReadOnlyList<Box> Boxes =
+    [
+        .. Enumerable.Range(0, Tabs).Select(tab => new Box(tab, tab, Size)),
+        .. from house in Enumerable.Range(0, Houses) from raised in Enumerable.Range(0, SizesOfHouses.Length)
+           select new Box(Tabs + house * SizesOfHouses.Length + raised, Tabs + house, SizesOfHouses[raised], HavenBoon.FirstHouse + raised, HavenBoon.ThirdHouse, house),
+        .. from manor in Enumerable.Range(0, Manors) from raised in Enumerable.Range(0, SizesOfManors.Length)
+           select new Box(Tabs + Houses * SizesOfHouses.Length + manor * SizesOfManors.Length + raised, Tabs + Houses + manor, SizesOfManors[raised], HavenBoon.FirstManor + raised, HavenBoon.SecondManor, manor),
+    ];
+
+    /// <summary>What the buildings of the haven world of a guild do; null when it has none.</summary>
+    public Func<long, IReadOnlyList<HavenBoon>?> BoonsOf { get; init; } = _ => null;
 
     /// <summary>The guilds own things under numbers no account has.</summary>
     private const long FirstOwner = 1_000_000_000_000;
@@ -33,10 +54,17 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
     private static GuildChestHistory HistoryOf(Guild guild) => new(guild.Moves, guild.MoneyMoves);
 
     private AccountChest? ChestOf(Guild guild) =>
-        bags.Book is { } book ? _chests.GetOrAdd(guild.Id, id => new AccountChest(FirstOwner + id, items, tabs, book, Tabs, Size)) : null;
+        bags.Book is { } book ? _chests.GetOrAdd(guild.Id, id => new AccountChest(FirstOwner + id, items, tabs, book, Boxes.Count, Size)) : null;
 
-    private static bool HasTab(Guild guild, int tab) =>
-        guild.Bonuses.Any(each => each.Active > 0 && GuildBonus.All.GetValueOrDefault(each.Id) is { Kind: GuildBonusKind.Chest } bonus && bonus.Value == tab);
+    /// <summary>Whether a guild has a box. The best houses count first, so that raising one only adds to what there is.</summary>
+    private bool Has(Guild guild, Box box) => box.Tab < Tabs
+        ? guild.Bonuses.Any(each => each.Active > 0 && GuildBonus.All.GetValueOrDefault(each.Id) is { Kind: GuildBonusKind.Chest } bonus && bonus.Value == box.Tab)
+        : BoonsOf(guild.Id)?.Count(boon => boon >= box.From && boon <= box.To) > box.Nth;
+
+    private bool HasBox(Guild guild, int id) => Boxes.FirstOrDefault(box => box.Id == id) is { } box && Has(guild, box);
+
+    /// <summary>Whether a guild has a box, and a place is in it.</summary>
+    private bool HasPlace(Guild guild, int id, int place) => HasBox(guild, id) && place >= 0 && place < Boxes[id].Size;
 
     private static string NameOf(int tab) => $"{tab + 1}";
 
@@ -46,37 +74,38 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
         if (guilds.Of(client) is not { } guild)
             return Task.CompletedTask;
         _open[client] = 0;
-        return client.SendAsync(new GuildChestOpened([.. Enumerable.Range(0, Tabs).Select(tab => HasTab(guild, tab))], guild.Kamas, HistoryOf(guild)));
+        return client.SendAsync(new GuildChestOpened([.. Boxes.Where(box => box.Tab < Tabs || BoonsOf(guild.Id) is not null).Select(box => Has(guild, box))], guild.Kamas, HistoryOf(guild)));
     }
 
     public void Close(WakfuConnection client) => _open.TryRemove(client, out _);
 
-    private Task ShowAsync(WakfuConnection client, int tab)
+    /// <summary>Shows a tab, which the client asks for by the first of its boxes.</summary>
+    private Task ShowAsync(WakfuConnection client, int box)
     {
-        if (!_open.ContainsKey(client) || guilds.Of(client) is not { } guild || !HasTab(guild, tab) || ChestOf(guild) is not { } chest)
+        if (!_open.ContainsKey(client) || guilds.Of(client) is not { } guild || !HasBox(guild, box) || ChestOf(guild) is not { } chest)
             return Task.CompletedTask;
-        _open[client] = tab;
+        int tab = _open[client] = Boxes[box].Tab;
         return client.SendAsync(ContentOf(guild, chest, tab));
     }
 
-    private static GuildChestContent ContentOf(Guild guild, AccountChest chest, int tab)
+    private GuildChestContent ContentOf(Guild guild, AccountChest chest, int tab)
     {
         lock (chest)
-            return new(tab, [.. chest.In(NameOf(tab)).Select(each => (each.Place, each.Item.Sheet))], HistoryOf(guild));
+            return new([.. Boxes.Where(box => box.Tab == tab).Select(box => new GuildChestBox(box.Id, Has(guild, box), [.. chest.In(NameOf(box.Id)).Select(each => (each.Place, each.Item.Sheet))]))], HistoryOf(guild));
     }
 
     /// <summary>Everybody who is looking at a tab sees it as it is now.</summary>
     private Task TellAsync(long guildId, AccountChest chest, params int[] changed) =>
-        Population.TellAsync(_open.Where(each => changed.Contains(each.Value) && guilds.Of(each.Key)?.Id == guildId)
+        Population.TellAsync(_open.Where(each => changed.Any(box => Boxes[box].Tab == each.Value) && guilds.Of(each.Key)?.Id == guildId)
             .Select(each => (each.Key, (IToClient)ContentOf(guilds.Of(each.Key)!, chest, each.Value))));
 
-    private static bool MayTake(Guild guild, long character, int tab) =>
-        guild.May(character, GuildRight.TakeFromChest) || guild.May(character, GuildRight.FirstChest + tab);
+    private static bool MayTake(Guild guild, long character, int box) =>
+        guild.May(character, GuildRight.TakeFromChest) || guild.May(character, GuildRight.FirstChest + Boxes[box].Tab);
 
     private async Task ActAsync(WakfuConnection client, GuildChestRequest asked)
     {
         if (!_open.ContainsKey(client) || client is not { Character: { } character, Belongings: { } belongings } || bags.IsBusy(client)
-            || guilds.Of(client) is not { } guild || !HasTab(guild, asked.Tab) || ChestOf(guild) is not { } chest)
+            || guilds.Of(client) is not { } guild || !HasBox(guild, asked.Tab) || asked.Act != GuildChestAct.Take && !HasPlace(guild, asked.Tab, asked.Place) || ChestOf(guild) is not { } chest)
             return;
         string tab = NameOf(asked.Tab);
         List<ItemChange> news = [];
@@ -119,7 +148,7 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
     private async Task ShiftAsync(WakfuConnection client, GuildChestShiftRequest asked)
     {
         if (!_open.ContainsKey(client) || client.Character is not { } character || guilds.Of(client) is not { } guild || ChestOf(guild) is not { } chest
-            || !HasTab(guild, asked.Tab) || !HasTab(guild, asked.ToTab) || !MayTake(guild, character.Id, asked.Tab))
+            || !HasBox(guild, asked.Tab) || !HasPlace(guild, asked.ToTab, asked.ToPlace) || !MayTake(guild, character.Id, asked.Tab))
             return;
         lock (chest)
         {

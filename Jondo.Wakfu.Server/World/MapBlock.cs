@@ -5,7 +5,7 @@ namespace Jondo.Wakfu.Server.World;
 /// <summary>One floor of a cell: how high it is, how thick, and whether somebody can stand on it.</summary>
 public readonly record struct Ground(short Altitude, byte Height, bool Hollow, sbyte Cost, byte Murmur, short Properties)
 {
-    private const sbyte Blocked = -1;
+    public const sbyte Blocked = -1;
 
     public bool Walkable => !Hollow && Cost != Blocked;
 }

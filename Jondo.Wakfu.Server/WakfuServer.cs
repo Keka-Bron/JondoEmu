@@ -68,6 +68,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly MannersHandler _manners;
     private readonly PactHandler _pacts;
     private readonly BattleHandler _battles;
+    private readonly HavenWorldHandler _havens;
     private readonly WorldStates _states;
     private readonly string _content;
     private readonly Action<string> _log;
@@ -121,7 +122,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = pets.GetOffAsync;
         _fights.Fell = pets.FellAsync;
-        _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where)).Concat(_furniture!.In(around, where));
+        _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where)).Concat(_furniture!.In(around, where)).Concat(_havens!.In(around, where));
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
@@ -166,7 +167,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
         _furniture.AddTo(_handlers);
         _ranches.Furniture = _furniture.InRanch;
-        _travels.More = _furniture.Usable;
+        _havens = new HavenWorldHandler(storage.HavenWorlds, _guilds, world, _items, _population, _travels, clock ?? TimeProvider.System, log);
+        _havens.AddTo(_handlers);
+        _travels.More = client => _furniture.Usable(client).Concat(_havens.Usable(client));
         _devices.Furniture = _furniture.UseAsync;
         _walks.HasFloor = (client, cell) => _furniture.HasFloor(cell) ?? _ranches.HasFloor(client, cell) ?? bags.HasFloor(client, cell);
         _devices.BridgeAsync = _ranches.BridgeAsync;
@@ -174,7 +177,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.CanBridge = _ranches.CanBridge;
         new EnchantingHandler(_items, _scenery, log).AddTo(_handlers);
         new LookMerger(_items, log).AddTo(_handlers);
-        _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
+        _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System) { BoonsOf = _havens.BoonsOf };
         _guildChests.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>
         {
@@ -190,7 +193,7 @@ public sealed class WakfuServer : IAsyncDisposable
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
-        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action);
+        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action);
         bags.IsAway = _ranches.IsIn;
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _crafts.GetUp = machines.StandAsync;
@@ -207,7 +210,6 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents = new Residents(people, _quests, log);
         _travels.IsHeld = _residents.IsPlaying;
         world.Parting = _residents.PartAsync;
-        world.Coming = _ranches.ComingAsync;
         _devices.Story = _residents.TouchAsync;
         _scenery.Reveals = _residents.Reveals;
         _fights.Found = _residents.FindAsync;
@@ -254,27 +256,33 @@ public sealed class WakfuServer : IAsyncDisposable
         };
         _scenery.Reveals = (client, element) => _residents.Reveals(client, element) || battles.Reveals(client, element);
         Func<WakfuCharacter, Place> back = world.Back;
-        world.Back = character => battles.Back(character) is var place && place != character.Place ? place : back(character);
+        world.Back = character => HavenWorld.GuildOf(character.Place.World) is not null ? _havens.Back(character) : battles.Back(character) is var place && place != character.Place ? place : back(character);
         world.Coming = async (client, place) =>
         {
             await _ranches.ComingAsync(client, place);
             await battles.ComingAsync(client, place);
+            await _havens.ComingAsync(client, place);
         };
         world.Parting = async client =>
         {
             await _residents.PartAsync(client);
             await battles.PartAsync(client);
+            await _havens.PartAsync(client);
         };
         _fights.ShareAsync = _crafts.ShareAsync = _pacts.ShareAsync;
         world.Before = async client =>
         {
             if (client.Character is { } character)
+            {
                 await battles.ComingAsync(client, character.Place);
+                await _havens.ComingAsync(client, character.Place);
+            }
+
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
         };
         world.Leaving = client => machines.StandAsync(client);
-        world.Arrivals.AddRange([companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -333,7 +341,7 @@ public sealed class WakfuServer : IAsyncDisposable
             await _challenges.CollectedAsync(client, resource);
             await _battles.CollectedAsync(client, resource);
         };
-        _residents.Touched = _challenges.TouchedAsync;
+        _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MeetAsync = _fights.MeetAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
@@ -347,6 +355,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
         _ranches.UseClient(folder, _walks.Maps, fields);
+        _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;
         _items.UseClient(folder, spells);
@@ -363,7 +372,11 @@ public sealed class WakfuServer : IAsyncDisposable
     }
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>
-    public Task LookAtGuildsAsync() => _guilds.LookAsync();
+    public async Task LookAtGuildsAsync()
+    {
+        await _guilds.LookAsync();
+        await _havens.LookAsync();
+    }
 
     public void Start() => _accepting = AcceptAsync();
 
@@ -465,6 +478,7 @@ public sealed class WakfuServer : IAsyncDisposable
         await _accepting;
         await _challenges.DisposeAsync();
         await _battles.DisposeAsync();
+        await _havens.DisposeAsync();
         await _ecosystems.DisposeAsync();
         await _ranches.DisposeAsync();
         await _nations.DisposeAsync();

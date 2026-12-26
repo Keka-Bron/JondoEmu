@@ -323,7 +323,7 @@ public sealed record GuildChestHistory(IReadOnlyList<GuildChestMove> Items, IRea
     }
 }
 
-/// <summary>Opens the chest of the guild: which of its tabs it has, its money and what has been done with it.</summary>
+/// <summary>Opens the chest of the guild: which of its boxes it has, its money and what has been done with it.</summary>
 public sealed record GuildChestOpened(IReadOnlyList<bool> Tabs, long Kamas, GuildChestHistory History) : IToClient
 {
     public void Write(WireWriter writer)
@@ -335,15 +335,25 @@ public sealed record GuildChestOpened(IReadOnlyList<bool> Tabs, long Kamas, Guil
     }
 }
 
+/// <summary>A box of the chest of a guild; some tabs are made of several.</summary>
+/// <param name="Open">Whether the guild has it.</param>
+public sealed record GuildChestBox(int Id, bool Open, IReadOnlyList<(int Place, ItemSheet Item)> Items);
+
 /// <summary>What there is in a tab of the chest of the guild.</summary>
-public sealed record GuildChestContent(int Tab, IReadOnlyList<(int Place, ItemSheet Item)> Items, GuildChestHistory History) : IToClient
+public sealed record GuildChestContent(IReadOnlyList<GuildChestBox> Boxes, GuildChestHistory History) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        ProtoWriter tab = new ProtoWriter().Number(1, Tab).Flag(2, true);
-        foreach (var (place, item) in Items)
-            tab.Message(3, new ProtoWriter().Message(1, item.Pack()).Number(2, place));
-        writer.Raw(new ProtoWriter().Message(1, tab).Message(2, History.Pack()).ToArray());
+        var all = new ProtoWriter();
+        foreach (GuildChestBox box in Boxes)
+        {
+            ProtoWriter one = new ProtoWriter().Number(1, box.Id).Flag(2, box.Open);
+            foreach (var (place, item) in box.Items)
+                one.Message(3, new ProtoWriter().Message(1, item.Pack()).Number(2, place));
+            all.Message(1, one);
+        }
+
+        writer.Raw(all.Message(2, History.Pack()).ToArray());
     }
 }
 

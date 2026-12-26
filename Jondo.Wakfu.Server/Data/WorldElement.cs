@@ -52,6 +52,12 @@ public enum ElementKind : short
     BattleEntrance = 76,
     PactBoard = 81,
     PactAltar = 82,
+
+    /// <summary>The board of each building of a haven world, its way out, what turns items into resources and the ways in that other worlds have.</summary>
+    HavenBoard = 67,
+    HavenExit = 72,
+    HavenCollector = 73,
+    HavenEntrance = 77,
 }
 
 /// <summary>Something to use that the client's own maps have: the client knows how it looks and where it is.</summary>

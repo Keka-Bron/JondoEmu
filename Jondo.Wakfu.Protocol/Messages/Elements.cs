@@ -24,11 +24,16 @@ public sealed record ElementState(long Id, short State)
     /// <summary>For what somebody has put there and may take away; null for all that is always there.</summary>
     public FurnitureSpot? Spot { get; init; }
 
+    /// <summary>For the board of a building of a haven world, which one it is of.</summary>
+    public long? Building { get; init; }
+
     public byte[] Pack()
     {
         List<(int, byte[])> parts = [StateOfIt];
         if (Spot is { } spot)
             parts.Add((spot.IsPlain ? OwnPart : PlacePart, spot.Pack()));
+        if (Building is { } building)
+            parts.Add((OwnPart, new WireWriter().Long(building).ToArray()));
         if (Sitter is { } sitter)
             parts.Add((SitterPart, new WireWriter().Long(sitter).ToArray()));
         return SerialParts.Pack([.. parts]);

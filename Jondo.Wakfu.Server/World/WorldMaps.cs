@@ -28,13 +28,16 @@ public sealed class WorldMaps(string clientFolder)
     private readonly string _folder = Path.Combine(clientFolder, "contents", "maps", "tplg");
     private readonly ConcurrentDictionary<long, IReadOnlyDictionary<(int, int), MapBlock>> _worlds = new();
 
+    /// <summary>The ground of the worlds that their owners make; null for those of the client's maps.</summary>
+    public Func<long, int, int, IEnumerable<Ground>?> Made { get; set; } = (_, _, _) => null;
+
     public bool Exists(long world) => File.Exists(ArchiveOf(world));
 
     /// <summary>Every floor of a cell; none where the world has nothing.</summary>
     public IEnumerable<Ground> At(long world, int x, int y) =>
-        BlocksOf(world).TryGetValue((SquareOf(x), SquareOf(y)), out MapBlock? block)
+        Made(world, x, y) ?? (BlocksOf(world).TryGetValue((SquareOf(x), SquareOf(y)), out MapBlock? block)
             ? block.At(x, y)
-            : [];
+            : []);
 
     public (int X, int Y) MiddleOf(long world)
     {

@@ -82,6 +82,21 @@ public sealed partial class GuildHandler : IAsyncDisposable
             return _guilds.Values.FirstOrDefault(guild => guild.Member(character) is not null);
     }
 
+    public IReadOnlyList<Guild> All
+    {
+        get
+        {
+            lock (_gate)
+                return [.. _guilds.Values];
+        }
+    }
+
+    public Guild? Find(long id)
+    {
+        lock (_gate)
+            return _guilds.GetValueOrDefault(id);
+    }
+
     /// <summary>The members who are playing.</summary>
     private IReadOnlyList<WakfuConnection> Here(Guild guild) => [.. _population.Everybody().Where(each => each.Character is { } who && guild.Member(who.Id) is not null)];
 

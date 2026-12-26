@@ -10,6 +10,9 @@ public sealed record BuildingShape(int Id, int X, int Y, int Width, int Height, 
 {
     private const int Side = World.MapBlock.Side, ClosedBytes = (Side * Side + 7) / 8;
 
+    /// <summary>What there is in each cell that it changes, closed or not.</summary>
+    public required IReadOnlyDictionary<(int X, int Y), IReadOnlyList<World.Ground>> Grounds { get; init; }
+
     public static IReadOnlyDictionary<int, BuildingShape> All(string clientFolder)
     {
         string file = Path.Combine(clientFolder, "contents", "hm", "hm.jar");
@@ -41,16 +44,13 @@ public sealed record BuildingShape(int Id, int X, int Y, int Width, int Height, 
         int x = reader.Short(), y = reader.Short();
         reader.Skip(2);
         byte[] closed = reader.Raw(ClosedBytes);
-        var grounds = new bool[reader.Byte()];
-        var none = new bool[grounds.Length];
+        var grounds = new World.Ground[reader.Byte()];
         for (int at = 0; at < grounds.Length; at++)
         {
-            bool costs = reader.Byte() != byte.MaxValue;
-            reader.Skip(3);
-            none[at] = reader.Short() == short.MinValue;
-            reader.Skip(1);
-            bool hollow = (reader.Byte() & 1) != 0;
-            grounds[at] = costs && !hollow;
+            var cost = (sbyte)reader.Byte();
+            byte murmur = reader.Byte();
+            short properties = reader.Short(), altitude = reader.Short();
+            grounds[at] = new World.Ground(altitude, reader.Byte(), (reader.Byte() & 1) != 0, cost, murmur, properties);
         }
 
         var words = new ulong[reader.Byte()];
@@ -77,17 +77,24 @@ public sealed record BuildingShape(int Id, int X, int Y, int Width, int Height, 
         }
 
         HashSet<(int, int)> open = [], bare = [];
+        Dictionary<(int, int), IReadOnlyList<World.Ground>> all = [];
         for (int dx = 0; dx < width; dx++)
             for (int dy = 0; dy < height; dy++)
             {
                 int cell = dy * Side + dx, number = NumberOf(words, grounds.Length + 1, dy * width + dx);
-                if (number > 0 && none[number - 1])
+                if (number > 0 && grounds[number - 1].Altitude == short.MinValue)
+                {
                     bare.Add((dx, dy));
-                else if ((closed[cell >> 3] & (0x80 >> (cell & 7))) == 0 && (number > 0 ? grounds[number - 1] : floors[cell].Any(floor => grounds[floor])))
+                    continue;
+                }
+
+                bool shut = (closed[cell >> 3] & (0x80 >> (cell & 7))) != 0;
+                all[(dx, dy)] = [.. (number > 0 ? [grounds[number - 1]] : floors[cell].Select(floor => grounds[floor])).Select(ground => shut ? ground with { Cost = World.Ground.Blocked } : ground)];
+                if (all[(dx, dy)].Any(ground => ground.Walkable))
                     open.Add((dx, dy));
             }
 
-        return new BuildingShape(id, x, y, width, height, open, bare);
+        return new BuildingShape(id, x, y, width, height, open, bare) { Grounds = all };
     }
 
     private static int NumberOf(ulong[] words, int values, int cell)
@@ -101,7 +108,8 @@ public sealed record BuildingShape(int Id, int X, int Y, int Width, int Height, 
         return (int)(words[cell / perWord] >> bits * (cell % perWord) & (1UL << bits) - 1);
     }
 
-    private sealed class Reader(byte[] bytes)
+    /// <summary>Little endian, as every file of the client is.</summary>
+    internal sealed class Reader(byte[] bytes)
     {
         private int _at;
 
