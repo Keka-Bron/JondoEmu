@@ -113,7 +113,7 @@ public sealed class ItemTests : IDisposable
         Assert.Equal((20, 5, 26, 12, 2), (all[FighterStat.Health], all[FighterStat.Dodge], all[FighterStat.ElementalMastery], all[FighterStat.ElementalResistance], all[FighterStat.Block]));
 
         builds = Builds(mine = new Belongings(Me, _store.Storage.Items, book));
-        Assert.Equal([(0, Hat), (15, Sword)], builds.Seen);
+        Assert.Equal([(0, Hat), (15, Sword)], builds.Seen.Select(piece => (piece.Position, piece.Kind)));
         Assert.IsType<ItemPut>(Assert.Single(builds.Save(builds.Current with { Worn = new Dictionary<int, long> { [0] = hat } })));
         Assert.Equal(sword, mine.In(mine.Bags.Single().Uid).Single().Uid);
     }

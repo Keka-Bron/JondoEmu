@@ -3,13 +3,14 @@ using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Crafts;
 
 /// <summary>Getting what the ground gives, making things with it, and what one learns with that.</summary>
-public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, TimeProvider clock, Action<string> log)
+public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How far one may be from a resource, in cells, and how much sooner than it should a client may say it is over.</summary>
     private const int Reach = 2, Hurry = 300;
@@ -41,19 +42,24 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     {
         handlers["CollectRequest"] = (client, body) => CollectAsync(client, CollectRequest.Read(body));
         handlers["MakeRequest"] = (client, body) => MakeAsync(client, MakeRequest.Read(body));
-        handlers["OccupationEndRequest"] = (client, body) => EndAsync(client, OccupationEndRequest.Read(body));
+        handlers["OccupationEndRequest"] = (client, body) =>
+        {
+            OccupationEndRequest ended = OccupationEndRequest.Read(body);
+            return ended.Occupation == Occupation.Emoting ? looks.StopEmoteAsync(client, itKnows: true) : EndAsync(client, ended);
+        };
     }
 
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
     public Task ArriveAsync(WakfuConnection client) =>
-        Fields is not null && client.Account is { } account ? client.SendAsync(new KnownCrafts(store.Of(account.Id))) : Task.CompletedTask;
+        Fields is not null && client.Account is { } account ? client.SendAsync(
+            new KnownCrafts(store.Of(account.Id), looks.RecipesOf(account.Id).Where(_recipes.ContainsKey).ToLookup(id => _recipes[id].Craft))) : Task.CompletedTask;
 
     /// <summary>What there is of the ground in some squares of a world.</summary>
     public IEnumerable<IToClient> In(long world, Func<Place, bool> where) =>
         Fields?.In(world).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
             .Select(square => new ResourcesAppear(square.Key.X, square.Key.Y, [.. square.Select(each => each.Sheet)])) ?? [];
 
-    private int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
+    public int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
 
     private async Task CollectAsync(WakfuConnection client, CollectRequest asked)
     {

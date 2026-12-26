@@ -10,6 +10,7 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.Trade;
@@ -45,6 +46,8 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly WorldEntry _world;
     private readonly ItemHandler _items;
     private readonly BuildHandler _builds;
+    private readonly ItemUses _uses;
+    private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly string _content;
     private readonly Action<string> _log;
@@ -67,22 +70,29 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
         _builds.AddTo(_handlers);
-        _quests = new QuestHandler(storage.Quests, characters, _items, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
+        LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log);
+        looks.AddTo(_handlers);
+        _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
+        _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
         _quests.AddTo(_handlers);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
         world.AddTo(_handlers);
+        world.OutfitOf = character => looks.OutfitOf(character.AccountId, character.Id);
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
         _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? TimeProvider.System, log);
         _fights.AddTo(_handlers);
-        _items.IsBusy = _fights.IsFighting;
+        _items.IsBusy = looks.IsBusy = _fights.IsFighting;
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
         _devices.AddTo(_handlers);
-        _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, clock ?? TimeProvider.System, log);
+        _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
+        _quests.CraftLevelOf = _crafts.LevelOf;
+        _uses = new ItemUses(_items, looks, _quests, world, log);
+        _uses.AddTo(_handlers);
         _scenery.More = _crafts.In;
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
@@ -121,10 +131,14 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
         world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
-        _walks.Walked = _quests.ArrivedAsync;
+        _walks.Walked = async client =>
+        {
+            await _looks.StopEmoteAsync(client);
+            await _quests.ArrivedAsync(client);
+        };
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
-        var choice = new CharacterHandler(settings, characters, world, _items, log);
+        var choice = new CharacterHandler(settings, characters, world, _items, looks, log);
         choice.AddTo(_handlers);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
@@ -156,6 +170,8 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Spells = spells;
         _quests.UseClient(folder);
         _devices.UseClient(folder);
+        _uses.UseClient(folder);
+        _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }

@@ -138,13 +138,15 @@ public sealed class LoginTests : IAsyncLifetime
         Assert.Equal(0, read);
     }
 
+    private const int NobodyKnows = 11111;
+
     [Fact]
     public async Task A_message_nobody_knows_is_written_down_and_the_link_goes_on()
     {
         using FakeClient client = await FakeClient.ConnectAsync(_server.Port);
-        await client.Stream.WriteAsync(Frames.ToServer(12345, 3, [1, 2]));
+        await client.Stream.WriteAsync(Frames.ToServer(NobodyKnows, 3, [1, 2]));
         await client.AskKeyAsync();
-        Assert.Contains(_log, line => line.Contains("12345"));
+        Assert.Contains(_log, line => line.Contains($"{NobodyKnows}"));
     }
 
     private async Task<FakeClient> SignInAsync()

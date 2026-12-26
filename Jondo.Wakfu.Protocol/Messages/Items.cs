@@ -197,14 +197,21 @@ public sealed record MoreUids(IReadOnlyList<long> Uids) : IToClient
     }
 }
 
+/// <summary>An item somebody is seen to wear.</summary>
+/// <param name="Look">The cosmetic it is seen as; 0 is as it is.</param>
+public readonly record struct WornPiece(int Position, int Kind, int Look = 0)
+{
+    internal void Write(WireWriter writer) => writer.Byte(Position).Int(Kind).Int(Look);
+}
+
 /// <summary>What everybody sees somebody wear.</summary>
-public sealed record WornSeen(long ActorId, IReadOnlyList<(int Position, int Kind)> Items) : IToClient
+public sealed record WornSeen(long ActorId, IReadOnlyList<WornPiece> Items) : IToClient
 {
     public void Write(WireWriter writer)
     {
         writer.Long(ActorId).Byte(Items.Count);
-        foreach (var (position, kind) in Items)
-            writer.Byte(position).Int(kind).Int(0);      // with its own look
+        foreach (WornPiece piece in Items)
+            piece.Write(writer);
     }
 }
 

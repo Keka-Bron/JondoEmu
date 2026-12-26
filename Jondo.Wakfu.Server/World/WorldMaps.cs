@@ -11,6 +11,15 @@ public readonly record struct Place(long World, int X, int Y, short Altitude)
 
     /// <summary>Whether two could meet: the same world, and the same copy of it.</summary>
     public bool IsWith(Place other) => (World, Copy) == (other.World, other.Copy);
+
+    /// <summary>A cell written as the client does, <c>{x,y,z}</c>, and its world; null when it is not one.</summary>
+    public static Place? Read(IReadOnlyList<string> values)
+    {
+        if (values.Count < 2 || !int.TryParse(values[1], out int world))
+            return null;
+        int[] cell = [.. values[0].Trim('{', '}', ' ').Split(',').Select(each => int.TryParse(each, out int number) ? number : 0)];
+        return cell.Length == 3 ? new Place(world, cell[0], cell[1], (short)cell[2]) : null;
+    }
 }
 
 /// <summary>The ground of every world, read from the client's own archives as it is needed.</summary>

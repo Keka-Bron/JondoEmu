@@ -136,6 +136,7 @@ public sealed class Population
         new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with
         {
             Worn = member.Client.Builds?.Seen ?? [],
+            Outfit = member.Client.Outfit,
             Guild = member.Client.Guild,
         }).ForOthers())]);
 

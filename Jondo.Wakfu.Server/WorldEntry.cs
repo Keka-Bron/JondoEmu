@@ -19,6 +19,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public WorldCopies Copies { get; } = new();
 
     /// <summary>The haven bag of a character, and where it comes back to when it left the game in one.</summary>
+    public Func<WakfuCharacter, OutfitSheet> OutfitOf { get; set; } = _ => OutfitSheet.None;
     public Func<WakfuCharacter, HavenBagSheet?> HavenBagOf { get; set; } = _ => null;
     public Func<WakfuCharacter, Place> Back { get; set; } = character => character.Place;
 
@@ -44,7 +45,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         int level = Experience.LevelAt(character.Experience);
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
-        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Quests = quests.Open(client, character.Id), HavenBag = HavenBagOf(character) };
+        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = client.Outfit = OutfitOf(character), Quests = quests.Open(client, character.Id), HavenBag = HavenBagOf(character) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         if (Spells is { } book)

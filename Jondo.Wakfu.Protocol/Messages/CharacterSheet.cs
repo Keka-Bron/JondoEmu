@@ -21,7 +21,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public HavenBagSheet? HavenBag { get; init; }
 
     /// <summary>What it is seen to wear.</summary>
-    public IReadOnlyList<(int Position, int Kind)> Worn { get; init; } = [];
+    public IReadOnlyList<WornPiece> Worn { get; init; } = [];
+    public OutfitSheet Outfit { get; init; } = OutfitSheet.None;
 
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
@@ -103,7 +104,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Spells.WriteDecks(writer);
         writer.Short(0);                                 // dungeons done
         Seen(writer);
-        writer.Bool(false);                              // costume
+        Outfit.Write(writer);
         writer.Short(Index);
         writer.Bool(false).Bool(false);                  // path being walked, and whether on a mount
         return writer.ToArray();
@@ -137,7 +138,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Int(FullSubscription).Raw(new byte[RemoteAccountRest]);
         writer.Bool(true);                               // visible
-        writer.Bool(false);                              // costume
+        Outfit.Write(writer);
         writer.Short(0);                                 // level lowered to
         writer.Bool(false);                              // hero of another player
         return writer.ToArray();
@@ -166,8 +167,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     private void Seen(WireWriter writer)
     {
         writer.Byte(Worn.Count);
-        foreach (var (position, kind) in Worn)
-            writer.Byte(position).Int(kind).Int(0);      // with its own look
+        foreach (WornPiece piece in Worn)
+            piece.Write(writer);
     }
 
     private void Look(WireWriter writer) => writer.Short(Appearance.Length).Raw(Appearance);
@@ -197,4 +198,5 @@ public enum CharacterForm
     NationAndGuildOfOther = 12,
     OwnNationAndGuild = 22,
     Position = 28,
+    Outfit = 30,
 }

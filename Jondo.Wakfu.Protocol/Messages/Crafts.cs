@@ -27,7 +27,7 @@ public sealed record ResourceGrows(int X, int Y, int Altitude, int Step) : IToCl
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Collecting = 3, Making = 8;
+    public const short Collecting = 3, Making = 8, Emoting = 20;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }
@@ -60,8 +60,8 @@ public sealed record OccupationEndRequest(byte State, short Occupation)
     public static OccupationEndRequest Read(WireReader body) => new(body.Byte(), body.Short());
 }
 
-/// <summary>The experience of the account in its crafts. It stays until the client closes.</summary>
-public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience) : IToClient
+/// <summary>The experience of the account in its crafts, and the recipes it has learnt. It stays until the client closes.</summary>
+public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILookup<int, int> Recipes) : IToClient
 {
     /// <summary>The place of this among all that the client keeps with the account.</summary>
     private const int CraftsBlock = 14;
@@ -69,9 +69,15 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience) : IT
     public void Write(WireWriter writer)
     {
         var all = new ProtoWriter();
-        foreach ((int craft, long experience) in Experience)
-            all.Message(1, new ProtoWriter().Number(1, craft).Message(2, new ProtoWriter().Number(1, experience)
-                .Message(2, new ProtoWriter().Number(1, 0).Number(2, 0).Number(3, 0).Number(4, 0)))); // how many things done
+        foreach (int craft in Experience.Keys.Union(Recipes.Select(each => each.Key)))
+        {
+            ProtoWriter one = new ProtoWriter().Number(1, Experience.GetValueOrDefault(craft))
+                .Message(2, new ProtoWriter().Number(1, 0).Number(2, 0).Number(3, 0).Number(4, 0)); // how many things done
+            foreach (int recipe in Recipes[craft])
+                one.Message(3, new ProtoWriter().Number(1, recipe));
+            all.Message(1, new ProtoWriter().Number(1, craft).Message(2, one));
+        }
+
         writer.Int(1).Int(CraftsBlock).Block(all.ToArray());
     }
 }

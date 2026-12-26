@@ -39,7 +39,10 @@ public sealed class CharacterBuilds
     public IEnumerable<(int Position, OwnedItem Item)> Worn =>
         Current.Worn.Select(each => (each.Key, _belongings?.Find(each.Value))).Where(each => each.Item2 is not null).Select(each => (each.Key, each.Item2!));
 
-    public IReadOnlyList<(int Position, int Kind)> Seen => [.. Worn.Select(each => (each.Position, each.Item.Kind))];
+    /// <summary>What it looks like in what it wears.</summary>
+    public Func<IReadOnlyList<WornPiece>, IReadOnlyList<WornPiece>> Dressed { get; init; } = worn => worn;
+
+    public IReadOnlyList<WornPiece> Seen => Dressed([.. Worn.Select(each => new WornPiece(each.Position, each.Item.Kind))]);
 
     public BuildSheets Sheets => new(InUse, [.. All.Select(build => build.Sheet)]);
     public byte[] Aptitudes => AptitudeSheet.PackAll(All.Select(build => build.Aptitudes));

@@ -68,7 +68,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             case ActivableEffect.Script:
                 await quests.DoneAsync(client, step.Goals);
                 break;
-            case ActivableEffect.Teleport when PlaceOf(step.Parameters) is { } place:
+            case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
                 await worlds.TravelAsync(client, place);
                 break;
             case ActivableEffect.LootList when _loot.GetValueOrDefault(Number(0)) is { } list:
@@ -90,14 +90,5 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 log($"what does {step.Effect} is not done yet");
                 break;
         }
-    }
-
-    /// <summary>A cell written as the client does, <c>{x,y,z}</c>, and its world.</summary>
-    private static Place? PlaceOf(IReadOnlyList<string> parameters)
-    {
-        if (parameters.Count < 2 || !int.TryParse(parameters[1], out int world))
-            return null;
-        int[] cell = [.. parameters[0].Trim('{', '}', ' ').Split(',').Select(each => int.TryParse(each, out int number) ? number : 0)];
-        return cell.Length == 3 ? new Place(world, cell[0], cell[1], (short)cell[2]) : null;
     }
 }

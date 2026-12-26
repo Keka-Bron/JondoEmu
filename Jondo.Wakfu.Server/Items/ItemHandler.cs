@@ -20,6 +20,9 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
     /// <summary>The effects a character has from its guild.</summary>
     public Func<long, IReadOnlyList<int>> FromGuild { get; set; } = _ => [];
 
+    /// <summary>What it wears with the looks its player has chosen.</summary>
+    public Func<WakfuCharacter, IReadOnlyList<WornPiece>, IReadOnlyList<WornPiece>> Dress { get; set; } = (_, worn) => worn;
+
     public void UseClient(string folder, SpellBook spells)
     {
         var book = new ItemBook(folder);
@@ -49,10 +52,10 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
 
     public long Kamas(long account) => store.Kamas(account);
 
-    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id) };
+    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), Dressed = worn => Dress(character, worn) };
 
     /// <summary>What a character is seen to wear.</summary>
-    public IReadOnlyList<(int Position, int Kind)> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
+    public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
 
     /// <summary>What the client needs to draw those characters, before it hears of them.</summary>
     public async Task SendOutfitsAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)

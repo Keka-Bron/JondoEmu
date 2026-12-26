@@ -27,6 +27,7 @@ public enum TableId
     StaticEffect = 68,
     Teleporter = 72,
     Zaap = 76,
+    Emote = 81,
     AvatarBreed = 86,
     Dungeon = 119,
     Bags = 121,

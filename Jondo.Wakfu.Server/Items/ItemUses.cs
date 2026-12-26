@@ -1,0 +1,99 @@
+using System.Text.RegularExpressions;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Looks;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Items;
+
+/// <summary>What the items of the bags do when somebody uses them: they teach, open, give or take somewhere.</summary>
+public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, WorldEntry worlds, Action<string> log)
+{
+    /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
+    private static class Use
+    {
+        public const int Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
+            LootList = 28, Items = 36, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59;
+    }
+
+    private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
+    private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
+
+    public void UseClient(string folder) => (_loot, _recipes) = (LootList.All(folder), Recipe.All(folder));
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["ItemUseRequest"] = (client, body) => UseAsync(client, ItemUseRequest.Read(body));
+
+    private async Task UseAsync(WakfuConnection client, ItemUseRequest asked)
+    {
+        if (client is not { Character: { } character, Belongings: { } belongings } || belongings.Find(asked.Uid) is not { Bag: > 0 } item
+            || belongings.KindOf(item) is not { } kind || kind.Actions.FirstOrDefault(action => action.Id == asked.Action) is not { } action)
+            return;
+        if (items.IsBusy(client) || quests.QuestionsOf(client)?.Holds(action.Criterion) == false)
+        {
+            log($"character {character.Id} cannot use item {kind.Id} now");
+            return;
+        }
+
+        if (Prepare(client, kind, action) is not { } use)
+        {
+            log($"character {character.Id}: use {action.Kind} of item {kind.Id} does nothing");
+            return;
+        }
+
+        int taken = action.Kind == Use.Merge ? Math.Max(1, NumbersOf(action).FirstOrDefault()) : action.Consumes ? 1 : 0;
+        if (item.Quantity < taken)
+            return;
+        if (taken > 0)
+            await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, taken), Announced: false));
+        await use();
+    }
+
+    /// <summary>What a use would do; null when it would do nothing, and then the item stays.</summary>
+    private Func<Task>? Prepare(WakfuConnection client, Item kind, ItemAction action)
+    {
+        int[] numbers = [.. NumbersOf(action)];
+        int first = numbers.FirstOrDefault();
+        return action.Kind switch
+        {
+            Use.Kamas when first > 0 => () => items.PayAsync(client, first),
+            Use.Teleport when Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),
+            Use.Title when !looks.Knows(client, CosmeticKind.Title, first) => () => looks.LearnAsync(client, CosmeticKind.Title, first),
+            Use.Emote when !looks.KnowsEmote(client, first) => () => looks.LearnEmoteAsync(client, first),
+            Use.Quest when quests.QuestionsOf(client)?.Has(first) == false => () => quests.StartAsync(client, first),
+            Use.HavenBagLook when !looks.Knows(client, CosmeticKind.HavenBag, first) => () => looks.LearnAsync(client, CosmeticKind.HavenBag, first),
+            Use.Cosmetic when !looks.Knows(client, (CosmeticKind)first, kind.Id) => () => looks.LearnAsync(client, (CosmeticKind)first, kind.Id),
+            Use.Experience when first > 0 => () => quests.EarnAsync(client, first),
+            Use.Merge when numbers.Length > 1 => () => GiveAsync(client, [(numbers[1], 1)]),
+            Use.SplitSet when items.Book?.Sets.GetValueOrDefault(first) is { } set => () => GiveAsync(client, [.. set.Items.Select(each => (each, 1))]),
+            Use.LootList when _loot.GetValueOrDefault(first) is { } list => () => GiveAsync(client, list.Draw(Random.Shared)),
+            Use.Items when first > 0 => () => GiveAsync(client, [(first, Math.Max(1, numbers.ElementAtOrDefault(1)))]),
+            Use.Convert when Pairs(action.Values) is { Count: > 0 } pairs => () => GiveAsync(client, pairs),
+            Use.Recipe or Use.Recipes when numbers.Skip(1).Where(id => _recipes.ContainsKey(id) && !looks.KnowsRecipe(client, id)).ToArray() is { Length: > 0 } news =>
+                async () =>
+                {
+                    foreach (int recipe in news)
+                        await looks.LearnRecipeAsync(client, _recipes[recipe].Craft, recipe);
+                },
+            _ => null,
+        };
+    }
+
+    private async Task GiveAsync(WakfuConnection client, IReadOnlyList<(int Item, int Quantity)> all)
+    {
+        foreach (var (item, quantity) in all)
+            await items.GiveAsync(client, item, quantity);
+    }
+
+    private static IEnumerable<int> NumbersOf(ItemAction action) => action.Values.SelectMany(value => Number().Matches(value)).Select(match => int.Parse(match.Value));
+
+    /// <summary>The items an item becomes, written as <c>{item:quantity,item:quantity}</c>.</summary>
+    private static List<(int Item, int Quantity)> Pairs(IReadOnlyList<string> values) => values.Count == 0 ? []
+        : [.. Pair().Matches(values[0]).Select(match => (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value)))];
+
+    [GeneratedRegex(@"-?\d{1,9}")]
+    private static partial Regex Number();
+
+    [GeneratedRegex(@"(\d{1,9}):(\d{1,9})")]
+    private static partial Regex Pair();
+}

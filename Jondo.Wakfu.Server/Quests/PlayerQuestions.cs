@@ -5,6 +5,9 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <summary>Answers what the conditions of quests and conversations ask about a player and its world.</summary>
 public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now)
 {
+    public Func<int, int> CraftLevel { get; init; } = _ => 0;
+    public Func<int, bool> KnowsRecipe { get; init; } = _ => false;
+
     public bool Holds(string criterion) => Criterion.Holds(criterion, Answer);
 
     /// <summary>Whether somebody has a quest, finished or not.</summary>
@@ -39,6 +42,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getitemquantity" => client.Belongings?.Count(first) ?? 0,
             "hasequipmentid" => Yes(client.Builds?.Worn.Any(each => each.Item.Kind == first) == true),
             "getkamascount" => kamas(),
+            "getcraftlevel" => CraftLevel(first),
+            "isknownrecipe" => Yes(given.Count > 1 && KnowsRecipe((int)given[1].Number)),
             "getdate" => given.Count >= 3 ? Date(given) : Seconds(now),
             "isafter" => Yes(Seconds(now) >= Date(given)),
             "isbefore" => Yes(Seconds(now) <= Date(given)),

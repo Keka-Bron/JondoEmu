@@ -33,6 +33,12 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The ways it is played, and which of them now.</summary>
     public Builds.CharacterBuilds? Builds { get; set; }
 
+    /// <summary>What its character is seen with besides what it wears.</summary>
+    public OutfitSheet Outfit { get; set; } = OutfitSheet.None;
+
+    /// <summary>The emote it is doing; null when none.</summary>
+    public int? Emote { get; set; }
+
     /// <summary>What its character has done of its quests.</summary>
     public Quests.QuestLog? Quests { get; set; }
 

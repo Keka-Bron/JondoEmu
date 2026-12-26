@@ -2,13 +2,14 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Quests;
 
 /// <summary>Follows what the players do and gives, moves on and ends their quests with it.</summary>
 public sealed class QuestHandler(
-    IWakfuQuests store, IWakfuCharacters characters, ItemHandler items, QuestContent content, TimeProvider clock, Action<string> log)
+    IWakfuQuests store, IWakfuCharacters characters, ItemHandler items, LooksHandler looks, QuestContent content, TimeProvider clock, Action<string> log)
 {
     /// <summary>What each monster gives by itself is so many hundredths of this reward.</summary>
     private const int Hundredths = 100;
@@ -60,7 +61,13 @@ public sealed class QuestHandler(
 
     public PlayerQuestions? QuestionsOf(WakfuConnection client) =>
         client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
-            ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime) : null;
+            ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime)
+            {
+                CraftLevel = craft => CraftLevelOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
+            } : null;
+
+    /// <summary>The level of a player in a craft.</summary>
+    public Func<WakfuConnection, int, int> CraftLevelOf { get; set; } = (_, _) => 0;
 
     /// <summary>Something of the ground has been taken.</summary>
     public Task CollectedAsync(WakfuConnection client, Resource resource) => DoAsync(client, book => book.ByCollect[resource.Id].Select(goal => (goal, 1)));
@@ -210,6 +217,15 @@ public sealed class QuestHandler(
             case QuestReward.Item:
                 await items.GiveAsync(client, first, reward.Values.Count > 1 ? reward.Values[1] : 1);
                 break;
+            case QuestReward.Title:
+                await looks.LearnAsync(client, CosmeticKind.Title, first);
+                break;
+            case QuestReward.Emote:
+                await looks.LearnEmoteAsync(client, first);
+                break;
+            case QuestReward.Recipe when reward.Values.Count > 1:
+                await looks.LearnRecipeAsync(client, first, reward.Values[1]);
+                break;
             case QuestReward.GuildPoints:
                 await EarnForGuildAsync(client, first);
                 break;
@@ -217,10 +233,10 @@ public sealed class QuestHandler(
                 await items.PayAsync(client, first);
                 break;
             case QuestReward.Experience:
-                await LearnAsync(client, first);
+                await EarnAsync(client, first);
                 break;
             case QuestReward.ExperienceByLevel:
-                await LearnAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
+                await EarnAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
                 break;
             default:
                 log($"character {character.Id}: reward {reward.Id} is of kind {reward.Kind}, which is not given yet");
@@ -228,7 +244,8 @@ public sealed class QuestHandler(
         }
     }
 
-    private async Task LearnAsync(WakfuConnection client, double amount)
+    /// <summary>Gives a player some experience out of a fight.</summary>
+    public async Task EarnAsync(WakfuConnection client, double amount)
     {
         long before = client.Character!.Experience, earned = (long)amount;
         if (earned <= 0)
