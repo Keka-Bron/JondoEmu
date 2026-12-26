@@ -14,6 +14,9 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>How long a beaten group is away before another takes its place.</summary>
     public static readonly TimeSpan Away = TimeSpan.FromSeconds(60);
 
+    /// <summary>How long a copy of a world is kept with nobody in it.</summary>
+    public static readonly TimeSpan Kept = TimeSpan.FromMinutes(10);
+
     public static readonly TimeSpan BetweenWalks = TimeSpan.FromSeconds(4);
 
     /// <summary>The first number given out; it goes down from here, clear of whatever else has one below zero.</summary>
@@ -33,7 +36,10 @@ public sealed class MonsterGroups : IAsyncDisposable
     private readonly TimeProvider _clock;
     private readonly Random _dice;
     private readonly ILookup<long, MonsterArea> _areas;
-    private readonly HashSet<long> _filled = [];
+    private readonly HashSet<(long World, long Copy)> _filled = [];
+
+    /// <summary>The copies of a world with nobody in them, and since when.</summary>
+    private readonly Dictionary<(long World, long Copy), DateTimeOffset> _empty = [];
     private readonly Dictionary<long, MonsterGroup> _byActor = [];
     private readonly List<MonsterGroup> _groups = [];
     private readonly HashSet<WakfuConnection> _present = [];
@@ -67,8 +73,8 @@ public sealed class MonsterGroups : IAsyncDisposable
     {
         lock (_gate)
         {
-            Fill(world);
-            return [.. _groups.Where(group => group.Middle.World == world)];
+            Fill(world, 0);
+            return [.. _groups.Where(group => (group.Middle.World, group.Middle.Copy) == (world, 0))];
         }
     }
 
@@ -105,7 +111,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         return Population.TellAsync(news);
     }
 
-    /// <summary>It is gone for good; after a while another one comes to the same area.</summary>
+    /// <summary>It is gone for good; after a while another one comes to the same area, but not in a copy of a world.</summary>
     public Task BeatenAsync(MonsterGroup group)
     {
         List<(WakfuConnection, IToClient)> news = [];
@@ -118,7 +124,8 @@ public sealed class MonsterGroups : IAsyncDisposable
                 _byActor.Remove(monster.Id);
         }
 
-        _ = ComeBackAsync(group.Area);
+        if (group.Middle.Copy == 0)
+            _ = ComeBackAsync(group.Area);
         return Population.TellAsync(news);
     }
 
@@ -131,7 +138,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (client.Character is not { } character)
                 return Task.CompletedTask;
             _present.Add(client);
-            Fill(character.Place.World);
+            Fill(character.Place.World, character.Place.Copy);
             foreach (MonsterGroup group in _groups)
             {
                 bool near = Population.InSight(character.Place, group.Middle);
@@ -153,6 +160,8 @@ public sealed class MonsterGroups : IAsyncDisposable
             _present.Remove(client);
             foreach (MonsterGroup group in _groups)
                 group.Watchers.Remove(client);
+            if (client.Character is { Place: { Copy: not 0 } place } && !_present.Any(other => other.Character?.Place.IsWith(place) == true))
+                _empty[(place.World, place.Copy)] = _clock.GetUtcNow();
         }
     }
 
@@ -170,7 +179,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
-            if (Gather(area) is { } group)
+            if (Gather(area, 0) is { } group)
                 Show(group, news);
         }
 
@@ -178,19 +187,41 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>The monsters of a world are there from the first time somebody looks at it.</summary>
-    private void Fill(long world)
+    private void Fill(long world, long copy)
     {
-        if (!_filled.Add(world))
+        _empty.Remove((world, copy));
+        if (!_filled.Add((world, copy)))
             return;
+        foreach (var (old, _) in _empty.Where(each => each.Value + Kept < _clock.GetUtcNow()).ToList())
+            Drop(old);
         foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
-                Gather(area);
+                Gather(area, copy);
     }
 
-    private MonsterGroup? Gather(MonsterArea area)
+    private void Drop((long World, long Copy) old)
+    {
+        _empty.Remove(old);
+        _filled.Remove(old);
+        foreach (MonsterGroup group in _groups.Where(group => (group.Middle.World, group.Middle.Copy) == old).ToList())
+        {
+            _groups.Remove(group);
+            foreach (WorldMonster monster in group.Monsters)
+                _byActor.Remove(monster.Id);
+        }
+    }
+
+    /// <summary>Whether a copy of a world is still as somebody left it.</summary>
+    public bool IsKept(long world, long copy)
+    {
+        lock (_gate)
+            return _filled.Contains((world, copy));
+    }
+
+    private MonsterGroup? Gather(MonsterArea area, long copy)
     {
         Monster[] kinds = [.. area.Monsters.Select(id => _kinds.GetValueOrDefault(id)).OfType<Monster>()];
-        if (kinds.Length == 0 || Somewhere(area) is not { } middle)
+        if (kinds.Length == 0 || Somewhere(area, copy) is not { } middle)
             return null;
 
         List<WorldMonster> monsters = [];
@@ -217,7 +248,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>A cell of the area that is far from the other groups, when one is found soon enough.</summary>
-    private Place? Somewhere(MonsterArea area)
+    private Place? Somewhere(MonsterArea area, long copy)
     {
         Place? found = null;
         for (int left = Tries; left > 0; left--)
@@ -226,8 +257,8 @@ public sealed class MonsterGroups : IAsyncDisposable
             Place? drawn = area.Ground is { Count: > 0 } ground ? ground[_dice.Next(ground.Count)] : _maps.Nearest(area.World, x, y, reach: 2);
             if (drawn is not { } place || Steps(place).Count() < 2)
                 continue;
-            found = place;
-            if (_groups.All(group => group.Middle.World != place.World || Far(group.Middle, place) > 2 * Roam))
+            found = place = place with { Copy = copy };
+            if (_groups.All(group => !group.Middle.IsWith(place) || Far(group.Middle, place) > 2 * Roam))
                 break;
         }
 
@@ -260,7 +291,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                 if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb)
                 {
                     yield return (new Step(way, (sbyte)(ground.Altitude - from.Altitude)),
-                        new Place(from.World, from.X + dx, from.Y + dy, ground.Altitude));
+                        @from with { X = from.X + dx, Y = from.Y + dy, Altitude = ground.Altitude });
                     break;
                 }
         }

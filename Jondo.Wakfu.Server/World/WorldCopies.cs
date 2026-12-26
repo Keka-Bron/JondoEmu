@@ -1,0 +1,37 @@
+using System.Collections.Concurrent;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>Which copy of a world somebody goes into: dungeons are made anew for each party.</summary>
+public sealed class WorldCopies
+{
+    private readonly ConcurrentDictionary<long, Place> _last = new();
+    private long _made;
+
+    /// <summary>Whether a world has a copy for each party.</summary>
+    public Func<long, bool> IsForParties { get; set; } = _ => false;
+
+    /// <summary>Whether what somebody left in a copy is still there.</summary>
+    public Func<long, long, bool> IsKept { get; set; } = (_, _) => false;
+
+    /// <summary>Those who go with somebody, itself among them.</summary>
+    public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
+
+    /// <summary>The place with its copy: where it already is, where its party is, where it was a while ago, or a new one.</summary>
+    /// <param name="leaving">It stays in its world, or comes from another one; null when it has just come into the game.</param>
+    public Place Into(WakfuConnection client, long character, Place place, Place? leaving)
+    {
+        if (place.Copy != 0)
+            return place;
+        long copy = 0;
+        if (leaving is { } from && from.World == place.World)
+            copy = from.Copy;
+        else if (IsForParties(place.World))
+            copy = PartyOf(client).Where(each => each != client && each.InWorld).Select(each => each.Character?.Place).FirstOrDefault(other => other?.World == place.World && other?.Copy != 0)?.Copy
+                ?? (_last.TryGetValue(character, out Place last) && last.World == place.World && IsKept(last.World, last.Copy) ? last.Copy : Interlocked.Increment(ref _made));
+        place = place with { Copy = copy };
+        if (copy != 0)
+            _last[character] = place;
+        return place;
+    }
+}

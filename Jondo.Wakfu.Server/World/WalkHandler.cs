@@ -12,6 +12,9 @@ public sealed class WalkHandler(
     public WorldMaps? Maps { get; set; }
 
     /// <summary>Whoever has something to do when somebody has walked.</summary>
+    /// <summary>Whether a cell has floor where the client's own maps do not say; null where they do.</summary>
+    public Func<WakfuConnection, Place, bool?> HasFloor { get; set; } = (_, _) => null;
+
     public Func<WakfuConnection, Task> Walked { get; set; } = _ => Task.CompletedTask;
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WalkRequest"] = WalkAsync;
@@ -24,8 +27,8 @@ public sealed class WalkHandler(
             return;
 
         List<Place> cells =
-            [.. path.Cells().Select(cell => new Place(character.Place.World, cell.X, cell.Y, cell.Altitude))];
-        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(CanStand))
+            [.. path.Cells().Select(cell => character.Place with { X = cell.X, Y = cell.Y, Altitude = cell.Altitude })];
+        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(cell => HasFloor(client, cell) ?? CanStand(cell)))
         {
             log($"character {character.Id} cannot walk from {cells[0]} to {cells[^1]}: back to {character.Place}");
             client.Walk = [];

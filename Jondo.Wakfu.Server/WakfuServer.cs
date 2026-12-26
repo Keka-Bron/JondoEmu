@@ -8,6 +8,7 @@ using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
@@ -86,6 +87,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
+        world.Copies.PartyOf = _parties.With;
+        world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
+        world.Copies.IsKept = (each, copy) => _population.Monsters?.IsKept(each, copy) == true;
         _population.Looked = _fights.LookAsync;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
         _friends.AddTo(_handlers);
@@ -98,6 +102,11 @@ public sealed class WakfuServer : IAsyncDisposable
         _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
         _guilds.AddTo(_handlers);
         _items.FromGuild = _guilds.EffectsOn;
+        var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
+        bags.AddTo(_handlers);
+        world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
+        world.Back = bags.Back;
+        _walks.HasFloor = bags.HasFloor;
         _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
         _guildChests.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>

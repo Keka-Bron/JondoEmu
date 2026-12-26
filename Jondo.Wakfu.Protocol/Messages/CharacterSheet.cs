@@ -18,6 +18,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public IReadOnlyList<BagSheet> Bags { get; init; } = [];
     public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
     public GuildMark Guild { get; init; } = GuildMark.None;
+    public HavenBagSheet? HavenBag { get; init; }
 
     /// <summary>What it is seen to wear.</summary>
     public IReadOnlyList<(int Position, int Kind)> Worn { get; init; } = [];
@@ -74,12 +75,15 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Spells.WriteAll(writer);
         writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
         writer.Short(Bags.Count);
-        foreach (BagSheet bag in Bags)
-            bag.Write(writer);
+        foreach (BagSheet each in Bags)
+            each.Write(writer);
         writer.Short(0);                                 // items about to be lost
         writer.Bool(false).Bool(false);                  // what only two breeds have
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
-        writer.Raw(new byte[NoBagSize]);
+        if (HavenBag is { } bag)
+            bag.Write(writer);
+        else
+            writer.Raw(new byte[NoBagSize]);
         writer.Bool(false).Bool(false).Short(0);         // challenges: going on, offered and past
         writer.Long(Experience);
         writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again

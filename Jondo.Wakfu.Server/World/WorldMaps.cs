@@ -4,7 +4,14 @@ using System.IO.Compression;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>A place to stand: a world (the client calls it an instance), a cell and how high it is.</summary>
-public readonly record struct Place(long World, int X, int Y, short Altitude);
+public readonly record struct Place(long World, int X, int Y, short Altitude)
+{
+    /// <summary>Some worlds are made anew for each party or each owner; 0 is the one of everybody.</summary>
+    public long Copy { get; init; }
+
+    /// <summary>Whether two could meet: the same world, and the same copy of it.</summary>
+    public bool IsWith(Place other) => (World, Copy) == (other.World, other.Copy);
+}
 
 /// <summary>The ground of every world, read from the client's own archives as it is needed.</summary>
 public sealed class WorldMaps(string clientFolder)

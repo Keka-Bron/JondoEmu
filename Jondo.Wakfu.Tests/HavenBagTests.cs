@@ -1,0 +1,117 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Homes;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>Worlds that are not the same for everybody: haven bags, and dungeons of a party.</summary>
+public sealed class HavenBagTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const int Craft = 4264;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+
+    [Fact]
+    public async Task One_goes_in_opens_a_room_and_comes_out()
+    {
+        if (MapTests.Client is null)
+            return;
+        long staff = FakeAccounts.Staff.Length;
+        var outside = new Place(527, 8, 53, 0);
+        long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [1, 2], outside) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {Craft} 1").ToArray());
+            await client.WaitForAsync("InventoryChanges");
+
+            await client.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(0).ToArray());
+            WireReader entered = await client.WaitForAsync("HavenBagEntered");
+            Assert.True(entered.Bool() && entered.Bool());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            Assert.Equal(HavenBag.World, _store.Of(staff).Single().Place.World);
+
+            OwnedItem gem = _store.Storage.Items.Of(id).Single(item => item.Kind == Craft);
+            await client.SayAsync("HavenGemPutRequest", WorldChannel, new WireWriter().Long(gem.Uid).Byte(1).Byte(0).ToArray());
+            WireReader put = await client.WaitForAsync("HavenGemPut");
+            Assert.Equal((gem.Uid, (byte)1), (put.Long(), put.Byte()));
+            Assert.DoesNotContain(_store.Storage.Items.Of(id), item => item.Kind == Craft);
+            Assert.Equal(Craft, _store.Storage.HavenBags.Of(id).Rooms[1].Gem);
+
+            await client.SayAsync("HavenGemTakeRequest", WorldChannel, new WireWriter().Long(gem.Bag).Byte(gem.Place).Byte(1).Bool(true).ToArray());
+            await client.WaitForAsync("HavenGemTaken");
+            Assert.Equal(gem, _store.Storage.Items.Of(id).Single(item => item.Kind == Craft));
+
+            await client.SayAsync("LeaveHavenBagRequest", WorldChannel, []);
+            await client.WaitForAsync("HavenBagLeft");
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal(outside, _store.Of(staff).Single().Place);
+        }
+    }
+
+    [Fact]
+    public void Rooms_have_floor_where_a_gem_is()
+    {
+        var bag = new HavenBag(7);
+        Assert.True(bag.HasFloor(0, 5));
+        Assert.False(bag.HasFloor(0, 6));
+        Assert.False(bag.HasFloor(6, 0));
+        bag = bag.With(3, new HavenRoom(Craft, 1));
+        Assert.True(bag.HasFloor(6, 0));
+        Assert.Null(HavenBag.RoomAt(-1, 2));
+        Assert.Equal(8, HavenBag.RoomAt(17, 17));
+        Assert.Equal(HavenBag.KindOf(4262), HavenBag.KindOf(11098));
+    }
+
+    [Fact]
+    public void A_party_goes_into_the_same_copy_and_nobody_else()
+    {
+        const long dungeon = 50;
+        WakfuConnection one = Loose(), other = Loose(), stranger = Loose();
+        var copies = new WorldCopies { IsForParties = world => world == dungeon, PartyOf = client => client == stranger ? [stranger] : [one, other], IsKept = (_, _) => true };
+        var door = new Place(dungeon, 1, 1, 0);
+        one.Character = new WakfuCharacter(1, 1, "One", 8, [], copies.Into(one, 1, door, new Place(9, 0, 0, 0)));
+        Assert.NotEqual(0, one.Character.Place.Copy);
+        Assert.Equal(one.Character.Place.Copy, copies.Into(other, 2, door, new Place(9, 0, 0, 0)).Copy);
+        Assert.NotEqual(one.Character.Place.Copy, copies.Into(stranger, 3, door, new Place(9, 0, 0, 0)).Copy);
+        Assert.Equal(0, copies.Into(one, 1, new Place(9, 0, 0, 0), door).Copy);
+        Assert.Equal(one.Character.Place.Copy, copies.Into(one, 1, door, null).Copy);              // back in the game, to the one it left
+    }
+
+    private static WakfuConnection Loose()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var client = new System.Net.Sockets.TcpClient();
+        client.Connect((System.Net.IPEndPoint)listener.LocalEndpoint);
+        return new WakfuConnection(client, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3")) { InWorld = true };
+    }
+}

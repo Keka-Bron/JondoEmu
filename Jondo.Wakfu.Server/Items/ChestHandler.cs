@@ -87,7 +87,7 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         List<ItemChange> news = [];
         foreach (var (tab, uid, place, quantity) in asked.Items)
         {
-            if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item)
+            if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is { IsOfOneCharacter: true })
                 continue;
             int going = Math.Min(Math.Min(quantity, item.Quantity), chest.RoomFor(tab, place, item));
             if (going <= 0)

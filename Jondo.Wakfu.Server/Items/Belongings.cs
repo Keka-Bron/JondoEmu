@@ -172,6 +172,8 @@ public sealed class Belongings
         OwnedItem? there = In(to).FirstOrDefault(each => each.Place == place);
         if (there == item)
             return false;
+        if (apart < 0)
+            apart = _store.NextUid();                                               // its client had run out of numbers
         int going = apart != 0 ? quantity : item.Quantity;
         if (going <= 0 || going > item.Quantity || (apart != 0 && _items.ContainsKey(apart)))
             return false;

@@ -150,7 +150,7 @@ public sealed class FightHandler(
         }
 
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
-        if (character.Place.World != attacked.Place.World
+        if (!character.Place.IsWith(attacked.Place)
             || Math.Max(Math.Abs(character.Place.X - attacked.Place.X), Math.Abs(character.Place.Y - attacked.Place.Y)) > Reach)
         {
             log($"character {character.Id} is too far to attack {target}");
@@ -301,7 +301,7 @@ public sealed class FightHandler(
         client.Character = character = character with
         {
             Experience = before + earned,
-            Place = new Place(character.Place.World, fighter.Cell.X, fighter.Cell.Y, fighter.Cell.Altitude),
+            Place = character.Place with { X = fighter.Cell.X, Y = fighter.Cell.Y, Altitude = fighter.Cell.Altitude },
             Direction = fighter.Direction,
         };
         characters.Save(character);

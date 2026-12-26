@@ -130,7 +130,7 @@ public sealed class Population
     }
 
     internal static bool InSight(Place one, Place other) =>
-        one.World == other.World && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
+        one.IsWith(other) && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
 
     private static ActorSpawn Spawn(Member member) =>
         new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with

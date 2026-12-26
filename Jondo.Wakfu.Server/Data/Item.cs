@@ -41,6 +41,9 @@ public sealed record Item(int Id, int Type, int Level)
     /// <summary>Whether it may go to another account.</summary>
     public bool CanBeTraded => Binding == 0;
 
+    /// <summary>It belongs to whoever picked it up, and not even the others of its account can have it.</summary>
+    public bool IsOfOneCharacter => Binding is 2 or 6;
+
     /// <summary>The first of the rarities that only come out of what is hard.</summary>
     public const int Legendary = 4;
 

@@ -1,0 +1,143 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Homes;
+
+/// <summary>The haven bags: going in, coming out, and the gems that open their rooms.</summary>
+public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, ItemHandler items, Population population, Action<string> log)
+{
+    private readonly Lock _gate = new();
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
+        handlers["EnterHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
+        handlers["VisitHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
+        handlers["LeaveHavenBagRequest"] = (client, _) => LeaveAsync(client);
+        handlers["HavenBagStaysRequest"] = (client, body) =>
+        {
+            bool stays = body.Bool();
+            return ChangeAsync(client, bag => bag with { Stays = stays }, null);
+        };
+        handlers["HavenGemPutRequest"] = (client, body) => PutAsync(client, body.Long(), body.Byte());
+        handlers["HavenGemTakeRequest"] = (client, body) => TakeAsync(client, HavenGemTakeRequest.Read(body));
+        handlers["HavenGemSwapRequest"] = (client, body) => SwapAsync(client, HavenGemSwapRequest.Read(body));
+    }
+
+    public static HavenBagSheet SheetOf(HavenBag bag, WakfuCharacter owner, long guild) =>
+        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays };
+
+    /// <summary>The bag somebody is in; null when it is in none.</summary>
+    private HavenBag? Around(WakfuConnection client) =>
+        client.Character?.Place is { World: HavenBag.World, Copy: < 0 and var copy } ? store.Of(-copy) : null;
+
+    /// <summary>Whether a cell of a bag has floor, which the client's own map does not say.</summary>
+    public bool? HasFloor(WakfuConnection client, Place cell) =>
+        cell.World == HavenBag.World && HavenBag.RoomAt(cell.X, cell.Y) is not null ? cell.Altitude == 0 && Around(client)?.HasFloor(cell.X, cell.Y) == true : null;
+
+    /// <summary>Where a character that was in a bag comes back to the game.</summary>
+    public Place Back(WakfuCharacter character) =>
+        character.Place.World == HavenBag.World && store.Of(character.Id).Outside is { } outside ? outside : character.Place;
+
+    private async Task EnterAsync(WakfuConnection client, long owner)
+    {
+        if (client.Character is not { } character)
+            return;
+        bool own = owner == 0 || owner == character.Id;
+        WakfuConnection? host = own ? client : population.Everybody().FirstOrDefault(each => each.Character?.Id == owner);
+        if (items.IsBusy(client) || client.Run is not null || character.Place.World == HavenBag.World || host?.Character is not { } master
+            || (store.Of(master.Id) is var bag && !own && (bag.Locked || host.Character.Place is not { World: HavenBag.World } there || there.Copy != HavenBag.CopyOf(master.Id))))
+        {
+            await client.SendAsync(new HavenBagRefused(own));
+            return;
+        }
+
+        lock (_gate)
+            store.Save(store.Of(character.Id) with { Outside = character.Place with { Copy = 0 } });
+        await client.SendAsync(new HavenBagEntered(bag.Stays, own ? null : SheetOf(bag, master, host.Guild.Id)));
+        await worlds.TravelAsync(client, bag.Inside);
+        log($"character {character.Id} goes into the haven bag of {master.Id}");
+    }
+
+    /// <summary>Somebody goes out; whoever was in the bag with its owner goes too.</summary>
+    private async Task LeaveAsync(WakfuConnection client)
+    {
+        if (Around(client) is not { } bag || client.Character is not { } character)
+            return;
+        List<WakfuConnection> going = bag.Owner == character.Id
+            ? [.. population.Everybody().Where(each => each.Character?.Place is { World: HavenBag.World } place && place.Copy == HavenBag.CopyOf(bag.Owner))] : [client];
+        foreach (WakfuConnection each in going)
+        {
+            Place outside = store.Of(each.Character!.Id).Outside ?? new WakfuSettings().Start;
+            await each.SendAsync(new HavenBagLeft());
+            await worlds.TravelAsync(each, outside);
+        }
+    }
+
+    private async Task<bool> ChangeAsync(WakfuConnection client, Func<HavenBag, HavenBag?> how, IToClient? news)
+    {
+        if (client.Character is not { } character)
+            return false;
+        lock (_gate)
+        {
+            if (how(store.Of(character.Id)) is not { } changed)
+                return false;
+            store.Save(changed);
+        }
+
+        if (news is not null)
+            await client.SendAsync(news);
+        return true;
+    }
+
+    private bool IsAtHome(WakfuConnection client) => client.Character is { } character && Around(client)?.Owner == character.Id;
+
+    /// <summary>A gem opens a closed room, or goes with another like it.</summary>
+    private async Task PutAsync(WakfuConnection client, long uid, int place)
+    {
+        if (!IsAtHome(client) || place >= HavenBag.RoomCount || client.Belongings is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Quantity: 1 } gem || !HavenBag.IsGem(gem.Kind))
+            return;
+        await ChangeAsync(client, bag =>
+        {
+            HavenRoom room = bag.Rooms[place];
+            room = room.Gem == 0 ? new HavenRoom(gem.Kind, uid)
+                : room.Second == 0 && room.Gem == gem.Kind ? room with { Second = gem.Kind, SecondUid = uid } : room;
+            if (room == bag.Rooms[place])
+                return null;
+            belongings.Remove(uid);
+            return bag.With(place, room);
+        }, new HavenGemPut(uid, place));
+    }
+
+    private async Task TakeAsync(WakfuConnection client, HavenGemTakeRequest asked)
+    {
+        if (!IsAtHome(client) || asked.Room >= HavenBag.RoomCount || client.Belongings is not { } belongings)
+            return;
+        await ChangeAsync(client, bag =>
+        {
+            HavenRoom room = bag.Rooms[asked.Room];
+            (int gem, long uid) = asked.First ? (room.Gem, room.GemUid) : (room.Second, room.SecondUid);
+            if (gem == 0 || (asked.First && (room.Locked || room.Second != 0 || IsSomebodyIn(bag.Owner, asked.Room)))
+                || belongings.PutAt(new OwnedItem(uid, belongings.Owner, gem), asked.Bag, asked.Place) is not ItemPut)
+                return null;
+            return bag.With(asked.Room, asked.First ? HavenRoom.Closed : room with { Second = 0, SecondUid = 0 });
+        }, new HavenGemTaken(asked.Bag, asked.Place, asked.Room, asked.First));
+    }
+
+    private bool IsSomebodyIn(long owner, int room) =>
+        population.Everybody().Any(each => each.Character?.Place is { World: HavenBag.World } place && place.Copy == HavenBag.CopyOf(owner) && HavenBag.RoomAt(place.X, place.Y) == room);
+
+    private async Task SwapAsync(WakfuConnection client, HavenGemSwapRequest asked)
+    {
+        if (!IsAtHome(client) || asked.Room >= HavenBag.RoomCount || asked.Other >= HavenBag.RoomCount || asked.Room == asked.Other || !asked.First || !asked.OtherFirst)
+            return;
+        await ChangeAsync(client, bag =>
+        {
+            (HavenRoom one, HavenRoom other) = (bag.Rooms[asked.Room], bag.Rooms[asked.Other]);
+            return one.Locked || other.Locked || one.Gem == 0 || IsSomebodyIn(bag.Owner, asked.Room) || IsSomebodyIn(bag.Owner, asked.Other)
+                ? null : bag.With(asked.Room, other).With(asked.Other, one);
+        }, new HavenGemsSwapped(asked.First, asked.OtherFirst, asked.Room, asked.Other));
+    }
+}

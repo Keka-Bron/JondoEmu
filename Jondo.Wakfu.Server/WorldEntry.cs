@@ -16,6 +16,12 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public Fights.Challengers? Challengers { get; set; }
     public SpellBook? Spells { get; set; }
 
+    public WorldCopies Copies { get; } = new();
+
+    /// <summary>The haven bag of a character, and where it comes back to when it left the game in one.</summary>
+    public Func<WakfuCharacter, HavenBagSheet?> HavenBagOf { get; set; } = _ => null;
+    public Func<WakfuCharacter, Place> Back { get; set; } = character => character.Place;
+
     /// <summary>Whoever has something to show to a player whose world has just loaded.</summary>
     public List<Func<WakfuConnection, Task>> Arrivals { get; } = [];
 
@@ -34,11 +40,11 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             characters.Save(character);
         }
 
-        client.Character = character;
+        client.Character = character = character with { Place = Copies.Into(client, character.Id, Back(character), null) };
         int level = Experience.LevelAt(character.Experience);
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
-        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Quests = quests.Open(client, character.Id) };
+        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Quests = quests.Open(client, character.Id), HavenBag = HavenBagOf(character) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         if (Spells is { } book)
@@ -64,7 +70,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     {
         if (client.Character is not { } character)
             return;
-        bool sameWorld = character.Place.World == place.World;
+        place = Copies.Into(client, character.Id, place, character.Place);
+        bool sameWorld = character.Place.IsWith(place);
         if (!sameWorld)
             await population.LeaveAsync(client);
 
