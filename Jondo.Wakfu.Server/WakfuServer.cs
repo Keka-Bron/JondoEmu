@@ -11,6 +11,7 @@ using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
+using Jondo.Wakfu.Server.Trade;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
@@ -33,6 +34,8 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly PartyHandler _parties;
     private readonly FriendHandler _friends;
     private readonly ExchangeHandler _exchanges;
+    private readonly MarketHandler _market;
+    private readonly ChestHandler _chests;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -86,9 +89,13 @@ public sealed class WakfuServer : IAsyncDisposable
         _friends.AddTo(_handlers);
         _exchanges = new ExchangeHandler(_items, _population, log) { IsBusy = _fights.IsFighting };
         _exchanges.AddTo(_handlers);
+        _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? TimeProvider.System, log);
+        _market.AddTo(_handlers);
+        _chests = new ChestHandler(storage.Items, storage.Chests, _items);
+        _chests.AddTo(_handlers);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = _quests.ArrivedAsync;
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
@@ -119,6 +126,8 @@ public sealed class WakfuServer : IAsyncDisposable
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
+        _market.IsRuled = place => territories.Of(place.World).Count > 0;
+        _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = spells;
         _quests.UseClient(folder);
         _devices.UseClient(folder);

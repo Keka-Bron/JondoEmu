@@ -13,6 +13,13 @@ public sealed class ItemBook(string clientFolder)
     public IReadOnlyDictionary<int, ItemSet> Sets => _sets.Value;
     public IReadOnlyDictionary<int, BagKind> Bags => _bags.Value;
 
+    /// <summary>A family of items and those it belongs to.</summary>
+    public IEnumerable<int> FamiliesOf(int type)
+    {
+        for (int left = 8; left > 0 && Types.GetValueOrDefault(type) is { } family; left--, type = family.Parent)
+            yield return family.Id;
+    }
+
     private static IReadOnlyDictionary<int, T> Keep<T>(string folder, TableId table, Func<RowReader, T> read, Func<T, int> id) =>
         GameTable.Open(folder, table).Rows(read, whole: true).ToDictionary(id);
 }

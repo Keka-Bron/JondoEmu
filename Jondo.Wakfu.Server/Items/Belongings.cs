@@ -59,14 +59,7 @@ public sealed class Belongings
 
     private bool Fits(OwnedItem bag, int kind) =>
         _book.Bags.GetValueOrDefault(bag.Kind) is { } what
-        && (what.Types.Count == 0 || (_book.Items.GetValueOrDefault(kind) is { } item && Families(item.Type).Any(what.Types.Contains)));
-
-    /// <summary>A family of items and those it belongs to.</summary>
-    private IEnumerable<int> Families(int type)
-    {
-        for (int left = 8; left > 0 && _book.Types.GetValueOrDefault(type) is { } family; left--, type = family.Parent)
-            yield return family.Id;
-    }
+        && (what.Types.Count == 0 || (_book.Items.GetValueOrDefault(kind) is { } item && _book.FamiliesOf(item.Type).Any(what.Types.Contains)));
 
     /// <summary>
     /// Puts something new in the bags: first with those alike, then wherever there is room, in the bags made for it
@@ -103,6 +96,32 @@ public sealed class Belongings
 
         Keep();
         return news;
+    }
+
+    /// <summary>Puts something new in one place of a bag, which is free or has others alike with room for all of it.</summary>
+    /// <returns>What has changed; null when it does not fit there.</returns>
+    public ItemChange? PutAt(OwnedItem item, long to, int place)
+    {
+        if (Find(to) is not { Bag: OwnedItem.IsBag } bag || place < 0 || place >= SizeOf(bag) || !Fits(bag, item.Kind))
+            return null;
+        ItemChange news;
+        if (In(to).FirstOrDefault(each => each.Place == place) is not { } there)
+            news = new ItemPut(Put(item with { Owner = Owner, Bag = to, Place = place }).Sheet, to, place, Quiet: true);
+        else if (there.Is(item) && there.Quantity + item.Quantity <= StackOf(item.Kind))
+            news = new ItemCount(there.Uid, Put(there with { Quantity = there.Quantity + item.Quantity }).Quantity);
+        else
+            return null;
+        Keep();
+        return news;
+    }
+
+    /// <summary>Whether so many of something would all find a place.</summary>
+    public bool HasRoom(OwnedItem like, int quantity)
+    {
+        int stack = StackOf(like.Kind);
+        long room = Carried.Where(item => item.Is(like)).Sum(item => (long)Math.Max(0, stack - item.Quantity))
+            + Bags.Where(bag => Fits(bag, like.Kind)).Sum(bag => (long)(SizeOf(bag) - In(bag.Uid).Count()) * stack);
+        return room >= quantity;
     }
 
     /// <summary>Takes some of a kind out of the bags; null, and nothing done, when there are not so many.</summary>

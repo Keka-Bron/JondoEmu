@@ -162,8 +162,8 @@ public sealed class SocialTests : IAsyncLifetime
             await second.SayAsync("ExchangeReadyRequest", WorldChannel, new WireWriter().Long(id).ToArray());
             WireReader end = await second.WaitForAsync("ExchangeEnd");
             Assert.Equal((id, ExchangeEnd.Done), (end.Long(), end.Byte()));
-            await second.WaitForAsync("AccountKamas");
-            await first.WaitForAsync("AccountKamas");
+            await second.WaitForAsync("PurseChanged");
+            await first.WaitForAsync("PurseChanged");
             Assert.Equal((6, 4), (_store.Storage.Items.Of(firstId).Single(item => item.Kind == Straw).Quantity, _store.Storage.Items.Of(secondId).Single(item => item.Kind == Straw).Quantity));
             Assert.Equal((100L, 0L), (_store.Storage.Items.Kamas(FakeAccounts.Staff.Length), _store.Storage.Items.Kamas(5)));
         }

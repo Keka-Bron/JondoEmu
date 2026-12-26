@@ -18,10 +18,12 @@ public enum ElementKind : short
     BoatBoard = 24,
     Zaap = 26,
     Activable = 39,
+    MarketBoard = 40,
     Drago = 47,
     Boat = 48,
     Cannon = 49,
     Teleporter = 51,
+    AccountChest = 56,
     DialogMachine = 58,
     ZaapOutOnly = 70,
 }

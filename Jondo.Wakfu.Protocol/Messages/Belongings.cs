@@ -67,3 +67,9 @@ public sealed record AccountKamas(long Amount) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(Amount);
 }
+
+/// <summary>What there is in the purse after some change; the windows that show it hear of this one.</summary>
+public sealed record PurseChanged(long Amount) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Amount);
+}
