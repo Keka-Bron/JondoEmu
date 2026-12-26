@@ -21,7 +21,8 @@ namespace Jondo.Unity.Tests.World
     {
         private const long Character = 8_900_100_211;
         private const int Bread = 468, Potion = 283;
-        private const int Live = 2_091_000_001, Other = 2_091_000_002, Arrived = 2_091_000_003, Gone = 2_091_000_009;
+        // New items take the highest uid plus one, and other tests run meanwhile: the first put here is the highest.
+        private const int Arrived = 2_091_000_001, Other = 2_091_000_002, Live = 2_091_000_003, Gone = 2_090_000_009;
 
         [Fact]
         public async Task A_slot_filled_with_a_bare_uid_is_stored_and_echoed_with_its_item()
