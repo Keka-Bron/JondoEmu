@@ -22,6 +22,12 @@ public sealed record CharacterInformation(byte[] Character) : IToClient
     }
 }
 
+/// <summary>All there is to know of another character of the account, that plays together with the one it came in with.</summary>
+public sealed record HeroInformation(CharacterInformation Information) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Block(Information.Character).Block(Information.Builds.Pack()).Block(Information.Aptitudes);
+}
+
 /// <summary>The levels of difficulty of a place: a dungeon has some, and anywhere else says it has none.</summary>
 public sealed record PlaceDifficulty(int MinLevel = 0, int MaxLevel = 0, int Level = 0)
 {

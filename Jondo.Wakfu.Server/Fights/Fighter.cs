@@ -97,7 +97,10 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     public long Companion { get; init; }
 
     /// <summary>Whether it is a player itself, and not something of one.</summary>
-    public bool IsPlayer => Kind == ActorKind.Player && Client is not null;
+    public bool IsPlayer => Kind == ActorKind.Player && Client is not null && Hero is null;
+
+    /// <summary>The character it is, when it goes along with another one of its player's.</summary>
+    public Characters.WakfuCharacter? Hero { get; init; }
 }
 
 /// <summary>What somebody can do in a fight, or cannot; by the client's numbers.</summary>

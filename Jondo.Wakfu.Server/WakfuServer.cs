@@ -52,6 +52,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly BuildHandler _builds;
     private readonly ItemUses _uses;
     private readonly CompanionHandler _companions;
+    private readonly HeroHandler _heroes;
     private readonly NationHandler _nations;
     private readonly MachineHandler _machines;
     private readonly SteleHandler _steles;
@@ -110,7 +111,10 @@ public sealed class WakfuServer : IAsyncDisposable
         _fights.PartyOf = _parties.With;
         CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
         companions.AddTo(_handlers);
-        _fights.FollowersOf = companions.FightersOf;
+        HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
+        heroes.AddTo(_handlers);
+        _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
+        _fights.HeroEarnsAsync = heroes.EarnAsync;
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _uses = new ItemUses(_items, looks, _quests, _crafts, companions, world, log);
         _uses.AddTo(_handlers);
@@ -214,7 +218,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _uses.UseClient(folder);
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
-        _world.Challengers = _companions.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>

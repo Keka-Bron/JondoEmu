@@ -70,13 +70,13 @@ public sealed class PartyHandler : IAsyncDisposable
             return _parties.TryGetValue(client, out Party? party) ? [.. party.Members] : [client];
     }
 
-    private PartyMember SheetOf(WakfuConnection client, bool leads)
+    private PartyMember SheetOf(WakfuConnection client)
     {
         WakfuCharacter character = client.Character!;
         int health = HealthOf(client);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Leads = leads, Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }
@@ -194,7 +194,7 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             members = [.. party.Members.Where(member => member.Character is not null)];
-            update = new PartyUpdate(party.Id, party.Leader.Character?.Id ?? 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member, member == party.Leader).Pack())), .. party.Followers.Select(each => (each.Id, each.Sheet))]);
+            update = new PartyUpdate(party.Id, party.Leader.Character?.Id ?? 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).Pack())), .. party.Followers.Select(each => (each.Id, each.Sheet))]);
         }
 
         return Population.TellAsync(members.Select(member => (member, (IToClient)update)));
@@ -202,7 +202,10 @@ public sealed class PartyHandler : IAsyncDisposable
 
     private async Task ExcludeAsync(WakfuConnection client, long member)
     {
-        if (member < 0)
+        bool follows;
+        lock (_gate)
+            follows = _parties.TryGetValue(client, out Party? own) && own.Followers.Exists(each => each.Id == member);
+        if (follows)
         {
             await StayAsync(client, member);
             return;
@@ -284,7 +287,7 @@ public sealed class PartyHandler : IAsyncDisposable
                     foreach (Party party in _parties.Values.Distinct())
                     {
                         List<WakfuConnection> members = [.. party.Members.Where(member => member.Character is not null)];
-                        var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member, false).PackNews()))]);
+                        var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).PackNews()))]);
                         news.AddRange(members.Select(member => (member, (IToClient)update)));
                     }
 

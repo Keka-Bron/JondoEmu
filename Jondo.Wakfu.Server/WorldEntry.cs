@@ -49,29 +49,41 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
 
         client.Character = character = character with { Place = Copies.Into(client, character.Id, Back(character), null) };
-        int level = Experience.LevelAt(character.Experience);
         client.Belongings = items.Of(character.Id);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
-        CharacterSheet sheet = SheetOf(character) with { Bags = client.Belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = client.Outfit = OutfitOf(character), Quests = quests.Open(client, character.Id), HavenBag = HavenBagOf(character) };
+        client.Outfit = OutfitOf(character);
         client.Rides = false;
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
-        if (Challengers is { } challengers)
-            sheet = sheet with { Health = challengers.HealthOf(character, builds) };
-        if (Spells is { } book)
-            sheet = sheet with { Spells = SpellDeck.Of(book, character.Breed, level, builds.All) };
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
         await Before(client);
         await items.SendOutfitsAsync(client, [character]);
-        await client.SendAsync(new CharacterInformation(sheet.ForItsPlayer())
-        {
-            ReservedIds = items.NewUids(),
-            Builds = builds.Sheets,
-            Aptitudes = builds.Aptitudes,
-        });
+        await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new() });
         log($"character {character.Id} goes into world {character.Place.World}");
+    }
+
+    /// <summary>A character with all that it carries, wears and knows.</summary>
+    private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
+    {
+        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character) };
+        if (Challengers is { } challengers)
+            sheet = sheet with { Health = challengers.HealthOf(character, builds) };
+        return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;
+    }
+
+    private static CharacterInformation InformationOf(CharacterSheet sheet, CharacterBuilds builds) =>
+        new(sheet.ForItsPlayer()) { Builds = builds.Sheets, Aptitudes = builds.Aptitudes };
+
+    /// <summary>Tells a player all about another of its characters, that comes to play beside the one it is with.</summary>
+    public async Task ShowHeroAsync(WakfuConnection client, WakfuCharacter hero)
+    {
+        Belongings? belongings = items.Of(hero.Id);
+        CharacterBuilds builds = items.BuildsOf(hero, belongings);
+        await items.SendOutfitsAsync(client, [hero]);
+        await client.SendAsync(new HeroInformation(InformationOf(Complete(hero with { Place = client.Character!.Place }, belongings, builds), builds)));
     }
 
     /// <summary>Takes a character somewhere else at once: across its own world, or into another one.</summary>

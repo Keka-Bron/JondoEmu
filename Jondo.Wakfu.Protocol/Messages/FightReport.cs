@@ -6,6 +6,9 @@ namespace Jondo.Wakfu.Protocol.Messages;
 public sealed record FightShare(long Id, int Team, int Breed)
 {
     public required bool IsPlayer { get; init; }
+
+    /// <summary>Another character of the same player.</summary>
+    public bool IsHero { get; init; }
     public long OwnerId { get; init; }
     public string Name { get; init; } = "";
     public bool Male { get; init; } = true;
@@ -62,7 +65,7 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
     {
         ProtoWriter player = new ProtoWriter()
             .Number(1, share.Id).Number(2, share.OwnerId).Text(3, share.Name).Number(4, share.Breed)
-            .Flag(5, share.Male).Flag(6, false);
+            .Flag(5, share.Male).Flag(6, share.IsHero);
         foreach (var (item, quantity) in share.Loot)
             player.Message(7, new ProtoWriter().Number(1, item).Number(2, quantity));
         return player.Message(8, Experience(share)).Number(9, 0).Flag(10, share.Dead);

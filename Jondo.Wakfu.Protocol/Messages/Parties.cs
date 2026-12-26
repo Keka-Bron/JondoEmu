@@ -7,7 +7,8 @@ namespace Jondo.Wakfu.Protocol.Messages;
 public sealed record PartyMember(long AccountId, long CharacterId, string Name, short Breed)
 {
     public byte Sex { get; init; }
-    public bool Leads { get; init; }
+    /// <summary>It goes along with another character of the same player.</summary>
+    public bool IsHero { get; init; }
     public bool Fights { get; init; }
     public bool IsDead { get; init; }
     public int Level { get; init; }
@@ -24,7 +25,7 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
     private const short NotLowered = -1;
 
     public byte[] Pack() => SerialParts.Pack(
-        (WhoPart, new WireWriter().Long(AccountId).Long(CharacterId).ShortText(Name).Short(Breed).Bool(Leads).Byte(Sex).ToArray()),
+        (WhoPart, new WireWriter().Long(AccountId).Long(CharacterId).ShortText(Name).Short(Breed).Bool(IsHero).Byte(Sex).ToArray()),
         (FightPart, new WireWriter().Bool(Fights).ToArray()),
         (DeadPart, new WireWriter().Bool(IsDead).ToArray()),
         (LevelPart, new WireWriter().Short(Level).ToArray()),

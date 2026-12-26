@@ -49,6 +49,35 @@ public sealed class CompanionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Another_character_of_the_account_goes_along_and_fights()
+    {
+        if (MapTests.Client is null)
+            return;
+        long staff = FakeAccounts.Staff.Length;
+        var place = new Place(1071, 22, 18, -43);
+        long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [1, 2], place) { IsNew = false, Experience = 100_000 })!.Id;
+        long hero = _store.Add(new WakfuCharacter(0, staff, "Tilvena", 9, [1, 2], place with { World = 527 }) { IsNew = false, Experience = 50_000 })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("Company");
+
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(id).ToArray());       // not itself
+            Assert.Equal(FollowerAnswer.Unknown, (await client.WaitForAsync("FollowerAnswer")).Byte());
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(hero).ToArray());
+            Assert.NotEqual(0, (await client.WaitForAsync("HeroInformation")).Int());
+            WireReader party = await client.WaitForAsync("PartyUpdate");
+            long partyId = party.Long();
+            Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+            await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(hero).ToArray());
+            Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
+        }
+    }
+
+    [Fact]
     public async Task One_comes_dresses_follows_and_becomes_an_item_again()
     {
         if (MapTests.Client is not { } folder)

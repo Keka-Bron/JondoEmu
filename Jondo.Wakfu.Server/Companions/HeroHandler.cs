@@ -1,0 +1,64 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Social;
+
+namespace Jondo.Wakfu.Server.Companions;
+
+/// <summary>The heroes: other characters of the same account that go along with the one it plays.</summary>
+public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, PartyHandler parties, WorldEntry world, Action<string> log)
+{
+    public Challengers? Challengers { get; set; }
+
+    public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
+        handlers["HeroFollowRequest"] = (client, body) => FollowAsync(client, body.Long());
+
+    private async Task FollowAsync(WakfuConnection client, long id)
+    {
+        if (client.Character is not { } character)
+            return;
+        int error = characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id && id != character.Id) is not { } hero ? FollowerAnswer.Unknown
+            : items.IsBusy(client) ? FollowerAnswer.LeaderInFight : FollowerAnswer.Ok;
+        if (error == FollowerAnswer.Ok)
+        {
+            hero = characters.Of(character.AccountId).First(each => each.Id == id);
+            await world.ShowHeroAsync(client, hero);
+            int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
+            error = await parties.FollowAsync(client, hero.Id, new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
+            {
+                IsHero = true, Sex = hero.Appearance is [var sex, ..] ? sex : (byte)0, Level = Experience.LevelAt(hero.Experience),
+                World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
+            }.Pack());
+            log($"character {character.Id} is with its hero {hero.Id} now: {error}");
+        }
+
+        await client.SendAsync(new FollowerAnswer(error));
+    }
+
+    /// <summary>Those who go to fight beside a player.</summary>
+    public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
+    {
+        IReadOnlyList<long> following = parties.FollowersOf(client);
+        return client.Character is not { } character || Challengers is not { } challengers || following.Count == 0 ? []
+            : [.. characters.Of(character.AccountId).Where(each => following.Contains(each.Id))
+                .Select(each => each with { Place = character.Place }).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
+    }
+
+    /// <summary>A hero learns from a fight.</summary>
+    /// <returns>What it knew before.</returns>
+    public async Task<long> EarnAsync(WakfuConnection client, long id, long earned)
+    {
+        if (client.Character is not { } character || characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id) is not { } hero)
+            return 0;
+        if (earned > 0)
+        {
+            characters.Save(hero with { Experience = hero.Experience + earned });
+            await client.SendAsync(new ExperienceGain(hero.Id, earned, Experience.LevelAt(hero.Experience + earned) - Experience.LevelAt(hero.Experience)));
+        }
+
+        return hero.Experience;
+    }
+}

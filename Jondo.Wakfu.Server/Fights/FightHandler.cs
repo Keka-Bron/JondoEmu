@@ -90,6 +90,8 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, IReadOnlyList<Challenger>> FollowersOf { get; set; } = _ => [];
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
+    public Func<WakfuConnection, long, long, Task<long>> HeroEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
+
     public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
         : Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
 
@@ -392,6 +394,18 @@ public sealed partial class FightHandler(
 
             int gain = client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100;
             long earned = fighter.Alive || rift ? share * gain / 100 : 0;
+            if (fighter.Who.Hero is { } hero)
+            {
+                long knew = await HeroEarnsAsync(client, hero.Id, earned);
+                shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
+                {
+                    IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
+                    Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
+                    Loot = won ? await LootAsync(client, fighter, beaten, group is { Area.Boss: not 0 } ? client.Run?.Stele : null) : [],
+                });
+                continue;
+            }
+
             if (!fighter.Who.IsPlayer)
             {
                 long knew = await FollowerEarnsAsync(client, fighter.Who.Companion, earned);
