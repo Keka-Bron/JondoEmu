@@ -31,6 +31,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     private const int MostLooks = 32, MostPieces = 8;
 
+    /// <summary>How the pieces of a feeder or a trough are.</summary>
+    private const short Empty = 1, Full = 2;
+
     private const int LongestName = 25, FarthestWalk = 6, BehaviourTime = 5000;
 
     /// <summary>The numbers of the labels of what is done with a dead creature, and of calling a living one.</summary>
@@ -94,6 +97,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     /// <summary>Whether somebody is in a ranch.</summary>
     public bool IsIn(WakfuConnection client) => KindAt(client.Character?.Place) is not null;
+
+    /// <summary>Whether somebody is in one of its own ranches.</summary>
+    public bool IsMine(WakfuConnection client) => IsAtHome(client, out _);
 
     private bool IsAtHome(WakfuConnection client, out RanchKind kind) =>
         (kind = KindAt(client.Character?.Place)!) is not null && client.Character!.Place.Copy == HavenBag.CopyOf(client.Character.AccountId);
@@ -232,6 +238,18 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     private static PaddockSheet? PaddockAt(IEnumerable<PaddockSheet> paddocks, int x, int y) => paddocks.FirstOrDefault(paddock => paddock.Inside.Contains((x, y)));
 
+    /// <summary>The furniture there is in a copy of a ranch.</summary>
+    public Func<long, long, IReadOnlyList<RanchPiece>> Furniture { get; set; } = (_, _) => [];
+
+    /// <summary>The island a cell of a ranch is in; null when it is no ranch.</summary>
+    public int? IslandAt(Place cell) => KindAt(cell) is { } kind ? SectorAt(kind, cell.X, cell.Y) : null;
+
+    /// <summary>The floor of a cell of a ranch when nothing is built on it; null otherwise.</summary>
+    public short? FreeFloorAt(Place cell) => KindAt(cell) is { } kind && kind.Sectors.Any(sector => sector.Has(cell.X, cell.Y))
+        && _maps?.At(kind.World, cell.X, cell.Y).Any(ground => ground.Walkable) == true
+        && store.Of(-cell.Copy).Ranches.GetValueOrDefault(kind.Id)?.Buildings.Any(building => CellsOf(building).Contains((cell.X, cell.Y))) != true
+            ? AltitudeAt(kind, cell.X, cell.Y) : null;
+
     private static int SectorAt(RanchKind kind, int x, int y) => kind.Sectors.FirstOrDefault(sector => sector.Has(x, y))?.Id ?? 0;
 
     private CreatureSheet SheetOf(RanchBook book, Creature creature)
@@ -270,11 +288,11 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     {
         RanchBuildingVersion look = LookOf(building);
         return [.. (look.Parts.GetValueOrDefault((building.Joined, building.Turn)) ?? []).Select((part, at) =>
-            new RanchPiece(-(building.Uid * MostLooks * MostPieces + look.Id * MostPieces + at), part.Model, building.Uid, building.Joined ? 0 : building.Turn, building.X + part.X, building.Y + part.Y, (short)part.Altitude))];
+            new RanchPiece(-(building.Uid * MostLooks * MostPieces + look.Id * MostPieces + at), part.Model, building.Uid, building.Joined ? 0 : building.Turn, building.X + part.X, building.Y + part.Y, (short)part.Altitude) { State = building.Quantity > 0 ? Full : Empty })];
     }
 
     private static ElementsPut Put(IEnumerable<RanchPiece> pieces) =>
-        new([.. pieces.Select(piece => (new ElementState(piece.Uid, 1) { Direction = (byte)piece.Direction, Blocks = true }, piece.Model, piece.X, piece.Y, piece.Altitude))]);
+        new([.. pieces.Select(piece => (new ElementState(piece.Uid, piece.State) { Direction = (byte)piece.Direction, Blocks = true }, piece.Model, piece.X, piece.Y, piece.Altitude))]);
 
     /// <summary>What a client has to be told of the pieces of a building that was one way and is another.</summary>
     private IEnumerable<IToClient> PieceNews(PlacedBuilding? before, PlacedBuilding? after)
@@ -300,15 +318,17 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private RanchSheet SheetOf(RanchBook book, RanchKind kind)
     {
         Ranch ranch = book.Ranches.GetValueOrDefault(kind.Id) ?? new Ranch();
+        IReadOnlyList<RanchPiece> furnished = Furniture(kind.World, HavenBag.CopyOf(book.Account));
         return new RanchSheet([.. kind.Sectors.Select(sector => new SectorSheet(sector.Id,
                 [.. ranch.Buildings.Where(building => building.Sector == sector.Id && _buildings.ContainsKey(building.Kind)).Select(SheetOf)],
                 PaddocksOf(kind, ranch, sector.Id).ToLookup(paddock => paddock.Fence),
                 [.. book.Creatures.Where(creature => creature.Ranch == kind.Id && sector.Has(creature.X, creature.Y)).Select(creature => SheetOf(book, creature))],
-                [.. ranch.Growing.Where(each => sector.Has(each.X, each.Y)).Select(each => (each.Kind, each.Step, each.X, each.Y))]))],
+                [.. ranch.Growing.Where(each => sector.Has(each.X, each.Y)).Select(each => (each.Kind, each.Step, each.X, each.Y))]) { Furniture = [.. furnished.Where(piece => sector.Has(piece.X, piece.Y))] })],
             ranch.Bridges, ranch.Rewards);
     }
 
-    private long NewUid() => items.NewUids()[0];
+    private long NewUid(RanchBook book) =>
+        items.FreeUid(new HashSet<long>([.. book.Creatures.Select(each => each.Uid), .. book.Gone.Select(each => each.Uid), .. book.Ranches.Values.SelectMany(each => each.Buildings.Select(building => building.Uid).Concat(each.Rewards.Select(reward => reward.Uid)))]));
 
     // What grows
 
@@ -387,6 +407,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             && (building.Only.Count == 0 || building.Only.Contains(kind.Id))
             && !ranch.Buildings.Any(other => other.Uid != except && CellsOf(other).Any(cells.Contains))
             && !ranch.Growing.Any(each => cells.Contains((each.X, each.Y)))
+            && !Furniture(kind.World, HavenBag.CopyOf(book.Account)).Any(piece => cells.Contains((piece.X, piece.Y)))
             && !book.Creatures.Any(creature => creature.Ranch == kind.Id && cells.Contains((creature.X, creature.Y)))
             && !In(kind, book.Account).Any(each => cells.Contains((each.Character!.Place.X, each.Character.Place.Y)));
     }
@@ -426,7 +447,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 int turn = joined ? building.VersionFor().JointFor(0) : asked.Turn.Value;
                 if (ShapeOf(building, joined, turn) is not { } shape || !CanStandAt(kind, ranch, book, building, shape, sector, x, y, 0))
                     continue;
-                long uid = NewUid();
+                long uid = NewUid(book);
                 ranch.Buildings.Add(new PlacedBuilding(uid, building.Id, sector, joined, turn, x, y));
                 made.Add(uid);
             }
@@ -583,7 +604,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         lock (_gate)
         {
             RanchBook book = store.Of(client.Character!.AccountId);
-            creature = new Creature(NewUid(), kind, clock.GetUtcNow(), Short(_names?.Of(_creatures[kind].Breed, client.Language) ?? ""));
+            creature = new Creature(NewUid(book), kind, clock.GetUtcNow(), Short(_names?.Of(_creatures[kind].Breed, client.Language) ?? ""));
             book.Creatures.Add(creature);
             store.Save(book);
         }
@@ -746,7 +767,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 DateTimeOffset when = creature.Since + cycle;
                 foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list ? WellBeing.Gifts(list, mood, _luck) : [])
                 {
-                    gifts.Add(new RanchReward(NewUid(), item, quantity, creature.Uid, when.ToUnixTimeMilliseconds()));
+                    gifts.Add(new RanchReward(NewUid(book), item, quantity, creature.Uid, when.ToUnixTimeMilliseconds()));
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
                 }
 

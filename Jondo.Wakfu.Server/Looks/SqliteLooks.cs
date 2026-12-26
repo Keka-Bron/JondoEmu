@@ -10,6 +10,7 @@ public enum Lesson
     Cosmetic = 0,
     Emote = 100,
     Recipe = 101,
+    Furniture = 102,
 }
 
 /// <summary>The cosmetics, emotes and recipes of each account, and the looks it has put together.</summary>

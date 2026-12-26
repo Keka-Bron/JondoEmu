@@ -36,6 +36,7 @@ public enum TableId
     AvatarBreed = 86,
     Pet = 117,
     Mount = 144,
+    ElementModel = 128,
     Dungeon = 119,
     Bags = 121,
     Ability = 135,

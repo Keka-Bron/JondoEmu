@@ -22,6 +22,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
 
     public Func<WakfuConnection, Task<bool>> RiftBegins { get; set; } = _ => Task.FromResult(false);
 
+    /// <summary>What its owner does with the furniture it has put; false for all the others.</summary>
+    public Func<WakfuConnection, long, int, Task<bool>> Furniture { get; set; } = (_, _, _) => Task.FromResult(false);
+
     /// <summary>Those that work by themselves; false for all the others.</summary>
     public Func<WakfuConnection, WorldElement, int, Task<bool>> Machines { get; set; } = (_, _, _) => Task.FromResult(false);
 
@@ -36,6 +39,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int uses = 0, opens = 12, closes = 13, reads = 28;
+        if (await Furniture(client, asked.ElementId, asked.Action))
+            return;
         if (asked.Action is uses or opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action != closes);
         else if (travels.AtHand(client, asked.ElementId) is { } machine && await Machines(client, machine, asked.Action))

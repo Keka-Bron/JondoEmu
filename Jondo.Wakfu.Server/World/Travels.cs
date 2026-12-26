@@ -47,7 +47,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     {
         ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
             or ElementKind.ExchangeMachine or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool
-            or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook or ElementKind.RiftEntrance or ElementKind.Stele or ElementKind.RanchChest or ElementKind.RanchDoor or ElementKind.RanchZaap => true,
+            or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook or ElementKind.RiftEntrance or ElementKind.Stele or ElementKind.RanchChest or ElementKind.RanchDoor or ElementKind.RanchZaap or ElementKind.HavenTeleporter => true,
         _ => false,
     };
 
@@ -125,14 +125,17 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
     }
 
+    /// <summary>What there is to use around a player besides the things of the map.</summary>
+    public Func<WakfuConnection, IEnumerable<WorldElement>> More { get; set; } = _ => [];
+
     /// <summary>All there is around a player that it could use.</summary>
     public IEnumerable<WorldElement> Near(WakfuConnection client) => client.Character is not { Place: var place } || scenery.Elements is not { } elements ? []
-        : elements.Of(place.World).Values.Where(element => Math.Abs(element.X - place.X) <= Reach && Math.Abs(element.Y - place.Y) <= Reach);
+        : elements.Of(place.World).Values.Concat(More(client)).Where(element => Math.Abs(element.X - place.X) <= Reach && Math.Abs(element.Y - place.Y) <= Reach);
 
     /// <summary>What a player wants to use, if it is there and near.</summary>
     public WorldElement? AtHand(WakfuConnection client, long id) =>
         client.Character is { } character
-        && scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) is { } element
+        && (scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) ?? More(client).FirstOrDefault(each => each.Id == id)) is { } element
         && Math.Abs(element.X - character.Place.X) <= Reach && Math.Abs(element.Y - character.Place.Y) <= Reach
             ? element
             : null;

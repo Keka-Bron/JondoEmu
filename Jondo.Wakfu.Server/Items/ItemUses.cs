@@ -17,7 +17,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     internal static class Use
     {
         public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Creature = 62, RanchBuilding = 63;
+            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
     /// <summary>How many numbers there are, in what teaches of the ranches, before the list of what it is about.</summary>
@@ -92,6 +92,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
                     foreach (int recipe in news)
                         await looks.LearnRecipeAsync(client, _recipes[recipe].Craft, recipe);
                 },
+            Use.Furniture when Pairs(action.Values) is var pieces && pieces.Any(piece => !looks.KnowsFurniture(client, piece.Item)) => () => looks.LearnFurnitureAsync(client, pieces.Select(piece => piece.Item)),
             Use.Creature when ranches.HasRoom(client) => () => ranches.AddAsync(client, [.. numbers.Skip(ListedAfter)]),
             Use.RanchBuilding when !ranches.Knows(client, numbers.Skip(ListedAfter)) => () => ranches.LearnAsync(client, numbers.Skip(ListedAfter)),
             _ => null,
@@ -105,6 +106,15 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     }
 
     private static IEnumerable<int> NumbersOf(ItemAction action) => action.Values.SelectMany(value => Number().Matches(value)).Select(match => int.Parse(match.Value));
+
+    /// <summary>The model of each piece of furniture, by the item it is known as.</summary>
+    public static IReadOnlyDictionary<int, int> FurnitureOf(IEnumerable<Item> all)
+    {
+        Dictionary<int, int> models = [];
+        foreach (var (item, model) in all.SelectMany(item => item.Actions).Where(action => action.Kind == Use.Furniture).SelectMany(action => Pairs(action.Values)))
+            models.TryAdd(item, model);
+        return models;
+    }
 
     /// <summary>The items an item becomes, written as <c>{item:quantity,item:quantity}</c>.</summary>
     private static List<(int Item, int Quantity)> Pairs(IReadOnlyList<string> values) => values.Count == 0 ? []

@@ -61,6 +61,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly ChallengeHandler _challenges;
     private readonly EcosystemHandler _ecosystems;
     private readonly RanchHandler _ranches;
+    private readonly FurnitureHandler _furniture;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -112,7 +113,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = pets.GetOffAsync;
         _fights.Fell = pets.FellAsync;
-        _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where));
+        _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where)).Concat(_furniture!.In(around, where));
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
@@ -150,7 +151,12 @@ public sealed class WakfuServer : IAsyncDisposable
         bags.AddTo(_handlers);
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
-        _walks.HasFloor = (client, cell) => _ranches.HasFloor(client, cell) ?? bags.HasFloor(client, cell);
+        _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
+        _furniture.AddTo(_handlers);
+        _ranches.Furniture = _furniture.InRanch;
+        _travels.More = _furniture.Usable;
+        _devices.Furniture = _furniture.UseAsync;
+        _walks.HasFloor = (client, cell) => _furniture.HasFloor(cell) ?? _ranches.HasFloor(client, cell) ?? bags.HasFloor(client, cell);
         _devices.BridgeAsync = _ranches.BridgeAsync;
         _quests.IsInRanch = _ranches.IsIn;
         _quests.CanBridge = _ranches.CanBridge;
@@ -246,6 +252,7 @@ public sealed class WakfuServer : IAsyncDisposable
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
+        _furniture.UseClient(folder);
         _market.IsRuled = place => territories.Of(place.World).Count > 0;
         _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = spells;

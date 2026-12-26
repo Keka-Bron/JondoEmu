@@ -87,9 +87,9 @@ public sealed record OutfitSheet
 
 /// <summary>The looks of the account: all it has learnt, how it has put them together and which of those its characters have on.</summary>
 public sealed record KnownLooks(
-    IEnumerable<(CosmeticKind Kind, int Id)> Learnt, IEnumerable<CosmeticPreset> Presets, IEnumerable<(long Character, int Preset)> InUse, IEnumerable<int> Emotes) : IToClient
+    IEnumerable<(CosmeticKind Kind, int Id)> Learnt, IEnumerable<CosmeticPreset> Presets, IEnumerable<(long Character, int Preset)> InUse, IEnumerable<int> Emotes, IEnumerable<int> Furniture) : IToClient
 {
-    private const int CosmeticsBlock = 8, PresetsBlock = 9, EmotesBlock = 10;
+    private const int CosmeticsBlock = 8, PresetsBlock = 9, EmotesBlock = 10, FurnitureBlock = 11;
 
     public void Write(WireWriter writer)
     {
@@ -112,10 +112,15 @@ public sealed record KnownLooks(
         foreach (int emote in Emotes)
             emotes.Message(1, new ProtoWriter().Number(1, emote));
 
-        writer.Int(3);
+        var furniture = new ProtoWriter();
+        foreach (int piece in Furniture)
+            furniture.Message(1, new ProtoWriter().Number(1, piece));
+
+        writer.Int(4);
         writer.Int(CosmeticsBlock).Block(cosmetics.ToArray());
         writer.Int(PresetsBlock).Block(presets.ToArray());
         writer.Int(EmotesBlock).Block(emotes.ToArray());
+        writer.Int(FurnitureBlock).Block(furniture.ToArray());
     }
 }
 

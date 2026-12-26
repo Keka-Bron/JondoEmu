@@ -65,9 +65,13 @@ public readonly record struct Turn(bool Joined, int Value)
 
 /// <summary>Something to use that comes with a building of a ranch.</summary>
 /// <param name="Model">Which of the client's models it is made like.</param>
-public sealed record RanchPiece(long Uid, long Model, long Building, int Direction, int X, int Y, short Altitude)
+public sealed record RanchPiece(long Uid, long Model, long? Building, int Direction, int X, int Y, short Altitude)
 {
-    public void Write(WireWriter writer) => writer.Long(Uid).Long(Model).Bool(true).Long(Building).Int(Direction).Int(X).Int(Y).Short(Altitude).Bool(false);
+    /// <summary>How it looks; the client hears it with the piece itself, not here.</summary>
+    public short State { get; init; } = 1;
+
+    public void Write(WireWriter writer) => (Building is { } building ? writer.Long(Uid).Long(Model).Bool(true).Long(building) : writer.Long(Uid).Long(Model).Bool(false))
+        .Int(Direction).Int(X).Int(Y).Short(Altitude).Bool(false);
 }
 
 /// <summary>A building of a ranch.</summary>
@@ -112,12 +116,14 @@ public sealed record PaddockSheet(long Uid, int Fence, IReadOnlyCollection<(int 
 public sealed record SectorSheet(
     int Id, IReadOnlyList<RanchBuildingSheet> Buildings, ILookup<int, PaddockSheet> Paddocks, IReadOnlyList<CreatureSheet> Creatures, IReadOnlyList<(int Kind, int Step, int X, int Y)> Growing)
 {
+    public IReadOnlyList<RanchPiece> Furniture { get; init; } = [];
+
     public void Write(WireWriter writer)
     {
         writer.Int(Id).Int(Buildings.Count);
         foreach (RanchBuildingSheet building in Buildings)
             building.Write(writer);
-        RanchPiece[] pieces = [.. Buildings.SelectMany(building => building.Pieces)];
+        RanchPiece[] pieces = [.. Buildings.SelectMany(building => building.Pieces), .. Furniture];
         writer.Int(pieces.Length);
         foreach (RanchPiece piece in pieces)
             piece.Write(writer);

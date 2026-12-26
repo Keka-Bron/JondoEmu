@@ -191,6 +191,15 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
     }
 
     /// <summary>Numbers no item has had, for the client to split its own with.</summary>
+    /// <summary>A number that none of some things has: those that are no items may keep one from before the server last started.</summary>
+    public long FreeUid(IReadOnlySet<long> taken)
+    {
+        long uid = store.NextUid();
+        while (taken.Contains(uid))
+            uid = store.NextUid();
+        return uid;
+    }
+
     public IReadOnlyList<long> NewUids() => [.. Enumerable.Range(0, UidsAtOnce).Select(_ => store.NextUid())];
 
     private async Task CarryAsync(WakfuConnection client, CarryBagRequest asked)

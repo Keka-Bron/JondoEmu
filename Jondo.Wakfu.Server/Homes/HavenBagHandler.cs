@@ -40,6 +40,9 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     public bool? HasFloor(WakfuConnection client, Place cell) =>
         cell.World == HavenBag.World && HavenBag.RoomAt(cell.X, cell.Y) is not null ? cell.Altitude == 0 && Around(client)?.HasFloor(cell.X, cell.Y) == true : null;
 
+    /// <summary>The floor of a cell of the rooms of a bag; null when they have none there.</summary>
+    public short? FloorAt(Place cell) => store.Of(-cell.Copy).HasFloor(cell.X, cell.Y) ? (short)0 : null;
+
     /// <summary>Where a character that was in a bag comes back to the game.</summary>
     public Place Back(WakfuCharacter character) =>
         character.Place.World == HavenBag.World && store.Of(character.Id).Outside is { } outside ? outside : character.Place;
@@ -95,7 +98,8 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         return true;
     }
 
-    private bool IsAtHome(WakfuConnection client) => client.Character is { } character && Around(client)?.Owner == character.Id;
+    /// <summary>Whether somebody is in its own bag.</summary>
+    public bool IsAtHome(WakfuConnection client) => client.Character is { } character && Around(client)?.Owner == character.Id;
 
     /// <summary>A gem opens a closed room, or goes with another like it.</summary>
     private async Task PutAsync(WakfuConnection client, long uid, int place)

@@ -95,7 +95,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     /// <summary>All the account has to look like something, before its client shows any of its characters.</summary>
     public Task TellAsync(WakfuConnection client) => client.Account is not { Id: var account } ? Task.CompletedTask : client.SendAsync(new KnownLooks(
         Enum.GetValues<CosmeticKind>().SelectMany(kind => store.Learnt(account, LessonOf(kind)).Select(id => (kind, id))),
-        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), store.Learnt(account, Lesson.Emote)));
+        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), store.Learnt(account, Lesson.Emote), store.Learnt(account, Lesson.Furniture)));
 
     public OutfitSheet OutfitOf(long account, long character) => PresetOf(account, character) is not { } preset ? OutfitSheet.None : new OutfitSheet
     {
@@ -123,6 +123,14 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     public bool KnowsEmote(WakfuConnection client, int emote) => client.Account is { } account && store.Learnt(account.Id, Lesson.Emote).Contains(emote);
 
     public bool KnowsRecipe(WakfuConnection client, int recipe) => client.Account is { } account && store.Learnt(account.Id, Lesson.Recipe).Contains(recipe);
+
+    public bool KnowsFurniture(WakfuConnection client, int item) => client.Account is { } account && store.Learnt(account.Id, Lesson.Furniture).Contains(item);
+
+    public async Task LearnFurnitureAsync(WakfuConnection client, IEnumerable<int> items)
+    {
+        if (client.Account is { } account && items.Where(item => store.Learn(account.Id, Lesson.Furniture, item)).ToList() is { Count: > 0 } news)
+            await client.SendAsync(new FurnitureLearnt(news));
+    }
 
     public Task<bool> LearnEmoteAsync(WakfuConnection client, int emote) => TryAsync(client, Lesson.Emote, emote, known => new EmoteLearnt(emote, !known));
 

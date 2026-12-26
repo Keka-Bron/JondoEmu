@@ -42,6 +42,7 @@ public enum ElementKind : short
     Stele = 84,
 
     /// <summary>What takes to the ranches from a haven bag, the chest with what the creatures of a ranch give, and the door of each of them.</summary>
+    HavenTeleporter = 88,
     RanchZaap = 85,
     RanchChest = 86,
     RanchDoor = 87,

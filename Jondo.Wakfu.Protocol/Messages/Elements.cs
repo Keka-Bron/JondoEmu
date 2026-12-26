@@ -5,7 +5,7 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// <summary>How something to use of the world is now; what it is and where it stands the client already has.</summary>
 public sealed record ElementState(long Id, short State)
 {
-    private const int StatePart = 2, SitterPart = 8;
+    private const int StatePart = 2, OwnPart = 3, PlacePart = 6, SitterPart = 8;
 
     public bool Visible { get; init; } = true;
     public bool Usable { get; init; } = true;
@@ -18,7 +18,21 @@ public sealed record ElementState(long Id, short State)
     /// <summary>For a seat, who sits on it, or 0; null for everything else.</summary>
     public long? Sitter { get; init; }
 
-    public byte[] Pack() => Sitter is { } sitter ? SerialParts.Pack(StateOfIt, (SitterPart, new WireWriter().Long(sitter).ToArray())) : SerialParts.Pack(StateOfIt);
+    /// <summary>Nobody sees through it.</summary>
+    public bool Hides { get; init; }
+
+    /// <summary>For what somebody has put there and may take away; null for all that is always there.</summary>
+    public FurnitureSpot? Spot { get; init; }
+
+    public byte[] Pack()
+    {
+        List<(int, byte[])> parts = [StateOfIt];
+        if (Spot is { } spot)
+            parts.Add((spot.IsPlain ? OwnPart : PlacePart, spot.Pack()));
+        if (Sitter is { } sitter)
+            parts.Add((SitterPart, new WireWriter().Long(sitter).ToArray()));
+        return SerialParts.Pack([.. parts]);
+    }
 
     private (int, byte[]) StateOfIt => (StatePart, new WireWriter()
         .Short(State)
@@ -26,10 +40,24 @@ public sealed record ElementState(long Id, short State)
         .Bool(Usable)
         .Bool(false)                                      // taken by somebody else
         .Bool(Blocks)
-        .Bool(false)                                      // stops the eye
+        .Bool(Hides)
         .Byte(Direction)
         .Int(0)                                           // belongs to a challenge, or to the almanac
         .ToArray());
+}
+
+/// <summary>Where a piece of furniture has been put, and whose it is.</summary>
+/// <param name="IsPlain">Whether it is only there to be looked at, which the client writes elsewhere.</param>
+/// <param name="HasLook">Whether it says which item it looks like.</param>
+public sealed record FurnitureSpot(int X, int Y, short Altitude, byte Turn, long Owner, bool IsPlain, bool HasLook)
+{
+    private const int ByItsModel = -1;
+
+    public byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Int(X).Int(Y).Short(Altitude).Byte(Turn).Long(Owner).Bool(false);
+        return (HasLook ? writer.Int(ByItsModel) : writer).ToArray();
+    }
 }
 
 /// <summary>
