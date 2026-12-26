@@ -55,6 +55,34 @@ public sealed record ElementsAppear(IReadOnlyList<ElementState> Elements) : IToC
     }
 }
 
+/// <summary>Things to use that the map does not have, each made like one of the client's models and put in a cell.</summary>
+public sealed record ElementsPut(IReadOnlyList<(ElementState Element, long Model, int X, int Y, short Altitude)> Elements) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Short(Elements.Count);
+        foreach (var (element, model, x, y, altitude) in Elements)
+        {
+            byte[] data = element.Pack();
+            writer.Long(element.Id).Long(model).Short(data.Length).Raw(data).Long(Cell(x, y, altitude));
+        }
+    }
+
+    /// <summary>A cell in one number, as the client packs them.</summary>
+    private static long Cell(int x, int y, short altitude) => ((x + 131071L) & 262143) << 28 | ((y + 131071L) & 262143) << 10 | ((altitude + 511L) & 1023);
+}
+
+/// <summary>Things to use that are there no more.</summary>
+public sealed record ElementsGone(IReadOnlyList<long> Ids) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Short(Ids.Count);
+        foreach (long id in Ids)
+            writer.Long(id);
+    }
+}
+
 /// <summary>Something to use that is around has changed.</summary>
 public sealed record ElementChanges(ElementState Element) : IToClient
 {

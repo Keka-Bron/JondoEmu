@@ -100,6 +100,9 @@ public sealed record QuestContent(
     /// <summary>What moves each count that no goal of ours moves by itself.</summary>
     public IReadOnlyDictionary<string, CounterContent> Counters { get; init; } = new Dictionary<string, CounterContent>();
 
+    /// <summary>The scene of the client that tells what has happened with each goal: its number and that of the moment.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<int>> Scenes { get; init; } = new Dictionary<int, IReadOnlyList<int>>();
+
     public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
 
     /// <summary>What the emulator ships; without it quests are only there to be seen.</summary>

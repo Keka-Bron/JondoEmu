@@ -10,6 +10,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<int, bool> HasEmote { get; init; } = _ => false;
     public Func<IReadOnlyCollection<int>, int> MonstersHere { get; init; } = _ => 0;
     public Func<bool> IsFighting { get; init; } = () => false;
+    public Func<bool> IsInRanch { get; init; } = () => false;
+    public Func<int, bool> CanBridge { get; init; } = _ => false;
 
     /// <summary>Ours: the hours of the day.</summary>
     private const int Dawn = 6, Dusk = 21;
@@ -54,6 +56,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "hasemote" => Yes(HasEmote(first)),
             "isinguild" => Yes(client.Guild.Id != 0),
             "isinfight" => Yes(IsFighting()),
+            "isinranch" => Yes(IsInRanch()),
+            "canbuildbridge" => Yes(CanBridge(first)),
             "isadmin" => Yes(client.Account?.Staff == true),
             "isday" => Yes(now.Hour is >= Dawn and < Dusk),
             "getdungeondifficulty" => client.Run?.Level ?? 0,

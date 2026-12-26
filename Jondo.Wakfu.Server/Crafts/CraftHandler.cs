@@ -89,8 +89,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             }) : Task.CompletedTask;
 
     /// <summary>What there is of the ground in some squares of a world.</summary>
-    public IEnumerable<IToClient> In(long world, Func<Place, bool> where) =>
-        Fields?.In(world).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
+    public IEnumerable<IToClient> In(Place around, Func<Place, bool> where) =>
+        Fields?.In(around).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
             .Select(square => new ResourcesAppear(square.Key.X, square.Key.Y, [.. square.Select(each => each.Sheet)])) ?? [];
 
     public int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
@@ -98,7 +98,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     private async Task CollectAsync(WakfuConnection client, CollectRequest asked)
     {
         await LeaveAsync(client);
-        if (client is not { Character: { Place: var place } character, Account: not null } || Fields?.At(place.World, asked.X, asked.Y) is not { } resource
+        if (client is not { Character: { Place: var place } character, Account: not null } || Fields?.At(place with { X = asked.X, Y = asked.Y }) is not { } resource
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
         if (Math.Max(Math.Abs(place.X - asked.X), Math.Abs(place.Y - asked.Y)) > Reach || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)

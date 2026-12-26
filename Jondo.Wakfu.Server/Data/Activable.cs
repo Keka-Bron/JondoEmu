@@ -19,6 +19,7 @@ public enum ActivableEffect
     Contracts = 11,
     Item = 12,
     Heal = 13,
+    Bridge = 15,
 }
 
 /// <summary>One of the things that happen, if its condition holds.</summary>

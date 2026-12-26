@@ -12,6 +12,9 @@ public sealed class CharacterHandler(
 {
     private const int SuggestedNames = 10;
 
+    /// <summary>What else its client has to know of the account before it chooses.</summary>
+    public Func<WakfuConnection, Task> Telling { get; set; } = _ => Task.CompletedTask;
+
     private static class CreationCode
     {
         public const int Done = 0;
@@ -33,6 +36,7 @@ public sealed class CharacterHandler(
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
         await looks.TellAsync(client);
+        await Telling(client);
         await items.SendOutfitsAsync(client, owned);
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));       // one of the breeds looks at it on that screen
         await client.SendAsync(new CharacterList([.. owned.Select(character => (WorldEntry.SheetOf(character) with { Worn = items.Seen(character) }).ForTheList())]));

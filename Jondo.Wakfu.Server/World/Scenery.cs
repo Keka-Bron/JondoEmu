@@ -37,7 +37,7 @@ public sealed class Scenery
         || elements.Of(place.World).Values.Any(element => element.Kind == kind && Math.Max(Math.Abs(element.X - place.X), Math.Abs(element.Y - place.Y)) <= Reach);
 
     /// <summary>What else there is in the cells that come into sight.</summary>
-    public Func<long, Func<Place, bool>, IEnumerable<IToClient>> More { get; set; } = (_, _) => [];
+    public Func<Place, Func<Place, bool>, IEnumerable<IToClient>> More { get; set; } = (_, _) => [];
 
     /// <summary>The world has just been loaded: the client is on its square and has nothing yet.</summary>
     public Task ArriveAsync(WakfuConnection client)
@@ -125,7 +125,7 @@ public sealed class Scenery
         ];
         if (fresh.Count > 0)
             await client.SendAsync(new ElementsAppear(fresh));
-        foreach (IToClient more in More(place.World, cell => SquareOf(cell) is var of && Touch(of, square) && !(sameWorld && Touch(of, last))))
+        foreach (IToClient more in More(place, cell => SquareOf(cell) is var of && Touch(of, square) && !(sameWorld && Touch(of, last))))
             await client.SendAsync(more);
     }
 

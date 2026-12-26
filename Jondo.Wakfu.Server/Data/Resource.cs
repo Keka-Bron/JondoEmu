@@ -11,6 +11,9 @@ public enum ResourceKind
     /// <summary>Monsters about to come out of the ground.</summary>
     Sprout = 16,
     Fish = 20,
+
+    /// <summary>What nobody wants in a ranch: weeds, rocks and dung.</summary>
+    Litter = 26,
 }
 
 /// <summary>What one can get of a resource at one of its steps.</summary>

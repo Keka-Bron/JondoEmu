@@ -40,6 +40,11 @@ public enum ElementKind : short
     ArtisansBook = 80,
     RiftEntrance = 83,
     Stele = 84,
+
+    /// <summary>What takes to the ranches from a haven bag, the chest with what the creatures of a ranch give, and the door of each of them.</summary>
+    RanchZaap = 85,
+    RanchChest = 86,
+    RanchDoor = 87,
     EnchantingTable = 78,
 }
 

@@ -42,4 +42,7 @@ public enum TableId
     AbilityCategory = 136,
     InfiniteWaves = 147,
     Stele = 151,
+    RanchBiome = 154,
+    RanchBuilding = 156,
+    RanchMonster = 160,
 }

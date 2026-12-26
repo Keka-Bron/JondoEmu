@@ -43,13 +43,19 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>What to do when monsters come out of the ground.</summary>
     public Func<int, Place, Task> Hatched { get; init; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>What there was in a world of somebody's own, and what to do when that changes.</summary>
+    public Func<Place, IEnumerable<GrowingResource>> Kept { get; set; } = _ => [];
+
+    public Action<Place, IReadOnlyCollection<GrowingResource>> Changed { get; set; } = (_, _) => { };
+
     private readonly Lock _gate = new();
     private readonly WorldElements _elements;
     private readonly WorldMaps _maps;
     private readonly Territories _territories;
     private readonly IReadOnlyDictionary<int, Resource> _all;
     private readonly IReadOnlyDictionary<int, Soil> _soils;
-    private readonly Dictionary<long, Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
+    /// <summary>By world, and by whose it is when it is of somebody: every other copy of a world has the same.</summary>
+    private readonly Dictionary<(long World, long Copy), Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
     private readonly Population _population;
     private readonly CancellationTokenSource _stop = new();
@@ -63,16 +69,19 @@ public sealed class ResourceFields : IAsyncDisposable
         _growing = GrowAsync();
     }
 
-    public IReadOnlyCollection<GrowingResource> In(long world)
+    public IReadOnlyCollection<GrowingResource> In(long world) => In(new Place(world, 0, 0, 0));
+
+    /// <summary>What there is in the world of a place, or in the copy of it that it is in.</summary>
+    public IReadOnlyCollection<GrowingResource> In(Place place)
     {
         lock (_gate)
-            return [.. Of(world).Values];
+            return [.. Of(place).Values];
     }
 
-    public GrowingResource? At(long world, int x, int y)
+    public GrowingResource? At(Place cell)
     {
         lock (_gate)
-            return Of(world).GetValueOrDefault((x, y));
+            return Of(cell).GetValueOrDefault((cell.X, cell.Y));
     }
 
     /// <summary>The floor of a cell that is nearest to a height.</summary>
@@ -80,7 +89,7 @@ public sealed class ResourceFields : IAsyncDisposable
         .Where(each => _maps.CanStand(each)).OrderBy(each => Math.Abs(each.Altitude - cell.Altitude)).Select(each => (Place?)each).FirstOrDefault();
 
     /// <summary>Whether a seed would have room in a cell.</summary>
-    public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell.World, cell.X, cell.Y) is null
+    public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell) is null
         && !_elements.Of(cell.World).Values.Any(element => (element.X, element.Y) == (cell.X, cell.Y));
 
     /// <summary>Puts in the ground something that will grow.</summary>
@@ -90,8 +99,9 @@ public sealed class ResourceFields : IAsyncDisposable
             return null;
         var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = _clock.GetUtcNow() + Growing };
         lock (_gate)
-            if (!Of(cell.World).TryAdd((cell.X, cell.Y), made))
+            if (!Of(cell).TryAdd((cell.X, cell.Y), made))
                 return null;
+        Tell(cell);
         await Population.TellAsync(_population.Everybody().Where(client => client.Character is { } character && Population.InSight(character.Place, cell))
             .Select(client => (client, (IToClient)new ResourceAppears(made.Sheet))));
         return made;
@@ -111,10 +121,12 @@ public sealed class ResourceFields : IAsyncDisposable
                 continue;
             var one = new GrowingResource(what, cell, step) { Planted = true, GrowsAt = DateTimeOffset.MaxValue };
             lock (_gate)
-                if (Of(cell.World).TryAdd((cell.X, cell.Y), one))
+                if (Of(cell).TryAdd((cell.X, cell.Y), one))
                     made.Add(one);
         }
 
+        if (made.Count > 0)
+            Tell(made[0].Place);
         await Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
             made.Where(each => Population.InSight(client.Character!.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
         return made;
@@ -126,13 +138,15 @@ public sealed class ResourceFields : IAsyncDisposable
         List<GrowingResource> gone = [];
         lock (_gate)
             foreach (GrowingResource resource in some)
-                if (Of(resource.Place.World).GetValueOrDefault((resource.Place.X, resource.Place.Y)) == resource && resource.Taker is null)
+                if (Of(resource.Place).GetValueOrDefault((resource.Place.X, resource.Place.Y)) == resource && resource.Taker is null)
                 {
                     resource.Step = Resource.Taken;
-                    Of(resource.Place.World).Remove((resource.Place.X, resource.Place.Y));
+                    Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
                     gone.Add(resource);
                 }
 
+        foreach (GrowingResource resource in gone.DistinctBy(each => KeyOf(each.Place)))
+            Tell(resource.Place);
         await TellAsync(gone);
     }
 
@@ -159,17 +173,38 @@ public sealed class ResourceFields : IAsyncDisposable
             resource.Step = Resource.Taken;
             resource.GrowsAt = _clock.GetUtcNow() + Growing;
             if (resource.Planted)
-                Of(resource.Place.World).Remove((resource.Place.X, resource.Place.Y));
+                Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
         }
 
+        Tell(resource.Place);
         await TellAsync([resource]);
     }
 
-    private Dictionary<(int X, int Y), GrowingResource> Of(long world)
+    private static (long World, long Copy) KeyOf(Place place) => (place.World, Math.Min(place.Copy, 0));
+
+    /// <summary>Has what somebody owns kept, as it is now.</summary>
+    private void Tell(Place place)
     {
-        if (_worlds.TryGetValue(world, out Dictionary<(int, int), GrowingResource>? field))
+        if (place.Copy < 0)
+            Changed(place, In(place));
+    }
+
+    /// <summary>A resource as it was left.</summary>
+    public GrowingResource? Restore(int kind, Place cell, int step, DateTimeOffset growsAt, bool planted) =>
+        _all.TryGetValue(kind, out Resource? what) && FloorAt(cell) is { } floor ? new GrowingResource(what, floor, step) { Planted = planted, GrowsAt = growsAt } : null;
+
+    private Dictionary<(int X, int Y), GrowingResource> Of(Place place)
+    {
+        if (_worlds.TryGetValue(KeyOf(place), out Dictionary<(int, int), GrowingResource>? field))
             return field;
-        _worlds[world] = field = [];
+        _worlds[KeyOf(place)] = field = [];
+        long world = place.World;
+        if (place.Copy < 0)
+        {
+            foreach (GrowingResource resource in Kept(place))
+                field[(resource.Place.X, resource.Place.Y)] = resource;
+            return field;
+        }
         if (!_territories.Worlds.Contains(world))
             return field;
         HashSet<(int, int)> kept = [.. _elements.Of(world).Values.Select(element => (element.X, element.Y))];
@@ -226,7 +261,7 @@ public sealed class ResourceFields : IAsyncDisposable
     public IReadOnlyDictionary<int, int> Count(Territory land)
     {
         lock (_gate)
-            return Of(land.World).Values.Where(each => each.Step != Resource.Taken && land.Has(each.Place)).GroupBy(each => (int)each.Kind.Kind).ToDictionary(same => same.Key, same => same.Count());
+            return Of(new Place(land.World, 0, 0, 0)).Values.Where(each => each.Step != Resource.Taken && land.Has(each.Place)).GroupBy(each => (int)each.Kind.Kind).ToDictionary(same => same.Key, same => same.Count());
     }
 
     private async Task GrowAsync()
@@ -248,6 +283,8 @@ public sealed class ResourceFields : IAsyncDisposable
                             grown.Add(resource);
                         }
 
+                foreach (GrowingResource resource in grown.DistinctBy(each => KeyOf(each.Place)))
+                    Tell(resource.Place);
                 await TellAsync(grown);
                 await ClearAsync(hatched);
                 foreach (GrowingResource resource in hatched)

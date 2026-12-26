@@ -72,6 +72,14 @@ public sealed record ActorWalk(long ActorId, WalkPath Path) : IToClient
     }
 }
 
+/// <summary>The player leaves the world it is in: its client forgets everything of it, and waits for the next one.</summary>
+public sealed record WorldLeft : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+    }
+}
+
 /// <summary>Somebody is all at once somewhere else of the same world.</summary>
 public sealed record ActorTeleport(long ActorId, int X, int Y, short Altitude) : IToClient
 {

@@ -9,6 +9,9 @@ namespace Jondo.Wakfu.Server.Homes;
 /// <summary>The haven bags: going in, coming out, and the gems that open their rooms.</summary>
 public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, ItemHandler items, Population population, Action<string> log)
 {
+    /// <summary>Whether somebody is where a haven bag cannot be opened.</summary>
+    public Func<WakfuConnection, bool> IsAway { get; set; } = _ => false;
+
     private readonly Lock _gate = new();
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -47,7 +50,7 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
             return;
         bool own = owner == 0 || owner == character.Id;
         WakfuConnection? host = own ? client : population.Everybody().FirstOrDefault(each => each.Character?.Id == owner);
-        if (items.IsBusy(client) || client.Run is not null || character.Place.World == HavenBag.World || host?.Character is not { } master
+        if (items.IsBusy(client) || IsAway(client) || client.Run is not null || character.Place.World == HavenBag.World || host?.Character is not { } master
             || (store.Of(master.Id) is var bag && !own && (bag.Locked || host.Character.Place is not { World: HavenBag.World } there || there.Copy != HavenBag.CopyOf(master.Id))))
         {
             await client.SendAsync(new HavenBagRefused(own));

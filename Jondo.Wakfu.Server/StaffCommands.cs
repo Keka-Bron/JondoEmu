@@ -52,6 +52,8 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             return true;
         }
 
+        if (place.World == character.Place.World)
+            place = place with { Copy = character.Place.Copy };
         log($"staff: character {character.Id} goes to {place}");
         await worlds.TravelAsync(client, place);
         return true;

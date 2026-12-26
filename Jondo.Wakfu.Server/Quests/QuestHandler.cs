@@ -17,6 +17,9 @@ public sealed class QuestHandler(
     /// <summary>How near of its first goal a quest that nobody gives begins, in cells.</summary>
     private const int InView = 15;
 
+    /// <summary>How near of where a goal is one has to be for its scene to be played there.</summary>
+    private const int SceneReach = 30;
+
     /// <summary>The quests of the client; none without its folder.</summary>
     public QuestBook? Book { get; private set; }
 
@@ -102,7 +105,12 @@ public sealed class QuestHandler(
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 CraftLevel = craft => CraftLevelOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
+                IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
             } : null;
+
+    public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
+
+    public Func<WakfuConnection, int, bool> CanBridge { get; set; } = (_, _) => false;
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public Func<long, IReadOnlyCollection<int>, int> MonstersIn { get; set; } = (_, _) => 0;
@@ -210,9 +218,9 @@ public sealed class QuestHandler(
         await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal] is { Win: false } how && how.Level <= level).Select(goal => (goal, 1)));
     }
 
-    private static bool IsNear(QuestBook book, int goal, Place place) =>
+    private static bool IsNear(QuestBook book, int goal, Place place, int reach = 0) =>
         book.Goals[goal].Places.Any(each => each.World == place.World
-            && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= book.Content.Goals[goal].Reach);
+            && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= (reach > 0 ? reach : book.Content.Goals[goal].Reach));
 
     /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
     public async Task<bool> StartAsync(WakfuConnection client, int quest)
@@ -261,6 +269,8 @@ public sealed class QuestHandler(
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
             await client.SendAsync(new QuestGoalDone(character.Id, goal));
+            if (content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
+                await client.SendAsync(new SceneMoment(scene[0], scene[1]));
             if (quest.Goals.All(each => quests.Goals.Contains(each.Id)))
                 await FinishAsync(client, quest);
         }

@@ -4,10 +4,13 @@ using System.IO.Compression;
 
 namespace Jondo.Wakfu.Server.Data;
 
-/// <summary>What each item is called in each language of the client (<c>contents/i18n</c>), to look for them by name.</summary>
-public sealed class ItemNames(string clientFolder)
+/// <summary>What each thing of a sort is called in each language of the client (<c>contents/i18n</c>).</summary>
+/// <param name="sort">The client's number of the texts of that sort.</param>
+public sealed class ItemNames(string clientFolder, int sort = ItemNames.Items)
 {
-    private const string Key = "content.15.";
+    public const int Items = 15, Monsters = 7;
+
+    private readonly string Key = $"content.{sort}.";
 
     /// <summary>By the client's own numbers.</summary>
     private static readonly string[] Languages = ["fr", "en", "es", "pt"];
@@ -20,6 +23,9 @@ public sealed class ItemNames(string clientFolder)
         string name = Languages[language >= 0 && language < Languages.Length ? language : 1];
         return _names.GetOrAdd(name, each => new(() => Read(each))).Value.GetValueOrDefault(item, "");
     }
+
+    /// <param name="language">Its two letters.</param>
+    public string Of(int item, string language) => Of(item, Math.Max(0, Array.IndexOf(Languages, language) is var at && at < 0 ? 1 : at));
 
     /// <summary>Whether a name has some text in it, or is it; accents and capitals do not count.</summary>
     public bool Matches(int item, int language, string text, bool whole)

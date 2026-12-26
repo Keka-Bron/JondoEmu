@@ -60,6 +60,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly QuestHandler _quests;
     private readonly ChallengeHandler _challenges;
     private readonly EcosystemHandler _ecosystems;
+    private readonly RanchHandler _ranches;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -111,7 +112,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = pets.GetOffAsync;
         _fights.Fell = pets.FellAsync;
-        _scenery.More = _crafts.In;
+        _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where));
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
@@ -123,7 +124,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _fights.HeroEarnsAsync = heroes.EarnAsync;
         _builds.HeroesOf = heroes.With;
         _fights.FollowerEarnsAsync = companions.EarnAsync;
-        _uses = new ItemUses(_items, looks, _quests, _crafts, companions, world, log);
+        _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);
+        _ranches.AddTo(_handlers);
+        _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log);
         _uses.AddTo(_handlers);
         world.Copies.PartyOf = _parties.With;
         world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
@@ -146,8 +149,11 @@ public sealed class WakfuServer : IAsyncDisposable
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
-        world.Back = bags.Back;
-        _walks.HasFloor = bags.HasFloor;
+        world.Back = character => _ranches.Back(character) ?? bags.Back(character);
+        _walks.HasFloor = (client, cell) => _ranches.HasFloor(client, cell) ?? bags.HasFloor(client, cell);
+        _devices.BridgeAsync = _ranches.BridgeAsync;
+        _quests.IsInRanch = _ranches.IsIn;
+        _quests.CanBridge = _ranches.CanBridge;
         new EnchantingHandler(_items, _scenery, log).AddTo(_handlers);
         _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
         _guildChests.AddTo(_handlers);
@@ -165,7 +171,8 @@ public sealed class WakfuServer : IAsyncDisposable
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
-        _devices.Machines = machines.UseAsync;
+        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action);
+        bags.IsAway = _ranches.IsIn;
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _crafts.GetUp = machines.StandAsync;
         NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
@@ -180,6 +187,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents = new Residents(people, _quests, log);
         _travels.IsHeld = _residents.IsPlaying;
         world.Parting = _residents.PartAsync;
+        world.Coming = _ranches.ComingAsync;
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
         world.Before = nations.ArriveAsync;
@@ -195,7 +203,7 @@ public sealed class WakfuServer : IAsyncDisposable
         };
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
-        var choice = new CharacterHandler(settings, characters, world, _items, looks, log);
+        var choice = new CharacterHandler(settings, characters, world, _items, looks, log) { Telling = _ranches.TellAsync };
         choice.AddTo(_handlers);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
@@ -234,6 +242,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _fights.Won = _challenges.BeatenAsync;
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
+        _ranches.UseClient(folder, _walks.Maps, fields);
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
@@ -341,6 +350,7 @@ public sealed class WakfuServer : IAsyncDisposable
         await _accepting;
         await _challenges.DisposeAsync();
         await _ecosystems.DisposeAsync();
+        await _ranches.DisposeAsync();
         await _nations.DisposeAsync();
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();

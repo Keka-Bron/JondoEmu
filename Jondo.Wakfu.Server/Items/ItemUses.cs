@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Companions;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
@@ -10,14 +11,17 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Items;
 
 /// <summary>What the items of the bags do when somebody uses them: they teach, open, give or take somewhere.</summary>
-public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, CraftHandler crafts, CompanionHandler companions, WorldEntry worlds, Action<string> log)
+public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, QuestHandler quests, CraftHandler crafts, CompanionHandler companions, RanchHandler ranches, WorldEntry worlds, Action<string> log)
 {
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
     internal static class Use
     {
         public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59;
+            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Creature = 62, RanchBuilding = 63;
     }
+
+    /// <summary>How many numbers there are, in what teaches of the ranches, before the list of what it is about.</summary>
+    private const int ListedAfter = 2;
 
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
     private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
@@ -88,6 +92,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
                     foreach (int recipe in news)
                         await looks.LearnRecipeAsync(client, _recipes[recipe].Craft, recipe);
                 },
+            Use.Creature when ranches.HasRoom(client) => () => ranches.AddAsync(client, [.. numbers.Skip(ListedAfter)]),
+            Use.RanchBuilding when !ranches.Knows(client, numbers.Skip(ListedAfter)) => () => ranches.LearnAsync(client, numbers.Skip(ListedAfter)),
             _ => null,
         };
     }

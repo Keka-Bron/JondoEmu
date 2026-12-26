@@ -17,6 +17,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
 
     /// <summary>Begins the fight of the rift somebody is in; false when it is in none.</summary>
+    /// <summary>What builds a bridge of a ranch.</summary>
+    public Func<WakfuConnection, int, Task> BridgeAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     public Func<WakfuConnection, Task<bool>> RiftBegins { get; set; } = _ => Task.FromResult(false);
 
     /// <summary>Those that work by themselves; false for all the others.</summary>
@@ -62,7 +65,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         int.TryParse(element.Parameter, out int id) ? _activables.GetValueOrDefault(id)?.Actions : null;
 
     private IEnumerable<ActivableGroup> GroupsFor(WakfuConnection client, ActivableAction action) =>
-        quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When)) : [];
+        quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => questions.Holds(step.When)))) : [];
 
     private async Task UseAsync(WakfuConnection client, ActivableAction? action)
     {
@@ -116,6 +119,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 break;
             case ActivableEffect.Quest:
                 await quests.StartAsync(client, Number(0));
+                break;
+            case ActivableEffect.Bridge:
+                await BridgeAsync(client, Number(0));
                 break;
             case ActivableEffect.Item:
                 await items.GiveAsync(client, Number(0), Math.Max(1, Number(1)));
