@@ -11,6 +11,9 @@ public sealed record DungeonRun(Dungeon Dungeon, int Level = Stasis.Normal, bool
     /// <summary>Once a fight has been won it can only be made easier.</summary>
     public bool Begun { get; init; }
 
+    /// <summary>The turns that all its fights so far have taken.</summary>
+    public int Turns { get; init; }
+
     /// <summary>The run of somebody that goes in, with what it asked for.</summary>
     public static DungeonRun? Into(Dungeon? dungeon, int playerLevel, int stasis, bool competitive) => dungeon is null ? null
         : new(dungeon, dungeon.HasStasis ? Stasis.Clamp(stasis) : Stasis.Normal, dungeon.HasStasis && competitive && playerLevel <= dungeon.HighestLevel);

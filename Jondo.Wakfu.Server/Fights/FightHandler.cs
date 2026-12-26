@@ -184,6 +184,9 @@ public sealed class FightHandler(
     /// <summary>What somebody was doing ends when it goes to fight.</summary>
     public Func<WakfuConnection, Task> Begins { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Some players have beaten together the boss of a dungeon, in the competition, in so many turns.</summary>
+    public Func<IReadOnlyList<WakfuConnection>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>Somebody has fallen against monsters.</summary>
     public Func<WakfuConnection, Task> Fell { get; set; } = _ => Task.CompletedTask;
 
@@ -409,10 +412,14 @@ public sealed class FightHandler(
                 continue;
             await quests.BeatenAsync(client, [.. group!.Monsters.Select(monster => monster.Kind.Id)]);
             if (client.Run is { } run)
-                client.Run = run with { Begun = true };
+                client.Run = run with { Begun = true, Turns = run.Turns + result.Rounds };
             if (group.Area.Boss != 0)
                 await quests.ClearedAsync(client, group.Area.Dungeon,
                     fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss);
         }
+
+        WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
+        if (won && group!.Area.Boss != 0 && winners.All(client => client.Run is { Competitive: true }) && winners[0].Run is { } done)
+            await DungeonDone(winners, done, result.Rounds);
     }
 }
