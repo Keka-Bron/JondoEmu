@@ -66,6 +66,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private IReadOnlyDictionary<int, IReadOnlyList<(int Challenge, string When)>> _lists = new Dictionary<int, IReadOnlyList<(int, string)>>();
     private IReadOnlyDictionary<int, IReadOnlyList<int>> _groups = new Dictionary<int, IReadOnlyList<int>>();
 
+    /// <summary>Told of whoever does one.</summary>
+    public Func<WakfuConnection, Task> Done { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Somebody has done something good for a territory of a nation.</summary>
     public Func<WakfuConnection, int, int, Task> Served { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -271,6 +274,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         }
 
         await quests.ChallengedAsync(client, challenge.Id);
+        await Done(client);
     }
 
     /// <summary>Somebody has won a fight.</summary>

@@ -120,6 +120,17 @@ public sealed record Find(IReadOnlyList<int> Monsters, int Item, int Percent, st
     public int Quantity { get; init; } = 1;
 }
 
+/// <summary>What comes of something that a player gets done, wherever it does it or in one world only.</summary>
+/// <param name="What">A <c>fight</c> it wins against monsters, or a <c>challenge</c> of a territory.</param>
+public sealed record Feat(string What, string When, Deed Deed)
+{
+    /// <summary>Where; 0 is anywhere.</summary>
+    public long World { get; init; }
+
+    /// <summary>In a fight, one of these has to be among the beaten; nobody is any of them.</summary>
+    public IReadOnlyList<int> Monsters { get; init; } = [];
+}
+
 /// <summary>Something of a world that is only there for whom its condition holds.</summary>
 public sealed record Reveal(long Element, string When);
 
@@ -138,12 +149,14 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
     public IReadOnlyList<Touch> Touches { get; init; } = [];
     public IReadOnlyList<Find> Finds { get; init; } = [];
 
+    public IReadOnlyList<Feat> Feats { get; init; } = [];
+
     /// <summary>What the client keeps hidden, and in whose eyes it is there: nothing happens with those, see <see cref="Touches"/>.</summary>
     public IReadOnlyList<Reveal> Reveals { get; init; } = [];
 
     /// <summary>Every quest that any of that gives.</summary>
     public IReadOnlyCollection<int> Quests =>
-        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
+        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Feats.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
 
     public static NpcContent Read(string file) =>
         JsonSerializer.Deserialize<NpcContent>(File.ReadAllText(file), JsonSerializerOptions.Web)
@@ -162,7 +175,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
                     Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
-                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Reveals = [.. all.Reveals, .. more.Reveals],
+                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Reveals = [.. all.Reveals, .. more.Reveals],
                 };
         return all;
     }
@@ -191,6 +204,10 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private ILookup<long, ProtectorSheet> _protectors = Enumerable.Empty<ProtectorSheet>().ToLookup(_ => 0L);
 
     public IReadOnlyList<ProtectorSheet> ProtectorsIn(long world) => [.. _protectors[world]];
+
+    /// <summary>Another nation has a territory.</summary>
+    public void Give(int protector, int nation) =>
+        _protectors = _protectors.SelectMany(world => world.Select(sheet => (world.Key, Sheet: sheet.Id == protector ? sheet with { Nation = nation } : sheet))).ToLookup(each => each.Key, each => each.Sheet);
 
     /// <summary>Ours: who looks after a territory when the client's quests put nobody there, by its nation.</summary>
     private static readonly Dictionary<int, int> _keepers = new() { [30] = 4862, [31] = 4863, [32] = 4864, [33] = 4865 };
@@ -319,6 +336,16 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             if (beaten.Count(find.Monsters.Contains) is > 0 and var there && questions.Holds(find.When)
                 && Enumerable.Range(0, there).Count(_ => Random.Shared.Next(100) < find.Percent) is > 0 and var found)
                 await GiveAsync(client, find.Item, found * find.Quantity);
+        await DoneAsync(client, "fight", beaten);
+    }
+
+    /// <summary>A player has got something done that a story may be waiting for.</summary>
+    public async Task DoneAsync(WakfuConnection client, string what, IReadOnlyList<int>? beaten = null)
+    {
+        long world = client.Character?.Place.World ?? 0;
+        if (_dialogs.Count > 0 && content.Feats.FirstOrDefault(feat => feat.What == what && (feat.World == 0 || feat.World == world)
+                && (feat.Monsters.Count == 0 || beaten?.Any(feat.Monsters.Contains) == true) && quests.QuestionsOf(client)?.Holds(feat.When) == true) is { } done)
+            await DoAsync(client, done.Deed);
     }
 
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>

@@ -23,6 +23,18 @@ internal sealed class HandClock : TimeProvider
             alarm.Ring();
     }
 
+    /// <summary>Goes on, a while at a time, until something comes of it.</summary>
+    public async Task<T> UntilAsync<T>(Task<T> what, TimeSpan each)
+    {
+        while (!what.IsCompleted)
+        {
+            Advance(each);
+            await Task.Delay(20);
+        }
+
+        return await what;
+    }
+
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan due, TimeSpan period)
     {
         var alarm = new Alarm(this, callback, state);
@@ -33,13 +45,21 @@ internal sealed class HandClock : TimeProvider
     private sealed class Alarm(HandClock clock, TimerCallback callback, object? state) : ITimer
     {
         public long At { get; private set; }
-        public void Ring() => callback(state);
+        private TimeSpan _every = Timeout.InfiniteTimeSpan;
+
+        public void Ring()
+        {
+            if (_every > TimeSpan.Zero)
+                Change(_every, _every);
+            callback(state);
+        }
 
         public bool Change(TimeSpan due, TimeSpan period)
         {
             lock (clock._alarms)
             {
                 clock._alarms.Remove(this);
+                _every = period;
                 if (due >= TimeSpan.Zero)
                 {
                     At = clock._now + due.Ticks;

@@ -49,6 +49,7 @@ public enum ElementKind : short
     EnchantingTable = 78,
 
     /// <summary>Where the demonic pacts are offered, and where what they give is taken out.</summary>
+    BattleEntrance = 76,
     PactBoard = 81,
     PactAltar = 82,
 }

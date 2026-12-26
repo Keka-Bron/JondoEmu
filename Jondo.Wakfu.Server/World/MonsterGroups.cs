@@ -183,6 +183,47 @@ public sealed class MonsterGroups : IAsyncDisposable
         return come;
     }
 
+    /// <summary>Whether some are still about.</summary>
+    public bool IsAbout(MonsterGroup group)
+    {
+        lock (_gate)
+            return _groups.Contains(group);
+    }
+
+    /// <summary>The first of a group goes along a road, cell after cell from where it is; false when it cannot.</summary>
+    public async Task<bool> MarchAsync(MonsterGroup group, IReadOnlyList<Place> road)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        lock (_gate)
+        {
+            if (group.Fighting || !_groups.Contains(group) || road.Count == 0)
+                return false;
+            WorldMonster monster = group.Monsters[0];
+            Place start = road[0], at = start;
+            List<Step> steps = [];
+            foreach (Place next in road.Skip(1))
+            {
+                if (Steps(at).Where(way => way.Place == next).Select(way => (Step?)way.Step).FirstOrDefault() is not { } step)
+                    return false;
+                steps.Add(step);
+                at = next;
+            }
+
+            if (steps.Count > 0)
+            {
+                monster.Direction = steps[^1].Direction;
+                var walk = new ActorWalk(monster.Id, new WalkPath(start.X, start.Y, start.Altitude, steps));
+                news.AddRange(group.Watchers.Select(client => (client, (IToClient)walk)));
+            }
+
+            monster.Place = monster.Home = at;
+            Show(group, news);
+        }
+
+        await Population.TellAsync(news);
+        return true;
+    }
+
     /// <summary>Takes some groups away; those in a fight go when it ends.</summary>
     public async Task SendAwayAsync(IEnumerable<MonsterGroup> groups)
     {
@@ -312,7 +353,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             taken.Add((own.X, own.Y));
             Monster kind = area.Together ? kinds[monsters.Count] : monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
             int highest = Math.Max(kind.MinLevel, area.MaxLevel > 0 ? Math.Min(kind.MaxLevel, area.MaxLevel) : kind.MaxLevel);
-            monsters.Add(new WorldMonster(--_lastId, kind, _dice.Next(kind.MinLevel, highest + 1), own)
+            monsters.Add(new WorldMonster(--_lastId, kind, kind.MinLevel >= Monster.OfAnyLevel && area.Level > 0 ? area.Level : _dice.Next(kind.MinLevel, highest + 1), own)
             {
                 Direction = _dice.Next(4) * 2 + 1,
             });

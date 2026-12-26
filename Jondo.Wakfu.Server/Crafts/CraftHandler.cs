@@ -105,7 +105,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
         if (Math.Max(Math.Abs(place.X - asked.X), Math.Abs(place.Y - asked.Y)) > Reach || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
-            || !Fields.Hold(resource, client))
+            || quests.QuestionsOf(client)?.Holds(collect.When) == false || !Fields.Hold(resource, client))
         {
             log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
             return;
@@ -258,7 +258,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task GetAsync(WakfuConnection client, GrowingResource resource, Collect collect)
     {
-        await Fields!.LetGoAsync(resource, taken: true);
+        await Fields!.LetGoAsync(resource, taken: true, collect.Next == 0 ? Resource.Taken : collect.Next);
         await TellEndAsync(client, resource, collect);
         foreach (var (item, quantity) in _loot.GetValueOrDefault(collect.LootList)?.Draw(Random.Shared) ?? [])
             await items.GiveAsync(client, item, (await ShareAsync(client, item, quantity)).Own);

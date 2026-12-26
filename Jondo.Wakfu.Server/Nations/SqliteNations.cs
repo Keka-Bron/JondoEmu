@@ -53,6 +53,11 @@ public interface IWakfuNations
 
     /// <param name="link">Null to forget it.</param>
     void Link(int nation, int other, bool wanted, int? link);
+
+    /// <summary>The territories that are no longer of the nation they began with, by the number of who looks after them.</summary>
+    IReadOnlyDictionary<int, int> Conquests();
+
+    void Conquer(int protector, int nation);
 }
 
 public sealed class SqliteNations : IWakfuNations
@@ -70,6 +75,7 @@ public sealed class SqliteNations : IWakfuNations
             CREATE TABLE IF NOT EXISTS WakfuLaws (Nation INTEGER PRIMARY KEY, Laws TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuMinisters (Nation INTEGER NOT NULL, Rank INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Nation, Rank));
             CREATE TABLE IF NOT EXISTS WakfuOpinions (Nation INTEGER NOT NULL, Character INTEGER NOT NULL, Opinion INTEGER NOT NULL, PRIMARY KEY (Nation, Character));
+            CREATE TABLE IF NOT EXISTS WakfuConquests (Protector INTEGER PRIMARY KEY, Nation INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuNationLinks (Nation INTEGER NOT NULL, Other INTEGER NOT NULL, Wanted INTEGER NOT NULL, Link INTEGER NOT NULL, PRIMARY KEY (Nation, Other, Wanted))
             """);
     }
@@ -158,6 +164,10 @@ public sealed class SqliteNations : IWakfuNations
         else
             Run("DELETE FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", ("$nation", nation), ("$rank", rank));
     }
+
+    public IReadOnlyDictionary<int, int> Conquests() => Read("SELECT Protector, Nation FROM WakfuConquests", row => (row.GetInt32(0), row.GetInt32(1))).ToDictionary();
+
+    public void Conquer(int protector, int nation) => Run("INSERT OR REPLACE INTO WakfuConquests VALUES ($protector, $nation)", ("$protector", protector), ("$nation", nation));
 
     public int Popularity(int nation) => Read("SELECT COALESCE(SUM(Opinion), 0) FROM WakfuOpinions WHERE Nation = $nation", row => row.GetInt32(0), ("$nation", nation)).Single();
 

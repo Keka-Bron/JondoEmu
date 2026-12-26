@@ -97,13 +97,12 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell) || !Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y)))
             return null;
-        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = _clock.GetUtcNow() + Growing };
+        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + Growing };
         lock (_gate)
             if (!Of(cell).TryAdd((cell.X, cell.Y), made))
                 return null;
         Tell(cell);
-        await Population.TellAsync(_population.Everybody().Where(client => client.Character is { } character && Population.InSight(character.Place, cell))
-            .Select(client => (client, (IToClient)new ResourceAppears(made.Sheet))));
+        await AppearAsync(made);
         return made;
     }
 
@@ -130,6 +129,34 @@ public sealed class ResourceFields : IAsyncDisposable
         await Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
             made.Where(each => Population.InSight(client.Character!.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
         return made;
+    }
+
+    /// <summary>The client never forgets what there was in a cell: when it is the same again, it only has to change its step.</summary>
+    private Task AppearAsync(GrowingResource made) => Population.TellAsync(_population.Everybody()
+        .Where(client => client.Character is { } character && Population.InSight(character.Place, made.Place))
+        .SelectMany(client => new (WakfuConnection, IToClient)[]
+        {
+            (client, new ResourceAppears(made.Sheet)), (client, new ResourceGrows(made.Place.X, made.Place.Y, made.Place.Altitude, made.Step)),
+        }));
+
+    /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
+    public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step)
+    {
+        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell))
+            return null;
+        var made = new GrowingResource(what, cell, step) { GrowsAt = DateTimeOffset.MaxValue };
+        lock (_gate)
+            if (!Of(cell).TryAdd((cell.X, cell.Y), made))
+                return null;
+        await AppearAsync(made);
+        return made;
+    }
+
+    public Task StepAsync(GrowingResource resource, int step)
+    {
+        lock (_gate)
+            resource.Step = step;
+        return TellAsync([resource]);
     }
 
     /// <summary>Takes away those that nobody is getting anything of.</summary>
@@ -163,16 +190,19 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>Whoever had it lets it go, with or without taking what it had.</summary>
-    public async Task LetGoAsync(GrowingResource resource, bool taken)
+    /// <param name="next">The step it is left at.</param>
+    public async Task LetGoAsync(GrowingResource resource, bool taken, int next = Resource.Taken)
     {
         lock (_gate)
         {
             resource.Taker = null;
             if (!taken)
                 return;
-            resource.Step = Resource.Taken;
-            resource.GrowsAt = _clock.GetUtcNow() + Growing;
-            if (resource.Planted)
+            bool stays = next != Resource.Taken && resource.Kind.Steps.ContainsKey(next);
+            resource.Step = stays ? next : Resource.Taken;
+            if (resource.GrowsAt != DateTimeOffset.MaxValue)
+                resource.GrowsAt = _clock.GetUtcNow() + Growing;
+            if (resource.Planted && !stays)
                 Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
         }
 
@@ -180,7 +210,10 @@ public sealed class ResourceFields : IAsyncDisposable
         await TellAsync([resource]);
     }
 
-    private static (long World, long Copy) KeyOf(Place place) => (place.World, Math.Min(place.Copy, 0));
+    private (long World, long Copy) KeyOf(Place place) => (place.World, IsApart(place) ? place.Copy : Math.Min(place.Copy, 0));
+
+    /// <summary>Whether what grows in a copy of a world is of that copy alone.</summary>
+    public Func<Place, bool> IsApart { get; set; } = _ => false;
 
     /// <summary>Has what somebody owns kept, as it is now.</summary>
     private void Tell(Place place)

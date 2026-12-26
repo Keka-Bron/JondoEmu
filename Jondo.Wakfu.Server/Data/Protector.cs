@@ -8,7 +8,7 @@ public readonly record struct Wanted(int Family, int Fewest, int Most);
 public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
 {
     /// <summary>The nation that holds its territory; 0 when none does.</summary>
-    public int Nation { get; init; }
+    public int Nation { get; set; }
 
     /// <summary>The list of the challenges that come up in it, and that of its archmonsters.</summary>
     public int Challenges { get; init; }

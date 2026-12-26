@@ -41,6 +41,11 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),
             "getachievementcategorycompletecount" => Of(first).Count(quest => log.Finished.ContainsKey(quest.Id)),
             "getachievementcategorycount" => Of(first).Count(),
+            "hasstate" => Yes(client.States.ContainsKey(first)),
+            "hasworldproperty" => Yes(client.States.Values.Any(state => state.Properties.Contains(first))),
+            "getcharacinpct" => 100,                     // out of a fight everybody is whole
+            "getbattlegroundterritoryid" => -1,
+            "getpvpstate" => (int)client.Pact,
             "getreallevel" or "getlevel" => level,
             "getinstanceid" => character.Place.World,
             "getx" => character.Place.X,

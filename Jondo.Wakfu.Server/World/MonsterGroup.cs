@@ -11,7 +11,7 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
     public int Level { get; } = level;
 
     /// <summary>Where it came to be, which it does not go far from.</summary>
-    public Place Home { get; } = place;
+    public Place Home { get; internal set; } = place;
     public Place Place { get; internal set; } = place;
     public int Direction { get; internal set; }
 

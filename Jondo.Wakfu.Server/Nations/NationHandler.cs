@@ -179,7 +179,22 @@ public sealed partial class NationHandler : IAsyncDisposable
     /// <summary>What there is around somebody of the nation it has just joined.</summary>
     public Func<WakfuConnection, Task> Joined { get; set; } = _ => Task.CompletedTask;
 
-    public void UseClient(string folder) => _protectors = Protector.All(folder);
+    public void UseClient(string folder)
+    {
+        _protectors = Protector.All(folder);
+        foreach (var (id, nation) in store.Conquests())
+            if (_protectors.FirstOrDefault(each => each.Id == id) is { } taken)
+                taken.Nation = nation;
+    }
+
+    /// <summary>A territory is of another nation from now on, for all to know.</summary>
+    public async Task ConquerAsync(int protector, int nation)
+    {
+        if (_protectors.FirstOrDefault(each => each.Id == protector) is not { } taken)
+            return;
+        taken.Nation = nation;
+        await Population.TellAsync(population.Everybody().SelectMany(client => new (WakfuConnection, IToClient)[] { (client, new ProtectorTaken(protector, nation)), (client, NationsNow) }));
+    }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {

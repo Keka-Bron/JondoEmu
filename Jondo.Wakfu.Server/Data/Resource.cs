@@ -12,6 +12,9 @@ public enum ResourceKind
     Sprout = 16,
     Fish = 20,
 
+    /// <summary>What somebody plants to open it step by step.</summary>
+    Supplies = 25,
+
     /// <summary>What nobody wants in a ranch: weeds, rocks and dung.</summary>
     Litter = 26,
 }
@@ -21,7 +24,14 @@ public enum ResourceKind
 /// <param name="Milliseconds">How long it takes.</param>
 /// <param name="LootList">What it gives.</param>
 /// <param name="Ratio">The experience of it.</param>
-public sealed record Collect(int Id, int Craft, int Level, int Milliseconds, int LootList, float Ratio);
+public sealed record Collect(int Id, int Craft, int Level, int Milliseconds, int LootList, float Ratio)
+{
+    /// <summary>The step it is left at; one it does not have is that of what has been taken.</summary>
+    public int Next { get; init; }
+
+    /// <summary>What the client asks of whoever wants it, in its own words.</summary>
+    public string When { get; init; } = "";
+}
 
 /// <summary>Something that grows, or not, in the ground of the worlds.</summary>
 public sealed record Resource(int Id, ResourceKind Kind)
@@ -41,6 +51,8 @@ public sealed record Resource(int Id, ResourceKind Kind)
     public int Level => Steps.Values.SelectMany(step => step).Where(collect => collect.LootList != 0).Select(collect => collect.Level).DefaultIfEmpty().Min();
 
     /// <summary>The last of its steps, the rarest one.</summary>
+    public bool StaysAsLeft => Kind == ResourceKind.Supplies;
+
     public int LastStep => Steps.Keys.Where(step => step != Taken).DefaultIfEmpty(1).Max();
 
     public static IReadOnlyDictionary<int, Resource> All(string clientFolder) =>
@@ -76,15 +88,14 @@ public sealed record Resource(int Id, ResourceKind Kind)
 
     private static Collect ReadCollect(RowReader row)
     {
-        int id = row.Int(), craft = row.Int();
-        row.Int();                                       // its place in the menu
+        int id = row.Int(), craft = row.Int(), next = row.Int();
         int level = row.Int();
         row.Int();                                       // how many players it takes, and what they seem to do
         row.Int();
         int milliseconds = row.Int();
         row.Int();
         row.Int();
-        row.Text();
+        string when = row.Text();
         row.Bool();
         int list = row.Int();
         float ratio = row.Float();
@@ -92,6 +103,6 @@ public sealed record Resource(int Id, ResourceKind Kind)
         row.Many(() => (row.Int(), row.Short(), row.Short()));
         row.Int();
         row.Bool();
-        return new Collect(id, craft, level, milliseconds, list, ratio);
+        return new Collect(id, craft, level, milliseconds, list, ratio) { Next = next, When = when };
     }
 }

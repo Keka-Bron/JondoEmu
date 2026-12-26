@@ -31,6 +31,7 @@ public enum TableId
     WorldLootList = 75,
     ChallengeList = 80,
     Zaap = 76,
+    Battleground = 140,
     Emote = 81,
     ExchangeMachine = 82,
     AvatarBreed = 86,

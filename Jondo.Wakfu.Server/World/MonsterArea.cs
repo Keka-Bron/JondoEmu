@@ -19,6 +19,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     /// <summary>The highest level that comes, whatever the kind may reach; zero is no limit.</summary>
     public int MaxLevel { get; init; }
 
+    /// <summary>The level of the kinds that take that of whoever they meet.</summary>
+    [JsonIgnore]
+    public int Level { get; init; }
+
     /// <summary>Who is always one of each group, when there is somebody; 0 is nobody.</summary>
     [JsonIgnore]
     public int Leader { get; init; }

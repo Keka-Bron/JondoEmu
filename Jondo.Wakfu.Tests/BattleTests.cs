@@ -1,0 +1,135 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Prizes;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The battles of the nations for the territories.</summary>
+public sealed class BattleTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const long World = 504;
+
+    private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    [Fact]
+    public void The_client_says_which_territories_are_fought_for_and_how()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        IReadOnlyList<BattleTerritory> all = BattleTerritory.All(client);
+        Assert.True(all.Count > 40);
+        Assert.All(all.Where(each => each.Fields.Count > 0), each =>
+        {
+            Assert.Equal([BattleKind.Escort, BattleKind.Flowers, BattleKind.Brawl], each.Fields.Select(field => field.Kind).Order());
+            Assert.NotEmpty(each.Levels);
+        });
+        HashSet<int> places = [.. Protector.All(client).Select(protector => protector.Zone)];
+        Assert.True(all.Count(each => places.Contains(each.Place)) > 40, "most have somebody who looks after them");
+    }
+
+    [Theory]
+    [InlineData(BattleKind.Escort)]
+    [InlineData(BattleKind.Flowers)]
+    [InlineData(BattleKind.Brawl)]
+    public async Task A_citizen_goes_into_a_battle_and_out_of_its_camp(BattleKind kind)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement entrance = new WorldElements(folder).Of(World).Values.First(element => element.Kind == ElementKind.BattleEntrance);
+        Place beside = new WorldMaps(folder).Nearest(World, entrance.X, entrance.Y + 1, 2)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], beside) { IsNew = false, Nation = 31, Experience = 90_000_000 })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".battle {(int)kind}").ToArray());
+            await _clock.UntilAsync(client.WaitForAsync("BattleBegins"), TimeSpan.FromSeconds(1));
+            await client.WaitForAsync("BattleHere");
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(entrance.Id).Short(0).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("BattleJoined");
+            await client.WaitForAsync("WorldEffect");
+            await client.WaitForAsync("ActorSpawnPhase");
+
+            Place inside = _store.Storage.Characters.Find(id)!.Place;
+            WorldElement door = new WorldElements(folder).Of(inside.World).Values.Where(element => element.Parameter is "1339" or "1340")
+                .MinBy(element => Math.Abs(element.X - inside.X) + Math.Abs(element.Y - inside.Y))!;
+            Place atIt = new WorldMaps(folder).Nearest(inside.World, door.X + Math.Sign(inside.X - door.X), door.Y + Math.Sign(inside.Y - door.Y), 1)!.Value;
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {atIt.World} {atIt.X} {atIt.Y}").ToArray());
+            await client.WaitForAsync("ActorTeleport");
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(door.Id).Short(0).ToArray());
+            WireReader out1 = await client.WaitForAsync("ActorTeleport");
+            Assert.Equal(id, out1.Long());
+            (int x, int y) = (out1.Int(), out1.Int());
+            Assert.True(Math.Abs(x - door.X) + Math.Abs(y - door.Y) <= 4 && (x, y) != (atIt.X, atIt.Y), "through the door");
+
+            await client.SayAsync("BattleLeaveRequest", WorldChannel, []);
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal(World, _store.Storage.Characters.Find(id)!.Place.World);
+        }
+    }
+
+    [Fact]
+    public async Task Those_who_attack_and_make_more_points_take_the_territory()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement entrance = new WorldElements(folder).Of(World).Values.First(element => element.Kind == ElementKind.BattleEntrance);
+        Place beside = new WorldMaps(folder).Nearest(World, entrance.X, entrance.Y + 1, 2)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], beside) { IsNew = false, Nation = 30, Experience = 90_000_000 })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            Task Says(string text) => client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(text).ToArray());
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await Says($".battle {(int)BattleKind.Brawl}");
+            await _clock.UntilAsync(client.WaitForAsync("BattleBegins"), TimeSpan.FromSeconds(1));
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(entrance.Id).Short(0).ToArray());
+            await client.WaitForAsync("BattleJoined");
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("WorldEffect");
+
+            long field = _store.Storage.Characters.Find(id)!.Place.World;
+            WorldElement depot = new WorldElements(folder).Of(field).Values.First(element => element.Parameter == "1464");
+            await Says($".goto {field} {depot.X} {depot.Y + 1}");
+            await client.WaitForAsync("ActorTeleport");
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(depot.Id).Short(0).ToArray());
+            await Says(".battle 0");
+            await _clock.UntilAsync(client.WaitForAsync("BattleOver"), TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(30, Assert.Single(_store.Storage.Nations.Conquests()).Value);
+        Assert.Equal(PrizeOrigin.Battle, Assert.Single(_store.Storage.Prizes.Of(id)).Origin);
+    }
+}

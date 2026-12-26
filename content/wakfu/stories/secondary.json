@@ -17,7 +17,8 @@
     {"world": 1264, "until": 9824, "deed": {"when": "IsAchievementRunning(4722) and GetRealLevel() >= 81 and not IsAchievementObjectiveComplete(9824)", "goals": [9824]}}
   ],
   "snares": [
-    {"world": 1264, "x": -42, "y": -114, "reach": 3, "when": "IsAchievementRunning(4721) and IsAchievementObjectiveComplete(9811) and not IsAchievementObjectiveComplete(9812)", "deed": {"scene": [2406, 20747], "cast": [1386], "then": {"goals": [9812]}}}
+    {"world": 1264, "x": -42, "y": -114, "reach": 3, "when": "IsAchievementRunning(4721) and IsAchievementObjectiveComplete(9811) and not IsAchievementObjectiveComplete(9812)", "deed": {"scene": [2406, 20747], "cast": [1386], "then": {"goals": [9812]}}},
+    {"world": 461, "x": 20, "y": -74, "reach": 4, "when": "IsAchievementRunning(5125) and IsAchievementObjectiveComplete(10536) and not IsAchievementObjectiveComplete(10537)", "deed": {"scene": [1472, 11463], "then": {"goals": [10537]}}, "arriving": true}
   ],
   "goals": {
     "9658": {"reach": 5},

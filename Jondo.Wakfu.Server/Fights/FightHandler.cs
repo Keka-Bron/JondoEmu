@@ -87,6 +87,7 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
     /// <summary>Whether somebody may attack another without asking, and what comes of it for both sides.</summary>
+    public Func<WakfuConnection, MonsterGroup, bool> MayHunt { get; set; } = (_, _) => true;
     public Func<WakfuConnection, WakfuConnection, bool> MayAttack { get; set; } = (_, _) => false;
     public Func<int, IReadOnlyList<WakfuConnection>, IReadOnlyList<WakfuConnection>, Task> Fought { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -178,6 +179,8 @@ public sealed partial class FightHandler(
             return;
         }
 
+        if (!MayHunt(client, group))
+            return;
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
         if (!character.Place.IsWith(attacked.Place)
             || Math.Max(Math.Abs(character.Place.X - attacked.Place.X), Math.Abs(character.Place.Y - attacked.Place.Y)) > Reach)
@@ -209,7 +212,7 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
-        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true }, place.Copy);
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
         foreach (MonsterGroup group in come)
         {
             (group.After, group.Health, group.Ordeal) = (after, how.Health, how);

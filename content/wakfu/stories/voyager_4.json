@@ -1,32 +1,246 @@
 {
-  "about": "Ours: The Voyager, chapter 4: whom to save, the temple of the gods and the box of their knowledge.",
-  "npcs": [
-    {"name": "Chad, held by Sram", "kind": 3404, "world": 935, "x": -21, "y": -14, "altitude": -23, "direction": 3, "dialog": 0},
-    {"name": "Pandora, held by Sram", "kind": 3403, "world": 935, "x": -24, "y": -12, "altitude": -16, "direction": 3, "dialog": 0},
-    {"name": "Old Dimensional Sage, in Ingloriom", "kind": 3104, "world": 856, "x": -28, "y": 0, "altitude": 19, "direction": 3, "dialog": 2615}
-  ],
-  "replies": {
-    "7605": 0
+ "about": "Ours: The Voyager, chapter 4: whom to save, the temple of the gods and the box of their knowledge.",
+ "npcs": [
+  {
+   "name": "Chad, held by Sram",
+   "kind": 3404,
+   "world": 935,
+   "x": -21,
+   "y": -14,
+   "altitude": -23,
+   "direction": 3,
+   "dialog": 0
   },
-  "touches": [
-    {"element": 25012, "when": "IsAchievementComplete(2429) or IsAchievementComplete(2430)", "deed": {"travel": [923, 47, 146, -17]}},
-    {"element": 24958, "when": "IsAchievementRunning(2433)", "deed": {"travel": [926, 0, -86, -23]}},
-    {"element": 24956, "when": "IsAchievementRunning(2433)", "deed": {"goals": [4826], "gives": {"15855": 1}, "travel": [926, 0, 0, 0]}},
-    {"element": 24958, "when": "IsAchievementRunning(2455)", "deed": {"travel": [926, -19, -84, -24]}},
-    {"element": 24963, "when": "IsAchievementRunning(2455)", "deed": {"when": "IsAchievementRunning(2455)", "fight": 3519, "with": [3518, 3516], "won": {"goals": [4861], "travel": [926, 3, -127, -46]}}},
-    {"element": 24964, "when": "IsAchievementRunning(2455)", "deed": {"when": "IsAchievementRunning(2455)", "fight": 3519, "with": [3518, 3516], "won": {"goals": [4861], "travel": [926, 3, -127, -46]}}},
-    {"element": 24958, "when": "IsAchievementRunning(2456)", "deed": {"travel": [926, 3, -127, -46]}},
-    {"element": 25008, "when": "IsAchievementRunning(2456)", "deed": {"goals": [4862], "travel": [926, 0, 0, 0]}}
-  ],
-  "goals": {
-    "4821": {"talk": [3404]},
-    "4822": {"talk": [3403]},
-    "4826": {},
-    "4861": {},
-    "4863": {"talk": [3104]},
-    "4862": {}
+  {
+   "name": "Pandora, held by Sram",
+   "kind": 3403,
+   "world": 935,
+   "x": -24,
+   "y": -12,
+   "altitude": -16,
+   "direction": 3,
+   "dialog": 0
   },
-  "reveals": [
-    {"element": 25008, "when": "IsAchievementRunning(2456)"}
-  ]
+  {
+   "name": "Old Dimensional Sage, in Ingloriom",
+   "kind": 3104,
+   "world": 856,
+   "x": -28,
+   "y": 0,
+   "altitude": 19,
+   "direction": 3,
+   "dialog": 2615
+  }
+ ],
+ "replies": {
+  "7605": 0
+ },
+ "touches": [
+  {
+   "element": 25012,
+   "when": "IsAchievementComplete(2429) or IsAchievementComplete(2430)",
+   "deed": {
+    "travel": [
+     923,
+     47,
+     146,
+     -17
+    ]
+   }
+  },
+  {
+   "element": 24958,
+   "when": "IsAchievementRunning(2433)",
+   "deed": {
+    "travel": [
+     926,
+     0,
+     -86,
+     -23
+    ]
+   }
+  },
+  {
+   "element": 24955,
+   "when": "IsAchievementRunning(2433)",
+   "deed": {
+    "goals": [
+     4826
+    ],
+    "gives": {
+     "15855": 1
+    },
+    "travel": [
+     926,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "element": 24958,
+   "when": "IsAchievementRunning(2454)",
+   "deed": {
+    "travel": [
+     926,
+     -19,
+     -84,
+     -24
+    ]
+   }
+  },
+  {
+   "element": 24963,
+   "when": "IsAchievementRunning(2454) and not IsAchievementObjectiveComplete(4857)",
+   "deed": {
+    "goals": [
+     4857
+    ]
+   }
+  },
+  {
+   "element": 24964,
+   "when": "IsAchievementRunning(2454) and not IsAchievementObjectiveComplete(4858)",
+   "deed": {
+    "fight": 3518,
+    "with": [
+     3515
+    ],
+    "won": {
+     "goals": [
+      4858
+     ]
+    }
+   }
+  },
+  {
+   "element": 24961,
+   "when": "IsAchievementRunning(2454) and not IsAchievementObjectiveComplete(4859)",
+   "deed": {
+    "goals": [
+     4859
+    ]
+   }
+  },
+  {
+   "element": 24962,
+   "when": "IsAchievementRunning(2454) and not IsAchievementObjectiveComplete(4860)",
+   "deed": {
+    "fight": 3515,
+    "with": [
+     3518
+    ],
+    "won": {
+     "goals": [
+      4860
+     ]
+    }
+   }
+  },
+  {
+   "element": 24958,
+   "when": "IsAchievementRunning(2455)",
+   "deed": {
+    "travel": [
+     926,
+     0,
+     -86,
+     -23
+    ]
+   }
+  },
+  {
+   "element": 24956,
+   "when": "IsAchievementRunning(2455)",
+   "deed": {
+    "notes": {
+     "voyagerBossKey": 1
+    }
+   }
+  },
+  {
+   "element": 24959,
+   "when": "IsAchievementRunning(2455) and GetAchievementVariable(\"voyagerBossKey\") == 1",
+   "deed": {
+    "fight": 3519,
+    "with": [
+     3518,
+     3516
+    ],
+    "won": {
+     "goals": [
+      4861
+     ],
+     "travel": [
+      926,
+      3,
+      -127,
+      -46
+     ]
+    }
+   }
+  },
+  {
+   "element": 24958,
+   "when": "IsAchievementRunning(2456)",
+   "deed": {
+    "travel": [
+     926,
+     3,
+     -127,
+     -46
+    ]
+   }
+  },
+  {
+   "element": 25008,
+   "when": "IsAchievementRunning(2456)",
+   "deed": {
+    "goals": [
+     4862
+    ],
+    "travel": [
+     926,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "goals": {
+  "4821": {
+   "talk": [
+    3404
+   ]
+  },
+  "4822": {
+   "talk": [
+    3403
+   ]
+  },
+  "4826": {},
+  "4861": {},
+  "4863": {
+   "talk": [
+    3104
+   ]
+  },
+  "4862": {},
+  "4857": {},
+  "4858": {},
+  "4859": {},
+  "4860": {}
+ },
+ "reveals": [
+  {
+   "element": 25008,
+   "when": "IsAchievementRunning(2456)"
+  },
+  {
+   "element": 24955,
+   "when": "IsAchievementRunning(2433)"
+  }
+ ]
 }

@@ -2,7 +2,7 @@
   "about": "Ours: the mercenary contracts and the quests of the Amakna, Sufokia and Brakmar streets. A mercenary of each city stands where the contracts ask for him.",
   "npcs": [
     {"name": "Amakna Mercenary, at the guild", "kind": 4783, "world": 1134, "x": 55, "y": -12, "altitude": 7, "direction": 3, "dialog": 0},
-    {"name": "Sufokia Mercenary, at the guild", "kind": 4746, "world": 1135, "x": 50, "y": -28, "altitude": -52, "direction": 3, "dialog": 0, "says": [{"dialog": 4588, "when": "IsAchievementRunning(4285) and IsAchievementObjectiveComplete(9184) and not IsAchievementObjectiveComplete(9262)"}]},
+    {"name": "Sufokia Mercenary, at the guild", "kind": 4746, "world": 1135, "x": 50, "y": -28, "altitude": -52, "direction": 3, "dialog": 0, "says": [{"dialog": 4207, "when": "IsAchievementRunning(4230) and IsAchievementObjectiveComplete(8734) and not IsAchievementObjectiveComplete(8749)"}, {"dialog": 4588, "when": "IsAchievementRunning(4285) and IsAchievementObjectiveComplete(9184) and not IsAchievementObjectiveComplete(9262)"}]},
     {"name": "Bonta Mercenary, at the guild", "kind": 4863, "world": 1136, "x": -2, "y": 55, "altitude": -59, "direction": 3, "dialog": 0, "dialogs": [4543]},
     {"name": "Brakmar Mercenary, at the guild", "kind": 4864, "world": 1137, "x": -22, "y": -53, "altitude": -32, "direction": 3, "dialog": 0, "dialogs": [4498]},
     {"name": "Xav the Baker, at the Gobball fields", "kind": 4802, "world": 1134, "x": 144, "y": 0, "altitude": 5, "direction": 3, "dialog": 0},
@@ -15,14 +15,17 @@
     "11418": {"goals": [9256]},
     "11305": {"goals": [9257]},
     "11306": {"goals": [9257]},
-    "11311": {"takes": {"26583": 1}, "goals": [9262]}
+    "11311": {"takes": {"26583": 1}, "goals": [9262]},
+    "10491": {"takes": {"26270": 1}, "goals": [8749]},
+    "10078": {"gives": {"33171": 1}},
+    "10110": {"gives": {"33192": 1}}
   },
   "snares": [
     {"world": 1134, "x": 90, "y": 75, "reach": 3, "when": "IsAchievementRunning(4263) and IsAchievementObjectiveComplete(8809) and not IsAchievementObjectiveComplete(8810)", "deed": {"fight": 4787}},
     {"world": 1207, "x": -89, "y": -28, "reach": 4, "when": "IsAchievementRunning(4279) and IsAchievementObjectiveComplete(8894) and not IsAchievementObjectiveComplete(8895)", "deed": {"fight": 4879, "with": [4878], "won": {"goals": [8895]}}},
     {"world": 1135, "x": -76, "y": 35, "reach": 3, "when": "IsAchievementRunning(4233) and IsAchievementObjectiveComplete(8740) and not IsAchievementObjectiveComplete(8741)", "deed": {"fight": 4925, "won": {"scene": [2337, 19777], "cast": [4857], "then": {"goals": [8741]}}}},
     {"world": 1135, "x": -93, "y": -85, "reach": 4, "when": "IsAchievementRunning(4234) and IsAchievementObjectiveComplete(8745) and not IsAchievementObjectiveComplete(8746) and not IsDay()", "deed": {"scene": [2337, 19792], "goals": [8746, 8761]}},
-    {"world": 460, "x": -46, "y": -17, "reach": 8, "when": "IsAchievementRunning(4234) and IsAchievementObjectiveComplete(8743) and not IsAchievementObjectiveComplete(8744)", "deed": {"scene": [1508, 19793], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [8744]}}, "arriving": true},
+    {"world": 460, "x": -38, "y": 0, "reach": 4, "when": "IsAchievementRunning(4234) and IsAchievementObjectiveComplete(8743) and not IsAchievementObjectiveComplete(8744)", "deed": {"scene": [1508, 19793], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [8744]}}, "arriving": true},
     {"world": 1154, "x": 5768, "y": 5768, "reach": 4, "when": "IsAchievementRunning(4295) and IsAchievementObjectiveComplete(8943) and not IsAchievementObjectiveComplete(8944)", "deed": {"goals": [8944, 9427]}, "arriving": true}
   ],
   "goals": {
@@ -46,7 +49,9 @@
     "9699": {"talk": [4863]},
     "9740": {"use": [32170]},
     "9745": {},
-    "11681": {"dungeon": 144}
+    "11681": {"dungeon": 144},
+    "8486": {"kill": [2743]},
+    "8497": {"kill": [4330]}
   },
   "scenes": {
     "8827": [2345, 19890]
@@ -58,6 +63,12 @@
     "11304": 4583,
     "11305": 0,
     "11306": 0,
-    "11311": 0
-  }
+    "11311": 0,
+    "10491": 0
+  },
+  "feats": [
+    {"what": "challenge", "when": "IsAchievementRunning(4230) and IsAchievementObjectiveComplete(8732) and not IsAchievementObjectiveComplete(8733)", "world": 1135, "deed": {"gives": {"26270": 1}, "goals": [8733]}},
+    {"what": "challenge", "when": "IsAchievementRunning(4258) and not IsAchievementObjectiveComplete(8818)", "world": 1134, "deed": {"goals": [8818]}},
+    {"what": "challenge", "when": "IsAchievementRunning(4697) and not IsAchievementObjectiveComplete(9741)", "world": 1210, "deed": {"goals": [9741]}}
+  ]
 }

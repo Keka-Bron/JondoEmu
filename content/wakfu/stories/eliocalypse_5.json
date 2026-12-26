@@ -18,6 +18,33 @@
     "10302": {"quest": 4990},
     "10303": {"quest": 4993},
     "10347": {"world": 1391},
-    "10524": {"world": 1147}
-  }
+    "10524": {"world": 1147},
+    "10295": {"use": [33010, 33025, 33026, 33027, 33028, 33029, 33130, 33135, 33266, 33269, 34638, 34639, 34887, 34888, 34912, 34922]}
+  },
+  "touches": [
+    {"element": 33030, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33031, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33032, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33033, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33034, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33035, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33036, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33037, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33038, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33053, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}},
+    {"element": 33054, "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10288) and not IsAchievementObjectiveComplete(10293)", "deed": {"goals": [10293]}}
+  ],
+  "feats": [
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1314, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1316, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1318, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1320, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1322, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1324, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1329, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1330, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1345, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10295) and not IsAchievementObjectiveComplete(10296)", "world": 1347, "deed": {"goals": [10296]}},
+    {"what": "fight", "when": "IsAchievementRunning(4994) and IsAchievementObjectiveComplete(10293) and not IsAchievementObjectiveComplete(10294) and GetPvpState() > 0", "deed": {"goals": [10294]}}
+  ]
 }

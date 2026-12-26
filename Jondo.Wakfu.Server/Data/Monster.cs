@@ -23,6 +23,9 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     private const int CannotBeAttacked = 13;
 
     /// <summary>What it has at its lowest level.</summary>
+    /// <summary>The level of those that are as strong as whoever they meet.</summary>
+    public const int OfAnyLevel = 999;
+
     public int Health { get; init; }
     public int WakfuPoints { get; init; }
     public int ActionPoints { get; init; }

@@ -68,7 +68,9 @@ public sealed class Population
                     mover.Seen.Add(other);
                     other.Seen.Add(mover);
                     news.Add((client, Spawn(other)));
+                    news.AddRange(WorldStates.Of(other.Client).Select(each => (client, each)));
                     news.Add((other.Client, Spawn(mover)));
+                    news.AddRange(WorldStates.Of(client).Select(each => (other.Client, each)));
                 }
                 else if (!near && known)
                     Part(mover, other, news);

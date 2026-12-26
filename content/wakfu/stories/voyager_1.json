@@ -1,154 +1,954 @@
 {
-  "about": "Ours: The Voyager, chapter 1: the portal of the Temple of Scriptures, the old man of Ingloriom and the guilds of Srambad.",
-  "npcs": [
-    {"name": "Strange Old Man, past the portal", "kind": 3104, "world": 837, "x": 5, "y": -2, "altitude": 0, "direction": 3, "dialog": 2615},
-    {"name": "Chad, in the Shadowy House", "kind": 3238, "world": 845, "x": 1, "y": -5, "altitude": 0, "direction": 3, "dialog": 2651},
-    {"name": "Fafah Lange, master of the pickpockets", "kind": 3110, "world": 859, "x": 5, "y": -8, "altitude": 0, "direction": 3, "dialog": 2616, "dialogs": [2616]},
-    {"name": "Vincenza Perrugio, mistress of the attic-emptiers", "kind": 3111, "world": 859, "x": -5, "y": -5, "altitude": 0, "direction": 3, "dialog": 2617},
-    {"name": "Mysterious Individual, in the VIP room", "kind": 3116, "world": 859, "x": 180, "y": -4, "altitude": 0, "direction": 3, "dialog": 2619},
-    {"name": "Max Arturo, head of the voyagers", "kind": 3106, "world": 848, "x": -3, "y": -5, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [2643, 2624, 2627, 2628, 2645]},
-    {"name": "King Mallory, at the voyagers' headquarters", "kind": 3105, "world": 848, "x": 4, "y": -5, "altitude": 0, "direction": 3, "dialog": 0},
-    {"name": "Srambadian with a full purse, 1", "kind": 3112, "world": 847, "x": 0, "y": -4, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"547": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 2", "kind": 3123, "world": 847, "x": 4, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"558": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 3", "kind": 3112, "world": 847, "x": -4, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"547": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 4", "kind": 3123, "world": 847, "x": 0, "y": -12, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"558": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 5", "kind": 3112, "world": 847, "x": -8, "y": -4, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"547": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 6", "kind": 3123, "world": 847, "x": 4, "y": -16, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"558": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 7", "kind": 3112, "world": 847, "x": -4, "y": -16, "altitude": 1, "direction": 3, "dialog": 0, "acts": {"547": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 8", "kind": 3123, "world": 847, "x": 7, "y": -9, "altitude": 1, "direction": 3, "dialog": 0, "acts": {"558": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambadian with a full purse, 9", "kind": 3112, "world": 847, "x": -8, "y": -12, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"547": {"when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)", "gives": {"18598": 100}}}},
-    {"name": "Srambad Guard of the Red House, 1", "kind": 3177, "world": 863, "x": 0, "y": -6, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"577": {"when": "(IsAchievementRunning(1985) or IsAchievementRunning(1990)) and GetItemQuantity(18597) == 0", "gives": {"18597": 1}}}},
-    {"name": "Srambad Guard of the Red House, 2", "kind": 3177, "world": 863, "x": -6, "y": 0, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"577": {"when": "(IsAchievementRunning(1985) or IsAchievementRunning(1990)) and GetItemQuantity(18597) == 0", "gives": {"18597": 1}}}}
-  ],
-  "replies": {
-    "6302": 2681,
-    "6310": 2681,
-    "6431": 2682,
-    "6432": 2682,
-    "6433": 0,
-    "6406": 2669,
-    "6297": 2669,
-    "6407": 0,
-    "6307": 0,
-    "6309": 0,
-    "6375": 2623,
-    "6304": 2610,
-    "6382": 2610,
-    "6296": 2610,
-    "6261": 0,
-    "6260": 0,
-    "6361": 2649,
-    "6360": 2650,
-    "6362": 0,
-    "6365": 2652,
-    "6366": 0,
-    "6367": 0,
-    "6363": 0,
-    "6368": 2653,
-    "6369": 2654,
-    "6371": 2655,
-    "6372": 0,
-    "6399": 2666,
-    "6396": 2667,
-    "6397": 2668,
-    "6398": 0,
-    "6271": 2678,
-    "6430": 2678,
-    "6273": 2679,
-    "6429": 2679,
-    "6419": 0,
-    "6421": 0,
-    "6422": 0,
-    "6423": 0,
-    "6275": 2680,
-    "6276": 2680,
-    "6424": 0,
-    "6425": 0,
-    "6427": 2618,
-    "6428": 2618,
-    "6280": 0,
-    "6272": 0,
-    "6274": 0,
-    "6281": 2671,
-    "6411": 2672,
-    "6413": 2674,
-    "6410": 2675,
-    "6414": 2676,
-    "6415": 0,
-    "6282": 2677,
-    "6418": 0,
-    "6426": 0,
-    "6283": 0,
-    "6376": 2656,
-    "6383": 2656,
-    "6373": 2657,
-    "6378": 2658,
-    "6374": 0,
-    "6379": 0,
-    "6337": 2683,
-    "6434": 2684,
-    "6435": 2685,
-    "6436": 2644,
-    "6338": 2686,
-    "6440": 0,
-    "6441": 2687,
-    "6442": 2688,
-    "6443": 2689,
-    "6447": 0,
-    "6449": 0
+ "about": "Ours: The Voyager, chapter 1: the portal of the Temple of Scriptures, the old man of Ingloriom and the guilds of Srambad.",
+ "npcs": [
+  {
+   "name": "Strange Old Man, past the portal",
+   "kind": 3104,
+   "world": 837,
+   "x": 5,
+   "y": -2,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 2615
   },
-  "deeds": {
-    "6407": {"quests": [1967]},
-    "6372": {"when": "IsAchievementRunning(1978)", "goals": [4001]},
-    "6415": {"when": "IsAchievementRunning(1986)", "goals": [4020]},
-    "6362": {"when": "IsAchievementRunning(1973)", "fight": 3122, "with": [3122, 3122], "won": {"goals": [3996]}},
-    "6366": {"when": "IsAchievementRunning(1977)", "fight": 4683, "with": [4654, 4654], "won": {"goals": [4000]}},
-    "6275": {"when": "IsAchievementRunning(1984)", "takes": {"18598": 2000}, "goals": [4011]},
-    "6276": {"when": "IsAchievementRunning(1985)", "takes": {"18597": 1}, "goals": [4019]},
-    "6282": {"when": "IsAchievementObjectiveComplete(4022)", "goals": [4023]}
+  {
+   "name": "Chad, in the Shadowy House",
+   "kind": 3238,
+   "world": 845,
+   "x": 1,
+   "y": -5,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 2651
   },
-  "starts": {
-    "6419": 1984,
-    "6422": 1985
+  {
+   "name": "Fafah Lange, master of the pickpockets",
+   "kind": 3110,
+   "world": 859,
+   "x": 5,
+   "y": -8,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 2616,
+   "dialogs": [
+    2616
+   ]
   },
-  "snares": [
-    {"world": 839, "x": 0, "y": 0, "reach": 60, "when": "IsAchievementComplete(1966) and not IsAchievementActive(1967)", "deed": {"quests": [1967]}},
-    {"world": 847, "x": -7, "y": 16, "reach": 60, "when": "IsAchievementRunning(1989) and not IsAchievementObjectiveComplete(4027) and GetItemQuantity(18598) >= 2000", "deed": {"goals": [4027]}},
-    {"world": 863, "x": 0, "y": -6, "reach": 60, "when": "IsAchievementRunning(1990) and not IsAchievementObjectiveComplete(4028) and GetItemQuantity(18597) >= 1", "deed": {"goals": [4028]}}
-  ],
-  "touches": [
-    {"element": 22339, "when": "IsAchievementRunning(1963)", "deed": {"goals": [3982]}},
-    {"element": 22367, "when": "IsAchievementRunning(1967)", "deed": {"goals": [3988], "travel": [837, 5, -2, 0]}},
-    {"element": 22367, "when": "IsAchievementComplete(1967)", "deed": {"travel": [837, 5, -2, 0]}},
-    {"element": 22459, "when": "IsAchievementActive(1967)", "deed": {"travel": [839, 0, 0, 4]}},
-    {"element": 22461, "when": "IsAchievementComplete(1973)", "deed": {"travel": [843, 24, 14, 62]}},
-    {"element": 22366, "when": "IsAchievementRunning(1975)", "deed": {"goals": [3998]}},
-    {"element": 22371, "when": "IsAchievementRunning(1975)", "deed": {"goals": [3998]}},
-    {"element": 22375, "when": "IsAchievementRunning(1975)", "deed": {"goals": [3998]}}
-  ],
-  "goals": {
-    "3987": {"world": 839},
-    "3988": {},
-    "3995": {"talk": [3104]},
-    "3996": {},
-    "3997": {"world": 844},
-    "3998": {},
-    "3999": {"talk": [3238, 3107]},
-    "4000": {},
-    "4001": {},
-    "4008": {"world": 859},
-    "4009": {"quest": 1984},
-    "4010": {"quest": 1985},
-    "4017": {"world": 847},
-    "4011": {},
-    "4018": {"world": 863},
-    "4019": {},
-    "4020": {},
-    "4023": {},
-    "4024": {"world": 848},
-    "4025": {"talk": [3106]},
-    "4068": {"talk": [3105]},
-    "4027": {},
-    "4028": {}
+  {
+   "name": "Vincenza Perrugio, mistress of the attic-emptiers",
+   "kind": 3111,
+   "world": 859,
+   "x": -5,
+   "y": -5,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 2617
+  },
+  {
+   "name": "Mysterious Individual, in the VIP room",
+   "kind": 3116,
+   "world": 859,
+   "x": 180,
+   "y": -4,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 2619
+  },
+  {
+   "name": "Max Arturo, head of the voyagers",
+   "kind": 3106,
+   "world": 848,
+   "x": -3,
+   "y": -5,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "dialogs": [
+    2643,
+    2624,
+    2627,
+    2628,
+    2645
+   ]
+  },
+  {
+   "name": "King Mallory, at the voyagers' headquarters",
+   "kind": 3105,
+   "world": 848,
+   "x": 4,
+   "y": -5,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0
+  },
+  {
+   "name": "Srambadian with a full purse, 1",
+   "kind": 3112,
+   "world": 847,
+   "x": 0,
+   "y": -4,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "547": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 2",
+   "kind": 3123,
+   "world": 847,
+   "x": 4,
+   "y": -8,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "558": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 3",
+   "kind": 3112,
+   "world": 847,
+   "x": -4,
+   "y": -8,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "547": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 4",
+   "kind": 3123,
+   "world": 847,
+   "x": 0,
+   "y": -12,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "558": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 5",
+   "kind": 3112,
+   "world": 847,
+   "x": -8,
+   "y": -4,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "547": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 6",
+   "kind": 3123,
+   "world": 847,
+   "x": 4,
+   "y": -16,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "558": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 7",
+   "kind": 3112,
+   "world": 847,
+   "x": -4,
+   "y": -16,
+   "altitude": 1,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "547": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 8",
+   "kind": 3123,
+   "world": 847,
+   "x": 7,
+   "y": -9,
+   "altitude": 1,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "558": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambadian with a full purse, 9",
+   "kind": 3112,
+   "world": 847,
+   "x": -8,
+   "y": -12,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "547": {
+     "when": "IsAchievementRunning(1984) or IsAchievementRunning(1989)",
+     "gives": {
+      "18598": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambad Guard of the Red House, 1",
+   "kind": 3177,
+   "world": 863,
+   "x": 0,
+   "y": -6,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "577": {
+     "when": "(IsAchievementRunning(1985) or IsAchievementRunning(1990)) and GetItemQuantity(18597) == 0",
+     "gives": {
+      "18597": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "Srambad Guard of the Red House, 2",
+   "kind": 3177,
+   "world": 863,
+   "x": -6,
+   "y": 0,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "577": {
+     "when": "(IsAchievementRunning(1985) or IsAchievementRunning(1990)) and GetItemQuantity(18597) == 0",
+     "gives": {
+      "18597": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "Enutrof Ambassador, at his reception",
+   "kind": 3117,
+   "world": 864,
+   "x": 137,
+   "y": -5,
+   "altitude": 3,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "552": {
+     "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetAchievementVariable(\"voyDrink\") == 1",
+     "scene": [
+      1703,
+      13895
+     ],
+     "cast": [
+      3117,
+      3131,
+      3132,
+      3130,
+      3133,
+      3134,
+      3135,
+      3140,
+      0,
+      0
+     ],
+     "goals": [
+      4022
+     ],
+     "instead": {
+      "scene": [
+       1703,
+       13909
+      ],
+      "cast": [
+       3117
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Guest of standing, at the reception",
+   "kind": 3131,
+   "world": 864,
+   "x": 134,
+   "y": -2,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "562": {
+     "scene": [
+      1703,
+      13882
+     ],
+     "cast": [
+      3131,
+      3132,
+      3130
+     ]
+    }
+   }
+  },
+  {
+   "name": "Notable guest, at the reception",
+   "kind": 3132,
+   "world": 864,
+   "x": 134,
+   "y": 1,
+   "altitude": 0,
+   "direction": 1,
+   "dialog": 0,
+   "acts": {
+    "563": {
+     "scene": [
+      1703,
+      13882
+     ],
+     "cast": [
+      3131,
+      3132,
+      3130
+     ]
+    }
+   }
+  },
+  {
+   "name": "Notable guest, second, at the reception",
+   "kind": 3130,
+   "world": 864,
+   "x": 134,
+   "y": 4,
+   "altitude": 0,
+   "direction": 1,
+   "dialog": 0,
+   "acts": {
+    "561": {
+     "scene": [
+      1703,
+      13882
+     ],
+     "cast": [
+      3131,
+      3132,
+      3130
+     ]
+    }
+   }
+  },
+  {
+   "name": "High-ranking guest, at the reception",
+   "kind": 3133,
+   "world": 864,
+   "x": 146,
+   "y": -2,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "564": {
+     "scene": [
+      1703,
+      13886
+     ],
+     "cast": [
+      3133,
+      3134
+     ]
+    }
+   }
+  },
+  {
+   "name": "High-flying guest, at the reception",
+   "kind": 3134,
+   "world": 864,
+   "x": 146,
+   "y": 1,
+   "altitude": 0,
+   "direction": 1,
+   "dialog": 0,
+   "acts": {
+    "565": {
+     "scene": [
+      1703,
+      13886
+     ],
+     "cast": [
+      3133,
+      3134
+     ]
+    }
+   }
+  },
+  {
+   "name": "Guard of the embassy, first",
+   "kind": 3135,
+   "world": 864,
+   "x": 134,
+   "y": -5,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "566": {
+     "scene": [
+      1703,
+      13884
+     ],
+     "cast": [
+      3135
+     ]
+    }
+   }
+  },
+  {
+   "name": "Guard of the embassy, second",
+   "kind": 3140,
+   "world": 864,
+   "x": 146,
+   "y": -5,
+   "altitude": 0,
+   "direction": 1,
+   "dialog": 0,
+   "acts": {
+    "568": {
+     "scene": [
+      1703,
+      13907
+     ],
+     "cast": [
+      3140
+     ]
+    }
+   }
+  },
+  {
+   "name": "Server with the stockroom key",
+   "kind": 3129,
+   "world": 864,
+   "x": 143,
+   "y": -2,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {}
+  },
+  {
+   "name": "Chef, stocking up on poison",
+   "kind": 3137,
+   "world": 864,
+   "x": -2,
+   "y": -1,
+   "altitude": 0,
+   "direction": 3,
+   "dialog": 0,
+   "acts": {
+    "567": {
+     "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetItemQuantity(18599) == 0 and not GetAchievementVariable(\"voyDrink\") == 1",
+     "fight": 3137,
+     "with": [
+      3136
+     ],
+     "won": {
+      "gives": {
+       "18599": 1
+      }
+     }
+    }
+   }
   }
+ ],
+ "replies": {
+  "6302": 2681,
+  "6310": 2681,
+  "6431": 2682,
+  "6432": 2682,
+  "6433": 0,
+  "6406": 2669,
+  "6297": 2669,
+  "6407": 0,
+  "6307": 0,
+  "6309": 0,
+  "6375": 2623,
+  "6304": 2610,
+  "6382": 2610,
+  "6296": 2610,
+  "6261": 0,
+  "6260": 0,
+  "6361": 2649,
+  "6360": 2650,
+  "6362": 0,
+  "6365": 2652,
+  "6366": 0,
+  "6367": 0,
+  "6363": 0,
+  "6368": 2653,
+  "6369": 2654,
+  "6371": 2655,
+  "6372": 0,
+  "6399": 2666,
+  "6396": 2667,
+  "6397": 2668,
+  "6398": 0,
+  "6271": 2678,
+  "6430": 2678,
+  "6273": 2679,
+  "6429": 2679,
+  "6419": 0,
+  "6421": 0,
+  "6422": 0,
+  "6423": 0,
+  "6275": 2680,
+  "6276": 2680,
+  "6424": 0,
+  "6425": 0,
+  "6427": 2618,
+  "6428": 2618,
+  "6280": 0,
+  "6272": 0,
+  "6274": 0,
+  "6281": 2671,
+  "6411": 2672,
+  "6413": 2674,
+  "6410": 2675,
+  "6414": 2676,
+  "6415": 0,
+  "6282": 2677,
+  "6418": 0,
+  "6426": 0,
+  "6283": 0,
+  "6376": 2656,
+  "6383": 2656,
+  "6373": 2657,
+  "6378": 2658,
+  "6374": 0,
+  "6379": 0,
+  "6337": 2683,
+  "6434": 2684,
+  "6435": 2685,
+  "6436": 2644,
+  "6338": 2686,
+  "6440": 0,
+  "6441": 2687,
+  "6442": 2688,
+  "6443": 2689,
+  "6447": 0,
+  "6449": 0
+ },
+ "deeds": {
+  "6407": {
+   "quests": [
+    1967
+   ]
+  },
+  "6372": {
+   "when": "IsAchievementRunning(1978)",
+   "goals": [
+    4001
+   ]
+  },
+  "6415": {
+   "when": "IsAchievementRunning(1986)",
+   "goals": [
+    4020
+   ]
+  },
+  "6362": {
+   "when": "IsAchievementRunning(1973)",
+   "fight": 3122,
+   "with": [
+    3122,
+    3122
+   ],
+   "won": {
+    "goals": [
+     3996
+    ]
+   }
+  },
+  "6366": {
+   "when": "IsAchievementRunning(1977)",
+   "fight": 4683,
+   "with": [
+    4654,
+    4654
+   ],
+   "won": {
+    "goals": [
+     4000
+    ]
+   }
+  },
+  "6275": {
+   "when": "IsAchievementRunning(1984)",
+   "takes": {
+    "18598": 2000
+   },
+   "goals": [
+    4011
+   ]
+  },
+  "6276": {
+   "when": "IsAchievementRunning(1985)",
+   "takes": {
+    "18597": 1
+   },
+   "goals": [
+    4019
+   ]
+  },
+  "6282": {
+   "when": "IsAchievementObjectiveComplete(4022)",
+   "goals": [
+    4023
+   ]
+  }
+ },
+ "starts": {
+  "6419": 1984,
+  "6422": 1985
+ },
+ "snares": [
+  {
+   "world": 839,
+   "x": 0,
+   "y": 0,
+   "reach": 60,
+   "when": "IsAchievementComplete(1966) and not IsAchievementActive(1967)",
+   "deed": {
+    "quests": [
+     1967
+    ]
+   }
+  },
+  {
+   "world": 847,
+   "x": -7,
+   "y": 16,
+   "reach": 60,
+   "when": "IsAchievementRunning(1989) and not IsAchievementObjectiveComplete(4027) and GetItemQuantity(18598) >= 2000",
+   "deed": {
+    "goals": [
+     4027
+    ]
+   }
+  },
+  {
+   "world": 863,
+   "x": 0,
+   "y": -6,
+   "reach": 60,
+   "when": "IsAchievementRunning(1990) and not IsAchievementObjectiveComplete(4028) and GetItemQuantity(18597) >= 1",
+   "deed": {
+    "goals": [
+     4028
+    ]
+   }
+  },
+  {
+   "world": 864,
+   "x": 143,
+   "y": -2,
+   "reach": 1,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetItemQuantity(18600) == 0",
+   "deed": {
+    "fight": 3136,
+    "won": {
+     "gives": {
+      "18600": 1
+     }
+    }
+   }
+  }
+ ],
+ "touches": [
+  {
+   "element": 22339,
+   "when": "IsAchievementRunning(1963)",
+   "deed": {
+    "goals": [
+     3982
+    ]
+   }
+  },
+  {
+   "element": 22367,
+   "when": "IsAchievementRunning(1967)",
+   "deed": {
+    "goals": [
+     3988
+    ],
+    "travel": [
+     837,
+     5,
+     -2,
+     0
+    ]
+   }
+  },
+  {
+   "element": 22367,
+   "when": "IsAchievementComplete(1967)",
+   "deed": {
+    "travel": [
+     837,
+     5,
+     -2,
+     0
+    ]
+   }
+  },
+  {
+   "element": 22459,
+   "when": "IsAchievementActive(1967)",
+   "deed": {
+    "travel": [
+     839,
+     0,
+     0,
+     4
+    ]
+   }
+  },
+  {
+   "element": 22461,
+   "when": "IsAchievementComplete(1973)",
+   "deed": {
+    "travel": [
+     843,
+     24,
+     14,
+     62
+    ]
+   }
+  },
+  {
+   "element": 22366,
+   "when": "IsAchievementRunning(1975)",
+   "deed": {
+    "goals": [
+     3998
+    ]
+   }
+  },
+  {
+   "element": 22371,
+   "when": "IsAchievementRunning(1975)",
+   "deed": {
+    "goals": [
+     3998
+    ]
+   }
+  },
+  {
+   "element": 22375,
+   "when": "IsAchievementRunning(1975)",
+   "deed": {
+    "goals": [
+     3998
+    ]
+   }
+  },
+  {
+   "element": 22454,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022)",
+   "deed": {
+    "travel": [
+     864,
+     142,
+     -145,
+     0
+    ]
+   }
+  },
+  {
+   "element": 22455,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetItemQuantity(18600) > 0",
+   "deed": {
+    "travel": [
+     864,
+     26,
+     -28,
+     -4
+    ]
+   }
+  },
+  {
+   "element": 22456,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022)",
+   "deed": {
+    "travel": [
+     864,
+     1,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "element": 22457,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and not GetAchievementVariable(\"voyStock\") == 1",
+   "deed": {
+    "notes": {
+     "voyStock": 1
+    },
+    "scene": [
+     1703,
+     13892
+    ]
+   }
+  },
+  {
+   "element": 22453,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetAchievementVariable(\"voyStock\") == 1 and not GetAchievementVariable(\"voyFood\") == 1",
+   "deed": {
+    "notes": {
+     "voyFood": 1
+    },
+    "scene": [
+     1703,
+     13910
+    ],
+    "cast": [
+     3117
+    ]
+   }
+  },
+  {
+   "element": 22458,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetAchievementVariable(\"voyFood\") == 1 and GetItemQuantity(18599) > 0",
+   "deed": {
+    "takes": {
+     "18599": 1
+    },
+    "notes": {
+     "voyDrink": 1
+    },
+    "scene": [
+     1703,
+     13894
+    ]
+   }
+  }
+ ],
+ "goals": {
+  "3987": {
+   "world": 839
+  },
+  "3988": {},
+  "3995": {
+   "talk": [
+    3104
+   ]
+  },
+  "3996": {},
+  "3997": {
+   "world": 844
+  },
+  "3998": {},
+  "3999": {
+   "talk": [
+    3238,
+    3107
+   ]
+  },
+  "4000": {},
+  "4001": {},
+  "4008": {
+   "world": 859
+  },
+  "4009": {
+   "quest": 1984
+  },
+  "4010": {
+   "quest": 1985
+  },
+  "4017": {
+   "world": 847
+  },
+  "4011": {},
+  "4018": {
+   "world": 863
+  },
+  "4019": {},
+  "4020": {},
+  "4023": {},
+  "4024": {
+   "world": 848
+  },
+  "4025": {
+   "talk": [
+    3106
+   ]
+  },
+  "4068": {
+   "talk": [
+    3105
+   ]
+  },
+  "4027": {},
+  "4028": {},
+  "4022": {}
+ },
+ "reveals": [
+  {
+   "element": 22458,
+   "when": "IsAchievementRunning(1987) and not IsAchievementObjectiveComplete(4022) and GetAchievementVariable(\"voyFood\") == 1"
+  }
+ ]
 }

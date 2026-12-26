@@ -40,6 +40,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
     }
 
+    /// <summary>Told of what somebody has done with something, by the number of the action.</summary>
+    public Func<WakfuConnection, WorldElement, int, Task> Did { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
     public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
 
@@ -54,7 +57,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await quests.UsedAsync(client, machine.Id);
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
         {
-            await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any()));
+            if (await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
+                await Did(client, element, done.Id);
             await quests.UsedAsync(client, element.Id);
         }
     }
@@ -79,16 +83,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     private IEnumerable<ActivableGroup> GroupsFor(WakfuConnection client, ActivableAction action) =>
         quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => questions.Holds(step.When)))) : [];
 
-    private async Task UseAsync(WakfuConnection client, ActivableAction? action)
+    /// <returns>What has been done; null when it could not be.</returns>
+    private async Task<ActivableAction?> UseAsync(WakfuConnection client, ActivableAction? action)
     {
         if (action is null || client is not { Character: { } character, Belongings: { } belongings, Account: { } account } || quests.QuestionsOf(client) is not { } questions
             || GroupsFor(client, action).ToList() is not { Count: > 0 } groups)
-            return;
+            return null;
         int quantity = Math.Max(1, action.Quantity);
         if ((action.Item != 0 && belongings.Count(action.Item) < quantity) || items.Kamas(account.Id) < action.Kamas)
         {
             log($"character {character.Id} lacks what action {action.Id} asks for");
-            return;
+            return null;
         }
 
         if (action is { Item: not 0, TakesItem: true })
@@ -101,6 +106,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         log($"character {character.Id} does action {action.Id}");
         foreach (ActivableStep step in chosen.Steps.Where(step => questions.Holds(step.When)).ToList())
             await StepAsync(client, step);
+        return action;
     }
 
     private async Task StepAsync(WakfuConnection client, ActivableStep step)

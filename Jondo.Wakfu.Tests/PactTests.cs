@@ -64,8 +64,7 @@ public sealed class PactTests : IAsyncLifetime
                 Assert.Equal((byte)Pact.Opportunist, (await client.WaitForAsync("PactPending")).Byte());
             }
 
-            _clock.Advance(PactHandler.Settling);
-            WireReader seen = await first.WaitForAsync("PactOf");
+            WireReader seen = await _clock.UntilAsync(first.WaitForAsync("PactOf"), PactHandler.Settling);
             Assert.Contains(seen.Long(), new[] { firstId, secondId });
             Assert.Equal(((byte)Pact.Opportunist, true), (seen.Byte(), seen.Bool()));
             await second.WaitForAsync("PactOf");

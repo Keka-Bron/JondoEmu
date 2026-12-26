@@ -1,55 +1,258 @@
 {
-  "about": "Ours: Wild Estate: the archaosologist's call, the frightened Bwork and the cure of Bwork Foo Zero.",
-  "npcs": [
-    {"name": "Frightened Bwork Miner, in the Sufokian reserve", "kind": 2811, "world": 711, "x": -28, "y": -104, "altitude": -79, "direction": 3, "dialog": 2331, "dialogs": [2331]},
-    {"name": "Bwork Cook, on the mountain top", "kind": 2800, "world": 720, "x": -6, "y": -37, "altitude": 80, "direction": 3, "dialog": 2320}
-  ],
-  "welcomes": [
-    {"world": 527, "until": 0, "deed": {"quests": [1686]}},
-    {"world": 527, "until": 0, "deed": {"quests": [1612]}}
-  ],
-  "replies": {
-    "5639": 2332,
-    "5640": 2333,
-    "5645": 2333,
-    "5642": 0,
-    "5634": 2333,
-    "5637": 0,
-    "5641": 0,
-    "5618": 2326,
-    "5628": 0,
-    "5619": 2327,
-    "5629": 0,
-    "5630": 2328,
-    "5631": 2329,
-    "5632": 0,
-    "5739": 0,
-    "5749": 0,
-    "5626": 0
+ "about": "Ours: Wild Estate: the archaosologist's call, the frightened Bwork and the cure of Bwork Foo Zero.",
+ "npcs": [
+  {
+   "name": "Frightened Bwork Miner, in the Sufokian reserve",
+   "kind": 2811,
+   "world": 711,
+   "x": -28,
+   "y": -104,
+   "altitude": -79,
+   "direction": 3,
+   "dialog": 2331,
+   "dialogs": [
+    2331
+   ]
   },
-  "deeds": {
-    "5640": {"when": "IsAchievementRunning(1679)", "goals": [3115]},
-    "5634": {"when": "IsAchievementRunning(1646)", "takes": {"17832": 10}, "goals": [3055]},
-    "5632": {"when": "IsAchievementRunning(1641)", "gives": {"17830": 1}}
+  {
+   "name": "Bwork Cook, on the mountain top",
+   "kind": 2800,
+   "world": 720,
+   "x": -6,
+   "y": -37,
+   "altitude": 80,
+   "direction": 3,
+   "dialog": 2320
+  }
+ ],
+ "welcomes": [
+  {
+   "world": 527,
+   "until": 0,
+   "deed": {
+    "quests": [
+     1686
+    ]
+   }
   },
-  "snares": [
-    {"world": 720, "x": -6, "y": -37, "reach": 8, "when": "IsAchievementRunning(1688) and GetItemQuantity(17831) == 0", "deed": {"gives": {"17831": 1}}}
-  ],
-  "touches": [
-    {"element": 20449, "when": "IsAchievementRunning(1688)", "deed": {"takes": {"17831": 1}, "goals": [3174]}},
-    {"element": 20660, "when": "IsAchievementRunning(1641)", "deed": {"takes": {"17830": 1}, "goals": [3087]}}
-  ],
-  "goals": {
-    "3012": {"world": 711},
-    "3170": {"world": 711},
-    "3115": {},
-    "3174": {},
-    "3087": {}
+  {
+   "world": 527,
+   "until": 0,
+   "deed": {
+    "quests": [
+     1612
+    ]
+   }
+  }
+ ],
+ "replies": {
+  "5639": 2332,
+  "5640": 2333,
+  "5645": 2333,
+  "5642": 0,
+  "5634": 2333,
+  "5637": 0,
+  "5641": 0,
+  "5618": 2326,
+  "5628": 0,
+  "5619": 2327,
+  "5629": 0,
+  "5630": 2328,
+  "5631": 2329,
+  "5632": 0,
+  "5739": 0,
+  "5749": 0,
+  "5626": 0
+ },
+ "deeds": {
+  "5640": {
+   "when": "IsAchievementRunning(1679)",
+   "goals": [
+    3115
+   ]
   },
-  "areas": [
-    {"name": "Wild Estate, Wild Gobballs", "world": 711, "x": -46, "y": -86, "radius": 8, "groups": 2, "smallest": 1, "biggest": 6, "maxLevel": 54, "monsters": [2765, 2767]}
-  ],
-  "finds": [
-    {"monsters": [2765, 2767, 2766, 2764, 5436], "item": 17832, "percent": 60, "when": "IsAchievementRunning(1646)"}
-  ]
+  "5634": {
+   "when": "IsAchievementRunning(1646)",
+   "takes": {
+    "17832": 10
+   },
+   "goals": [
+    3055
+   ]
+  },
+  "5632": {
+   "when": "IsAchievementRunning(1641)",
+   "gives": {
+    "17830": 1
+   }
+  }
+ },
+ "snares": [
+  {
+   "world": 720,
+   "x": -6,
+   "y": -37,
+   "reach": 8,
+   "when": "IsAchievementRunning(1688) and GetItemQuantity(17831) == 0",
+   "deed": {
+    "gives": {
+     "17831": 1
+    }
+   }
+  },
+  {
+   "world": 713,
+   "x": 11,
+   "y": 3,
+   "reach": 2,
+   "when": "IsAchievementRunning(1631) and not IsAchievementObjectiveComplete(3041)",
+   "deed": {
+    "fight": 2765,
+    "with": [
+     2767
+    ],
+    "won": {
+     "goals": [
+      3041
+     ]
+    }
+   }
+  },
+  {
+   "world": 718,
+   "x": -14,
+   "y": 59,
+   "reach": 2,
+   "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3165)",
+   "deed": {
+    "gives": {
+     "17885": 1
+    },
+    "goals": [
+     3165
+    ]
+   }
+  }
+ ],
+ "touches": [
+  {
+   "element": 20449,
+   "when": "IsAchievementRunning(1688)",
+   "deed": {
+    "takes": {
+     "17831": 1
+    },
+    "goals": [
+     3174
+    ]
+   }
+  },
+  {
+   "element": 20660,
+   "when": "IsAchievementRunning(1641)",
+   "deed": {
+    "takes": {
+     "17830": 1
+    },
+    "goals": [
+     3087
+    ]
+   }
+  },
+  {
+   "element": 20383,
+   "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3079)",
+   "deed": {
+    "fight": 2789,
+    "with": [
+     2790
+    ],
+    "won": {
+     "goals": [
+      3079
+     ]
+    }
+   }
+  },
+  {
+   "element": 20407,
+   "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3080) and IsAchievementObjectiveComplete(3079)",
+   "deed": {
+    "fight": 2789,
+    "with": [
+     2790,
+     2791
+    ],
+    "won": {
+     "goals": [
+      3080
+     ]
+    }
+   }
+  },
+  {
+   "element": 20406,
+   "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3081) and IsAchievementObjectiveComplete(3080)",
+   "deed": {
+    "fight": 2784,
+    "with": [
+     2789,
+     2790,
+     2791
+    ],
+    "won": {
+     "goals": [
+      3081
+     ]
+    }
+   }
+  }
+ ],
+ "goals": {
+  "3012": {
+   "world": 711
+  },
+  "3170": {
+   "world": 711
+  },
+  "3115": {},
+  "3174": {},
+  "3087": {},
+  "3079": {},
+  "3080": {},
+  "3081": {},
+  "3041": {},
+  "3165": {}
+ },
+ "areas": [
+  {
+   "name": "Wild Estate, Wild Gobballs",
+   "world": 711,
+   "x": -46,
+   "y": -86,
+   "radius": 8,
+   "groups": 2,
+   "smallest": 1,
+   "biggest": 6,
+   "maxLevel": 54,
+   "monsters": [
+    2765,
+    2767
+   ]
+  }
+ ],
+ "finds": [
+  {
+   "monsters": [
+    2765,
+    2767,
+    2766,
+    2764,
+    5436
+   ],
+   "item": 17832,
+   "percent": 60,
+   "when": "IsAchievementRunning(1646)"
+  }
+ ]
 }

@@ -6,9 +6,12 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
-/// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>.</summary>
+/// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>.</summary>
 public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log)
 {
+    /// <summary>Begins a battle for the territory where somebody is.</summary>
+    public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
+
     private const string ServerName = "Jondo";
 
     /// <summary>False when it is not a command, or not of somebody who may give them: then it is said as any other text.</summary>
@@ -38,6 +41,9 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             client.Strength = Math.Clamp(numbers[0], 1, 1_000_000);
             return true;
         }
+
+        if (words[0] == ".battle" && Battle(client, numbers.Length == 1 ? (BattleKind)numbers[0] : null))
+            return true;
 
         if (words[0] != ".goto" || words.Length is not (2 or 4))
         {

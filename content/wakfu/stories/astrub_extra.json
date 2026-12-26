@@ -1,0 +1,53 @@
+{
+ "about": "Ours: two Astrub quests left over: the Pizz'larva express, as a fight against larvae won at 400 damage (the client's pizza game is not playable), and the Astrub Knight's cage in the dungeon of Astrub.",
+ "snares": [
+  {
+   "world": 546,
+   "x": -4,
+   "y": -9,
+   "reach": 2,
+   "when": "IsAchievementRunning(2149) and not IsAchievementObjectiveComplete(4261)",
+   "deed": {
+    "fight": 124,
+    "with": [
+     125,
+     123,
+     124
+    ],
+    "damage": 400,
+    "won": {
+     "goals": [
+      4261
+     ]
+    }
+   }
+  }
+ ],
+ "welcomes": [
+  {
+   "world": 887,
+   "until": 0,
+   "deed": {
+    "when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721)",
+    "quests": [
+     1721
+    ]
+   }
+  }
+ ],
+ "touches": [
+  {
+   "element": 23583,
+   "when": "IsAchievementRunning(1721)",
+   "deed": {
+    "goals": [
+     3292
+    ]
+   }
+  }
+ ],
+ "goals": {
+  "3292": {},
+  "4261": {}
+ }
+}

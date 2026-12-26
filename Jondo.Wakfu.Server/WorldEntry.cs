@@ -52,7 +52,6 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     {
         handlers["PlayerLanguage"] = LoadedAsync;
         handlers["InstanceLoaded"] = (_, _) => Task.CompletedTask;
-        handlers["CharacterRewardsRequest"] = (_, _) => Task.CompletedTask;
     }
 
     public async Task EnterAsync(WakfuConnection client, WakfuCharacter character)
