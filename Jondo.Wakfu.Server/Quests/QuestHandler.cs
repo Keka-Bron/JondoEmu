@@ -225,6 +225,16 @@ public sealed partial class QuestHandler(
         book.Goals[goal].Places.Any(each => each.World == place.World
             && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= (reach > 0 ? reach : book.Content.Goals[goal].Reach));
 
+    /// <summary>Gives one of the quests of a category that is not beyond the player, whichever.</summary>
+    public async Task<bool> StartOneAsync(WakfuConnection client, int category)
+    {
+        if (client.Character is not { } character || Book is not { } book || QuestionsOf(client) is not { } questions)
+            return false;
+        int level = Experience.LevelAt(character.Experience);
+        Quest[] wanted = [.. book.Quests.Values.Where(quest => quest.Category == category && quest.Level <= level && !questions.Has(quest.Id) && questions.Holds(quest.When))];
+        return wanted.Length > 0 && await StartAsync(client, wanted[Random.Shared.Next(wanted.Length)].Id);
+    }
+
     /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
     public async Task<bool> StartAsync(WakfuConnection client, int quest)
     {
@@ -317,7 +327,7 @@ public sealed partial class QuestHandler(
         && book.ByCount[counter.Key].Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true));
 
     /// <summary>Takes from a player all that a goal wants, or nothing.</summary>
-    private async Task<bool> HandOverAsync(WakfuConnection client, IReadOnlyDictionary<int, int> wanted)
+    public async Task<bool> HandOverAsync(WakfuConnection client, IReadOnlyDictionary<int, int> wanted)
     {
         if (client.Belongings is not { } belongings || wanted.Any(each => belongings.Count(each.Key) < each.Value))
             return false;

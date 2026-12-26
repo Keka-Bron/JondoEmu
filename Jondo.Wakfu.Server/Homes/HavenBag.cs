@@ -25,6 +25,9 @@ public sealed record HavenBag(long Owner)
     public bool Locked { get; init; }
     public bool Stays { get; init; }
 
+    /// <summary>How it looks inside; 0 is as all of them do at first.</summary>
+    public int Look { get; init; }
+
     /// <summary>Where its owner was when it went in.</summary>
     public Place? Outside { get; init; }
 

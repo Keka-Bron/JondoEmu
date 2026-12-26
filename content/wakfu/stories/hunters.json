@@ -1,0 +1,28 @@
+{
+  "about": "Ours: the Guild of Hunters, where each hunter stands. Each gives one of the bosses of its levels a day, whichever; the client has what they say and the quests.",
+  "npcs": [
+    {"name": "Hunter of Astrub", "kind": 5818, "world": 527, "x": -90, "y": -43, "altitude": 4, "direction": 3, "dialog": 3561},
+    {"name": "Hunter of Amakna", "kind": 5818, "world": 1134, "x": 56, "y": -15, "altitude": 7, "direction": 3, "dialog": 3789, "says": [{"dialog": 6266, "when": "GetRealLevel() >= 231"}, {"dialog": 3797, "when": "GetRealLevel() >= 156"}, {"dialog": 3793, "when": "GetRealLevel() >= 96"}]},
+    {"name": "Hunter of Sufokia", "kind": 5818, "world": 1135, "x": 52, "y": -28, "altitude": -56, "direction": 3, "dialog": 3790, "says": [{"dialog": 3798, "when": "GetRealLevel() >= 171"}, {"dialog": 3794, "when": "GetRealLevel() >= 111"}]},
+    {"name": "Hunter of Bonta", "kind": 5818, "world": 1136, "x": 6, "y": 55, "altitude": -67, "direction": 3, "dialog": 3791, "says": [{"dialog": 4924, "when": "GetRealLevel() >= 201"}, {"dialog": 3799, "when": "GetRealLevel() >= 186"}, {"dialog": 3795, "when": "GetRealLevel() >= 126"}]},
+    {"name": "Hunter of Brakmar", "kind": 5818, "world": 1137, "x": -15, "y": -53, "altitude": -40, "direction": 3, "dialog": 3792, "says": [{"dialog": 5308, "when": "GetRealLevel() >= 216"}, {"dialog": 3796, "when": "GetRealLevel() >= 141"}]}
+  ],
+  "deeds": {
+    "8951": {"oneOf": 701},
+    "9130": {"oneOf": 702},
+    "9494": {"oneOf": 703},
+    "9513": {"oneOf": 691},
+    "9529": {"oneOf": 692},
+    "9543": {"oneOf": 693},
+    "9557": {"oneOf": 694},
+    "9569": {"oneOf": 695},
+    "9583": {"oneOf": 696},
+    "9597": {"oneOf": 697},
+    "9609": {"oneOf": 698},
+    "9617": {"oneOf": 699},
+    "9629": {"oneOf": 700},
+    "11954": {"oneOf": 809},
+    "12536": {"oneOf": 853},
+    "14040": {"oneOf": 904}
+  }
+}

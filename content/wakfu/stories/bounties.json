@@ -1,0 +1,43 @@
+{
+  "about": "Ours: whoever has a quest out of many for the player: Ruel and his archmonsters, Goultard and his pupil, and the Mod'Ule of every haven bag.",
+  "npcs": [
+    {"name": "Mod'Ule, in the haven bags", "kind": 4399, "world": 9, "x": -4, "y": 1, "altitude": 0, "direction": 3, "dialog": 3972}
+  ],
+  "replies": {
+    "10346": 4147,
+    "10451": 4147,
+    "10452": 4147,
+    "10453": 4147,
+    "10454": 4147,
+    "10455": 4147,
+    "10456": 4147,
+    "10457": 4147,
+    "10458": 4147,
+    "10459": 4147,
+    "10461": 4147,
+    "10462": 4147,
+    "10352": 4151,
+    "10353": 4152,
+    "10355": 4152,
+    "10354": 0,
+    "10357": 4154,
+    "10358": 0,
+    "10098": 4009,
+    "10099": 4010,
+    "10100": 4011,
+    "10110": 4012,
+    "10104": 4009,
+    "10106": 4009,
+    "10108": 4009
+  },
+  "deeds": {
+    "10347": {"oneOf": 681},
+    "10354": {"when": "GetItemQuantity(25012) < 1", "gives": {"25012": 1}, "oneOf": 682, "instead": {"oneOf": 682}},
+    "10358": {"when": "GetItemQuantity(25012) < 1", "gives": {"25012": 1}},
+    "10124": {"oneOf": 684},
+    "10019": {"oneOf": 685},
+    "10020": {"oneOf": 686},
+    "10441": {"oneOf": 687},
+    "11972": {"oneOf": 810}
+  }
+}

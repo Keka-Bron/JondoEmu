@@ -297,13 +297,13 @@ public sealed class MonsterGroups : IAsyncDisposable
 
         List<WorldMonster> monsters = [];
         HashSet<(int, int)> taken = [];
-        for (int left = _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
+        for (int left = area.Together ? kinds.Length : _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
         {
             Place? place = monsters.Count == 0 ? middle : Beside(middle, taken);
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
-            Monster kind = monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
+            Monster kind = area.Together ? kinds[monsters.Count] : monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
             int highest = Math.Max(kind.MinLevel, area.MaxLevel > 0 ? Math.Min(kind.MaxLevel, area.MaxLevel) : kind.MaxLevel);
             monsters.Add(new WorldMonster(--_lastId, kind, _dice.Next(kind.MinLevel, highest + 1), own)
             {

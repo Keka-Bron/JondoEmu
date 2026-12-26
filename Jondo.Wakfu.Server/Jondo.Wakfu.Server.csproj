@@ -12,6 +12,7 @@
     <InternalsVisibleTo Include="Jondo.Wakfu.Tests" />
     <!-- For whoever runs it on its own; the emulator reads them where they are. -->
     <Content Include="..\content\wakfu\*.json" Link="wakfu\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\content\wakfu\stories\*.json" Link="wakfu\stories\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Jondo.Wakfu.Protocol\Jondo.Wakfu.Protocol.csproj" />

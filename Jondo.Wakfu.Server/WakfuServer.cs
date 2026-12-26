@@ -154,6 +154,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _fights.DungeonDone = ladders.DoneAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
+        bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
@@ -200,6 +201,8 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.IsHeld = _residents.IsPlaying;
         world.Parting = _residents.PartAsync;
         world.Coming = _ranches.ComingAsync;
+        _devices.Story = _residents.TouchAsync;
+        (_residents.TakeAsync, _residents.GiveAsync) = (_quests.HandOverAsync, (client, item, quantity) => _items.GiveAsync(client, item, quantity));
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
         world.Before = nations.ArriveAsync;

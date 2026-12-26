@@ -46,6 +46,9 @@ public sealed class MarketHandler
     /// <summary>Whether a protector rules somewhere: it sets the tax, and none has set any yet.</summary>
     public Func<Place, bool> IsRuled { get; set; } = _ => false;
 
+    /// <summary>Ours: how far back what has been sold counts for what things go for.</summary>
+    private static readonly TimeSpan Lately = TimeSpan.FromDays(7);
+
     private long Now => _clock.GetUtcNow().ToUnixTimeMilliseconds();
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -98,6 +101,7 @@ public sealed class MarketHandler
                 [.. part.Select(purchase => new MarketPurchaseSheet(purchase.Uid, purchase.Offer, purchase.Item.Sheet, purchase.Quantity, purchase.Price, purchase.At))]));
         };
         handlers["MarketHistoryRequest"] = (client, body) => TellHistoryAsync(client, MarketHistorySearch.Read(body));
+        handlers["AveragePricesRequest"] = (client, _) => client.SendAsync(new AveragePrices(Averages()));
         handlers["MarketSummaryRequest"] = (client, _) => SumUpAsync(client);
         handlers["MarketSellRequest"] = async (client, body) => await client.SendAsync(new MarketSellResult(await SellAsync(client, MarketSellRequest.Read(body))));
         handlers["MarketEntryRemoveRequest"] = async (client, body) =>
@@ -499,6 +503,19 @@ public sealed class MarketHandler
         }
 
         await client.SendAsync(new MarketPurchaseTakenResult(taken > 0 ? MarketAnswer.Done : answer, taken));
+    }
+
+    /// <summary>What each thing has gone for lately; for those that nobody has bought, the least that somebody asks.</summary>
+    private Dictionary<int, IReadOnlyDictionary<int, long>> Averages()
+    {
+        long since = Now - (long)Lately.TotalMilliseconds;
+        Dictionary<(int Item, int Sockets), long> prices = All<Entry>().Where(entry => entry.Open && entry.Left > 0)
+            .GroupBy(entry => (entry.Item.Kind, SocketsOf(entry.Item))).ToDictionary(same => same.Key, same => same.Min(entry => entry.Price));
+        foreach (var same in All<Sale>().Where(sale => sale.At >= since && sale.Quantity > 0).GroupBy(sale => (sale.Item.Kind, SocketsOf(sale.Item))))
+            prices[same.Key] = same.Sum(sale => sale.Price * sale.Quantity) / same.Sum(sale => sale.Quantity);
+        return prices.GroupBy(each => each.Key.Item).ToDictionary(item => item.Key, item => (IReadOnlyDictionary<int, long>)item.ToDictionary(each => each.Key.Sockets, each => each.Value));
+
+        static int SocketsOf(OwnedItem item) => Math.Min(item.Sockets.Count, AveragePrices.MostSockets);
     }
 
     private async Task SumUpAsync(WakfuConnection client)

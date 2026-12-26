@@ -1,0 +1,90 @@
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.World;
+using Xunit;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The stories we ship: each in a file of its own, over what was worked out for all the quests.</summary>
+public sealed class StoryTests
+{
+    private static string Shipped => new WakfuSettings().ContentFolder;
+
+    [Fact]
+    public void A_story_says_who_is_there_and_goes_before_the_rest()
+    {
+        string folder = Directory.CreateTempSubdirectory("stories").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "stories"));
+            File.WriteAllText(Path.Combine(folder, "quests.json"), """{"goals":{"1":{"reach":5},"2":{"talk":[7]}},"starts":{"10":100},"ends":{}}""");
+            File.WriteAllText(Path.Combine(folder, "quest_npcs.json"), """{"npcs":[{"name":"b","kind":7,"world":3,"x":4,"y":4,"altitude":0,"direction":3,"dialog":0}],"replies":{},"endings":[]}""");
+            File.WriteAllText(Path.Combine(folder, "stories", "first.json"), """
+                {"npcs":[{"name":"a","kind":7,"world":3,"x":1,"y":1,"altitude":0,"direction":3,"dialog":5}],"deeds":{"20":{"when":"IsAchievementRunning(100)","takes":{"30":2},"fight":8,"with":[9,9]}},
+                 "touches":[{"element":55,"when":"","deed":{"quests":[101]}}],"goals":{"1":{"kill":[8]}},"areas":[{"name":"den","world":3,"x":0,"y":0,"radius":5,"groups":1,"monsters":[8]}]}
+                """);
+            NpcContent people = NpcContent.Load(folder);
+            Assert.Equal("a", Assert.Single(people.Npcs).Name);
+            Assert.Equal([9, 9], people.Deeds[20].With);
+            Assert.Contains(101, people.Quests);
+            QuestContent quests = QuestContent.Load(folder);
+            Assert.Equal((0, 8), (quests.Goals[1].Reach, quests.Goals[1].Kill[0]));
+            Assert.Equal((7, 100), (quests.Goals[2].Talk[0], quests.Starts[10]));
+            Assert.Equal("den", Assert.Single(MonsterArea.Load(folder)).Name);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Everybody stands on ground of the client, and whatever is named is one of its own.</summary>
+    [Fact]
+    public void Everything_the_stories_name_is_in_the_client()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Quest> quests = Quest.All(client);
+        HashSet<int> goals = [.. quests.Values.SelectMany(quest => quest.Goals).Select(goal => goal.Id)], monsters = [.. Monster.All(client).Keys], items = [.. new ItemBook(client).Items.Keys];
+        IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
+        HashSet<int> replies = [.. dialogs.Values.SelectMany(dialog => dialog.Replies).Select(reply => reply.Id)];
+        List<string> wrong = [];
+        foreach (string file in NpcContent.Stories(Shipped))
+        {
+            string story = Path.GetFileNameWithoutExtension(file);
+            void Check(bool right, string what)
+            {
+                if (!right) wrong.Add($"{story}: {what}");
+            }
+
+            NpcContent people = NpcContent.Read(file);
+            foreach (Npc npc in people.Npcs ?? [])
+            {
+                Check(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)), $"{npc.Name} has no ground at {npc.World} {npc.X} {npc.Y} {npc.Altitude}");
+                Check(monsters.Contains(npc.Kind), $"{npc.Name} is of no kind");
+                foreach (int dialog in npc.Dialogs.Concat(npc.Actions.Values).Concat(npc.Says.Select(each => each.Dialog)).Append(npc.Dialog).Where(dialog => dialog != 0))
+                    Check(dialogs.ContainsKey(dialog), $"{npc.Name} says {dialog}");
+            }
+
+            foreach (var (reply, next) in people.Replies ?? new Dictionary<int, int>())
+                Check(replies.Contains(reply) && (next == 0 || dialogs.ContainsKey(next)), $"reply {reply} to {next}");
+            foreach (int reply in people.Deeds.Keys)
+                Check(replies.Contains(reply), $"reply {reply} does something");
+            foreach (Deed deed in people.Deeds.Values.Concat(people.Welcomes.Select(each => each.Deed)).Concat(people.Snares.Select(each => each.Deed)).Concat(people.Touches.Select(each => each.Deed)).SelectMany(deed => deed.All))
+            {
+                Check(deed.Goals.All(goals.Contains) && deed.Quests.All(quests.ContainsKey), $"goals {string.Join(',', deed.Goals)} quests {string.Join(',', deed.Quests)}");
+                Check(deed.OneOf == 0 || quests.Values.Any(quest => quest.Category == deed.OneOf), $"one of {deed.OneOf}");
+                Check((deed.Fight == 0 || monsters.Contains(deed.Fight)) && deed.With.All(monsters.Contains), $"fight {deed.Fight}");
+                Check(deed.Takes.Keys.Concat(deed.Gives.Keys).All(items.Contains), $"items {string.Join(',', deed.Takes.Keys.Concat(deed.Gives.Keys))}");
+                Check(deed.Travel is not [var world, var x, var y, var altitude] || maps.CanStand(new Place(world, x, y, (short)altitude)), $"travel {string.Join(',', deed.Travel)}");
+            }
+
+            foreach (Snare snare in people.Snares)
+                Check(maps.Nearest(snare.World, snare.X, snare.Y, Math.Max(2, snare.Reach)) is not null, $"nobody walks to {snare.World} {snare.X} {snare.Y}");
+        }
+
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+    }
+}

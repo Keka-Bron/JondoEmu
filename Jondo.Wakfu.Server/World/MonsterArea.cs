@@ -23,6 +23,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     [JsonIgnore]
     public int Leader { get; init; }
 
+    /// <summary>Whether every group is one of each kind, as many times as the kind is there.</summary>
+    [JsonIgnore]
+    public bool Together { get; init; }
+
     /// <summary>Whether they do not come back once they are gone.</summary>
     [JsonIgnore]
     public bool Passing { get; init; }
@@ -47,6 +51,7 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     {
         T? Read<T>(string name) where T : class =>
             Path.Combine(contentFolder, name) is var file && File.Exists(file) ? JsonSerializer.Deserialize<T>(File.ReadAllText(file), Format) : null;
-        return [.. Read<List<MonsterArea>>("monsters.json") ?? [], .. Read<QuestAreas>("quest_monsters.json")?.Areas ?? []];
+        return [.. Read<List<MonsterArea>>("monsters.json") ?? [], .. Read<QuestAreas>("quest_monsters.json")?.Areas ?? [],
+            .. NpcContent.Stories(contentFolder).SelectMany(story => Read<QuestAreas>(story)?.Areas ?? [])];
     }
 }

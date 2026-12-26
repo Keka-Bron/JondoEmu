@@ -40,10 +40,13 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
     }
 
+    /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
+    public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
+
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int uses = 0, opens = 12, closes = 13, reads = 28;
-        if (await Furniture(client, asked.ElementId, asked.Action))
+        if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId))
             return;
         if (asked.Action is uses or opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action != closes);

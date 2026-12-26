@@ -21,6 +21,9 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
     /// <summary>It stays where it is when its owner leaves the game.</summary>
     public bool Stays { get; init; }
 
+    /// <summary>One of the ways a bag can look inside, by the client's own numbers; 0 is the first.</summary>
+    public int Look { get; init; }
+
     internal void Write(WireWriter writer)
     {
         writer.Long(Account).Long(Owner).Text(Name).Long(Guild).Short(0).Long(0);
@@ -34,12 +37,18 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
             Gem(room.Second, room.SecondUid);
         }
 
-        writer.Int(0).Bool(false);                       // its look, and no shop
+        writer.Int(Look).Bool(false);                    // and no shop
         writer.Bool(Locked).Short(0).Short(0);           // who may come in: no groups nor people of their own
         writer.Bool(Stays);
 
         void Gem(int item, long uid) => writer.Int(item == 0 ? -1 : item).Long(item == 0 ? -1 : uid);
     }
+}
+
+/// <summary>The bag the player is in has changed.</summary>
+public sealed record HavenBagNow(HavenBagSheet Bag) : IToClient
+{
+    public void Write(WireWriter writer) => Bag.Write(writer);
 }
 
 /// <summary>The player goes into a haven bag; its own is already in its client.</summary>

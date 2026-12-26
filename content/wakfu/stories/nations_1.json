@@ -1,0 +1,27 @@
+{
+  "about": "Ours: Nations, chapter 1. The Hullcatz take the player to the reefs; the client's own portals lead from there to the beach.",
+  "npcs": [
+    {"name": "Astrubian Mercenary, at the mercenary post", "kind": 3275, "world": 527, "x": 12, "y": 48, "altitude": 8, "direction": 3, "dialog": 0},
+    {"name": "Astrubian Mercenary, in the sewers", "kind": 2769, "world": 546, "x": -8, "y": 14, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Otomai's Disciple, in Astrub", "kind": 2873, "world": 527, "x": -96, "y": -48, "altitude": 4, "direction": 3, "dialog": 0},
+    {"name": "Buddy Hully, at the port of Astrub", "kind": 1745, "world": 527, "x": 109, "y": -20, "altitude": 0, "direction": 3, "dialog": 1729},
+    {"name": "Buddy Hully, on the reefs", "kind": 3801, "world": 980, "x": 3, "y": -4, "altitude": 0, "direction": 3, "dialog": 3212}
+  ],
+  "deeds": {
+    "7990": {"goals": [8335], "travel": [980, 1, -2, 0]},
+    "7991": {"travel": [980, 1, -2, 0]},
+    "7973": {"travel": [527, 106, -20, 2]},
+    "7974": {"goals": [5305]}
+  },
+  "goals": {
+    "8331": {"talk": [3275]},
+    "8332": {"talk": [5818]},
+    "8334": {"talk": [2873]},
+    "8335": {},
+    "8336": {"talk": [2769]},
+    "5305": {},
+    "5306": {"world": 986},
+    "5307": {"use": [25392]},
+    "5308": {"use": [25430]}
+  }
+}

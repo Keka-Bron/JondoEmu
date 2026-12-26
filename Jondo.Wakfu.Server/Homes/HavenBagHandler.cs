@@ -9,6 +9,9 @@ namespace Jondo.Wakfu.Server.Homes;
 /// <summary>The haven bags: going in, coming out, and the gems that open their rooms.</summary>
 public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, ItemHandler items, Population population, Action<string> log)
 {
+    /// <summary>Whether the account of a player may use a look.</summary>
+    public Func<WakfuConnection, int, bool> KnowsLook { get; set; } = (_, _) => false;
+
     /// <summary>Whether somebody is where a haven bag cannot be opened.</summary>
     public Func<WakfuConnection, bool> IsAway { get; set; } = _ => false;
 
@@ -24,13 +27,14 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
             bool stays = body.Bool();
             return ChangeAsync(client, bag => bag with { Stays = stays }, null);
         };
+        handlers["HavenBagLookRequest"] = (client, body) => DressAsync(client, body.Int());
         handlers["HavenGemPutRequest"] = (client, body) => PutAsync(client, body.Long(), body.Byte());
         handlers["HavenGemTakeRequest"] = (client, body) => TakeAsync(client, HavenGemTakeRequest.Read(body));
         handlers["HavenGemSwapRequest"] = (client, body) => SwapAsync(client, HavenGemSwapRequest.Read(body));
     }
 
     public static HavenBagSheet SheetOf(HavenBag bag, WakfuCharacter owner, long guild) =>
-        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays };
+        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays, Look = bag.Look };
 
     /// <summary>The bag somebody is in; null when it is in none.</summary>
     private HavenBag? Around(WakfuConnection client) =>
@@ -100,6 +104,16 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
 
     /// <summary>Whether somebody is in its own bag.</summary>
     public bool IsAtHome(WakfuConnection client) => client.Character is { } character && Around(client)?.Owner == character.Id;
+
+    /// <summary>Somebody gives its bag another look, for whoever is in it.</summary>
+    private async Task DressAsync(WakfuConnection client, int look)
+    {
+        if (client.Character is not { } character || (look != 0 && !KnowsLook(client, look)) || !await ChangeAsync(client, bag => bag with { Look = look }, null))
+            return;
+        HavenBag bag = store.Of(character.Id);
+        await Population.TellAsync(population.Everybody().Where(each => each == client || each.Character?.Place.IsWith(bag.Inside) == true)
+            .Select(each => (each, (IToClient)new HavenBagNow(SheetOf(bag, character, client.Guild.Id)))));
+    }
 
     /// <summary>A gem opens a closed room, or goes with another like it.</summary>
     private async Task PutAsync(WakfuConnection client, long uid, int place)

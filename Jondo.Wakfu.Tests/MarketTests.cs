@@ -96,6 +96,16 @@ public sealed class MarketTests : IAsyncLifetime
 
             Assert.Equal(MarketAnswer.WrongParameters, await AskAsync(first, "MarketBuyRequest", new WireWriter().Short(entry.Length).Raw(entry).Int(1).ToArray(), "MarketBuyResult"));
             Assert.Equal(MarketAnswer.Done, await AskAsync(second, "MarketBuyRequest", new WireWriter().Short(entry.Length).Raw(entry).Int(5).ToArray(), "MarketBuyResult"));
+            await second.SayAsync("AveragePricesRequest", WorldChannel, []);
+            using (var zip = new System.IO.Compression.ZLibStream(new MemoryStream(RestOf(await second.WaitForAsync("AveragePrices"))), System.IO.Compression.CompressionMode.Decompress))
+            using (var plain = new MemoryStream())
+            {
+                zip.CopyTo(plain);
+                var prices = new WireReader(plain.ToArray());
+                Assert.Equal(1, _store.Storage.Deals.All().OfType<Sale>().Count(sale => sale.Item.Kind == prices.Int()));
+                Assert.Equal((1, _store.Storage.Deals.All().OfType<Sale>().Single().Price), (prices.Byte(), prices.Long()));
+            }
+
             Assert.Equal((500L, 5), (_store.Storage.Items.Kamas(5), _store.Storage.Items.Of(secondId).Single(item => item.Kind == Straw).Quantity));
             WireReader sold = await first.WaitForAsync("MarketItemSold");
             sold.Block();
@@ -229,4 +239,6 @@ public sealed class MarketTests : IAsyncLifetime
     [InlineData(new[] { 1 }, new[] { 1, 3 }, false, false)]
     public void Sockets_are_those_wanted(int[] wanted, int[] has, bool inOrder, bool fine) =>
         Assert.Equal(fine, SocketMatch.Fits(wanted, [.. has.Select(colour => new Socket(colour))], inOrder));
+
+    private static byte[] RestOf(WireReader body) => body.Raw(body.Left).ToArray();
 }

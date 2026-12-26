@@ -109,8 +109,22 @@ public sealed record QuestContent(
     public static QuestContent Load(string contentFolder)
     {
         string file = Path.Combine(contentFolder, "quests.json");
-        return File.Exists(file)
-            ? JsonSerializer.Deserialize<QuestContent>(File.ReadAllText(file), JsonSerializerOptions.Web) ?? throw new InvalidDataException($"{file} is empty")
-            : None;
+        if (!File.Exists(file))
+            return None;
+        QuestContent all = Read(file);
+        foreach (QuestContent story in World.NpcContent.Stories(contentFolder).Select(Read))
+            all = all with
+            {
+                Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
+                Scenes = Over(all.Scenes, story.Scenes),
+            };
+        return all;
+
+        static QuestContent Read(string file) =>
+            JsonSerializer.Deserialize<QuestContent>(File.ReadAllText(file), JsonSerializerOptions.Web) ?? throw new InvalidDataException($"{file} is empty");
+
+        // what a story says goes before what was worked out for everything
+        static IReadOnlyDictionary<TKey, TValue> Over<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> all, IReadOnlyDictionary<TKey, TValue>? story) where TKey : notnull =>
+            story is null ? all : story.Concat(all.Where(each => !story.ContainsKey(each.Key))).ToDictionary();
     }
 }
