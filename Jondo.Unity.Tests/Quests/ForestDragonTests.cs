@@ -200,6 +200,8 @@ public sealed class ForestDragonTests
     static async Task With(long map, string done, Func<ClientPipe, QuestLog, Task> play)
     {
         DatabaseManager.EnsureProgressionTables(); Clean();
+        // The houses first, as the server does: another test loading them halfway would have their doors declared twice.
+        Houses.Initialize();
         QuestEngine.Load(); QuestEngine.ReloadContent(); MapManager.Initialize(); TeleportManager.Initialize(); Npcs.Initialize(); NpcFights.Forget();
         Interactives.Initialize(); InteractiveMessages.Load(); InteractiveRegistry.Initialize();
         try
