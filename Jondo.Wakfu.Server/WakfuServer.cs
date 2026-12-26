@@ -70,6 +70,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly BattleHandler _battles;
     private readonly HavenWorldHandler _havens;
     private readonly WorldStates _states;
+    private readonly LandHandler _lands;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -229,6 +230,11 @@ public sealed class WakfuServer : IAsyncDisposable
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
         prizes.AddTo(_handlers);
         _states = new WorldStates(_population) { Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = _fights.IsFighting, ProtectorsIn = _residents.ProtectorsIn };
+        lands.AddTo(_handlers);
+        nations.HoldingOf = lands.HoldingOf;
+        (_market.RuledTax, _market.Taxed) = (lands.TaxOn, lands.Collect);
+        (_challenges.Bought, _ecosystems.Looked, _fights.Hunts) = (lands.ComingUp, lands.LookAsync, lands.HuntAsync);
         BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
         {
             Home = settings.Start, IsFighting = _fights.IsFighting, MeetAsync = _fights.MeetAsync,
@@ -236,6 +242,7 @@ public sealed class WakfuServer : IAsyncDisposable
             {
                 _residents.Give(protector, nation);
                 await nations.ConquerAsync(protector, nation);
+                await lands.TellTaxesAsync(protector);
             },
         };
         battles.AddTo(_handlers);
@@ -280,6 +287,7 @@ public sealed class WakfuServer : IAsyncDisposable
 
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
+            await client.SendAsync(Protocol.Messages.ServerSetting.TaxesAreSet);
         };
         world.Leaving = client => machines.StandAsync(client);
         world.Arrivals.AddRange([companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
@@ -334,12 +342,13 @@ public sealed class WakfuServer : IAsyncDisposable
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { Hatched = _population.Monsters.HatchAsync };
         _residents.UseTerritories(territories, _walks.Maps);
-        _world.ProtectorsIn = _residents.ProtectorsIn;
+        _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
         _crafts.Collected = async (client, resource) =>
         {
             await _challenges.CollectedAsync(client, resource);
             await _battles.CollectedAsync(client, resource);
+            await _lands.CollectAsync(client, resource);
         };
         _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
@@ -354,13 +363,13 @@ public sealed class WakfuServer : IAsyncDisposable
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
+        _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _ranches.UseClient(folder, _walks.Maps, fields);
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;
         _items.UseClient(folder, spells);
         _furniture.UseClient(folder);
-        _market.IsRuled = place => territories.Of(place.World).Count > 0;
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = spells;
         _quests.UseClient(folder);

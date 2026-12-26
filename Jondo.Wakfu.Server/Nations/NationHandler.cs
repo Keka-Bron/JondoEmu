@@ -176,12 +176,19 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     private IReadOnlyList<Protector> _protectors = [];
 
+    /// <summary>How a territory is, for its nation to see among its others.</summary>
+    public Func<Protector, HeldTerritory> HoldingOf { get; set; } = protector => new(protector.Id, protector.Nation, protector.Zone);
+
+    /// <summary>Who looks after a territory, by its number.</summary>
+    public Protector? ProtectorOf(int id) => _protectors.FirstOrDefault(each => each.Id == id);
+
     /// <summary>What there is around somebody of the nation it has just joined.</summary>
     public Func<WakfuConnection, Task> Joined { get; set; } = _ => Task.CompletedTask;
 
     public void UseClient(string folder)
     {
         _protectors = Protector.All(folder);
+        _penalties = NationLaw.All(folder);
         foreach (var (id, nation) in store.Conquests())
             if (_protectors.FirstOrDefault(each => each.Id == id) is { } taken)
                 taken.Nation = nation;
@@ -265,7 +272,7 @@ public sealed partial class NationHandler : IAsyncDisposable
             Laws = [.. store.Laws(nation) ?? _firstLaws],
             Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, governor.Title, governor.Speech, store.Popularity(nation)) : null,
             Links = LinksOf(nation), Asked = store.Links(nation, wanted: true),
-            Territories = [.. _protectors.Where(protector => protector.Nation == nation).Select(protector => new HeldTerritory(protector.Id, nation))],
+            Territories = [.. _protectors.Where(protector => protector.Nation == nation).Select(protector => HoldingOf(protector))],
         };
     }
 

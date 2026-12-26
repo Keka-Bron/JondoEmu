@@ -231,7 +231,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 all.Add(new Npc("", _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));
             }
 
-            protectors.Add((world, new ProtectorSheet(protector.Id, protector.Nation == 0 ? ProtectorSheet.Nobody : protector.Nation, protector.Zone, FirstId - index)));
+            protectors.Add((world, new ProtectorSheet(protector.Id, protector.Nation, protector.Zone, FirstId - index)));
         }
 
         (_npcs, _protectors) = (all, protectors.ToLookup(each => each.World, each => each.Sheet));

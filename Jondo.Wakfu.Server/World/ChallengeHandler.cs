@@ -72,6 +72,19 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>Somebody has done something good for a territory of a nation.</summary>
     public Func<WakfuConnection, int, int, Task> Served { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    /// <summary>What a territory has bought besides its own, and has come up.</summary>
+    public Func<int, IReadOnlyList<int>> Bought { get; set; } = _ => [];
+
+    /// <summary>Those that no territory has of its own.</summary>
+    public IReadOnlyList<Challenge> Unlisted
+    {
+        get
+        {
+            HashSet<int> listed = [.. _lists.Values.SelectMany(list => list).Select(each => each.Challenge)];
+            return [.. _all.Values.Where(each => !listed.Contains(each.Id) && CanBe(each))];
+        }
+    }
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["ChallengeRequest"] = (client, _) => _where.GetValueOrDefault(client) is { } zone ? TellAsync(zone, client) : Task.CompletedTask;
 
@@ -166,9 +179,12 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         if (clock.GetUtcNow() >= zone.NextRare && zone.Rare is null
             && One([.. Of(zone.Protector.Rares, when => when.Contains("InZone(", StringComparison.Ordinal)).Where(each => each.Kind == ChallengeKind.Archmonster)]) is { } rare)
             return rare;
+        Challenge[] bought = [.. Bought(zone.Protector.Id).Select(id => _all.GetValueOrDefault(id)).OfType<Challenge>().Where(each => CanBe(each) && zone.Inside.Any(client => Suits(each, client)))];
+        if (bought.Length > 0 && _dice.Next(2) == 0)         // ours: every other time, for they have been paid for
+            return One(bought);
         Challenge[] usual = [.. Of(zone.Protector.Challenges, when => when.Length == 0).Where(each => each.Kind != ChallengeKind.Archmonster)];
         Challenge[] suited = [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
-        return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited);
+        return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }
 
     private bool CanBe(Challenge challenge) => challenge.Of("ressourceRefId") > 0 || KindsOf(challenge).Count > 0;

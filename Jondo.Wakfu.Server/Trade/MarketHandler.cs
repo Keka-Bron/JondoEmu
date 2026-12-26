@@ -43,8 +43,11 @@ public sealed class MarketHandler
 
     public ItemNames? Names { get; set; }
 
-    /// <summary>Whether a protector rules somewhere: it sets the tax, and none has set any yet.</summary>
-    public Func<Place, bool> IsRuled { get; set; } = _ => false;
+    /// <summary>What whoever looks after a place takes of some kamas; null where there is nobody to.</summary>
+    public Func<Place, long, long?> RuledTax { get; set; } = (_, _) => null;
+
+    /// <summary>A tax has been paid somewhere.</summary>
+    public Action<Place, long> Taxed { get; set; } = (_, _) => { };
 
     /// <summary>Ours: how far back what has been sold counts for what things go for.</summary>
     private static readonly TimeSpan Lately = TimeSpan.FromDays(7);
@@ -257,9 +260,7 @@ public sealed class MarketHandler
 
     /// <summary>What is paid to have something in the market, and nobody gives back.</summary>
     private long TaxOf(WakfuConnection client, long price, int quantity, MarketTime time) =>
-        client.Character is { } who && IsRuled(who.Place) ? 0 : TaxOf(price, quantity, time);
-
-    private static long TaxOf(long price, int quantity, MarketTime time) => (long)((float)(long)(price * quantity * ShareOf(time)) * Tax + 0.5f);
+        (long)(price * quantity * ShareOf(time)) is var kamas && client.Character is { } who && RuledTax(who.Place, kamas) is { } tax ? tax : (long)((float)kamas * Tax + 0.5f);
 
     private long EndOf(MarketTime time) => Now + (long)TimeSpan.FromDays(time switch { MarketTime.SevenDays => 7, MarketTime.FourteenDays => 14, _ => 28 }).TotalMilliseconds;
 
@@ -280,8 +281,10 @@ public sealed class MarketHandler
             return MarketAnswer.NotSoMany;
         if (OfThe<Entry>(client).Count() >= MostEntries)
             return MarketAnswer.TooManyThings;
-        if (!await _items.PayAsync(client, -TaxOf(client, asked.Price, asked.Quantity, asked.Time)))
+        long tax = TaxOf(client, asked.Price, asked.Quantity, asked.Time);
+        if (!await _items.PayAsync(client, -tax))
             return MarketAnswer.NotEnoughKamas;
+        Taxed(seller.Place, tax);
 
         await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, asked.Quantity), Announced: false));
         lock (_gate)
@@ -405,8 +408,10 @@ public sealed class MarketHandler
             return MarketAnswer.WrongParameters;
         if (OfThe<Offer>(client).Count() >= MostOffers)
             return MarketAnswer.TooManyThings;
-        if (!await _items.PayAsync(client, -(asked.Price * asked.Quantity + TaxOf(client, asked.Price, asked.Quantity, asked.Time))))
+        long tax = TaxOf(client, asked.Price, asked.Quantity, asked.Time);
+        if (!await _items.PayAsync(client, -(asked.Price * asked.Quantity + tax)))
             return MarketAnswer.NotEnoughKamas;
+        Taxed(buyer.Place, tax);
         lock (_gate)
             Keep(new Offer(++_last, account.Id, buyer.Name, asked, EndOf(asked.Time)));
         _log($"character {buyer.Id} offers {asked.Price} for each of {asked.Quantity} of item {asked.Kind}");

@@ -1,0 +1,343 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Nations;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>How those who govern a nation run its territories.</summary>
+public sealed class TerritoryTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const int Straw = 4278, Begins = 60_000;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+    private WorldMaps _maps = null!;
+    private Territories _territories = null!;
+
+    public Task InitializeAsync()
+    {
+        if (MapTests.Client is { } folder)
+        {
+            _maps = new WorldMaps(folder);
+            IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+            _territories = new Territories(folder, _maps, kinds, new Dungeons(folder, _maps, kinds));
+        }
+
+        Begin();
+        return Task.CompletedTask;
+    }
+
+    private void Begin(TimeProvider? clock = null)
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, clock);
+        if (MapTests.Client is { } folder)
+            _server.UseClient(folder);
+        _server.Start();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private async Task<FakeClient> EnterAsync(string login, long id, string name)
+    {
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        return client;
+    }
+
+    private long Add(string login, string name, int nation, Place place) =>
+        _store.Add(new WakfuCharacter(0, login.Length, name, 8, [1, 2], place) { IsNew = false, Nation = nation })!.Id;
+
+    /// <summary>What a window of a territory is told.</summary>
+    private sealed record Window(int Kamas, Dictionary<LandFund, int> Funds, float? Tax, List<(int Challenge, long Since, long Uid, int Price)> Shop, List<int> Chosen, List<int> Monsters, List<int> Resources);
+
+    private static Window Read(WireReader body, int protector)
+    {
+        Assert.Equal(protector, body.Int());
+        var sheet = new WireReader(body.Raw((ushort)body.Short()));
+        Assert.Equal((0, 0), (body.Short(), body.Left));
+        Assert.Equal((protector, false, false, false, true), (sheet.Int(), sheet.Bool(), sheet.Bool(), sheet.Bool(), sheet.Bool()));
+        T[] Many<T>(Func<T> one) => [.. Enumerable.Range(0, sheet.Short()).Select(_ => one())];
+        List<int> chosen = [];
+        for (int list = 0; list < 4; list++)
+        {
+            Many(() => (sheet.Int(), sheet.Int()));
+            if (sheet.Bool())
+                chosen = [.. Many(sheet.Int)];
+            Many(() => (sheet.Int(), sheet.Int()));
+        }
+
+        Assert.True(sheet.Bool());
+        List<(int, long, long, int)> shop = [];
+        for (int kind = 0; kind < 4; kind++)
+        {
+            sheet.Long();
+            shop.AddRange(Many(() =>
+            {
+                sheet.Short();
+                Assert.Equal(1, sheet.Byte());
+                int challenge = sheet.Int();
+                Assert.Equal((long)TimeSpan.FromDays(7).TotalMilliseconds, sheet.Long());
+                long since = sheet.Long(), uid = sheet.Long();
+                Assert.Equal((5055, (short)1), (sheet.Int(), sheet.Short()));
+                Assert.All(sheet.Raw(8), part => Assert.Equal(0, part));
+                Assert.Equal(1, sheet.Short());
+                return (challenge, since, uid, sheet.Int());
+            }));
+        }
+
+        Assert.True(sheet.Bool());
+        int kamas = sheet.Int();
+        Dictionary<LandFund, int> funds = Many(() => ((LandFund)sheet.Byte(), sheet.Int())).ToDictionary();
+        Assert.False(sheet.Bool());
+        float? tax = null;
+        if (sheet.Bool())
+        {
+            Assert.Equal((1, 1), (sheet.Short(), sheet.Byte()));
+            tax = sheet.Float();
+        }
+
+        Assert.False(sheet.Bool());
+        Assert.True(sheet.Bool());
+        sheet.Byte();
+        for (int wishes = 0; wishes < 2; wishes++)
+        {
+            Assert.True(sheet.Bool());
+            Many(() => (sheet.Int(), sheet.Int(), sheet.Int()));
+        }
+
+        Assert.True(sheet.Bool());
+        var window = new Window(kamas, funds, tax, shop, chosen, [.. Many(sheet.Int)], [.. Many(sheet.Int)]);
+        Assert.Equal(0, sheet.Left);
+        return window;
+    }
+
+    private static async Task<Window> AskAsync(FakeClient client, int protector, string request, WireWriter body)
+    {
+        await client.SayAsync(request, WorldChannel, body.ToArray());
+        return Read(await client.WaitForAsync("ProtectorManagement"), protector);
+    }
+
+    /// <summary>A territory of a nation with a board of the market in it and a family of monsters that can be protected.</summary>
+    private (Protector Protector, Place AtMarket, SpeciesCare Care) Somewhere(string folder)
+    {
+        var cares = SpeciesCare.All(folder);
+        var elements = new WorldElements(folder);
+        foreach (var (world, protector) in _territories.All.Where(each => each.Protector.Nation != 0 && cares[each.Protector.Id].Monsters.Count > 0))
+            foreach (WorldElement board in elements.Of(world).Values.Where(element => element.Kind == ElementKind.MarketBoard))
+                if (_maps.Nearest(world, board.X, board.Y + 1, 1) is { } place && _territories.At(place)?.Id == protector.Id && _territories.LandOf(protector).MaxLevel > 0)
+                    return (protector, place, cares[protector.Id].Monsters[0]);
+        throw new InvalidOperationException("no territory has it all");
+    }
+
+    [Fact]
+    public async Task A_territory_is_run_by_whoever_governs_its_nation()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var (protector, place, care) = Somewhere(folder);
+        int other = Protector.All(folder).First(each => each.Nation == protector.Nation && each.Id != protector.Id).Id, id = protector.Id;
+        const string citizenLogin = "other";
+        long governorId = Add(FakeAccounts.Staff, "Belnador", protector.Nation, place), citizenId = Add(citizenLogin, "Selmaris", protector.Nation, place);
+        _store.Storage.Nations.Govern(protector.Nation, new InOffice(governorId, DateTimeOffset.UtcNow, "", 0));
+        _store.Storage.Lands.Save(new Land(id) { Kamas = Begins });
+        _store.Storage.Items.Pay(FakeAccounts.Staff.Length, 1_000);
+        WireWriter Of() => new WireWriter().Int(id);
+        long bought;
+        int challenge;
+        using (FakeClient governor = await EnterAsync(FakeAccounts.Staff, governorId, "Belnador"))
+        using (FakeClient citizen = await EnterAsync(citizenLogin, citizenId, "Selmaris"))
+        {
+            // A citizen sees it all and changes nothing.
+            Window seen = await AskAsync(citizen, id, "ProtectorManagementRequest", Of());
+            Assert.Equal((Begins, Land.LeastTax), (seen.Kamas, seen.Tax));
+            Assert.Equal(Land.LeastTax, (await AskAsync(citizen, id, "ProtectorTaxesRequest", Of().Short(1).Byte(1).Float(0.5f))).Tax);
+            Assert.Equal(Begins, (await AskAsync(citizen, id, "ProtectorBudgetRequest", Of().Int(1_000).Byte(0))).Kamas);
+            Assert.Equal(Begins, (await AskAsync(citizen, id, "ProtectorTransferRequest", Of().Int(other).Int(1_000))).Kamas);
+            await citizen.SayAsync("SpeciesRequest", WorldChannel, Of().Byte((byte)SpeciesAction.ProtectMonsters).Int(care.Family).ToArray());
+            WireReader answer = await citizen.WaitForAsync("SpeciesAnswer");
+            Assert.Equal((id, false), (answer.Int(), answer.Bool()));
+
+            // The tax: no more than the client lets, and what is put in the market pays it to the territory.
+            Assert.Equal(Land.LeastTax, (await AskAsync(governor, id, "ProtectorTaxesRequest", Of().Short(1).Byte(1).Float(0.9f))).Tax);
+            Assert.Equal(0.2f, (await AskAsync(governor, id, "ProtectorTaxesRequest", Of().Short(1).Byte(1).Float(0.2f))).Tax);
+            WireReader taxes = await citizen.WaitForAsync("ProtectorTaxes");
+            Assert.Equal((id, 24, id), (taxes.Int(), taxes.Short(), taxes.Int()));
+            Assert.Equal(new byte[7], taxes.Raw(7));
+            Assert.Equal((true, 1, 1, 0.2f), (taxes.Bool(), taxes.Short(), taxes.Byte(), taxes.Float()));
+            Assert.Equal(new byte[5], taxes.Rest());
+            await governor.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {Straw} 5").ToArray());
+            await governor.WaitForAsync("InventoryChanges");
+            long straw = _store.Storage.Items.Of(governorId).Single(item => item.Kind == Straw).Uid;
+            await governor.SayAsync("MarketSellRequest", WorldChannel, new WireWriter().Long(straw).Int(5).Long(100).Byte((byte)MarketTime.TwentyEightDays).ToArray());
+            Assert.Equal((byte)MarketAnswer.Done, (await governor.WaitForAsync("MarketSellResult")).Byte());
+            Assert.Equal(900, _store.Storage.Items.Kamas(FakeAccounts.Staff.Length));
+            Assert.Equal(Begins + 100, (await AskAsync(governor, id, "ProtectorManagementRequest", Of())).Kamas);
+
+            // Its kamas.
+            await AskAsync(governor, id, "ProtectorTransferRequest", Of().Int(other).Int(10_100));
+            Assert.Equal((Begins - 10_000L, 10_100L), (_store.Storage.Lands.Find(id)!.Kamas, _store.Storage.Lands.Find(other)!.Kamas));
+            Assert.Equal(Begins - 10_000, (await AskAsync(governor, id, "ProtectorBudgetRequest", Of().Int(Begins).Byte(0))).Kamas);
+            await AskAsync(governor, id, "ProtectorBudgetRequest", Of().Int(20_000).Byte((byte)LandFund.Challenges));
+            Window kept = await AskAsync(governor, id, "ProtectorBudgetRequest", Of().Int(care.Protection).Byte((byte)LandFund.Species));
+            Assert.Equal((20_000, care.Protection), (kept.Funds[LandFund.Challenges], kept.Funds[LandFund.Species]));
+
+            // The challenges it buys, and whether they come up.
+            var (offered, since, uid, price) = kept.Shop[0];
+            Assert.Equal(-1, since);
+            Window after = await AskAsync(governor, id, "ProtectorPurchaseRequest", Of().Long((long)id << 3).Long(uid));
+            Assert.Equal((20_000 - price, kept.Shop.Count), (after.Funds[LandFund.Challenges], after.Shop.Count));
+            Assert.Equal([offered], after.Chosen);
+            Assert.True(after.Shop.Single(each => each.Challenge == offered).Since > 0);
+            Assert.Equal(20_000 - price, (await AskAsync(governor, id, "ProtectorPurchaseRequest", Of().Long(0).Long(uid))).Funds[LandFund.Challenges]);
+            Assert.Empty((await AskAsync(governor, id, "ProtectorChallengeRequest", Of().Int(offered).Bool(false))).Chosen);
+            (challenge, bought) = (offered, uid);
+
+            // What it protects.
+            await governor.SayAsync("SpeciesRequest", WorldChannel, Of().Byte((byte)SpeciesAction.ProtectMonsters).Int(care.Family).ToArray());
+            answer = await governor.WaitForAsync("SpeciesAnswer");
+            Assert.Equal((id, true, (byte)SpeciesAction.ProtectMonsters, care.Family), (answer.Int(), answer.Bool(), answer.Byte(), answer.Int()));
+            await citizen.WaitForAsync("ProtectorList");
+        }
+
+        await _server.DisposeAsync();
+        Begin();
+        using FakeClient again = await EnterAsync(FakeAccounts.Staff, governorId, "Belnador");
+        Window now = await AskAsync(again, id, "ProtectorManagementRequest", Of());
+        Assert.Equal((0.2f, 0, care.Family), (now.Tax, now.Funds[LandFund.Species], now.Monsters.Single()));
+        Assert.Contains(now.Shop, each => each.Uid == bought && each.Challenge == challenge && each.Since > 0);
+        Assert.Empty(now.Chosen);
+        await again.SayAsync("SpeciesRequest", WorldChannel, Of().Byte((byte)SpeciesAction.ForgetMonsters).Int(care.Family).ToArray());
+        await again.WaitForAsync("SpeciesAnswer");
+        Assert.Empty(_store.Storage.Lands.Find(id)!.Monsters);
+    }
+
+    [Fact]
+    public async Task Whoever_leaves_nothing_of_what_is_protected_pays_for_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int had = 1_000, points = -30, percent = -3;
+        await using var fields = new ResourceFields(folder, _maps, new WorldElements(folder), _territories, new Population());
+        var (protector, resource, collect) = (from land in _territories.All
+            where land.Protector.Nation != 0
+            from growing in fields.In(land.World).Where(each => _territories.At(each.Place)?.Id == land.Protector.Id)
+            from way in growing.Kind.Steps.GetValueOrDefault(growing.Step) ?? []
+            where way is { Next: 0 or Resource.Taken, When: "" }
+            select (land.Protector, growing, way)).First();
+        Place beside = _maps.Nearest(resource.Place.World, resource.Place.X, resource.Place.Y + 1, 1)!.Value;
+        long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, beside);
+        _store.Storage.Nations.AddScore(id, protector.Nation, had);
+        _store.Storage.Crafts.Add(FakeAccounts.Staff.Length, collect.Craft, CraftExperience.Of(collect.Level + 1));
+        _store.Storage.Lands.Save(new Land(protector.Id) { Resources = [(int)resource.Kind.Kind] });
+        using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
+        await client.WaitForAsync("WorldEffect");                    // how the territory is, for one of its nation
+        await client.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, collect.Id).Number(2, resource.Place.X).Number(3, resource.Place.Y).ToArray());
+        await client.WaitForAsync("CollectStarts");
+        await Task.Delay(collect.Milliseconds);
+        await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting).ToArray());
+        WireReader score = await client.WaitForAsync("CitizenScore");
+        Assert.Equal(id, score.Long());
+        Assert.Equal(had + points + had * percent / 100, _store.Storage.Nations.ScoresOf(id)[protector.Nation]);
+    }
+
+    [Fact]
+    public async Task What_is_gone_from_a_territory_is_brought_back()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var cares = SpeciesCare.All(folder);
+        Protector protector = _territories.All.Select(each => each.Protector).First(each => each.Nation != 0 && cares[each.Id].Monsters.Any(care => each.Monsters.All(wish => wish.Family != care.Family)));
+        SpeciesCare gone = cares[protector.Id].Monsters.First(care => protector.Monsters.All(wish => wish.Family != care.Family));
+        long world = _territories.All.First(each => each.Protector.Id == protector.Id).World;
+        long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, _territories.Of(world).First(each => each.Protector.Id == protector.Id).Ground[0]);
+        _store.Storage.Nations.Govern(protector.Nation, new InOffice(id, DateTimeOffset.UtcNow, "", 0));
+        var land = new Land(protector.Id);
+        _store.Storage.Lands.Save(land with { Funds = land.Funds.SetItem(LandFund.Species, gone.Return) });
+        using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
+        for (int time = 0; time < 2; time++)                         // it is only paid for once
+        {
+            await client.SayAsync("SpeciesRequest", WorldChannel, new WireWriter().Int(protector.Id).Byte((byte)SpeciesAction.BringMonstersBack).Int(gone.Family).ToArray());
+            WireReader answer = await client.WaitForAsync("SpeciesAnswer");
+            Assert.Equal((protector.Id, time == 0), (answer.Int(), answer.Bool()));
+        }
+
+        Assert.Equal(gone.Seeds, _store.Storage.Items.Of(id).Where(item => item.Kind == gone.Seed).Sum(item => item.Quantity));
+        Assert.Equal(0, _store.Storage.Lands.Find(protector.Id)!.Funds[LandFund.Species]);
+    }
+
+    [Fact]
+    public async Task A_challenge_that_has_been_bought_comes_up()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int prowler = -2265;
+        await _server.DisposeAsync();
+        var clock = new LaterClock();
+        Begin(clock);
+        var (world, protector) = _territories.All.First(each => each.Protector.Nation != 0 && each.Protector.Challenges != 0);
+        _store.Storage.Lands.Save(new Land(protector.Id) { Challenges = [new BoughtChallenge(prowler, DateTimeOffset.UtcNow, Chosen: true)] });
+        long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, _territories.Of(world).First(each => each.Protector.Id == protector.Id).Ground[0]);
+        using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
+        for (int now = 0; now != prowler;)
+        {
+            clock.Later += TimeSpan.FromMinutes(40);                 // whatever there was is over
+            WireReader told = await client.WaitForAsync("TerritoryChallenge");
+            told.Byte();
+            now = told.Int();
+        }
+    }
+
+    [Fact]
+    public async Task The_client_is_told_whose_each_territory_is_as_it_comes_in()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int taken = 31;
+        ILookup<long, Protector> worlds = _territories.All.ToLookup(each => each.World, each => each.Protector);
+        var neutral = _territories.All.First(each => each.Protector.Nation == 0);
+        Protector lost = worlds[neutral.World].First();
+        _store.Storage.Nations.Conquer(lost.Id, taken);
+        await _server.DisposeAsync();
+        Begin();
+        Place place = _maps.Nearest(neutral.World, neutral.Protector.X, neutral.Protector.Y)!.Value;
+        long id = Add(FakeAccounts.Staff, "Belnador", taken, place);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            WireReader setting = await client.WaitForAsync("ServerSetting");
+            Assert.Equal(("nation.tax.player.managed.enabled", "true"), (setting.LongText(), setting.LongText()));
+            WireReader enter = await client.WaitForAsync("EnterWorld");
+            enter.Raw((ushort)enter.Short());
+            var list = new WireReader(enter.Raw((ushort)enter.Short()));
+            Dictionary<int, (int Native, int Now, int Zone)> told = [];
+            for (int left = list.Short(); left > 0; left--)
+            {
+                var sheet = new WireReader(list.Raw((ushort)list.Short()));
+                int protector = sheet.Int();
+                Assert.True(sheet.Bool());
+                told[protector] = (sheet.Int(), sheet.Int(), sheet.Int());
+                Assert.Equal((true, 0), (sheet.Bool(), sheet.Int()));
+                Assert.True(sheet.Long() < 0);
+                Assert.Equal((false, true), (sheet.Bool(), sheet.Bool()));
+            }
+
+            Assert.Equal(worlds[neutral.World].Select(each => each.Id).Order(), told.Keys.Order());
+            Assert.All(worlds[neutral.World], each => Assert.Equal((each.Id == lost.Id ? taken : each.Nation, each.Zone), (told[each.Id].Now, told[each.Id].Zone)));
+            Assert.All(told.Values, each => Assert.Contains(each.Now, (int[])[0, .. NationHandler.All]));     // the client has no other nations
+        }
+    }
+}

@@ -22,6 +22,9 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
         _watching = WatchAsync();
     }
 
+    /// <summary>Told of where each player is, and of what lives there; of nothing when it is nobody's land.</summary>
+    public Func<WakfuConnection, Protector?, Ecosystem?, Task> Looked { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>Somebody has come into a world, whose client knows nothing of it.</summary>
     public Task ArriveAsync(WakfuConnection client)
     {
@@ -32,7 +35,10 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
     /// <summary>Tells a player what it does not know yet of the territory it is in.</summary>
     public async Task LookAsync(WakfuConnection client)
     {
-        if (client.Character is not { Place: var place } || _territories?.At(place) is not { } protector || Of(protector) is not { } now)
+        Protector? protector = client.Character is { Place: var place } ? _territories?.At(place) : null;
+        Ecosystem? now = protector is null ? null : Of(protector);
+        await Looked(client, protector, now);
+        if (now is null)
             return;
         string all = $"{now.Territory}|{string.Join(',', now.Monsters)}|{string.Join(',', now.Resources)}";
         if (_known.TryGetValue(client, out string? known) && known == all)
@@ -41,7 +47,8 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
         await client.SendAsync(now);
     }
 
-    private Ecosystem Of(Protector protector)
+    /// <summary>What lives and grows in the territory of somebody.</summary>
+    public Ecosystem Of(Protector protector)
     {
         Territory land = _territories!.LandOf(protector);
         IReadOnlyDictionary<int, int> monsters = population.Monsters!.CountIn(land), resources = _fields!.Count(land);

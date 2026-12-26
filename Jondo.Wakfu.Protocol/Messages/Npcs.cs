@@ -7,7 +7,7 @@ public sealed record NpcSheet(long Id, int Kind, short Level)
 {
     private const int RemoteForm = 11;
     private const int NpcActor = 1;
-    private const int NoObstacle = -1;
+    private const int NoObstacle = -1, NoFight = -1;
 
     public long World { get; init; }
     public int X { get; init; }
@@ -26,7 +26,7 @@ public sealed record NpcSheet(long Id, int Kind, short Level)
         writer.Bool(true);                               // seen
         writer.Short(Level).Short(0);                    // level and characteristics
         writer.Bool(false);                              // properties in a fight
-        writer.Int(0).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false); // no fight
+        writer.Int(NoFight).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false);
         writer.Bool(false);                              // properties in the world
         writer.Long(Id).Short(0);                        // a group of its own
         writer.Short(0).Short(0);                        // how far it sees and attacks

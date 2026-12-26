@@ -97,6 +97,9 @@ public sealed partial class FightHandler(
 
     /// <summary>Whether somebody may attack another without asking, and what comes of it for both sides.</summary>
     public Func<WakfuConnection, MonsterGroup, bool> MayHunt { get; set; } = (_, _) => true;
+
+    /// <summary>Somebody has gone against monsters that live there.</summary>
+    public Func<WakfuConnection, MonsterGroup, Task> Hunts { get; set; } = (_, _) => Task.CompletedTask;
     public Func<WakfuConnection, WakfuConnection, bool> MayAttack { get; set; } = (_, _) => false;
     public Func<int, IReadOnlyList<WakfuConnection>, IReadOnlyList<WakfuConnection>, Task> Fought { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -209,6 +212,8 @@ public sealed partial class FightHandler(
         if (!monsters.Take(group))
             return;
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
+        if (group is { After: null, Area.Passing: false })
+            await Hunts(client, group);
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
             [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Elsewhere = Ask, Against = group });

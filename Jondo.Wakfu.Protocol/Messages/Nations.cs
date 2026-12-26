@@ -32,7 +32,9 @@ public sealed record NationJoined(int Nation) : IToClient
 }
 
 /// <summary>A territory a nation holds, by who looks after it.</summary>
-public readonly record struct HeldTerritory(int Protector, int Nation);
+/// <param name="Zone">The number of the territory itself.</param>
+/// <param name="Granted">How many of its wishes come true.</param>
+public readonly record struct HeldTerritory(int Protector, int Nation, int Zone = 0, long Kamas = 0, float Tax = 0, int Granted = 0, int Wishes = 0);
 
 /// <summary>Somebody of a nation, as its papers show it.</summary>
 public sealed record Citizen(long Id, string Name, int Breed, byte Sex, byte[] Appearance)
@@ -221,21 +223,6 @@ public sealed record CitizenScore(long CharacterId, IReadOnlyDictionary<int, int
     }
 }
 
-/// <summary>Who looks after a territory.</summary>
-/// <param name="Nation">Whose it is; <see cref="Nobody"/> when it is of none.</param>
-/// <param name="Zone">The name of the territory, among the client's texts.</param>
-/// <param name="Creature">The number of its creature in the world.</param>
-public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
-{
-    public const int Nobody = -1;
-
-    /// <summary>What else there may be of one: its looks, its trade, its money, its weather, what it wishes...</summary>
-    private const int OtherParts = 11;
-
-    internal byte[] Pack() =>
-        new WireWriter().Int(Id).Bool(true).Int(Nation).Int(Nation).Int(Zone).Bool(true).Int(0).Long(Creature).Raw(new byte[OtherParts]).ToArray();
-}
-
 /// <summary>What a citizen asks its nation for.</summary>
 /// <param name="Subject">Whom it is about: who votes for whom, or who wants to govern.</param>
 public sealed record NationCommand(byte Kind, int Nation, long Subject, long Other = 0, string Text = "")
@@ -298,7 +285,7 @@ public sealed record NationSheet(int Id)
         Governor?.Write(writer);
         writer.Int(Territories.Count);
         foreach (HeldTerritory held in Territories)
-            writer.Int(held.Protector).Long(0).Int(held.Nation).Long(0).Float(0).Int(0).Int(0); // no money, taxes nor wishes
+            writer.Int(held.Protector).Long(held.Zone).Int(held.Nation).Long(held.Kamas).Float(held.Tax).Int(held.Granted).Int(held.Wishes);
         return writer.ToArray();
     }
 }

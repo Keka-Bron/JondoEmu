@@ -1,0 +1,221 @@
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Protocol.Messages;
+
+/// <summary>What a territory keeps its kamas apart for.</summary>
+public enum LandFund : byte
+{
+    Challenges = 0,
+    Climate = 1,
+    Species = 2,
+}
+
+/// <summary>How whoever looks after a territory finds it, by how many of its wishes come true.</summary>
+public enum Satisfaction : sbyte
+{
+    WantsNothing = -1,
+    None = 1,
+    Some = 2,
+    All = 3,
+}
+
+/// <summary>What to do with a kind of monsters or of resources in a territory.</summary>
+public enum SpeciesAction : byte
+{
+    ProtectMonsters = 1,
+    ProtectResources = 2,
+    ForgetMonsters = 3,
+    ForgetResources = 4,
+    BringMonstersBack = 5,
+    BringResourcesBack = 6,
+}
+
+/// <summary>How many of a family are wanted.</summary>
+public readonly record struct Wish(int Family, int Fewest, int Most);
+
+/// <summary>A challenge that a territory can buy, or has bought.</summary>
+/// <param name="Uid">The number to buy it by.</param>
+/// <param name="Since">When it was bought; null while it is for sale.</param>
+/// <param name="Chosen">Whether it comes up.</param>
+public sealed record ChallengeOffer(long Uid, int Challenge, int Price, TimeSpan Lasts, DateTimeOffset? Since = null, bool Chosen = false);
+
+/// <summary>Who looks after a territory. What it has nothing to say of is left out.</summary>
+/// <param name="Nation">Whose it is; 0 when it is of none, for which the client has a nation too.</param>
+/// <param name="Zone">The name of the territory, among the client's texts.</param>
+/// <param name="Creature">The number of its creature in the world.</param>
+public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
+{
+    private const byte MarketTax = 1, ChallengeItem = 1, OneByOne = 1;
+
+    /// <summary>What the client wraps a challenge for sale in.</summary>
+    private const int ChallengePaper = 5055;
+
+    /// <summary>What it takes of what is put in the market; null where nobody rules.</summary>
+    public float? Tax { get; init; }
+
+    public Satisfaction? Satisfaction { get; init; }
+
+    public IReadOnlyList<Wish> Monsters { get; init; } = [];
+    public IReadOnlyList<Wish> Resources { get; init; } = [];
+
+    public IReadOnlyCollection<int> ProtectedMonsters { get; init; } = [];
+    public IReadOnlyCollection<int> ProtectedResources { get; init; } = [];
+
+    /// <summary>Its kamas, and what it keeps apart of them; null for those who have no business with them.</summary>
+    public (long Kamas, IReadOnlyDictionary<LandFund, long> Funds)? Wallet { get; init; }
+
+    /// <summary>What it sells to its nation, that goes with the wallet, and what it has sold.</summary>
+    public IReadOnlyList<ChallengeOffer> Offers { get; init; } = [];
+
+    /// <summary>For when a player comes into its world.</summary>
+    internal byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Int(Id).Bool(true).Int(Nation).Int(Nation).Int(Zone);
+        writer.Bool(true).Int(0).Long(Creature);         // how it looks
+        writer.Bool(false);
+        return PackRest(writer).ToArray();
+    }
+
+    /// <summary>For whoever looks at how it is run.</summary>
+    internal byte[] PackManagement() => PackRest(new WireWriter().Int(Id).Bool(false).Bool(false).Bool(false)).ToArray();
+
+    /// <summary>Only its taxes.</summary>
+    internal byte[] PackTaxes()
+    {
+        WireWriter writer = new WireWriter().Int(Id).Raw(new byte[7]);
+        WriteTaxes(writer);
+        return writer.Raw(new byte[5]).ToArray();
+    }
+
+    private WireWriter PackRest(WireWriter writer)
+    {
+        writer.Bool(true);
+        WriteChallenges(writer);
+        writer.Bool(Wallet is not null);
+        if (Wallet is not null)
+            WriteShop(writer);
+        writer.Bool(Wallet is not null);
+        if (Wallet is var (kamas, funds))
+        {
+            writer.Int(Money(kamas)).Short(funds.Count);
+            foreach (var (fund, amount) in funds)
+                writer.Byte((byte)fund).Int(Money(amount));
+        }
+
+        writer.Bool(false);                              // what it bets when it fights
+        WriteTaxes(writer);
+        writer.Bool(false);                              // its weather
+        writer.Bool(Satisfaction is not null);
+        if (Satisfaction is { } satisfaction)
+            writer.Byte((sbyte)satisfaction);
+        foreach (IReadOnlyList<Wish> wishes in new[] { Monsters, Resources })
+        {
+            writer.Bool(true).Short(wishes.Count);
+            foreach (Wish wish in wishes)
+                writer.Int(wish.Family).Int(wish.Fewest).Int(wish.Most);
+        }
+
+        writer.Bool(true);
+        foreach (IReadOnlyCollection<int> species in new[] { ProtectedMonsters, ProtectedResources })
+        {
+            writer.Short(species.Count);
+            foreach (int family in species)
+                writer.Int(family);
+        }
+
+        return writer;
+    }
+
+    private static int Money(long kamas) => (int)Math.Min(int.MaxValue, kamas);
+
+    private void WriteTaxes(WireWriter writer)
+    {
+        writer.Bool(Tax is not null);
+        if (Tax is { } tax)
+            writer.Short(1).Byte(MarketTax).Float(tax);
+    }
+
+    /// <summary>The challenges it has bought, and which of them come up; those it always has are in the client.</summary>
+    private void WriteChallenges(WireWriter writer)
+    {
+        ChallengeOffer[] bought = [.. Offers.Where(each => each.Since is not null)], chosen = [.. bought.Where(each => each.Chosen)];
+        writer.Short(bought.Length);
+        foreach (ChallengeOffer each in bought)
+            writer.Int(each.Challenge).Int((int)each.Lasts.TotalSeconds);
+        writer.Bool(true).Short(chosen.Length);
+        foreach (ChallengeOffer each in chosen)
+            writer.Int(each.Challenge);
+        writer.Short(0);
+        const int otherLists = 3, emptyList = 2 + 1 + 2;
+        writer.Raw(new byte[otherLists * emptyList]);
+    }
+
+    private void WriteShop(WireWriter writer)
+    {
+        const int shops = 4;
+        writer.Long(ShopOf(0)).Short(Offers.Count);
+        foreach (var (place, offer) in Offers.Index())
+        {
+            writer.Short(place).Byte(ChallengeItem).Int(offer.Challenge).Long((long)offer.Lasts.TotalMilliseconds).Long(offer.Since?.ToUnixTimeMilliseconds() ?? -1);
+            new ItemSheet(offer.Uid, ChallengePaper, 1).Write(writer);
+            writer.Short(OneByOne).Int(offer.Price);
+        }
+
+        for (int empty = 1; empty < shops; empty++)
+            writer.Long(ShopOf(empty)).Short(0);
+    }
+
+    private long ShopOf(int kind) => ((long)Id << 3) + kind;
+}
+
+/// <summary>How a territory is run, for its window.</summary>
+public sealed record ProtectorManagement(ProtectorSheet Protector) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] sheet = Protector.PackManagement();
+        writer.Int(Protector.Id).Short(sheet.Length).Raw(sheet).Short(0);     // and no weather
+    }
+}
+
+/// <summary>The taxes of a territory, as they are now.</summary>
+public sealed record ProtectorTaxes(ProtectorSheet Protector) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] sheet = Protector.PackTaxes();
+        writer.Int(Protector.Id).Short(sheet.Length).Raw(sheet);
+    }
+}
+
+/// <summary>Some of those who look after the territories of the world the client is in: it passes over any other.</summary>
+public sealed record ProtectorList(IReadOnlyList<ProtectorSheet> Protectors) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        WireWriter list = new WireWriter().Short(Protectors.Count);
+        foreach (byte[] sheet in Protectors.Select(each => each.Pack()))
+            list.Short(sheet.Length).Raw(sheet);
+        writer.Short(list.Length).Raw(list.ToArray());
+    }
+}
+
+public sealed record ProtectorSatisfaction(int Protector, Satisfaction Satisfaction) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Protector).Byte((sbyte)Satisfaction);
+}
+
+/// <summary>What has come of wanting something done with a kind of monsters or of resources.</summary>
+public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Action, int Family) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Protector).Bool(Done).Byte((byte)Action).Int(Family);
+}
+
+/// <summary>One of the settings of the server that the client goes by, by its own name for it.</summary>
+public sealed record ServerSetting(string Name, string Value) : IToClient
+{
+    /// <summary>Those who govern set the taxes; without it the client takes them all to be the same.</summary>
+    public static readonly ServerSetting TaxesAreSet = new("nation.tax.player.managed.enabled", "true");
+
+    public void Write(WireWriter writer) => writer.LongText(Name).LongText(Value);
+}

@@ -14,6 +14,9 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
     public int Challenges { get; init; }
     public int Rares { get; init; }
 
+    /// <summary>The money it begins with.</summary>
+    public int Kamas { get; init; }
+
     public IReadOnlyList<Wanted> Monsters { get; init; } = [];
     public IReadOnlyList<Wanted> Resources { get; init; } = [];
 
@@ -30,11 +33,11 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
         row.Int();
         int nation = row.Int();
         int zone = row.Int();
-        row.Int();                                       // the money it begins with
+        int kamas = row.Int();
         var protector = new Protector(id, zone, row.Int(), row.Int(), row.Short());
         row.Ints();
         row.Many(() => (row.Int(), row.Int(), row.Int(), row.Int()));
         Wanted One() => new(row.Int(), row.Short(), row.Short());
-        return protector with { Nation = nation, Challenges = challenges, Rares = rares, Monsters = row.Many(One), Resources = row.Many(One) };
+        return protector with { Nation = nation, Kamas = kamas, Challenges = challenges, Rares = rares, Monsters = row.Many(One), Resources = row.Many(One) };
     }
 }
