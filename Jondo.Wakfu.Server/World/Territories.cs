@@ -62,6 +62,18 @@ public sealed class Territories
         ];
     }
 
+    /// <summary>Whose the ground is that somebody stands on; null when it is nobody's.</summary>
+    public Protector? At(Place place)
+    {
+        if (place.Copy != 0 || !_byWorld.Contains(place.World))
+            return null;
+        IReadOnlyDictionary<(int X, int Y), int> moods = _elements.MoodsOf(place.World);
+        int? here = MoodAt(moods, place.X, place.Y);
+        ILookup<bool, Protector> owners = _byWorld[place.World].Where(each => MoodAt(moods, each.X, each.Y) is var mood && (mood is null || mood == here))
+            .ToLookup(each => MoodAt(moods, each.X, each.Y) is not null);
+        return owners[true].Concat(owners[false]).MinBy(owner => (owners[true].Contains(owner) ? 0 : 1, Math.Abs(owner.X - place.X) + Math.Abs(owner.Y - place.Y)));
+    }
+
     public IReadOnlyList<MonsterArea> AreasOf(long world) =>
     [
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>
@@ -79,6 +91,9 @@ public sealed class Territories
     /// <summary>The level of the crafts for the resources of a territory, by who lives there.</summary>
     public int CraftLevelOf(Protector protector) =>
         protector.Monsters.SelectMany(wanted => _dungeons[wanted.Family]).Select(dungeon => dungeon.Level).DefaultIfEmpty(1).Min() is var level && level < FirstGroupEnds ? 1 : level;
+
+    /// <summary>Those that go with one: the usual ones of its family.</summary>
+    public IReadOnlyList<int> With(int kind) => _families.FirstOrDefault(family => family.Any(each => each.Id == kind)) is { } own ? [.. KindsOf(own.Key).Select(each => each.Id)] : [];
 
     /// <summary>The usual ones of a family: those of its dungeon but the boss, or whoever can be fought when it has none.</summary>
     private Monster[] KindsOf(int family)

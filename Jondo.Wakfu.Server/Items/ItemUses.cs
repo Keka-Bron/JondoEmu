@@ -56,6 +56,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         if (taken > 0)
             await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, taken), Announced: false));
         await use();
+        if (action.Kind == Use.Merge)
+            await quests.MergedAsync(client, kind.Id);
     }
 
     /// <summary>What a use would do; null when it would do nothing, and then the item stays.</summary>

@@ -47,6 +47,8 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
         handlers["PresetUseRequest"] = (client, body) => UseAsync(client, body.Int(), body.Long(), body.Bool());
     }
 
+    public Func<WakfuConnection, int, Task> Emoted { get; set; } = (_, _) => Task.CompletedTask;
+
     private async Task EmoteAsync(WakfuConnection client, EmoteRequest asked)
     {
         if (client.Character is not { } character || IsBusy(client) || !KnowsEmote(client, asked.Emote))
@@ -57,6 +59,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
         client.Emote = asked.Emote;
         await client.SendAsync(emotes);
         await population.TellAroundAsync(client, emotes);
+        await Emoted(client, asked.Emote);
         if (_emotes.GetValueOrDefault(asked.Emote) is { Lasts: false } kind)
             _ = EndAsync(client, asked.Emote, kind.Milliseconds);
     }

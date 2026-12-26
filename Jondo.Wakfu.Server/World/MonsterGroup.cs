@@ -31,6 +31,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>What it is all worth to those who beat it.</summary>
     public long Experience => Monsters.Sum(monster => monster.Kind.ExperienceAt(monster.Level));
 
+    /// <summary>It goes as soon as nobody fights it.</summary>
+    internal bool Leaves { get; set; }
+
     /// <summary>Taken by a fight: nobody sees it nor can attack it.</summary>
     public bool Fighting { get; internal set; }
 

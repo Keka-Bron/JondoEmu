@@ -62,6 +62,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         handlers["DialogCloseRequest"] = (_, _) => Task.CompletedTask;
     }
 
+    /// <summary>Somebody does something to a creature that is none of ours; false when it cannot.</summary>
+    public Func<WakfuConnection, long, long, Task<bool>> Touched { get; set; } = (_, _, _) => Task.FromResult(false);
+
     public async Task ArriveAsync(WakfuConnection client)
     {
         List<SpawnedActor> here = [.. content.Npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
@@ -80,12 +83,14 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     private async Task TalkAsync(WakfuConnection client, WireReader body)
     {
-        long id = NpcActionRequest.Read(body).NpcId, index = FirstId - id;
+        (long id, long action) = NpcActionRequest.Read(body);
+        long index = FirstId - id;
         if (index < 0 || index >= content.Npcs.Count || content.Npcs[(int)index] is not { } npc
             || client.Character is not { Place: var place } || place.World != npc.World
             || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
         {
-            log($"character {client.Character?.Id} cannot talk to {id}");
+            if (!await Touched(client, id, action))
+                log($"character {client.Character?.Id} cannot talk to {id}");
             return;
         }
 

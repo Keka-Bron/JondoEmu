@@ -109,6 +109,8 @@ public sealed class QuestHandler(
     public Task CollectedAsync(WakfuConnection client, Resource resource) => DoAsync(client, book => book.ByCollect[resource.Id].Select(goal => (goal, 1)));
 
     /// <summary>Something has been made.</summary>
+    public Task ChallengedAsync(WakfuConnection client, int challenge) => DoAsync(client, book => book.ByChallenge[challenge].Select(goal => (goal, 1)));
+
     public Task MadeAsync(WakfuConnection client, Recipe recipe) =>
         DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity))));
 
@@ -131,9 +133,9 @@ public sealed class QuestHandler(
     }
 
     /// <summary>Those monsters have been beaten.</summary>
-    public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds)
+    public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
     {
-        await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
+        await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
         int level = Experience.LevelAt(client.Character?.Experience ?? 0);
         await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal].Level <= level).Select(goal => (goal, 1)));
     }
@@ -141,11 +143,21 @@ public sealed class QuestHandler(
     /// <summary>The boss of a dungeon has been beaten.</summary>
     /// <param name="first">Whether it fell before all the others.</param>
     /// <param name="last">Whether it fell after them.</param>
-    public Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last) =>
+    public Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight) =>
         DoAsync(client, book => book.ByDungeon[dungeon]
             .Where(goal => content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
-                && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
-                && (how.AtLevel == 0 || Experience.LevelAt(client.Character!.Experience) <= how.AtLevel)).Select(goal => (goal, 1)));
+                && Fits(client, how, fight)).Select(goal => (goal, 1)));
+
+    /// <summary>Whether a fight has been as a goal asks for.</summary>
+    private static bool Fits(WakfuConnection client, GoalContent how, FightFacts fight) =>
+        (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
+        && (how.AtLevel == 0 || Experience.LevelAt(client.Character!.Experience) <= how.AtLevel)
+        && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
+        && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
+
+    public Task MergedAsync(WakfuConnection client, int item) => DoAsync(client, book => book.ByMerge[item].Select(goal => (goal, 1)));
+
+    public Task EmotedAsync(WakfuConnection client, int emote) => DoAsync(client, book => book.ByEmote[emote].Select(goal => (goal, 1)));
 
     /// <summary>A character is somewhere else, or of another level.</summary>
     public async Task ArrivedAsync(WakfuConnection client)
@@ -270,10 +282,10 @@ public sealed class QuestHandler(
                 await items.PayAsync(client, first);
                 break;
             case QuestReward.Experience:
-                await EarnAsync(client, first);
+                await EarnAsync(client, first * Experience.OfRewards);
                 break;
             case QuestReward.ExperienceByLevel:
-                await EarnAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
+                await EarnAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths * Experience.OfRewards);
                 break;
             default:
                 log($"character {character.Id}: reward {reward.Id} is of kind {reward.Kind}, which is not given yet");

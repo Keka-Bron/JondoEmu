@@ -66,6 +66,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         };
     }
 
+    /// <summary>Somebody has got something of a resource.</summary>
+    public Func<WakfuConnection, GrowingResource, Task> Collected { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>Somebody leaves its seat, slowly or at once.</summary>
     public Func<WakfuConnection, bool, Task> GetUp { get; set; } = (_, _) => Task.CompletedTask;
 
@@ -214,6 +217,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await items.GiveAsync(client, item, quantity);
         await LearnAsync(client, collect.Craft, CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio));
         await quests.CollectedAsync(client, resource.Kind);
+        await Collected(client, resource);
     }
 
     private async Task<bool> MadeAsync(WakfuConnection client, Recipe recipe)

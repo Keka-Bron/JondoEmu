@@ -19,6 +19,14 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     /// <summary>The highest level that comes, whatever the kind may reach; zero is no limit.</summary>
     public int MaxLevel { get; init; }
 
+    /// <summary>Who is always one of each group, when there is somebody; 0 is nobody.</summary>
+    [JsonIgnore]
+    public int Leader { get; init; }
+
+    /// <summary>Whether they do not come back once they are gone.</summary>
+    [JsonIgnore]
+    public bool Passing { get; init; }
+
     /// <summary>The ground they are on, when it is not a circle around a cell.</summary>
     [JsonIgnore]
     public IReadOnlyList<Place>? Ground { get; init; }

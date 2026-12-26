@@ -3,6 +3,9 @@ namespace Jondo.Wakfu.Server.Data;
 /// <summary>The experience each level asks for, worked out as the client does: so many monsters of the level before.</summary>
 public static class Experience
 {
+    /// <summary>What is left of the experience that the client keeps for quests and challenges: five of each thirteen, and half more for those who pay, as all do here.</summary>
+    public const double OfRewards = 5.0 / 13 * 1.5;
+
     public const int MaxLevel = 246;
 
     private static readonly long[] Totals = Build();

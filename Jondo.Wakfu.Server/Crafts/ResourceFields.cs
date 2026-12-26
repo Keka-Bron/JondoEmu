@@ -95,6 +95,45 @@ public sealed class ResourceFields : IAsyncDisposable
         return made;
     }
 
+    /// <summary>Puts some of a kind here and there, that do not grow; once taken they are gone.</summary>
+    public async Task<IReadOnlyList<GrowingResource>> ScatterAsync(int kind, int step, IReadOnlyList<Place> ground, int count, Random dice)
+    {
+        List<GrowingResource> made = [];
+        if (!_all.TryGetValue(kind, out Resource? what) || ground.Count == 0)
+            return made;
+        step = what.Steps.Keys.Where(each => each != Resource.Taken && each <= step).DefaultIfEmpty(1).Max();   // some do not grow as far as it says
+        for (int tries = count * 5; tries > 0 && made.Count < count; tries--)
+        {
+            Place cell = ground[dice.Next(ground.Count)];
+            if (!HasRoom(cell))
+                continue;
+            var one = new GrowingResource(what, cell, step) { Planted = true, GrowsAt = DateTimeOffset.MaxValue };
+            lock (_gate)
+                if (Of(cell.World).TryAdd((cell.X, cell.Y), one))
+                    made.Add(one);
+        }
+
+        await Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
+            made.Where(each => Population.InSight(client.Character!.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
+        return made;
+    }
+
+    /// <summary>Takes away those that nobody is getting anything of.</summary>
+    public async Task ClearAsync(IEnumerable<GrowingResource> some)
+    {
+        List<GrowingResource> gone = [];
+        lock (_gate)
+            foreach (GrowingResource resource in some)
+                if (Of(resource.Place.World).GetValueOrDefault((resource.Place.X, resource.Place.Y)) == resource && resource.Taker is null)
+                {
+                    resource.Step = Resource.Taken;
+                    Of(resource.Place.World).Remove((resource.Place.X, resource.Place.Y));
+                    gone.Add(resource);
+                }
+
+        await TellAsync(gone);
+    }
+
     /// <summary>One of them is of the one who asks until it is let go; false when somebody else was first.</summary>
     public bool Hold(GrowingResource resource, WakfuConnection client)
     {

@@ -28,6 +28,7 @@ public enum TableId
     StaticEffect = 68,
     Teleporter = 72,
     WorldLootList = 75,
+    ChallengeList = 80,
     Zaap = 76,
     Emote = 81,
     ExchangeMachine = 82,

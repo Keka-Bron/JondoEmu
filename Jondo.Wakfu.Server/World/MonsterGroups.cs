@@ -105,6 +105,8 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (!group.Fighting)
                 return Task.CompletedTask;
             group.Fighting = false;
+            if (group.Leaves)
+                return BeatenAsync(group);
             Show(group, news);
         }
 
@@ -124,9 +126,45 @@ public sealed class MonsterGroups : IAsyncDisposable
                 _byActor.Remove(monster.Id);
         }
 
-        if (group.Middle.Copy == 0)
+        if (group.Middle.Copy == 0 && !group.Area.Passing)
             _ = ComeBackAsync(group.Area);
         return Population.TellAsync(news);
+    }
+
+    /// <summary>Brings the groups of an area to the world, for a while or until they are beaten.</summary>
+    public async Task<IReadOnlyList<MonsterGroup>> BringAsync(MonsterArea area)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        List<MonsterGroup> come = [];
+        lock (_gate)
+        {
+            Fill(area.World, 0);
+            for (int left = area.Groups; left > 0; left--)
+                if (Gather(area, 0) is { } group)
+                {
+                    come.Add(group);
+                    Show(group, news);
+                }
+        }
+
+        await Population.TellAsync(news);
+        return come;
+    }
+
+    /// <summary>Takes some groups away; those in a fight go when it ends.</summary>
+    public async Task SendAwayAsync(IEnumerable<MonsterGroup> groups)
+    {
+        foreach (MonsterGroup group in groups)
+        {
+            lock (_gate)
+                if (group.Fighting)
+                {
+                    group.Leaves = true;
+                    continue;
+                }
+
+            await BeatenAsync(group);
+        }
     }
 
     /// <summary>Somebody has moved or has just come into a world: it hears of the groups it now sees and no longer sees.</summary>
@@ -232,7 +270,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
-            Monster kind = monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
+            Monster kind = monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
             int highest = Math.Max(kind.MinLevel, area.MaxLevel > 0 ? Math.Min(kind.MaxLevel, area.MaxLevel) : kind.MaxLevel);
             monsters.Add(new WorldMonster(--_lastId, kind, _dice.Next(kind.MinLevel, highest + 1), own)
             {

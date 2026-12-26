@@ -90,6 +90,9 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, IReadOnlyList<Challenger>> FollowersOf { get; set; } = _ => [];
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
+    /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
+    public Func<WakfuConnection, IReadOnlyList<int>, MonsterGroup?, Task> Won { get; set; } = (_, _, _) => Task.CompletedTask;
+
     public Func<WakfuConnection, long, long, Task<long>> HeroEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
     public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
@@ -433,6 +436,7 @@ public sealed partial class FightHandler(
 
         if (group is not null)
             await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+        var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);
@@ -440,14 +444,15 @@ public sealed partial class FightHandler(
                 await Fell(client);
             if (!won)
                 continue;
-            await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)]);
+            await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], facts);
+            await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)
                 continue;
             if (client.Run is { } run)
                 client.Run = run with { Begun = true, Turns = run.Turns + result.Rounds };
             if (group.Area.Boss != 0)
                 await quests.ClearedAsync(client, group.Area.Dungeon,
-                    fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss);
+                    fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss, facts);
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];

@@ -2,6 +2,9 @@ using System.Text.Json;
 
 namespace Jondo.Wakfu.Server.Quests;
 
+/// <summary>How a fight has gone, for the goals that ask for more than winning it.</summary>
+public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive);
+
 /// <summary>How a goal is reached: any of what it has, and all of what it asks for.</summary>
 public sealed record GoalContent
 {
@@ -25,6 +28,12 @@ public sealed record GoalContent
     public bool Competitive { get; init; }
     public int AtLevel { get; init; }
 
+    /// <summary>How the fight has to go: with so many of the boss's steles, in less than so many minutes or turns, and with nobody down.</summary>
+    public int Steles { get; init; }
+    public int Minutes { get; init; }
+    public int Turns { get; init; }
+    public bool AllAlive { get; init; }
+
     /// <summary>Taking one of these resources, or making one of these items, as many times as it says.</summary>
     public IReadOnlyList<int> Collect { get; init; } = [];
     public IReadOnlyList<int> Make { get; init; } = [];
@@ -37,6 +46,13 @@ public sealed record GoalContent
 
     /// <summary>Having finished this other quest.</summary>
     public int Quest { get; init; }
+
+    /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
+    public IReadOnlyList<int> Merge { get; init; } = [];
+    public IReadOnlyList<int> Emote { get; init; } = [];
+
+    /// <summary>Having won one of these challenges of the territories.</summary>
+    public IReadOnlyList<int> Challenge { get; init; } = [];
 
     /// <summary>Being of this level.</summary>
     public int Level { get; init; }

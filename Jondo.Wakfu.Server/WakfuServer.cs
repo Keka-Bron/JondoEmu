@@ -58,6 +58,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly SteleHandler _steles;
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
+    private readonly ChallengeHandler _challenges;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -84,6 +85,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
         _quests.AddTo(_handlers);
+        looks.Emoted = _quests.EmotedAsync;
+        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log);
+        _challenges.AddTo(_handlers);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
         world.AddTo(_handlers);
         world.OutfitOf = character => looks.OutfitOf(character.AccountId, character.Id);
@@ -207,7 +211,12 @@ public sealed class WakfuServer : IAsyncDisposable
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
-        _crafts.UseClient(folder, new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population));
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population);
+        _crafts.UseClient(folder, fields);
+        _crafts.Collected = _challenges.CollectedAsync;
+        _residents.Touched = _challenges.TouchedAsync;
+        _fights.Won = _challenges.BeatenAsync;
+        _challenges.UseClient(folder, _content, territories, fields);
         var spells = new SpellBook(folder);
         _world.Spells = spells;
         _items.UseClient(folder, spells);
@@ -313,6 +322,7 @@ public sealed class WakfuServer : IAsyncDisposable
         await _stop.CancelAsync();
         _listener.Stop();
         await _accepting;
+        await _challenges.DisposeAsync();
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();
         await _parties.DisposeAsync();

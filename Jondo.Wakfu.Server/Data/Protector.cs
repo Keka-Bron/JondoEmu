@@ -10,6 +10,10 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
     /// <summary>The nation that holds its territory; 0 when none does.</summary>
     public int Nation { get; init; }
 
+    /// <summary>The list of the challenges that come up in it, and that of its archmonsters.</summary>
+    public int Challenges { get; init; }
+    public int Rares { get; init; }
+
     public IReadOnlyList<Wanted> Monsters { get; init; } = [];
     public IReadOnlyList<Wanted> Resources { get; init; } = [];
 
@@ -19,8 +23,11 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
     private static Protector Read(RowReader row)
     {
         int id = row.Int();
-        for (int skipped = 0; skipped < 5; skipped++)    // who it is, its territory and what it gives
-            row.Int();
+        row.Int();                                       // who it is
+        int challenges = row.Int();
+        row.Int();
+        int rares = row.Int();
+        row.Int();
         int nation = row.Int();
         int zone = row.Int();
         row.Int();                                       // the money it begins with
@@ -28,6 +35,6 @@ public sealed record Protector(int Id, int Zone, int X, int Y, short Altitude)
         row.Ints();
         row.Many(() => (row.Int(), row.Int(), row.Int(), row.Int()));
         Wanted One() => new(row.Int(), row.Short(), row.Short());
-        return protector with { Nation = nation, Monsters = row.Many(One), Resources = row.Many(One) };
+        return protector with { Nation = nation, Challenges = challenges, Rares = rares, Monsters = row.Many(One), Resources = row.Many(One) };
     }
 }
