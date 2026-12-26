@@ -44,7 +44,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             return;
         }
 
-        if (Prepare(client, item, kind, action) is not { } use)
+        if ((Prepare(client, item, kind, action) ?? (quests.Wants(client, kind.Id) ? () => Task.CompletedTask : null)) is not { } use)
         {
             log($"character {character.Id}: use {action.Kind} of item {kind.Id} does nothing");
             return;
@@ -56,6 +56,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         if (taken > 0)
             await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, taken), Announced: false));
         await use();
+        await quests.UsedItemAsync(client, kind.Id);
         if (action.Kind == Use.Merge)
             await quests.MergedAsync(client, kind.Id);
     }

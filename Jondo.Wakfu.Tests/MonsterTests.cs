@@ -56,7 +56,7 @@ public sealed class MonsterTests
                 Assert.True(kind.CanBeAttacked && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
             });
             Assert.True(area.Name.Contains(": ") // what a quest asks for may be harmless
-                || area.Monsters.All(id => spells.OfMonster(kinds[id], kinds[id].MinLevel).Any(spell => spell is { Hurts: true, Cost: > 0 })), $"{area.Name} has somebody who cannot hurt");
+                || area.Monsters.All(id => spells.OfMonster(kinds[id], kinds[id].MinLevel).Any(spell => spell is { Hurts: true } and ({ Cost: > 0 } or { PerTurn: > 0 }))), $"{area.Name} has somebody who cannot hurt");
         });
     }
 
@@ -87,7 +87,7 @@ public sealed class MonsterTests
             return;
         var maps = new WorldMaps(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
-        var territories = new Territories(client, maps, new WorldElements(client), kinds, new Dungeons(client, maps, kinds));
+        var territories = new Territories(client, maps, kinds, new Dungeons(client, maps, kinds));
         List<MonsterArea> areas = [.. territories.Worlds.AsParallel().SelectMany(territories.AreasOf)];
         Assert.True(areas.Count > 90 && territories.Worlds.Count() > 40, $"{areas.Count} areas");
         Assert.All(areas, area =>

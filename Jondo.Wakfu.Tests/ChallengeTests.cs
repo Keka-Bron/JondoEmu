@@ -38,7 +38,7 @@ public sealed class ChallengeTests
             return;
         var maps = new WorldMaps(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
-        var territories = new Territories(folder, maps, new WorldElements(folder), kinds, new Dungeons(folder, maps, kinds));
+        var territories = new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds));
         const long Astrub = 527;
         foreach (var (protector, ground) in territories.Of(Astrub).Where(each => each.Ground.Count > 0))
             foreach (Place place in ground.Where((_, index) => index % 997 == 0))

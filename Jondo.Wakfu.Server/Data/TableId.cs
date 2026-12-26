@@ -8,6 +8,7 @@ public enum TableId
     AreaEffect = 4,
     Boat = 8,
     LevelGain = 16,
+    Soil = 32,
     CraftTable = 24,
     Dialog = 27,
     Drago = 28,

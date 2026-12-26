@@ -31,6 +31,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         handlers["TravelRequest"] = TravelAsync;
     }
 
+    /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
+    public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
+
     /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
     public Task ArriveAsync(WakfuConnection client) => _stations.Count == 0
         ? Task.CompletedTask
@@ -51,6 +54,8 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {
         TeleporterUseRequest request = TeleporterUseRequest.Read(body);
+        if (IsHeld(client))
+            return;
         if (AtHand(client, request.ElementId) is not { Kind: ElementKind.Teleporter } element
             || !int.TryParse(element.Parameter, out int id) || !_teleporters.TryGetValue(id, out Teleporter? teleporter)
             || teleporter.Exits.FirstOrDefault(exit => exit.Id == request.ExitId) is not { } exit)

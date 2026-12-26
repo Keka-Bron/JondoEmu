@@ -22,6 +22,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     /// <summary>How far one may be from a resource, in cells, and how much sooner than it should a client may say it is over.</summary>
     private const int Reach = 2, Hurry = 300;
 
+    /// <summary>The same from a monster, which may have gone on walking.</summary>
+    private const int MonsterReach = 5;
+
     private const int MostTimes = 1000;
 
     /// <summary>Ours: how long a seed takes to be put in the ground, and how far from the player.</summary>
@@ -33,6 +36,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         public GrowingResource? Resource { get; init; }
         public Collect? Collect { get; init; }
         public Recipe? Recipe { get; init; }
+        public MonsterGroup? Group { get; init; }
+        public WorldMonster? Monster { get; init; }
+        public MonsterCollect Trap { get; init; }
         public Seed? Seed { get; init; }
         public Place Cell { get; init; }
         public long Table { get; init; }
@@ -53,6 +59,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["CollectRequest"] = (client, body) => CollectAsync(client, CollectRequest.Read(body));
+        handlers["MonsterCollectRequest"] = (client, body) => TrapAsync(client, MonsterCollectRequest.Read(body));
         handlers["MakeRequest"] = (client, body) => MakeAsync(client, MakeRequest.Read(body));
         handlers["OccupationEndRequest"] = (client, body) =>
         {
@@ -107,6 +114,38 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await population.TellAroundAsync(client, begins);
     }
 
+    /// <summary>Gets something of a monster that is about: nobody else can until another one comes.</summary>
+    private async Task TrapAsync(WakfuConnection client, MonsterCollectRequest asked)
+    {
+        await LeaveAsync(client);
+        if (client is not { Character: { Place: var place } character, Account: not null } || population.Monsters?.OfActor(asked.Monster) is not { } group)
+            return;
+        WorldMonster monster = group.Monsters.First(each => each.Id == asked.Monster);
+        MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && !each.Dead);
+        if (trap.Id == 0 || group.Fighting || monster.Trapped || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
+            || Math.Max(Math.Abs(place.X - monster.Place.X), Math.Abs(place.Y - monster.Place.Y)) > MonsterReach)
+        {
+            log($"character {character.Id} cannot get {asked.Collect} of monster {monster.Kind.Id}");
+            return;
+        }
+
+        _works.AddOrUpdate(client, new Work { Group = group, Monster = monster, Trap = trap, Over = clock.GetUtcNow().AddMilliseconds(trap.Milliseconds - Hurry) });
+        await TellAsync(client, new MonsterCollectStarts(character.Id, monster.Id, trap.Id, trap.Milliseconds));
+    }
+
+    private async Task TrappedAsync(WakfuConnection client, MonsterGroup group, WorldMonster monster, MonsterCollect trap)
+    {
+        await population.TellAroundAsync(client, new MonsterCollectStarts(client.Character!.Id, monster.Id, trap.Id, 0) { State = Occupation.Ends });
+        if (group.Fighting || monster.Trapped)
+            return;
+        monster.Trapped = true;
+        await population.Monsters!.TellTrappedAsync(group, monster);
+        foreach (var (item, quantity) in _loot.GetValueOrDefault(trap.LootList)?.Draw(Random.Shared) ?? [])
+            await items.GiveAsync(client, item, quantity);
+        await LearnAsync(client, trap.Craft, CraftExperience.Gain(LevelOf(client, trap.Craft), trap.Level, trap.Ratio));
+        await quests.GatheredAsync(client, trap.Id);
+    }
+
     private async Task MakeAsync(WakfuConnection client, MakeRequest asked)
     {
         await LeaveAsync(client);
@@ -154,6 +193,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await PlantedAsync(client, seed, work.Cell);
         else if (work is { Resource: { } resource, Collect: { } collect })
             await GetAsync(client, resource, collect);
+        else if (work is { Group: { } group, Monster: { } monster })
+            await TrappedAsync(client, group, monster, work.Trap);
         else if (work.Recipe is { } recipe && await MadeAsync(client, recipe) && --work.Left > 0 && HasAll(client, recipe))
             await BeginAsync(client, work);
     }
@@ -169,6 +210,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await Fields!.LetGoAsync(resource, taken: false);
             await TellEndAsync(client, resource, collect);
         }
+        else if (work.Monster is { } monster)
+            await TellAsync(client, new MonsterCollectStarts(client.Character?.Id ?? 0, monster.Id, work.Trap.Id, 0) { State = Occupation.Cancelled });
         else if (work.Seed is { } seed)
             await TellAsync(client, new PlantStarts(client.Character?.Id ?? 0, work.Cell.X, work.Cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Cancelled });
     }
@@ -204,6 +247,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
         await LearnAsync(client, seed.Craft, CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio));
+        await quests.PlantedAsync(client, seed.Kind);
     }
 
     private Task TellEndAsync(WakfuConnection client, GrowingResource resource, Collect collect) => client.Character is not { } character ? Task.CompletedTask
@@ -217,6 +261,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await items.GiveAsync(client, item, quantity);
         await LearnAsync(client, collect.Craft, CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio));
         await quests.CollectedAsync(client, resource.Kind);
+        await quests.GatheredAsync(client, collect.Id);
         await Collected(client, resource);
     }
 

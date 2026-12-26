@@ -68,23 +68,40 @@ public sealed class WorldElements(string clientFolder)
     private const int DescriptionPart = 1;
 
     private readonly string _folder = Path.Combine(clientFolder, "contents", "maps", "env");
-    private readonly ConcurrentDictionary<long, (IReadOnlyDictionary<long, WorldElement> Elements, IReadOnlyDictionary<(int, int), int> Moods)> _worlds = new();
+    private readonly ConcurrentDictionary<long, (IReadOnlyDictionary<long, WorldElement> Elements, IReadOnlyDictionary<(int, int), Soils> Soils)> _worlds = new();
+
+    /// <summary>The kind of ground of each cell of a square: a few of them, and which one each cell has.</summary>
+    private sealed record Soils(short[] Kinds, byte[] Which)
+    {
+        public short At(int cell)
+        {
+            if (Kinds.Length < 2)
+                return Kinds.FirstOrDefault();
+            int each = Kinds.Length switch { 2 => 8, <= 4 => 4, _ => 2 }, bits = 8 / each;
+            return Kinds[(Which[cell / each] >> (cell % each * bits)) & ((1 << bits) - 1)];
+        }
+    }
 
     public IReadOnlyDictionary<long, WorldElement> Of(long world) => _worlds.GetOrAdd(world, Read).Elements;
 
-    /// <summary>The mood of each square of a world, light and music: every territory has its own.</summary>
-    public IReadOnlyDictionary<(int X, int Y), int> MoodsOf(long world) => _worlds.GetOrAdd(world, Read).Moods;
+    /// <summary>The kind of ground of a cell; 0 is none that anything grows in.</summary>
+    public int SoilAt(long world, int x, int y)
+    {
+        const int side = 18;
+        (int X, int Y) square = ((int)Math.Floor(x / (double)side), (int)Math.Floor(y / (double)side));
+        return _worlds.GetOrAdd(world, Read).Soils.GetValueOrDefault(square)?.At(x - square.X * side + (y - square.Y * side) * side) ?? 0;
+    }
 
     public IEnumerable<long> Worlds() =>
         Directory.EnumerateFiles(_folder, "*.jar").Select(file => long.Parse(Path.GetFileNameWithoutExtension(file))).Order();
 
-    private (IReadOnlyDictionary<long, WorldElement>, IReadOnlyDictionary<(int, int), int>) Read(long world)
+    private (IReadOnlyDictionary<long, WorldElement>, IReadOnlyDictionary<(int, int), Soils>) Read(long world)
     {
         Dictionary<long, WorldElement> elements = [];
-        Dictionary<(int, int), int> moods = [];
+        Dictionary<(int, int), Soils> soils = [];
         string file = Path.Combine(_folder, $"{world}.jar");
         if (!File.Exists(file))
-            return (elements, moods);
+            return (elements, soils);
 
         using ZipArchive archive = ZipFile.OpenRead(file);
         foreach (ZipArchiveEntry entry in archive.Entries)
@@ -96,11 +113,11 @@ public sealed class WorldElements(string clientFolder)
             stream.CopyTo(bytes);
             try
             {
-                IEnumerable<WorldElement> all = ReadSquare(bytes.ToArray(), out int? mood);
+                IEnumerable<WorldElement> all = ReadSquare(bytes.ToArray(), out Soils ground);
                 foreach (WorldElement element in all)
                     elements[element.Id] = element;
-                if (mood is { } own)
-                    moods[square] = own;
+                if (ground.Kinds.Length > 0)
+                    soils[square] = ground;
             }
             catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException)
             {
@@ -108,17 +125,16 @@ public sealed class WorldElements(string clientFolder)
             }
         }
 
-        return (elements, moods);
+        return (elements, soils);
     }
 
     private static (int, int)? SquareOf(string name) =>
         name.Split('_') is [var x, var y] && int.TryParse(x, out int column) && int.TryParse(y, out int row) ? (column, row) : null;
 
     /// <summary>A square of map: its particles, sounds and moods are skipped to get to the things to use.</summary>
-    /// <param name="mood">The first of its moods, which is the one of nearly all its cells.</param>
-    private static IEnumerable<WorldElement> ReadSquare(byte[] bytes, out int? mood)
+    /// <param name="soils">The kinds of its ground.</param>
+    private static IEnumerable<WorldElement> ReadSquare(byte[] bytes, out Soils soils)
     {
-        mood = null;
         const int particle = 4 + 4 + 1 + 4 + 4, sound = 4 + 4;
         var reader = new Reader(bytes);
         reader.Skip(1 + 2 + 2);
@@ -126,8 +142,7 @@ public sealed class WorldElements(string clientFolder)
         reader.Skip(reader.Byte() * sound);
         if (reader.Byte() is var moods and > 0)
         {
-            mood = reader.Int();
-            reader.Skip((moods - 1) * sizeof(int));
+            reader.Skip(moods * sizeof(int));
             reader.Skip(reader.Byte());
         }
 
@@ -143,7 +158,38 @@ public sealed class WorldElements(string clientFolder)
             elements[at] = Describe(id, kind, data) is { } element ? element with { FromTheClient = own } : null;
         }
 
+        soils = ReadSoils(reader);
         return elements.OfType<WorldElement>();
+    }
+
+    /// <summary>What comes after the things to use; the squares of older formats end before it.</summary>
+    private static Soils ReadSoils(Reader reader)
+    {
+        try
+        {
+            return ReadRest(reader);
+        }
+        catch (InvalidDataException)
+        {
+            return new Soils([], []);
+        }
+    }
+
+    private static Soils ReadRest(Reader reader)
+    {
+        for (int left = reader.Byte(); left > 0; left--)  // things that only move
+        {
+            reader.Skip(4 + 4 + 4 + 2 + 1 + 1 + 1);
+            for (int text = 0; text < 2; text++)
+                while (reader.Byte() != 0)
+                {
+                }
+        }
+
+        var kinds = new short[reader.Byte()];
+        for (int at = 0; at < kinds.Length; at++)
+            kinds[at] = reader.Short();
+        return new Soils(kinds, kinds.Length > 1 ? reader.Take(reader.Byte()) : []);
     }
 
     private static WorldElement? Describe(long id, ElementKind kind, byte[] data)

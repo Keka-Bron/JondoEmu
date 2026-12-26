@@ -87,10 +87,13 @@ public sealed class TravelTests : IAsyncLifetime
         IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
         var maps = new WorldMaps(client);
         Assert.NotEmpty(content.Npcs);
+        foreach (Deed deed in content.Deeds.Values.Concat(content.Welcomes.Select(each => each.Deed)).Concat(content.Snares.Select(each => each.Deed)).SelectMany(deed => deed.All))
+            if (deed.Travel is [var world, var x, var y, var altitude])
+                Assert.True(maps.CanStand(new Place(world, x, y, (short)altitude)), $"{world} {x} {y} {altitude}");
         foreach (Npc npc in content.Npcs)
         {
             Assert.True(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)), $"{npc}");
-            HashSet<int> seen = [.. npc.Dialogs.Append(npc.Dialog).Where(dialog => dialog != 0)];
+            HashSet<int> seen = [.. npc.Dialogs.Append(npc.Dialog).Concat(npc.Actions.Values).Where(dialog => dialog != 0)];
             Queue<int> left = new(seen);
             while (left.TryDequeue(out int id))
                 foreach (DialogReply reply in dialogs[id].Replies)
@@ -104,11 +107,11 @@ public sealed class TravelTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task From_where_characters_are_born_one_gets_to_astrub_by_oneself()
+    public async Task From_the_arrival_of_incarnam_one_gets_to_astrub_by_oneself()
     {
         if (MapTests.Client is null)
             return;
-        using FakeClient client = await EnterAsync(new WakfuSettings().Start with { X = 34, Y = 0, Altitude = -33 });
+        using FakeClient client = await EnterAsync(new Place(1071, 34, 0, -33));
         await client.WaitForAsync("KnownTravels");
         Assert.Contains(FloatingStones, Elements(await client.WaitForAsync("ElementsAppear")));
         int exit = Teleporter.All(MapTests.Client)[2238].Exits.Single().Id;
@@ -149,7 +152,7 @@ public sealed class TravelTests : IAsyncLifetime
     {
         if (MapTests.Client is null)
             return;
-        using FakeClient client = await EnterAsync(new WakfuSettings().Start);
+        using FakeClient client = await EnterAsync(new Place(1071, 11, 1, -13));
         long npc;
         do                                               // the monsters around come by the same message
         {

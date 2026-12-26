@@ -2,6 +2,12 @@ using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Protocol.Messages;
 
+/// <summary>One of the counts of a character is now this much; goals show it as they go.</summary>
+public sealed record QuestCount(long CharacterId, int Variable, long Value) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Variable).Long(Value);
+}
+
 /// <summary>How one quest stands for a character; those that are not said are as their table has them.</summary>
 /// <param name="FinishedAt">In milliseconds; 0 is not yet.</param>
 /// <param name="StartedAt">In milliseconds; 0 is unknown.</param>

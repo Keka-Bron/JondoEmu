@@ -4,7 +4,24 @@ namespace Jondo.Wakfu.Server.Data;
 /// <param name="When">What has to hold before it can be done, such as having done another.</param>
 /// <param name="Places">Where the client says it is, if it does.</param>
 /// <param name="Counts">What has to hold of the variables of the character, for those that count things.</param>
-public sealed record QuestGoal(int Id, string When, IReadOnlyList<(int X, int Y, int Altitude, long World)> Places, IReadOnlyList<string> Counts);
+public sealed record QuestGoal(int Id, string When, IReadOnlyList<(int X, int Y, int Altitude, long World)> Places, IReadOnlyList<string> Counts)
+{
+    private const string Asked = "GetAchievementVariable(\"";
+
+    /// <summary>The names of what it counts.</summary>
+    public IEnumerable<string> Names => Counts.SelectMany(NamesOf).Distinct();
+
+    /// <summary>How many times it wants something, when that is all it asks for; 0 is that it is not so simple.</summary>
+    public int Wanted => Counts is [var only] && NamesOf(only).Count() == 1 && only.Contains(">=", StringComparison.Ordinal)
+        && int.TryParse(only.AsSpan(only.IndexOf(">=", StringComparison.Ordinal) + 2), out int wanted) ? wanted : 0;
+
+    private static IEnumerable<string> NamesOf(string test)
+    {
+        for (int at = test.IndexOf(Asked, StringComparison.Ordinal); at >= 0; at = test.IndexOf(Asked, at + 1, StringComparison.Ordinal))
+            if (test.IndexOf('"', at + Asked.Length) is > 0 and var end)
+                yield return test[(at + Asked.Length)..end];
+    }
+}
 
 /// <summary>What a quest gives, by the client's numbers.</summary>
 public sealed record QuestReward(int Id, int Kind, IReadOnlyList<int> Values)

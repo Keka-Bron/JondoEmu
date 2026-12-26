@@ -5,7 +5,7 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <summary>Every quest of the client with what fulfils it, ready to look up from whatever happens.</summary>
 public sealed class QuestBook
 {
-    public QuestBook(IReadOnlyDictionary<int, Quest> quests, IReadOnlyDictionary<string, int> variables, QuestContent content)
+    public QuestBook(IReadOnlyDictionary<int, Quest> quests, IReadOnlyDictionary<string, int> variables, QuestContent content, IEnumerable<int>? givenByPeople = null)
     {
         (Quests, Variables, Content) = (quests, variables, content);
         OfGoal = quests.Values.SelectMany(quest => quest.Goals.Select(goal => (goal.Id, quest))).DistinctBy(each => each.Id).ToDictionary(each => each.Id, each => each.quest);
@@ -14,6 +14,8 @@ public sealed class QuestBook
         ByKill = Look(goal => goal.Kill);
         ByUse = content.Goals.SelectMany(goal => goal.Value.Use.Select(element => (element, goal: goal.Key))).ToLookup(each => each.element, each => each.goal);
         ByCollect = Look(goal => goal.Collect);
+        ByGather = Look(goal => goal.Gather);
+        ByPlant = Look(goal => goal.Plant);
         ByMake = Look(goal => goal.Make);
         ByChallenge = Look(goal => goal.Challenge);
         ByMerge = Look(goal => goal.Merge);
@@ -22,10 +24,12 @@ public sealed class QuestBook
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
             .SelectMany(goal => goal.Places.Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
+        ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
         ByLeaving = [.. content.Goals.Where(goal => goal.Value.Leave && Goals.GetValueOrDefault(goal.Key)?.Places.Count > 0).Select(goal => goal.Key)];
         ByLevel = [.. content.Goals.Where(goal => goal.Value.Level > 0 && Goals.ContainsKey(goal.Key)).Select(goal => goal.Key)];
+        ByCount = Goals.Values.SelectMany(goal => goal.Names.Select(name => (name, goal.Id))).ToLookup(each => each.name, each => each.Id);
         Counted = [.. Goals.Values.Where(goal => goal.Counts.Count > 0).Select(goal => goal.Id)];
-        HashSet<int> given = [.. content.Starts.Values];
+        HashSet<int> given = [.. content.Starts.Values, .. givenByPeople ?? []];
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
             .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id))).ToLookup(each => each.before, each => each.Id);
         Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
@@ -48,6 +52,8 @@ public sealed class QuestBook
     public ILookup<int, int> ByDungeon { get; }
     public ILookup<long, int> ByUse { get; }
     public ILookup<int, int> ByCollect { get; }
+    public ILookup<int, int> ByGather { get; }
+    public ILookup<int, int> ByPlant { get; }
     public ILookup<int, int> ByMake { get; }
     public ILookup<int, int> ByChallenge { get; }
     public ILookup<int, int> ByMerge { get; }
@@ -55,7 +61,11 @@ public sealed class QuestBook
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
     public IReadOnlyList<int> ByLevel { get; }
+    public ILookup<long, int> ByArriving { get; }
     public IReadOnlyList<int> ByLeaving { get; }
+
+    /// <summary>The goals that look at each count.</summary>
+    public ILookup<string, int> ByCount { get; }
 
     /// <summary>The goals that are a matter of variables.</summary>
     public IReadOnlyList<int> Counted { get; }

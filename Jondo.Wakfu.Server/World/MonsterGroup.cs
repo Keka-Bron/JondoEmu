@@ -15,6 +15,9 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
     public Place Place { get; internal set; } = place;
     public int Direction { get; internal set; }
 
+    /// <summary>Whether somebody has got something of it already.</summary>
+    public bool Trapped { get; set; }
+
     internal MonsterSheet Sheet(MonsterGroup group) => new(Id, Kind.Id, Level, group.Id)
     {
         World = Place.World, X = Place.X, Y = Place.Y, Altitude = Place.Altitude, Direction = Direction,
@@ -36,6 +39,12 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
 
     /// <summary>Taken by a fight: nobody sees it nor can attack it.</summary>
     public bool Fighting { get; internal set; }
+
+    /// <summary>What happens when a fight with it is over, won or lost: then it does not stay.</summary>
+    public Func<WakfuConnection, bool, Task>? After { get; set; }
+
+    /// <summary>The health each of them has in a fight, whatever its kind has; 0 is that of its kind.</summary>
+    public int Health { get; set; }
 
     internal MonsterArea Area { get; } = area;
     internal HashSet<WakfuConnection> Watchers { get; } = [];

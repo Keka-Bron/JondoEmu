@@ -107,9 +107,12 @@ public sealed class Population
                 client => string.Equals(client.Character!.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task LeaveAsync(WakfuConnection client)
+    /// <param name="stays">Whether it only goes to another world, and has to forget who was in this one.</param>
+    public async Task LeaveAsync(WakfuConnection client, bool stays = false)
     {
-        Monsters?.Forget(client);
+        IReadOnlyList<IToClient> seen = Monsters?.Forget(client) ?? [];
+        if (stays)
+            await TellAsync(seen.Select(each => (client, each)));
         List<(WakfuConnection To, IToClient What)> news = [];
         lock (_gate)
         {
@@ -119,7 +122,7 @@ public sealed class Population
                 Part(gone, other, news);
         }
 
-        await TellAsync(news.Where(item => item.To != client));
+        await TellAsync(news.Where(item => stays || item.To != client));
     }
 
     private static void Part(Member one, Member other, List<(WakfuConnection, IToClient)> news)

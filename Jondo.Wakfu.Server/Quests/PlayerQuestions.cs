@@ -8,6 +8,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
     public Func<int, bool> KnowsRecipe { get; init; } = _ => false;
     public Func<int, bool> HasEmote { get; init; } = _ => false;
+    public Func<IReadOnlyCollection<int>, int> MonstersHere { get; init; } = _ => 0;
     public Func<bool> IsFighting { get; init; } = () => false;
 
     /// <summary>Ours: the hours of the day.</summary>
@@ -61,6 +62,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "isbefore" => Yes(Seconds(now) <= Date(given)),
             "getmonth" => now.Month,
             "getinstancelevelmax" => client.Run?.Sheet.MaxLevel ?? 0,
+            "getmonstercountinzone" => MonstersHere([.. given.Select(each => (int)each.Number)]),
             "isnewplayer" => 0,
             _ => 0,
         };

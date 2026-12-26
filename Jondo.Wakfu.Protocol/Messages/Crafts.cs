@@ -44,7 +44,7 @@ public sealed record PlantStarts(long CharacterId, int X, int Y, int Craft, int 
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Planting = 2, Collecting = 3, Making = 8, Sitting = 16, Emoting = 20;
+    public const short Planting = 2, Collecting = 3, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }
@@ -67,6 +67,30 @@ public sealed record CollectStarts(long CharacterId, int X, int Y, int Craft, in
 
     public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Collecting).Long(CharacterId)
         .Long(Milliseconds).Byte(0).Int(X).Int(Y).Byte(Craft).Int(Collect).Byte(0).Double(0).Int(0);
+}
+
+/// <summary>The player wants something of a monster of the world.</summary>
+public sealed record MonsterCollectRequest(int Collect, long Monster)
+{
+    public static MonsterCollectRequest Read(WireReader body)
+    {
+        var asked = new ProtoReader(body.Raw(body.Left));
+        return new((int)(asked.Number(1) ?? 0), asked.Number(2) ?? 0);
+    }
+}
+
+/// <summary>Somebody begins, or ends, getting something of a monster.</summary>
+public sealed record MonsterCollectStarts(long CharacterId, long Monster, int Collect, long Milliseconds) : IToClient
+{
+    public byte State { get; init; } = Occupation.Begins;
+
+    public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Trapping).Long(CharacterId).Long(Milliseconds).Long(Monster).Int(Collect);
+}
+
+/// <summary>Whether something can still be done to a monster of the world.</summary>
+public sealed record MonsterOffers(long Monster, int What, bool Still) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Monster).Int(What).Bool(Still);
 }
 
 /// <summary>The player has done, or left, what it was busy with.</summary>

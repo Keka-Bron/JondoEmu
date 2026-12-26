@@ -131,16 +131,48 @@ public sealed class MonsterGroups : IAsyncDisposable
         return Population.TellAsync(news);
     }
 
+    /// <summary>Tells whoever sees a monster that there is nothing else to get of it.</summary>
+    public Task TellTrappedAsync(MonsterGroup group, WorldMonster monster)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        lock (_gate)
+            foreach (WakfuConnection watcher in group.Watchers)
+                news.AddRange(Spent(monster).Select(each => (watcher, each)));
+        return Population.TellAsync(news);
+    }
+
+    private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
+        monster.Trapped ? monster.Kind.Collects.Where(collect => !collect.Dead).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
+
+    /// <summary>How many monsters of some kinds there are in a world.</summary>
+    public int Count(long world, IReadOnlyCollection<int> kinds)
+    {
+        lock (_gate)
+            return _groups.Where(group => group.Middle.World == world && group.Middle.Copy == 0).Sum(group => group.Monsters.Count(monster => kinds.Contains(monster.Kind.Id)));
+    }
+
+    /// <summary>How many monsters of each family there are in a territory.</summary>
+    public IReadOnlyDictionary<int, int> CountIn(Territory land)
+    {
+        lock (_gate)
+            return _groups.Where(group => group.Middle.Copy == 0 && land.Has(group.Middle)).SelectMany(group => group.Monsters)
+                .GroupBy(monster => monster.Kind.Family).ToDictionary(same => same.Key, same => same.Count());
+    }
+
+    /// <summary>Monsters of a family come out of the ground.</summary>
+    public Task HatchAsync(int family, Place place) => Territories?.KindsOf(family).Select(kind => kind.Id).ToArray() is { Length: > 0 } kinds
+        ? BringAsync(new MonsterArea(place.World, place.X, place.Y, 2, 1, kinds) { Passing = true, Biggest = 2 }) : Task.CompletedTask;
+
     /// <summary>Brings the groups of an area to the world, for a while or until they are beaten.</summary>
-    public async Task<IReadOnlyList<MonsterGroup>> BringAsync(MonsterArea area)
+    public async Task<IReadOnlyList<MonsterGroup>> BringAsync(MonsterArea area, long copy = 0)
     {
         List<(WakfuConnection, IToClient)> news = [];
         List<MonsterGroup> come = [];
         lock (_gate)
         {
-            Fill(area.World, 0);
+            Fill(area.World, copy);
             for (int left = area.Groups; left > 0; left--)
-                if (Gather(area, 0) is { } group)
+                if (Gather(area, copy) is { } group)
                 {
                     come.Add(group);
                     Show(group, news);
@@ -181,7 +213,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             {
                 bool near = Population.InSight(character.Place, group.Middle);
                 if (near && group.Watchers.Add(client))
-                    news.Add((client, Spawn(group)));
+                    news.AddRange(group.Monsters.SelectMany(Spent).Prepend(Spawn(group)).Select(each => (client, each)));
                 else if (!near && group.Watchers.Remove(client))
                     news.Add((client, Despawn(group)));
             }
@@ -190,16 +222,17 @@ public sealed class MonsterGroups : IAsyncDisposable
         return Population.TellAsync(news);
     }
 
-    /// <summary>Somebody leaves its world, or the game; its client forgets what was there on its own.</summary>
-    public void Forget(WakfuConnection client)
+    /// <summary>Somebody leaves its world, or the game.</summary>
+    /// <returns>What its client has to forget, if it is still there.</returns>
+    public IReadOnlyList<IToClient> Forget(WakfuConnection client)
     {
         lock (_gate)
         {
             _present.Remove(client);
-            foreach (MonsterGroup group in _groups)
-                group.Watchers.Remove(client);
+            List<IToClient> seen = [.. _groups.Where(group => group.Watchers.Remove(client)).Select(Despawn)];
             if (client.Character is { Place: { Copy: not 0 } place } && !_present.Any(other => other.Character?.Place.IsWith(place) == true))
                 _empty[(place.World, place.Copy)] = _clock.GetUtcNow();
+            return seen;
         }
     }
 

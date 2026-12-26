@@ -28,6 +28,9 @@ public sealed class QuestLog
             Goals.Remove(goal);
             Progress.Remove(goal);
         }
+
+        foreach (string name in quest.Goals.SelectMany(goal => goal.Names))
+            Variables.Remove(name);
     }
 }
 

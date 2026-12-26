@@ -27,6 +27,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>What its client has to forget of the world it leaves.</summary>
+    public Func<WakfuConnection, Task> Parting { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Who looks after the territories of a world.</summary>
     public Func<long, IReadOnlyList<ProtectorSheet>> ProtectorsIn { get; set; } = _ => [];
 
@@ -103,7 +106,10 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         bool sameWorld = character.Place.IsWith(place);
         await Leaving(client);
         if (!sameWorld)
-            await population.LeaveAsync(client);
+        {
+            await Parting(client);
+            await population.LeaveAsync(client, stays: true);
+        }
 
         client.Walk = [];
         client.Character = character = character with { Place = place };

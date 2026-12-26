@@ -26,5 +26,5 @@ public sealed record WakfuSettings
     public int CharactersPerAccount { get; init; } = 5;
 
     /// <summary>Where a new character opens its eyes: the arrival of Incarnam.</summary>
-    public Place Start { get; init; } = new(1071, 11, 1, -13);
+    public Place Start { get; init; } = new(1385, 27, 1, 1);
 }

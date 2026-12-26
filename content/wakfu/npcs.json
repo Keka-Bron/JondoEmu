@@ -1,27 +1,56 @@
 {
   "about": "Ours: the client has who these are and every word they say, but neither where they stand nor which words follow a reply.",
   "npcs": [
-    { "name": "Otomai, where characters arrive", "kind": 4272, "world": 1071, "x": 13, "y": 0, "altitude": -13, "direction": 3, "dialog": 3486 },
-    { "name": "Otomai, beside the zaap of Incarnam", "kind": 4272, "world": 1076, "x": 46, "y": 0, "altitude": -40, "direction": 3, "dialog": 3486 },
-    { "name": "Master Hoot, beside the zaap of Astrub", "kind": 1245, "world": 527, "x": 3, "y": 32, "altitude": 0, "direction": 3, "dialog": 2438 },
-    { "name": "Hooly, beside the zaap of the Celestial Island", "kind": 5461, "world": 1385, "x": 4, "y": -20, "altitude": 7, "direction": 3, "dialog": 5759 }
+    {"name": "Otomai, where characters arrive", "kind": 4272, "world": 1071, "x": 13, "y": 0, "altitude": -13, "direction": 3, "dialog": 3486},
+    {"name": "Otomai, beside the zaap of Incarnam", "kind": 4272, "world": 1076, "x": 46, "y": 0, "altitude": -40, "direction": 3, "dialog": 3486},
+    {"name": "Master Hoot, beside the zaap of Astrub", "kind": 1245, "world": 527, "x": 3, "y": 32, "altitude": 0, "direction": 3, "dialog": 2438},
+    {"name": "Hooly, on the Celestial Island", "kind": 5461, "world": 1385, "x": -17, "y": -4, "altitude": 17, "direction": 3, "dialog": 5757, "actions": {"1243": 5765, "1241": 5757}},
+    {"name": "Otomai, by his workshop of the Celestial Island", "kind": 5459, "world": 1385, "x": 20, "y": 17, "altitude": 1, "direction": 3, "dialog": 5763, "actions": {"1244": 5772, "1239": 5763}},
+    {"name": "Airyna, in her dojo", "kind": 5460, "world": 1388, "x": 0, "y": -19, "altitude": 3, "direction": 3, "dialog": 5787, "actions": {"1390": 5755, "1389": 5787}},
+    {"name": "Grougaloragran, in the sanctuary", "kind": 5458, "world": 1387, "x": -17, "y": 0, "altitude": 0, "direction": 1, "dialog": 5764, "actions": {"1238": 5764}},
+    {"name": "Kheperalia, among her flowers", "kind": 5467, "world": 1385, "x": 12, "y": 32, "altitude": 1, "direction": 3, "dialog": 5762, "dialogs": [5782, 5799, 5800, 5762]}
   ],
   "replies": {
-    "8704": 3489, "8712": 3514, "8786": 3486,
-    "8755": 3504, "8756": 3507, "8761": 3486, "8763": 3506, "8759": 3486,
-    "8706": 3503, "8751": 3486,
-    "8753": 3491, "8716": 3486,
-    "8702": 3488, "8710": 3486,
-    "8705": 3490, "8714": 3516, "8791": 3486,
-    "8788": 3515, "8789": 3486,
-
-    "5914": 2439, "5922": 2438,
-    "5915": 2440, "5923": 2438,
-    "5918": 2446, "5930": 2438,
-
-    "13286": 5771, "13284": 5759,
-    "13268": 5760, "13270": 5759,
-    "13272": 5761, "13273": 5759
+    "8704": 3489, "8712": 3514, "8786": 3486, "8755": 3504, "8756": 3507, "8761": 3486, "8763": 3506, "8759": 3486,
+    "8706": 3503, "8751": 3486, "8753": 3491, "8716": 3486, "8702": 3488, "8710": 3486, "8705": 3490, "8714": 3516,
+    "8791": 3486, "8788": 3515, "8789": 3486, "5914": 2439, "5922": 2438, "5915": 2440, "5923": 2438, "5918": 2446,
+    "5930": 2438, "13286": 5771, "13284": 5759, "13268": 5760, "13270": 5759, "13272": 5761, "13273": 5759, "13275": 5766,
+    "13278": 5767, "13280": 5768, "13281": 5769, "13282": 5783, "13306": 5770, "13263": 5758, "13267": 5759, "13288": 5773,
+    "13289": 5774, "13307": 5775, "13287": 5775, "13292": 5776, "13296": 5777, "13297": 5778, "13298": 5775, "13294": 5779,
+    "13300": 5780, "13301": 5775, "13295": 5781, "13303": 5775, "13258": 5756, "13343": 5790, "13345": 5791, "13305": 5786,
+    "13318": 5792, "13319": 5792, "13362": 5792, "13366": 5792, "13351": 5793, "13352": 5794, "13353": 5762, "13337": 5788,
+    "13360": 5788, "13364": 5788, "13339": 5789, "13361": 5789, "13365": 5789
   },
-  "endings": [8707, 8787, 8762, 8760, 8752, 8717, 8711, 8792, 8790, 5913, 13269, 13285, 13271, 13274]
+  "deeds": {
+    "13275": {"goals": [10595]},
+    "13289": {"goals": [10596]},
+    "13258": {"goals": [10606], "quests": [5143]},
+    "13318": {"goals": [10607], "quests": [5145]},
+    "13337": {"goals": [10620]},
+    "13360": {"goals": [10620]},
+    "13364": {"goals": [10620]},
+    "13338": {"quests": [5155]},
+    "13340": {"goals": [10621], "quests": [5156]},
+    "13347": {"fight": 5458, "over": {"goals": [10584], "scene": [2548, 22532], "quests": [5161], "then": {"travel": [1385, -18, 24, 5]}}},
+    "13322": {"scene": [2543, 22409], "fight": 5466, "health": 10, "won": {"goals": [10574], "scene": [2543, 22540]}},
+    "13323": {"scene": [2543, 22494], "fight": 5466, "health": 10, "won": {"goals": [10575], "scene": [2543, 22541]}},
+    "13324": {"scene": [2543, 22495], "fight": 5466, "health": 10, "won": {"goals": [10576], "scene": [2543, 22542]}},
+    "13325": {"scene": [2543, 22507], "fight": 5466, "health": 10, "won": {"goals": [10608], "scene": [2543, 22543]}},
+    "13326": {"scene": [2543, 22508], "fight": 5466, "health": 10, "won": {"goals": [10609], "scene": [2543, 22544]}},
+    "13327": {"scene": [2543, 22516], "fight": 5466, "health": 10, "won": {"goals": [10610], "scene": [2543, 22545]}},
+    "13328": {"scene": [2543, 22517], "fight": 5466, "health": 10, "won": {"goals": [10611], "scene": [2543, 22546]}},
+    "13260": {"scene": [2543, 22409], "fight": 5466, "health": 10, "won": {"goals": [10574], "scene": [2543, 22540]}}
+  },
+  "welcomes": [
+    {"world": 1385, "until": 0, "deed": {"quests": [5160], "scene": [2536, 22360]}},
+    {"world": 895, "until": 0, "deed": {"quests": [5568], "scene": [2120, 23936], "then": {"scene": [2120, 17022], "cast": [3257], "then": {"travel": [895, 0, 0, 0]}}}},
+    {"world": 1388, "until": 10606, "deed": {"scene": [2543, 22490], "then": {"travel": [1388, 0, -13, 0]}}}
+  ],
+  "snares": [
+    {"world": 895, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementObjectiveComplete(11508) and not IsAchievementObjectiveComplete(11509)", "deed": {"scene": [2120, 23938], "then": {"travel": [527, 12, 156, 0]}}},
+    {"world": 895, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11508)", "deed": {"scene": [2120, 23937]}},
+    {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "IsAchievementRunning(5161)", "deed": {"goals": [10637], "scene": [2536, 22534], "then": {"travel": [895, 0, 0, 0]}}},
+    {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "not IsAchievementObjectiveComplete(10637) and not IsAchievementComplete(5161)", "deed": {"goals": [10637], "scene": [2536, 22533], "then": {"travel": [1385, 3, -13, 1]}}}
+  ],
+  "endings": [13322, 13330, 13323, 13331, 13324, 13332, 13325, 13333, 13326, 13334, 13327, 13335, 13328, 13336, 13260, 13261, 13262, 13314, 13315, 13316, 13317, 13265, 8707, 8787, 8762, 8760, 8752, 8717, 8711, 8792, 8790, 5913, 13269, 13285, 13271, 13274, 13283, 13264, 13266, 13290, 13293, 13299, 13302, 13304, 13291, 13259, 13321, 13329, 13344, 13349, 13347, 13350, 13363, 13367, 13338, 13340]
 }

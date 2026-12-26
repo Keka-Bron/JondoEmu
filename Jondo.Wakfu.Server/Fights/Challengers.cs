@@ -26,7 +26,7 @@ public sealed class Challengers(
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
     [
-        .. group.Monsters.Select(Of).Select(each => run is null ? each : each with
+        .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
         {
             Health = Math.Max(1, (int)((long)each.Health * Stasis.Health(run.Dungeon.Rooms, run.Level) / 100)),
             Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),

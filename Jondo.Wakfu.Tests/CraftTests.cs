@@ -72,7 +72,7 @@ public sealed class CraftTests : IAsyncLifetime
         var maps = new WorldMaps(client);
         var elements = new WorldElements(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
-        await using var fields = new ResourceFields(client, maps, elements, new Territories(client, maps, elements, kinds, new Dungeons(client, maps, kinds)), new Population());
+        await using var fields = new ResourceFields(client, maps, elements, new Territories(client, maps, kinds, new Dungeons(client, maps, kinds)), new Population());
         Assert.True(fields.In(527).Count > 800);
         GrowingResource wheat = fields.In(527).First(each => each.Kind is { Kind: ResourceKind.Crop, Level: 1 } && each.Step == 2);
 

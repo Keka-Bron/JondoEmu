@@ -59,7 +59,7 @@ public sealed class CharacterTests : IAsyncLifetime
         Assert.Equal((int)CharacterForm.Position, position.Byte());
         Assert.Equal(id, position.Long());
         position.Raw(9);
-        Assert.Equal((11, 1), (position.Int(), position.Int()));
+        Assert.Equal((27, 1), (position.Int(), position.Int()));
 
         await client.SayAsync("PlayerLanguage", WorldChannel, "es"u8.ToArray());
         Assert.True((await client.HearAsync("ActorSpawnPhase"))!.Bool());

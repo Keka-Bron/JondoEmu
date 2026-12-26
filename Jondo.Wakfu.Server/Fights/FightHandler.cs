@@ -19,6 +19,9 @@ public sealed partial class FightHandler(
     /// <summary>With less ground than this nobody could move, let alone take place.</summary>
     private const int LeastGround = 12;
 
+    /// <summary>How far from the player comes whoever it meets.</summary>
+    private const int Beside = 6;
+
     /// <summary>Ours: how likely the boss is to leave each thing a stele adds.</summary>
     private const double SteleLuck = 0.3;
 
@@ -190,6 +193,23 @@ public sealed partial class FightHandler(
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
             [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Elsewhere = Ask, Against = group });
+    }
+
+    /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
+    /// <param name="health">What it lasts; 0 is what its kind does.</param>
+    /// <param name="after">What happens then, and whether it was won.</param>
+    public async Task MeetAsync(WakfuConnection client, int kind, int health, Func<WakfuConnection, bool, Task> after)
+    {
+        if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
+            return;
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, [kind]) { Passing = true, Biggest = 1 }, place.Copy);
+        foreach (MonsterGroup group in come)
+        {
+            (group.After, group.Health) = (after, health);
+            await AttackAsync(client, group.Monsters[0].Id);
+            if (!group.Fighting)
+                await monsters.SendAwayAsync([group]);
+        }
     }
 
     /// <summary>What somebody was doing ends when it goes to fight.</summary>
@@ -435,13 +455,15 @@ public sealed partial class FightHandler(
         }
 
         if (group is not null)
-            await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+            await (won || group.After is not null ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);
             if (group is not null && fight.Fighters.Any(fighter => fighter.Who.IsPlayer && fighter.Who.Client == client && !fighter.Alive))
                 await Fell(client);
+            if (group?.After is { } after)
+                await after(client, won);
             if (!won)
                 continue;
             await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], facts);

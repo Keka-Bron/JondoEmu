@@ -7,6 +7,9 @@ public enum ResourceKind
     Crop = 2,
     Ore = 7,
     Plant = 10,
+
+    /// <summary>Monsters about to come out of the ground.</summary>
+    Sprout = 16,
     Fish = 20,
 }
 
@@ -25,6 +28,9 @@ public sealed record Resource(int Id, ResourceKind Kind)
 
     /// <summary>Whether nobody can stand where it is.</summary>
     public bool Blocks { get; init; }
+
+    /// <summary>The monsters it turns into; 0 is none.</summary>
+    public int Family { get; init; }
 
     public IReadOnlyDictionary<int, IReadOnlyList<Collect>> Steps { get; init; } = new Dictionary<int, IReadOnlyList<Collect>>();
 
@@ -49,8 +55,8 @@ public sealed record Resource(int Id, ResourceKind Kind)
         row.Bool();
         row.Bool();
         row.Short();
-        row.Ints();                                      // its properties, and the monsters it turns into
-        row.Ints();
+        row.Ints();                                      // its properties
+        int family = row.Ints().FirstOrDefault();
         var steps = row.Many(() =>
         {
             int step = row.Int();
@@ -61,7 +67,7 @@ public sealed record Resource(int Id, ResourceKind Kind)
         });
         return new Resource(id, kind)
         {
-            Blocks = blocks, Steps = steps.GroupBy(each => each.step).ToDictionary(same => same.Key, same => (IReadOnlyList<Collect>)same.First().collects),
+            Blocks = blocks, Family = family, Steps = steps.GroupBy(each => each.step).ToDictionary(same => same.Key, same => (IReadOnlyList<Collect>)same.First().collects),
         };
     }
 

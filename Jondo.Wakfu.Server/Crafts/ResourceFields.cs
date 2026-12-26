@@ -23,8 +23,8 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
 }
 
 /// <summary>
-/// The resources of the worlds. Each protector says how many trees, crops and plants it wants in its territory, and the
-/// levels of the monsters there which they are; ores are by the walls. They grow by themselves, and again once taken.
+/// The resources of the worlds. The client says what grows in each territory and in which kinds of ground, cell by cell;
+/// its protector, how many trees, crops and plants it wants. They grow by themselves, and again once taken.
 /// </summary>
 public sealed class ResourceFields : IAsyncDisposable
 {
@@ -34,18 +34,21 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>How often one goes to its last step, the rare one, when it comes to it.</summary>
     private const double Rare = 0.04;
 
-    /// <summary>How many ores a territory has, and how many kinds of each sort suit a level.</summary>
-    private const int Ores = 24, KindsOfEach = 2;
+    /// <summary>Ours: how many a territory has of the sorts its protector says nothing of.</summary>
+    private const int Untold = 24;
 
-    /// <summary>At most one for this many cells of the territory, and this far from other things.</summary>
-    private const int CellsForEach = 25, Apart = 2;
+    /// <summary>How far they are from each other and from other things, where there is this many times more room than they need.</summary>
+    private const int Apart = 2, Wide = 25;
+
+    /// <summary>What to do when monsters come out of the ground.</summary>
+    public Func<int, Place, Task> Hatched { get; init; } = (_, _) => Task.CompletedTask;
 
     private readonly Lock _gate = new();
     private readonly WorldElements _elements;
     private readonly WorldMaps _maps;
     private readonly Territories _territories;
     private readonly IReadOnlyDictionary<int, Resource> _all;
-    private readonly ILookup<(ResourceKind Kind, int Level), Resource> _kinds;
+    private readonly IReadOnlyDictionary<int, Soil> _soils;
     private readonly Dictionary<long, Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
     private readonly Population _population;
@@ -56,8 +59,7 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         (_maps, _elements, _territories, _population, _clock) = (maps, elements, territories, population, clock ?? TimeProvider.System);
         _all = Resource.All(clientFolder);
-        _kinds = _all.Values.Where(resource => resource.Level > 0 && resource.Steps.Values.Any(step => step.Any(collect => collect.Craft != 0)))
-            .OrderBy(resource => resource.Id).ToLookup(resource => (resource.Kind, resource.Level));
+        _soils = Soil.All(clientFolder);
         _growing = GrowAsync();
     }
 
@@ -84,7 +86,7 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>Puts in the ground something that will grow.</summary>
     public async Task<GrowingResource?> PlantAsync(int kind, Place cell)
     {
-        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell))
+        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell) || !Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y)))
             return null;
         var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = _clock.GetUtcNow() + Growing };
         lock (_gate)
@@ -170,54 +172,61 @@ public sealed class ResourceFields : IAsyncDisposable
         _worlds[world] = field = [];
         if (!_territories.Worlds.Contains(world))
             return field;
-        HashSet<(int, int)> kept = [.. _elements.Of(world).Values.SelectMany(element =>
-            from dx in Enumerable.Range(-Apart, 2 * Apart + 1)
-            from dy in Enumerable.Range(-Apart, 2 * Apart + 1)
-            select (element.X + dx, element.Y + dy))];
-        foreach (var (protector, ground) in _territories.Of(world))
+        HashSet<(int, int)> kept = [.. _elements.Of(world).Values.Select(element => (element.X, element.Y))];
+        foreach (var (protector, _) in _territories.Of(world))
         {
+            Territory land = _territories.LandOf(protector);
             var luck = new Random(protector.Id);         // the same places every time
-            int level = _territories.CraftLevelOf(protector);
-            foreach (Wanted wanted in protector.Resources)
-                Plant(field, kept, ground, luck, (ResourceKind)wanted.Family, level, (wanted.Fewest + wanted.Most) / 2);
-            Plant(field, kept, ground, luck, ResourceKind.Ore, level, Ores);
+            ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell);
+            foreach (IGrouping<ResourceKind, Resource> sort in land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(each => each.Family == 0).GroupBy(each => each.Kind))
+            {
+                Resource[] kinds = [.. sort];
+                Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
+                int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : Untold;
+                foreach (Resource kind in kinds)
+                    Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
+            }
         }
 
         return field;
     }
 
-    private void Plant(
-        Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, IReadOnlyList<Place> ground, Random luck, ResourceKind kind, int level, int count)
+    private bool Grows(Resource kind, int soil) => _soils.TryGetValue(soil, out Soil? ground) && ground.For(kind) > 0;
+
+    /// <summary>The cells of a territory in which something may grow, on land or in the water.</summary>
+    private IEnumerable<(int Soil, Place Cell)> CellsOf(Territory land)
     {
-        Resource[] kinds = [.. _kinds[(kind, level)].Take(KindsOfEach)];
-        if (kinds.Length == 0 || ground.Count == 0)
-            return;
-        count = Math.Min(count, ground.Count / CellsForEach);
-        for (int tries = count * 30; tries > 0 && count > 0; tries--)
+        foreach (var (column, row) in land.Squares)
+            for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
+                for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
+                    if (_elements.SoilAt(land.World, x, y) is not 0 and var soil && _maps.At(land.World, x, y).Select(ground => (short?)ground.Altitude).FirstOrDefault() is { } altitude)
+                        yield return (soil, new Place(land.World, x, y, altitude));
+    }
+
+    private void Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
+    {
+        luck.Shuffle(ground);
+        int apart = ground.Length > count * Wide ? Apart : 0;
+        int[] steps = [.. kind.Steps.Keys.Where(step => step != Resource.Taken && step != kind.LastStep).DefaultIfEmpty(1)];
+        foreach (Place cell in ground)
         {
-            Place cell = ground[luck.Next(ground.Count)];
-            int free = Free(cell);
-            if (kept.Contains((cell.X, cell.Y)) || (kind == ResourceKind.Ore ? free is 8 or < 4 : free < 8))
+            if (count == 0)
+                break;
+            if (kept.Contains((cell.X, cell.Y)))
                 continue;
-            Resource what = kinds[luck.Next(kinds.Length)];
-            int[] steps = [.. what.Steps.Keys.Where(step => step != Resource.Taken && step != what.LastStep).DefaultIfEmpty(1)];
-            field[(cell.X, cell.Y)] = new GrowingResource(what, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble() };
+            field[(cell.X, cell.Y)] = new GrowingResource(kind, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble() };
             count--;
-            for (int dx = -Apart; dx <= Apart; dx++)
-                for (int dy = -Apart; dy <= Apart; dy++)
+            for (int dx = -apart; dx <= apart; dx++)
+                for (int dy = -apart; dy <= apart; dy++)
                     kept.Add((cell.X + dx, cell.Y + dy));
         }
     }
 
-    /// <summary>How many of the cells around one can be walked on.</summary>
-    private int Free(Place cell)
+    /// <summary>How many resources of each sort there are in a territory.</summary>
+    public IReadOnlyDictionary<int, int> Count(Territory land)
     {
-        int free = 0;
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dy = -1; dy <= 1; dy++)
-                if ((dx, dy) != (0, 0) && _maps.At(cell.World, cell.X + dx, cell.Y + dy).Any(ground => ground.Walkable && Math.Abs(ground.Altitude - cell.Altitude) <= 2))
-                    free++;
-        return free;
+        lock (_gate)
+            return Of(land.World).Values.Where(each => each.Step != Resource.Taken && land.Has(each.Place)).GroupBy(each => (int)each.Kind.Kind).ToDictionary(same => same.Key, same => same.Count());
     }
 
     private async Task GrowAsync()
@@ -227,17 +236,22 @@ public sealed class ResourceFields : IAsyncDisposable
         {
             while (await timer.WaitForNextTickAsync(_stop.Token))
             {
-                List<GrowingResource> grown = [];
+                List<GrowingResource> grown = [], hatched = [];
                 DateTimeOffset now = _clock.GetUtcNow();
                 lock (_gate)
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
-                        if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource) is { } next)
+                        if (resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
+                            hatched.Add(resource);
+                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource) is { } next)
                         {
                             (resource.Step, resource.GrowsAt) = (next, now + Growing);
                             grown.Add(resource);
                         }
 
                 await TellAsync(grown);
+                await ClearAsync(hatched);
+                foreach (GrowingResource resource in hatched)
+                    await Hatched(resource.Kind.Family, resource.Place);
             }
         }
         catch (OperationCanceledException)
@@ -250,7 +264,7 @@ public sealed class ResourceFields : IAsyncDisposable
         if (resource.Step == Resource.Taken)
             return 1;
         int next = resource.Step + 1;
-        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && Random.Shared.NextDouble() >= Rare) ? null : next;
+        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && Random.Shared.NextDouble() >= Rare) ? null : next;
     }
 
     private Task TellAsync(IReadOnlyList<GrowingResource> changed) => changed.Count == 0 ? Task.CompletedTask

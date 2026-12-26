@@ -9,6 +9,14 @@ public readonly record struct MonsterSpell(int Spell, int Level)
 /// <summary>What a monster may leave and how often, from 0 to 1.</summary>
 public readonly record struct MonsterDrop(int Item, double Rate);
 
+/// <summary>What one can get of a monster that is about in the world.</summary>
+/// <param name="Craft">The craft it is for, and at which level of it.</param>
+/// <param name="LootList">What it gives.</param>
+/// <param name="Milliseconds">How long it takes.</param>
+/// <param name="Ratio">The experience of it.</param>
+/// <param name="Dead">Whether it wants the monster dead.</param>
+public readonly record struct MonsterCollect(int Id, int Craft, int Level, int LootList, int Milliseconds, float Ratio, bool Dead);
+
 /// <summary>A kind of monster, as the client's own table has it.</summary>
 public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
 {
@@ -28,6 +36,10 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
 
     public IReadOnlyList<MonsterSpell> Spells { get; init; } = [];
     public IReadOnlyList<MonsterDrop> Drops { get; init; } = [];
+
+
+    /// <summary>What trappers get of it.</summary>
+    public IReadOnlyList<MonsterCollect> Collects { get; init; } = [];
 
     /// <summary>What it is like in a fight (28 can be thrown…) and in the world (8 does not attack, 13 cannot be attacked…).</summary>
     public IReadOnlyList<int> FightProperties { get; init; } = [];
@@ -101,7 +113,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         row.Short();                                     // how far it strays and sees
         row.Short();
         row.Many(() => Action(row));
-        row.Many(() => Harvest(row));
+        MonsterCollect[] collects = row.Many(() => Harvest(row));
         row.Many(() => (row.Int(), row.Int(), row.Int(), row.Bool()));
         row.Many(() => (row.Int(), row.Int(), row.Int()));
         row.Int();
@@ -122,7 +134,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         return monster with
         {
             Health = early[0], WakfuPoints = early[1], ActionPoints = early[2], MovementPoints = early[3],
-            Characteristics = all, Spells = spells, Drops = drops, FightProperties = fight, WorldProperties = world,
+            Characteristics = all, Spells = spells, Drops = drops, Collects = collects, FightProperties = fight, WorldProperties = world,
             States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height,
         };
     }
@@ -166,20 +178,17 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         return id;
     }
 
-    private static int Harvest(RowReader row)
+    private static MonsterCollect Harvest(RowReader row)
     {
-        int id = row.Int();
-        row.Int();
-        row.Int();
-        row.Int();
-        row.Text();
-        row.Float();
-        row.Int();
-        row.Int();
-        row.Int();
+        int id = row.Int(), craft = row.Int(), level = row.Int();
+        row.Int();                                       // what the player seems to do
+        string when = row.Text();
+        float ratio = row.Float();
+        int list = row.Int(), milliseconds = row.Int();
+        row.Int();                                       // what it shows that it gives
         row.Many(() => (row.Int(), row.Short(), row.Short()));
         row.Bool();
-        return id;
+        return new MonsterCollect(id, craft, level, list, milliseconds, ratio, when.TrimStart().StartsWith("IsDead", StringComparison.Ordinal));
     }
 
     private static MonsterDrop Drop(RowReader row)

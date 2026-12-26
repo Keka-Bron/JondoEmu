@@ -38,8 +38,15 @@ public sealed record GoalContent
     public IReadOnlyList<int> Collect { get; init; } = [];
     public IReadOnlyList<int> Make { get; init; } = [];
 
+    /// <summary>Getting one of these things, by the number of what is done, of a resource or of a monster; or putting one of these in the ground.</summary>
+    public IReadOnlyList<int> Gather { get; init; } = [];
+    public IReadOnlyList<int> Plant { get; init; } = [];
+
     /// <summary>Using one of these things of the world.</summary>
     public IReadOnlyList<long> Use { get; init; } = [];
+
+    /// <summary>Being in this world, wherever.</summary>
+    public long World { get; init; }
 
     /// <summary>Being out of the world it is in.</summary>
     public bool Leave { get; init; }
@@ -64,12 +71,35 @@ public sealed record GoalContent
     public IReadOnlyDictionary<int, int> Items { get; init; } = new Dictionary<int, int>();
 }
 
+/// <summary>What adds one to a count of the client's quests: any of these.</summary>
+public sealed record CounterContent
+{
+    /// <summary>Beating one of these monsters, using or making one of these items, taking or planting one of these resources, finishing one of these quests or one of these categories of them.</summary>
+    public IReadOnlyList<int> Kill { get; init; } = [];
+    public IReadOnlyList<int> Item { get; init; } = [];
+    public IReadOnlyList<int> Make { get; init; } = [];
+    public IReadOnlyList<int> Collect { get; init; } = [];
+    public IReadOnlyList<int> Plant { get; init; } = [];
+    public IReadOnlyList<int> Quest { get; init; } = [];
+    public IReadOnlyList<int> Category { get; init; } = [];
+
+    /// <summary>Whatever monster, thing made, challenge of a territory or boss of a dungeon; or only bosses at their own level.</summary>
+    public bool AnyKill { get; init; }
+    public bool AnyMade { get; init; }
+    public bool AnyChallenge { get; init; }
+    public bool AnyBoss { get; init; }
+    public bool LevelledBoss { get; init; }
+}
+
 /// <summary>What the client does not say of its quests: what fulfils each goal, and which words give or end one.</summary>
 /// <param name="Starts">The quest each reply gives.</param>
 /// <param name="Ends">The goal each reply fulfils.</param>
 public sealed record QuestContent(
     IReadOnlyDictionary<int, GoalContent> Goals, IReadOnlyDictionary<int, int> Starts, IReadOnlyDictionary<int, int> Ends)
 {
+    /// <summary>What moves each count that no goal of ours moves by itself.</summary>
+    public IReadOnlyDictionary<string, CounterContent> Counters { get; init; } = new Dictionary<string, CounterContent>();
+
     public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
 
     /// <summary>What the emulator ships; without it quests are only there to be seen.</summary>
