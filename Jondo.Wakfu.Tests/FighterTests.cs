@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
 using Xunit;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 
@@ -79,6 +80,50 @@ public sealed class FighterTests
         fight.TakeAway(me.Lasting.Single(each => each.Zone is not null));
         Assert.Equal(3, me.MostMovementPoints);
         Assert.Empty(fight.Zones);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 2)]                                                             // in front of it: three, the odd one of movement
+    [InlineData(3, 1, 1)]                                                             // at its side
+    [InlineData(5, 0, 1)]                                                             // behind it
+    public void Going_away_from_an_enemy_costs_points(int looks, int action, int movement)
+    {
+        var (fight, me, one, _) = Met(Spell(Does(EffectAction.Kill, Anybody)), (1, 0), (9, 0));
+        one.Direction = (Fight.Towards(one.Cell, me.Cell) + looks - 1) % 8;
+        int level = me.Who.Level, lost = (int)Math.Floor(4 * Math.Min(0.5 + level / 200.0, 1)) - (looks - 1) / 2;
+        (int Action, int Movement) loss = fight.LossAt(me, me.Cell);
+        Assert.Equal(Math.Max(0, lost), loss.Action + loss.Movement);
+        Assert.InRange(loss.Movement - loss.Action, 0, 1);
+        Assert.True(loss.Action <= action && loss.Movement <= movement);
+        Assert.Equal((0, 0), fight.LossAt(me, new Cell(5, 5, 0)));
+
+        (int before, int steps) = (me.ActionPoints, me.MovementPoints);
+        Assert.True(fight.Walk(me, [me.Cell, new Cell(0, 1, 0)]));
+        Assert.Equal((before - loss.Action, steps - 1 - loss.Movement), (me.ActionPoints, me.MovementPoints));
+    }
+
+    [Fact]
+    public void Whoever_is_in_the_way_is_not_seen_through()
+    {
+        FightSpell kills = Spell(Does(EffectAction.Kill, Anybody)) with { NeedsSight = true };
+        var (fight, me, one, other) = Met(kills, (1, 0), (3, 0));
+        Assert.False(fight.CanCast(me, kills, me.Cell, other.Cell));
+        Assert.True(fight.CanCast(me, kills, me.Cell, one.Cell));
+        Assert.True(fight.CanCast(me, kills with { NeedsSight = false }, me.Cell, other.Cell));
+        fight.Cast(me, kills, one.Cell);
+        Assert.True(fight.CanCast(me, kills, me.Cell, other.Cell));
+    }
+
+    [Fact]
+    public void The_ground_is_in_the_way_when_it_is_high()
+    {
+        Ground low = new(0, 0, false, 0, 0, 0), wall = new(12, 12, false, -1, 0, 0), bridge = new(12, 2, false, 0, 0, 0);
+        bool Sees(params Ground[] between) => new Sight((x, _) => x == 2 ? between : [low], (_, _) => false).IsClear(new Cell(0, 0, 0), new Cell(4, 0, 0));
+        Assert.True(Sees(low));
+        Assert.False(Sees(wall));
+        Assert.True(Sees(low, bridge));                                              // under it
+        Assert.True(Sees(wall with { Hollow = true }));
+        Assert.False(Sees());
     }
 
     [Fact]

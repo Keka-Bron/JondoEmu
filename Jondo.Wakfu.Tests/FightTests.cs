@@ -156,8 +156,8 @@ public sealed class FightTests
         Assert.True(fight.Walk(self, [.. Enumerable.Range(0, 6).Select(x => new Cell(x, 0, 0))]));
         Assert.Equal((new Cell(1, 0, 0), 2), (self.Cell, self.MovementPoints));
         Assert.True(fight.Walk(self, [.. Enumerable.Range(0, 6).Select(y => new Cell(1, y, 0))]));
-        Assert.Equal((new Cell(1, 2, 0), 0), (self.Cell, self.MovementPoints));
-        Assert.False(fight.Walk(self, [self.Cell, new Cell(1, 3, 0)]));
+        Assert.Equal((new Cell(1, 1, 0), 0), (self.Cell, self.MovementPoints));                   // and going away from the other one costs one more
+        Assert.False(fight.Walk(self, [self.Cell, new Cell(1, 2, 0)]));
     }
 
     [Fact]

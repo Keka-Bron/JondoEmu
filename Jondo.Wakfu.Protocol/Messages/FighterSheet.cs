@@ -14,12 +14,20 @@ public enum Characteristic : byte
 }
 
 /// <summary>How much somebody has of something now, and how much it can have.</summary>
-public readonly record struct Gauge(Characteristic What, int Now, int Most);
+public readonly record struct Gauge(Characteristic What, int Now, int Most)
+{
+    public int Least { get; init; }
+
+    /// <summary>Something that is not used up: it can be of any size, and below zero.</summary>
+    public static Gauge Of(int what, int value) => new((Characteristic)what, value, int.MaxValue) { Least = int.MinValue };
+}
 
 /// <summary>Somebody as a fight knows it.</summary>
 public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Cell Cell, int Direction, long World, int FightId)
 {
     public IReadOnlyList<Gauge> Gauges { get; init; } = [];
+    /// <summary>What it can always do, or never can.</summary>
+    public IReadOnlyCollection<int> Properties { get; init; } = [];
     public bool Dead { get; init; }
     public int Level { get; init; }
 
@@ -35,7 +43,11 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
         writer.Long(World);
         writer.Int(FightId).Bool(false).Bool(Dead).Bool(false).Bool(false).Byte(slot).Bool(false); // nobody's summon
         WriteGauges(writer, Gauges);
-        writer.Bool(false);                              // properties in the fight
+        writer.Bool(Properties.Count > 0);
+        if (Properties.Count > 0)
+            writer.Short(Properties.Count);
+        foreach (int property in Properties)
+            writer.Byte(property).Byte(1);               // and how many times over
         writer.Short(Breed);
         writer.Bool(false);                              // the client does not play it by itself
         if (Kind == ActorKind.Monster)
@@ -52,6 +64,6 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
     {
         writer.Short(gauges.Count);
         foreach (Gauge gauge in gauges)
-            writer.Byte((int)gauge.What).Int(gauge.Now).Int(0).Int(gauge.Most).Int(0); // least, most and percentage over it
+            writer.Byte((int)gauge.What).Int(gauge.Now).Int(gauge.Least).Int(gauge.Most).Int(0); // least, most and percentage over it
     }
 }

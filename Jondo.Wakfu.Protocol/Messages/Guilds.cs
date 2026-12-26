@@ -292,7 +292,7 @@ public sealed record FoundGuildRequest(long Blazon, string Name, string FirstRan
     public static FoundGuildRequest Read(WireReader body) => new(body.Long(), body.LongText(), body.LongText(), body.LongText());
 }
 
-/// <summary>Somebody has put something in the chest of the guild, or below zero has taken it.</summary>
+/// <summary>Somebody has taken something out of the chest of the guild.</summary>
 public sealed record GuildChestMove(string Player, long At, ItemSheet Item, int Quantity)
 {
     internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Message(3, Item.Pack()).Number(4, Quantity);
@@ -303,7 +303,7 @@ public sealed record GuildMoneyMove(string Player, long At, long Kamas)
     internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Number(3, Kamas);
 }
 
-/// <summary>The last things done with the chest of a guild.</summary>
+/// <summary>The last things taken out of the chest of a guild, and what has been done with its money.</summary>
 public sealed record GuildChestHistory(IReadOnlyList<GuildChestMove> Items, IReadOnlyList<GuildMoneyMove> Money)
 {
     internal ProtoWriter Pack()

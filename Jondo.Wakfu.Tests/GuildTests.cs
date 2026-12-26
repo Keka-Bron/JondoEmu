@@ -213,11 +213,12 @@ public sealed class GuildTests : IAsyncLifetime
             var content = new ProtoReader((await client.WaitForAsync("GuildChestContent")).Rest());
             ProtoReader kept = content.Messages(1).Single().Messages(3).Single();
             Assert.Equal((3L, 6L), (kept.Number(2), kept.Messages(1).Single().Number(3)));
-            Assert.Equal("Belnador", content.Messages(2).Single().Messages(1).Single().Text(1));
+            Assert.Empty(content.Messages(2).Single().Messages(1));                                // only what is taken is remembered
 
             long uid = kept.Messages(1).Single().Number(1)!.Value;
             await client.SayAsync("GuildChestRequest", WorldChannel, new WireWriter().Int(0).Byte(1).Long(uid).Int(straw).Short(2).Long(item.Bag).Byte(item.Place).ToArray());
-            await client.WaitForAsync("GuildChestContent");
+            content = new ProtoReader((await client.WaitForAsync("GuildChestContent")).Rest());
+            Assert.Equal(("Belnador", 2L), (content.Messages(2).Single().Messages(1).Single().Text(1), content.Messages(2).Single().Messages(1).Single().Number(4)));
             Assert.Equal(6, _store.Storage.Items.Of(id).Single(each => each.Kind == straw).Quantity);
 
             await client.SayAsync("GuildMoneyRequest", WorldChannel, new WireWriter().Long(300).ToArray());

@@ -192,7 +192,7 @@ public sealed class SpellRunTests
             foreach (Spell row in book.Of(breed.Id, 50).Where(spell => !spell.IsPassive))
             {
                 all++;
-                FightSpell spell = spells.Of(row, 50) with { Cost = 0, WakfuCost = 0, MovementCost = 0, MinRange = 0, MaxRange = 9, InLineOnly = false };
+                FightSpell spell = spells.Of(row, 50) with { Cost = 0, WakfuCost = 0, MovementCost = 0, MinRange = 0, MaxRange = 9, InLineOnly = false, DiagonallyOnly = false, NeedsSight = false };
                 bool done = false;
                 foreach ((int x, int y) in new[] { (1, 0), (2, 0), (3, 1), (0, 0) })
                 {

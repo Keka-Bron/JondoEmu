@@ -298,26 +298,30 @@ public sealed partial class Fight
     public bool Walk(Fighter fighter, IReadOnlyList<Cell> way)
     {
         List<Cell> done = [fighter.Cell];
+        int lostAction = 0, lostMovement = 0;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
         if (byGate)
             done.Add(way[1]);
-        else foreach (Cell next in way.Skip(1).Take(fighter.MovementPoints))
+        else foreach (Cell next in way.Skip(1))
         {
-            if (!Arena.Around(done[^1]).Contains(next) || !IsFree(next))
+            (int action, int movement) = LossAt(fighter, done[^1]);
+            if (!Arena.Around(done[^1]).Contains(next) || !IsFree(next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + done.Count > fighter.MovementPoints)
                 break;
+            (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
             done.Add(next);
         }
 
         if (done.Count < 2)
             return false;
-        fighter.MovementPoints -= done.Count - 1;
+        fighter.MovementPoints -= done.Count - 1 + lostMovement;
+        fighter.ActionPoints -= lostAction;
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         if (!byGate)
             fighter.Direction = Towards(done[^2], done[^1]);
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { ByGate = byGate });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, done.Count - 1, 0));
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, done.Count - 1 + lostMovement, 0));
         _setOff = 0;
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
@@ -332,12 +336,14 @@ public sealed partial class Fight
             && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
             && fighter.HasLeft(spell, target);
 
-    private static bool Reaches(Fighter fighter, FightSpell spell, Cell from, Cell target)
+    private bool Reaches(Fighter fighter, FightSpell spell, Cell from, Cell target)
     {
         int far = Arena.Distance(from, target);
         int most = Math.Max(spell.MinRange, spell.MaxRange + (spell.RangeCanGrow ? fighter.Stat(FighterStat.Range) : 0));
         return (far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most)
-            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y);
+            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y)
+            && (!spell.DiagonallyOnly || Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y))
+            && (!spell.NeedsSight || Sees(from, target));
     }
 
     private Zone? GateAt(Cell cell) => _zones.Find(zone => zone.IsGate && zone.Cell == cell);

@@ -91,7 +91,6 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
                 {
                     news.AddRange(belongings.Remove(item.Uid, going));
                     chest.Put(tab, asked.Place, item with { Uid = going == item.Quantity ? item.Uid : items.NextUid(), Quantity = going });
-                    done = new(character.Name, now, item.Sheet, going);
                 }
             }
             else if (chest.Find(asked.Uid) is { } at && at.Tab == tab && chest.At(tab, at.Place) is { } there)
@@ -103,7 +102,7 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
                 {
                     news.Add(put);
                     chest.Take(tab, at.Place, going);
-                    done = new(character.Name, now, there.Sheet, -going);
+                    done = new(character.Name, now, there.Sheet, going);
                 }
             }
 

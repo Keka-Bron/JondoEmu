@@ -18,11 +18,15 @@ public sealed class Arena
     private readonly Dictionary<(int, int), (short Altitude, ushort Floor)> _ground = [];
     private readonly Dictionary<Cell, byte> _sides = [];
     private readonly int _x, _y;
+    private readonly WorldMaps? _maps;
+    private readonly Dictionary<(int, int), IReadOnlyList<Ground>> _floors = [];
 
     /// <param name="maps">The ground of the worlds; without it the arena is flat and open.</param>
     public Arena(Place middle, WorldMaps? maps)
     {
         World = middle.World;
+        _maps = maps;
+        _flat = [new Ground(middle.Altitude, 0, false, 0, 0, 0)];
         (_x, _y) = (middle.X - Reach, middle.Y - Reach);
         Queue<Cell> left = new([new Cell(middle.X, middle.Y, middle.Altitude)]);
         _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, middle.Altitude) ?? (middle.Altitude, 0);
@@ -95,6 +99,18 @@ public sealed class Arena
         }
 
         return null;
+    }
+
+    private readonly Ground[] _flat;
+
+    /// <summary>Everything there is in a cell, of the fight or not, for what goes over it.</summary>
+    public IReadOnlyList<Ground> FloorsOf(int x, int y)
+    {
+        if (_maps is null)
+            return _flat;
+        if (!_floors.TryGetValue((x, y), out IReadOnlyList<Ground>? floors))
+            _floors[(x, y)] = floors = [.. _maps.At(World, x, y)];
+        return floors;
     }
 
     public int IndexOf(Cell cell) => (cell.Y - _y) * Side + (cell.X - _x);

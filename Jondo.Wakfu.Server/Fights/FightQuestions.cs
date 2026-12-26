@@ -30,7 +30,7 @@ internal sealed class FightQuestions(
             "usegateeffect" or "usegatetriggeringeffect" => Yes(fight.CastFrom is not null),
             "iscarrying" => Yes((given.Count > 0 ? who : caster)?.Carries is not null),
             "iscarried" => Yes(who?.CarriedBy is not null),
-            "haslineofsight" => 1,
+            "haslineofsight" => caster is null || target is null || fight.Sees(caster.Cell, target.Cell) ? 1 : 0,
             "isinplay" => Yes((who ?? target)?.Alive == true),
             "isoffplay" => Yes(who?.Alive == false),
             "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(who?.InState((int)first) is { } state

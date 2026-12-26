@@ -40,6 +40,10 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     public bool InLineOnly { get; init; }
     public bool OnFreeCellOnly { get; init; }
+    public bool DiagonallyOnly { get; init; }
+
+    /// <summary>Its caster has to see where it goes.</summary>
+    public bool NeedsSight { get; init; }
 
     /// <summary>Whether it goes on oneself however far it has to be from the others.</summary>
     public bool OnItself { get; init; }
@@ -89,6 +93,9 @@ public static class FightProperty
 {
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
         DoesNotMove = 88, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
+
+    /// <summary>For stopping those who go away, and for being seen.</summary>
+    public const int Invisible = 5, Revealed = 6, CannotLock = 15, WellHidden = 18, SeenThrough = 54, CannotBeLocked = 69;
 
     /// <summary>It never has a turn: what it does is set off by others.</summary>
     public const int HasNoTurns = 114;
@@ -279,10 +286,15 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         return given;
     }
 
+    /// <summary>What its client reckons with, to tell the player beforehand what will happen.</summary>
+    private static readonly FighterStat[] Shown = [.. Enum.GetValues<FighterStat>().Where(stat => stat is not (FighterStat.Health or FighterStat.ActionPoints
+        or FighterStat.MovementPoints or FighterStat.WakfuPoints or FighterStat.Initiative or FighterStat.Armor or FighterStat.VirtualHealth or FighterStat.Barrier))];
+
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)
         {
             Dead = !Alive,
+            Properties = [.. Who.Properties],
             Level = Who.Level,
             Gauges =
             [
@@ -291,6 +303,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
                 new Gauge(Characteristic.MovementPoints, MovementPoints, Who.MovementPoints),
                 new Gauge(Characteristic.WakfuPoints, WakfuPoints, Who.WakfuPoints),
                 new Gauge(Characteristic.Initiative, Who.Initiative, Who.Initiative),
+                .. Shown.Select(stat => Jondo.Wakfu.Protocol.Messages.Gauge.Of((int)stat, Stat(stat))).Where(gauge => gauge.Now != 0),
             ],
         };
 }

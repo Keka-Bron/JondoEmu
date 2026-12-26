@@ -40,8 +40,8 @@ public abstract record FightAction(int FightId, int Number) : FightNotice(FightI
 /// <summary>The square of ground a fight takes, cell by cell from the first corner.</summary>
 public sealed record FightGround(long World, int X, int Y, int Width, int Height, IReadOnlyList<ushort> Cells)
 {
-    /// <summary>A cell out of the fight; the others say which floor of theirs is the ground.</summary>
-    public const ushort Outside = 0xFFFF;
+    /// <summary>A cell out of the fight, which can be seen through; the others say which floor of theirs is the ground.</summary>
+    public const ushort Outside = 0xFEFF;
 
     /// <summary>No side starts from there.</summary>
     public const byte NoSide = 0xFF;

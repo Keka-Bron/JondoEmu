@@ -70,7 +70,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         return With(new FightSpell(uid, item.Id, item.Level, item.ActionPoints, item.MinRange, item.MaxRange, effects)
         {
             IsItem = true, MovementCost = item.MovementPoints, WakfuCost = item.WakfuPoints, CriticalEffects = [.. uses.Where(effect => effect.Critical && effect.IsAt(item.Level))],
-            InLineOnly = item.InLineOnly, OnFreeCellOnly = item.OnFreeCellOnly, Power = effects.Sum(effect => PowerOf(effect, item.Level, Deepest)),
+            NeedsSight = item.InSightOnly, InLineOnly = item.InLineOnly, OnFreeCellOnly = item.OnFreeCellOnly, Power = effects.Sum(effect => PowerOf(effect, item.Level, Deepest)),
         });
     }
 
@@ -100,7 +100,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         WakfuCost = rules.Cost(FighterStat.WakfuPoints, spell.Level),
         MinRange = rules.MinRange.Whole(spell.Level), MaxRange = rules.MaxRange.Whole(spell.Level),
         PerTurn = rules.PerTurn.Whole(spell.Level), PerTarget = rules.PerTarget, Cooldown = rules.Cooldown,
-        InLineOnly = rules.InLineOnly, OnFreeCellOnly = rules.OnFreeCellOnly, OnItself = rules.OnItself, RangeCanGrow = rules.RangeCanGrow,
+        NeedsSight = rules.NeedsSight, DiagonallyOnly = rules.DiagonallyOnly, InLineOnly = rules.InLineOnly, OnFreeCellOnly = rules.OnFreeCellOnly, OnItself = rules.OnItself, RangeCanGrow = rules.RangeCanGrow,
     };
 
     /// <summary>The blows an enemy next to the caster takes from an effect and from those inside it.</summary>
