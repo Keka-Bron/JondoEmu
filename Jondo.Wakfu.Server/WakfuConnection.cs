@@ -45,6 +45,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What its blows are of what they would be, in hundredths; only the staff changes its own.</summary>
     public int Strength { get; set; } = 100;
 
+    /// <summary>What the others see of its guild.</summary>
+    public GuildMark Guild { get; set; } = GuildMark.None;
+
     /// <summary>Whether its friends have been told that it is here.</summary>
     public bool Greeted { get; set; }
 

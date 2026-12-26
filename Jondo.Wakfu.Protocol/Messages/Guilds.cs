@@ -1,0 +1,293 @@
+using Jondo.Wakfu.Protocol.Wire;
+
+namespace Jondo.Wakfu.Protocol.Messages;
+
+/// <summary>What everybody sees of the guild of a character.</summary>
+/// <param name="Blazon">Its two shapes and its colours, in the client's own way.</param>
+public sealed record GuildMark(long Id, long Blazon, int Level, string Name)
+{
+    public static readonly GuildMark None = new(0, 0, 0, "");
+}
+
+/// <param name="Rights">A bit for each, by the numbers of <see cref="GuildRight"/>.</param>
+/// <param name="Position">0 is the first of all.</param>
+public sealed record GuildRankSheet(long Id, string Name, long Rights, int Position)
+{
+    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Id).Text(2, Name).Number(3, Rights).Number(4, Position);
+}
+
+public sealed record GuildMemberSheet(long Id, long Account, string Name, long Rank, int Points, long Experience, int Breed, bool Online)
+{
+    public int Nation { get; init; }
+    public byte Sex { get; init; }
+    public byte Languages { get; init; }
+    public sbyte Community { get; init; } = -1;
+
+    /// <summary>When it was last here, in milliseconds.</summary>
+    public long LastSeen { get; init; }
+
+    internal ProtoWriter Pack() =>
+        new ProtoWriter().Number(1, Id).Number(2, Account).Number(3, Points).Number(4, Rank).Number(5, Experience).Flag(6, Online)
+            .Bytes(7, [0]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Number(12, LastSeen)
+            .Bytes(13, [Languages]).Bytes(14, [unchecked((byte)Community)]);
+}
+
+/// <summary>Something the guild has bought; it works once it has been learnt.</summary>
+/// <param name="Active">When it was learnt, in milliseconds; 0 while it is not.</param>
+public sealed record GuildBonusSheet(int Id, long Bought, long Active)
+{
+    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Id).Number(2, Active).Number(3, Bought);
+}
+
+/// <summary>All of a guild, for its members.</summary>
+public sealed record GuildSheet(GuildMark Mark, string Description, string Message, int Points, int TotalPoints,
+    IReadOnlyList<GuildRankSheet> Ranks, IReadOnlyList<GuildMemberSheet> Members, IReadOnlyList<GuildBonusSheet> Bonuses)
+{
+    /// <summary>Below zero there is no limit to what it earns in a week.</summary>
+    private const int NoLimit = -1;
+
+    internal byte[] Pack()
+    {
+        ProtoWriter guild = new ProtoWriter().Number(1, Mark.Id).Number(2, Mark.Level).Number(3, Mark.Blazon).Text(5, Mark.Name)
+            .Text(6, Description).Text(7, Message).Number(8, Points).Number(9, TotalPoints).Number(10, NoLimit).Number(11, 0).Number(12, 0);
+        foreach (GuildRankSheet rank in Ranks)
+            guild.Message(13, rank.Pack());
+        foreach (GuildMemberSheet member in Members)
+            guild.Message(14, member.Pack());
+        foreach (GuildBonusSheet bonus in Bonuses)
+            guild.Message(15, bonus.Pack());
+        return guild.ToArray();
+    }
+}
+
+/// <summary>What a rank may do, by the client's numbers.</summary>
+public enum GuildRight
+{
+    AddMember = 1,
+    RemoveMember = 2,
+    ChangeRankOfMember = 3,
+    EditRanks = 4,
+    TakeFromChest = 5,
+    ChangeDescription = 6,
+    ChangeMessage = 7,
+    TakeMoney = 8,
+    ManageHavenWorld = 9,
+    BuyBonus = 10,
+    FirstChest = 11,
+}
+
+/// <summary>The guild of the player, whole; null is that it has none now.</summary>
+public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) : IToClient
+{
+    private const int NationRankSize = 27, NationMoneySize = 8;
+
+    public void Write(WireWriter writer)
+    {
+        var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation).Raw(new byte[NationRankSize]);
+        byte[] guild = Guild?.Pack() ?? [];
+        part.Short(guild.Length).Raw(guild).Float(0).Raw(new byte[NationMoneySize]);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+}
+
+/// <summary>The guild of somebody around.</summary>
+public sealed record GuildSeen(long CharacterId, int Nation, GuildMark Guild) : IToClient
+{
+    private const int NationRankSize = 27;
+
+    public void Write(WireWriter writer)
+    {
+        var part = new WireWriter().Byte((int)CharacterForm.NationAndGuildOfOther).Int(Nation).Raw(new byte[NationRankSize])
+            .Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+}
+
+/// <summary>One thing that has changed in a guild.</summary>
+public abstract record GuildChange(byte Kind)
+{
+    internal abstract byte[] Pack();
+
+    private protected static byte[] Of(Action<WireWriter> write)
+    {
+        var writer = new WireWriter();
+        write(writer);
+        return writer.ToArray();
+    }
+}
+
+public sealed record GuildMemberAdded(GuildMemberSheet Member) : GuildChange(0)
+{
+    internal override byte[] Pack() => Member.Pack().ToArray();
+}
+
+public sealed record GuildMemberGone(long Id) : GuildChange(1)
+{
+    internal override byte[] Pack() => Of(writer => writer.Long(Id));
+}
+
+public sealed record GuildMemberChanged(GuildMemberSheet Member) : GuildChange(2)
+{
+    internal override byte[] Pack() => Member.Pack().ToArray();
+}
+
+public sealed record GuildBonusAdded(GuildBonusSheet Bonus) : GuildChange(3)
+{
+    internal override byte[] Pack() => Bonus.Pack().ToArray();
+}
+
+public sealed record GuildBonusChanged(GuildBonusSheet Bonus) : GuildChange(5)
+{
+    internal override byte[] Pack() => Bonus.Pack().ToArray();
+}
+
+public sealed record GuildRankAdded(GuildRankSheet Rank) : GuildChange(6)
+{
+    internal override byte[] Pack() => Rank.Pack().ToArray();
+}
+
+public sealed record GuildRankGone(long Id) : GuildChange(7)
+{
+    internal override byte[] Pack() => Of(writer => writer.Long(Id));
+}
+
+public sealed record GuildRankChanged(GuildRankSheet Rank) : GuildChange(8)
+{
+    internal override byte[] Pack() => Rank.Pack().ToArray();
+}
+
+public sealed record GuildRankMoved(GuildRankSheet Rank) : GuildChange(9)
+{
+    internal override byte[] Pack() => Rank.Pack().ToArray();
+}
+
+public sealed record GuildPointsEarned(int More) : GuildChange(10)
+{
+    internal override byte[] Pack() => Of(writer => writer.Int(More));
+}
+
+public sealed record GuildLevelChanged(int Level) : GuildChange(11)
+{
+    internal override byte[] Pack() => Of(writer => writer.Short(Level));
+}
+
+public sealed record GuildDescriptionChanged(string Text) : GuildChange(12)
+{
+    internal override byte[] Pack() => Of(writer => writer.LongText(Text));
+}
+
+public sealed record GuildMessageChanged(string Text) : GuildChange(13)
+{
+    internal override byte[] Pack() => Of(writer => writer.LongText(Text));
+}
+
+public sealed record GuildNameChanged(string Name) : GuildChange(14)
+{
+    internal override byte[] Pack() => Of(writer => writer.LongText(Name));
+}
+
+public sealed record GuildBlazonChanged(long Blazon) : GuildChange(15)
+{
+    internal override byte[] Pack() => Of(writer => writer.Long(Blazon));
+}
+
+public sealed record GuildNews(long GuildId, params IReadOnlyList<GuildChange> Changes) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(GuildId).Int(Changes.Count);
+        foreach (GuildChange change in Changes)
+        {
+            byte[] what = change.Pack();
+            writer.Int(what.Length).Byte(change.Kind).Raw(what);
+        }
+    }
+}
+
+/// <summary>The rank a character of the player has now; without a guild it is in none.</summary>
+public sealed record GuildRankOfCharacter(long CharacterId, long GuildId, long Rank) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Long(GuildId).Long(Rank);
+}
+
+public enum GuildProblem
+{
+    None = 0,
+    WrongName = 1,
+    NotMade = 2,
+    AlreadyInGuild = 3,
+    NameTaken = 4,
+    BlazonTaken = 5,
+    NotFound = 6,
+    OtherInGuild = 7,
+    OtherAsked = 8,
+    NoFee = 9,
+    NoItem = 10,
+    NameNotChanged = 13,
+    BlazonNotChanged = 14,
+}
+
+public sealed record GuildError(GuildProblem Problem) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int((int)Problem).Bool(false);
+}
+
+public sealed record GuildCreated(string Name) : IToClient
+{
+    public void Write(WireWriter writer) => writer.ShortText(Name);
+}
+
+public sealed record GuildRenamed(string Name) : IToClient
+{
+    public void Write(WireWriter writer) => writer.ShortText(Name);
+}
+
+public sealed record GuildRepainted : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+    }
+}
+
+/// <summary>A character of the player is not in its guild any more.</summary>
+public sealed record GuildLeft(string Name, long CharacterId) : IToClient
+{
+    public void Write(WireWriter writer) => writer.ShortText(Name).Long(CharacterId);
+}
+
+public sealed record GuildDisbanded(string Name, long CharacterId) : IToClient
+{
+    public void Write(WireWriter writer) => writer.ShortText(Name).Long(CharacterId);
+}
+
+public sealed record GuildInvitation(string From, string Guild) : IToClient
+{
+    public void Write(WireWriter writer) => writer.LongText(From).LongText(Guild);
+}
+
+public sealed record GuildBonusLearnt(int Bonus) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Bonus);
+}
+
+public sealed record GuildChat(Speaker From, string Text) : ChatLine(From, Text);
+
+/// <summary>A guild in the list of all of them.</summary>
+public sealed record GuildListed(GuildMark Mark, string Description, int Points, int Members);
+
+public sealed record GuildList(int Page, int Pages, IReadOnlyList<GuildListed> Guilds) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Short(Page).Int(Pages);
+        foreach (GuildListed guild in Guilds)
+            writer.Long(guild.Mark.Id).Long(guild.Mark.Blazon).LongText(guild.Mark.Name).LongText(guild.Description)
+                .Int(guild.Mark.Level).Int(guild.Points).Short(guild.Members);
+    }
+}
+
+/// <summary>Founds a guild. The client names its first and its last rank in its own language.</summary>
+public sealed record FoundGuildRequest(long Blazon, string Name, string FirstRank, string LastRank)
+{
+    public static FoundGuildRequest Read(WireReader body) => new(body.Long(), body.LongText(), body.LongText(), body.LongText());
+}

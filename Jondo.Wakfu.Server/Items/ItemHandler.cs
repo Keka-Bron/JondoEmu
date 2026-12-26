@@ -17,6 +17,9 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
     /// <summary>Whether somebody has its hands full, such as in a fight: then what it wears stays as it is.</summary>
     public Func<WakfuConnection, bool> IsBusy { get; set; } = _ => false;
 
+    /// <summary>The effects a character has from its guild.</summary>
+    public Func<long, IReadOnlyList<int>> FromGuild { get; set; } = _ => [];
+
     public void UseClient(string folder, SpellBook spells)
     {
         var book = new ItemBook(folder);
@@ -46,7 +49,7 @@ public sealed class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<s
 
     public long Kamas(long account) => store.Kamas(account);
 
-    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings);
+    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id) };
 
     /// <summary>What a character is seen to wear.</summary>
     public IReadOnlyList<(int Position, int Kind)> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;

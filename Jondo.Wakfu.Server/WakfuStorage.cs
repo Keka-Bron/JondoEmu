@@ -9,10 +9,10 @@ using Jondo.Wakfu.Server.Trade;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>Everything the server keeps of its players from one day to the next.</summary>
-public sealed record WakfuStorage(IWakfuCharacters Characters, IWakfuItems Items, IWakfuBuilds Builds, IWakfuQuests Quests, IWakfuCrafts Crafts, IWakfuContacts Contacts, IWakfuDeals Deals, IWakfuChests Chests)
+public sealed record WakfuStorage(IWakfuCharacters Characters, IWakfuItems Items, IWakfuBuilds Builds, IWakfuQuests Quests, IWakfuCrafts Crafts, IWakfuContacts Contacts, IWakfuDeals Deals, IWakfuChests Chests, IWakfuGuilds Guilds)
 {
     /// <summary>All of it in tables of its own of one SQLite database.</summary>
     public static WakfuStorage In(string connectionString) =>
         new(new SqliteCharacters(connectionString), new SqliteItems(connectionString), new SqliteBuilds(connectionString),
-            new SqliteQuests(connectionString), new SqliteCrafts(connectionString), new SqliteContacts(connectionString), new SqliteDeals(connectionString), new SqliteChests(connectionString));
+            new SqliteQuests(connectionString), new SqliteCrafts(connectionString), new SqliteContacts(connectionString), new SqliteDeals(connectionString), new SqliteChests(connectionString), new SqliteGuilds(connectionString));
 }

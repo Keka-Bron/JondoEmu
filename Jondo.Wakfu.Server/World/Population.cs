@@ -136,6 +136,7 @@ public sealed class Population
         new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with
         {
             Worn = member.Client.Builds?.Seen ?? [],
+            Guild = member.Client.Guild,
         }).ForOthers())]);
 
     public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)

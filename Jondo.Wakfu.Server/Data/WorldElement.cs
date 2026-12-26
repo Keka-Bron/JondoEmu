@@ -17,6 +17,7 @@ public enum ElementKind : short
     Generic = 21,
     BoatBoard = 24,
     Zaap = 26,
+    GuildCounter = 30,
     Activable = 39,
     MarketBoard = 40,
     Drago = 47,

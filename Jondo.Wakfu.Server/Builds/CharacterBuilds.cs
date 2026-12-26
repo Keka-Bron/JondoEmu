@@ -26,6 +26,9 @@ public sealed class CharacterBuilds
             InUse = 0;
     }
 
+    /// <summary>The effects it has from others, whatever its build.</summary>
+    public Func<IReadOnlyList<int>> Shared { get; init; } = () => [];
+
     public IReadOnlyList<Build> All => [.. _all.Values];
     public int InUse { get; private set; }
     public Build Current => _all[InUse];
@@ -110,6 +113,8 @@ public sealed class CharacterBuilds
                 all.Passives.Add(new Fights.FightSpell(ability, ability, points, 0, 0, 0, waiting));
         }
 
+        foreach (SpellEffect effect in Shared().Select(effects.Effect).OfType<SpellEffect>())
+            all.Add(effect, 1, effects.Within);
         return all;
     }
 }

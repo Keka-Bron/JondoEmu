@@ -24,6 +24,9 @@ public sealed class QuestHandler(
 
     public void UseClient(string folder) => Book = new QuestBook(Quest.All(folder), Quest.Variables(folder), content);
 
+    /// <summary>Gives the guild of a player its points.</summary>
+    public Func<WakfuConnection, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["QuestFollowRequest"] = async (client, body) =>
         {
@@ -206,6 +209,9 @@ public sealed class QuestHandler(
         {
             case QuestReward.Item:
                 await items.GiveAsync(client, first, reward.Values.Count > 1 ? reward.Values[1] : 1);
+                break;
+            case QuestReward.GuildPoints:
+                await EarnForGuildAsync(client, first);
                 break;
             case QuestReward.Kamas:
                 await items.PayAsync(client, first);

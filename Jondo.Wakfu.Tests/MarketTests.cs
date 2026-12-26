@@ -18,13 +18,6 @@ public sealed class MarketTests : IAsyncLifetime
     private readonly LaterClock _clock = new();
     private WakfuServer _server = null!;
 
-    private sealed class LaterClock : TimeProvider
-    {
-        public TimeSpan Later { get; set; }
-
-        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Later;
-    }
-
     public Task InitializeAsync()
     {
         _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);

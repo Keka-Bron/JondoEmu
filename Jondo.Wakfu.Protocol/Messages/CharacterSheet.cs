@@ -17,6 +17,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public SpellSheet Spells { get; init; } = SpellSheet.None;
     public IReadOnlyList<BagSheet> Bags { get; init; } = [];
     public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
+    public GuildMark Guild { get; init; } = GuildMark.None;
 
     /// <summary>What it is seen to wear.</summary>
     public IReadOnlyList<(int Position, int Kind)> Worn { get; init; } = [];
@@ -52,7 +53,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Creation(writer);
         writer.Long(Experience);
         writer.Int(Nation);
-        writer.Long(0).Long(0).ShortText("");            // guild: id, blazon and name
+        writer.Long(Guild.Id).Long(Guild.Blazon).ShortText(Guild.Name);
         writer.Long(World);
         writer.Short(Index);
         return writer.ToArray();
@@ -63,7 +64,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     {
         var writer = new WireWriter().Byte((int)CharacterForm.Local);
         Identity(writer);
-        writer.Long(0).Long(0);                          // guild: blazon and id
+        writer.Long(Guild.Blazon).Long(Guild.Id);
         writer.Int(Health);
         Position(writer);
         Look(writer);
@@ -109,7 +110,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     {
         var writer = new WireWriter().Byte((int)CharacterForm.OtherPlayer);
         Identity(writer);
-        writer.Long(0).Long(0);                          // guild: blazon and id
+        writer.Long(Guild.Blazon).Long(Guild.Id);
         Position(writer);
         Look(writer);
         writer.Bool(false).Bool(false);                  // what only two breeds have
@@ -127,7 +128,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
         writer.Int(Nation);
         writer.Short(0).Short(0);                        // citizen points and offended nations
-        writer.Long(0).Long(0).Short(0).Text("");        // guild: id, blazon, level and name
+        writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
         writer.Raw(new byte[NoNationRankSize]);
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Int(FullSubscription).Raw(new byte[RemoteAccountRest]);
@@ -189,5 +190,7 @@ public enum CharacterForm
     List = 5,
     Local = 10,
     OtherPlayer = 11,
+    NationAndGuildOfOther = 12,
+    OwnNationAndGuild = 22,
     Position = 28,
 }

@@ -36,6 +36,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly ExchangeHandler _exchanges;
     private readonly MarketHandler _market;
     private readonly ChestHandler _chests;
+    private readonly GuildHandler _guilds;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -93,9 +94,13 @@ public sealed class WakfuServer : IAsyncDisposable
         _market.AddTo(_handlers);
         _chests = new ChestHandler(storage.Items, storage.Chests, _items);
         _chests.AddTo(_handlers);
+        _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
+        _guilds.AddTo(_handlers);
+        _items.FromGuild = _guilds.EffectsOn;
+        _quests.EarnForGuildAsync = _guilds.EarnAsync;
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, _friends.ArriveAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _market.ArriveAsync, _chests.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync]);
         _walks.Walked = _quests.ArrivedAsync;
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
@@ -134,6 +139,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
     }
+
+    /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>
+    public Task LookAtGuildsAsync() => _guilds.LookAsync();
 
     public void Start() => _accepting = AcceptAsync();
 
@@ -188,6 +196,7 @@ public sealed class WakfuServer : IAsyncDisposable
                 await _crafts.LeaveAsync(client);
                 await _exchanges.LeaveAsync(client);
                 await _parties.LeaveAsync(client);
+                await _guilds.LeaveAsync(client);
                 await _friends.LeaveAsync(client);
                 await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
@@ -223,6 +232,7 @@ public sealed class WakfuServer : IAsyncDisposable
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();
         await _parties.DisposeAsync();
+        await _guilds.DisposeAsync();
         if (_crafts.Fields is { } fields)
             await fields.DisposeAsync();
         _key.Dispose();

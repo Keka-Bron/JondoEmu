@@ -42,7 +42,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
-        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.AccountChest => true,
+        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.AccountChest or ElementKind.GuildCounter => true,
         _ => false,
     };
 
