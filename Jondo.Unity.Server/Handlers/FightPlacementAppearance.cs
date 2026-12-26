@@ -54,8 +54,8 @@ public static partial class FightHandler
         if (fighter.IsMonster && !isDouble)
         {
             var look = CreatureAppearance(fighter);
-            if (fighter.IsCompanion) return (look, new FightFighterInformationCaseEntityFighter(new(fighter.DrivenBy,
-                DatabaseManager.GetCharacterById(fighter.DrivenBy)?.Name ?? "", fighter.CompanionId, fighter.Level)));
+            if (fighter.IsCompanion) return (look, new FightFighterInformationCaseEntityFighter(new(fighter.CompanionOwner,
+                DatabaseManager.GetCharacterById(fighter.CompanionOwner)?.Name ?? "", fighter.CompanionId, fighter.Level)));
             FightAIFighterInformationCase ai = fighter.TaxCollectorFirstName > 0
                 ? new FightAIFighterInformationCaseTaxCollector(new(fighter.TaxCollectorFirstName, fighter.TaxCollectorLastName, fighter.MonsterId))
                 : new FightAIFighterInformationCaseMonster(new(fighter.EsInvocado ? fighter.GradeIndex : fighter.GradeIndex + 1, fighter.MonsterId, fighter.Level));

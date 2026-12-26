@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -120,6 +121,18 @@ public static class MatchmakingHandler
         EstimatedWaitSeconds: 0);
 #endif
 
+    private static GameSession? AttachedHero(long id, out long controller)
+    {
+        controller = 0;
+        if (FightParticipants.Policy?.FindParticipant(id) is not { } link
+            || link.Session is not GameSession hero || link.Session.HasClient || hero.CharacterId != id
+            || SessionRegistry.FindByCharacter(link.ControllerId) is not { IsInWorld: true } owner
+            || owner.Stream == null || owner.AccountId != hero.AccountId || Parties.Of(id) is not { } party
+            || Parties.Of(link.ControllerId) != party) return null;
+        controller = link.ControllerId;
+        return hero;
+    }
+
     private static async Task SearchAsync(GameSession session, DungeonMatchmakingSearchRequestCase search, int uid)
     {
         Task Refuse(Refusal reason) => session.SendAsync(new DungeonMatchmakingSearchResponse(
@@ -172,7 +185,11 @@ public static class MatchmakingHandler
             if (members.Count >= Matchmaking.GroupSize) { await Refuse(Refusal.NoDungeonLeft); return; }
         }
 
-        var seeker = new Matchmaking.Seeker { LeaderId = who, Members = members, Dungeons = dungeons, CompletingParty = completing };
+        var controllers = new Dictionary<long, long>();
+        foreach (var id in members)
+            if (AttachedHero(id, out var owner) != null && members.Contains(owner))
+                controllers[id] = owner;
+        var seeker = new Matchmaking.Seeker { HeroControllers = controllers, LeaderId = who, Members = members, Dungeons = dungeons, CompletingParty = completing };
         if (!Matchmaking.Join(seeker)) { await Refuse(Refusal.InvalidRequest); return; }
         await TellAllAsync(members, Started(seeker));
         await session.SendAsync(new DungeonMatchmakingSearchResponse(new DungeonMatchmakingSearchResponseCaseAccepted(new())), uid);
@@ -203,7 +220,7 @@ public static class MatchmakingHandler
         var accepted = Matchmaking.Read(() => match.Accepted.ToHashSet());
         var participants = match.Members.Select(id =>
         {
-            var state = SessionRegistry.FindByCharacter(id)?.State;
+            var state = (SessionRegistry.FindByCharacter(id) ?? AttachedHero(id, out _))?.State;
             return new DungeonMatchmakingParticipant(accepted.Contains(id)
                 ? DungeonMatchmakingParticipantStatus.Accepted : DungeonMatchmakingParticipantStatus.Waiting,
                 state?.Sex == 1 ? Gender.Female : Gender.Male, state?.Breed ?? 0);
@@ -216,7 +233,7 @@ public static class MatchmakingHandler
     private static async Task TryMatchAsync(DateTime now)
     {
         while (Matchmaking.TryMatch(Matchmaking.GroupSize, now,
-            id => SessionRegistry.FindByCharacter(id)?.IsInWorld == true) is { } match)
+            id => SessionRegistry.FindByCharacter(id)?.IsInWorld == true || AttachedHero(id, out _) != null) is { } match)
             await TellReadyCheckAsync(match, now);
     }
 
@@ -279,7 +296,9 @@ public static class MatchmakingHandler
 
     private static async Task<bool> TryFormAsync(Matchmaking.Match match, TimeSpan timeout)
     {
-        var newcomers = match.Members.Where(m => !match.AlreadyIn(m)).ToArray();
+        // Dungeon admission moves and charges followers under their controller's turn.
+        var heroes = match.Seekers.SelectMany(s => s.HeroControllers).ToDictionary();
+        var newcomers = match.Members.Where(m => !match.AlreadyIn(m) && !heroes.ContainsKey(m)).ToArray();
         var reserved = new Dictionary<long, (GameSession Session, IDisposable Turn)>();
         try
         {
@@ -311,6 +330,16 @@ public static class MatchmakingHandler
                     || player.State.IsInFight || !FitsGroupLevel(dungeon, player.State.CharacterLevel)) return false;
                 if (!DungeonHandler.CanEnterByMatch(player, dungeon)) return false;
                 cameFrom[id] = (player.MapId, player.State.CellId);
+            }
+
+            foreach (var (id, owner) in heroes)
+            {
+                if (AttachedHero(id, out var current) is not { } hero || current != owner) return false;
+                if (match.AlreadyIn(id)) continue;
+                if (!reserved.ContainsKey(owner) || hero.State.IsInFight
+                    || !FitsGroupLevel(dungeon, hero.State.CharacterLevel)
+                    || !DungeonHandler.CanEnterByMatch(hero, dungeon)) return false;
+                cameFrom[id] = (hero.MapId, hero.State.CellId);
             }
 
             long room = 0;

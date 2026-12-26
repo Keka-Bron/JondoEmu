@@ -207,6 +207,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the companion he wears, played by him too (FightCompanions.cs).
             if (AddCompanion(fight, playerFighter, monsterSeqId, allowCompanion) != null) monsterSeqId--;
+            foreach (var hero in TodosLosCombatientes(fight).Where(f => _controlledCharacters.TryGetValue(f, out _)).ToArray())
+                if (AddHeroCompanion(fight, hero, monsterSeqId) != null) monsterSeqId--;
 
             // Monsters on the player's side, played by the AI against the other side: the tutorial's
             // Master Darmas, fighter -1 before the chafers in the capture.
@@ -2012,8 +2014,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static Network.Pb IdentityOf(Fighter fighter)
             => fighter.IsCompanion
-                ? Network.FightProtocol.CompanionIdentity(fighter.DrivenBy,
-                      DatabaseManager.GetCharacterById(fighter.DrivenBy)?.Name ?? "", fighter.CompanionId, fighter.Level)
+                ? Network.FightProtocol.CompanionIdentity(fighter.CompanionOwner,
+                      DatabaseManager.GetCharacterById(fighter.CompanionOwner)?.Name ?? "", fighter.CompanionId, fighter.Level)
                 : fighter.TaxCollectorFirstName > 0
                 ? Network.FightProtocol.TaxCollectorIdentity(fighter.TaxCollectorFirstName,
                                                              fighter.TaxCollectorLastName, fighter.MonsterId)
@@ -12740,7 +12742,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             // And his companion, which he plays and which goes down with him (FightCompanions.cs).
             bool Suyo(Fighter f) => f.IsAlive && (f.EsInvocado && f.Invocador == muerto.Id
-                                                  || f.IsCompanion && f.DrivenBy == muerto.Id);
+                                                  || f.IsCompanion && f.CompanionOwner == muerto.Id);
             var suyos = new List<Fighter>();
             foreach (var f in fight.Azul) if (Suyo(f)) suyos.Add(f);
             foreach (var f in fight.Rojo) if (Suyo(f)) suyos.Add(f);
