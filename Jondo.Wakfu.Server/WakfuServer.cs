@@ -80,6 +80,8 @@ public sealed class WakfuServer : IAsyncDisposable
         _scenery.More = _crafts.In;
         _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
+        _fights.PartyOf = _parties.With;
+        _population.Looked = _fights.LookAsync;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
         _friends.AddTo(_handlers);
         _exchanges = new ExchangeHandler(_items, _population, log) { IsBusy = _fights.IsFighting };

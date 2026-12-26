@@ -119,10 +119,10 @@ public sealed record FightCreation(
     long AttackerId, long AttackedId) : FightNotice(FightId)
 {
     /// <summary>One of the client's own drawings for the edge of a fight.</summary>
-    public long Border { get; init; } = 44;
+    internal const long Border = 44;
 
     /// <summary>The edge can be hit like anybody, so its number must be nobody else's.</summary>
-    private const long BorderIds = 1L << 48;
+    internal const long BorderIds = 1L << 48;
 
     public override void Write(WireWriter writer)
     {
@@ -144,6 +144,123 @@ public sealed record FightCreation(
 }
 
 public sealed record FightCreationEnd(int FightId) : FightNotice(FightId);
+
+/// <summary>How far a fight is, for those who see it from outside.</summary>
+public enum FightStage
+{
+    Placement = 1,
+    Going = 2,
+}
+
+/// <summary>A fight as those around see it: where it is, who is in it and whether one could join.</summary>
+public sealed record OutsideFight(
+    int FightId, FightKind Kind, FightStage Stage, FightGround Ground, IReadOnlyList<(long Id, int Team)> Members,
+    long AttackerId, long AttackedId) : FightNotice(FightId)
+{
+    /// <summary>For each side, whether it takes nobody else, and whether it asks for help.</summary>
+    public IReadOnlyList<bool> Locked { get; init; } = [false, false];
+    public IReadOnlyList<bool> Calling { get; init; } = [false, false];
+
+    /// <summary>When it broke out: the client counts from then.</summary>
+    public DateTimeOffset Since { get; init; }
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Byte((int)Kind).Long(FightCreation.Border).Long(FightCreation.BorderIds | (uint)FightId);
+        writer.Short(0).Long(Since.ToUnixTimeMilliseconds()); // and for no stake
+        writer.Byte(2).Long(AttackerId).Long(AttackedId).Short(Members.Count);
+        foreach (var (id, team) in Members)
+            writer.Long(id).Byte(team);
+        writer.Byte((int)Stage).Bool(Locked[0]).Bool(Locked[1]).Bool(Calling[0]).Bool(Calling[1]).Byte(0);
+        writer.Raw(Ground.Pack());
+    }
+}
+
+/// <summary>Somebody comes to a fight that is not going yet.</summary>
+public sealed record FightJoin(int FightId, long FighterId, int Team, byte[] Data) : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Byte(0).Byte(Team).Short(Data.Length).Raw(Data);
+        writer.Int(FightMember.NoEffects.Length).Raw(FightMember.NoEffects).Bool(false); // and it was not among the scenery
+    }
+}
+
+/// <summary>Why somebody cannot join, by the client's numbers.</summary>
+public sealed record FightJoinError(int Error) : IToClient
+{
+    public const int NotInFight = 1022, OnlyDuringPlacement = 1024, Locked = 1025, Full = 1027, MonsterTeam = 1040, TooFar = 1042, NoRoom = 1043;
+
+    public void Write(WireWriter writer) => writer.Int(Error);
+}
+
+/// <summary>Somebody asks to come to the player's fight, which is locked.</summary>
+public sealed record FightJoinQuestion(long CharacterId) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId);
+}
+
+/// <summary>One side of a fight takes nobody else, or does again.</summary>
+public sealed record FightLock(int FightId, bool Locked, long ById, int Team) : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Bool(Locked).Long(ById).Byte(Team);
+    }
+}
+
+public sealed record FightHelpCall(int FightId, long FighterId, bool Calling) : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Bool(Calling);
+    }
+}
+
+/// <summary>Somebody has gone away from a fight that goes on.</summary>
+public sealed record FighterFled(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId);
+    }
+}
+
+/// <summary>Somebody wants to fight the player for fun.</summary>
+public sealed record DuelInvitation(long FromId, byte Kind) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(FromId).Byte(Kind);
+}
+
+/// <summary>Why a duel that was asked for is not to be.</summary>
+public sealed record DuelAnswer(byte Reason) : IToClient
+{
+    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NotAvailable = 6, NoGround = 7;
+
+    public void Write(WireWriter writer) => writer.Byte(Reason);
+}
+
+public sealed record DuelRequest(long TargetId, byte Kind)
+{
+    public static DuelRequest Read(WireReader body)
+    {
+        long target = body.Long();
+        Cell.Read(body);                                 // where it was seen
+        body.Bool();                                     // whether nobody else may come
+        return new(target, body.Byte());
+    }
+}
+
+/// <summary>What the player says to somebody who wants a duel, or to come to its fight.</summary>
+public sealed record FightRequestAnswer(long FromId, bool Accepted)
+{
+    public static FightRequestAnswer Read(WireReader body) => new(body.Long(), body.Bool());
+}
 
 public sealed record FightPlacementStart(int FightId, int Milliseconds) : FightNotice(FightId)
 {

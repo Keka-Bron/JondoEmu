@@ -6,7 +6,7 @@ namespace Jondo.Wakfu.Server.World;
 
 /// <summary>
 /// The monsters of the worlds: where they stand, who sees them, their short walks and their coming back. A fight asks
-/// whom an attack is at (<see cref="OfActor"/>), takes the group (<see cref="TakeAsync"/>) and at its end says whether
+/// whom an attack is at (<see cref="OfActor"/>), takes the group (<see cref="Take"/>) and at its end says whether
 /// it was beaten (<see cref="BeatenAsync"/>) or not (<see cref="FreeAsync"/>).
 /// </summary>
 public sealed class MonsterGroups : IAsyncDisposable
@@ -73,29 +73,22 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>
-    /// A fight begins with it: it goes out of everybody's sight but of who fights it, whose client needs it there
-    /// until <see cref="ForgetAsync"/>. False when another fight was first.
+    /// A fight begins with it: it stays where it is, for all to see, and nobody else can begin another. False when
+    /// another fight was first.
     /// </summary>
-    public async Task<bool> TakeAsync(MonsterGroup group, WakfuConnection? fighter = null)
+    public bool Take(MonsterGroup group)
     {
-        List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
-        {
-            if (group.Fighting || !_groups.Contains(group))
-                return false;
-            group.Fighting = true;
-            if (fighter is not null)
-                group.Watchers.Remove(fighter);
-            Hide(group, news);
-        }
-
-        await Population.TellAsync(news);
-        return true;
+            return !group.Fighting && _groups.Contains(group) && (group.Fighting = true);
     }
 
     /// <summary>Who fought it is out of the fight, and its client can let go of it.</summary>
-    public static Task ForgetAsync(MonsterGroup group, WakfuConnection fighter) =>
-        Population.TellAsync([(fighter, Despawn(group))]);
+    public Task ForgetAsync(MonsterGroup group, WakfuConnection fighter)
+    {
+        lock (_gate)
+            group.Watchers.Remove(fighter);
+        return Population.TellAsync([(fighter, Despawn(group))]);
+    }
 
     /// <summary>The fight ended without beating it: it is back where it was.</summary>
     public Task FreeAsync(MonsterGroup group)
@@ -115,16 +108,18 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>It is gone for good; after a while another one comes to the same area.</summary>
     public Task BeatenAsync(MonsterGroup group)
     {
+        List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
             if (!_groups.Remove(group))
                 return Task.CompletedTask;
+            Hide(group, news);
             foreach (WorldMonster monster in group.Monsters)
                 _byActor.Remove(monster.Id);
         }
 
         _ = ComeBackAsync(group.Area);
-        return Task.CompletedTask;
+        return Population.TellAsync(news);
     }
 
     /// <summary>Somebody has moved or has just come into a world: it hears of the groups it now sees and no longer sees.</summary>
@@ -139,7 +134,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             Fill(character.Place.World);
             foreach (MonsterGroup group in _groups)
             {
-                bool near = !group.Fighting && Population.InSight(character.Place, group.Middle);
+                bool near = Population.InSight(character.Place, group.Middle);
                 if (near && group.Watchers.Add(client))
                     news.Add((client, Spawn(group)));
                 else if (!near && group.Watchers.Remove(client))
@@ -303,7 +298,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                 List<(WakfuConnection, IToClient)> news = [];
                 lock (_gate)
                     foreach (MonsterGroup group in _groups)
-                        if (group.Watchers.Count > 0 && _dice.Next(3) == 0)
+                        if (!group.Fighting && group.Watchers.Count > 0 && _dice.Next(3) == 0)
                             Stray(group, news);
                 await Population.TellAsync(news);
             }

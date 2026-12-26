@@ -20,6 +20,13 @@ public sealed class FightHandler(
     private const int LeastGround = 12;
 
     private readonly ConcurrentDictionary<WakfuConnection, Fight> _fights = new();
+    private readonly ConcurrentDictionary<int, Fight> _going = new();
+
+    /// <summary>The fight of each one who came to it from the world.</summary>
+    private readonly ConcurrentDictionary<long, Fight> _byFighter = new();
+
+    /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
+    private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, long? Beside)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, ExperienceGain> _gains = new();
     private int _lastId;
 
@@ -49,11 +56,26 @@ public sealed class FightHandler(
             };
         handlers["FighterTurnEndRequest"] = (client, _) => In(client, fight => fight.PassAsync(client));
         handlers["FightRecoveryRequest"] = (client, _) => In(client, fight => fight.RecoverAsync(client));
-        handlers["LeaveFightRequest"] = (client, _) => LeaveAsync(client);
+        handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) => LeaveAsync(client);
         handlers["FightLeft"] = (client, _) => LeftAsync(client);
+        handlers["DuelRequest"] = (client, body) => ChallengeAsync(client, DuelRequest.Read(body));
+        handlers["FightRequestAnswer"] = (client, body) => AnswerAsync(client, FightRequestAnswer.Read(body));
+        handlers["FightLockRequest"] = (client, body) =>
+        {
+            bool locked = body.Bool();
+            return In(client, fight => fight.LockAsync(client, locked));
+        };
+        handlers["FightHelpRequest"] = (client, body) =>
+        {
+            bool calling = body.Bool();
+            return In(client, fight => fight.CallAsync(client, calling));
+        };
         handlers["FightActionGroupEnd"] = (_, _) => Task.CompletedTask;
         handlers["FightDirectionRequest"] = (_, _) => Task.CompletedTask;
     }
+
+    /// <summary>Whoever goes together with somebody; its locked fights are open to them.</summary>
+    public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
     public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
         : Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
@@ -63,8 +85,30 @@ public sealed class FightHandler(
     /// <summary>Gives up, or is no longer connected.</summary>
     public async Task LeaveAsync(WakfuConnection client)
     {
-        await In(client, fight => fight.LeaveAsync(client));
+        foreach (Fight seen in _going.Values)
+            seen.Forget(client);
+        foreach (var question in _questions.Keys.Where(each => each.Asked == client || each.From == client.Character?.Id))
+            _questions.TryRemove(question, out _);
+        if (_fights.TryGetValue(client, out Fight? fight) && await fight.LeaveAsync(client) is { } gone)
+        {
+            _fights.TryRemove(client, out _);
+            _byFighter.TryRemove(gone.Id, out _);
+            Settle(client, gone, 0);
+            FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
+            await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares) { Rounds = fight.Round, Kind = fight.Kind }, fight);
+            await ComeBackAsync(client);
+        }
+
         _gains.TryRemove(client, out _);
+    }
+
+    /// <summary>Somebody has moved: it sees the fights it has come near of, and no longer those it has left behind.</summary>
+    public async Task LookAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character || IsFighting(client))
+            return;
+        foreach (Fight fight in _going.Values)
+            await fight.LookAsync(client, Population.InSight(character.Place, fight.Middle));
     }
 
     /// <summary>The client has closed the fight and is in the world again, where everybody is whole.</summary>
@@ -76,6 +120,10 @@ public sealed class FightHandler(
             await client.SendAsync(gain);
         await HealAsync(client);
     }
+
+    /// <summary>Somebody is in the world again, and those around see it where the fight has left it.</summary>
+    private Task ComeBackAsync(WakfuConnection client) => client.Character is not { Place: var place } character ? Task.CompletedTask
+        : population.MoveAsync(client, new ActorTeleport(character.Id, place.X, place.Y, place.Altitude));
 
     /// <summary>Gives somebody out of a fight all the health it can have.</summary>
     public async Task HealAsync(WakfuConnection client)
@@ -93,8 +141,14 @@ public sealed class FightHandler(
     {
         if (client.Character is not { } character || IsFighting(client)
             || Challengers is not { } challengers || population.Monsters is not { } monsters
-            || monsters.OfActor(target) is not { } group)
+            || (monsters.OfActor(target) is null && !_byFighter.ContainsKey(target)))
             return;
+        if (monsters.OfActor(target) is not { } group)
+        {
+            await JoinAsync(client, target);
+            return;
+        }
+
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
         if (character.Place.World != attacked.Place.World
             || Math.Max(Math.Abs(character.Place.X - attacked.Place.X), Math.Abs(character.Place.Y - attacked.Place.Y)) > Reach)
@@ -111,16 +165,113 @@ public sealed class FightHandler(
             return;
         }
 
-        if (!await monsters.TakeAsync(group, client))
+        if (!monsters.Take(group))
             return;
-        var fight = new Fight(
+        log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
+        await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds)],
-            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock,
-            result => EndAsync(result, group)) { Log = log };
-        _fights[client] = fight;
-        client.Walk = [];
-        log($"fight {fight.Id}: character {character.Id} against {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
+            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Against = group });
+    }
+
+    private async Task BeginAsync(Fight fight)
+    {
+        foreach (Fighter fighter in fight.Fighters)
+        {
+            _byFighter[fighter.Id] = fight;
+            if (fighter.Who.Client is { } client)
+                (_fights[client], client.Walk) = (fight, []);
+        }
+
+        List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
+        _going[fight.Id] = fight;
+        foreach (WakfuConnection client in around)
+            await LookAsync(client);
+    }
+
+    /// <summary>Comes to the fight of somebody who is still taking place, on its side.</summary>
+    private async Task JoinAsync(WakfuConnection client, long beside, bool asked = false)
+    {
+        if (client.Character is not { } character || Challengers is not { } challengers || !_byFighter.TryGetValue(beside, out Fight? fight))
+            return;
+        int error = !Population.InSight(character.Place, fight.Middle) ? FightJoinError.TooFar : 0;
+        if (error == 0 && _fights.TryAdd(client, fight))
+        {
+            IReadOnlyList<WakfuConnection> party = PartyOf(client);
+            error = await fight.JoinAsync(challengers.Of(character, client, client.Builds), beside, side => asked || side.Any(party.Contains));
+            if (error == 0)
+            {
+                client.Walk = [];
+                _byFighter[character.Id] = fight;
+                log($"character {character.Id} joins fight {fight.Id}");
+                return;
+            }
+
+            _fights.TryRemove(client, out _);
+        }
+
+        if (error == FightJoinError.Locked && await fight.LeaderAsync(beside) is { } leader)
+        {
+            _questions[(leader, character.Id)] = (client, beside);
+            await leader.SendAsync(new FightJoinQuestion(character.Id));
+        }
+        else if (error != 0)
+            await client.SendAsync(new FightJoinError(error));
+    }
+
+    private async Task ChallengeAsync(WakfuConnection client, DuelRequest asked)
+    {
+        if (client.Character is not { } character || IsFighting(client))
+            return;
+        if (population.Around(client).FirstOrDefault(each => each != client && each.Character?.Id == asked.TargetId) is not { } target)
+        {
+            await client.SendAsync(new DuelAnswer(DuelAnswer.NotFound));
+            return;
+        }
+
+        if (IsFighting(target))
+        {
+            await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            return;
+        }
+
+        _questions[(target, character.Id)] = (client, null);
+        await target.SendAsync(new DuelInvitation(character.Id, asked.Kind));
+    }
+
+    /// <summary>The player says yes or no to who asked it for a duel, or to come to its fight.</summary>
+    private async Task AnswerAsync(WakfuConnection client, FightRequestAnswer answer)
+    {
+        if (!_questions.TryRemove((client, answer.FromId), out var question))
+            return;
+        if (question.Beside is { } beside)
+            await (answer.Accepted ? JoinAsync(question.From, beside, asked: true) : question.From.SendAsync(new FightJoinError(FightJoinError.Locked)));
+        else if (!answer.Accepted)
+            await question.From.SendAsync(new DuelAnswer(DuelAnswer.Refused));
+        else
+            await DuelAsync(question.From, client);
+    }
+
+    private async Task DuelAsync(WakfuConnection first, WakfuConnection second)
+    {
+        if (first.Character is not { } one || second.Character is not { } other || Challengers is not { } challengers)
+            return;
+        if (IsFighting(first) || IsFighting(second) || !Population.InSight(one.Place, other.Place))
+        {
+            await second.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            return;
+        }
+
+        Arena arena = new Arena[] { new(one.Place, walks.Maps), new(other.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        if (arena.Count < LeastGround)
+        {
+            await Population.TellAsync([(first, new DuelAnswer(DuelAnswer.NoGround)), (second, new DuelAnswer(DuelAnswer.NoGround))]);
+            return;
+        }
+
+        log($"character {one.Id} fights character {other.Id} for fun");
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, [challengers.Of(one, first, first.Builds)], [challengers.Of(other, second, second.Builds)],
+            clock, EndAsync) { Log = log, Kind = FightKind.Duel });
     }
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
@@ -140,67 +291,92 @@ public sealed class FightHandler(
         return loot;
     }
 
-    private async Task EndAsync(FightResult result, MonsterGroup group)
+    /// <summary>Somebody is where the fight has left it, and knows more than before.</summary>
+    /// <returns>What it knew before.</returns>
+    private long Settle(WakfuConnection client, Fighter fighter, long earned)
     {
-        bool won = result.Winners.Any(fighter => fighter.Who.Client is not null);
-        log($"fight {result.Fight.Id} ends after {result.Rounds} rounds, {(won ? "won" : "lost")}");
-        List<Fighter> players = [.. result.Fight.Fighters.Where(fighter => fighter.Who.Client is not null)];
-        long share = won ? group.Experience / players.Count : 0;
-        List<FightShare> shares = [];
-        foreach (Fighter fighter in result.Fight.Fighters.Where(each => each.Summoner is null))
+        if (client.Character is not { } character)
+            return 0;
+        long before = character.Experience;
+        client.Character = character = character with
         {
-            if (fighter.Who.Client is not { Character: { } character } client)
+            Experience = before + earned,
+            Place = new Place(character.Place.World, fighter.Cell.X, fighter.Cell.Y, fighter.Cell.Altitude),
+            Direction = fighter.Direction,
+        };
+        characters.Save(character);
+        if (earned > 0)
+            _gains[client] = new ExperienceGain(character.Id, earned, Experience.LevelAt(character.Experience) - Experience.LevelAt(before));
+        return before;
+    }
+
+    private static FightShare ShareOf(Fighter fighter, long before, long earned, IReadOnlyList<(int Item, int Quantity)> loot) =>
+        fighter.Who.Client?.Character is not { } character ? new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed) { IsPlayer = fighter.Who.Client is not null, Name = fighter.Who.Name, Dead = !fighter.Alive }
+        : new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
+        {
+            IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
+            Experience = earned, TotalExperience = character.Experience,
+            LevelBefore = Experience.LevelAt(before == 0 ? character.Experience : before), LevelAfter = Experience.LevelAt(character.Experience),
+        };
+
+    /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against.</summary>
+    private async Task SayGoneAsync(WakfuConnection client, FightReport report, Fight fight)
+    {
+        await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
+        if (fight.Against is { } group)
+            await population.Monsters!.ForgetAsync(group, client);
+    }
+
+    private async Task EndAsync(FightResult result)
+    {
+        Fight fight = result.Fight;
+        _going.TryRemove(fight.Id, out _);
+        foreach (Fighter fighter in fight.Fighters)
+            _byFighter.TryRemove(new KeyValuePair<long, Fight>(fighter.Id, fight));
+        MonsterGroup? group = fight.Against;
+        int winner = result.Winners.FirstOrDefault()?.Team ?? 1;
+        List<Fighter> players = [.. fight.Fighters.Where(fighter => fighter.Who.Client is not null && !fighter.Gone)];
+        bool won = group is not null && players.Any(fighter => fighter.Team == winner);
+        log($"fight {fight.Id} ends after {result.Rounds} rounds, {(group is null ? $"won by side {winner}" : won ? "won" : "lost")}");
+        long share = won ? group!.Experience / players.Count : 0;
+        List<FightShare> shares = [];
+        foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
+        {
+            if (fighter.Who.Client is not { Character: not null } client)
             {
-                shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed) { IsPlayer = false });
+                shares.Add(ShareOf(fighter, 0, 0, []));
                 continue;
             }
 
             int gain = client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100;
-            long earned = fighter.Alive ? share * gain / 100 : 0, before = character.Experience;
-            character = character with
-            {
-                Experience = before + earned,
-                Place = new Place(character.Place.World, fighter.Cell.X, fighter.Cell.Y, fighter.Cell.Altitude),
-                Direction = fighter.Direction,
-            };
-            client.Character = character;
-            characters.Save(character);
-            if (earned > 0)
-                _gains[client] = new ExperienceGain(
-                    character.Id, earned, Experience.LevelAt(character.Experience) - Experience.LevelAt(before));
-            IReadOnlyList<(int Item, int Quantity)> loot = won ? await LootAsync(client, fighter, group) : [];
-            shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
-            {
-                IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
-                Experience = earned, TotalExperience = character.Experience,
-                LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
-            });
+            long earned = fighter.Alive ? share * gain / 100 : 0, before = Settle(client, fighter, earned);
+            shares.Add(ShareOf(fighter, before, earned, won ? await LootAsync(client, fighter, group!) : []));
         }
 
-        var report = new FightReport(result.Fight.Id, result.Fight.NextNumber(), won ? 0 : 1, result.Fight.Fighters[0].Id, shares)
+        var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)
         {
-            Lasted = result.Lasted, Rounds = result.Rounds,
+            Lasted = result.Lasted, Rounds = result.Rounds, Kind = fight.Kind,
         };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             _fights.TryRemove(client, out _);
-            await Population.TellAsync([(client, report), (client, new FightActionsEnd(result.Fight.Id))]);
-            await MonsterGroups.ForgetAsync(group, client);
-            await population.MoveAsync(client, null);
-            if (won)
-            {
-                await quests.BeatenAsync(client, [.. group.Monsters.Select(monster => monster.Kind.Id)]);
-                if (client.Run is { } run)
-                    client.Run = run with { Begun = true };
-                if (group.Area.Boss != 0)
-                {
-                    List<Fighter> fallen = [.. result.Fallen.Where(each => each.Who.Client is null && each.Summoner is null)];
-                    await quests.ClearedAsync(client, group.Area.Dungeon,
-                        fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss);
-                }
-            }
+            await SayGoneAsync(client, report, fight);
         }
 
-        await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+        if (group is not null)
+            await (won ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+        List<Fighter> fallen = [.. result.Fallen.Where(each => each.Who.Client is null && each.Summoner is null)];
+        foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
+        {
+            await ComeBackAsync(client);
+            if (!won)
+                continue;
+            await quests.BeatenAsync(client, [.. group!.Monsters.Select(monster => monster.Kind.Id)]);
+            if (client.Run is { } run)
+                client.Run = run with { Begun = true };
+            if (group.Area.Boss != 0)
+                await quests.ClearedAsync(client, group.Area.Dungeon,
+                    fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss);
+        }
     }
 }

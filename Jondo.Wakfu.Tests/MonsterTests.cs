@@ -133,13 +133,13 @@ public sealed class MonsterTests
         Assert.Same(group, groups.OfActor(actor));
         Assert.All(group.Monsters, monster => Assert.True(new WorldMaps(client).CanStand(monster.Place)));
 
-        Assert.True(await groups.TakeAsync(group));
-        Assert.False(await groups.TakeAsync(group));
+        Assert.True(groups.Take(group));
+        Assert.False(groups.Take(group));
         Assert.Null(groups.OfActor(actor));
         await groups.FreeAsync(group);
         Assert.Same(group, groups.OfActor(actor));
 
-        Assert.True(await groups.TakeAsync(group));
+        Assert.True(groups.Take(group));
         await groups.BeatenAsync(group);
         Assert.Single(groups.In(1076));
         clock.Advance(MonsterGroups.Away);

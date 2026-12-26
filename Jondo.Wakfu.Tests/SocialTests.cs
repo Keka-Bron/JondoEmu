@@ -168,4 +168,67 @@ public sealed class SocialTests : IAsyncLifetime
             Assert.Equal((100L, 0L), (_store.Storage.Items.Kamas(FakeAccounts.Staff.Length), _store.Storage.Items.Kamas(5)));
         }
     }
+
+    private static byte[] Duel(long target) => new WireWriter().Long(target).Int(8).Int(53).Short(0).Bool(false).Byte(1).ToArray();
+
+    private static byte[] Beside(long fighter) => new WireWriter().Long(fighter).Bool(false).ToArray();
+
+    [Fact]
+    public async Task A_duel_can_be_joined_locked_and_left()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, long thirdId) = await EnterAsync("someone", 7, "Toralin");
+        (FakeClient fourth, long fourthId) = await EnterAsync("whoever8", 8, "Ondiram");
+        using (first)
+        using (second)
+        using (third)
+        using (fourth)
+        {
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            Assert.Equal(firstId, (await second.WaitForAsync("DuelInvitation")).Long());
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(false).Bool(false).ToArray());
+            Assert.Equal(DuelAnswer.Refused, (await first.WaitForAsync("DuelAnswer")).Byte());
+
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            await second.WaitForAsync("DuelInvitation");
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());
+            await first.WaitForAsync("FightCreationEnd");
+            await second.WaitForAsync("FightCreationEnd");
+            WireReader seen = await third.WaitForAsync("OutsideFight");
+            int fight = seen.Int();
+            Assert.Equal((byte)FightKind.Duel, seen.Byte());
+
+            // one more beside the first, whom all are told of
+            await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+            await third.WaitForAsync("FightCreation");
+            foreach (FakeClient other in new[] { first, second, fourth })
+            {
+                WireReader joined = await other.WaitForAsync("FightJoin");
+                Assert.Equal((fight, thirdId, (byte)0, (byte)0), (joined.Int(), joined.Long(), joined.Byte(), joined.Byte()));
+            }
+
+            // the other side is locked: who wants in asks for it
+            await second.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            WireReader locked = await fourth.WaitForAsync("FightLock");
+            Assert.Equal((fight, true, secondId, (byte)1), (locked.Int(), locked.Bool(), locked.Long(), locked.Byte()));
+            await fourth.SayAsync("FightWithActorRequest", WorldChannel, Beside(secondId));
+            Assert.Equal(fourthId, (await second.WaitForAsync("FightJoinQuestion")).Long());
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(fourthId).Bool(true).Bool(false).ToArray());
+            await fourth.WaitForAsync("FightCreation");
+
+            // it goes on without who leaves it, and ends with the last of a side
+            await third.SayAsync("LeaveFightRequest", WorldChannel, new WireWriter().Int(fight).ToArray());
+            await third.WaitForAsync("FightReport");
+            WireReader fled = await second.WaitForAsync("FighterFled");
+            fled.Raw(12);
+            Assert.Equal(thirdId, fled.Long());
+            await first.SayAsync("FightGiveUpRequest", WorldChannel, []);
+            foreach (FakeClient other in new[] { first, second, fourth })
+                await other.WaitForAsync("FightReport");
+            Assert.Equal(0, _store.Of(3).Single().Experience);
+        }
+    }
 }

@@ -23,13 +23,14 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
 {
     public TimeSpan Lasted { get; init; }
     public int Rounds { get; init; }
+    public FightKind Kind { get; init; } = FightKind.Monsters;
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         writer.Raw(new ProtoWriter()
             .Number(1, FightId).Number(2, (long)Lasted.TotalMilliseconds).Number(3, Rounds).Number(4, WinnerTeam)
-            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)FightKind.Monsters)
+            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)Kind)
             .Number(14, FightId).ToArray());
     }
 

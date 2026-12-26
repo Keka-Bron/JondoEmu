@@ -27,6 +27,9 @@ public sealed class Population
     /// <summary>The monsters of the worlds, once there is a client's folder to take them from.</summary>
     public MonsterGroups? Monsters { get; set; }
 
+    /// <summary>What else there is to see for somebody who has moved.</summary>
+    public Func<WakfuConnection, Task> Looked { get; set; } = _ => Task.CompletedTask;
+
     public int Count
     {
         get { lock (_gate) return _members.Count; }
@@ -74,6 +77,7 @@ public sealed class Population
         await TellAsync(news);
         if (Monsters is { } monsters)
             await monsters.LookAsync(client);
+        await Looked(client);
     }
 
     /// <summary>Tells something to those who see somebody.</summary>

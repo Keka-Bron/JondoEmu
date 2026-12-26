@@ -106,6 +106,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>Who has called it to the fight; null for those who came by themselves.</summary>
     public Fighter? Summoner { get; init; }
     public bool Ready { get; set; } = who.Client is null;
+
+    /// <summary>Its player has gone away and the fight goes on without it.</summary>
+    public bool Gone { get; set; }
+
     public int Health { get; private set; } = who.Health;
 
     /// <summary>What takes the blows before health does.</summary>
