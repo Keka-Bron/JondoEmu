@@ -108,7 +108,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
     private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene)
     {
         if (effect.Targets == EffectTargets.Anybody && scene.Target is { } given)
-            return Allows(effect, scene, given) ? [given] : [];
+            return CanGo(effect, scene, given) ? [given] : [];
         HashSet<(int, int)>? area = effect.Targets != EffectTargets.Anybody && !effect.Targets.HasFlag(EffectTargets.InArea)
             ? null                                       // such as the caster: wherever it is
             : [.. AreaOf(effect, scene)];
@@ -118,7 +118,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             .Select(zone => zone.Body));
         bool asksForFallen = effect.Action == EffectAction.Raise || effect.Targets.HasFlag(EffectTargets.KnockedOut) || effect.Criterion.Contains("IsOffPlay", StringComparison.OrdinalIgnoreCase);
         return all.Where(fighter => (fighter.Alive || asksForFallen) && fighter.CarriedBy is null && Fits(effect.Targets, fighter, scene)
-            && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && Allows(effect, scene, fighter));
+            && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(effect, scene, fighter));
     }
 
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene) => EffectArea.Cells(
@@ -150,6 +150,11 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             && !(Has(EffectTargets.KnockedOut) && fighter.Alive)
             && !Has(EffectTargets.OnlySomethingElse);
     }
+
+    /// <summary>What waits for something, and asks who or what does it, stays there: that is only known when it comes.</summary>
+    private bool CanGo(SpellEffect effect, Scene scene, Fighter target) =>
+        (effect.Waits && (effect.Criterion.Contains("trigger", StringComparison.OrdinalIgnoreCase) || effect.Criterion.Contains("IsActivatedBy", StringComparison.OrdinalIgnoreCase)))
+        || Allows(effect, scene, target);
 
     private bool Allows(SpellEffect effect, Scene scene, Fighter? target) =>
         effect.Criterion.Length == 0

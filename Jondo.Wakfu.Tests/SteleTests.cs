@@ -1,0 +1,95 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The stele in the room of a boss, from the door of its dungeon.</summary>
+public sealed class SteleTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const long Outside = 796, Door = 21779;
+    private const int Exit = 1502, Normal = 2, Opens = 12, Stone = 8, Mask = 32964;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    [Fact]
+    public async Task What_a_stele_makes_of_the_boss_falls_on_the_players()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int spreads = 8308, slime = 675;
+        var spells = new FightSpells(new SpellBook(folder));
+        var middle = new Place(1, 0, 0, 0);
+        var player = new Challenger(1, ActorKind.Player, 8, 1, middle) { Health = 100, ActionPoints = 6 };
+        var boss = new Challenger(-1, ActorKind.Monster, 1, 1, middle with { X = 5 }) { Health = 100, Passives = [spells.Being(spreads, 1)] };
+        HashSet<long> slimed = [];
+        var clock = new HandClock();
+        Fight fight = null!;
+        fight = new Fight(1, new Arena(middle, null), [player], [boss], clock, _ => Task.CompletedTask)
+        {
+            NextWave = _ => [],                          // so that it ends some day
+            Overheard = _ => slimed.UnionWith(fight.Fighters.Where(each => fight.Zones.Any(zone => zone.Row.Id == slime && zone.Covers(each.Cell))).Select(each => each.Id)),
+        };
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        await Task.Delay(200);
+        Assert.Equal([1L], slimed);
+    }
+
+    [Fact]
+    public async Task A_stele_wakes_for_who_pays_in_the_competition()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement stone = new WorldElements(folder).Of(806).Values.Single(element => element.Kind == ElementKind.Stele);
+        Stele stele = Stele.All(folder)[Stone];
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(130) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(true).Int(Normal).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());    // it has loaded it
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto 806 {stone.X} {stone.Y + 1}").ToArray());
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {Mask} 1").ToArray());
+            await client.WaitForAsync("InventoryChanges");
+
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(stone.Id).Short(Opens).ToArray());
+            Assert.Equal((Stone, false), Active(await client.WaitForAsync("SteleSheet")));
+            await client.SayAsync("SteleRequest", WorldChannel,
+                new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
+            Assert.Equal(stone.Id, (await client.WaitForAsync("ElementChanges")).Long());
+            Assert.Equal((Stone, true), Active(await client.WaitForAsync("SteleSheet")));
+        }
+
+        static (int, bool) Active(WireReader body)
+        {
+            var sheet = new ProtoReader(body.Raw(body.Left));
+            return ((int)sheet.Number(1)!, sheet.Number(4) == 1);
+        }
+    }
+}

@@ -30,6 +30,7 @@ public sealed class Challengers(
         {
             Health = Math.Max(1, (int)((long)each.Health * Stasis.Health(run.Dungeon.Rooms, run.Level) / 100)),
             Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),
+            Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
         }),
     ];
 

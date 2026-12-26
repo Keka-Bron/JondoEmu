@@ -39,6 +39,7 @@ public enum ElementKind : short
     NationBoard = 75,
     ArtisansBook = 80,
     RiftEntrance = 83,
+    Stele = 84,
     EnchantingTable = 78,
 }
 

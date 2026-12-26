@@ -20,7 +20,7 @@ internal sealed class FightQuestions(
             "getlevel" => given.Count > 0 ? who?.Who.Level ?? 0 : level,
             "getcontainerlevel" => level,
             "isenemy" or "isennemy" => Yes(target is not null && target.Team != caster.Team),
-            "getteamid" => who?.Team ?? -1,
+            "getteamid" => who is null ? -1 : fight.NumberOf(who.Team),
             "geteffectcaster" => caster.Id,
             "geteffecttarget" or "geteffecttargetoriginalcontroller" => target?.Id ?? 0,
             "getcurrentfighterid" => fight.Current?.Id ?? 0,

@@ -54,6 +54,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly CompanionHandler _companions;
     private readonly NationHandler _nations;
     private readonly MachineHandler _machines;
+    private readonly SteleHandler _steles;
     private readonly LooksHandler _looks;
     private readonly QuestHandler _quests;
     private readonly string _content;
@@ -149,6 +150,9 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
         machines.AddTo(_handlers);
+        SteleHandler steles = _steles = new SteleHandler(_items, _travels, _population, log);
+        steles.AddTo(_handlers);
+        _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
         _devices.Machines = machines.UseAsync;
         _devices.RiftBegins = _fights.EnterRiftAsync;
@@ -191,6 +195,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _residents.UseClient(folder);
         _nations.UseClient(folder);
         _machines.UseClient(folder);
+        _steles.UseClient(folder);
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);

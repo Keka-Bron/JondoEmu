@@ -39,4 +39,5 @@ public enum TableId
     Ability = 135,
     AbilityCategory = 136,
     InfiniteWaves = 147,
+    Stele = 151,
 }

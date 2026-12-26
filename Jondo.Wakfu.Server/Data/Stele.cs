@@ -1,0 +1,51 @@
+namespace Jondo.Wakfu.Server.Data;
+
+/// <summary>Something a stele can make the boss of its dungeon be.</summary>
+/// <param name="Weight">How much harder it is; the better winnings ask for more of it.</param>
+public sealed record SteleTrial(int Id, int Weight, int State);
+
+/// <summary>Something the boss leaves because of a stele.</summary>
+/// <param name="Chosen">Only when whoever wakes the stele picks it.</param>
+public sealed record SteleReward(int Id, int Item, int Quantity, bool Chosen);
+
+/// <summary>The winnings there are from some difficulty on, and how many of those to choose from.</summary>
+public sealed record SteleTier(int Id, int Weight, int Choices, IReadOnlyList<SteleReward> Choose, IReadOnlyList<SteleReward> Always);
+
+/// <summary>A stone in the room of a boss that makes it harder, for more.</summary>
+/// <param name="Prices">What it takes to wake it: any of these.</param>
+public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Quantity)> Prices, IReadOnlyList<SteleTrial> Trials, IReadOnlyList<SteleTier> Tiers)
+{
+    public static IReadOnlyDictionary<int, Stele> All(string clientFolder) =>
+        GameTable.Open(clientFolder, TableId.Stele).Rows(Read, whole: true).ToDictionary(stele => stele.Id);
+
+    private static Stele Read(RowReader row)
+    {
+        int id = row.Int();
+        row.Int();                                       // how it looks
+        row.Bool();
+        string when = row.Text();
+        (int, int)[] first = Costs(row), second = Costs(row);
+        SteleTrial[] trials = row.Many(() => new SteleTrial(row.Int(), row.Int(), row.Int()));
+        Rewards(row);                                    // all of them again
+        return new Stele(id, when, [.. first, .. second], trials, row.Many(() =>
+        {
+            int tier = row.Int(), weight = row.Int();
+            row.Int();                                   // where it goes in the window
+            return new SteleTier(tier, weight, row.Short(), Rewards(row), Rewards(row));
+        }));
+    }
+
+    private static (int, int)[] Costs(RowReader row) => row.Many(() =>
+    {
+        (int, int) price = (row.Int(), row.Int());
+        row.Long();                                      // what each one more would cost, where several can be used
+        return price;
+    });
+
+    private static SteleReward[] Rewards(RowReader row) => row.Many(() =>
+    {
+        var reward = new SteleReward(row.Int(), row.Int(), row.Int(), row.Bool());
+        row.Int();
+        return reward;
+    });
+}

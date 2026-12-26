@@ -89,6 +89,12 @@ public sealed partial class Fight
     public bool Over => _phase == FightPhase.Over;
     public int Round => _round;
 
+    /// <summary>
+    /// What the conditions of the effects call a side: against monsters the players are always 1, as those that ask as
+    /// well for a player show, and the monsters 0.
+    /// </summary>
+    internal int NumberOf(int team) => Kind == FightKind.Monsters ? 1 - team : team;
+
     private Cell Where(Challenger who, Cell? taken) =>
         Arena.Nearest(new Cell(who.Place.X, who.Place.Y, who.Place.Altitude)).First(cell => cell != taken);
 
