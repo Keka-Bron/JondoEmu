@@ -30,7 +30,10 @@ public static class EffectAction
 
     public const int SetAirMastery = 560, SetEarthMastery = 561, SetWaterMastery = 562, SetFireMastery = 563, SetElementalMastery = 566;
 
-    public const int Kill = 28, Turn = 303, GoAway = 331, TeleportTarget = 340;
+    /// <summary>What a beast that has had enough does to whoever is after it: it is out of the game.</summary>
+    public const int Overrun = 934;
+
+    public const int Kill = 28, KnockOut = 830, Turn = 303, GoAway = 331, TeleportTarget = 340;
 
     /// <summary>Nothing by itself: it is there to be seen by others.</summary>
     public const int Nothing = 400, NothingOnCell = 402;
@@ -39,7 +42,7 @@ public static class EffectAction
     public const int Dispel = 421;
 
     /// <summary>One of the client's marks of what somebody can do in a fight, or cannot.</summary>
-    public const int Property = 447;
+    public const int Property = 447, NoProperty = 446;
 
     /// <summary>These change what set them off: how much it comes to, or what is added to it at the end.</summary>
     public const int ChangeValue = 430, ChangeBonus = 1093;
@@ -77,7 +80,7 @@ public static class EffectAction
     public const int Link = 802, DeathScript = 1099;
 
     /// <summary>Leaves something on the ground, and takes it away: one kind of them, or all with a number below zero.</summary>
-    public const int LeaveOnGround = 315, LeaveThing = 339, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911;
+    public const int LeaveOnGround = 315, LeaveThing = 339, LeaveTrap = 308, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911, ClearBlock = 1021;
 
     /// <summary>What goes with somebody wherever it goes, and what takes all of that away.</summary>
     public const int AuraAround = 314, AuraOn = 338, ClearAuras = 316;
@@ -174,7 +177,7 @@ public static class EffectAction
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or Throw or Summon or SummonCaptive
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive
             or ClearKindOnGround or ClearCell or GroupInSymmetry => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,

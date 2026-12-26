@@ -78,6 +78,7 @@
     "6220": 0
   },
   "deeds": {
+    "6231": {"goals": [3825]},
     "6178": {"when": "IsAchievementRunning(1747)", "fight": 2995, "with": [2995, 2995], "won": {"goals": [3433]}},
     "6131": {"when": "IsAchievementRunning(1748)", "goals": [3467]},
     "6193": {"when": "IsAchievementRunning(1751)", "goals": [3802]},

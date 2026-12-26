@@ -41,6 +41,9 @@ internal sealed class FightQuestions(
                 each.InState((int)second) is { } state && (given.Count(one => one.Text is not null) < 2 || state.Caster == caster) && (name[3] != 'o' || each.Team == who!.Team)),
             "haseffectwithspecificid" => Yes(who?.Lasting.Exists(each => each.Effect.Id == (int)first) == true),
             "haseffectwithactionid" => Yes(who?.Lasting.Exists(each => each.Effect.Action == (int)first) == true),
+            "hasworldproperty" when who?.Who.Kind == ActorKind.Monster => Yes(who.Who.WorldProperties.Contains((int)first)),
+            "getfighterswithworldpropertyinrange" => Near(who, first).Count(each => each.Who.WorldProperties.Contains((int)second)),
+            "iscellbehindtargetfree" => Yes(target is not null && fight.Arena.At(target.Cell.X + Math.Sign(target.Cell.X - caster.Cell.X), target.Cell.Y + Math.Sign(target.Cell.Y - caster.Cell.Y)) is { } behind && fight.IsFree(behind)),
             "hasfightproperty" => Yes(who?.Has((int)first) == true),
             "isspellindeck" => Yes(Deck(given).Who is var owner && owner.Spells.Concat(owner.Passives).Any(each => each.Id == (int)first)),
             "getspaceinsymbiot" => caster.Who.Gobgob?.Room ?? -1,
@@ -132,7 +135,7 @@ internal sealed class FightQuestions(
             "nballareas" => fight.Zones.Count,
             "iscontrolledbyai" => Yes(who is null || (who.ActsAlone ?? who.Who.Client is null)),
             "getstatemaxlevelcountinrange" => Near(who, second < 0 ? -1 : second).Select(each => each.InState((int)Number(given, 2))?.Level ?? 0).DefaultIfEmpty(0).Max(),
-            "getfightersmaxlevel" => Players().DefaultIfEmpty(0).Max(),
+            "getfightersmaxlevel" or "getplayermaxlevel" => Players().DefaultIfEmpty(0).Max(),
             "getfightersminlevel" => Players().DefaultIfEmpty(0).Min(),
             "gettriggeringeffecttargetbreedid" => cause?.Target?.Who.Breed ?? 0,
             "gettriggeringapplystatestateid" => cause?.State ?? 0,
@@ -141,7 +144,8 @@ internal sealed class FightQuestions(
             "iscompanion" => Yes((who ?? caster).Who.Kind == ActorKind.Companion),
             "hassummon" => Yes(fight.Fighters.Any(each => each.Alive && each.Summoner == (who ?? caster))),
             "isoutofplay" => Yes(who?.Gone == true),
-            "ishero" or "isabandonning" or "isfleeing" or "ischallenger" => 0,
+            "ischallenger" => Yes((who ?? target)?.Who.Kind is ActorKind.Player or ActorKind.Companion),
+            "ishero" or "isabandonning" or "isfleeing" => 0,
             _ => Player(who ?? caster).Who.Client is { } client ? fight.Elsewhere(client, name, given) : 0,
         };
     }

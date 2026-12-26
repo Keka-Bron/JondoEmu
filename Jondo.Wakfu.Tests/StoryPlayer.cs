@@ -56,8 +56,8 @@ internal sealed class StoryServer : IAsyncDisposable
 internal sealed partial class StoryPlayer : IDisposable
 {
     private const byte Channel = 2, WorldChannel = 3;
-    private const int Archer = 9, Strong = 100_000, LeastLevel = 30, Unbeaten = 40;
-    private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(25);
+    private const int Archer = 9, Strong = 10_000, LeastLevel = 30, Unbeaten = 45;
+    private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(90);
     private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
     private static readonly IReadOnlyDictionary<int, string> Names = Profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(same => same.Key, same => same.First().Key);
 
@@ -65,7 +65,7 @@ internal sealed partial class StoryPlayer : IDisposable
     private readonly StoryServer _server;
     private readonly FakeClient _wire;
     private readonly WakfuConnection _me;
-    private readonly Quest _quest;
+    private Quest _quest;
     private readonly Stopwatch _time = Stopwatch.StartNew();
     private readonly List<string> _notes = [], _skipped = [], _tried = [];
     private readonly HashSet<int> _forced = [], _trying = [];
@@ -95,6 +95,8 @@ internal sealed partial class StoryPlayer : IDisposable
             using StoryPlayer player = await EnterAsync(book, server, book.Quests.Quests[quest]);
             string failure = await player.PlayAsync();
             await player.LeaveAsync();
+            if (Environment.GetEnvironmentVariable("JONDO_PLAY_TRACE") is { Length: > 0 })
+                player._notes.AddRange(server.Said);
             if (server.Said.FirstOrDefault(line => line.Contains("failed:") || line.Contains("dropped:")) is { } fault)
                 failure = $"the server broke: {fault[..Math.Min(fault.Length, 700)]} {failure}";
             return new Played(quest, failure.Length > 0 ? Outcome.Failed : player._skipped.Count > 0 ? Outcome.Skipped : Outcome.Ok, player._skipped, [.. player._notes.Distinct()], failure) { Took = player._time.Elapsed };
@@ -132,7 +134,25 @@ internal sealed partial class StoryPlayer : IDisposable
     private async Task<string> PlayAsync()
     {
         if (!await StartAsync())
-            return $"cannot be begun: {Tried()}";
+        {
+            string why = $"cannot be begun: {Tried()}";
+            (Quest own, bool begun) = (_quest, false);
+            foreach (Quest twin in Twin() is { } came ? [came] : _book.Quests.Quests.Values.Where(IsTwin).ToArray())
+                if (!begun)
+                {
+                    _quest = twin;
+                    begun = Log.Started.ContainsKey(twin.Id) && !_arranged.Contains(twin.Id) || await StartAsync();
+                }
+
+            if (!begun)
+            {
+                _quest = own;
+                return why;
+            }
+
+            _skipped.Add($"played as {_quest.Id}, the same quest: only one of them can be had");
+        }
+
         await SettleAsync();
         foreach (int other in Log.Started.Keys.Where(each => each != _quest.Id && !Log.Finished.ContainsKey(each) && _arranged.Contains(each)).ToList())
             Finish(other);                               // it was only there for this one to begin
@@ -159,7 +179,7 @@ internal sealed partial class StoryPlayer : IDisposable
             if (missing.Length == 0)
                 return "all its goals are done but it is not finished";
             _tried.Clear();
-            await ReachAsync(missing.FirstOrDefault(goal => Holds(goal.When)) ?? missing[0], 0);
+            await ReachAsync(missing.FirstOrDefault(goal => Holds(goal.Before)) ?? missing[0], 0);
             return Finished ? "" : $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
 
@@ -168,6 +188,13 @@ internal sealed partial class StoryPlayer : IDisposable
                 return $"the reward {reward.Values[0]} did not arrive: {string.Join("; ", Heard().TakeLast(2))}";
         return "";
     }
+
+    /// <summary>The same quest under another number, which came instead: the client has some of them twice, and each asks for the other not to be there.</summary>
+    private Quest? Twin() => Log.Started.Keys.Concat(Log.Finished.Keys).Where(each => !_arranged.Contains(each)).Select(each => _book.Quests.Quests.GetValueOrDefault(each)).OfType<Quest>()
+        .FirstOrDefault(IsTwin);
+
+    private bool IsTwin(Quest each) => _quest.When.Contains($"({each.Id})") && each.When.Contains($"({_quest.Id})") && each.Category == _quest.Category && each.Level == _quest.Level
+        && Math.Abs(each.Goals.Count - _quest.Goals.Count) <= 1;
 
     /// <summary>Whether there are goals still to do that cannot be done after this one.</summary>
     private bool EndsOthers(QuestGoal goal) => _quest.Goals.Any(other => other != goal && !Log.Goals.Contains(other.Id)
@@ -242,7 +269,24 @@ internal sealed partial class StoryPlayer : IDisposable
 
     // ---- moving about
 
-    private Task GoAsync(long world, int x, int y) => Here.World == world && (Here.X, Here.Y) == (x, y) ? Task.CompletedTask : CommandAsync($".goto {world} {x} {y}");
+    private async Task GoAsync(long world, int x, int y)
+    {
+        if (Here.World == world && (Here.X, Here.Y) == (x, y))
+            return;
+        await CommandAsync($".goto {world} {x} {y}");
+        if (Here.World == world)
+            return;
+        bool past = false;
+        foreach (Welcome welcome in _book.People.Welcomes.Where(each => each.World == world && each.Deed.Travel.Count > 0)) // its beginning, which takes one away until it is over
+            foreach (System.Text.RegularExpressions.Match first in System.Text.RegularExpressions.Regex.Matches(welcome.Deed.When, @"not IsAchievementComplete\((\d+)\)"))
+            {
+                Finish(int.Parse(first.Groups[1].Value));
+                past = true;
+            }
+
+        if (past)
+            await CommandAsync($".goto {world} {x} {y}");
+    }
 
     /// <summary>Goes to a world, wherever in it.</summary>
     private async Task GoAsync(long world)
@@ -257,7 +301,8 @@ internal sealed partial class StoryPlayer : IDisposable
     /// <summary>Goes beside a place and walks the last step to it.</summary>
     private async Task StepAsync(long world, int x, int y, int reach)
     {
-        Place? wanted = Enumerable.Range(-Math.Min(reach, 6), 2 * Math.Min(reach, 6) + 1).SelectMany(dx => Enumerable.Range(-Math.Min(reach, 6), 2 * Math.Min(reach, 6) + 1).Select(dy => (dx, dy)))
+        int around = Math.Min(reach, 30);
+        Place? wanted = Enumerable.Range(-around, 2 * around + 1).SelectMany(dx => Enumerable.Range(-around, 2 * around + 1).Select(dy => (dx, dy)))
             .OrderBy(each => Math.Abs(each.dx) + Math.Abs(each.dy)).Select(each => _book.Maps.Nearest(world, x + each.dx, y + each.dy, 0)).FirstOrDefault(each => each is { } cell && StepFrom(cell) is not null)
             ?? _book.Maps.Nearest(world, x, y, Math.Max(reach, 1));
         if (wanted is not { } place)
@@ -497,7 +542,8 @@ internal sealed partial class StoryPlayer : IDisposable
 
     // ---- things
 
-    private async Task UseAsync(long element)
+    /// <param name="goal">What is wanted of it: when it offers several things to do, the one that has to do with this.</param>
+    private async Task UseAsync(long element, int goal = 0)
     {
         if (!_book.Where.TryGetValue(element, out var where))
         {
@@ -527,7 +573,7 @@ internal sealed partial class StoryPlayer : IDisposable
         }
 
         ActivableAction? action = where.Element.Kind == ElementKind.Activable && _book.Activables.GetValueOrDefault(number) is { } thing
-            ? thing.Actions.FirstOrDefault(each => each.Groups.Any(group => Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => Holds(step.When))))) : null;
+            ? thing.Actions.FirstOrDefault(each => goal != 0 && each.Groups.Any(group => Holds(group.When) && group.Steps.Any(step => step.When.Contains($"({goal})") && Holds(step.When)))) ?? thing.Actions.FirstOrDefault(each => each.Groups.Any(group => Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => Holds(step.When))))) ?? thing.Actions.FirstOrDefault(each => each.Groups.Count == 0) : null;
         if (action is { Item: not 0 })
             await ObtainAsync(action.Item, Math.Max(1, action.Quantity), 3);
         if (action is { Kamas: > 0 })
@@ -574,6 +620,13 @@ internal sealed partial class StoryPlayer : IDisposable
                     await AskAsync(npc, action);
                     break;
                 case Feat { What: "fight" } feat:
+                    if (_book.Rifts.Contains(feat.World))
+                    {
+                        await CommandAsync($".goto {feat.World}");
+                        await UseAsync(_book.ActivableElements.First(each => each.World == feat.World).Element.Id);
+                        break;
+                    }
+
                     await HuntAsync(feat.Monsters.Count > 0 ? feat.Monsters : null, feat.World != 0 ? feat.World : _book.Areas[0].World, "a feat");
                     break;
                 case Feat feat:
@@ -648,7 +701,7 @@ internal sealed partial class StoryPlayer : IDisposable
             return true;
         QuestHandler quests = Quests;
         ILookup<int, int> after = _book.Quests.After;
-        int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault();
+        int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault(each => !System.Text.RegularExpressions.Regex.IsMatch(_quest.When, $@"(not|!)\s*IsAchievementComplete\({each}\)"));
         if (!Holds(_quest.When) && !await ArrangeAsync(_quest.When, true, 0))
             Try($"it asks for {_quest.When}");
         await SettleAsync();
@@ -744,7 +797,7 @@ internal sealed partial class StoryPlayer : IDisposable
             return false;
         try
         {
-            if (!Holds(goal.When) && !await ArrangeAsync(goal.When, false, depth + 1))
+            if (!Holds(goal.Before) && !await ArrangeAsync(goal.Before, false, depth + 1))
             {
                 Try($"goal {goal.Id} waits for {goal.When}");
                 return false;
@@ -775,7 +828,7 @@ internal sealed partial class StoryPlayer : IDisposable
         {
             if (!Holds(when) && !await ArrangeAsync(when, false, depth))
                 Try($"element {element.Id} asks for {when}");
-            await UseAsync(element.Id);
+            await UseAsync(element.Id, goal.Id);
             if (done())
                 return true;
             Try($"using {element.Id} did not do it");

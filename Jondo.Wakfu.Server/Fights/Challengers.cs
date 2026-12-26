@@ -111,6 +111,10 @@ public sealed class Challengers(
     public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
         Of(character, client) with { Spells = [], Passives = [.. game.States.Select(state => spells.Being(state[0], state[1]))] };
 
+    /// <summary>Somebody that is in some states of the client as well, each with its level.</summary>
+    public Challenger With(Challenger who, IReadOnlyList<IReadOnlyList<int>> states) =>
+        states.Count == 0 ? who : who with { Passives = [.. who.Passives, .. states.Select(state => spells.Being(state[0], state[1]))] };
+
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
         int level = Experience.LevelAt(character.Experience);

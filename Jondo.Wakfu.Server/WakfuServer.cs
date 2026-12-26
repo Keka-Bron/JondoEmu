@@ -125,6 +125,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
         _quests.CraftLevelOf = _crafts.LevelOf;
+        _quests.HasCraftOf = _crafts.Has;
         var pets = new PetHandler(_items, looks, _population, clock ?? TimeProvider.System, log) { DressedAsync = _builds.TellAgainAsync };
         pets.AddTo(_handlers);
         _builds.Dressed = pets.ShowAsync;
@@ -388,7 +389,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
-        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt };
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);

@@ -16,6 +16,7 @@
     {"world": 1120, "x": 5, "y": 5, "reach": 6, "when": "IsAchievementRunning(3375) and not IsAchievementObjectiveComplete(7107) and IsAchievementComplete(3322) and IsAchievementComplete(3323) and IsAchievementComplete(3324) and IsAchievementComplete(3325) and IsAchievementComplete(3326) and IsAchievementComplete(3327) and IsAchievementComplete(3328) and IsAchievementComplete(3329) and IsAchievementComplete(3330) and IsAchievementComplete(3331)", "deed": {"goals": [7107], "gives": {"22120": 1}}}
   ],
   "goals": {
+    "7428": {"reach": 5},
     "6439": {"world": 986},
     "6922": {"kill": [4251]},
     "6726": {},
@@ -29,5 +30,16 @@
   "areas": [
     {"name": "Gray XIII, on the Lower Slope", "world": 1120, "x": -94, "y": -33, "radius": 6, "groups": 1, "smallest": 1, "biggest": 1, "maxLevel": 200, "monsters": [4269]},
     {"name": "Bwork invasion, on the Lower Slope", "world": 1120, "x": -40, "y": 30, "radius": 6, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 200, "monsters": [4292, 4293, 4297]}
-  ]
+  ],
+  "touches": [
+    {"element": 27575, "when": "IsAchievementRunning(3283) and not IsAchievementObjectiveComplete(6915)", "deed": {"fight": 4239, "with": [4237, 4238], "won": {"goals": [6915]}}},
+    {"element": 27578, "when": "IsAchievementRunning(3283) and not IsAchievementObjectiveComplete(6914)", "deed": {"fight": 3783, "with": [3784, 3783, 3784], "won": {"goals": [6914]}}}
+  ],
+  "replies": {
+    "9754": 0
+  },
+  "ends": {
+    "9713": 0,
+    "9754": 6941
+  }
 }

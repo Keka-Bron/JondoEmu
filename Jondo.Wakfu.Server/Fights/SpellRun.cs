@@ -74,7 +74,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
     {
         if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
             return default;
-        if (!certain && !fight.Luck(effect.Chance.At(scene.Level)))
+        if (!certain && !effect.Waits && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
             return default;
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
             return Allows(effect, scene, scene.Target ?? fight.StandingAt(scene.Cell)) ? OnCell(effect, scene, deep) : default;
@@ -152,10 +152,8 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             && !Has(EffectTargets.OnlySomethingElse);
     }
 
-    /// <summary>What waits for something, and asks who or what does it, stays there: that is only known when it comes.</summary>
-    private bool CanGo(SpellEffect effect, Scene scene, Fighter target) =>
-        (effect.Waits && (effect.Criterion.Contains("trigger", StringComparison.OrdinalIgnoreCase) || effect.Criterion.Contains("IsActivatedBy", StringComparison.OrdinalIgnoreCase)))
-        || Allows(effect, scene, target);
+    /// <summary>What waits for something stays there whatever it asks for: the client only looks at its condition when that comes.</summary>
+    private bool CanGo(SpellEffect effect, Scene scene, Fighter target) => effect.Waits || Allows(effect, scene, target);
 
     private bool Allows(SpellEffect effect, Scene scene, Fighter? target) =>
         effect.Criterion.Length == 0
@@ -189,7 +187,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             case EffectAction.Throw:
                 fight.Throw(scene.Caster, scene.Cell, AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), effect, ValueOf(effect, 0, scene.Level) == 1);
                 break;
-            case EffectAction.LeaveOnGround or EffectAction.LeaveThing when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
+            case EffectAction.LeaveOnGround or EffectAction.LeaveThing or EffectAction.LeaveTrap when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
                 fight.Leave(this, effect, row, scene.Caster, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
                     effect.Turns.Rounded(scene.Level), ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, scene.State);
                 break;
@@ -198,7 +196,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
                 foreach (Zone zone in fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && zone.Cell == scene.Cell).ToList())
                     fight.Clear(zone);
                 break;
-            case EffectAction.ClearKindOnGround or EffectAction.ClearCell:
+            case EffectAction.ClearKindOnGround or EffectAction.ClearCell or EffectAction.ClearBlock:
                 int which = ValueOf(effect, 0, scene.Level) ?? -1;
                 foreach (Zone zone in fight.Zones.Where(zone => (which < 0 || zone.Row.Id == which) && (effect.Action == EffectAction.ClearKindOnGround || zone.Covers(scene.Cell))).ToList())
                     fight.Clear(zone);
@@ -416,7 +414,10 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             case EffectAction.Turn:
                 fight.Turn(caster, target, effect, amount);
                 return 0;
-            case EffectAction.Kill or EffectAction.SendAway:
+            case EffectAction.NoProperty:
+                target.Lose(amount);
+                return 0;
+            case EffectAction.Kill or EffectAction.KnockOut or EffectAction.SendAway or EffectAction.Overrun:
                 fight.Kill(caster, target, effect);
                 return 0;
             case EffectAction.PutState:

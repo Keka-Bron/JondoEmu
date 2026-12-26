@@ -52,6 +52,13 @@ public sealed class MapBlock
         return [_grounds[_groundOfCell?[cell] ?? 0]];
     }
 
+    /// <summary>How high a cell is where nobody gets, such as the water: its square says it all the same.</summary>
+    public short HeightAt(int x, int y)
+    {
+        int cell = (y - Y) * Side + (x - X);
+        return _floors?.GetValueOrDefault(cell) is { } floors ? floors.Select(floor => _grounds[floor].Altitude).DefaultIfEmpty().First() : _grounds[_groundOfCell?[cell] ?? 0].Altitude;
+    }
+
     public static MapBlock Read(ReadOnlySpan<byte> bytes)
     {
         var reader = new Reader(bytes);

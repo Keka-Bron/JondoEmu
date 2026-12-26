@@ -285,7 +285,7 @@ public sealed partial class FightHandler(
             [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), challengers.KindOf(puzzle.Crate)!, challengers.KindOf(puzzle.Crate)!.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))]) { After = after };
         log($"character {character.Id} plays a game with {group.Monsters.Count} crates");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), new Arena(start, walks.Maps, level: true, puzzle.Centre), [challengers.Playing(character, client, puzzle) with { Place = start }],
-            [.. challengers.Of(group).Select(each => each with { FromWave = true })], clock, EndAsync, puzzle) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Against = group });
+            [.. challengers.Of(group).Select(each => challengers.With(each, puzzle.CrateStates) with { FromWave = true })], clock, EndAsync, puzzle) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Against = group });
     }
 
     /// <summary>What somebody was doing ends when it goes to fight.</summary>
@@ -587,7 +587,7 @@ public sealed partial class FightHandler(
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
-        if (won && group!.Area.Boss != 0 && winners.All(client => client.Run is { Competitive: true }) && winners[0].Run is { } done)
+        if (won && group is not null && group.Area.Boss != 0 && winners.All(client => client.Run is { Competitive: true }) && winners[0].Run is { } done)
             await DungeonDone(winners, done, result.Rounds);
     }
 }

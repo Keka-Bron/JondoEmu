@@ -98,6 +98,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         Fields?.In(around).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
             .Select(square => new ResourcesAppear(square.Key.X, square.Key.Y, [.. square.Select(each => each.Sheet)])) ?? [];
 
+    public bool Has(WakfuConnection client, int craft) => store.Of(client.Account!.Id).ContainsKey(craft);
+
     public int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
 
     private async Task CollectAsync(WakfuConnection client, CollectRequest asked)

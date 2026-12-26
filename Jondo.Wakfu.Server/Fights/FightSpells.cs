@@ -39,6 +39,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             Initiative = Has(FighterStat.Initiative),
             Stat = Has,
             Properties = kind.FightProperties,
+            WorldProperties = kind.WorldProperties,
             Spells = OfMonster(kind, level),
             Passives =
             [

@@ -1,6 +1,7 @@
 {
   "about": "Ours: Haven Places: Otomai grants the Emerald Haven Place, and the four dragons give theirs for the resources they ask.",
   "replies": {
+    "15859": 0,
     "15862": 0,
     "15865": 0,
     "15868": 0,
@@ -30,6 +31,7 @@
     "11847": {}
   },
   "starts": {
+    "15859": 5795,
     "15862": 5796,
     "15865": 5797,
     "15868": 5798

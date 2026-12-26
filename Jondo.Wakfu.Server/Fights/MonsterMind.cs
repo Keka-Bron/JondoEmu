@@ -10,6 +10,12 @@ public static class MonsterMind
         Fighter? enemy = Enemy(fight, self);
         if (enemy is null)
             return;
+        if (fight.Game is { Flees: true })
+        {
+            Flee(fight, self, enemy);
+            return;
+        }
+
         if (Best(fight, self, self.Cell, enemy.Cell) is null && !self.Has(FightProperty.DoesNotMove))
             Approach(fight, self, enemy);
         for (int left = MostCasts; left > 0 && !fight.Over && enemy.Alive && Best(fight, self, self.Cell, enemy.Cell) is { } spell; left--)
@@ -18,6 +24,29 @@ public static class MonsterMind
 
     /// <summary>How often a monster acts in a turn at the most: some of their spells give back what they cost, and would go on for ever.</summary>
     private const int MostCasts = 20;
+
+    /// <summary>Does once each thing it can to whoever is after it, and goes as far from it as it gets.</summary>
+    private static void Flee(Fight fight, Fighter self, Fighter enemy)
+    {
+        foreach (FightSpell spell in self.Who.Spells)
+            if (!fight.Over && enemy.Alive && fight.CanCast(self, spell, self.Cell, enemy.Cell))
+                fight.Cast(self, spell, enemy.Cell);
+        if (fight.Over || !enemy.Alive)
+            return;
+        Dictionary<Cell, List<Cell>> ways = new() { [self.Cell] = [] };
+        Queue<Cell> open = new([self.Cell]);
+        while (open.TryDequeue(out Cell at))
+            if (ways[at].Count < self.MovementPoints)
+                foreach (Cell next in fight.Arena.Around(at).Where(next => fight.IsFree(next) && !ways.ContainsKey(next)))
+                {
+                    ways[next] = [.. ways[at], next];
+                    open.Enqueue(next);
+                }
+
+        List<Cell> away = ways.MaxBy(way => Arena.Distance(way.Key, enemy.Cell)).Value;
+        if (away.Count > 0)
+            fight.Walk(self, [self.Cell, .. away]);
+    }
 
     private static Fighter? Enemy(Fight fight, Fighter self) =>
         fight.Fighters.Where(other => other.Alive && other.Team != self.Team)

@@ -93,6 +93,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>What it can do in a fight, or cannot, whatever happens; by the client's numbers.</summary>
     public IReadOnlyList<int> Properties { get; init; } = [];
 
+    /// <summary>What a monster is in the world, such as the boss of a dungeon; by the client's numbers.</summary>
+    public IReadOnlyList<int> WorldProperties { get; init; } = [];
+
     /// <summary>The creatures it can call, for an Osamodas.</summary>
     public Gobgobs.Gobgob? Gobgob { get; init; }
 
@@ -223,7 +226,19 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
 
     /// <summary>What it can do, or cannot, for as long as something says so.</summary>
-    public bool Has(int property) => Who.Properties.Contains(property) || Lasting.Exists(each => each.Effect.Action == EffectAction.Property && each.Value == property);
+    public bool Has(int property) => Who.Properties.Contains(property) && !_lost.Contains(property) || Lasting.Exists(each => each.Effect.Action == EffectAction.Property && each.Value == property && !each.Undone);
+
+    /// <summary>Some of what it can do of its own that has been taken from it.</summary>
+    private readonly HashSet<int> _lost = [];
+
+    /// <summary>One of those that give it a property no longer does.</summary>
+    public void Lose(int property)
+    {
+        if (Lasting.Find(each => each.Effect.Action == EffectAction.Property && each.Value == property && !each.Undone) is { } given)
+            given.Undone = true;
+        else
+            _lost.Add(property);
+    }
 
     /// <summary>How much it has of something now, and how much it can have.</summary>
     public (int Now, int Most) Gauge(FighterStat stat) => stat switch

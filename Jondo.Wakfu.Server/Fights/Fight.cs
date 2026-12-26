@@ -83,6 +83,7 @@ public sealed partial class Fight
     private readonly Puzzle? _puzzle;
 
     public bool IsGame => _puzzle is not null;
+    internal Puzzle? Game => _puzzle;
 
     public int Id { get; }
     public Action<string> Log { private get; init; } = _ => { };
@@ -629,7 +630,8 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
-            bool done = game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }) && !(game.Fetch.Count > 0 && _zones.Exists(zone => zone.Row.Id == game.Mark))
+            // the client's own rules take the crates away once every one of them is in its place
+            bool done = game.Fetch.Count == 0 && !_fighters.Exists(each => each.Team == 1 && each.Alive) || !game.IsCatching && game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }) && !(game.Fetch.Count > 0 && _zones.Exists(zone => zone.Row.Id == game.Mark))
                 && (game.Fetch.Count == 0 || player.Cell == Puzzle.At(game.Start));
             if (player.Alive && !done)
                 return false;

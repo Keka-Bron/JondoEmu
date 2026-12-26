@@ -23,6 +23,7 @@
     {"world": 1264, "until": 9824, "deed": {"when": "IsAchievementRunning(4722) and GetRealLevel() >= 81 and not IsAchievementObjectiveComplete(9824)", "goals": [9824]}}
   ],
   "snares": [
+    {"world": 1359, "x": 65, "y": -97, "reach": 300, "arriving": true, "when": "IsAchievementRunning(5052) and IsAchievementObjectiveComplete(10417) and not IsAchievementObjectiveComplete(10418)", "deed": {"goals": [10418]}},
     {"world": 1358, "x": -34, "y": 133, "reach": 4, "when": "IsAchievementRunning(5045) and IsAchievementObjectiveComplete(10422) and not IsAchievementObjectiveComplete(10389)", "deed": {"fight": 5374, "with": [5373, 5375, 5373], "won": {"goals": [10389]}}},
     {"world": 527, "x": -134, "y": 43, "reach": 5, "when": "IsAchievementRunning(2145) and not IsAchievementObjectiveComplete(4250)", "deed": {"fight": 3284, "won": {"goals": [4250]}}},
     {"world": 1264, "x": -42, "y": -114, "reach": 3, "when": "IsAchievementRunning(4721) and IsAchievementObjectiveComplete(9811) and not IsAchievementObjectiveComplete(9812)", "deed": {"scene": [2406, 20747], "cast": [1386], "then": {"goals": [9812]}}},
@@ -75,6 +76,8 @@
     "13036": 5605
   },
   "ends": {
+    "13132": 10518,
+    "13131": 10427,
     "11536": 0,
     "11535": 9663,
     "11473": 0,
@@ -90,5 +93,9 @@
     "11022": 0,
     "13130": 10510,
     "13235": 10553
-  }
+  },
+  "touches": [
+    {"element": 33181, "when": "IsAchievementRunning(4963) and IsAchievementObjectiveComplete(10219) and not IsAchievementObjectiveComplete(10220)", "deed": {"fight": 5284, "won": {"goals": [10220]}}},
+    {"element": 33180, "when": "IsAchievementRunning(4963) and IsAchievementObjectiveComplete(10218) and not IsAchievementObjectiveComplete(10219)", "deed": {"fight": 5284, "won": {"goals": [10219]}}}
+  ]
 }

@@ -120,6 +120,12 @@ public sealed record Find(IReadOnlyList<int> Monsters, int Item, int Percent, st
     public int Quantity { get; init; } = 1;
 }
 
+/// <summary>Something of a quest that grows where the client does not say, one of the resources of its own.</summary>
+/// <param name="Resource">Its number, which says who can take it and what it gives.</param>
+/// <param name="Step">How grown it is; once taken it is so again after a while.</param>
+/// <param name="Cells">Where, each as x, y and altitude.</param>
+public sealed record Growth(int Resource, int Step, long World, IReadOnlyList<IReadOnlyList<int>> Cells);
+
 /// <summary>What comes of something that a player gets done, wherever it does it or in one world only.</summary>
 /// <param name="What">A <c>fight</c> it wins against monsters, or a <c>challenge</c> of a territory.</param>
 public sealed record Feat(string What, string When, Deed Deed)
@@ -151,6 +157,8 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 
     public IReadOnlyList<Feat> Feats { get; init; } = [];
 
+    public IReadOnlyList<Growth> Growths { get; init; } = [];
+
     /// <summary>What the client keeps hidden, and in whose eyes it is there: nothing happens with those, see <see cref="Touches"/>.</summary>
     public IReadOnlyList<Reveal> Reveals { get; init; } = [];
 
@@ -175,7 +183,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
                     Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
-                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Reveals = [.. all.Reveals, .. more.Reveals],
+                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Growths = [.. all.Growths, .. more.Growths], Reveals = [.. all.Reveals, .. more.Reveals],
                 };
         return all;
     }

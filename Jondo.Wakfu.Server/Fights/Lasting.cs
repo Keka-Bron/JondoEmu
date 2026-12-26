@@ -9,6 +9,10 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public long Uid { get; } = uid;
 
     public SpellEffect Effect { get; } = effect;
+
+    /// <summary>Whether another effect has taken away the property it gives.</summary>
+    public bool Undone { get; set; }
+
     public Fighter Caster { get; } = caster;
 
     /// <summary>Whom it was cast on, which is not always who has it.</summary>

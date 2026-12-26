@@ -115,7 +115,7 @@ public sealed partial class QuestHandler(
             ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime)
             {
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
-                CraftLevel = craft => CraftLevelOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
+                CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
             } : null;
@@ -131,6 +131,7 @@ public sealed partial class QuestHandler(
 
     /// <summary>The level of a player in a craft.</summary>
     public Func<WakfuConnection, int, int> CraftLevelOf { get; set; } = (_, _) => 0;
+    public Func<WakfuConnection, int, bool> HasCraftOf { get; set; } = (_, _) => false;
 
     /// <summary>Something of the ground has been taken.</summary>
     public async Task CollectedAsync(WakfuConnection client, Resource resource)
@@ -272,7 +273,7 @@ public sealed partial class QuestHandler(
         foreach (var (goal, times) in which(book).ToList())
         {
             if (quests.Goals.Contains(goal) || QuestionsOf(client) is not { } questions || !book.OfGoal.TryGetValue(goal, out Quest? quest)
-                || !questions.IsRunning(quest.Id) || !questions.Holds(book.Goals[goal].When))
+                || !questions.IsRunning(quest.Id) || !questions.Holds(book.Goals[goal].Before))
                 continue;
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);

@@ -1,6 +1,7 @@
 {
   "about": "Ours: Frigost, the main story: Chillberg, the hunters, the pirates, Deepboar's clinic, Sylargh's six levers, the zeppelin and the top of Harebourg Tower.",
   "npcs": [
+    {"name": "Father Deepboar, under siege", "kind": 2370, "world": 536, "x": -11, "y": -1, "altitude": 0, "direction": 3, "dialog": 2060},
     {"name": "Styffen Chillberg, on his ice floe", "kind": 2358, "world": 504, "x": 6, "y": -15, "altitude": 5, "direction": 3, "dialog": 1985},
     {"name": "David Croquette, at the camp of the Guild of Hunters", "kind": 2394, "world": 504, "x": 0, "y": -60, "altitude": 8, "direction": 3, "dialog": 2047},
     {"name": "Father Deepboar, in the Snowbound Snowbound Village", "kind": 2370, "world": 507, "x": 12, "y": -18, "altitude": 0, "direction": 3, "dialog": 1986, "says": [{"dialog": 2060, "when": "IsAchievementRunning(1237) and not IsAchievementObjectiveComplete(2210)"}, {"dialog": 2070, "when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2239)"}]},

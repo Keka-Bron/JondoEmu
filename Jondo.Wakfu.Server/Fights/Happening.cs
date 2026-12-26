@@ -64,6 +64,9 @@ public static class FightEvent
 
     private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
 
+    /// <summary>Somebody walks: what a fighter pays with its movement points when it is for no spell.</summary>
+    private const int Walk = 74;
+
     /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
     internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
     {
@@ -71,6 +74,8 @@ public static class FightEvent
         foreach (var (paid, any, forSpell) in new[] { (action, 55, 2234), (movement, 65, 2188), (wakfu, 60, 2263) })
             if (paid > 0)
                 ids.UnionWith(spell is null ? [any] : [any, forSpell]);
+        if (movement > 0 && spell is null)
+            ids.Add(Walk);
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 
