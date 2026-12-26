@@ -75,8 +75,8 @@ public sealed class SqliteChests : IWakfuChests
 }
 
 /// <summary>
-/// What all the characters of an account have together. Its items are kept with the others, under the number of the
-/// account below zero; the bag of each is its tab.
+/// What several characters have together, those of an account or of a guild. Its items are kept with the others, under
+/// the number of its owner below zero; the bag of each is its tab.
 /// </summary>
 public sealed class AccountChest
 {
@@ -84,6 +84,7 @@ public sealed class AccountChest
     public const int Tabs = 10, Size = 100;
 
     private readonly long _account;
+    private readonly int _size;
     private readonly IWakfuItems _items;
     private readonly IWakfuChests _tabStore;
     private readonly ItemBook _book;
@@ -92,10 +93,10 @@ public sealed class AccountChest
     private readonly HashSet<(string Tab, int Place)> _changed = [];
     private readonly HashSet<long> _gone = [];
 
-    public AccountChest(long account, IWakfuItems items, IWakfuChests tabs, ItemBook book)
+    public AccountChest(long account, IWakfuItems items, IWakfuChests tabs, ItemBook book, int count = Tabs, int size = Size)
     {
-        (_account, _items, _tabStore, _book) = (account, items, tabs, book);
-        for (int tab = 0; tab < Tabs; tab++)
+        (_account, _items, _tabStore, _book, _size) = (account, items, tabs, book, size);
+        for (int tab = 0; tab < count; tab++)
             _tabs[$"{tab + 1}"] = new ChestTab($"{tab + 1}", tab);
         foreach (ChestTab tab in tabs.Of(account))
             _tabs[tab.Id] = tab;
@@ -104,14 +105,14 @@ public sealed class AccountChest
 
     public IReadOnlyList<ChestTabSheet> Sheets =>
     [
-        .. _tabs.Values.OrderBy(tab => tab.Order).Select(tab => new ChestTabSheet(tab.Id, _account, tab.Order, Size, tab.Name, tab.Colour, tab.Icon,
+        .. _tabs.Values.OrderBy(tab => tab.Order).Select(tab => new ChestTabSheet(tab.Id, _account, tab.Order, _size, tab.Name, tab.Colour, tab.Icon,
             [.. _cells.Where(cell => cell.Key.Tab == tab.Id).OrderBy(cell => cell.Key.Place).Select(cell => CellOf(cell.Key))])),
     ];
 
     private ChestCell CellOf((string Tab, int Place) at) =>
         _cells.GetValueOrDefault(at) is { } item ? new(at.Place, item.Sheet, item.Locked) : new(at.Place, null, false);
 
-    private bool IsPlace(string tab, int place) => _tabs.ContainsKey(tab) && place is >= 0 and < Size;
+    private bool IsPlace(string tab, int place) => _tabs.ContainsKey(tab) && place >= 0 && place < _size;
 
     /// <summary>What has changed since the last time, for the client; it is kept before.</summary>
     public AccountChestCells? Changes()
@@ -152,6 +153,11 @@ public sealed class AccountChest
         OwnedItem? there = _cells.GetValueOrDefault(at);
         Set(at, there is { Quantity: > 0 } ? there with { Quantity = there.Quantity + item.Quantity } : item with { Locked = there?.Locked ?? false });
     }
+
+    /// <summary>Where there is something, by its number.</summary>
+    public (string Tab, int Place)? Find(long uid) => _cells.Where(cell => cell.Value.Uid == uid).Select(cell => ((string, int)?)cell.Key).FirstOrDefault();
+
+    public IReadOnlyList<(int Place, OwnedItem Item)> In(string tab) => [.. _cells.Where(cell => cell.Key.Tab == tab).OrderBy(cell => cell.Key.Place).Select(cell => (cell.Key.Place, cell.Value))];
 
     public OwnedItem? At(string tab, int place) => _cells.GetValueOrDefault((tab, place));
 
@@ -207,7 +213,7 @@ public sealed class AccountChest
         if (!_tabs.ContainsKey(tab))
             return;
         List<OwnedItem> loose = [];
-        foreach (int place in Enumerable.Range(0, Size).Where(place => At(tab, place) is { Locked: false }))
+        foreach (int place in Enumerable.Range(0, _size).Where(place => At(tab, place) is { Locked: false }))
         {
             OwnedItem item = At(tab, place)!;
             int stack = _book.Items.GetValueOrDefault(item.Kind)?.Stack ?? 1;
@@ -223,7 +229,7 @@ public sealed class AccountChest
         }
 
         IEnumerable<OwnedItem> sorted = ascending ? loose.OrderBy(by).ThenBy(item => item.Kind) : loose.OrderByDescending(by).ThenBy(item => item.Kind);
-        foreach (var (item, place) in sorted.Zip(Enumerable.Range(0, Size).Where(place => At(tab, place) is null).ToList()))
+        foreach (var (item, place) in sorted.Zip(Enumerable.Range(0, _size).Where(place => At(tab, place) is null).ToList()))
             Set((tab, place), item);
     }
 

@@ -112,6 +112,21 @@ public sealed partial class GuildHandler : IAsyncDisposable
                 await ShowAsync(member, guild);
     }
 
+    /// <summary>Keeps something of a guild that is no news for its members.</summary>
+    public Task KeepAsync(long id, Func<Guild, Guild> how)
+    {
+        Guild guild;
+        lock (_gate)
+        {
+            if (!_guilds.TryGetValue(id, out Guild? was))
+                return Task.CompletedTask;
+            guild = _guilds[id] = how(was);
+        }
+
+        _store.Save(guild);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Those around see the guild of somebody, or that it has none.</summary>
     private Task ShowAsync(WakfuConnection client, Guild? guild)
     {

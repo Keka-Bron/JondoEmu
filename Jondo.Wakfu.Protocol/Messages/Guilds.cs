@@ -291,3 +291,88 @@ public sealed record FoundGuildRequest(long Blazon, string Name, string FirstRan
 {
     public static FoundGuildRequest Read(WireReader body) => new(body.Long(), body.LongText(), body.LongText(), body.LongText());
 }
+
+/// <summary>Somebody has put something in the chest of the guild, or below zero has taken it.</summary>
+public sealed record GuildChestMove(string Player, long At, ItemSheet Item, int Quantity)
+{
+    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Message(3, Item.Pack()).Number(4, Quantity);
+}
+
+public sealed record GuildMoneyMove(string Player, long At, long Kamas)
+{
+    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Number(3, Kamas);
+}
+
+/// <summary>The last things done with the chest of a guild.</summary>
+public sealed record GuildChestHistory(IReadOnlyList<GuildChestMove> Items, IReadOnlyList<GuildMoneyMove> Money)
+{
+    internal ProtoWriter Pack()
+    {
+        var all = new ProtoWriter();
+        foreach (GuildChestMove move in Items)
+            all.Message(1, move.Pack());
+        foreach (GuildMoneyMove move in Money)
+            all.Message(2, move.Pack());
+        return all;
+    }
+}
+
+/// <summary>Opens the chest of the guild: which of its tabs it has, its money and what has been done with it.</summary>
+public sealed record GuildChestOpened(IReadOnlyList<bool> Tabs, long Kamas, GuildChestHistory History) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Int(Tabs.Count);
+        for (int tab = 0; tab < Tabs.Count; tab++)
+            writer.Int(tab).Bool(Tabs[tab]);
+        writer.Long(Kamas).Raw(History.Pack().ToArray());
+    }
+}
+
+/// <summary>What there is in a tab of the chest of the guild.</summary>
+public sealed record GuildChestContent(int Tab, IReadOnlyList<(int Place, ItemSheet Item)> Items, GuildChestHistory History) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        ProtoWriter tab = new ProtoWriter().Number(1, Tab).Flag(2, true);
+        foreach (var (place, item) in Items)
+            tab.Message(3, new ProtoWriter().Message(1, item.Pack()).Number(2, place));
+        writer.Raw(new ProtoWriter().Message(1, tab).Message(2, History.Pack()).ToArray());
+    }
+}
+
+public sealed record GuildChestMoney(long Kamas, GuildChestHistory History) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Kamas).Block(History.Pack().ToArray());
+}
+
+public enum GuildChestAct : byte
+{
+    Put = 0,
+    Take = 1,
+    Move = 2,
+}
+
+/// <summary>Something for or from a tab of the chest of the guild.</summary>
+/// <param name="Bag">Where it goes when it is taken.</param>
+/// <param name="Place">In the bag then, in the chest otherwise.</param>
+public sealed record GuildChestRequest(int Tab, GuildChestAct Act, long Uid, int Quantity, long Bag, int Place)
+{
+    public static GuildChestRequest Read(WireReader body)
+    {
+        int tab = body.Int();
+        var act = (GuildChestAct)body.Byte();
+        long uid = body.Long();
+        if (act == GuildChestAct.Move)
+            return new(tab, act, uid, int.MaxValue, 0, body.Byte());
+        body.Int();                                      // the kind of item, which is known
+        int quantity = body.Short();
+        return new(tab, act, uid, quantity, act == GuildChestAct.Take ? body.Long() : 0, body.Byte());
+    }
+}
+
+/// <summary>Moves something of the chest of the guild from one tab to another.</summary>
+public sealed record GuildChestShiftRequest(int Tab, int Place, int ToTab, int ToPlace)
+{
+    public static GuildChestShiftRequest Read(WireReader body) => new(body.Int(), body.Byte(), body.Int(), body.Byte());
+}

@@ -21,6 +21,11 @@ public sealed record Guild(long Id, string Name, long Blazon)
     public IReadOnlyList<GuildMemberSheet> Members { get; init; } = [];
     public IReadOnlyList<GuildBonusSheet> Bonuses { get; init; } = [];
 
+    /// <summary>The kamas of its chest, and the last things done with it.</summary>
+    public long Kamas { get; init; }
+    public IReadOnlyList<GuildChestMove> Moves { get; init; } = [];
+    public IReadOnlyList<GuildMoneyMove> MoneyMoves { get; init; } = [];
+
     public GuildMark Mark => new(Id, Blazon, Level, Name);
 
     public GuildSheet Sheet => new(Mark, Description, Message, Points, TotalPoints, Ranks, Members, Bonuses);

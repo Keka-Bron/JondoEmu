@@ -175,6 +175,60 @@ public sealed class GuildTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_chest_opens_with_what_the_guild_has_learnt()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int firstTab = 11, straw = 4278;
+        const long bank = 14719;
+        long staff = FakeAccounts.Staff.Length;
+        long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [1, 2], new Place(235, -113, -17, 37)) { IsNew = false })!.Id;
+        _store.Storage.Guilds.Save(new Guild(1, "The Loose Cogs", 7)
+        {
+            Ranks = [new(1_001, "Best", 0, 0), new(1_002, "Worst", 0, 1)], Members = [new(id, staff, "Belnador", 1_001, 0, 0, 8, false)], Bonuses = [new(firstTab, 1, 2)],
+        });
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        server.UseClient(MapTests.Client);
+        server.Start();
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await GuildOfAsync(client);
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {straw} 10").ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".kamas 500").ToArray());
+            await client.WaitForAsync("PurseChanged");
+            OwnedItem item = _store.Storage.Items.Of(id).Single(each => each.Kind == straw);
+
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(bank).Short(12).ToArray());
+            WireReader opened = await client.WaitForAsync("GuildChestOpened");
+            Assert.Equal((4, 0, true, 1, false), (opened.Int(), opened.Int(), opened.Bool(), opened.Int(), opened.Bool()));
+
+            byte[] Put(int tab, int quantity) => new WireWriter().Int(tab).Byte(0).Long(item.Uid).Int(straw).Short(quantity).Byte(3).ToArray();
+            await client.SayAsync("GuildChestRequest", WorldChannel, Put(1, 4));                   // a tab it has not got
+            await client.SayAsync("GuildChestRequest", WorldChannel, Put(0, 6));
+            var content = new ProtoReader((await client.WaitForAsync("GuildChestContent")).Rest());
+            ProtoReader kept = content.Messages(1).Single().Messages(3).Single();
+            Assert.Equal((3L, 6L), (kept.Number(2), kept.Messages(1).Single().Number(3)));
+            Assert.Equal("Belnador", content.Messages(2).Single().Messages(1).Single().Text(1));
+
+            long uid = kept.Messages(1).Single().Number(1)!.Value;
+            await client.SayAsync("GuildChestRequest", WorldChannel, new WireWriter().Int(0).Byte(1).Long(uid).Int(straw).Short(2).Long(item.Bag).Byte(item.Place).ToArray());
+            await client.WaitForAsync("GuildChestContent");
+            Assert.Equal(6, _store.Storage.Items.Of(id).Single(each => each.Kind == straw).Quantity);
+
+            await client.SayAsync("GuildMoneyRequest", WorldChannel, new WireWriter().Long(300).ToArray());
+            Assert.Equal(300, (await client.WaitForAsync("GuildChestMoney")).Long());
+            await client.SayAsync("GuildMoneyRequest", WorldChannel, new WireWriter().Long(-1_000).ToArray());
+            Assert.Equal(300, (await client.WaitForAsync("GuildChestMoney")).Long());                 // there is not so much
+            Assert.Equal(200, _store.Storage.Items.Kamas(staff));
+        }
+    }
+
+    [Fact]
     public void Ranks_only_reach_those_below()
     {
         var guild = new Guild(1, "The Loose Cogs", 7)

@@ -12,12 +12,18 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     private IReadOnlyDictionary<int, Activable> _activables = new Dictionary<int, Activable>();
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
 
+    /// <summary>What is looked into with a window of its own: who is told that a player opens it, or closes it.</summary>
+    public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
+
     public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["ElementActionRequest"] = async (client, body) =>
     {
+        const int opens = 12, closes = 13;
         ElementActionRequest asked = ElementActionRequest.Read(body);
-        if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
+        if (asked.Action is opens or closes && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
+            await browsed(client, asked.Action == opens);
+        else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
         {
             await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any()));
             await quests.UsedAsync(client, element.Id);

@@ -26,6 +26,7 @@ public enum ElementKind : short
     Teleporter = 51,
     AccountChest = 56,
     DialogMachine = 58,
+    GuildChest = 60,
     ZaapOutOnly = 70,
 }
 

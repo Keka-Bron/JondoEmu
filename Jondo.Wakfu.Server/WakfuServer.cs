@@ -37,6 +37,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly MarketHandler _market;
     private readonly ChestHandler _chests;
     private readonly GuildHandler _guilds;
+    private readonly GuildChests _guildChests;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -97,6 +98,15 @@ public sealed class WakfuServer : IAsyncDisposable
         _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
         _guilds.AddTo(_handlers);
         _items.FromGuild = _guilds.EffectsOn;
+        _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
+        _guildChests.AddTo(_handlers);
+        _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>
+        {
+            if (opens)
+                return _guildChests.OpenAsync(client);
+            _guildChests.Close(client);
+            return Task.CompletedTask;
+        };
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
@@ -196,6 +206,7 @@ public sealed class WakfuServer : IAsyncDisposable
                 await _crafts.LeaveAsync(client);
                 await _exchanges.LeaveAsync(client);
                 await _parties.LeaveAsync(client);
+                _guildChests.Close(client);
                 await _guilds.LeaveAsync(client);
                 await _friends.LeaveAsync(client);
                 await _fights.LeaveAsync(client);
