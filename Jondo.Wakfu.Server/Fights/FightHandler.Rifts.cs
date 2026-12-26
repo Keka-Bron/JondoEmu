@@ -31,7 +31,7 @@ public sealed partial class FightHandler
         int level = (int)side.Average(each => each.Level);
         IReadOnlyList<Challenger> Next(int wave) => challengers.Wave(rift, wave, side.Count, level, character.Place, () => -Interlocked.Increment(ref _lastOfWaves));
         log($"character {character.Id} begins the rift {rift.Id} with {side.Count - 1} more");
-        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, side, Next(1), clock, EndAsync) { Log = log, NextWave = Next });
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, side, Next(1), clock, EndAsync) { Log = log, Elsewhere = Ask, NextWave = Next });
         return true;
     }
 }

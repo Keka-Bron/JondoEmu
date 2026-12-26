@@ -111,6 +111,7 @@ public sealed class Challengers(
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {
             Name = character.Name,
+            Female = character.Appearance is [1, ..],
             Health = HealthOf(character, builds),
             ActionPoints = Has(FighterStat.ActionPoints),
             MovementPoints = Has(FighterStat.MovementPoints),

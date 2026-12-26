@@ -66,6 +66,8 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>Nobody sees it in the world: it comes to the fight out of nowhere.</summary>
     public bool FromWave { get; init; }
 
+    public bool Female { get; init; }
+
     public int Health { get; init; }
     public int ActionPoints { get; init; }
     public int MovementPoints { get; init; }

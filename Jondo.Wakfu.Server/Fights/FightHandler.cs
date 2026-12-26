@@ -184,7 +184,7 @@ public sealed partial class FightHandler(
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
-            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Against = group });
+            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Elsewhere = Ask, Against = group });
     }
 
     /// <summary>What somebody was doing ends when it goes to fight.</summary>
@@ -195,6 +195,8 @@ public sealed partial class FightHandler(
 
     /// <summary>Somebody has fallen against monsters.</summary>
     public Func<WakfuConnection, Task> Fell { get; set; } = _ => Task.CompletedTask;
+
+    private double Ask(WakfuConnection client, string name, IReadOnlyList<CriterionValue> given) => quests.QuestionsOf(client)?.Answer(name, given) ?? 0;
 
     private async Task BeginAsync(Fight fight)
     {
@@ -300,7 +302,7 @@ public sealed partial class FightHandler(
 
         log($"character {one.Id} fights character {other.Id} for fun");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, [challengers.Of(one, first, first.Builds)], [challengers.Of(other, second, second.Builds)],
-            clock, EndAsync) { Log = log, Kind = FightKind.Duel });
+            clock, EndAsync) { Log = log, Elsewhere = Ask, Kind = FightKind.Duel });
     }
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>

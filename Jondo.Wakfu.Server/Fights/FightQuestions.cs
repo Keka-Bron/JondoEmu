@@ -110,9 +110,37 @@ internal sealed class FightQuestions(
             "hassummonwithbreed" => Yes(fight.Fighters.Any(each => each.Alive && each.Summoner == caster && each.Who.Breed == (int)first)),
             "rangemax" => spell.MaxRange,
             "cost" => spell.Cost,
-            _ => 0,
+            "getfightmodel" => (int)fight.Kind,
+            "isinfight" => 1,
+            "ispvp" => Yes(fight.Kind != FightKind.Monsters),
+            "getmonstersinfight" => fight.Fighters.Count(each => each.Alive && each.Who.Kind == ActorKind.Monster && each.Summoner is null),
+            "getalliescount" => who is null ? 0 : fight.Fighters.Count(each => each.Alive && each.Team == who.Team), // itself too
+            "getenemieshumancountinrange" => Near(who, first).Count(each => each.Team != who!.Team && each.Who.IsPlayer),
+            "issex" => Yes((who ?? caster).Who is { Kind: ActorKind.Player } person && person.Female == given.Any(each => each.Text == "female")),
+            "isdead" => Yes(who?.Alive == false),
+            "hasfreesurroundingcell" => Yes(who is not null && fight.Arena.Around(who.Cell).Any(fight.IsFree)),
+            "isfreecell" => Yes(who is not null && fight.Arena.At(who.Cell.X + (int)first, who.Cell.Y + (int)second) is { } near && fight.IsFree(near)),
+            "isonbordercell" => Yes(who is not null && fight.Arena.Around(who.Cell).Count() < 4),
+            "getspelllevel" => (who ?? caster).Who.Spells.Concat((who ?? caster).Who.Passives).FirstOrDefault(each => each.Id == (int)first)?.Level ?? 0,
+            "nbareaswithbaseid" => fight.Zones.Count(each => each.Row.Id == (int)first),
+            "nballareas" => fight.Zones.Count,
+            "iscontrolledbyai" => Yes(who is null || who.Who.Client is null || who.Lasting.Exists(each => each.Effect.Action == EffectAction.PlaysItself)),
+            "getstatemaxlevelcountinrange" => Near(who, second < 0 ? -1 : second).Select(each => each.InState((int)Number(given, 2))?.Level ?? 0).DefaultIfEmpty(0).Max(),
+            "getfightersmaxlevel" => Players().DefaultIfEmpty(0).Max(),
+            "getfightersminlevel" => Players().DefaultIfEmpty(0).Min(),
+            "gettriggeringeffecttargetbreedid" => cause?.Target?.Who.Breed ?? 0,
+            "gettriggeringapplystatestateid" => cause?.State ?? 0,
+            "getfighterid" or "getcharacterid" => who?.Id ?? 0,
+            "getz" => who?.Cell.Altitude ?? cell.Altitude,
+            "iscompanion" => Yes((who ?? caster).Who.Kind == ActorKind.Companion),
+            "hassummon" => Yes(fight.Fighters.Any(each => each.Alive && each.Summoner == (who ?? caster))),
+            "isoutofplay" => Yes(who?.Gone == true),
+            "ishero" or "isabandonning" or "isfleeing" or "ischallenger" => 0,
+            _ => Player(who ?? caster).Who.Client is { } client ? fight.Elsewhere(client, name, given) : 0,
         };
     }
+
+    private IEnumerable<int> Players() => fight.Fighters.Where(each => each.Who.IsPlayer).Select(each => each.Who.Level);
 
     /// <summary>Of whom something is asked; nobody said is the target.</summary>
     private Fighter? Who(IReadOnlyList<CriterionValue> given)
@@ -133,7 +161,7 @@ internal sealed class FightQuestions(
     private static readonly IReadOnlyDictionary<string, int> Breeds = new Dictionary<string, int>
     {
         ["feca"] = 1, ["osamodas"] = 2, ["enutrof"] = 3, ["sram"] = 4, ["xelor"] = 5, ["ecaflip"] = 6, ["eniripsa"] = 7, ["iop"] = 8, ["cra"] = 9, ["sadida"] = 10,
-        ["sacrier"] = 11, ["pandawa"] = 12, ["roublard"] = 13, ["zobal"] = 14, ["ouginak"] = 15, ["steamer"] = 16, ["eliotrope"] = 18, ["huppermage"] = 19,
+        ["sacrier"] = 11, ["pandawa"] = 12, ["roublard"] = 13, ["zobal"] = 14, ["ouginak"] = 15, ["steamer"] = 16, ["eliotrope"] = 18, ["huppermage"] = 19, ["bellaphone"] = 20,
     };
 
     /// <summary>Whoever is behind somebody called to the fight, or behind who called it.</summary>
@@ -178,7 +206,29 @@ internal sealed class FightQuestions(
         "hp" => FighterStat.Health,
         "ap" => FighterStat.ActionPoints,
         "mp" => FighterStat.MovementPoints,
-        "wp" => FighterStat.WakfuPoints,
+        "wp" or "pw" => FighterStat.WakfuPoints,
+        "pa" => FighterStat.ActionPoints,
+        "pm" => FighterStat.MovementPoints,
+        "init" => FighterStat.Initiative,
+        "dmg_in_percent" => FighterStat.ElementalMastery,
+        "dmg_fire_percent" => FighterStat.FireMastery,
+        "dmg_water_percent" => FighterStat.WaterMastery,
+        "dmg_earth_percent" => FighterStat.EarthMastery,
+        "dmg_air_percent" => FighterStat.AirMastery,
+        "res_in_percent" => FighterStat.ElementalResistance,
+        "res_fire_percent" => FighterStat.FireResistance,
+        "res_water_percent" => FighterStat.WaterResistance,
+        "res_earth_percent" => FighterStat.EarthResistance,
+        "res_air_percent" => FighterStat.AirResistance,
+        "heal_in_percent" => FighterStat.HealingMastery,
+        "backstab_bonus" => FighterStat.RearMastery,
+        "critical_bonus" => FighterStat.CriticalMastery,
+        "melee_dmg" => FighterStat.MeleeMastery,
+        "ranged_dmg" => FighterStat.DistanceMastery,
+        "berserk_dmg" => FighterStat.BerserkMastery,
+        "final_dmg_in_percent" => FighterStat.DamageInflicted,
+        "final_heal_in_percent" => FighterStat.HealsPerformed,
+        "ko_time_before_death" => FighterStat.KnockOutTurns,
         "range" => FighterStat.Range,
         "armor" => FighterStat.Armor,
         "block" => FighterStat.Block,

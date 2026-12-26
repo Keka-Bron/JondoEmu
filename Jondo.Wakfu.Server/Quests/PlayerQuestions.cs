@@ -20,7 +20,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
 
     public bool IsRunning(int quest) => Has(quest) && !log.Finished.ContainsKey(quest);
 
-    private double Answer(string name, IReadOnlyList<CriterionValue> given)
+    /// <summary>What a condition asks about the player, by the name of the question in small letters.</summary>
+    public double Answer(string name, IReadOnlyList<CriterionValue> given)
     {
         int first = given.Count > 0 ? (int)given[0].Number : 0;
         string? text = given.Select(each => each.Text).FirstOrDefault(each => each is not null);
@@ -59,6 +60,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "isafter" => Yes(Seconds(now) >= Date(given)),
             "isbefore" => Yes(Seconds(now) <= Date(given)),
             "getmonth" => now.Month,
+            "getinstancelevelmax" => client.Run?.Sheet.MaxLevel ?? 0,
             "isnewplayer" => 0,
             _ => 0,
         };
