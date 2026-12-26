@@ -51,10 +51,11 @@ public sealed record CharacterSelectionResult(int Code) : IToClient
 }
 
 /// <summary>The appearance is kept as the client packed it: only the client draws it.</summary>
-public sealed record CharacterCreationRequest(long CharacterId, int Breed, string Name, int Flag, byte[] Appearance)
+/// <param name="Tutorial">What the player has said when asked whether it wants to do it.</param>
+public sealed record CharacterCreationRequest(long CharacterId, int Breed, string Name, bool Tutorial, byte[] Appearance)
 {
     public static CharacterCreationRequest Read(WireReader body) =>
-        new(body.Long(), body.Short(), body.ShortText(), body.Byte(), body.Raw((ushort)body.Short()).ToArray());
+        new(body.Long(), body.Short(), body.ShortText(), body.Bool(), body.Raw((ushort)body.Short()).ToArray());
 }
 
 public sealed record CharacterSelectionRequest(long CharacterId, string Name)

@@ -73,7 +73,7 @@ public sealed class CharacterHandler(
             return (CreationCode.TooMany, null);
 
         WakfuCharacter? made = characters.Add(
-            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, settings.Start));
+            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, request.Tutorial ? settings.Start : settings.StartWithoutTutorial));
         return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
     }
 

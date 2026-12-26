@@ -25,6 +25,9 @@ public sealed record WakfuSettings
 
     public int CharactersPerAccount { get; init; } = 5;
 
-    /// <summary>Where a new character opens its eyes: the arrival of Incarnam.</summary>
+    /// <summary>Where a new character opens its eyes: the Celestial Island, which teaches how to play.</summary>
     public Place Start { get; init; } = new(1385, 27, 1, 1);
+
+    /// <summary>Ours: where one that wants no lessons does, by the zaap of Astrub.</summary>
+    public Place StartWithoutTutorial { get; init; } = new(527, 0, 32, 0);
 }
