@@ -42,7 +42,7 @@ public sealed class CharacterBuilds
     /// <summary>What it looks like in what it wears.</summary>
     public Func<IReadOnlyList<WornPiece>, IReadOnlyList<WornPiece>> Dressed { get; init; } = worn => worn;
 
-    public IReadOnlyList<WornPiece> Seen => Dressed([.. Worn.Select(each => new WornPiece(each.Position, each.Item.Kind))]);
+    public IReadOnlyList<WornPiece> Seen => Dressed([.. Worn.Select(each => new WornPiece(each.Position, each.Item.Kind, each.Item.Look))]);
 
     public BuildSheets Sheets => new(InUse, [.. All.Select(build => build.Sheet)]);
     public byte[] Aptitudes => AptitudeSheet.PackAll(All.Select(build => build.Aptitudes));

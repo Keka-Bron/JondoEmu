@@ -173,6 +173,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.IsInRanch = _ranches.IsIn;
         _quests.CanBridge = _ranches.CanBridge;
         new EnchantingHandler(_items, _scenery, log).AddTo(_handlers);
+        new LookMerger(_items, log).AddTo(_handlers);
         _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System);
         _guildChests.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>

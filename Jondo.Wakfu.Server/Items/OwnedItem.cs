@@ -33,13 +33,16 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     /// <summary>The experience of the companion in it, when it has been out before.</summary>
     public long? Companion { get; init; }
 
+    /// <summary>The item it has been given the looks of; 0 when it has its own.</summary>
+    public int Look { get; init; }
+
     /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
     public bool Locked { get; init; }
 
-    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Companion = Companion, Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet };
+    public ItemSheet Sheet => new(Uid, Kind, Quantity) { Companion = Companion, Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet, Look = Look };
 
     /// <summary>Whether both could be together in one place.</summary>
-    public bool Is(OwnedItem other) => Pet is null && other.Pet is null && Companion is null && other.Companion is null && (Kind, Damage, Resistance) == (other.Kind, other.Damage, other.Resistance) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
+    public bool Is(OwnedItem other) => Pet is null && other.Pet is null && Companion is null && other.Companion is null && (Kind, Damage, Resistance, Look) == (other.Kind, other.Damage, other.Resistance, other.Look) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
 }
 
 /// <summary>Where the items and the money are kept.</summary>

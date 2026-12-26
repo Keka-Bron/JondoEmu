@@ -32,6 +32,9 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     /// <summary>The experience of the companion that comes out of it, when one has been in the game before.</summary>
     public long? Companion { get; init; }
 
+    /// <summary>The item it has been given the looks of; 0 when it has its own.</summary>
+    public int Look { get; init; }
+
     public bool IsEnchanted => Sockets.Count > 0 || SpecialSublimation != 0;
 
     private bool HasElements => (Damage | Resistance) != 0;
@@ -40,7 +43,9 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
     {
         writer.Long(Uid).Int(Kind).Short(Quantity);
         WriteParts(writer);
-        writer.Bool(false);                              // the look of another item
+        writer.Bool(Look != 0);
+        if (Look != 0)
+            writer.Int(Look);
     }
 
     internal void WriteParts(WireWriter writer)
@@ -76,6 +81,8 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
             item.Message(52, PackSockets());
         if (Companion is { } experience)
             item.Message(54, new ProtoWriter().Number(1, experience));
+        if (Look != 0)
+            item.Number(58, Look);
         return HasElements ? item.Message(56, new ProtoWriter().Number(1, Damage).Number(2, Resistance)) : item;
     }
 
@@ -99,6 +106,24 @@ public sealed record ItemSheet(long Uid, int Kind, int Quantity)
             all.Message(1, item.Pack());
         return all.ToArray();
     }
+}
+
+/// <summary>To give an item the looks of another, which is used up with the thing that does it.</summary>
+public readonly record struct LookMergeRequest(long With, long Uid, long Other)
+{
+    public static LookMergeRequest Read(WireReader body) => new(body.Long(), body.Long(), body.Long());
+}
+
+/// <summary>An item has now the looks of another.</summary>
+public sealed record LookMerged(long Uid, int Look) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Uid).Int(Look);
+}
+
+/// <summary>An item has its own looks again.</summary>
+public sealed record LookUnmerged(long Uid) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Uid);
 }
 
 /// <summary>What an item has turned out to be: its elements and its sockets.</summary>

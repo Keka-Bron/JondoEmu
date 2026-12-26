@@ -156,18 +156,19 @@ public sealed record Item(int Id, int Type, int Level)
 /// <summary>A family of items: hats, rings, two-handed swords…</summary>
 /// <param name="Positions">Where one can be worn; none for what is not worn.</param>
 /// <param name="Blocks">What else it leaves no room for, such as the other hand.</param>
-public sealed record ItemType(int Id, int Parent, IReadOnlyList<WornAt> Positions, IReadOnlyList<WornAt> Blocks)
+/// <param name="InParent">Whether its items look like any of the family above it.</param>
+public sealed record ItemType(int Id, int Parent, IReadOnlyList<WornAt> Positions, IReadOnlyList<WornAt> Blocks, bool InParent = false)
 {
     internal static ItemType Read(RowReader row)
     {
         int id = row.Short(), parent = row.Short();
         row.Bool();
-        row.Bool();
+        bool inParent = row.Bool();
         string[] worn = row.Texts(), blocks = row.Texts();
         row.Bool();
         row.Bool();
         row.Short();
-        return new ItemType(id, parent, Places(worn), Places(blocks));
+        return new ItemType(id, parent, Places(worn), Places(blocks), inParent);
     }
 
     private static WornAt[] Places(IEnumerable<string> names) =>

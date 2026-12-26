@@ -106,11 +106,11 @@ public sealed class SqliteItems : IWakfuItems
         return Kamas(accountId);
     }
 
-    /// <summary>The sockets, and after them the sublimations and the charges if it has any.</summary>
+    /// <summary>The sockets, and after them the sublimations, the charges and the looks of another if it has any.</summary>
     private static string TextOf(OwnedItem item)
     {
         string sockets = string.Join(',', item.Sockets.Select(socket => $"{socket.Colour}:{socket.Rune}:{socket.Shards}"));
-        return (item.Sublimation, item.SpecialSublimation, item.Charges) == (0, 0, 0) ? sockets : $"{sockets};{item.Sublimation}:{item.SpecialSublimation}:{item.Charges}";
+        return (item.Sublimation, item.SpecialSublimation, item.Charges, item.Look) == (0, 0, 0, 0) ? sockets : $"{sockets};{item.Sublimation}:{item.SpecialSublimation}:{item.Charges}:{item.Look}";
     }
 
     private static OwnedItem Enchanted(OwnedItem item, string text)
@@ -120,7 +120,7 @@ public sealed class SqliteItems : IWakfuItems
         if (parts.Length < 2)
             return item;
         int[] more = [.. parts[1].Split(':').Select(int.Parse)];
-        return item with { Sublimation = more[0], SpecialSublimation = more[1], Charges = more[2] };
+        return item with { Sublimation = more[0], SpecialSublimation = more[1], Charges = more[2], Look = more.ElementAtOrDefault(3) };
     }
 
     private static Socket[] SocketsIn(string text) =>
