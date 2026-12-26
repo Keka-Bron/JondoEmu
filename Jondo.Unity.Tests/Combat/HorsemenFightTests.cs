@@ -182,6 +182,8 @@ namespace Jondo.Unity.Tests.Combat
                         // Each heal pushes her a cell away (15381), so he comes back beside her.
                         PutBeside(s, s.Player, rider);
                         s.Player.CurrentHP = 1000;
+                        // One of the illnesses she gives at random takes 200 off every heal: this one would heal nothing.
+                        s.Player.Buffs.QuitarDelHechizo(15334);
                         await CastOnAsync(s, Heal, s.Player);
                         break;
                     case Misery:
