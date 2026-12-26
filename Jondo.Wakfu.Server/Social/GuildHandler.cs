@@ -15,7 +15,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
     /// <summary>What founding one takes, and what changing its name or its blazon does.</summary>
     private const int Charter = 16942, Fee = 10_000, NewBlazon = 25100, NewName = 25101;
 
-    private const int MostMembers = 200, MostRanks = 15, LongestRank = 16, LongestText = 500, OnePage = 10;
+    private const int MostMembers = 200, MostRanks = 15, LongestRank = 16, LongestText = 500, OnePage = 9;
     private const long AllRights = 0xFFF_FFFE;
 
     /// <summary>The numbers of the ranks of a guild follow its own.</summary>
@@ -498,20 +498,22 @@ public sealed partial class GuildHandler : IAsyncDisposable
         await client.SendAsync(new GuildRenamed(name));
     }
 
-    private Task ListAsync(WakfuConnection client, int column, int page)
+    /// <summary>The guilds, the best ones first, as on their board.</summary>
+    public Task ListAsync(WakfuConnection client, int column = 3, int page = 0)
     {
         List<Guild> all;
         lock (_gate)
             all = [.. _guilds.Values];
-        const int byName = 0, byLevel = 1;
+        const int byLevelUp = 0, byLevel = 1, byPointsUp = 2;     // or 3; 4 and 5 are of the wars, which there are none of
         IEnumerable<Guild> sorted = column switch
         {
-            byName => all.OrderBy(guild => guild.Name, StringComparer.CurrentCultureIgnoreCase),
+            byLevelUp => all.OrderBy(guild => guild.Level).ThenBy(guild => guild.TotalPoints),
+            byPointsUp => all.OrderBy(guild => guild.TotalPoints),
             byLevel => all.OrderByDescending(guild => guild.Level).ThenByDescending(guild => guild.TotalPoints),
             _ => all.OrderByDescending(guild => guild.TotalPoints),
         };
-        return client.SendAsync(new GuildList(page, (all.Count + OnePage - 1) / OnePage,
-            [.. sorted.Skip(Math.Max(0, page) * OnePage).Take(OnePage).Select(guild => new GuildListed(guild.Mark, guild.Description, guild.TotalPoints, guild.Members.Count))]));
+        return client.SendAsync(new GuildList(page, all.Count,
+            [.. sorted.Skip(Math.Max(0, page) * OnePage).Take(OnePage).Select(guild => new GuildListed(guild.Mark, guild.Description, guild.TotalPoints))]));
     }
 
     public async ValueTask DisposeAsync()

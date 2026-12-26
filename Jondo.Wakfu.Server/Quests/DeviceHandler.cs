@@ -29,8 +29,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
 
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
-        const int opens = 12, closes = 13, reads = 28;
-        if (asked.Action is opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
+        const int uses = 0, opens = 12, closes = 13, reads = 28;
+        if (asked.Action is uses or opens or closes or reads && travels.AtHand(client, asked.ElementId) is { } looked && Browsed.TryGetValue(looked.Kind, out var browsed))
             await browsed(client, asked.Action != closes);
         else if (travels.AtHand(client, asked.ElementId) is { } machine && await Machines(client, machine, asked.Action))
             await quests.UsedAsync(client, machine.Id);

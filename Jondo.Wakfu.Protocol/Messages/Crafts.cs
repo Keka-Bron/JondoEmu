@@ -80,6 +80,10 @@ public sealed record OccupationEndRequest(byte State, short Occupation)
 /// <summary>The experience of the account in its crafts, and the recipes it has learnt. It stays until the client closes.</summary>
 public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILookup<int, int> Recipes) : IToClient
 {
+    /// <summary>Whether it works for others, and from which level of each craft.</summary>
+    public bool WorksForOthers { get; init; }
+    public IReadOnlyDictionary<int, ArtisanRule> Rules { get; init; } = new Dictionary<int, ArtisanRule>();
+
     /// <summary>The place of this among all that the client keeps with the account.</summary>
     private const int CraftsBlock = 14;
 
@@ -95,6 +99,10 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILoo
             all.Message(1, new ProtoWriter().Number(1, craft).Message(2, one));
         }
 
+        ProtoWriter service = new ProtoWriter().Number(1, WorksForOthers ? 1 : 0);
+        foreach (var (craft, rule) in Rules)
+            service.Message(2, new ProtoWriter().Number(1, craft).Message(2, new ProtoWriter().Number(1, rule.Works ? 1 : 0).Number(2, rule.FromLevel)));
+        all.Message(2, service);
         writer.Int(1).Int(CraftsBlock).Block(all.ToArray());
     }
 }

@@ -60,6 +60,23 @@ public sealed class MachineTests : IAsyncLifetime
             WireReader up = await client.WaitForAsync("GetsUp");
             Assert.Equal((GetsUpSlowly, Sitting, id), ((byte)up.Byte(), up.Short(), up.Long()));
 
+            const int farmer = 64;
+            await client.SayAsync("ArtisansRequest", WorldChannel, Farmers());
+            Assert.Equal((0, 0), await PageAsync());             // nobody is in the book
+            await client.SayAsync("ArtisanRequest", WorldChannel, new WireWriter().Long(id).Bool(true).ToArray());
+            await client.SayAsync("ArtisanRulesRequest", WorldChannel, new WireWriter().Long(id).Int(farmer).Byte(3).Int(0).Bool(true).ToArray());
+            await client.SayAsync("ArtisansRequest", WorldChannel, Farmers());
+            Assert.Equal((1, 1), await PageAsync());
+
+            static byte[] Farmers() => new WireWriter().Int(farmer).Short(0).Int(0).Int(0).Bool(false).ToArray();
+
+            async Task<(int, int)> PageAsync()
+            {
+                WireReader page = await client.WaitForAsync("Artisans");
+                page.Int();
+                return (page.Int(), page.Int());
+            }
+
             long uid = await GiveAsync(breaks.Id);
             await client.SayAsync("RecycleRequest", WorldChannel, new WireWriter().Short(1).Long(uid).ToArray());
             WireReader broken = await client.WaitForAsync("ItemsRecycled");

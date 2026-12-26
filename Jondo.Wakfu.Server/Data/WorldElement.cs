@@ -21,8 +21,10 @@ public enum ElementKind : short
     Zaap = 26,
     GuildCounter = 30,
     Activable = 39,
+    RecycleMachine = 32,
     MarketBoard = 40,
     StreetLight = 45,
+    PictureBoard = 46,
     Drago = 47,
     Boat = 48,
     Cannon = 49,
@@ -31,8 +33,11 @@ public enum ElementKind : short
     DialogMachine = 58,
     ExchangeMachine = 59,
     GuildChest = 60,
+    GuildLadder = 61,
+    RewardDisplay = 63,
     ZaapOutOnly = 70,
     NationBoard = 75,
+    ArtisansBook = 80,
     EnchantingTable = 78,
 }
 

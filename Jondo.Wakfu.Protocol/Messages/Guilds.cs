@@ -273,16 +273,17 @@ public sealed record GuildBonusLearnt(int Bonus) : IToClient
 public sealed record GuildChat(Speaker From, string Text) : ChatLine(From, Text);
 
 /// <summary>A guild in the list of all of them.</summary>
-public sealed record GuildListed(GuildMark Mark, string Description, int Points, int Members);
+public sealed record GuildListed(GuildMark Mark, string Description, int Points);
 
-public sealed record GuildList(int Page, int Pages, IReadOnlyList<GuildListed> Guilds) : IToClient
+/// <summary>A page of the guilds, and how many there are in all.</summary>
+public sealed record GuildList(int Page, int All, IReadOnlyList<GuildListed> Guilds) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        writer.Short(Page).Int(Pages);
+        writer.Short(Page).Int(All);
         foreach (GuildListed guild in Guilds)
             writer.Long(guild.Mark.Id).Long(guild.Mark.Blazon).LongText(guild.Mark.Name).LongText(guild.Description)
-                .Int(guild.Mark.Level).Int(guild.Points).Short(guild.Members);
+                .Int(guild.Points).Int(0).Short(guild.Mark.Level);                       // 0 points of the wars
     }
 }
 

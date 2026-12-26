@@ -149,10 +149,12 @@ public sealed class WakfuServer : IAsyncDisposable
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
         machines.AddTo(_handlers);
+        new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
         _devices.Machines = machines.UseAsync;
         _crafts.GetUp = machines.StandAsync;
         NationHandler nations = _nations = new NationHandler(characters, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
         nations.AddTo(_handlers);
+        _devices.Browsed[ElementKind.GuildLadder] = (client, _) => _guilds.ListAsync(client);
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
@@ -287,8 +289,8 @@ public sealed class WakfuServer : IAsyncDisposable
         {
             await handler(client, new WireReader(frame.Body));
         }
-        catch (Exception e) when (e is not (IOException or OperationCanceledException or ObjectDisposedException
-            or InvalidDataException or CryptographicException))
+        catch (Exception e) when (e is not (IOException or OperationCanceledException or ObjectDisposedException or CryptographicException)
+            && (client.InWorld || e is not InvalidDataException))
         {
             _log($"{name} failed: {e}");                 // a fault of ours; the player goes on playing
         }

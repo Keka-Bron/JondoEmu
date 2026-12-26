@@ -72,7 +72,11 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
     public Task ArriveAsync(WakfuConnection client) =>
         Fields is not null && client.Account is { } account ? client.SendAsync(
-            new KnownCrafts(store.Of(account.Id), looks.RecipesOf(account.Id).Where(_recipes.ContainsKey).ToLookup(id => _recipes[id].Craft))) : Task.CompletedTask;
+            new KnownCrafts(store.Of(account.Id), looks.RecipesOf(account.Id).Where(_recipes.ContainsKey).ToLookup(id => _recipes[id].Craft))
+            {
+                WorksForOthers = store.RulesOf(account.Id).GetValueOrDefault(ArtisanHandler.Itself).Works,
+                Rules = store.RulesOf(account.Id).Where(rule => rule.Key != ArtisanHandler.Itself).ToDictionary(),
+            }) : Task.CompletedTask;
 
     /// <summary>What there is of the ground in some squares of a world.</summary>
     public IEnumerable<IToClient> In(long world, Func<Place, bool> where) =>
