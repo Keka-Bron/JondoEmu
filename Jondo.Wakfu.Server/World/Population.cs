@@ -145,6 +145,7 @@ public sealed class Population
             Mount = PetHandler.Of(member.Client).Mount?.Pet,
             Rides = member.Client.Rides,
             Guild = member.Client.Guild,
+            Pact = member.Client.Pact,
         }).ForOthers())]);
 
     public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)

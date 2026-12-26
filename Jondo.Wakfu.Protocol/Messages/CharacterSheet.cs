@@ -7,6 +7,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 {
     public long Experience { get; init; }
     public int Nation { get; init; }
+    public Pact Pact { get; init; }
 
     /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
     public long Rank { get; init; }
@@ -50,7 +51,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     private const int FullSubscription = 107;
 
     /// <summary>What follows the level in the account of the player and in the one of others: nothing special.</summary>
-    private const int AccountInformationRest = 35, RemoteAccountRest = 19;
+    private const int AccountInformationRest = 35, BeforePact = 12, AfterPact = 5;
 
     /// <summary>The bag of a character that has none: no owner, no rooms and nobody allowed in.</summary>
     private const int NoBagSize = 48;
@@ -149,7 +150,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
         Minister.WriteRank(writer, Rank);
         writer.Bool(false).Bool(false);                  // away, do not disturb
-        writer.Int(FullSubscription).Raw(new byte[RemoteAccountRest]);
+        writer.Int(FullSubscription).Raw(new byte[BeforePact]).Byte((int)Pact).Bool(Pact != Pact.None).Raw(new byte[AfterPact]);
         writer.Bool(true);                               // visible
         Outfit.Write(writer);
         writer.Short(0);                                 // level lowered to

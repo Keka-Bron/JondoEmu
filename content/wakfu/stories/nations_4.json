@@ -81,5 +81,12 @@
     {"element": 26858, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}},
     {"element": 26914, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}},
     {"element": 26915, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}}
+  ],
+  "welcomes": [
+    {"world": 1080, "until": 6046, "deed": {"when": "IsAchievementRunning(2771) and not IsAchievementObjectiveComplete(6046) and GetAchievementVariable(\"factory_entry\") < 1", "notes": {"factory_entry": 1}, "scene": [2187, 17893]}},
+    {"world": 1084, "until": 6104, "deed": {"when": "IsAchievementRunning(2928) and not IsAchievementObjectiveComplete(6104) and GetAchievementVariable(\"mummy_entry\") < 1", "notes": {"mummy_entry": 1}, "scene": [2167, 17824]}}
+  ],
+  "snares": [
+    {"world": 1080, "x": -69, "y": -19, "reach": 5, "when": "IsAchievementRunning(2771) and not IsAchievementObjectiveComplete(6046) and GetAchievementVariable(\"factory_guard\") < 1", "deed": {"notes": {"factory_guard": 1}, "scene": [2187, 17852]}}
   ]
 }

@@ -73,6 +73,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         };
     }
 
+    /// <summary>What the pact of a player leaves of something found for its own bags, and what it takes apart.</summary>
+    public Func<WakfuConnection, int, int, Task<(int Own, int Apart)>> ShareAsync { get; set; } = (_, _, quantity) => Task.FromResult((quantity, 0));
+
     /// <summary>Somebody has got something of a resource.</summary>
     public Func<WakfuConnection, GrowingResource, Task> Collected { get; set; } = (_, _) => Task.CompletedTask;
 
@@ -258,7 +261,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await Fields!.LetGoAsync(resource, taken: true);
         await TellEndAsync(client, resource, collect);
         foreach (var (item, quantity) in _loot.GetValueOrDefault(collect.LootList)?.Draw(Random.Shared) ?? [])
-            await items.GiveAsync(client, item, quantity);
+            await items.GiveAsync(client, item, (await ShareAsync(client, item, quantity)).Own);
         await LearnAsync(client, collect.Craft, CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio));
         await quests.CollectedAsync(client, resource.Kind);
         await quests.GatheredAsync(client, collect.Id);

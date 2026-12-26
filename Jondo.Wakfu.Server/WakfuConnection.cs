@@ -39,6 +39,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Whether its character is on its mount.</summary>
     public bool Rides { get; set; }
 
+    /// <summary>What it has accepted from the others for finding more.</summary>
+    public Protocol.Messages.Pact Pact { get; set; }
+
     /// <summary>The emote it is doing; null when none.</summary>
     public int? Emote { get; set; }
 

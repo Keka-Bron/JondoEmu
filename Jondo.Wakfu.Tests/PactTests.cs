@@ -1,0 +1,114 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Pacts;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>Finding more for being fair game to the others who do.</summary>
+public sealed class PactTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const long World = 527;
+    private const int Wheat = 1752, Convokes = 0, TakesOut = 31;
+
+    private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private async Task<(FakeClient Client, long Id)> EnterAsync(string login, long account, string name, WorldElement beside)
+    {
+        long id = _store.Add(new WakfuCharacter(0, account, name, 8, [1, 2], new Place(World, beside.X, beside.Y + 2, beside.Altitude)) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        return (client, id);
+    }
+
+    private static WorldElement The(ElementKind kind) => new WorldElements(MapTests.Client!).Of(World).Values.Single(element => element.Kind == kind);
+
+    [Fact]
+    public async Task Whoever_has_a_pact_may_attack_the_others_who_have_one()
+    {
+        if (MapTests.Client is null)
+            return;
+        WorldElement board = The(ElementKind.PactBoard);
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador", board);
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris", board);
+        using (first)
+        using (second)
+        {
+            foreach (FakeClient client in new[] { first, second })
+            {
+                await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.Opportunist]);
+                Assert.Equal((byte)Pact.Opportunist, (await client.WaitForAsync("PactPending")).Byte());
+            }
+
+            _clock.Advance(PactHandler.Settling);
+            WireReader seen = await first.WaitForAsync("PactOf");
+            Assert.Contains(seen.Long(), new[] { firstId, secondId });
+            Assert.Equal(((byte)Pact.Opportunist, true), (seen.Byte(), seen.Bool()));
+            await second.WaitForAsync("PactOf");
+
+            await first.SayAsync("DuelRequest", WorldChannel,
+                new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Attack).ToArray());
+            await second.WaitForAsync("FightCreation");
+        }
+    }
+
+    [Fact]
+    public async Task An_altar_gives_what_a_pact_has_put_apart_while_it_is_awake()
+    {
+        if (MapTests.Client is null)
+            return;
+        WorldElement altar = The(ElementKind.PactAltar);
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious, Items = new() { [Wheat] = 7 } });
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador", altar);
+        using (client)
+        {
+            Task Use(int action) => client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(altar.Id).Short(action).ToArray());
+            await Use(TakesOut);                         // it sleeps yet
+            await Use(Convokes);
+            foreach ((AltarState state, TimeSpan lasts) in new[] { (AltarState.Convoking, PactHandler.Convoking), (AltarState.Active, TimeSpan.Zero) })
+            {
+                WireReader now = await client.WaitForAsync("AltarsNow");
+                Assert.Equal((1, World, (byte)state), (now.Int(), now.Long(), now.Byte()));
+                await Task.Delay(50);
+                _clock.Advance(lasts);
+            }
+
+            await Use(TakesOut);
+            await client.WaitForAsync("PactBagEmptied");
+            Assert.Equal(altar.Id, (await client.WaitForAsync("AltarUsed")).Long());
+            Assert.Empty(_store.Storage.Pacts.Of(3).Items);
+            Assert.Equal(7, _store.Storage.Items.Of(id).Where(item => item.Kind == Wheat).Sum(item => item.Quantity));
+        }
+    }
+
+    [Fact]
+    public void Beating_who_is_worth_more_gives_more_and_the_last_ranks_are_for_a_few()
+    {
+        Assert.True(Merit.Gain(0, 4000) > Merit.Gain(0, 0) && Merit.Gain(0, 0) > Merit.Gain(4000, 0));
+        Assert.Equal((0, 3, 9, 8, 7, 6), (Merit.RankOf(1999, 0), Merit.RankOf(6000, 100), Merit.RankOf(18000, 0), Merit.RankOf(18000, 1), Merit.RankOf(18000, 8), Merit.RankOf(18000, 50)));
+    }
+}

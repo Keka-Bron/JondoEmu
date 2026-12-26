@@ -86,6 +86,13 @@ public sealed partial class FightHandler(
     /// <summary>Whoever goes together with somebody; its locked fights are open to them.</summary>
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
+    /// <summary>Whether somebody may attack another without asking, and what comes of it for both sides.</summary>
+    public Func<WakfuConnection, WakfuConnection, bool> MayAttack { get; set; } = (_, _) => false;
+    public Func<int, IReadOnlyList<WakfuConnection>, IReadOnlyList<WakfuConnection>, Task> Fought { get; set; } = (_, _, _) => Task.CompletedTask;
+
+    /// <summary>What the pact of a player leaves of something found for its own bags, and what it takes apart.</summary>
+    public Func<WakfuConnection, int, int, Task<(int Own, int Apart)>> ShareAsync { get; set; } = (_, _, quantity) => Task.FromResult((quantity, 0));
+
     /// <summary>What the monsters leave besides their own.</summary>
     public IReadOnlyList<WorldLoot> WorldLoots { get; set; } = [];
 
@@ -309,6 +316,12 @@ public sealed partial class FightHandler(
             return;
         }
 
+        if (asked.Kind == DuelRequest.Attack && MayAttack(client, target))
+        {
+            await DuelAsync(client, target, FightKind.Players);
+            return;
+        }
+
         _questions[(target, character.Id)] = (client, null);
         await target.SendAsync(new DuelInvitation(character.Id, asked.Kind));
     }
@@ -326,7 +339,7 @@ public sealed partial class FightHandler(
             await DuelAsync(question.From, client);
     }
 
-    private async Task DuelAsync(WakfuConnection first, WakfuConnection second)
+    private async Task DuelAsync(WakfuConnection first, WakfuConnection second, FightKind kind = FightKind.Duel)
     {
         if (first.Character is not { } one || second.Character is not { } other || Challengers is not { } challengers)
             return;
@@ -343,9 +356,9 @@ public sealed partial class FightHandler(
             return;
         }
 
-        log($"character {one.Id} fights character {other.Id} for fun");
+        log($"character {one.Id} {(kind == FightKind.Duel ? "fights" : "attacks")} character {other.Id}");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, [challengers.Of(one, first, first.Builds)], [challengers.Of(other, second, second.Builds)],
-            clock, EndAsync) { Log = log, Elsewhere = Ask, Kind = FightKind.Duel });
+            clock, EndAsync) { Log = log, Elsewhere = Ask, Kind = kind });
     }
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
@@ -362,7 +375,8 @@ public sealed partial class FightHandler(
         {
             if (client.Run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
                 continue;
-            if (await items.GiveAsync(client, item, quantity, announced: false) is > 0 and var got)
+            var (own, apart) = await ShareAsync(client, item, quantity);
+            if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
                 loot.Add((item, got));
         }
 
@@ -470,6 +484,13 @@ public sealed partial class FightHandler(
         {
             _fights.TryRemove(client, out _);
             await SayGoneAsync(client, report, fight);
+        }
+
+        if (fight.Kind == FightKind.Players)
+        {
+            WakfuConnection[] Side(bool ofWinners) => [.. fight.Fighters.Where(fighter => fighter.Who.IsPlayer && fighter.Who.Client?.Character is not null && fighter.Team == winner == ofWinners)
+                .Select(fighter => fighter.Who.Client!).Distinct()];
+            await Fought(fight.Id, Side(true), Side(false));
         }
 
         if (group is not null)

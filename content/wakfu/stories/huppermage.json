@@ -1,5 +1,5 @@
 {
-  "about": "Ours: the Huppermage School: the platform of Astrub, the night in the dormitory, the secret passage and the labyrinth. The platform ride and the Occullege are not playable yet.",
+  "about": "Ours: the Huppermage School: the platform of Astrub, the night in the dormitory, the secret passage, the labyrinth and the Occullege.",
   "npcs": [
     {"name": "Jang Offett, by the access platform", "kind": 3934, "world": 527, "x": 82, "y": 49, "altitude": 3, "direction": 3, "dialog": 3358}
   ],
@@ -27,6 +27,11 @@
     {"world": 1027, "until": 5638, "deed": {"quests": [2790]}}
   ],
   "snares": [
-    {"world": 1020, "x": -9, "y": -3, "reach": 4, "when": "IsAchievementRunning(2777) and IsAchievementObjectiveComplete(5652) and not IsAchievementObjectiveComplete(5597)", "deed": {"fight": 3918, "with": [3928, 3929], "won": {"goals": [5597]}}}
+    {"world": 1020, "x": -9, "y": -3, "reach": 4, "when": "IsAchievementRunning(2777) and IsAchievementObjectiveComplete(5652) and not IsAchievementObjectiveComplete(5597)", "deed": {"fight": 3918, "with": [3928, 3929], "won": {"goals": [5597]}}},
+    {"world": 527, "x": 79, "y": 42, "reach": 4, "when": "IsAchievementRunning(2775) and not IsAchievementObjectiveComplete(5594)", "deed": {"fight": 3948, "with": [3948, 3948], "rounds": 3, "won": {"goals": [5594]}}},
+    {"world": 1029, "x": 162, "y": 158, "reach": 2, "when": "IsAchievementRunning(2792) and not IsAchievementObjectiveComplete(5649) and GetAchievementVariable(\"occullege\") < 1", "deed": {"fight": 4767, "with": [4768, 4769], "won": {"notes": {"occullege": 1}, "travel": [1029, 105, 109, 0]}}},
+    {"world": 1029, "x": 105, "y": 105, "reach": 2, "when": "IsAchievementRunning(2792) and not IsAchievementObjectiveComplete(5649) and GetAchievementVariable(\"occullege\") == 1", "deed": {"fight": 4768, "with": [4767, 4768], "won": {"notes": {"occullege": 2}, "travel": [1029, 55, 54, 0]}}},
+    {"world": 1029, "x": 55, "y": 50, "reach": 2, "when": "IsAchievementRunning(2792) and not IsAchievementObjectiveComplete(5649) and GetAchievementVariable(\"occullege\") == 2", "deed": {"fight": 4769, "with": [4769, 4767], "won": {"notes": {"occullege": 3}, "travel": [1029, -53, -39, 0]}}},
+    {"world": 1029, "x": -53, "y": -43, "reach": 2, "when": "IsAchievementRunning(2792) and not IsAchievementObjectiveComplete(5649) and GetAchievementVariable(\"occullege\") == 3", "deed": {"fight": 5016, "with": [4767, 4768, 4769], "won": {"goals": [5649], "scene": [2081, 16543]}}}
   ]
 }

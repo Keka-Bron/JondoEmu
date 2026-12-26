@@ -7,6 +7,9 @@ public enum FightKind
 {
     Duel = 65,
 
+    /// <summary>Somebody has attacked another who had not agreed to it.</summary>
+    Players = 1,
+
     /// <summary>Against monsters, losing nothing when beaten.</summary>
     Monsters = 24,
 }
@@ -247,6 +250,9 @@ public sealed record DuelAnswer(byte Reason) : IToClient
 
 public sealed record DuelRequest(long TargetId, byte Kind)
 {
+    /// <summary>Out of the blue, and just for fun.</summary>
+    public const byte Attack = 1, ForFun = 2;
+
     public static DuelRequest Read(WireReader body)
     {
         long target = body.Long();

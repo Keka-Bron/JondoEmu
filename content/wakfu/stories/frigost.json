@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Frigost, the main story. The client places none of it: Chillberg on his ice floe, the hunters north of him, pirates in their lair, Deepboar in the village and his clinic, the library in its own house.",
+  "about": "Ours: Frigost, the main story: Chillberg, the hunters, the pirates, Deepboar's clinic, Sylargh's six levers, the zeppelin and the top of Harebourg Tower.",
   "npcs": [
     {"name": "Styffen Chillberg, on his ice floe", "kind": 2358, "world": 504, "x": 6, "y": -15, "altitude": 5, "direction": 3, "dialog": 1985},
     {"name": "David Croquette, at the camp of the Guild of Hunters", "kind": 2394, "world": 504, "x": 0, "y": -60, "altitude": 8, "direction": 3, "dialog": 2047},
@@ -53,6 +53,31 @@
     "4773": {"goals": [2210]},
     "4774": {"fight": 1127, "with": [1127, 1127], "won": {"goals": [2226]}}
   },
+  "touches": [
+    {"element": 18376, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 1}}},
+    {"element": 18381, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 2}, "when": "GetAchievementVariable(\"sylarghLevers\") == 1", "instead": {"notes": {"sylarghLevers": 0}}}},
+    {"element": 18382, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 3}, "when": "GetAchievementVariable(\"sylarghLevers\") == 2", "instead": {"notes": {"sylarghLevers": 0}}}},
+    {"element": 18380, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 4}, "when": "GetAchievementVariable(\"sylarghLevers\") == 3", "instead": {"notes": {"sylarghLevers": 0}}}},
+    {"element": 18383, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 5}, "when": "GetAchievementVariable(\"sylarghLevers\") == 4", "instead": {"notes": {"sylarghLevers": 0}}}},
+    {"element": 18384, "when": "IsAchievementRunning(1128) and not IsAchievementObjectiveComplete(2229)", "deed": {"notes": {"sylarghLevers": 6}, "goals": [2229], "when": "GetAchievementVariable(\"sylarghLevers\") == 5", "instead": {"notes": {"sylarghLevers": 0}}}},
+    {"element": 18543, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18543": 1}}},
+    {"element": 18544, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18544": 1}}},
+    {"element": 18545, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18545": 1}}},
+    {"element": 18546, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18546": 1}}},
+    {"element": 18547, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18547": 1}}},
+    {"element": 18548, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18548": 1}}},
+    {"element": 18549, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18549": 1}}},
+    {"element": 18550, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299)", "deed": {"notes": {"piston18550": 1}}},
+    {"element": 18346, "when": "IsAchievementRunning(1131) and not IsAchievementObjectiveComplete(2299) and GetAchievementVariable(\"piston18543\") == 1 and GetAchievementVariable(\"piston18544\") == 1 and GetAchievementVariable(\"piston18545\") == 1 and GetAchievementVariable(\"piston18546\") == 1 and GetAchievementVariable(\"piston18547\") == 1 and GetAchievementVariable(\"piston18548\") == 1 and GetAchievementVariable(\"piston18549\") == 1 and GetAchievementVariable(\"piston18550\") == 1", "deed": {"goals": [2299]}},
+    {"element": 18659, "when": "IsAchievementRunning(1143) and not IsAchievementObjectiveComplete(2234)", "deed": {"goals": [2234], "travel": [541, 12, 10, 39]}},
+    {"element": 18659, "when": "IsAchievementComplete(1143)", "deed": {"travel": [541, 12, 10, 39]}},
+    {"element": 18388, "when": "IsAchievementRunning(1245) and not IsAchievementObjectiveComplete(2235)", "deed": {"goals": [2235]}},
+    {"element": 18388, "when": "IsAchievementRunning(1249) and not IsAchievementObjectiveComplete(2316)", "deed": {"fight": 2383, "rounds": 5, "won": {"goals": [2316]}}},
+    {"element": 18346, "when": "IsAchievementObjectiveComplete(2299) or IsAchievementComplete(1131)", "deed": {"travel": [542, 10, 16, 1]}}
+  ],
+  "reveals": [
+    {"element": 18340, "when": "IsAchievementObjectiveComplete(2229) or IsAchievementComplete(1128)"}
+  ],
   "counters": {
     "nbFrigostPeauGlagla": {"kill": [2402, 2403, 2404, 2405]},
     "nbCargaisonTaroudium": {"kill": [2398, 2400, 2401]},
@@ -89,7 +114,14 @@
     "2246": {},
     "2247": {},
     "2248": {},
-    "2249": {}
+    "2249": {},
+    "2229": {},
+    "2071": {"world": 540},
+    "2299": {},
+    "2233": {"world": 542},
+    "2234": {},
+    "2235": {},
+    "2316": {}
   },
   "areas": [
     {"name": "Brrrblis with the Lurgi, below the hunters' camp", "world": 504, "x": -6, "y": -45, "radius": 6, "groups": 3, "smallest": 1, "biggest": 3, "maxLevel": 110, "monsters": [2402, 2403, 2404, 2405]},

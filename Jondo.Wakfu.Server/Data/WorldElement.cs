@@ -47,6 +47,10 @@ public enum ElementKind : short
     RanchChest = 86,
     RanchDoor = 87,
     EnchantingTable = 78,
+
+    /// <summary>Where the demonic pacts are offered, and where what they give is taken out.</summary>
+    PactBoard = 81,
+    PactAltar = 82,
 }
 
 /// <summary>Something to use that the client's own maps have: the client knows how it looks and where it is.</summary>

@@ -15,6 +15,7 @@ using Jondo.Wakfu.Server.Ladders;
 using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Nations;
 using Jondo.Wakfu.Server.Pets;
+using Jondo.Wakfu.Server.Pacts;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.Trade;
@@ -63,6 +64,7 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly RanchHandler _ranches;
     private readonly FurnitureHandler _furniture;
     private readonly MannersHandler _manners;
+    private readonly PactHandler _pacts;
     private readonly string _content;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
@@ -183,7 +185,7 @@ public sealed class WakfuServer : IAsyncDisposable
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
-        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action);
+        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action);
         bags.IsAway = _ranches.IsIn;
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _crafts.GetUp = machines.StandAsync;
@@ -212,9 +214,20 @@ public sealed class WakfuServer : IAsyncDisposable
         };
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
-        world.Before = nations.ArriveAsync;
+        _pacts = new PactHandler(storage.Pacts, _items, _scenery, _population, clock ?? TimeProvider.System, log)
+        {
+            GuildOf = nations.GuildOf, PartyOf = client => _parties.With(client), IsFighting = _fights.IsFighting,
+        };
+        _pacts.AddTo(_handlers);
+        (_fights.MayAttack, _fights.Fought) = (_pacts.MayAttack, _pacts.FoughtAsync);
+        _fights.ShareAsync = _crafts.ShareAsync = _pacts.ShareAsync;
+        world.Before = async client =>
+        {
+            await _pacts.ComeAsync(client);
+            await nations.ArriveAsync(client);
+        };
         world.Leaving = client => machines.StandAsync(client);
-        world.Arrivals.AddRange([companions.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);
@@ -244,6 +257,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
+        _pacts.UseClient();
         _nations.UseClient(folder);
         _machines.UseClient(folder);
         _steles.UseClient(folder);
@@ -342,6 +356,7 @@ public sealed class WakfuServer : IAsyncDisposable
                 await _guilds.LeaveAsync(client);
                 await _friends.LeaveAsync(client);
                 _manners.Leave(client);
+                _pacts.Forget(client);
                 _quests.Forget(client);
                 await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
