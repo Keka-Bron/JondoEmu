@@ -18,8 +18,8 @@
   "snares": [
     {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9968) and not IsAchievementObjectiveComplete(9969)", "deed": {"scene": [1450, 21249], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9969]}}},
     {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9996) and not IsAchievementObjectiveComplete(9997)", "deed": {"scene": [1450, 21392], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9997]}}},
-    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9987) and not IsAchievementObjectiveComplete(9988)", "deed": {"scene": [2453, 21269], "then": {"goals": [9988]}}},
-    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9998) and not IsAchievementObjectiveComplete(9999)", "deed": {"scene": [2452, 21264], "then": {"fight": 5252, "won": {"scene": [2452, 21375], "then": {"goals": [9999]}}}}}
+    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9987) and not IsAchievementObjectiveComplete(9988)", "deed": {"goals": [9988]}},
+    {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9998) and not IsAchievementObjectiveComplete(9999)", "deed": {"fight": 5252, "won": {"scene": [2452, 21375], "then": {"goals": [9999]}}}}
   ],
   "goals": {
     "9966": {},

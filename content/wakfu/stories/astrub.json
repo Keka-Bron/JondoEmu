@@ -51,5 +51,8 @@
     "6836": 4234,
     "6834": 4233,
     "6835": 4336
-  }
+  },
+  "snares": [
+    {"world": 527, "x": -29, "y": 120, "reach": 8, "when": "not IsAchievementRunning(2135) and not IsAchievementComplete(2135)", "deed": {"quests": [2135]}}
+  ]
 }

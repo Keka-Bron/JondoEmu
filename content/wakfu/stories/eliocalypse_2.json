@@ -1,7 +1,8 @@
 {
   "about": "Ours: Eliocalypse chapter 2. Boats and zaaps bring the player to each city; the client's own films close the goals its scripts close.",
   "npcs": [
-    {"name": "King Sheran Sharm, in his throne room", "kind": 1386, "world": 1264, "x": -70, "y": -108, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [1149]}
+    {"name": "King Sheran Sharm, in his throne room", "kind": 1386, "world": 1264, "x": -70, "y": -108, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [1149]},
+    {"name": "Sram, the Eminence Grise, in the prison", "kind": 5158, "world": 1273, "x": -1, "y": -1, "altitude": 0, "direction": 3, "dialog": 0}
   ],
   "replies": {
     "11714": 4779,
@@ -17,7 +18,11 @@
   ],
   "snares": [
     {"world": 1136, "x": -41, "y": -27, "reach": 3, "when": "IsAchievementObjectiveComplete(9755) and not IsAchievementObjectiveComplete(9756) and not IsDay()", "deed": {"scene": [2395, 20647], "cast": [5152, 5152, 5152, 5152, 5152], "then": {"scene": [2395, 20648], "cast": [5152], "then": {"scene": [2395, 20649], "cast": [5152, 5152, 5152, 5152], "then": {"scene": [2395, 20650], "cast": [5152], "then": {"scene": [2395, 20651], "cast": [5152], "then": {"goals": [9756]}}}}}}},
-    {"world": 1136, "x": 6, "y": -50, "reach": 6, "when": "IsAchievementObjectiveComplete(9789) and not IsAchievementObjectiveComplete(9790)", "deed": {"scene": [2400, 20739], "then": {"goals": [9790]}}}
+    {"world": 1136, "x": 6, "y": -50, "reach": 6, "when": "IsAchievementObjectiveComplete(9789) and not IsAchievementObjectiveComplete(9790)", "deed": {"scene": [2400, 20739], "then": {"goals": [9790]}}},
+    {"world": 848, "x": 0, "y": 0, "reach": 8, "when": "IsAchievementRunning(4704) and IsAchievementObjectiveComplete(9777) and not IsAchievementObjectiveComplete(9778)", "deed": {"travel": [1273, 0, -7, 0]}, "arriving": true},
+    {"world": 1273, "x": 0, "y": -7, "reach": 8, "when": "IsAchievementRunning(4704) and IsAchievementObjectiveComplete(9777) and not IsAchievementObjectiveComplete(9778)", "deed": {"scene": [2403, 20753], "cast": [5158], "then": {"fight": 5158, "won": {"scene": [2403, 20757], "cast": [], "then": {"goals": [9778], "travel": [848, 0, 0, 0]}}, "lost": {"travel": [848, 0, 0, 0]}}}, "arriving": true},
+    {"world": 848, "x": 0, "y": 0, "reach": 8, "when": "IsAchievementRunning(4705) and IsAchievementObjectiveComplete(9783) and not IsAchievementObjectiveComplete(9784)", "deed": {"travel": [1273, 0, -7, 0]}, "arriving": true},
+    {"world": 1273, "x": 0, "y": -7, "reach": 8, "when": "IsAchievementRunning(4705) and IsAchievementObjectiveComplete(9783) and not IsAchievementObjectiveComplete(9784)", "deed": {"scene": [2403, 20754], "cast": [5158], "then": {"fight": 5158, "won": {"scene": [2403, 20757], "cast": [], "then": {"goals": [9784], "travel": [848, 0, 0, 0]}}, "lost": {"travel": [848, 0, 0, 0]}}}, "arriving": true}
   ],
   "goals": {
     "9752": {"world": 1136},

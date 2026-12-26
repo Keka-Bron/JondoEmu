@@ -38,6 +38,8 @@ public sealed class SocialTests : IAsyncLifetime
         await client.WaitForAsync("EnterWorld");
         await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
         await client.WaitForAsync("ActorSpawnPhase");
+        await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await client.WaitForAsync("PlayedTime");         // it has been let in altogether by the time anything else is answered
         return (client, id);
     }
 

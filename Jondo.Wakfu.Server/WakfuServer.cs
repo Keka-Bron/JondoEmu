@@ -205,6 +205,11 @@ public sealed class WakfuServer : IAsyncDisposable
         _scenery.Reveals = _residents.Reveals;
         _fights.Found = _residents.FindAsync;
         (_residents.TakeAsync, _residents.GiveAsync) = (async (client, wanted, kamas) => await _quests.HandOverAsync(client, wanted, kamas), (client, item, quantity) => _items.GiveAsync(client, item, quantity));
+        looks.Emoted = async (client, emote) =>
+        {
+            await _quests.EmotedAsync(client, emote);
+            await _residents.EmotedAsync(client, emote);
+        };
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
         world.Before = nations.ArriveAsync;

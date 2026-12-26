@@ -13,7 +13,7 @@ namespace Jondo.Wakfu.Tests;
 public sealed class LooksTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
-    private const int GuardCostume = 9727, SweetTalker = 7749, SweetTalkerTitle = 68, Applauding = 8191, SomeKamas = 8050, JusticeSet = 12903, RoastRecipe = 19458, Roast = 3646;
+    private const int GuardCostume = 9727, SweetTalker = 7749, SweetTalkerTitle = 68, Laughing = 8201, SomeKamas = 8050, JusticeSet = 12903, RoastRecipe = 19458, Roast = 3646;
 
     private readonly CharacterStore _store = new();
     private WakfuServer _server = null!;
@@ -75,7 +75,7 @@ public sealed class LooksTests : IAsyncLifetime
         long staff = FakeAccounts.Staff.Length;
         long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
         var pockets = new Belongings(id, _store.Storage.Items, book);
-        foreach (int kind in new[] { GuardCostume, SweetTalker, Applauding, RoastRecipe, SomeKamas, JusticeSet })
+        foreach (int kind in new[] { GuardCostume, SweetTalker, Laughing, RoastRecipe, SomeKamas, JusticeSet })
             pockets.Add(kind, 1, out _);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
@@ -96,11 +96,16 @@ public sealed class LooksTests : IAsyncLifetime
             Assert.Equal(((int)CosmeticKind.Costume, 1, GuardCostume), (costume.Int(), costume.Int(), costume.Int()));
             WireReader title = await UseAsync(SweetTalker, "CosmeticsLearnt");
             Assert.Equal(((int)CosmeticKind.Title, 1, SweetTalkerTitle), (title.Int(), title.Int(), title.Int()));
-            WireReader emote = await UseAsync(Applauding, "EmoteLearnt");
-            Assert.Equal((20003, true), (emote.Int(), emote.Bool()));
-            await client.SayAsync("EmoteRequest", WorldChannel, new WireWriter().Int(20003).Long(id).ToArray());
+            WireReader emote = await UseAsync(Laughing, "EmoteLearnt");
+            Assert.Equal((20011, true), (emote.Int(), emote.Bool()));
+            await client.SayAsync("EmoteRequest", WorldChannel, new WireWriter().Int(20011).Long(id).ToArray());
             WireReader claps = await client.WaitForAsync("Emotes");
             Assert.Equal((Occupation.Begins, Occupation.Emoting, id), (claps.Byte(), claps.Short(), claps.Long()));
+            Assert.Equal(Occupation.Cancelled, (await client.WaitForAsync("Emotes")).Byte());
+            await client.SayAsync("SitRequest", WorldChannel, []);
+            WireReader sits = await client.WaitForAsync("Rests");
+            Assert.Equal((Occupation.Begins, Occupation.Resting, id), (sits.Byte(), sits.Short(), sits.Long()));
+            await client.SayAsync("SitRequest", WorldChannel, []);
             Assert.Equal(Occupation.Cancelled, (await client.WaitForAsync("Emotes")).Byte());
             WireReader recipe = await UseAsync(RoastRecipe, "RecipeLearnt");
             Assert.Equal((76, Roast), (recipe.Int(), recipe.Int()));
@@ -111,7 +116,7 @@ public sealed class LooksTests : IAsyncLifetime
             WireReader made = await client.WaitForAsync("PresetMade");
             Assert.Equal((0, 1, "Mine"), (made.Int(), made.Int(), made.ShortText()));
             Assert.All(book.Sets[261].Items, piece => Assert.Contains(_store.Storage.Items.Of(id), each => each.Kind == piece));
-            Assert.DoesNotContain(_store.Storage.Items.Of(id), each => each.Kind is GuardCostume or SweetTalker or Applauding or RoastRecipe or SomeKamas or JusticeSet);
+            Assert.DoesNotContain(_store.Storage.Items.Of(id), each => each.Kind is GuardCostume or SweetTalker or Laughing or RoastRecipe or SomeKamas or JusticeSet);
 
             await client.SayAsync("PresetUseRequest", WorldChannel, new WireWriter().Int(1).Long(id).Bool(true).ToArray());
             WireReader used = await client.WaitForAsync("PresetInUse");

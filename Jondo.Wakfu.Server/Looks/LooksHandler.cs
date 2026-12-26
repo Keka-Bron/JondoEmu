@@ -30,6 +30,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["EmoteRequest"] = (client, body) => EmoteAsync(client, EmoteRequest.Read(body));
+        handlers["SitRequest"] = (client, _) => SitAsync(client);
         handlers["PresetMakeRequest"] = (client, body) => MakeAsync(client, body.ShortText());
         handlers["PresetCopyRequest"] = (client, body) => CopyAsync(client, PresetCopyRequest.Read(body));
         handlers["PresetDropRequest"] = (client, body) => DropAsync(client, body.Int());
@@ -64,6 +65,22 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
             _ = EndAsync(client, asked.Emote, kind.Milliseconds);
     }
 
+    /// <summary>The order that everybody has to sit down; the same one again gets up.</summary>
+    private async Task SitAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character || IsBusy(client))
+            return;
+        bool sitting = client is { Emote: Emote.Sit, Rests: true };
+        await StopEmoteAsync(client);
+        if (sitting)
+            return;
+        (client.Emote, client.Rests) = (Emote.Sit, true);
+        var sits = new Rests(character.Id);
+        await client.SendAsync(sits);
+        await population.TellAroundAsync(client, sits);
+        await Emoted(client, Emote.Sit);
+    }
+
     private async Task EndAsync(WakfuConnection client, int emote, int milliseconds)
     {
         await Task.Delay(milliseconds);
@@ -85,8 +102,8 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     {
         if (client is not { Character: { } character, Emote: { } emote })
             return;
-        client.Emote = null;
-        var over = new Emotes(character.Id, emote) { State = Occupation.Cancelled };
+        IToClient over = client.Rests ? new Rests(character.Id, Occupation.Cancelled) : new Emotes(character.Id, emote) { State = Occupation.Cancelled };
+        (client.Emote, client.Rests) = (null, false);
         if (!itKnows)
             await client.SendAsync(over);
         await population.TellAroundAsync(client, over);
@@ -95,7 +112,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     /// <summary>All the account has to look like something, before its client shows any of its characters.</summary>
     public Task TellAsync(WakfuConnection client) => client.Account is not { Id: var account } ? Task.CompletedTask : client.SendAsync(new KnownLooks(
         Enum.GetValues<CosmeticKind>().SelectMany(kind => store.Learnt(account, LessonOf(kind)).Select(id => (kind, id))),
-        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), store.Learnt(account, Lesson.Emote), store.Learnt(account, Lesson.Furniture)));
+        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture)));
 
     public OutfitSheet OutfitOf(long account, long character) => PresetOf(account, character) is not { } preset ? OutfitSheet.None : new OutfitSheet
     {
@@ -120,7 +137,9 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     public bool Knows(WakfuConnection client, CosmeticKind kind, int id) =>
         client.Account is { } account && store.Learnt(account.Id, LessonOf(kind)).Contains(id);
 
-    public bool KnowsEmote(WakfuConnection client, int emote) => client.Account is { } account && store.Learnt(account.Id, Lesson.Emote).Contains(emote);
+    public bool KnowsEmote(WakfuConnection client, int emote) => client.Account is { } account && EmotesOf(account.Id).Contains(emote);
+
+    private int[] EmotesOf(long account) => [.. Emote.FromTheStart.Union(store.Learnt(account, Lesson.Emote))];
 
     public bool KnowsRecipe(WakfuConnection client, int recipe) => client.Account is { } account && store.Learnt(account.Id, Lesson.Recipe).Contains(recipe);
 

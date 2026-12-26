@@ -28,7 +28,15 @@
     "15116": 7041,
     "15117": 7042,
     "15118": 7042,
-    "15119": 7043
+    "15119": 7043,
+    "14323": 0,
+    "14329": 0,
+    "14322": 0,
+    "14325": 0,
+    "14326": 0,
+    "14324": 0,
+    "14328": 0,
+    "14327": 0
   },
   "deeds": {
     "14174": {"quests": [5462]},
@@ -42,14 +50,26 @@
     "15120": {"fight": 5718},
     "15122": {"scene": [2589, 23580], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}},
     "15123": {"scene": [2589, 23581], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}},
-    "15124": {"scene": [2589, 23582], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}}
+    "15124": {"scene": [2589, 23582], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [11465], "travel": [1448, 168, -154, 0]}},
+    "14323": {"goals": [11222]},
+    "14329": {"goals": [11223]},
+    "14322": {"goals": [11224]},
+    "14325": {"goals": [11225]},
+    "14326": {"goals": [11226]},
+    "14324": {"goals": [11227]},
+    "14328": {"goals": [11228]},
+    "14327": {"goals": [11229]},
+    "15201": {"when": "IsAchievementRunning(5555)", "travel": [1448, 163, -152, 0]},
+    "15202": {"when": "IsAchievementRunning(5555)", "travel": [1448, 163, -152, 0]}
   },
   "welcomes": [
     {"world": 1401, "until": 11244, "deed": {"when": "IsAchievementRunning(5332) and not IsAchievementObjectiveComplete(11244)", "scene": [2588, 23100], "cast": [5617, 5152], "then": {"goals": [11244]}}},
     {"world": 1407, "until": 11210, "deed": {"when": "IsAchievementRunning(5334) and not IsAchievementObjectiveComplete(11210)", "scene": [2602, 23358], "cast": [5727, 5681, 5681, 5681], "then": {"fight": 5681, "with": [5681, 5681], "won": {"scene": [2602, 23360], "cast": [5727], "then": {"goals": [11210]}}}}}
   ],
   "snares": [
-    {"world": 1401, "x": -39, "y": -153, "reach": 4, "when": "IsAchievementRunning(5333) and not IsAchievementObjectiveComplete(11267)", "deed": {"scene": [2588, 23335], "cast": [5727], "then": {"goals": [11267]}}}
+    {"world": 1401, "x": -39, "y": -153, "reach": 4, "when": "IsAchievementRunning(5333) and not IsAchievementObjectiveComplete(11267)", "deed": {"scene": [2588, 23335], "cast": [5727], "then": {"goals": [11267]}}},
+    {"world": 1423, "x": 20, "y": 6, "reach": 4, "when": "IsAchievementRunning(5555) and IsAchievementObjectiveComplete(11481) and not IsAchievementObjectiveComplete(11482)", "deed": {"travel": [1448, 163, -152, 0]}},
+    {"world": 1448, "x": 165, "y": -154, "reach": 8, "when": "IsAchievementRunning(5555) and IsAchievementObjectiveComplete(11481) and not IsAchievementObjectiveComplete(11482)", "deed": {"fight": 5718, "damage": 5000000, "won": {"goals": [11482]}, "lost": {"travel": [1423, 0, 0, 0]}}, "arriving": true}
   ],
   "goals": {
     "11030": {"world": 1401},
@@ -66,5 +86,8 @@
     "11267": {},
     "11465": {},
     "11466": {}
-  }
+  },
+  "touches": [
+    {"element": 35165, "when": "IsAchievementActive(5334) and IsAchievementObjectiveComplete(11213) and not IsAchievementComplete(5463)", "deed": {"quests": [5463], "dialog": 6452}}
+  ]
 }

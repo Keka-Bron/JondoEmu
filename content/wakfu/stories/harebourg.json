@@ -9,7 +9,11 @@
   ],
   "touches": [
     {"element": 18088, "when": "IsAchievementRunning(1190) and IsAchievementObjectiveComplete(2149) and IsAchievementObjectiveComplete(2311) and IsAchievementObjectiveComplete(2313) and not IsAchievementObjectiveComplete(2315)", "deed": {"goals": [2315]}},
-    {"element": 20146, "when": "IsAchievementRunning(1422) and not IsAchievementObjectiveComplete(2614)", "deed": {"goals": [2614], "travel": [603, 0, -15, 6]}}
+    {"element": 20146, "when": "IsAchievementRunning(1422) and not IsAchievementObjectiveComplete(2614)", "deed": {"goals": [2614], "travel": [603, 0, -15, 6]}},
+    {"element": 18090, "deed": {"travel": [524, -23, -13, 3]}, "when": ""},
+    {"element": 19712, "deed": {"travel": [602, 1, -1, 0]}, "when": ""},
+    {"element": 19713, "deed": {"travel": [602, 6, -72, 0]}, "when": ""},
+    {"element": 20088, "deed": {"travel": [602, 1, -1, 0]}, "when": ""}
   ],
   "snares": [
     {"world": 602, "x": 6, "y": -75, "reach": 5, "when": "IsAchievementRunning(1492) and not IsAchievementObjectiveComplete(2792)", "deed": {"goals": [2792]}}

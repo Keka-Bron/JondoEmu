@@ -12,7 +12,7 @@
     "15198": {"goals": [11470]}
   },
   "snares": [
-    {"world": 1400, "x": 0, "y": -37, "reach": 4, "when": "IsAchievementObjectiveComplete(10908) and not IsAchievementObjectiveComplete(10909)", "deed": {"scene": [2563, 22731], "then": {"goals": [10909]}}}
+    {"world": 1400, "x": 0, "y": -37, "reach": 4, "when": "IsAchievementObjectiveComplete(10908) and not IsAchievementObjectiveComplete(10909)", "deed": {"scene": [2563, 22731], "goals": [10909]}}
   ],
   "goals": {
     "10109": {},

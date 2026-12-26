@@ -168,8 +168,21 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
     public IEnumerable<FightSpell> Castable => Lasting.FindLast(each => each.Instead is not null)?.Instead ?? Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
 
-    public int MostActionPoints => Math.Max(0, Who.ActionPoints + Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower));
-    public int MostMovementPoints => Lasting.FindLast(each => each.Effect.Action == EffectAction.SetMovementPoints)?.Value ?? Math.Max(0, Who.MovementPoints + Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower));
+    public int MostActionPoints => Math.Max(0, _ownActionPoints + ActionPointsBoost);
+    public int MostMovementPoints => Math.Max(0, _ownMovementPoints + MovementPointsBoost);
+
+    private int _ownActionPoints = who.ActionPoints, _ownMovementPoints = who.MovementPoints;
+    private int ActionPointsBoost => Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower);
+    private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower);
+
+    /// <summary>Leaves it with some points now, and in each of its turns when told so.</summary>
+    public void SetPoints(bool ofAction, int amount, bool everyTurn)
+    {
+        if (ofAction)
+            (ActionPoints, _ownActionPoints) = (amount, everyTurn ? amount - ActionPointsBoost : _ownActionPoints);
+        else
+            (MovementPoints, _ownMovementPoints) = (amount, everyTurn ? amount - MovementPointsBoost : _ownMovementPoints);
+    }
 
     private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
 

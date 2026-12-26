@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Nations, chapter 5: the sunken temple door, the hangar and the Nemotilus, the temple and Gankr. The diving exam and the pools are not playable yet.",
+  "about": "Ours: Nations, chapter 5: the sunken temple door, the hangar and the Nemotilus, the temple and Gankr. The emote puzzles, the diving exam and the pool dives are not playable yet.",
   "npcs": [
     {"name": "Milo Tchatch, at the International Furrows", "kind": 3831, "world": 1135, "x": -46, "y": 77, "altitude": -60, "direction": 3, "dialog": 0, "dialogs": [3739, 5219]},
     {"name": "Milo Tchatch, at the sunken temple door", "kind": 4152, "world": 1003, "x": -11, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3757, 3754]},
@@ -8,7 +8,11 @@
     {"name": "Captain of the Smash'kull", "kind": 4176, "world": 1096, "x": -12, "y": 13, "altitude": 0, "direction": 3, "dialog": 3733, "dialogs": [3710, 3752, 3736]},
     {"name": "Captain Nautilor, at the hangar", "kind": 4170, "world": 1096, "x": -25, "y": 0, "altitude": 0, "direction": 3, "dialog": 3719, "dialogs": [3737, 3720, 3715]},
     {"name": "Captain Nautilor, aboard the Nemotilus", "kind": 4170, "world": 1098, "x": -23, "y": 1, "altitude": -5, "direction": 3, "dialog": 3750, "dialogs": [3725]},
-    {"name": "Merkator", "kind": 2708, "world": 1099, "x": -7, "y": -108, "altitude": 0, "direction": 3, "dialog": 3711}
+    {"name": "Merkator", "kind": 2708, "world": 1099, "x": -7, "y": -108, "altitude": 0, "direction": 3, "dialog": 3711},
+    {"name": "Amelia Hartlyss, in the temple gallery", "kind": 4149, "world": 1095, "x": -11, "y": 2, "altitude": 0, "direction": 3, "dialog": 3760},
+    {"name": "Jenry Hones Jr., in the temple gallery", "kind": 3931, "world": 1095, "x": -21, "y": 2, "altitude": 0, "direction": 3, "dialog": 3759},
+    {"name": "Laura Craft, in the temple gallery", "kind": 4150, "world": 1095, "x": -28, "y": 10, "altitude": -8, "direction": 3, "dialog": 3764},
+    {"name": "Milo Tchatch, in the temple gallery", "kind": 4151, "world": 1095, "x": -28, "y": -11, "altitude": 8, "direction": 3, "dialog": 3766}
   ],
   "replies": {
     "9407": 3740,
@@ -75,7 +79,7 @@
     "6331": {"use": [27258]},
     "6332": {"use": [27258]},
     "6334": {},
-    "6337": {"world": 1101},
+    "6337": {},
     "6338": {"kill": [5855, 4994]},
     "6336": {},
     "6344": {},
@@ -85,24 +89,69 @@
     "6400": {},
     "6401": {},
     "6350": {},
-    "6355": {"kill": [4756, 4757, 4758, 1909, 1921]}
+    "6355": {"kill": [4756, 4757, 4758, 1909, 1921]},
+    "6311": {"times": 8},
+    "6321": {},
+    "6340": {},
+    "6341": {}
   },
   "ends": {
     "9391": 6318,
     "9373": 6350
   },
+  "touches": [
+    {"element": 27307, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3758}},
+    {"element": 27309, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3765}},
+    {"element": 27308, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3765}},
+    {"element": 27310, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3763}},
+    {"element": 27311, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3768}},
+    {"element": 27314, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3769}},
+    {"element": 27312, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3770}}
+  ],
   "snares": [
-    {"world": 1095, "x": -64, "y": 0, "reach": 6, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6106)", "deed": {"fight": 4165, "won": {"goals": [6106]}}},
+    {"world": 1095, "x": -69, "y": 0, "reach": 2, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6311) and not IsAchievementObjectiveComplete(6106)", "deed": {"fight": 4165, "won": {"goals": [6106]}}},
     {"world": 1095, "x": -72, "y": 0, "reach": 3, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6313) and IsAchievementObjectiveComplete(6106)", "deed": {"goals": [6313]}},
     {"world": 1099, "x": 2, "y": 0, "reach": 6, "when": "IsAchievementRunning(3011) and not IsAchievementObjectiveComplete(6334) and IsAchievementObjectiveComplete(6329)", "deed": {"fight": 4135, "won": {"goals": [6334]}}},
-    {"world": 1101, "x": -3, "y": -48, "reach": 12, "when": "IsAchievementRunning(3012) and not IsAchievementObjectiveComplete(6336) and IsAchievementObjectiveComplete(6338)", "deed": {"goals": [6336]}},
+    {"world": 1100, "x": -7, "y": 12, "reach": 7, "when": "IsAchievementRunning(3012) and not IsAchievementObjectiveComplete(6336)", "deed": {"fight": 5855, "with": [5855, 5855], "won": {"goals": [6337, 6338, 6336]}}},
+    {"world": 1100, "x": -19, "y": 12, "reach": 6, "when": "IsAchievementRunning(3012) and IsAchievementObjectiveComplete(6340) and IsAchievementObjectiveComplete(6341) and not IsAchievementObjectiveComplete(6339)", "deed": {"goals": [6342, 6339], "travel": [1117, 0, 1, 0]}},
     {"world": 1102, "x": -12, "y": 0, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6400)", "deed": {"fight": 4139, "won": {"goals": [6400]}, "with": [4138]}},
     {"world": 1102, "x": -33, "y": -19, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6345) and IsAchievementObjectiveComplete(6400)", "deed": {"fight": 4140, "won": {"goals": [6401, 6345, 6344]}}},
-    {"world": 1102, "x": -18, "y": -55, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6346) and IsAchievementObjectiveComplete(6344)", "deed": {"fight": 4171, "won": {"goals": [6346]}}}
+    {"world": 1102, "x": -18, "y": -55, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6346) and IsAchievementObjectiveComplete(6344)", "deed": {"fight": 4171, "won": {"goals": [6346]}}},
+    {"world": 1095, "x": -23, "y": 0, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.hall\") == 1)", "deed": {"travel": [1095, -19, 0, 0]}},
+    {"world": 1095, "x": -38, "y": -11, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.north\") == 1)", "deed": {"travel": [1095, -34, -11, 9]}},
+    {"world": 1095, "x": -38, "y": 10, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.south\") == 1)", "deed": {"travel": [1095, -34, 10, -7]}},
+    {"world": 1095, "x": -48, "y": 0, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1)", "deed": {"travel": [1095, -45, -1, 0]}},
+    {"world": 1095, "x": -65, "y": 0, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.fear\") == 1 and GetAchievementVariable(\"temple.rest\") == 1 and GetAchievementVariable(\"temple.sit\") == 1)", "deed": {"travel": [1095, -61, 0, 1]}},
+    {"world": 1103, "x": 0, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementRunning(3010) and not IsAchievementObjectiveComplete(6321)", "deed": {"puzzle": {"start": [0, 0, 0], "crate": 4173, "crates": [[-3, 8, 0], [-1, 10, 0], [0, 7, 0]], "fetch": [[-1, 8, 0]], "mark": 1150, "states": [[4573, 1], [4525, 1], [4086, 6]]}, "won": {"goals": [6321], "travel": [1096, -10, 20, 4]}, "lost": {"travel": [1096, -10, 20, 4]}}},
+    {"world": 1101, "x": -5, "y": -50, "reach": 2, "arriving": true, "when": "IsAchievementRunning(3012) and not IsAchievementObjectiveComplete(6341)", "deed": {"puzzle": {"start": [-5, -50, 0], "crate": 4173, "crates": [[0, -48, 0], [3, -49, 0], [1, -50, 0]], "fetch": [[2, -48, 0]], "mark": 1151, "states": [[4573, 1], [4525, 1], [4086, 6]]}, "won": {"goals": [6341], "travel": [1100, -7, 10, 0]}, "lost": {"travel": [1100, -7, 10, 0]}}},
+    {"world": 1101, "x": -4, "y": 75, "reach": 2, "arriving": true, "when": "IsAchievementRunning(3012) and not IsAchievementObjectiveComplete(6340)", "deed": {"puzzle": {"start": [-4, 75, 0], "crate": 4173, "crates": [[0, 78, 0], [3, 79, 0], [1, 75, 0]], "fetch": [[1, 79, 0]], "mark": 1151, "states": [[4573, 1], [4525, 1], [4086, 6]]}, "won": {"goals": [6340], "travel": [1100, -8, 19, 0]}, "lost": {"travel": [1100, -8, 19, 0]}}},
+    {"world": 1095, "x": -18, "y": -2, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -18, "y": 0, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.hall\") == 1", "emote": 20001, "deed": {"notes": {"temple.hall": 1}, "goals": [6311], "scene": [2200, 17955], "cast": [0, 0, 4151, 4149, 3931, 0, 4150]}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -18, "y": 2, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": -13, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.north\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": 20011, "deed": {"when": "GetAchievementVariable(\"temple.south\") == 1", "notes": {"temple.north": 1}, "goals": [6311], "scene": [2200, 18040], "cast": [0, 0, 4151, 4149, 0], "instead": {"notes": {"temple.north": 1}, "goals": [6311]}}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": -11, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.north\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": -9, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.north\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": 8, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.south\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": 20003, "deed": {"when": "GetAchievementVariable(\"temple.north\") == 1", "notes": {"temple.south": 1}, "goals": [6311], "scene": [2200, 18040], "cast": [0, 0, 4151, 4149, 0], "instead": {"notes": {"temple.south": 1}, "goals": [6311]}}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": 10, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.south\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -34, "y": 12, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.south\") == 1 and GetAchievementVariable(\"temple.hall\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": -15, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.north\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": -13, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.north\") == 1", "emote": 20002, "deed": {"when": "GetAchievementVariable(\"temple.tears\") == 1", "notes": {"temple.anger": 1}, "goals": [6311], "scene": [2200, 18075], "cast": [0, 0, 4151, 4149], "instead": {"notes": {"temple.anger": 1}, "goals": [6311]}}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": -11, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.north\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": 10, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.tears\") == 1 and GetAchievementVariable(\"temple.south\") == 1", "emote": 20005, "deed": {"when": "GetAchievementVariable(\"temple.anger\") == 1", "notes": {"temple.tears": 1}, "goals": [6311], "scene": [2200, 18075], "cast": [0, 0, 4151, 4149], "instead": {"notes": {"temple.tears": 1}, "goals": [6311]}}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": 12, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.tears\") == 1 and GetAchievementVariable(\"temple.south\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -48, "y": 14, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.tears\") == 1 and GetAchievementVariable(\"temple.south\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -64, "y": -17, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.fear\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -64, "y": -15, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.fear\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -64, "y": -13, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.fear\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": 20008, "deed": {"notes": {"temple.fear": 1}, "goals": [6311]}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -63, "y": 13, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.rest\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -63, "y": 15, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.rest\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -63, "y": 17, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not GetAchievementVariable(\"temple.rest\") == 1 and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1", "emote": 20007, "deed": {"notes": {"temple.rest": 1}, "goals": [6311]}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -61, "y": -2, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1 and not GetAchievementVariable(\"temple.sit\") == 1", "emote": 20015, "deed": {"notes": {"temple.sit": 1}, "goals": [6311]}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -60, "y": 0, "reach": 4, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1 and not GetAchievementVariable(\"temple.sit\") == 1 and not GetAchievementVariable(\"temple.coral\") == 1", "deed": {"notes": {"temple.coral": 1}, "scene": [2200, 18099], "cast": [-1]}},
+    {"world": 1095, "x": -61, "y": 0, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1 and not GetAchievementVariable(\"temple.sit\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}},
+    {"world": 1095, "x": -61, "y": 2, "reach": 0, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and GetAchievementVariable(\"temple.anger\") == 1 and GetAchievementVariable(\"temple.tears\") == 1 and not GetAchievementVariable(\"temple.sit\") == 1", "emote": -1, "deed": {}, "wrong": {"fight": 4162, "with": [4161]}}
   ],
   "areas": [
-    {"name": "Sacred Pools, the Koutoulou creatures", "world": 1101, "x": -3, "y": -48, "radius": 6, "groups": 2, "biggest": 2, "maxLevel": 55, "monsters": [5855]},
-    {"name": "Sacred Pools, the greater Koutoulou", "world": 1101, "x": -3, "y": 74, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 120, "monsters": [4994]},
     {"name": "Amakna pastures, the Moogrrs", "world": 1134, "x": 97, "y": 103, "radius": 6, "groups": 2, "biggest": 2, "maxLevel": 48, "monsters": [4756, 4757]}
   ],
   "finds": [

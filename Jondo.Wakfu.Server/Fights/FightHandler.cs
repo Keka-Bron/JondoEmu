@@ -217,13 +217,13 @@ public sealed partial class FightHandler(
     public async Task PuzzleAsync(WakfuConnection client, Puzzle puzzle, Func<WakfuConnection, bool, Task> after)
     {
         if (client.Character is not { } character || IsFighting(client) || Challengers is not { } challengers || population.Monsters is not { } monsters
-            || challengers.KindOf(puzzle.Crate) is not { } crate)
+            || puzzle.Crates.Count > 0 && challengers.KindOf(puzzle.Crate) is null)
             return;
         Place start = character.Place with { X = puzzle.Start[0], Y = puzzle.Start[1], Altitude = (short)puzzle.Start[2] };
         var group = new MonsterGroup(0, new MonsterArea(start.World, start.X, start.Y, 0, 0, [puzzle.Crate]) { Passing = true },
-            [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), crate, crate.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))]) { After = after };
-        log($"character {character.Id} plays with {group.Monsters.Count} crates");
-        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), new Arena(start, walks.Maps, level: true), [challengers.Playing(character, client, puzzle.State) with { Place = start }],
+            [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), challengers.KindOf(puzzle.Crate)!, challengers.KindOf(puzzle.Crate)!.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))]) { After = after };
+        log($"character {character.Id} plays a game with {group.Monsters.Count} crates");
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), new Arena(start, walks.Maps, level: true, puzzle.Centre), [challengers.Playing(character, client, puzzle) with { Place = start }],
             [.. challengers.Of(group).Select(each => each with { FromWave = true })], clock, EndAsync, puzzle) { Log = log, Elsewhere = Ask, Against = group });
     }
 
@@ -478,7 +478,7 @@ public sealed partial class FightHandler(
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);
-            if (group is not null && fight.Fighters.Any(fighter => fighter.Who.IsPlayer && fighter.Who.Client == client && !fighter.Alive))
+            if (group is not null && !fight.IsGame && fight.Fighters.Any(fighter => fighter.Who.IsPlayer && fighter.Who.Client == client && !fighter.Alive))
                 await Fell(client);
             if (group?.After is { } after)
                 await after(client, won);

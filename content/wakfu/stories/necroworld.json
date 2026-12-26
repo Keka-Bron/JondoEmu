@@ -6,7 +6,7 @@
     "13833": {"takes": {"31592": 10}, "goals": [10964]}
   },
   "snares": [
-    {"world": 1365, "x": -10, "y": 35, "reach": 8, "when": "IsAchievementRunning(5276) and IsAchievementObjectiveComplete(10957) and not IsAchievementObjectiveComplete(10966)", "deed": {"scene": [2568, 22761], "then": {"goals": [10966]}}}
+    {"world": 1365, "x": -10, "y": 35, "reach": 8, "when": "IsAchievementRunning(5276) and IsAchievementObjectiveComplete(10957) and not IsAchievementObjectiveComplete(10966)", "deed": {"scene": [2568, 22761], "goals": [10966]}}
   ],
   "goals": {
     "10962": {},

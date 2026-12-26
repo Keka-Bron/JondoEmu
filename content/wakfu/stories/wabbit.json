@@ -9,7 +9,13 @@
     {"name": "Wabbit Stewawd, at the Fowtwess", "kind": 5578, "world": 1384, "x": -265, "y": -272, "altitude": 40, "direction": 3, "dialog": 6017},
     {"name": "Guawd of the Kween's Cawwots", "kind": 5586, "world": 1384, "x": -288, "y": -186, "altitude": 12, "direction": 3, "dialog": 6084},
     {"name": "Siw Bows, hiding in the warehouse", "kind": 2584, "world": 598, "x": 0, "y": 0, "altitude": 3, "direction": 3, "dialog": 0, "acts": {"410": {"when": "IsAchievementRunning(1482) and not IsAchievementObjectiveComplete(2753)", "fight": 2584, "won": {"goals": [2753]}}}},
-    {"name": "Pwofessow Womewo, in his fowbidden labowatowy", "kind": 2625, "world": 593, "x": -4, "y": 8, "altitude": 2, "direction": 3, "dialog": 2259}
+    {"name": "Pwofessow Womewo, in his fowbidden labowatowy", "kind": 2625, "world": 593, "x": -4, "y": 8, "altitude": 2, "direction": 3, "dialog": 2259},
+    {"name": "Lenald Resident, young 1", "kind": 5534, "world": 1384, "x": -59, "y": -37, "altitude": 1, "direction": 3, "dialog": 0, "acts": {"1259": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldHostiles\") == 0 and not IsAchievementObjectiveComplete(10738)", "goals": [10738]}, "1274": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldAmicaux\") == 0 and not IsAchievementObjectiveComplete(10742)", "goals": [10742]}}},
+    {"name": "Lenald Resident, young 2", "kind": 5534, "world": 1384, "x": -44, "y": -36, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"1259": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldHostiles\") == 1 and not IsAchievementObjectiveComplete(10738)", "goals": [10738]}, "1274": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldAmicaux\") == 1 and not IsAchievementObjectiveComplete(10742)", "goals": [10742]}}},
+    {"name": "Lenald Resident, young 3", "kind": 5534, "world": 1384, "x": -30, "y": -36, "altitude": 1, "direction": 3, "dialog": 0, "acts": {"1259": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldHostiles\") == 2 and not IsAchievementObjectiveComplete(10738)", "goals": [10738]}, "1274": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsLenaldAmicaux\") == 2 and not IsAchievementObjectiveComplete(10742)", "goals": [10742]}}},
+    {"name": "Lenald Resident, older 1", "kind": 5575, "world": 1384, "x": -58, "y": -64, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"1276": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldHostiles\") == 0 and not IsAchievementObjectiveComplete(10820)", "goals": [10820]}, "1277": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldAmicaux\") == 0 and not IsAchievementObjectiveComplete(10821)", "goals": [10821]}}},
+    {"name": "Lenald Resident, older 2", "kind": 5575, "world": 1384, "x": -44, "y": -64, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"1276": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldHostiles\") == 1 and not IsAchievementObjectiveComplete(10820)", "goals": [10820]}, "1277": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldAmicaux\") == 1 and not IsAchievementObjectiveComplete(10821)", "goals": [10821]}}},
+    {"name": "Lenald Resident, older 3", "kind": 5575, "world": 1384, "x": -30, "y": -64, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"1276": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldHostiles\") == 2 and not IsAchievementObjectiveComplete(10820)", "goals": [10820]}, "1277": {"when": "IsAchievementRunning(5176) and GetAchievementVariable(\"nbConversationsOldLenaldAmicaux\") == 2 and not IsAchievementObjectiveComplete(10821)", "goals": [10821]}}}
   ],
   "deeds": {
     "5220": {"quests": [1478]},
@@ -58,7 +64,11 @@
     "10836": {"talk": [5537, 5536, 2613]},
     "10839": {"talk": [5539]},
     "10758": {"talk": [5546]},
-    "10762": {"talk": [5540]}
+    "10762": {"talk": [5540]},
+    "10738": {},
+    "10820": {},
+    "10742": {},
+    "10821": {}
   },
   "areas": [
     {"name": "Cawwot Hawvestews in revolt, near the throne room", "world": 1393, "x": 585, "y": 574, "radius": 5, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 145, "monsters": [2633]},

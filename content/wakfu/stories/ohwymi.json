@@ -92,7 +92,7 @@
   "snares": [
     {"world": 792, "x": -40, "y": -135, "reach": 10, "when": "IsAchievementRunning(1846)", "deed": {"goals": [3848], "fight": 3027, "won": {"goals": [3844]}}},
     {"world": 796, "x": -3, "y": 30, "reach": 12, "when": "IsAchievementRunning(1760)", "deed": {"goals": [3826]}},
-    {"world": 801, "x": 26, "y": 25, "reach": 5, "when": "IsAchievementRunning(1757)", "deed": {"goals": [3823]}}
+    {"world": 801, "x": 14, "y": 0, "reach": 4, "when": "IsAchievementRunning(1757)", "deed": {"goals": [3823], "travel": [801, 26, 28, -25]}}
   ],
   "touches": [
     {"element": 21892, "when": "IsAchievementRunning(1744)", "deed": {"goals": [3841]}},
@@ -100,7 +100,7 @@
     {"element": 21893, "when": "IsAchievementRunning(1744)", "deed": {"goals": [3842]}},
     {"element": 21935, "when": "IsAchievementRunning(1745)", "deed": {"goals": [3431], "travel": [799, -1, 2, -1]}},
     {"element": 21935, "when": "IsAchievementActive(1745)", "deed": {"travel": [799, -1, 2, -1]}},
-    {"element": 21934, "when": "IsAchievementActive(1752)", "deed": {"travel": [800, -19, -9, 18]}},
+    {"element": 21934, "when": "IsAchievementActive(1752)", "deed": {"travel": [800, -23, -2, 1]}},
     {"element": 22320, "when": "IsAchievementActive(1756)", "deed": {"travel": [801, 0, 1, 0]}},
     {"element": 22012, "when": "IsAchievementRunning(1759)", "deed": {"goals": [3849], "travel": [796, 1, 3, 0]}},
     {"element": 22012, "when": "IsAchievementComplete(1759)", "deed": {"travel": [796, 1, 3, 0]}},
@@ -109,7 +109,8 @@
     {"element": 21944, "when": "IsAchievementRunning(1765)", "deed": {"goals": [3833]}},
     {"element": 22165, "when": "IsAchievementRunning(1766)", "deed": {"goals": [3837], "travel": [805, 2, 0, 0]}},
     {"element": 22165, "when": "IsAchievementActive(1766)", "deed": {"travel": [805, 2, 0, 0]}},
-    {"element": 22301, "when": "IsAchievementActive(1772)", "deed": {"travel": [807, 0, 52, -12]}}
+    {"element": 22301, "when": "IsAchievementActive(1772)", "deed": {"travel": [807, 0, 52, -12]}},
+    {"element": 21781, "when": "IsAchievementActive(1757)", "deed": {"travel": [801, 2, 0, 0]}}
   ],
   "counters": {
     "nbSaharachColleRecolted": {"collect": [318]}

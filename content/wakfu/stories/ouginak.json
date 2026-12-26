@@ -4,7 +4,9 @@
     {"name": "Verna the Unfazed, in the Ouginak Village", "kind": 4549, "world": 1157, "x": -33, "y": -29, "altitude": 40, "direction": 3, "dialog": 4036},
     {"name": "Verna the Unfazed, in the camp at Ohwymi", "kind": 4549, "world": 792, "x": -117, "y": -123, "altitude": -80, "direction": 3, "dialog": 4036},
     {"name": "Bay Toven, in Astrub", "kind": 4069, "world": 527, "x": -219, "y": -46, "altitude": 5, "direction": 3, "dialog": 3641},
-    {"name": "Andy Ago, fishing in Astrub", "kind": 4068, "world": 527, "x": -20, "y": 149, "altitude": 5, "direction": 3, "dialog": 3617, "says": [{"dialog": 3621, "when": "IsAchievementObjectiveComplete(8257) and not IsAchievementComplete(3885)"}]}
+    {"name": "Andy Ago, fishing in Astrub", "kind": 4068, "world": 527, "x": -20, "y": 149, "altitude": 5, "direction": 3, "dialog": 3617, "says": [{"dialog": 3621, "when": "IsAchievementObjectiveComplete(8257) and not IsAchievementComplete(3885)"}]},
+    {"name": "Karlin, at the entrance of the Ouginak camp", "kind": 4551, "world": 792, "x": -115, "y": -123, "altitude": -80, "direction": 3, "dialog": 0, "actions": {"922": 4027}},
+    {"name": "Karlin, at the gate of the Ouginak Village", "kind": 4551, "world": 1157, "x": -31, "y": -29, "altitude": 38, "direction": 3, "dialog": 0, "acts": {"926": {"travel": [792, -117, -121, -80]}}}
   ],
   "replies": {
     "10218": 4070,
@@ -12,7 +14,8 @@
     "13538": 5926
   },
   "deeds": {
-    "10186": {"goals": [8203]}
+    "10186": {"goals": [8203]},
+    "10141": {"travel": [1157, -30, -29, 34]}
   },
   "welcomes": [
     {"world": 711, "until": 8274, "deed": {"when": "IsAchievementRunning(3878)", "goals": [8274]}},

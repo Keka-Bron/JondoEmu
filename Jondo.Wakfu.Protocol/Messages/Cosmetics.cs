@@ -147,6 +147,12 @@ public sealed record EmoteRequest(int Emote, long Target)
     public static EmoteRequest Read(WireReader body) => new(body.Int(), body.Long());
 }
 
+/// <summary>Somebody sits down on the ground, or gets up.</summary>
+public sealed record Rests(long CharacterId, byte State = Occupation.Begins) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Resting).Long(CharacterId).Block([]);
+}
+
 /// <summary>Somebody does an emote, or leaves it.</summary>
 /// <param name="Target">Whom it is done to; the script of the emote looks for it by this name.</param>
 public sealed record Emotes(long CharacterId, int Emote, long Target = 0) : IToClient

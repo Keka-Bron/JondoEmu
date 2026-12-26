@@ -21,7 +21,7 @@
     {"element": 28094, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}}
   ],
   "snares": [
-    {"world": 1122, "x": 0, "y": -71, "reach": 4, "when": "IsAchievementRunning(3579) and not IsAchievementObjectiveComplete(7316)", "deed": {"fight": 5330, "won": {"goals": [7316]}}},
+    {"world": 1122, "x": 0, "y": -71, "reach": 4, "when": "IsAchievementRunning(3579) and not IsAchievementObjectiveComplete(7316)", "deed": {"fight": 5330, "won": {"goals": [7316]}, "rounds": 5}},
     {"world": 1121, "x": -35, "y": -60, "reach": 5, "when": "IsAchievementRunning(3244) and IsAchievementObjectiveComplete(7498) and not IsAchievementObjectiveComplete(7499)", "deed": {"goals": [7499]}},
     {"world": 1121, "x": -26, "y": -186, "reach": 10, "when": "IsAchievementRunning(3604) and not IsAchievementObjectiveComplete(7381)", "deed": {"goals": [7381]}},
     {"world": 1121, "x": -26, "y": -186, "reach": 10, "when": "IsAchievementRunning(3606) and not IsAchievementObjectiveComplete(7386)", "deed": {"goals": [7386]}},

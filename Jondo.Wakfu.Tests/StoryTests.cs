@@ -79,8 +79,9 @@ public sealed class StoryTests
                 Check(deed.OneOf == 0 || quests.Values.Any(quest => quest.Category == deed.OneOf), $"one of {deed.OneOf}");
                 if (deed.Puzzle is { } puzzle)
                 {
-                    long where = (people.Npcs ?? []).First(npc => npc.Acts.Values.SelectMany(act => act.All).Contains(deed)).World;
-                    Check(puzzle.Crates.Concat(puzzle.Targets).Append(puzzle.Start).All(cell => maps.CanStand(new Place(where, cell[0], cell[1], (short)cell[2]))) && puzzle.Crates.Count >= puzzle.Targets.Count
+                    long where = (people.Npcs ?? []).Where(npc => npc.Acts.Values.SelectMany(act => act.All).Contains(deed)).Select(npc => npc.World)
+                        .Concat(people.Snares.Where(snare => snare.Deed.All.Contains(deed)).Select(snare => snare.World)).First();
+                    Check(puzzle.Crates.Concat(puzzle.Targets).Concat(puzzle.Fetch).Append(puzzle.Start).All(cell => maps.CanStand(new Place(where, cell[0], cell[1], (short)cell[2]))) && puzzle.Crates.Count >= puzzle.Targets.Count
                         && monsters.Contains(puzzle.Crate), $"the crates of {where}");
                 }
 

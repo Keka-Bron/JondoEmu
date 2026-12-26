@@ -66,7 +66,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             OccupationEndRequest ended = OccupationEndRequest.Read(body);
             return ended.Occupation switch
             {
-                Occupation.Emoting => looks.StopEmoteAsync(client, itKnows: true),
+                Occupation.Emoting or Occupation.Resting => looks.StopEmoteAsync(client, itKnows: true),
                 Occupation.Sitting => GetUp(client, ended.State == OccupationEndRequest.Done),
                 _ => EndAsync(client, ended),
             };

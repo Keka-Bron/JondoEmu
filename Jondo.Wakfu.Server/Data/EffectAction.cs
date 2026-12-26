@@ -20,7 +20,7 @@ public static class EffectAction
     public const int ArmorGain = 1010, ArmorLoss = 1011, ArmorGift = 1013;
 
     /// <summary>So much of it and no more, and with their second number the most there can be of it too.</summary>
-    public const int SetHealth = 16, SetMovementPoints = 951;
+    public const int SetHealth = 16, SetActionPoints = 950, SetMovementPoints = 951;
 
     /// <summary>Room for more, for as long as it lasts; it may bring as much with it.</summary>
     public const int HealthBoost = 20, HealthLower = 21, WakfuPointsBoost = 191, WakfuPointsLower = 192;

@@ -51,6 +51,9 @@ public sealed record Deed
     /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
     public int OneOf { get; init; }
 
+    /// <summary>What it leaves noted of the player, by names of ours, for the conditions of others: they ask with <c>GetAchievementVariable("name")</c>.</summary>
+    public IReadOnlyDictionary<string, long> Notes { get; init; } = new Dictionary<string, long>();
+
     /// <summary>What begins to be said, by nobody there; 0 is nothing.</summary>
     public int Dialog { get; init; }
 
@@ -98,7 +101,15 @@ public sealed record Welcome(long World, int Until, Deed Deed);
 /// <summary>What happens to whoever walks to a place.</summary>
 /// <param name="Reach">How near of it, in cells.</param>
 /// <param name="When">What has to hold, in the client's own words.</param>
-public sealed record Snare(long World, int X, int Y, int Reach, string When, Deed Deed);
+public sealed record Snare(long World, int X, int Y, int Reach, string When, Deed Deed)
+{
+    /// <summary>What has to be done there, by the number of the emote, and what happens with any other; 0 is that being there is enough.</summary>
+    public int Emote { get; init; }
+    public Deed? Wrong { get; init; }
+
+    /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
+    public bool Arriving { get; init; }
+}
 
 /// <summary>What somebody finds on the monsters it beats while a quest wants it.</summary>
 /// <param name="Monsters">The kinds that may have it.</param>
@@ -132,7 +143,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 
     /// <summary>Every quest that any of that gives.</summary>
     public IReadOnlyCollection<int> Quests =>
-        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.Select(each => each.Deed)).Concat(Touches.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
+        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
 
     public static NpcContent Read(string file) =>
         JsonSerializer.Deserialize<NpcContent>(File.ReadAllText(file), JsonSerializerOptions.Web)
@@ -235,6 +246,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
+        await WalkedAsync(client, arriving: true);
     }
 
     /// <summary>Fights somebody, and what happens then.</summary>
@@ -244,6 +256,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     /// <summary>Takes a player somewhere else at once.</summary>
     public Func<WakfuConnection, Place, Task> TravelAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Among those of a scene, the player.</summary>
+    private const int Myself = -1;
 
     /// <summary>What each client is playing, and what comes after it.</summary>
     private readonly ConditionalWeakTable<WakfuConnection, Deed> _playing = [];
@@ -262,17 +277,29 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <summary>A player has walked: something may be waiting there.</summary>
-    public async Task WalkedAsync(WakfuConnection client)
+    public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
+
+    private async Task WalkedAsync(WakfuConnection client, bool arriving)
     {
         if (client.Character is not { Place: var place } || _dialogs.Count == 0)
             return;
         foreach (Snare snare in content.Snares)
-            if (snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
+            if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
                 await DoAsync(client, snare.Deed);
                 return;
             }
+    }
+
+    /// <summary>A player does something for others to see: a rite may ask for it there.</summary>
+    public async Task EmotedAsync(WakfuConnection client, int emote)
+    {
+        if (client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
+            return;
+        if (content.Snares.FirstOrDefault(each => each.Emote != 0 && each.World == place.World && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= each.Reach
+                && quests.QuestionsOf(client)?.Holds(each.When) == true) is { } rite)
+            await (rite.Emote == emote ? DoAsync(client, rite.Deed) : rite.Wrong is { } wrong ? DoAsync(client, wrong) : Task.CompletedTask);
     }
 
     /// <summary>Takes some things and some kamas of a player, all or none.</summary>
@@ -319,6 +346,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await quests.StartAsync(client, quest);
         if (deed.OneOf != 0)
             await quests.StartOneAsync(client, deed.OneOf);
+        foreach (var (name, value) in deed.Notes)
+            quests.Note(client, name, value);
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
@@ -328,7 +357,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             if (deed.Then is not null)
                 _playing.AddOrUpdate(client, deed);
             await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1],
-                [.. deed.Cast.Select(kind => _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == client.Character?.Place.World).Select(npc => FirstId - npc.Index).FirstOrDefault())]));
+                [.. deed.Cast.Select(kind => kind == Myself ? client.Character?.Id ?? 0 : _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == client.Character?.Place.World).Select(npc => FirstId - npc.Index).FirstOrDefault())]));
         }
 
         if (deed.Fight != 0)

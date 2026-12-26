@@ -323,6 +323,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
     private static FighterStat? What(int action) => action switch
     {
         EffectAction.SetHealth => FighterStat.Health,
+        EffectAction.SetActionPoints => FighterStat.ActionPoints,
         EffectAction.SetMovementPoints => FighterStat.MovementPoints,
         _ => EffectAction.Sets(action),
     };
@@ -442,9 +443,10 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
                 bool most = ValueOf(effect, 1, scene.Level) == 1;
                 target.SetHealth(amount, most);
                 return fight.ShowSet(caster, target, effect, amount, most);
-            case EffectAction.SetMovementPoints:
-                target.MovementPoints = Math.Max(0, amount);
-                return fight.ShowSet(caster, target, effect, amount, most: false);
+            case EffectAction.SetActionPoints or EffectAction.SetMovementPoints:
+                bool everyTurn = ValueOf(effect, 1, scene.Level) == 1;
+                target.SetPoints(effect.Action == EffectAction.SetActionPoints, Math.Max(0, amount), everyTurn);
+                return fight.ShowSet(caster, target, effect, amount, everyTurn);
             case EffectAction.ChangeBonus when scene.Cause is { } cause:
                 cause.Bonus += amount;
                 return 0;

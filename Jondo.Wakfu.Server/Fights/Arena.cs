@@ -22,20 +22,22 @@ public sealed class Arena
     private readonly Dictionary<(int, int), IReadOnlyList<Ground>> _floors = [];
 
     /// <param name="maps">The ground of the worlds; without it the arena is flat and open.</param>
+    /// <param name="centre">What it goes around, when it is not the middle, from which all its ground is reached.</param>
     /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false)
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null)
     {
         World = middle.World;
         _maps = maps;
         _flat = [new Ground(middle.Altitude, 0, false, 0, 0, 0)];
-        (_x, _y) = (middle.X - Reach, middle.Y - Reach);
+        (int cx, int cy) = centre ?? (middle.X, middle.Y);
+        (_x, _y) = (cx - Reach, cy - Reach);
         Queue<Cell> left = new([new Cell(middle.X, middle.Y, middle.Altitude)]);
         _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, middle.Altitude) ?? (middle.Altitude, 0);
         while (left.TryDequeue(out Cell from))
             foreach (var (dx, dy) in Ways)
             {
                 (int x, int y) = (from.X + dx, from.Y + dy);
-                if (Math.Abs(x - middle.X) > Reach || Math.Abs(y - middle.Y) > Reach || _ground.ContainsKey((x, y)))
+                if (Math.Abs(x - cx) > Reach || Math.Abs(y - cy) > Reach || _ground.ContainsKey((x, y)))
                     continue;
                 if (GroundAt(maps, x, y, from.Altitude) is not { } ground || level && ground.Altitude != middle.Altitude)
                     continue;

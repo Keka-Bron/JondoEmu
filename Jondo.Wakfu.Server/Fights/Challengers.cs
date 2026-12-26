@@ -101,8 +101,8 @@ public sealed class Challengers(
     }
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
-    public Challenger Playing(WakfuCharacter character, WakfuConnection client, int state) =>
-        Of(character, client) with { Spells = [], Passives = [spells.Being(state, 1)] };
+    public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
+        Of(character, client) with { Spells = [], Passives = [.. game.States.Select(state => spells.Being(state[0], state[1]))] };
 
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {

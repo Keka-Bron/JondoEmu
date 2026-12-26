@@ -9,14 +9,14 @@
     "7605": 0
   },
   "touches": [
-    {"element": 24956, "when": "IsAchievementRunning(2433)", "deed": {"goals": [4826]}},
-    {"element": 24957, "when": "IsAchievementRunning(2433)", "deed": {"goals": [4826]}},
-    {"element": 24963, "when": "IsAchievementRunning(2455)", "deed": {"fight": 3519, "with": [3518, 3516], "won": {"goals": [4861]}}},
-    {"element": 24964, "when": "IsAchievementRunning(2455)", "deed": {"fight": 3519, "with": [3518, 3516], "won": {"goals": [4861]}}},
-    {"element": 24961, "when": "IsAchievementRunning(2455)", "deed": {"fight": 3519, "with": [3518, 3516], "won": {"goals": [4861]}}},
-    {"element": 24962, "when": "IsAchievementRunning(2455)", "deed": {"fight": 3519, "with": [3518, 3516], "won": {"goals": [4861]}}},
     {"element": 25012, "when": "IsAchievementComplete(2429) or IsAchievementComplete(2430)", "deed": {"travel": [923, 47, 146, -17]}},
-    {"element": 25008, "when": "IsAchievementRunning(2456)", "deed": {"goals": [4862]}}
+    {"element": 24958, "when": "IsAchievementRunning(2433)", "deed": {"travel": [926, 0, -86, -23]}},
+    {"element": 24956, "when": "IsAchievementRunning(2433)", "deed": {"goals": [4826], "gives": {"15855": 1}, "travel": [926, 0, 0, 0]}},
+    {"element": 24958, "when": "IsAchievementRunning(2455)", "deed": {"travel": [926, -19, -84, -24]}},
+    {"element": 24963, "when": "IsAchievementRunning(2455)", "deed": {"when": "IsAchievementRunning(2455)", "fight": 3519, "with": [3518, 3516], "won": {"goals": [4861], "travel": [926, 3, -127, -46]}}},
+    {"element": 24964, "when": "IsAchievementRunning(2455)", "deed": {"when": "IsAchievementRunning(2455)", "fight": 3519, "with": [3518, 3516], "won": {"goals": [4861], "travel": [926, 3, -127, -46]}}},
+    {"element": 24958, "when": "IsAchievementRunning(2456)", "deed": {"travel": [926, 3, -127, -46]}},
+    {"element": 25008, "when": "IsAchievementRunning(2456)", "deed": {"goals": [4862], "travel": [926, 0, 0, 0]}}
   ],
   "goals": {
     "4821": {"talk": [3404]},

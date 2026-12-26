@@ -289,6 +289,15 @@ public sealed partial class QuestHandler(
         }
     }
 
+    /// <summary>Keeps something of ours about a character, which its client does not hear of.</summary>
+    public void Note(WakfuConnection client, string name, long value)
+    {
+        if (client is not { Character: { } character, Quests: { } quests })
+            return;
+        quests.Variables[name] = value;
+        store.Save(character.Id, quests);
+    }
+
     /// <summary>Moves a count of a character and tells its client.</summary>
     private async Task SetAsync(WakfuConnection client, string name, long value)
     {

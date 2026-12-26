@@ -42,18 +42,14 @@
   },
   "touches": [
     {"element": 22323, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
-    {"element": 22324, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22325, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22326, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
-    {"element": 22327, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22328, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22329, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22330, "when": "IsAchievementRunning(1951)", "deed": {"goals": [3964]}},
     {"element": 22323, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
-    {"element": 22324, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
     {"element": 22325, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
     {"element": 22326, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
-    {"element": 22327, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
     {"element": 22328, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
     {"element": 22329, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}},
     {"element": 22330, "when": "IsAchievementRunning(1952) and not IsAchievementObjectiveComplete(3965)", "deed": {"fight": 2353, "with": [2350, 2352], "won": {"goals": [3965], "travel": [838, 2, -2, 0]}}}

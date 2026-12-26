@@ -9,7 +9,8 @@
     {"name": "Hellebore, in her mud", "kind": 5938, "world": 1505, "x": 100, "y": 106, "altitude": 4, "direction": 3, "dialog": 7470},
     {"name": "Rosehip, in her mud", "kind": 5937, "world": 1505, "x": 96, "y": 105, "altitude": 1, "direction": 3, "dialog": 7470},
     {"name": "Ipomoea, in her mud", "kind": 5939, "world": 1505, "x": 97, "y": 107, "altitude": 1, "direction": 3, "dialog": 7470},
-    {"name": "The strange woman of the prologue", "kind": 5936, "world": 1505, "x": 432, "y": 426, "altitude": -18, "direction": 3, "dialog": 7483}
+    {"name": "The strange woman of the prologue", "kind": 5936, "world": 1505, "x": 432, "y": 426, "altitude": -18, "direction": 3, "dialog": 7483},
+    {"name": "Terrakourial, by the ochre teleporter", "kind": 5984, "world": 1384, "x": -58, "y": -234, "altitude": -3, "direction": 3, "dialog": 0, "dialogs": [7555]}
   ],
   "replies": {
     "15857": 7558,
@@ -82,7 +83,11 @@
     "15787": 7500,
     "15788": 7500,
     "15789": 7501,
-    "15790": 7501
+    "15790": 7501,
+    "15866": 7567,
+    "15905": 7568,
+    "15906": 7569,
+    "15867": 0
   },
   "starts": {
     "15857": 5815,
@@ -99,7 +104,10 @@
     "15908": 5829,
     "15872": 5830,
     "15909": 5831,
-    "15910": 5832
+    "15910": 5832,
+    "15866": 5824,
+    "15905": 5825,
+    "15906": 5826
   },
   "deeds": {
     "15763": {"goals": [11848], "fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 429, 424, -12]}},
@@ -112,7 +120,25 @@
     {"world": 1478, "until": 11850, "deed": {"when": "not IsAchievementComplete(5800) and not IsAchievementObjectiveComplete(11848)", "travel": [1505, 98, 106, 6]}}
   ],
   "snares": [
-    {"world": 1505, "x": 98, "y": 106, "reach": 6, "when": "IsAchievementObjectiveComplete(11848) and not IsAchievementObjectiveComplete(11849)", "deed": {"fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 429, 424, -12]}}}
+    {"world": 1505, "x": 98, "y": 106, "reach": 6, "when": "IsAchievementObjectiveComplete(11848) and not IsAchievementObjectiveComplete(11849)", "deed": {"fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 429, 424, -12]}}},
+    {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5815) and IsAchievementObjectiveComplete(11868) and not IsAchievementObjectiveComplete(11869)", "deed": {"fight": 5941, "won": {"goals": [11869]}}, "arriving": true},
+    {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5816) and IsAchievementObjectiveComplete(11870) and not IsAchievementObjectiveComplete(11871)", "deed": {"fight": 5941, "won": {"goals": [11871]}}, "arriving": true},
+    {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5817) and IsAchievementObjectiveComplete(11872) and not IsAchievementObjectiveComplete(11873)", "deed": {"fight": 5941, "won": {"goals": [11873]}}, "arriving": true},
+    {"world": 1495, "x": 152, "y": 94, "reach": 5, "when": "IsAchievementRunning(5818) and IsAchievementObjectiveComplete(11874) and not IsAchievementObjectiveComplete(11875)", "deed": {"fight": 5942, "won": {"goals": [11875]}}, "arriving": true},
+    {"world": 1495, "x": 152, "y": 94, "reach": 5, "when": "IsAchievementRunning(5819) and IsAchievementObjectiveComplete(11876) and not IsAchievementObjectiveComplete(11877)", "deed": {"fight": 5942, "won": {"goals": [11877]}}, "arriving": true},
+    {"world": 1495, "x": 152, "y": 94, "reach": 5, "when": "IsAchievementRunning(5820) and IsAchievementObjectiveComplete(11878) and not IsAchievementObjectiveComplete(11879)", "deed": {"fight": 5942, "won": {"goals": [11879]}}, "arriving": true},
+    {"world": 1495, "x": 177, "y": 238, "reach": 5, "when": "IsAchievementRunning(5821) and IsAchievementObjectiveComplete(11880) and not IsAchievementObjectiveComplete(11881)", "deed": {"fight": 5943, "won": {"goals": [11881]}}, "arriving": true},
+    {"world": 1495, "x": 177, "y": 238, "reach": 5, "when": "IsAchievementRunning(5822) and IsAchievementObjectiveComplete(11882) and not IsAchievementObjectiveComplete(11883)", "deed": {"fight": 5943, "won": {"goals": [11883]}}, "arriving": true},
+    {"world": 1495, "x": 177, "y": 238, "reach": 5, "when": "IsAchievementRunning(5823) and IsAchievementObjectiveComplete(11884) and not IsAchievementObjectiveComplete(11885)", "deed": {"fight": 5943, "won": {"goals": [11885]}}, "arriving": true},
+    {"world": 1495, "x": 90, "y": 169, "reach": 5, "when": "IsAchievementRunning(5824) and IsAchievementObjectiveComplete(11886) and not IsAchievementObjectiveComplete(11887)", "deed": {"fight": 5944, "won": {"goals": [11887]}}, "arriving": true},
+    {"world": 1495, "x": 90, "y": 169, "reach": 5, "when": "IsAchievementRunning(5825) and IsAchievementObjectiveComplete(11888) and not IsAchievementObjectiveComplete(11889)", "deed": {"fight": 5944, "won": {"goals": [11889]}}, "arriving": true},
+    {"world": 1495, "x": 90, "y": 169, "reach": 5, "when": "IsAchievementRunning(5826) and IsAchievementObjectiveComplete(11890) and not IsAchievementObjectiveComplete(11891)", "deed": {"fight": 5944, "won": {"goals": [11891]}}, "arriving": true},
+    {"world": 1495, "x": 119, "y": 310, "reach": 5, "when": "IsAchievementRunning(5827) and IsAchievementObjectiveComplete(11892) and not IsAchievementObjectiveComplete(11893)", "deed": {"fight": 5945, "won": {"goals": [11893]}}, "arriving": true},
+    {"world": 1495, "x": 119, "y": 310, "reach": 5, "when": "IsAchievementRunning(5828) and IsAchievementObjectiveComplete(11894) and not IsAchievementObjectiveComplete(11895)", "deed": {"fight": 5945, "won": {"goals": [11895]}}, "arriving": true},
+    {"world": 1495, "x": 119, "y": 310, "reach": 5, "when": "IsAchievementRunning(5829) and IsAchievementObjectiveComplete(11896) and not IsAchievementObjectiveComplete(11897)", "deed": {"fight": 5945, "won": {"goals": [11897]}}, "arriving": true},
+    {"world": 1495, "x": 32, "y": 221, "reach": 5, "when": "IsAchievementRunning(5830) and IsAchievementObjectiveComplete(11898) and not IsAchievementObjectiveComplete(11899)", "deed": {"fight": 5946, "won": {"goals": [11899]}}, "arriving": true},
+    {"world": 1495, "x": 32, "y": 221, "reach": 5, "when": "IsAchievementRunning(5831) and IsAchievementObjectiveComplete(11900) and not IsAchievementObjectiveComplete(11901)", "deed": {"fight": 5946, "won": {"goals": [11901]}}, "arriving": true},
+    {"world": 1495, "x": 32, "y": 221, "reach": 5, "when": "IsAchievementRunning(5832) and IsAchievementObjectiveComplete(11902) and not IsAchievementObjectiveComplete(11903)", "deed": {"fight": 5946, "won": {"goals": [11903]}}, "arriving": true}
   ],
   "goals": {
     "11868": {"use": [36498]},

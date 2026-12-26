@@ -82,6 +82,8 @@ public sealed partial class Fight
     /// <summary>The game it is, when it is no fight.</summary>
     private readonly Puzzle? _puzzle;
 
+    public bool IsGame => _puzzle is not null;
+
     public int Id { get; }
     public Action<string> Log { private get; init; } = _ => { };
     public Arena Arena { get; }
@@ -465,8 +467,8 @@ public sealed partial class Fight
             foreach (FightSpell passive in fighter.Who.Passives)
                 new SpellRun(this, passive).Stand(fighter);
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
-            foreach (IReadOnlyList<int> cell in _puzzle.Targets)
-                Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, -1, null, null);
+            foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
+                Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
         NewRound();
         NextTurn();
     }
@@ -559,9 +561,14 @@ public sealed partial class Fight
     /// <summary>Ends the fight once only one side is left standing.</summary>
     private bool Finish()
     {
-        if (_phase == FightPhase.Going && _puzzle is { } game && game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }))
+        if (_phase == FightPhase.Going && _puzzle is { } game)
         {
-            End(winner: 0);
+            Fighter player = _fighters[0];
+            bool done = game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }) && !(game.Fetch.Count > 0 && _zones.Exists(zone => zone.Row.Id == game.Mark))
+                && (game.Fetch.Count == 0 || player.Cell == Puzzle.At(game.Start));
+            if (player.Alive && !done)
+                return false;
+            End(winner: player.Alive ? 0 : 1);
             return true;
         }
 
