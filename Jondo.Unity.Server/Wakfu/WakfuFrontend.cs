@@ -17,6 +17,9 @@ public static class WakfuFrontend
 
     public static bool Running => _server is not null;
 
+    /// <summary>Whether the account has a Wakfu client connected.</summary>
+    public static bool HasConnected(long accountId) => _server?.IsHere(accountId) == true;
+
     public static void Start()
     {
         if (Running) return;
