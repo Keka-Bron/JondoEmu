@@ -55,6 +55,9 @@ public sealed class FightHandler(
         handlers["FightDirectionRequest"] = (_, _) => Task.CompletedTask;
     }
 
+    public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
+        : Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
+
     public bool IsFighting(WakfuConnection client) => _fights.ContainsKey(client);
 
     /// <summary>Gives up, or is no longer connected.</summary>
@@ -79,7 +82,7 @@ public sealed class FightHandler(
     {
         if (client.Character is not { } character || IsFighting(client))
             return;
-        int health = Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
+        int health = HealthOf(client);
         await client.SendAsync(new HealthNow(character.Id, health, health));
     }
 

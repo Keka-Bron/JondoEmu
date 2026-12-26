@@ -45,6 +45,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What its blows are of what they would be, in hundredths; only the staff changes its own.</summary>
     public int Strength { get; set; } = 100;
 
+    /// <summary>Whether its friends have been told that it is here.</summary>
+    public bool Greeted { get; set; }
+
     /// <summary>What it speaks, for the others to see beside its words.</summary>
     public SpokenLanguages Spoken { get; set; } = new(0, 2);
 

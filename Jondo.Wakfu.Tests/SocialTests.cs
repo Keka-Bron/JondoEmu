@@ -1,0 +1,171 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What players do with each other: parties, contacts and exchanges.</summary>
+public sealed class SocialTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const int Straw = 4278;
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private async Task<(FakeClient Client, long Id)> EnterAsync(string login, long account, string name)
+    {
+        long id = _store.Add(new WakfuCharacter(0, account, name, 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        return (client, id);
+    }
+
+    private static WireWriter Name(string name) => new WireWriter().ShortText(name);
+
+    private static async Task<(long Id, List<long> Members)> PartyAsync(FakeClient client)
+    {
+        WireReader update;
+        long id;
+        do
+        {
+            update = await client.WaitForAsync("PartyUpdate");
+            id = update.Long();
+        } while (!update.Bool());
+
+        update.Raw(update.Short());
+        List<long> members = [];
+        for (int left = update.Short(); left > 0; left--)
+        {
+            members.Add(update.Long());
+            update.Raw(update.Short());
+        }
+
+        return (id, members);
+    }
+
+    [Fact]
+    public async Task Two_go_together_talk_and_part()
+    {
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        using (first)
+        using (second)
+        {
+            await first.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("selmaris").ToArray());
+            WireReader asked = await second.WaitForAsync("PartyInvitation");
+            Assert.Equal((PartyUpdate.Party, (byte)8), (asked.Byte(), asked.Byte()));
+            asked.Raw(8);
+            Assert.Equal(firstId, asked.Long());
+
+            byte[] yes = new WireWriter().Byte(1).Bool(true).ShortText("Belnador").ShortText("Selmaris").Long(firstId).ToArray();
+            await second.SayAsync("PartyAnswerRequest", WorldChannel, yes);
+            (long party, List<long> members) = await PartyAsync(first);
+            Assert.Equal(PartyUpdate.Party, (byte)(party >> 56));
+            Assert.Equal([firstId, secondId], members);
+            Assert.Equal((party, 2), (await PartyAsync(second) is var other ? (other.Id, other.Members.Count) : default));
+
+            await first.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("Selmaris").ToArray());
+            WireReader error = await first.WaitForAsync("PartyError");
+            error.Byte();
+            Assert.Equal(PartyError.AlreadyInParty, error.Int());
+
+            await second.SayAsync("PartyLeadRequest", WorldChannel, new WireWriter().Long(party).Long(secondId).ToArray());
+            await second.WaitForAsync("PartyError");                                 // only who leads gives it
+            await first.SayAsync("PartyLeadRequest", WorldChannel, new WireWriter().Long(party).Long(secondId).ToArray());
+            WireReader leader = await second.WaitForAsync("PartyLeader");
+            Assert.Equal((secondId, firstId), (leader.Long(), leader.Long()));
+
+            await first.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(party).Long(firstId).ToArray());
+            Assert.Equal(party, (await first.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(party, (await second.WaitForAsync("PartyOver")).Long());
+        }
+    }
+
+    [Fact]
+    public async Task Friends_are_kept_and_heard_of()
+    {
+        (FakeClient first, _) = await EnterAsync("one", 3, "Belnador");
+        using (first)
+        {
+            (FakeClient second, _) = await EnterAsync("other", 5, "Selmaris");
+            await first.SayAsync("AddFriendRequest", WorldChannel, Name("Selmaris").ToArray());
+            WireReader added = await first.WaitForAsync("FriendAdded");
+            added.Raw(added.Byte());
+            added.Raw(added.Byte());
+            Assert.Equal(5, added.Long());
+            second.Dispose();
+            await first.WaitForAsync("FriendOffline");
+            (FakeClient again, _) = await EnterAsync("other", 5, "Toralin");
+            using (again)
+                await first.WaitForAsync("FriendOnline");
+            Assert.Single(_store.Storage.Contacts.Of(3));
+            await first.SayAsync("RemoveFriendRequest", WorldChannel, new WireWriter().Long(5).ToArray());
+            Assert.Equal(5, (await first.WaitForAsync("FriendRemoved")).Long());
+            Assert.Empty(_store.Storage.Contacts.Of(3));
+        }
+    }
+
+    [Fact]
+    public async Task What_two_agree_on_changes_hands()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync(FakeAccounts.Staff, FakeAccounts.Staff.Length, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        _store.Storage.Items.Pay(5, 100);
+        using (first)
+        using (second)
+        {
+            await first.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {Straw} 10").ToArray());
+            await first.WaitForAsync("InventoryChanges");
+            long straw = _store.Storage.Items.Of(firstId).Single(item => item.Kind == Straw).Uid;
+
+            await first.SayAsync("ExchangeRequest", WorldChannel, new WireWriter().Long(secondId).ToArray());
+            long id = (await first.WaitForAsync("ExchangeAnswer")).Long();
+            WireReader asked = await second.WaitForAsync("ExchangeInvitation");
+            Assert.Equal((id, firstId), (asked.Long(), asked.Long()));
+            await second.SayAsync("ExchangeAnswerRequest", WorldChannel, new WireWriter().Long(id).Byte(0).ToArray());
+            WireReader answer = await first.WaitForAsync("ExchangeAnswer");
+            Assert.Equal((id, ExchangeAnswer.Accepted), (answer.Long(), answer.Byte()));
+
+            await first.SayAsync("ExchangeItemAddRequest", WorldChannel, new WireWriter().Long(straw).Long(id).Short(4).ToArray());
+            WireReader put = await second.WaitForAsync("ExchangeItemAdded");
+            Assert.Equal((id, firstId, (byte)0, (short)4, straw, Straw), (put.Long(), put.Long(), put.Byte(), put.Short(), put.Long(), put.Int()));
+            await second.SayAsync("ExchangeKamasRequest", WorldChannel, new WireWriter().Long(id).Long(5_000).ToArray());
+            WireReader kamas = await first.WaitForAsync("ExchangeKamas");
+            kamas.Raw(17);
+            Assert.Equal(100, kamas.Long());                                         // all it has
+
+            await first.SayAsync("ExchangeReadyRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+            await second.WaitForAsync("ExchangeReady");
+            await second.SayAsync("ExchangeReadyRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+            WireReader end = await second.WaitForAsync("ExchangeEnd");
+            Assert.Equal((id, ExchangeEnd.Done), (end.Long(), end.Byte()));
+            await second.WaitForAsync("AccountKamas");
+            await first.WaitForAsync("AccountKamas");
+            Assert.Equal((6, 4), (_store.Storage.Items.Of(firstId).Single(item => item.Kind == Straw).Quantity, _store.Storage.Items.Of(secondId).Single(item => item.Kind == Straw).Quantity));
+            Assert.Equal((100L, 0L), (_store.Storage.Items.Kamas(FakeAccounts.Staff.Length), _store.Storage.Items.Kamas(5)));
+        }
+    }
+}

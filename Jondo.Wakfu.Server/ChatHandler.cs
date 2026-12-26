@@ -55,7 +55,7 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
             to == client ? [client] : [client, to]);
     }
 
-    private static Task SayAsync(
+    internal static Task SayAsync(
         WakfuConnection client, string said, Func<Speaker, string, IToClient> line, IReadOnlyList<WakfuConnection> listeners)
     {
         string text = said.Trim();

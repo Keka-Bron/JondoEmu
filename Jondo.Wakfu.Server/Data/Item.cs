@@ -35,6 +35,12 @@ public sealed record Item(int Id, int Type, int Level)
     public IReadOnlyList<int> Properties { get; init; } = [];
 
     /// <summary>From 0, old, to 7, epic, by the client's numbers.</summary>
+    /// <summary>Whom it is bound to as soon as somebody has it; 0 is nobody.</summary>
+    public int Binding { get; init; }
+
+    /// <summary>Whether it may go to another account.</summary>
+    public bool CanBeTraded => Binding == 0;
+
     /// <summary>The first of the rarities that only come out of what is hard.</summary>
     public const int Legendary = 4;
 
@@ -67,8 +73,8 @@ public sealed record Item(int Id, int Type, int Level)
         bool free = row.Bool(), sight = row.Bool(), line = row.Bool();
         row.Bool();
         int rarity = row.Short();
-        row.Byte();                                      // who it is bound to, and when
-        row.Text();
+        int binding = row.Byte();
+        row.Text();                                      // when it is bound
         int[] properties = row.Ints();
         row.Byte();
         row.Byte();
@@ -112,7 +118,7 @@ public sealed record Item(int Id, int Type, int Level)
         {
             Set = set, Criteria = criteria, Stack = Math.Max(1, stack), ActionPoints = action, MovementPoints = movement, WakfuPoints = wakfu,
             MinRange = min, MaxRange = max, OnFreeCellOnly = free, InSightOnly = sight, InLineOnly = line, Properties = properties,
-            Rarity = rarity, FewestSockets = fewest, MostSockets = most, SocketPattern = pattern, Effects = effects, Actions = actions,
+            Rarity = rarity, Binding = binding, FewestSockets = fewest, MostSockets = most, SocketPattern = pattern, Effects = effects, Actions = actions,
         };
     }
 }

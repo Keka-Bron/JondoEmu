@@ -10,6 +10,7 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
@@ -29,6 +30,9 @@ public sealed class WakfuServer : IAsyncDisposable
     private readonly Travels _travels;
     private readonly DeviceHandler _devices;
     private readonly CraftHandler _crafts;
+    private readonly PartyHandler _parties;
+    private readonly FriendHandler _friends;
+    private readonly ExchangeHandler _exchanges;
     private readonly Residents _residents;
     private readonly WalkHandler _walks;
     private readonly FightHandler _fights;
@@ -74,9 +78,15 @@ public sealed class WakfuServer : IAsyncDisposable
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
         _scenery.More = _crafts.In;
+        _parties = new PartyHandler(_population, log) { HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
+        _parties.AddTo(_handlers);
+        _friends = new FriendHandler(storage.Contacts, characters, _population);
+        _friends.AddTo(_handlers);
+        _exchanges = new ExchangeHandler(_items, _population, log) { IsBusy = _fights.IsFighting };
+        _exchanges.AddTo(_handlers);
         _residents = new Residents(NpcContent.Load(settings.ContentFolder), _quests, log);
         _residents.AddTo(_handlers);
-        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync]);
+        world.Arrivals.AddRange([_travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _friends.ArriveAsync]);
         _walks.Walked = _quests.ArrivedAsync;
         _quests.HealAsync = _fights.HealAsync;
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log)).AddTo(_handlers);
@@ -165,6 +175,9 @@ public sealed class WakfuServer : IAsyncDisposable
             finally
             {
                 await _crafts.LeaveAsync(client);
+                await _exchanges.LeaveAsync(client);
+                await _parties.LeaveAsync(client);
+                await _friends.LeaveAsync(client);
                 await _fights.LeaveAsync(client);
                 await _population.LeaveAsync(client);
             }
@@ -198,6 +211,7 @@ public sealed class WakfuServer : IAsyncDisposable
         await _accepting;
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();
+        await _parties.DisposeAsync();
         if (_crafts.Fields is { } fields)
             await fields.DisposeAsync();
         _key.Dispose();
