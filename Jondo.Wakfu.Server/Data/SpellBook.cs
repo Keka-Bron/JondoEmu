@@ -12,7 +12,7 @@ public sealed class SpellBook(string clientFolder)
     private readonly Shelf<int[]> _groups = new(clientFolder, TableId.EffectGroup, row => { row.Int(); return row.Ints(); });
 
     private readonly Lazy<ILookup<int, Spell>> _byBreed = new(() =>
-        GameTable.Open(clientFolder, TableId.Spell).Rows(Data.Spell.Read).Where(spell => spell.Breed > 0)
+        GameTable.Open(clientFolder, TableId.Spell).Rows(Data.Spell.Read).Where(spell => spell.Breed is > 0 or OfAll)
             .OrderBy(spell => spell.FromLevel).ThenBy(spell => spell.Order).ThenBy(spell => spell.Id)
             .ToLookup(spell => spell.Breed));
 
@@ -32,8 +32,13 @@ public sealed class SpellBook(string clientFolder)
     public IEnumerable<SpellEffect> Within(SpellEffect effect) =>
         (_groups.Get(effect.Id) ?? []).Select(Effect).OfType<SpellEffect>();
 
-    /// <summary>The spells a breed has at a level, passive ones included.</summary>
-    public IEnumerable<Spell> Of(int breed, int level) => _byBreed.Value[breed].Where(spell => spell.FromLevel <= level);
+    /// <summary>The spells a breed has at a level, passive ones included: its own, and then those of all the breeds.</summary>
+    public IEnumerable<Spell> Of(int breed, int level) => _byBreed.Value[breed].Concat(_byBreed.Value[OfAll]
+        .Where(spell => breed != Bellaphone || !spell.LearnCriterion.Contains("not IsBreed(\"Bellaphone\")", StringComparison.Ordinal)))
+        .Where(spell => spell.FromLevel <= level);
+
+    /// <summary>What the client has for breed of the spells that all have, but for some that one is left without.</summary>
+    private const int OfAll = -2, Bellaphone = 20;
 
     private sealed class Shelf<T>(string folder, TableId table, Func<RowReader, T> read) where T : class
     {
