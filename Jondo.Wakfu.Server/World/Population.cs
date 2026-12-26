@@ -83,6 +83,22 @@ public sealed class Population
         await Looked(client);
     }
 
+    /// <summary>Somebody becomes another character where it is: those around see one go and the other come.</summary>
+    public Task ChangeAsync(WakfuConnection client, Action become)
+    {
+        List<(WakfuConnection To, IToClient What)> news = [];
+        lock (_gate)
+        {
+            long gone = client.Character!.Id;
+            become();
+            if (_members.TryGetValue(client, out Member? member))
+                foreach (Member other in member.Seen)
+                    news.AddRange([(other.Client, new ActorDespawn([(ActorKind.Player, gone)])), (other.Client, Spawn(member))]);
+        }
+
+        return TellAsync(news);
+    }
+
     /// <summary>Tells something to those who see somebody.</summary>
     public Task TellAroundAsync(WakfuConnection client, IToClient what) =>
         TellAsync(Around(client).Where(other => other != client).Select(other => (other, what)));

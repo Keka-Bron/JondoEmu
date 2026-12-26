@@ -29,7 +29,7 @@ namespace Jondo.Wakfu.Server;
 public delegate Task WakfuHandler(WakfuConnection client, WireReader body);
 
 /// <summary>Listens for Wakfu clients and hands each message to whoever answers it, by its name.</summary>
-public sealed class WakfuServer : IAsyncDisposable
+public sealed partial class WakfuServer : IAsyncDisposable
 {
     private readonly ProtocolProfile _profile;
     private readonly TcpListener _listener;
@@ -265,7 +265,7 @@ public sealed class WakfuServer : IAsyncDisposable
         };
         WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System);
         weather.AddTo(_handlers);
-        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = _fights.IsFighting, ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
+        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = client => client.Changes || _fights.IsFighting(client), ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
         weather.ChangeOf = lands.ChangeOf;
         lands.AddTo(_handlers);
         nations.HoldingOf = lands.HoldingOf;
@@ -356,6 +356,7 @@ public sealed class WakfuServer : IAsyncDisposable
             client.StepOut();
             await choice.SendListAsync(client, account);
         };
+        AddHeroes(characters, pets, ladders);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
             .AddTo(_handlers);

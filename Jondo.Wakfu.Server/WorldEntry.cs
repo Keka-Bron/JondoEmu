@@ -106,7 +106,24 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         Belongings? belongings = items.Of(hero.Id);
         CharacterBuilds builds = items.BuildsOf(hero, belongings);
         await items.SendOutfitsAsync(client, [hero]);
-        await client.SendAsync(new HeroInformation(InformationOf(Complete(hero with { Place = client.Character!.Place }, belongings, builds), builds)));
+        CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id), Scores = ScoresOf(hero.Id) };
+        sheet = sheet with { Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet };
+        await client.SendAsync(new HeroInformation(InformationOf(sheet, builds)));
+    }
+
+    /// <summary>Takes out all that is of another character of a player.</summary>
+    /// <returns>What makes the player be that one.</returns>
+    public Action Becoming(WakfuConnection client, WakfuCharacter hero, GuildMark guild)
+    {
+        Belongings? belongings = items.Of(hero.Id);
+        CharacterBuilds builds = items.BuildsOf(hero, belongings);
+        OutfitSheet outfit = OutfitOf(hero);
+        QuestLog done = quests.LogOf(hero.Id);
+        return () =>
+        {
+            (client.Character, client.Belongings, client.Builds, client.Quests, client.Outfit, client.Guild) = (hero, belongings, builds, done, outfit, guild);
+            (client.Rides, client.Emote, client.Rests, client.Strength, client.TalksTo) = (false, null, false, 100, default);
+        };
     }
 
     /// <summary>Takes a character somewhere else at once: across its own world, or into another one.</summary>

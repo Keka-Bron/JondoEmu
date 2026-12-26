@@ -256,10 +256,19 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     public async Task ArriveAsync(WakfuConnection client)
     {
-        _playing.Remove(client);                         // whatever it was, it was somewhere else
         List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
+        await WelcomeAsync(client);
+    }
+
+    /// <summary>What it was playing is over, wherever it was.</summary>
+    public void Forget(WakfuConnection client) => _playing.Remove(client);
+
+    /// <summary>What waits for somebody who has just come.</summary>
+    public async Task WelcomeAsync(WakfuConnection client)
+    {
+        Forget(client);
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);

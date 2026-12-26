@@ -141,7 +141,16 @@ public sealed partial class FightHandler(
 
     public bool IsFighting(WakfuConnection client) => _fights.ContainsKey(client);
 
+    public bool IsWatching(WakfuConnection client) => _going.Values.Any(fight => fight.IsWatching(client));
+
     internal Fight? Of(WakfuConnection client) => _fights.GetValueOrDefault(client);
+
+    /// <summary>What a character has asked others, and they it, is no longer waited for.</summary>
+    public void ForgetQuestions(WakfuConnection client)
+    {
+        foreach (var question in _questions.Keys.Where(each => each.Asked == client || each.From == client.Character?.Id))
+            _questions.TryRemove(question, out _);
+    }
 
     /// <summary>Gives up, or is no longer connected.</summary>
     public async Task LeaveAsync(WakfuConnection client)
@@ -168,8 +177,7 @@ public sealed partial class FightHandler(
     {
         foreach (Fight seen in _going.Values)
             seen.Forget(client);
-        foreach (var question in _questions.Keys.Where(each => each.Asked == client || each.From == client.Character?.Id))
-            _questions.TryRemove(question, out _);
+        ForgetQuestions(client);
     }
 
     /// <summary>Somebody has moved: it sees the fights it has come near of, and no longer those it has left behind.</summary>

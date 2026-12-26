@@ -41,14 +41,18 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
     /// <summary>Somebody has just come in: it gets its contacts, and those who keep it hear of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
-        if (client is not { Account: { } account, Character: { } character } || client.Greeted)
+        if (client is not { Account: { } account, Character: not null } || client.Greeted)
             return;
         client.Greeted = true;
         ILookup<bool, Contact> kept = store.Of(account.Id).ToLookup(each => each.Ignored, Of);
         if (kept.Count > 0)
             await client.SendAsync(new ContactList([.. kept[false]], [.. kept[true]]));
-        await Population.TellAsync(KeepersOf(account.Id).Select(each => (each, (IToClient)new FriendOnline(Sheet(character, online: true)))));
+        await ShowAsync(client);
     }
+
+    /// <summary>Those who keep somebody hear of whom it plays.</summary>
+    public Task ShowAsync(WakfuConnection client) => client is not { Account: { } account, Character: { } character } ? Task.CompletedTask
+        : Population.TellAsync(KeepersOf(account.Id).Select(each => (each, (IToClient)new FriendOnline(Sheet(character, online: true)))));
 
     public Task LeaveAsync(WakfuConnection client) => client is not { Account: { } account, Character: { } character, Greeted: true } ? Task.CompletedTask
         : Population.TellAsync(KeepersOf(account.Id).Where(each => each != client).Select(each => (each, (IToClient)new FriendOffline(Sheet(character, online: false)))));

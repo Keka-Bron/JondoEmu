@@ -79,11 +79,20 @@ public sealed partial class QuestHandler(
             await client.SendAsync(done || book.Quests[quest].Lasts == TimeSpan.Zero ? new QuestAnew(character.Id, quest) : new QuestFailed(character.Id, quest));
     }
 
+    public QuestLog LogOf(long character) => store.Of(character);
+
     /// <summary>Takes out what a character has done, for its sheet.</summary>
     public QuestSheet Open(WakfuConnection client, long character)
     {
+        QuestSheet sheet = SheetOf(character);
+        client.Quests = LogOf(character);
+        return sheet;
+    }
+
+    /// <summary>What a character has done, for its client.</summary>
+    public QuestSheet SheetOf(long character)
+    {
         QuestLog quests = store.Of(character);
-        client.Quests = quests;
         if (Book is not { } book)
             return QuestSheet.Fresh;
         if (Renew(book, quests).Count > 0)

@@ -304,6 +304,8 @@ public sealed partial class Fight
     /// <returns>Whether it was watching.</returns>
     public bool StopWatching(WakfuConnection client) => _watchers.TryRemove(client, out _) && _onlookers.TryAdd(client, 0);
 
+    public bool IsWatching(WakfuConnection client) => _watchers.ContainsKey(client);
+
     /// <summary>Somebody is no longer there to be told anything.</summary>
     public void Forget(WakfuConnection client)
     {

@@ -1,0 +1,309 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.Social;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>A player plays one of its heroes instead of the one it was playing, and goes back.</summary>
+public sealed class HeroTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+    private const long Player = 3, Neighbour = 5;
+    private const int Errand = 4242, WhoPart = 0;
+
+    private static readonly Place Here = new(527, 8, 53, 0);
+
+    private readonly CharacterStore _store = new();
+    private WakfuServer _server = null!;
+    private long _first, _hero, _other;
+
+    public Task InitializeAsync()
+    {
+        _first = Keep(Player, "Belnador", 8, 100_000, Here);
+        _hero = Keep(Player, "Tilvena", 9, 50_000, Here with { World = 1071 });
+        _other = Keep(Neighbour, "Selmaris", 1, 0, Here);
+        _store.Storage.Quests.Save(_hero, new QuestLog { Started = { [Errand] = 1 } });
+        _store.Storage.Guilds.Save(new Guild(1, "The Loose Cogs", 7)
+        {
+            Ranks = [new(1, "Master", -1, 0), new(2, "Novice", 0, 1)], Members = [new(_hero, Player, "Tilvena", 1, 0, 0, 9, false)],
+        });
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        if (MapTests.Client is { } client)
+            _server.UseClient(client);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private long Keep(long account, string name, int breed, long experience, Place place) =>
+        _store.Add(new WakfuCharacter(0, account, name, breed, [1, 2], place) { IsNew = false, Experience = experience })!.Id;
+
+    private async Task<FakeClient> EnterAsync(string login, long id, string name)
+    {
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        await SettleAsync(client);
+        return client;
+    }
+
+    /// <summary>Once this is answered, so is all that was said before.</summary>
+    private static async Task SettleAsync(FakeClient client)
+    {
+        await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await client.WaitForAsync("PlayedTime");
+    }
+
+    private async Task<FakeClient> EnterWithHeroAsync()
+    {
+        FakeClient client = await EnterAsync("one", _first, "Belnador");
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        return client;
+    }
+
+    private static Task AskAsync(FakeClient client, long id) => client.SayAsync("HeroLeadRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+
+    private static async Task<int> AnswerAsync(FakeClient client, long id)
+    {
+        WireReader answer = await client.WaitForAsync("HeroLeadAnswer");
+        int error = answer.Byte();
+        Assert.Equal(id, answer.Long());
+        return error;
+    }
+
+    /// <summary>What the client does: it asks, and once it has the new one on screen it asks for the challenge there.</summary>
+    private static async Task ChangeAsync(FakeClient client, long id)
+    {
+        await AskAsync(client, id);
+        Assert.Equal(id, (await client.WaitForAsync("OwnGuild")).Long());                          // its screen stays dark without it
+        Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, id));
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+        await SettleAsync(client);
+    }
+
+    /// <summary>The whole of a party, and who of it is a hero.</summary>
+    private static async Task<(long Leader, Dictionary<long, bool> IsHero)> PartyAsync(FakeClient client)
+    {
+        WireReader update;
+        do
+        {
+            update = await client.WaitForAsync("PartyUpdate");
+            update.Long();
+        } while (!update.Bool());
+
+        update.Short();
+        long leader = update.Long();
+        Dictionary<long, bool> members = [];
+        for (int left = update.Short(); left > 0; left--)
+        {
+            long id = update.Long();
+            var who = new WireReader(SerialParts.Unpack(update.Raw(update.Short()))[WhoPart]);
+            who.Long();
+            Assert.Equal(id, who.Long());
+            who.ShortText();
+            who.Short();
+            members[id] = who.Bool();
+        }
+
+        return (leader, members);
+    }
+
+    private WakfuConnection Of(long account) => _server.Parts.Population.Everybody().Single(each => each.Account?.Id == account);
+
+    private WakfuCharacter Kept(long id) => _store.Find(id)!;
+
+    /// <summary>The next one that goes out of sight.</summary>
+    private static async Task<long> GoneAsync(FakeClient client)
+    {
+        WireReader gone = await client.WaitForAsync("ActorDespawn");
+        gone.Raw(2);
+        Assert.Equal((1, ActorKind.Player), (gone.Byte(), gone.Byte()));
+        return gone.Long();
+    }
+
+    /// <summary>The next one that comes into sight.</summary>
+    private static async Task<long> ComesAsync(FakeClient client)
+    {
+        WireReader spawn = await client.WaitForAsync("ActorSpawn");
+        spawn.Bool();
+        Assert.Equal((1, ActorKind.Player), (spawn.Byte(), spawn.Byte()));
+        return spawn.Long();
+    }
+
+    private static byte[] Walk(Place from, byte direction)
+    {
+        var writer = new WireWriter().Int(1);
+        new WalkPath(from.X, from.Y, from.Altitude, [new Step(direction, 0)]).Write(writer);
+        return writer.ToArray();
+    }
+
+    [Fact]
+    public async Task A_hero_takes_the_place_of_the_one_played_and_gives_it_back_many_times()
+    {
+        using FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        using FakeClient client = await EnterWithHeroAsync();
+        Assert.Equal(_first, await ComesAsync(near));
+        for (int times = 0; times < 3; times++)
+            foreach ((long goes, long comes) in new[] { (_first, _hero), (_hero, _first) })
+            {
+                await AskAsync(client, comes);
+                Assert.Equal(comes, (await client.WaitForAsync("OwnGuild")).Long());
+                (long leader, Dictionary<long, bool> isHero) = await PartyAsync(client);
+                Assert.Equal((comes, 2, false, true), (leader, isHero.Count, isHero[comes], isHero[goes]));
+                Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, comes));
+                Assert.True(Of(Player).Changes);
+                await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(comes).ToArray());
+                await SettleAsync(client);
+                Assert.False(Of(Player).Changes);
+                Assert.Equal((goes, comes), (await GoneAsync(near), await ComesAsync(near)));
+                Assert.Equal(comes, Of(Player).Character!.Id);
+            }
+    }
+
+    [Fact]
+    public async Task All_that_is_of_the_hero_comes_with_it()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await ChangeAsync(client, _hero);
+        WakfuConnection player = Of(Player);
+        Assert.Equal((_hero, Here, 50_000L), (player.Character!.Id, player.Character.Place, player.Character.Experience));
+        Assert.Contains(Errand, player.Quests!.Started.Keys);
+        Assert.Equal(1, player.Guild.Id);
+        Assert.True(_store.Storage.Guilds.All().Single().Member(_hero)!.Online);
+        if (MapTests.Client is not null)
+            Assert.Equal((_hero, _hero), (player.Belongings!.Owner, _server.Parts.Fights.HealthOf(player) > 0 ? _hero : 0));
+
+        await ChangeAsync(client, _first);
+        Assert.DoesNotContain(Errand, player.Quests!.Started.Keys);
+        Assert.Equal(0, player.Guild.Id);
+        Assert.False(_store.Storage.Guilds.All().Single().Member(_hero)!.Online);
+    }
+
+    [Fact]
+    public async Task What_waited_for_room_waits_for_the_one_it_was_given_to()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        Of(Player).Waiting.Add(new Server.Items.OwnedItem(77, _first, 4278));
+        await ChangeAsync(client, _hero);
+        Assert.Empty(Of(Player).Waiting);
+        await ChangeAsync(client, _first);
+        Assert.Equal(77, Of(Player).Waiting.Single().Uid);
+    }
+
+    [Fact]
+    public async Task The_hero_walks_and_both_are_right_after_the_connection_is_lost()
+    {
+        using FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await ChangeAsync(client, _hero);
+            Assert.Equal(_first, await GoneAsync(near));
+            await client.SayAsync("WalkRequest", WorldChannel, Walk(Here, 1));
+            await SettleAsync(client);
+            Assert.Equal(_hero, (await near.WaitForAsync("ActorWalk")).Long());
+        }
+
+        Assert.Equal(_hero, await GoneAsync(near));
+        Place walked = Kept(_hero).Place;
+        Assert.Equal((Here.World, 1), (walked.World, Math.Abs(walked.X - Here.X) + Math.Abs(walked.Y - Here.Y)));
+        Assert.Equal((Here, 100_000L, 50_000L), (Kept(_first).Place, Kept(_first).Experience, Kept(_hero).Experience));
+
+        using FakeClient again = await EnterAsync("one", _hero, "Tilvena");
+        Assert.Equal((_hero, walked), (Of(Player).Character!.Id, Of(Player).Character!.Place));
+    }
+
+    [Fact]
+    public async Task A_connection_lost_before_the_hero_is_on_screen_loses_nothing()
+    {
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await AskAsync(client, _hero);
+            Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, _hero));
+        }
+
+        using FakeClient again = await EnterAsync("one", _first, "Belnador");
+        Assert.Equal((Here, Here), (Kept(_first).Place, Kept(_hero).Place));
+        Assert.Equal((100_000L, 50_000L), (Kept(_first).Experience, Kept(_hero).Experience));
+    }
+
+    [Fact]
+    public async Task It_is_refused_where_the_client_says_so()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task RefusedAsync(long id, int error)
+        {
+            await AskAsync(client, id);
+            Assert.Equal(error, await AnswerAsync(client, id));
+            Assert.Equal((_first, false), (Of(Player).Character!.Id, Of(Player).Changes));
+        }
+
+        await RefusedAsync(_first, HeroLeadAnswer.AlreadyLeads);
+        await RefusedAsync(_other, HeroLeadAnswer.AlreadyLeads);                                   // not one of its own
+        WakfuCharacter character = Of(Player).Character!;
+        Of(Player).Character = character with { Place = Here with { World = Server.Homes.HavenBag.World, Copy = -_first } };
+        await RefusedAsync(_hero, HeroLeadAnswer.InHavenBag);
+        Of(Player).Character = character with { Place = Here with { Copy = 7 } };
+        await RefusedAsync(_hero, HeroLeadAnswer.WrongPlace);
+        Of(Player).Character = character with { Place = Here with { World = -1 } };                // the haven world of a guild
+        await RefusedAsync(_hero, HeroLeadAnswer.WrongPlace);
+        Of(Player).Character = character;
+        await ChangeAsync(client, _hero);
+    }
+
+    [Fact]
+    public async Task Asking_for_two_at_once_leaves_the_first_one_and_the_client_knows()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await AskAsync(client, _hero);
+        await AskAsync(client, _first);
+        Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, _hero));
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        Assert.Equal(HeroLeadAnswer.AlreadyLeads, await AnswerAsync(client, _hero));
+        Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());
+        await SettleAsync(client);
+        await ChangeAsync(client, _first);
+    }
+
+    [Fact]
+    public async Task The_hero_fights_with_the_other_beside_it_and_nobody_changes_meanwhile()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        await ChangeAsync(client, _hero);
+        await _server.Parts.Fights.MeetAsync(Of(Player), [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id], new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        var side = _server.Parts.Fights.Of(Of(Player))!.Fighters.Where(each => each.Team == 0).ToList();
+        Assert.Equal((2, _hero, _first), (side.Count, side.Single(each => each.Who.IsPlayer).Id, side.Single(each => each.Who.Hero is not null).Id));
+
+        await AskAsync(client, _first);
+        Assert.Equal(HeroLeadAnswer.InFight, await AnswerAsync(client, _first));
+    }
+
+    [Fact]
+    public async Task Those_of_its_party_see_who_leads_and_who_is_a_hero()
+    {
+        using FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("Selmaris").ToArray());
+        await near.WaitForAsync("PartyInvitation");
+        await near.SayAsync("PartyAnswerRequest", WorldChannel, new WireWriter().Byte(1).Bool(true).ShortText("Belnador").ShortText("Selmaris").Long(_first).ToArray());
+        Assert.Equal((_first, true), await PartyAsync(near) is var before ? (before.Leader, before.IsHero[_hero]) : default);
+
+        await ChangeAsync(client, _hero);
+        (long leader, Dictionary<long, bool> isHero) = await PartyAsync(near);
+        Assert.Equal((_hero, 3, false, true), (leader, isHero.Count, isHero[_hero], isHero[_first]));
+    }
+}

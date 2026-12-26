@@ -132,6 +132,14 @@ public sealed class Scenery
     /// <summary>Whether a quest of a player shows it something that others do not see.</summary>
     public Func<WakfuConnection, long, bool> Reveals { get; set; } = (_, _) => false;
 
+    /// <summary>What is around a player and not everybody sees.</summary>
+    public IReadOnlyList<WorldElement> SecretsOf(WakfuConnection client) => client.Character is not { Place: var place } || Elements is not { } elements ? []
+        : [.. elements.Of(place.World).Values.Where(element => !IsShown(element) && Touch(SquareOf(element.X, element.Y), SquareOf(place)) && Reveals(client, element.Id))];
+
+    /// <summary>A player sees some things it did not, all at once.</summary>
+    public Task RevealAsync(WakfuConnection client, IReadOnlyList<WorldElement> found) =>
+        found.Count > 0 ? client.SendAsync(new ElementsAppear([.. found.Select(StateOf)])) : Task.CompletedTask;
+
     /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
     public static bool IsShown(WorldElement element) => !element.FromTheClient && element.Kind switch
     {

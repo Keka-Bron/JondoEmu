@@ -11,6 +11,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 {
     private readonly NetworkStream _stream = client.GetStream();
     private readonly SemaphoreSlim _writing = new(1, 1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
 
     public string RemoteIp { get; } = AddressOf(client.Client.RemoteEndPoint);
 
@@ -60,8 +61,14 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 
-    /// <summary>What it has been given without room for it in its bags.</summary>
-    public List<Items.OwnedItem> Waiting { get; } = [];
+    /// <summary>What its character has been given without room for it in its bags.</summary>
+    public List<Items.OwnedItem> Waiting => _waiting.GetOrAdd(Character?.Id ?? 0, _ => []);
+
+    /// <summary>Whether its client is still putting another of its characters in the place of the last one.</summary>
+    public bool Changes { get; set; }
+
+    /// <summary>Whether it has asked for yet another one meanwhile.</summary>
+    public bool AsksAgain { get; set; }
 
     /// <summary>The dungeon it is in and how it plays it; null outside.</summary>
     public World.DungeonRun? Run { get; set; }
@@ -88,9 +95,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         (Outfit, Guild, Walk) = (OutfitSheet.None, GuildMark.None, []);
-        (Rides, Rests, Greeted, Strength) = (false, false, false, 100);
+        (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
         States.Clear();
-        Waiting.Clear();
+        _waiting.Clear();
     }
 
     /// <summary>Its link is gone. Whatever it is told from then on nobody hears; its character may still be in a fight.</summary>

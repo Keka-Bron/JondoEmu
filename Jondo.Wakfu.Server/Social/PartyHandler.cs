@@ -76,7 +76,7 @@ public sealed class PartyHandler : IAsyncDisposable
         int health = HealthOf(client);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Sex = character.Sex, Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }
@@ -166,6 +166,23 @@ public sealed class PartyHandler : IAsyncDisposable
 
         await TellAllAsync(party);
         return FollowerAnswer.Ok;
+    }
+
+    /// <summary>A player is one of its followers now, and the one it was goes along instead.</summary>
+    public async Task ChangeAsync(WakfuConnection client, long follower, long id, byte[] sheet)
+    {
+        Party? party;
+        lock (_gate)
+        {
+            if (!_parties.TryGetValue(client, out party))
+                return;
+            int at = party.Followers.FindIndex(each => each.Owner == client && each.Id == follower);
+            if (at < 0)
+                return;
+            party.Followers[at] = (client, id, sheet);
+        }
+
+        await TellAllAsync(party);
     }
 
     /// <summary>A companion no longer goes with its player.</summary>

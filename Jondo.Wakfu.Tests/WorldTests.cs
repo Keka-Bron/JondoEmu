@@ -81,6 +81,7 @@ public sealed class WorldTests : IAsyncLifetime
         WakfuCharacter one = Keep(3, "Belnador"), two = Keep(5, "Toralin");
         using FakeClient first = await EnterAsync("one", one);
         using FakeClient second = await EnterAsync("other", two);
+        await second.WaitForAsync("ActorSpawnPhase");       // the end of it: only then it is seen by the others
 
         await first.SayAsync("SpokenLanguagesRequest", WorldChannel, [4, 2]);
         await first.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(" Hola ").ToArray());

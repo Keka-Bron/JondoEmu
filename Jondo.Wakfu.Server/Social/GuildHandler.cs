@@ -185,8 +185,19 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
         GuildMemberSheet member = Fresh(client, guild.Member(character.Id)!);
         client.Guild = guild.Mark;
-        await GiveAllAsync(client, guild = guild.With(member));
-        await ChangeAsync(guild, new GuildMemberChanged(member));
+        await GiveAllAsync(client, guild.With(member));
+        await ShowMemberAsync(client);
+    }
+
+    /// <summary>Gives a player the guild of its character, or the word that it has none.</summary>
+    public Task GiveAsync(WakfuConnection client) =>
+        GiveAllAsync(client, Of(client) is { } guild ? guild.With(Fresh(client, guild.Member(client.Character!.Id)!)) : null);
+
+    /// <summary>The guild of somebody hears that it is there.</summary>
+    public async Task ShowMemberAsync(WakfuConnection client)
+    {
+        if (Of(client) is { } guild && Fresh(client, guild.Member(client.Character!.Id)!) is var member)
+            await ChangeAsync(guild.With(member), new GuildMemberChanged(member));
     }
 
     public async Task LeaveAsync(WakfuConnection client)
