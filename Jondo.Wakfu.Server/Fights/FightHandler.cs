@@ -71,7 +71,10 @@ public sealed partial class FightHandler(
             };
         handlers["FighterTurnEndRequest"] = (client, _) => In(client, fight => fight.PassAsync(client));
         handlers["FightRecoveryRequest"] = (client, _) => In(client, fight => fight.RecoverAsync(client));
-        handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) => LeaveAsync(client);
+        handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) =>
+            _going.Values.Any(fight => fight.StopWatching(client)) ? Task.CompletedTask : LeaveAsync(client);
+        handlers["FightWatchRequest"] = (client, body) =>
+            IsFighting(client) || !_going.TryGetValue(body.Int(), out Fight? fight) ? Task.CompletedTask : fight.WatchAsync(client);
         handlers["FightLeft"] = (client, _) => LeftAsync(client);
         handlers["DuelRequest"] = (client, body) => ChallengeAsync(client, DuelRequest.Read(body));
         handlers["FightRequestAnswer"] = (client, body) => AnswerAsync(client, FightRequestAnswer.Read(body));

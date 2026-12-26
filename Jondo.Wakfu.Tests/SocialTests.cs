@@ -238,6 +238,16 @@ public sealed class SocialTests : IAsyncLifetime
             int fight = seen.Int();
             Assert.Equal((byte)FightKind.Duel, seen.Byte());
 
+            // somebody watches all of it for a while, and is one of those around again
+            await fourth.WaitForAsync("OutsideFight");
+            await fourth.SayAsync("FightWatchRequest", WorldChannel, new WireWriter().Int(fight).ToArray());
+            WireReader watched = await fourth.WaitForAsync("FightWatched");
+            Assert.Equal((fight, (byte)FightKind.Duel), (watched.Int(), watched.Byte()));
+            await first.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            WireReader ready = await fourth.WaitForAsync("FighterReady");
+            Assert.Equal((fight, firstId), (ready.Int(), ready.Long()));
+            await fourth.SayAsync("LeaveFightRequest", WorldChannel, new WireWriter().Int(fight).ToArray());
+
             // one more beside the first, whom all are told of
             await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
             await third.WaitForAsync("FightCreation");

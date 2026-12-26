@@ -167,6 +167,19 @@ public enum FightStage
     Going = 2,
 }
 
+/// <summary>The whole of a fight for somebody who only watches it.</summary>
+public sealed record FightWatched(FightCreation Fight, FightStage Stage) : IToClient
+{
+    /// <summary>What has been won for playing fast: the bonus that comes next, the seconds of each one, and two lists of bonuses.</summary>
+    private static readonly byte[] NothingWon = new WireWriter().Int(0).Byte(0).Byte(0).Byte(0).ToArray();
+
+    public void Write(WireWriter writer)
+    {
+        Fight.Write(writer);
+        writer.Byte((int)Stage).Block(NothingWon);
+    }
+}
+
 /// <summary>A fight as those around see it: where it is, who is in it and whether one could join.</summary>
 public sealed record OutsideFight(
     int FightId, FightKind Kind, FightStage Stage, FightGround Ground, IReadOnlyList<(long Id, int Team)> Members,

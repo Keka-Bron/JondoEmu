@@ -45,7 +45,7 @@ public sealed partial class Fight
     private readonly Func<FightResult, Task> _ended;
     private readonly List<Fighter> _fighters = [];
     private readonly List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> _news = [];
-    private readonly ConcurrentDictionary<WakfuConnection, byte> _onlookers = new();
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _onlookers = new(), _watchers = new();
     private readonly bool[] _locked = new bool[2], _calling = new bool[2];
     private readonly long _started;
     private List<Fighter> _order = [];
@@ -258,7 +258,7 @@ public sealed partial class Fight
     /// <summary>Somebody who is not in it comes to see it, or goes out of sight of it.</summary>
     public Task LookAsync(WakfuConnection client, bool near)
     {
-        if (near == _onlookers.ContainsKey(client))
+        if (near == _onlookers.ContainsKey(client) || _watchers.ContainsKey(client))
             return Task.CompletedTask;
         return DoAsync(() =>
         {
@@ -277,8 +277,25 @@ public sealed partial class Fight
         });
     }
 
+    /// <summary>One of those who look on wants to see all of it.</summary>
+    public Task WatchAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (_phase == FightPhase.Over || !_onlookers.TryRemove(client, out _) || !_watchers.TryAdd(client, 0))
+            return;
+        Bring(only: client);
+        Tell(new FightWatched(Creation() with { Timeline = Now() }, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going), only: client);
+    });
+
+    /// <summary>Somebody has seen enough, and is one of those around again.</summary>
+    /// <returns>Whether it was watching.</returns>
+    public bool StopWatching(WakfuConnection client) => _watchers.TryRemove(client, out _) && _onlookers.TryAdd(client, 0);
+
     /// <summary>Somebody is no longer there to be told anything.</summary>
-    public void Forget(WakfuConnection client) => _onlookers.TryRemove(client, out _);
+    public void Forget(WakfuConnection client)
+    {
+        _onlookers.TryRemove(client, out _);
+        _watchers.TryRemove(client, out _);
+    }
 
     private OutsideFight Outside() => new(
         Id, Kind, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Arena.Describe([]),
@@ -323,7 +340,7 @@ public sealed partial class Fight
     public async Task RecoverAsync(WakfuConnection client)
     {
         FightTimeline? now = null;
-        await DoAsync(() => now = Timeline(Current is { } fighter ? _order.Where(each => each.Alive).ToList().IndexOf(fighter) : NobodyYet));
+        await DoAsync(() => now = Now());
         await client.SendAsync(new FightTimelineNow(Id, now!));
     }
 
@@ -604,7 +621,7 @@ public sealed partial class Fight
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
-        foreach (WakfuConnection onlooker in _onlookers.Keys)
+        foreach (WakfuConnection onlooker in _onlookers.Keys.Concat(_watchers.Keys))
             if (Partings is { } gone)
                 Tell(gone, only: onlooker);
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
@@ -621,6 +638,9 @@ public sealed partial class Fight
         Id, Kind, Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]), Timeline(NobodyYet),
         [.. _fighters.Select((fighter, slot) => new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(slot)))],
         _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
+
+    /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
+    private FightTimeline Now() => Timeline(Current is { } fighter ? _order.Where(each => each.Alive).ToList().IndexOf(fighter) : NobodyYet);
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
@@ -658,7 +678,7 @@ public sealed partial class Fight
         try
         {
             what();
-            List<WakfuConnection> inside = [.. PlayersOf(0), .. PlayersOf(1)];
+            List<WakfuConnection> inside = [.. PlayersOf(0), .. PlayersOf(1), .. _watchers.Keys];
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];
             _news.Clear();
             await Population.TellAsync(told.SelectMany(news =>
