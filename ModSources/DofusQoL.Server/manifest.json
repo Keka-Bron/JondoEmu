@@ -1,0 +1,335 @@
+{
+  "id": "dofus-qol",
+  "version": "1.0.0",
+  "author": "Nemesis",
+  "serverApiVersion": 2,
+  "serverAssembly": "DofusQoL.Server.dll",
+  "clientAsset": "DofusQoL.Client.dll",
+  "settings": {
+    "name": "Dofus QoL",
+    "title": {
+      "pt": "Dofus QoL",
+      "en": "Dofus QoL",
+      "fr": "Dofus QoL",
+      "es": "Dofus QoL"
+    },
+    "fields": [
+      {
+        "key": "Enabled",
+        "default": true,
+        "label": {
+          "pt": "Ativar Dofus QoL",
+          "en": "Enable Dofus QoL",
+          "fr": "Activer Dofus QoL",
+          "es": "Activar Dofus QoL"
+        },
+        "hint": {
+          "pt": "Ativa ou desativa todas as funcionalidades do Dofus QoL em tempo real.",
+          "en": "Enables or disables all Dofus QoL features in real time.",
+          "fr": "Active ou désactive toutes les fonctionnalités de Dofus QoL en temps réel.",
+          "es": "Activa o desactiva todas las funciones de Dofus QoL en tiempo real."
+        }
+      },
+      {
+        "key": "MultiHeroInventory",
+        "default": true,
+        "label": {
+          "pt": "Ativar Inventário Multi-Herói",
+          "en": "Enable Multi-Hero Inventory",
+          "fr": "Activer l'inventaire multi-héros",
+          "es": "Activar Inventario Multi-Héroe"
+        },
+        "hint": {
+          "pt": "Exibe a janela integrada de inventário, Kamas e Pods do líder e heróis ativos com transferência direta.",
+          "en": "Shows the integrated inventory, Kamas, and Pods window for the leader and active heroes with direct transfers.",
+          "fr": "Affiche la fenêtre intégrée d'inventaire, de Kamas et de Pods du chef et des héros actifs avec transfert direct.",
+          "es": "Muestra la ventana integrada de inventario, Kamas y Pods del líder y héroes activos con transferencia directa."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "ItemLock",
+        "default": true,
+        "label": {
+          "pt": "Ativar Trava de Itens (Cadeado)",
+          "en": "Enable Item Lock (Padlock)",
+          "fr": "Activer le verrouillage d'objets (Cadenas)",
+          "es": "Activar bloqueo de objetos (Candado)"
+        },
+        "hint": {
+          "pt": "Permite travar itens com cadeado para protegê-los de movimentações e ações em lote.",
+          "en": "Allows locking items with a padlock to protect them from movement and batch actions.",
+          "fr": "Permet de verrouiller des objets avec un cadenas pour les protéger des transferts et actions par lot.",
+          "es": "Permite bloquear objetos con candado para protegerlos de movimientos y acciones por lote."
+        },
+        "visibleWhen": {
+          "key": "MultiHeroInventory",
+          "equals": true
+        }
+      },
+      {
+        "key": "GatherItems",
+        "default": true,
+        "label": {
+          "pt": "Ativar Reunir Itens",
+          "en": "Enable Gather Items",
+          "fr": "Activer Rassembler les objets",
+          "es": "Activar Reunir objetos"
+        },
+        "hint": {
+          "pt": "Exibe o botão para puxar itens soltos dos heróis para o personagem selecionado respeitando os Pods e cadeados.",
+          "en": "Shows the button to pull loose items from heroes to the selected character while respecting Pods and locks.",
+          "fr": "Affiche le bouton pour récupérer les objets libres des héros vers le personnage sélectionné selon les Pods et cadenas.",
+          "es": "Muestra el botón para reunir objetos sueltos de los héroes hacia el personaje seleccionado respetando Pods y candados."
+        },
+        "visibleWhen": {
+          "key": "MultiHeroInventory",
+          "equals": true
+        }
+      },
+      {
+        "key": "SendToHero",
+        "default": true,
+        "label": {
+          "pt": "Ativar Enviar Para Herói",
+          "en": "Enable Send To Hero",
+          "fr": "Activer Envoyer au héros",
+          "es": "Activar Enviar a héroe"
+        },
+        "hint": {
+          "pt": "Exibe o seletor para enviar itens ou categorias inteiras diretamente para outro herói da equipe.",
+          "en": "Shows the selector to send items or entire categories directly to another hero in the team.",
+          "fr": "Affiche le sélecteur pour envoyer des objets ou des catégories entières directement vers un autre héros de l'équipe.",
+          "es": "Muestra el selector para enviar objetos o categorías enteras directamente a otro héroe del equipo."
+        },
+        "visibleWhen": {
+          "key": "MultiHeroInventory",
+          "equals": true
+        }
+      },
+      {
+        "key": "UnifiedMarket",
+        "default": true,
+        "label": {
+          "pt": "Ativar Janela de Mercado Unificado",
+          "en": "Enable Unified Market Window",
+          "fr": "Activer la fenêtre de Marché Unifié",
+          "es": "Activar Ventana de Mercado Unificado"
+        },
+        "hint": {
+          "pt": "Adiciona a aba de Mercado Unificado integrando os 7 mercadillos do servidor, compra/venda direta, gestão de anúncios e integração com a Economia Dinâmica.",
+          "en": "Adds the Unified Market tab integrating all 7 server marketplaces with direct buying, selling, listing management, and Dynamic Economy integration.",
+          "fr": "Ajoute l'onglet Marché Unifié regroupant les 7 hôtels de vente, achat/vente directe, gestion des annonces et intégration à l'Économie Dynamique.",
+          "es": "Añade la pestaña de Mercado Unificado integrando los 7 mercadillos, compra/venta directa, gestión de anuncios e integración con Economía Dinámica."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "TeamLootBatchSell",
+        "default": true,
+        "label": {
+          "pt": "Ativar Vender Loot da Equipe",
+          "en": "Enable Team Loot Batch Sell",
+          "fr": "Activer Vendre le butin d'équipe",
+          "es": "Activar Vender Botín del Equipo"
+        },
+        "hint": {
+          "pt": "Permite pré-visualizar e publicar no mercado o loot da equipe em lote com preço competitivo (respeitando cadeados e acionando o buyback da Economia Dinâmica).",
+          "en": "Allows previewing and batch-listing team loot at competitive market prices (respecting padlocks and triggering Dynamic Economy buyback).",
+          "fr": "Permet de prévisualiser et mettre en vente en lot le butin d'équipe à prix compétitif (en respectant les cadenas et le rachat d'Économie Dynamique).",
+          "es": "Permite previsualizar y publicar en lote el botín del equipo a precio competitivo (respetando candados y activando la recompra de Economía Dinámica)."
+        },
+        "visibleWhen": {
+          "key": "UnifiedMarket",
+          "equals": true
+        }
+      },
+      {
+        "key": "ItemCrusher",
+        "default": true,
+        "label": {
+          "pt": "Ativar Triturador de Itens",
+          "en": "Enable Item Crusher",
+          "fr": "Activer le Concasseur d'objets",
+          "es": "Activar Triturador de Objetos"
+        },
+        "hint": {
+          "pt": "Habilita a aba do Triturador para quebrar equipamentos soltos da equipe em runas usando o coeficiente real do servidor e Foco opcional.",
+          "en": "Enables the Crusher tab to break loose team equipment into runes using the live server coefficient and optional Focus.",
+          "fr": "Active l'onglet Concasseur pour briser les équipements libres de l'équipe en runes avec le coefficient réel du serveur et Focus optionnel.",
+          "es": "Habilita la pestaña del Triturador para romper equipamiento suelto del equipo en runas con el coeficiente real del servidor y Foco opcional."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "RuneVault",
+        "default": true,
+        "label": {
+          "pt": "Ativar Cofre de Runas Compartilhado",
+          "en": "Enable Shared Rune Vault",
+          "fr": "Activer le Coffre à Runes partagé",
+          "es": "Activar Cofre de Runas Compartido"
+        },
+        "hint": {
+          "pt": "Habilita o Cofre de Runas da conta com depósito/saque multi-herói, fusão de runas (Base/Pa/Ra) e venda direta no mercado.",
+          "en": "Enables the account-shared Rune Vault with multi-hero deposit/withdraw, rune fusion (Base/Pa/Ra), and direct market listing.",
+          "fr": "Active le Coffre à Runes du compte avec dépôt/retrait multi-héros, fusion de runes (Base/Pa/Ra) et mise en vente directe.",
+          "es": "Habilita el Cofre de Runas de la cuenta con depósito/retiro multi-héroe, fusión de runas (Base/Pa/Ra) y venta directa en el mercado."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "RemoteBank",
+        "default": true,
+        "label": {
+          "pt": "Ativar Banco Remoto Multi-Herói",
+          "en": "Enable Multi-Hero Remote Bank",
+          "fr": "Activer la Banque à Distance Multi-Héros",
+          "es": "Activar Banco Remoto Multi-Héroe"
+        },
+        "hint": {
+          "pt": "Permite depositar e sacar itens e Kamas de qualquer herói diretamente no banco compartilhado da conta, com depósito em lote seguro.",
+          "en": "Allows depositing and withdrawing items and Kamas for any hero directly in the shared account bank, including safe batch deposits.",
+          "fr": "Permet de déposer et retirer objets et Kamas pour n'importe quel héros directement dans la banque de compte, avec dépôt groupé sécurisé.",
+          "es": "Permite depositar y retirar objetos y Kamas de cualquier héroe directamente en el banco compartido de la cuenta, con depósito por lotes."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "QuickTravel",
+        "default": true,
+        "label": {
+          "pt": "Ativar Viagem Rápida (Zaaps e Saco de Viagem)",
+          "en": "Enable Quick Travel (Zaaps & Haven Bag)",
+          "fr": "Activer le Voyage Rapide (Zaaps & Havre-Sac)",
+          "es": "Activar Viaje Rápido (Zaaps y Merkasako)"
+        },
+        "hint": {
+          "pt": "Habilita teleporte rápido por Zaaps descobertos (com favoritos salvos e regras nativas) e atalho para entrar/sair do Saco de Viagem.",
+          "en": "Enables quick travel across discovered Zaaps (with saved favorites and native rules) and a Haven Bag toggle shortcut.",
+          "fr": "Active le voyage rapide via les Zaaps découverts (avec favoris sauvegardés et règles natives) et un raccourci Havre-Sac.",
+          "es": "Habilita viaje rápido por Zaaps descubiertos (con favoritos guardados y reglas nativas) y acceso directo al Merkasako."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "TeamUtilities",
+        "default": true,
+        "label": {
+          "pt": "Ativar Utilitários da Equipe (Almanax e Auto-Cura)",
+          "en": "Enable Team Utilities (Almanax & Auto-Heal)",
+          "fr": "Activer les Utilitaires d'Équipe (Almanax & Auto-Soin)",
+          "es": "Activar Utilidades del Equipo (Almanax y Auto-Curación)"
+        },
+        "hint": {
+          "pt": "Exibe o painel diário do Almanax (oferenda e bônus) e habilita a auto-cura pós-combate usando consumíveis de vida do Líder.",
+          "en": "Shows the daily Almanax panel (offering and bonuses) and enables post-combat auto-heal using the Leader's life consumables.",
+          "fr": "Affiche le panneau quotidien de l'Almanax (offrande et bonus) et active l'auto-soin après combat avec les consommables du Chef.",
+          "es": "Muestra el panel diario del Almanax (ofrenda y bonos) y habilita la auto-curación poscombate usando consumibles de vida del Líder."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "DungeonSkip",
+        "default": true,
+        "label": {
+          "pt": "Entrar Direto na Penúltima Sala dos Calabouços",
+          "en": "Enter Directly in Dungeon Penultimate Room",
+          "fr": "Entrer Directement dans l'Avant-Dernière Salle des Donjons",
+          "es": "Entrar Directamente en la Penúltima Sala de Mazmorras"
+        },
+        "hint": {
+          "pt": "Ao entrar pelo Guardião com chave ou Molho de Chaves, redireciona o Líder e os heróis ativos diretamente para a penúltima sala de combate em calabouços elegíveis.",
+          "en": "When entering through a Guardian with a key or Keyring, redirects the Leader and active heroes directly to the penultimate combat room in eligible dungeons.",
+          "fr": "Lors de l'entrée par le Gardien avec une clef ou le Trousseau de clefs, redirige le Chef et les héros actifs directement vers l'avant-dernière salle de combat des donjons éligibles.",
+          "es": "Al entrar por el Guardián con llave o Manojo de llaves, redirige al Líder y héroes activos directamente a la penúltima sala de combate en mazmorras elegibles."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "FreeDungeonEntry",
+        "default": true,
+        "label": {
+          "pt": "Entrada Gratuita e Ilimitada em Calabouços",
+          "en": "Free and Unlimited Dungeon Entry",
+          "fr": "Entrée Gratuite et Illimitée en Donjons",
+          "es": "Entrada Gratuita e Ilimitada a Mazmorras"
+        },
+        "hint": {
+          "pt": "Permite entrar e repetir qualquer calabouço quantas vezes quiser sem consumir chaves nem o Molho de Chaves (para o Líder e heróis ativos).",
+          "en": "Allows entering and repeating any dungeon as many times as desired without consuming keys or the Keyring (for the Leader and active heroes).",
+          "fr": "Permet d'entrer et de répéter n'importe quel donjon autant de fois que souhaité sans consommer de clefs ni le Trousseau de clefs (pour le Chef et les héros actifs).",
+          "es": "Permite entrar y repetir cualquier mazmorra tantas veces como se quiera sin consumir llaves ni el Manojo de llaves (para el Líder y héroes activos)."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "UniversalWorkbench",
+        "default": true,
+        "label": {
+          "pt": "Bancada Universal no Saco de Viagem",
+          "en": "Universal Workbench in Haven Bag",
+          "fr": "Établi Universel dans le Havre-Sac",
+          "es": "Banco Universal en el Merkasako"
+        },
+        "hint": {
+          "pt": "Transforma a máquina de loteria dentro do Saco de Viagem em uma Bancada Universal para abrir qualquer oficina de profissão nativa.",
+          "en": "Turns the lottery machine inside the Haven Bag into a Universal Workbench to open any native profession workshop.",
+          "fr": "Transforme la machine à loterie du Havre-Sac en Établi Universel pour ouvrir n'importe quel atelier de métier natif.",
+          "es": "Transforma la máquina de lotería dentro del Merkasako en un Banco Universal para abrir cualquier taller de oficio nativo."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "AccountWideJobs",
+        "default": true,
+        "label": {
+          "pt": "Profissões Vinculadas à Conta",
+          "en": "Account-Wide Professions",
+          "fr": "Métiers Liés au Compte",
+          "es": "Oficios Vinculados a la Cuenta"
+        },
+        "hint": {
+          "pt": "Sincroniza automaticamente o maior nível e XP de todas as profissões entre todos os personagens e heróis da mesma conta, sem spam de pop-ups e atualizando os Pods.",
+          "en": "Automatically syncs the highest level and XP of all professions across all characters and heroes on the same account, silently without pop-up spam and updating Pods.",
+          "fr": "Synchronise automatiquement le niveau et l'XP les plus élevés de tous les métiers entre tous les personnages et héros du même compte, sans spam de fenêtres et en mettant à jour les Pods.",
+          "es": "Sincroniza automáticamente el mayor nivel y XP de todos los oficios entre todos los personajes y héroes de la misma cuenta, sin spam de avisos y actualizando los Pods."
+        },
+        "visibleWhen": {
+          "key": "Enabled",
+          "equals": true
+        }
+      }
+    ]
+  }
+}
