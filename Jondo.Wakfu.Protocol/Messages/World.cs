@@ -61,13 +61,17 @@ public sealed record DungeonDifficultyRequest(long CharacterId, int Stasis)
 public sealed record EnterWorld(byte[] Position) : IToClient
 {
     public PlaceDifficulty Difficulty { get; init; } = new();
+    public IReadOnlyList<ProtectorSheet> Protectors { get; init; } = [];
 
     public void Write(WireWriter writer)
     {
         byte[] difficulty = Difficulty.Pack();
         writer.Short(Position.Length).Raw(Position);
-        writer.Short(sizeof(short)).Short(0);            // fights going on
-        writer.Short(sizeof(short)).Short(0);            // protectors of the territories
+        WireWriter protectors = new WireWriter().Short(Protectors.Count);
+        foreach (byte[] protector in Protectors.Select(each => each.Pack()))
+            protectors.Short(protector.Length).Raw(protector);
+        writer.Short(protectors.Length).Raw(protectors.ToArray());
+        writer.Short(sizeof(short)).Short(0);            // the territories that have changed hands
         writer.Short(difficulty.Length).Raw(difficulty);
     }
 }

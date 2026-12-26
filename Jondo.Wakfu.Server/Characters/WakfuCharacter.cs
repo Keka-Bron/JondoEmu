@@ -17,6 +17,24 @@ public sealed record WakfuCharacter(long Id, long AccountId, string Name, int Br
 
     /// <summary>True until it enters the world for the first time.</summary>
     public bool IsNew { get; init; } = true;
+
+    private const int SexField = 12;
+
+    /// <summary>1 is a woman; its look says so.</summary>
+    public byte Sex
+    {
+        get
+        {
+            try
+            {
+                return (byte)(new Jondo.Wakfu.Protocol.Wire.ProtoReader(Appearance).Number(SexField) ?? 0);
+            }
+            catch (InvalidDataException)
+            {
+                return 0;
+            }
+        }
+    }
 }
 
 /// <summary>Where the characters are kept.</summary>
@@ -36,4 +54,7 @@ public interface IWakfuCharacters
 
     /// <summary>How many characters are of each nation.</summary>
     IReadOnlyDictionary<int, int> Citizens();
+
+    /// <summary>One of them, of whatever account.</summary>
+    WakfuCharacter? Find(long id);
 }

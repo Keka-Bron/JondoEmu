@@ -66,6 +66,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private IReadOnlyDictionary<int, IReadOnlyList<(int Challenge, string When)>> _lists = new Dictionary<int, IReadOnlyList<(int, string)>>();
     private IReadOnlyDictionary<int, IReadOnlyList<int>> _groups = new Dictionary<int, IReadOnlyList<int>>();
 
+    /// <summary>Somebody has done something good for a territory of a nation.</summary>
+    public Func<WakfuConnection, int, int, Task> Served { get; set; } = (_, _, _) => Task.CompletedTask;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["ChallengeRequest"] = (client, _) => _where.GetValueOrDefault(client) is { } zone ? TellAsync(zone, client) : Task.CompletedTask;
 
@@ -263,6 +266,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                 await items.GiveAsync(client, reward.Item, reward.Quantity);
             if (reward.Kamas > 0)
                 await items.PayAsync(client, reward.Kamas);
+            await Served(client, zone.Protector.Nation, reward.Citizenship);
             await quests.EarnAsync(client, reward.Experience * Experience.OfRewards);
         }
 

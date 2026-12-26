@@ -49,6 +49,41 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>What each kind of people begin with, by the client's own word, when something holds.</summary>
     private ILookup<int, Dialog> _bySpeaker = Enumerable.Empty<Dialog>().ToLookup(dialog => dialog.Speaker);
 
+    private IReadOnlyList<Npc> _npcs = content.Npcs;
+
+    /// <summary>Which of them looks after each territory.</summary>
+    private ILookup<long, ProtectorSheet> _protectors = Enumerable.Empty<ProtectorSheet>().ToLookup(_ => 0L);
+
+    public IReadOnlyList<ProtectorSheet> ProtectorsIn(long world) => [.. _protectors[world]];
+
+    /// <summary>Ours: who looks after a territory when the client's quests put nobody there, by its nation.</summary>
+    private static readonly Dictionary<int, int> _keepers = new() { [30] = 4862, [31] = 4863, [32] = 4864, [33] = 4865 };
+
+    private const int KeeperOfNobody = 4862, Beside = 12;
+
+    /// <summary>Puts in its place whoever looks after each territory, when nobody of ours is there.</summary>
+    public void UseTerritories(Territories territories, WorldMaps maps)
+    {
+        List<Npc> all = [.. content.Npcs];
+        List<(long World, ProtectorSheet Sheet)> protectors = [];
+        HashSet<int> taken = [];
+        foreach (var (world, protector) in territories.All)
+        {
+            int index = all.FindIndex(npc => npc.World == world && npc.Kind is >= 4790 and <= 4835 && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
+            if (index < 0 || !taken.Add(index))
+            {
+                if (maps.Nearest(world, protector.X, protector.Y, Beside) is not { } place)
+                    continue;
+                index = all.Count;
+                all.Add(new Npc("", _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));
+            }
+
+            protectors.Add((world, new ProtectorSheet(protector.Id, protector.Nation == 0 ? ProtectorSheet.Nobody : protector.Nation, protector.Zone, FirstId - index)));
+        }
+
+        (_npcs, _protectors) = (all, protectors.ToLookup(each => each.World, each => each.Sheet));
+    }
+
     public void UseClient(string folder)
     {
         _dialogs = Dialog.All(folder);
@@ -67,7 +102,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     public async Task ArriveAsync(WakfuConnection client)
     {
-        List<SpawnedActor> here = [.. content.Npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
+        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
     }
@@ -85,7 +120,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     {
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
-        if (index < 0 || index >= content.Npcs.Count || content.Npcs[(int)index] is not { } npc
+        if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
             || client.Character is not { Place: var place } || place.World != npc.World
             || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
         {

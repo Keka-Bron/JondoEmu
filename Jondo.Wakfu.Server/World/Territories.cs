@@ -44,6 +44,9 @@ public sealed class Territories
 
     public IEnumerable<long> Worlds => _byWorld.Select(world => world.Key);
 
+    /// <summary>All the protectors that stand in some world.</summary>
+    public IEnumerable<(long World, Protector Protector)> All => _byWorld.SelectMany(world => world.Select(protector => (world.Key, protector)));
+
     /// <summary>The territories of a world: their protectors, and what of its ground is theirs.</summary>
     public IReadOnlyList<(Protector Protector, IReadOnlyList<Place> Ground)> Of(long world)
     {

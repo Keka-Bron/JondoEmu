@@ -39,12 +39,16 @@ public sealed class SqliteCharacters : IWakfuCharacters
         command.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<WakfuCharacter> Of(long accountId)
+    public WakfuCharacter? Find(long id) => Where("Id = $value", id).FirstOrDefault();
+
+    public IReadOnlyList<WakfuCharacter> Of(long accountId) => Where("AccountId = $value ORDER BY SortOrder, Id", accountId);
+
+    private List<WakfuCharacter> Where(string condition, long value)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = $"SELECT {Columns} FROM WakfuCharacters WHERE AccountId = $account ORDER BY SortOrder, Id";
-        command.Parameters.AddWithValue("$account", accountId);
+        command.CommandText = $"SELECT {Columns} FROM WakfuCharacters WHERE {condition}";
+        command.Parameters.AddWithValue("$value", value);
         using SqliteDataReader row = command.ExecuteReader();
         List<WakfuCharacter> characters = [];
         while (row.Read())

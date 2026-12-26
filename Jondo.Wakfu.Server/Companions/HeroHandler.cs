@@ -29,7 +29,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
             int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
             error = await parties.FollowAsync(client, hero.Id, new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
             {
-                IsHero = true, Sex = hero.Appearance is [var sex, ..] ? sex : (byte)0, Level = Experience.LevelAt(hero.Experience),
+                IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
                 World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
             }.Pack());
             log($"character {character.Id} is with its hero {hero.Id} now: {error}");

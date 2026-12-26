@@ -104,7 +104,7 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
         if (characters.Length == 0 || !run.Competitive || !run.Dungeon.HasStasis)
             return;
         DungeonFeat feat = store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,
-            [.. characters.Select(each => new FeatMember(each.Id, each.AccountId, guilds.Of(each.Id)?.Id ?? 0, each.Breed, each.Appearance.Length > 0 ? each.Appearance[0] : 0, each.Name))]));
+            [.. characters.Select(each => new FeatMember(each.Id, each.AccountId, guilds.Of(each.Id)?.Id ?? 0, each.Breed, each.Sex, each.Name))]));
         log($"dungeon {feat.Dungeon} is done at stasis {feat.Stasis} in {feat.Turns} turns");
         if (TeamsOf(feat.Dungeon, LadderTime.ThisMonth).FirstOrDefault(team => team.Id == feat.Id) is { } team)
             await Population.TellAsync(players.Where(client => team.Members.Any(member => member.Best && member.Id == client.Character?.Id))

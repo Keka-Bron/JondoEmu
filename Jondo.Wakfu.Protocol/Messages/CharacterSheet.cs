@@ -7,6 +7,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 {
     public long Experience { get; init; }
     public int Nation { get; init; }
+
+    /// <summary>What it has done for each nation.</summary>
+    public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
     public long World { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
@@ -94,7 +97,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(Experience);
         writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
         writer.Int(Nation);
-        writer.Short(0).Short(0);                        // citizen points and offended nations
+        CitizenScore.Pack(writer, Scores);
         writer.Bool(false);                              // passport
         writer.Bool(false).Bool(false);                  // away, do not disturb
         PetSheet.WriteSeen(writer, Pet);
@@ -139,7 +142,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(Experience);
         writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
         writer.Int(Nation);
-        writer.Short(0).Short(0);                        // citizen points and offended nations
+        CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
         writer.Raw(new byte[NoNationRankSize]);
         writer.Bool(false).Bool(false);                  // away, do not disturb
@@ -203,6 +206,7 @@ public enum CharacterForm
     Local = 10,
     OtherPlayer = 11,
     NationAndGuildOfOther = 12,
+    CitizenScore = 15,
     OwnNationAndGuild = 22,
     Position = 28,
     Pets = 29,

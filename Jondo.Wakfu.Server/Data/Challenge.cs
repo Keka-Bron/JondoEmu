@@ -35,7 +35,8 @@ public enum Rivalry
 
 /// <summary>What a challenge gives.</summary>
 /// <param name="Rank">To whom of those who compete, from 0; the last one is for all the others.</param>
-public sealed record ChallengeReward(int Rank, int Item, int Quantity, int Experience, int Kamas);
+/// <param name="Citizenship">What it counts for as a citizen, when the territory is of its nation.</param>
+public sealed record ChallengeReward(int Rank, int Item, int Quantity, int Experience, int Kamas, int Citizenship);
 
 /// <summary>One of the challenges that come up in the territories of the world.</summary>
 /// <param name="Steps">The steps of it that the client shows.</param>
@@ -122,7 +123,7 @@ public sealed record Challenge(int Id, ChallengeKind Kind, Rivalry Rivalry, Time
             reward.Int();
             reward.Text();
             reward.Byte();
-            rewards.Add(new ChallengeReward(rank, reward.Int(), reward.Short(), reward.Int(), reward.Int()));
+            rewards.Add(new ChallengeReward(rank, reward.Int(), reward.Short(), reward.Int(), reward.Int(), reward.Int()));
         }
 
         return new Challenge(id, (ChallengeKind)kind, (Rivalry)rivalry, TimeSpan.FromSeconds(seconds), steps, variables, rewards)

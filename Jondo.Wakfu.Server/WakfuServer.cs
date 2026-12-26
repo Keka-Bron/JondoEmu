@@ -166,7 +166,10 @@ public sealed class WakfuServer : IAsyncDisposable
         _devices.Machines = machines.UseAsync;
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _crafts.GetUp = machines.StandAsync;
-        NationHandler nations = _nations = new NationHandler(characters, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
+        NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
+        nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
+        world.ScoresOf = storage.Nations.ScoresOf;
+        _challenges.Served = nations.ServeAsync;
         nations.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildLadder] = (client, _) => _guilds.ListAsync(client);
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
@@ -212,6 +215,8 @@ public sealed class WakfuServer : IAsyncDisposable
         var territories = new Territories(folder, _walks.Maps, _scenery.Elements!, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population);
+        _residents.UseTerritories(territories, _walks.Maps);
+        _world.ProtectorsIn = _residents.ProtectorsIn;
         _crafts.UseClient(folder, fields);
         _crafts.Collected = _challenges.CollectedAsync;
         _residents.Touched = _challenges.TouchedAsync;
@@ -323,6 +328,7 @@ public sealed class WakfuServer : IAsyncDisposable
         _listener.Stop();
         await _accepting;
         await _challenges.DisposeAsync();
+        await _nations.DisposeAsync();
         if (_population.Monsters is { } monsters)
             await monsters.DisposeAsync();
         await _parties.DisposeAsync();

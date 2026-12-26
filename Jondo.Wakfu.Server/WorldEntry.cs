@@ -27,6 +27,12 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Who looks after the territories of a world.</summary>
+    public Func<long, IReadOnlyList<ProtectorSheet>> ProtectorsIn { get; set; } = _ => [];
+
+    /// <summary>What a character has done for each nation.</summary>
+    public Func<long, IReadOnlyDictionary<int, int>> ScoresOf { get; set; } = _ => new Dictionary<int, int>();
+
     /// <summary>What the client has to know before it hears of the character.</summary>
     public Func<WakfuConnection, Task> Before { get; set; } = _ => Task.CompletedTask;
 
@@ -53,7 +59,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
-        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id) };
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
@@ -61,7 +67,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await items.SendOutfitsAsync(client, [character]);
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
-        await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new() });
+        await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
 
@@ -112,7 +118,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         else
         {
             client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
-            await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new() });
+            await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }
 
