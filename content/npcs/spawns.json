@@ -57,6 +57,11 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 2450, "map": 134220800, "cell": 228, "orientation": 1, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
+    {"npc": 2448, "map": 137103360, "cell": 409, "orientation": 1, "criterion": "Ue=99101107", "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
+    {"npc": 3110, "map": 162532097, "cell": 352, "orientation": 1, "criterion": "Ue=99101427", "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html"},
+    {"npc": 2020, "map": 162532097, "cell": 411, "orientation": 1, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html"},
+    {"npc": 7815, "map": 235537669, "cell": 273, "orientation": 1, "criterion": "Ue=99108860", "why": "Divine audience for 8860. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/quetes-d-osavora.html"},
     {"npc": 8014, "map": 76286986, "cell": 343, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
     {"npc": 8014, "map": 99092225, "cell": 453, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
     {"npc": 8014, "map": 207626242, "cell": 318, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
@@ -11393,6 +11398,7 @@
     {
       "map": 137103360,
       "npc": 2447,
+      "criterion": "Ue!99101107",
       "cell": 423,
       "orientation": 1,
       "why": "The Queen of Thieves in the room above the throne (Dofus pour les noobs («La cour des miracles»)); cell INFERRED."
@@ -17841,7 +17847,7 @@
       "npc": 2365,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2051&Qo>14726&Qo<14727",
+      "criterion": "(Qa=2051&Qo>14726&Qo<14727)|Ue=99101077",
       "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Enutrof god receives the character on his audience map [-5,-5]; cell INFERRED."
     },
     {
@@ -22186,7 +22192,7 @@
       "npc": 2663,
       "cell": 299,
       "orientation": 1,
-      "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
+      "criterion": "(Qa=1614&Qo>9503&Qo<9504&PO=16139)|(OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147)",
       "why": "1614, step 2234: beside the dead stump before the Museum, the only cell the client closes on this map for an NPC and the one the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show. The herald admits the escort to the Well."
     },
     {
