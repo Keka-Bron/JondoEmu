@@ -354,6 +354,45 @@ public sealed class MonsterMindTests
         Assert.Equal((100, 100, 95), (me.Health, near.Health, far.Health));
     }
 
+    [Theory]
+    [InlineData(0, 2, 1, 0)]
+    [InlineData(1, 1, 0, 1)]
+    public void An_approaching_burst_covers_more_enemies_only_if_it_can_still_pay(int cost, int x, int y, int left)
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Circle, AreaSize = [1] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6, MovementCost = cost };
+        var (fight, me, near, far) = Met(spell, (2, 0), (2, 2));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(x, y, 0), me.Cell);
+        Assert.Equal((0, left), (me.ActionPoints, me.MovementPoints));
+        Assert.True(near.Health < 100);
+        Assert.Equal(cost == 0, far.Health < 100);
+    }
+
+    [Fact]
+    public void A_ring_attack_stops_before_the_enemy_is_inside_its_blind_spot()
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Ring, AreaSize = [2, 2] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, _) = Met(spell, (3, 0), (7, 0));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 0, 0), me.Cell);
+        Assert.Equal((0, 2, 95), (me.ActionPoints, me.MovementPoints, near.Health));
+    }
+
+    [Fact]
+    public void An_approaching_burst_avoids_the_ally_on_the_shortest_route()
+    {
+        var hit = Does(EffectKind.FireDamage, EffectTargets.InArea | EffectTargets.NotCaster, 5)
+            with { Area = AreaShape.Circle, AreaSize = [1] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, ally) = Met(spell, (2, 0), (1, 1));
+        ally.Team = me.Team;
+        MonsterMind.Play(fight, me);
+        Assert.True(near.Health < 100);
+        Assert.Equal((100, 100), (ally.Health, me.Health));
+    }
+
     [Fact]
     public void A_burst_around_the_caster_is_used_only_when_an_enemy_is_in_the_area()
     {

@@ -233,6 +233,16 @@ public static class MonsterMind
 
     private sealed record Step(Cell Cell, int Action, int Movement, Step? Previous);
 
+    // At range zero the target travels with the caster. Only project symmetric,
+    // unconditional blows that cannot hit the caster at its old position.
+    private static bool SelfBurst(FightSpell spell) =>
+        spell is { MinRange: 0, MaxRange: 0, RangeCanGrow: false, Others.Count: 0, Criterion.Length: 0 }
+        && spell.Hurts && Limited(spell) && spell.Effects is [var hit] && hit.DamageElement is not null
+        && hit.IsAt(spell.Level) && !hit.Waits && !hit.Critical && hit.Criterion.Length == 0 && hit.Chance.At(spell.Level) >= 100
+        && hit.Targets.HasFlag(EffectTargets.InArea) && (hit.Targets & (EffectTargets.Enemies | EffectTargets.NotCaster)) != 0
+        && (hit.Area is AreaShape.Circle or AreaShape.Ring or AreaShape.CrossRing or AreaShape.DiagonalCross
+            || hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
+
     // Visit positions in order of movement cost, including lock. Reuse the resolved
     // costs for planning. Reconsider them after the actual walk and its triggers.
     private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
@@ -253,8 +263,12 @@ public static class MonsterMind
             path.Reverse();
             return fight.Walk(self, path);
         }
+        var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
+            .Select(spell => new SpellRun(fight, spell)).ToArray();
+        Step? centre = null;
+        int bestHits = 0;
         PriorityQueue<Step, (int, int)> open = new();
-        if (options.Count > 0)
+        if (options.Count > 0 || bursts.Length > 0)
             open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
         while (open.TryDequeue(out var here, out _))
         {
@@ -265,6 +279,17 @@ public static class MonsterMind
             if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
                 && fight.InReach(self, o.Spell, here.Cell, o.Target)))
                 return WalkTo(here);
+            if (here.Previous is not null)
+                foreach (var run in bursts)
+                {
+                    if (run.Spell.Cost > here.Action || run.Spell.MovementCost > here.Movement)
+                        continue;
+                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects);
+                    if (hits > bestHits)
+                        (centre, bestHits) = (here, hits);
+                    if (hits == enemies.Length)
+                        return WalkTo(here);
+                }
             if (retreat && Arena.Distance(here.Cell, nearest) > distance
                 && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
                     && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
@@ -281,6 +306,8 @@ public static class MonsterMind
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
 
+        if (centre is not null)
+            return WalkTo(centre);
         if (!pursue)
             return false;
         if (retreat)
