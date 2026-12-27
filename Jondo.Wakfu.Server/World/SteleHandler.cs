@@ -39,7 +39,7 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
     // Share one reproducible layout across instances. The official monthly seed is not public.
     internal static Stele Monthly(Stele stele, DateTimeOffset date)
     {
-        if (stele.Tiers.Count < 2)
+        if (!stele.Rotates || stele.Tiers.Count < 2)
             return stele;
         var pool = stele.Tiers.SelectMany(tier => tier.Choose).DistinctBy(reward => reward.Id).OrderBy(reward => reward.Id).ToArray();
         if (pool.Length < stele.Tiers.Count)
@@ -113,7 +113,7 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
     {
         if (client is not { Character: { } character, Belongings: { } belongings, Run: { Stele: null } run } || items.IsBusy(client)
             || Beside(client) is not { } element || Of(element) is not { } stele || stele.Id != asked.SteleId
-            || !run.Competitive || !travels.Leads(client) || travels.Fighting(client)
+            || (stele.OnlyCompetitive && !run.Competitive)
             || run.Dungeon.World != character.Place.World)
         {
             log($"character {client.Character?.Id} cannot wake stele {asked.SteleId}");

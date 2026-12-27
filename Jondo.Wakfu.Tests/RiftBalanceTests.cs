@@ -80,18 +80,19 @@ public sealed class RiftBalanceTests
     }
 
     [Theory]
-    [InlineData(1, 2, false, 150)]
-    [InlineData(2, 5, false, 262.5)]
-    [InlineData(4, 6, false, 343.75)]
-    [InlineData(2, 2, true, 150)]
-    [InlineData(3, 3, false, 200)]
-    [InlineData(5, 5, false, 310)]
-    [InlineData(6, 6, false, 350)]
-    public void Group_and_enemy_count_bonuses_combine_once(int size, int count, bool boss, double percent)
+    [InlineData(1, 2, 200)]
+    [InlineData(1, 4, 400)]
+    [InlineData(2, 5, 375)]
+    [InlineData(4, 6, 412.5)]
+    [InlineData(2, 2, 150)]
+    [InlineData(3, 3, 200)]
+    [InlineData(5, 5, 310)]
+    [InlineData(6, 6, 350)]
+    public void A_group_learns_more_and_all_the_enemies_count_whole(int size, int count, double percent)
     {
         var enemy = new Monster(1, 1, 35, 35) { ExperienceFactor = 1 };
         var beaten = Enumerable.Repeat((enemy, 35), count).ToArray();
-        long xp = FightRewards.GroupShare(beaten, Enumerable.Repeat(35, size).ToArray(), boss);
+        long xp = FightRewards.GroupShare(beaten, Enumerable.Repeat(35, size).ToArray());
         Assert.Equal((long)(enemy.ExperienceAt(35) * percent / 100), xp);
     }
 
@@ -100,8 +101,8 @@ public sealed class RiftBalanceTests
     {
         var enemy = new Monster(1, 1, 30, 30) { ExperienceFactor = 1 };
         var pair = new[] { (enemy, 30), (enemy, 30) };
-        Assert.Equal(enemy.ExperienceAt(30), FightRewards.GroupShare(pair, [90, 29], false));
-        Assert.Equal(enemy.ExperienceAt(30) * 3 / 2, FightRewards.GroupShare(pair, [90, 30], false));
-        Assert.Equal(0, FightRewards.GroupShare(pair, [], false));
+        Assert.Equal(enemy.ExperienceAt(30), FightRewards.GroupShare(pair, [90, 29]));
+        Assert.Equal(enemy.ExperienceAt(30) * 3 / 2, FightRewards.GroupShare(pair, [90, 30]));
+        Assert.Equal(0, FightRewards.GroupShare(pair, []));
     }
 }

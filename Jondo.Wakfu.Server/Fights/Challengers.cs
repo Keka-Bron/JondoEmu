@@ -94,7 +94,7 @@ public sealed class Challengers(
         };
     }
 
-    /// <summary>The enemy count is fixed. A smaller party receives a bonus instead.</summary>
+    /// <summary>Those who come in a wave of a rift: always as many, and at least as good as the players. A small party has the client's own state for it.</summary>
     /// <param name="next">Gives out numbers for them.</param>
     public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
     {

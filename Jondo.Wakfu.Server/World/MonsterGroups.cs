@@ -77,7 +77,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>Ours: how long the bodies of those beaten are there.</summary>
-    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(5);
 
     /// <summary>The bodies of a group that was beaten stay where it was for a while, if there is anything to get of them.</summary>
     public async Task LeaveBodiesAsync(MonsterGroup beaten)
@@ -219,7 +219,13 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
-        monster.Trapped ? monster.Kind.Collects.Where(collect => collect.Dead == monster.Fallen).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
+        TakenOf(monster).Select(collect => new MonsterOffers(monster.Id, collect, Still: false));
+
+    private static int[] TakenOf(WorldMonster monster)
+    {
+        lock (monster)
+            return [.. monster.Taken];
+    }
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public int Count(long world, IReadOnlyCollection<int> kinds)

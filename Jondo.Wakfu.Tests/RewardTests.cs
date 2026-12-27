@@ -36,6 +36,26 @@ public sealed class RewardTests
     }
 
     [Fact]
+    public void Some_things_are_only_left_in_some_places()
+    {
+        MonsterDrop[] drops =
+        [
+            new(1, 1, Only: DropPlace.InDungeon), new(2, 1, Only: DropPlace.OutOfDungeons), new(3, 1, Only: DropPlace.OutOfRifts),
+            new(4, 1, Only: DropPlace.InDungeon | DropPlace.Competitive), new(5, 1, Score: 1000), new(6, 1),
+        ];
+        int[] Left(DungeonRun? run, bool rift = false) => [.. Loot.Of([new Monster(17, 1, 20, 20) { Drops = drops }], 0, new Random(1), run: run, rift: rift).Select(each => each.Item)];
+        Assert.Equal([2, 3, 6], Left(null));
+        Assert.Equal([1, 3, 4, 6], Left(Run));
+        Assert.Equal([1, 3, 6], Left(Run with { Competitive = false }));
+        Assert.Equal([1, 6], Left(null, rift: true));
+        if (MapTests.Client is not { } folder)
+            return;
+        MonsterDrop[] all = [.. Monster.All(folder).Values.SelectMany(kind => kind.Drops)];
+        int Only(DropPlace place) => all.Count(drop => drop.Only.HasFlag(place));
+        Assert.Equal((214, 177, 136, 162, 268), (Only(DropPlace.InDungeon), Only(DropPlace.OutOfDungeons), Only(DropPlace.OutOfRifts), Only(DropPlace.Competitive), all.Count(drop => drop.Score > 0)));
+    }
+
+    [Fact]
     public void The_noirespore_boss_has_distinct_token_and_stele_rows()
     {
         if (MapTests.Client is not { } folder)

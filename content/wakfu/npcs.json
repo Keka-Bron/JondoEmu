@@ -8,7 +8,24 @@
     {"name": "Otomai, by his workshop of the Celestial Island", "kind": 5459, "world": 1385, "x": 20, "y": 17, "altitude": 1, "direction": 3, "dialog": 5763, "actions": {"1244": 5772, "1239": 5763}},
     {"name": "Airyna, in her dojo", "kind": 5460, "world": 1388, "x": 0, "y": -19, "altitude": 3, "direction": 3, "dialog": 5787, "actions": {"1390": 5755, "1389": 5787}},
     {"name": "Grougaloragran, in the sanctuary", "kind": 5458, "world": 1387, "x": -17, "y": 0, "altitude": 0, "direction": 1, "dialog": 5764, "actions": {"1238": 5764}},
-    {"name": "Kheperalia, among her flowers", "kind": 5467, "world": 1385, "x": 12, "y": 32, "altitude": 1, "direction": 3, "dialog": 5762, "dialogs": [5782, 5799, 5800, 5762]}
+    {"name": "Kheperalia, among her flowers", "kind": 5467, "world": 1385, "x": 12, "y": 32, "altitude": 1, "direction": 3, "dialog": 5762, "dialogs": [5782, 5799, 5800, 5762]},
+    {"name": "Kata master of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -4, "y": -17, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Second kata master of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 4, "y": -15, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -5, "y": -15, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -4, "y": -15, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -3, "y": -15, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -5, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -4, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -3, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 3, "y": -11, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 4, "y": -11, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 5, "y": -11, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 3, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 4, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Distracted Iop pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 5, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Teacher of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -8, "y": -8, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Second teacher of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -8, "y": -6, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Master in meditation, in the Celestial Dojo", "kind": 5463, "world": 1388, "x": 8, "y": -7, "altitude": 1, "direction": 3, "dialog": 0}
   ],
   "replies": {
     "8704": 3489, "8712": 3514, "8786": 3486, "8755": 3504, "8756": 3507, "8761": 3486, "8763": 3506, "8759": 3486,
@@ -42,6 +59,8 @@
     "13260": {"scene": [2543, 22409], "fight": 5466, "health": 10, "won": {"goals": [10574], "scene": [2543, 22540]}}
   },
   "welcomes": [
+    {"world": 1385, "until": -1, "deed": {"scene": [2536, 22339]}},
+    {"world": 1388, "until": -1, "deed": {"scene": [2543, 22403], "cast": [5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463, 5463]}},
     {"world": 1385, "until": 0, "deed": {"quests": [5160], "scene": [2536, 22360]}},
     {"world": 895, "until": 0, "deed": {"quests": [5568], "scene": [2120, 23936], "then": {"scene": [2120, 17022], "cast": [3257], "then": {"travel": [895, 0, 0, 0]}}}},
     {"world": 1388, "until": 10606, "deed": {"scene": [2543, 22490], "then": {"travel": [1388, 0, -13, 0]}}}

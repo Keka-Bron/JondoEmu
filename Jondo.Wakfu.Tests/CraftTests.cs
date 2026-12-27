@@ -180,6 +180,40 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
+    /// <summary>What trappers get only of the dead, to the end: the body is still there, and gives it once.</summary>
+    [Fact]
+    public async Task A_trapper_gets_something_of_a_body()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int larva = 1790;
+        MonsterCollect trap = Monster.All(folder)[larva].Collects.First(each => each.Dead);
+        _store.Storage.Crafts.Add(3, trap.Craft, CraftExperience.Of(trap.Level));
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        (FakeClient arrived, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = arrived;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await me.WaitForAsync("ResourcesAppear");
+        Place here = _server.Parts.Population.Everybody().Single().Character!.Place;
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        MonsterGroup group = (await monsters.BringAsync(new MonsterArea(here.World, here.X, here.Y, 2, 1, [larva]) { Smallest = 1, Biggest = 1 }))[0];
+        long before = group.Monsters[0].Id;
+        Assert.True(monsters.Take(group));
+        await monsters.BeatenAsync(group);
+        await monsters.LeaveBodiesAsync(group);
+        long body = Enumerable.Range(1, 200).Select(each => before - each).First(each => monsters.OfActor(each, fallen: true)?.BodiesOf == group);
+
+        async Task TrapAsync() => await me.SayAsync("MonsterCollectRequest", WorldChannel, new ProtoWriter().Number(1, trap.Id).Number(2, body).ToArray());
+        await TrapAsync();
+        await me.WaitForAsync("MonsterCollectStarts");
+        _clock.Ahead += TimeSpan.FromMilliseconds(trap.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Trapping).ToArray());
+        Assert.Equal(trap.Craft, (await me.WaitForAsync("CraftExperienceGain")).Int());
+        Assert.Single(monsters.OfActor(body, fallen: true)!.Monsters[0].Taken);
+    }
+
     [Fact]
     public async Task The_client_is_told_how_each_seed_has_gone()
     {

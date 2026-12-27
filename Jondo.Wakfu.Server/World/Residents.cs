@@ -96,8 +96,11 @@ public sealed record Deed
 }
 
 /// <summary>What happens to whoever comes to a world.</summary>
-/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest.</param>
-public sealed record Welcome(long World, int Until, Deed Deed);
+/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest, and <see cref="Always"/> every time.</param>
+public sealed record Welcome(long World, int Until, Deed Deed)
+{
+    public const int Always = -1;
+}
 
 /// <summary>What happens to whoever walks to a place.</summary>
 /// <param name="Reach">How near of it, in cells.</param>
@@ -288,7 +291,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         if (client.SkipsStories)
             return;
         foreach (Welcome welcome in content.Welcomes)
-            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
+            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until == Welcome.Always || welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
         await WalkedAsync(client, arriving: true);
     }
@@ -425,6 +428,21 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await ShowAsync(client, deed);
     }
 
+    /// <summary>Who plays a scene: one of each kind that there is in the world, and when a kind is asked for again, the next one of it.</summary>
+    private long[] CastOf(WakfuConnection client, Deed deed)
+    {
+        ILookup<int, long> here = _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).ToLookup(npc => npc.Item.Kind, npc => FirstId - npc.Index);
+        Dictionary<int, int> taken = [];
+        List<long> cast = [];
+        foreach (int kind in deed.Cast)
+        {
+            int before = taken.GetValueOrDefault(kind);
+            taken[kind] = before + 1;
+            cast.Add(kind == Myself ? client.Character?.Id ?? 0 : here[kind].ElementAtOrDefault(before) is not 0 and var one ? one : here[kind].LastOrDefault());
+        }
+        return [.. cast];
+    }
+
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
@@ -436,8 +454,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         {
             if (deed.Then is not null)
                 _playing.AddOrUpdate(client, deed);
-            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1],
-                [.. deed.Cast.Select(kind => kind == Myself ? client.Character?.Id ?? 0 : _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == client.Character?.Place.World).Select(npc => FirstId - npc.Index).FirstOrDefault())]));
+            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
         }
 
         if (deed.Fight != 0)

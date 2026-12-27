@@ -2,7 +2,7 @@
   "about": "Ours: Eliocalypse chapter 4. The client's films close the talks and the two summit fights its scripts close; the last stele and stopping time are left out.",
   "npcs": [
     {"name": "Mishell", "kind": 4305, "world": 1118, "x": 8, "y": -29, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3802, 4909, 4952, 3845], "says": [{"dialog": 5116, "when": "IsAchievementComplete(4771) and not IsAchievementActive(4825)"}]},
-    {"name": "Pandora, in Osamosa", "kind": 3150, "world": 1276, "x": 79, "y": -206, "altitude": 0, "direction": 3, "dialog": 4848},
+    {"name": "Pandora, in Osamosa", "kind": 3150, "world": 1276, "x": 76, "y": -207, "altitude": 0, "direction": 3, "dialog": 4848},
     {"name": "Max Arturo, in the antechamber", "kind": 5210, "world": 436, "x": -6, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4845]},
     {"name": "King Mallory, in the antechamber", "kind": 5209, "world": 436, "x": -4, "y": -1, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4839]},
     {"name": "Pandora, in the Shhhudoku Kingdom", "kind": 3150, "world": 1295, "x": -231, "y": -45, "altitude": -80, "direction": 3, "dialog": 0, "dialogs": [4822, 4848, 4969, 4962, 2622], "says": [{"dialog": 4848, "when": "IsAchievementRunning(4825) and not IsAchievementObjectiveComplete(9962)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and not IsAchievementObjectiveComplete(9967)"}, {"dialog": 4969, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9971) and IsAchievementObjectiveComplete(10086) and not IsAchievementObjectiveComplete(9972)"}]}

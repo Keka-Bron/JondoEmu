@@ -1,0 +1,18 @@
+{
+  "about": "Ours: what is seen in Grandmeow's House on the way of A Fateful Encounter, by the scene 1340 of the client. The door behind the boss leads outside another time, where the Nekark waits.",
+  "npcs": [
+    {"name": "Nekark, outside Grandmeow's House", "kind": 4135, "world": 312, "x": 160, "y": 134, "altitude": 0, "direction": 5, "dialog": 0},
+    {"name": "Tentacle of the Nekark", "kind": 4133, "world": 312, "x": 150, "y": 132, "altitude": -4, "direction": 5, "dialog": 0},
+    {"name": "Second tentacle of the Nekark", "kind": 4133, "world": 312, "x": 155, "y": 129, "altitude": -4, "direction": 5, "dialog": 0},
+    {"name": "Third tentacle of the Nekark", "kind": 4133, "world": 312, "x": 154, "y": 140, "altitude": -4, "direction": 5, "dialog": 0},
+    {"name": "Fourth tentacle of the Nekark", "kind": 4133, "world": 312, "x": 157, "y": 141, "altitude": -4, "direction": 5, "dialog": 0}
+  ],
+  "snares": [
+    {"world": 312, "x": 0, "y": 0, "reach": 3, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511)", "deed": {"scene": [1340, 23920]}},
+    {"world": 312, "x": 148, "y": 125, "reach": 6, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"scene": [1340, 23928], "cast": [4135, 4133, 4133, 4133, 4133], "then": {"goals": [11514, 11515], "travel": [527, -29, 120, 0]}}}
+  ],
+  "feats": [
+    {"what": "fight", "world": 312, "monsters": [2616], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11511) and not IsAchievementObjectiveComplete(11512)", "deed": {"scene": [1340, 23922]}},
+    {"what": "fight", "world": 312, "monsters": [1816], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"scene": [1340, 23926]}}
+  ]
+}

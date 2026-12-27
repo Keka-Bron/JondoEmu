@@ -122,7 +122,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
-        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
+        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log);
         _challenges.AddTo(_handlers);
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
@@ -151,7 +151,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _builds.Dressed = pets.ShowAsync;
         _fights.Begins = async client =>
         {
-            _pacts!.Forget(client);
+            await _pacts!.StopAsync(client);
             await _crafts.LeaveAsync(client);
             await pets.GetOffAsync(client);
         };
@@ -279,6 +279,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _pacts.AddTo(_handlers);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
         prizes.AddTo(_handlers);
+        _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
         _states = new WorldStates(_population) { Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
@@ -380,7 +381,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Arrivals.Add(world.WelcomeAsync);
         world.Leaving = async client =>
         {
-            _pacts.Forget(client);
+            await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
             await machines.StandAsync(client);
         };
@@ -388,7 +389,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
-            _pacts.Forget(client);
+            await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
             await _looks.StopEmoteAsync(client);
             await _machines.StandAsync(client);
@@ -399,8 +400,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _battles.SteppedAsync(client);
         };
         _quests.HealAsync = _fights.HealAsync;
-        var choice = new CharacterHandler(settings, characters, world, _items, looks, log) { Telling = _ranches.TellAsync };
+        var choice = new CharacterHandler(settings, characters, storage.Builds, storage.Shortcuts, world, _items, looks, log) { Telling = _ranches.TellAsync };
         choice.AddTo(_handlers);
+        _uses.ChangeLook = (client, what) => choice.ChangeAsync(client, what, async () =>
+        {
+            await LeaveAsync(client);
+            client.StepOut();
+        });
         _handlers["LeaveWorldRequest"] = async (client, _) =>
         {
             if (client is not { Account: { } account, Character: not null })
@@ -430,6 +436,10 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     /// <summary>For whoever plays against it from the same program.</summary>
     internal CraftHandler Crafts => _crafts;
+
+    internal ChallengeHandler Challenges => _challenges;
+
+    internal PactHandler Pacts => _pacts;
 
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
 

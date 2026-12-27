@@ -215,6 +215,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             Health = CharacterSheet.HealthAt(Experience.LevelAt(character.Experience)),
             Index = character.Order,
             IsNew = character.IsNew,
+            Change = character.Change,
         };
 
     /// <summary>

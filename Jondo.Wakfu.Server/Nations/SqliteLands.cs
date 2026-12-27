@@ -51,9 +51,6 @@ public interface IWakfuLands
     /// <summary>Null when nobody has done anything with it yet.</summary>
     Land? Find(int protector);
 
-    Dictionary<int, DateTimeOffset> RareTimers(int protector);
-    void RecordRare(int protector, int breed, DateTimeOffset next);
-
     /// <summary>Keeps some of them, all or none.</summary>
     void Save(params IReadOnlyCollection<Land> lands);
 }
@@ -68,9 +65,6 @@ public sealed class SqliteLands : IWakfuLands
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = """
-            CREATE TABLE IF NOT EXISTS WakfuRareTimers (
-                Protector INTEGER NOT NULL, Breed INTEGER NOT NULL, NextUtc INTEGER NOT NULL,
-                PRIMARY KEY (Protector, Breed));
             CREATE TABLE IF NOT EXISTS WakfuLands (Protector INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL, ForChallenges INTEGER NOT NULL, ForClimate INTEGER NOT NULL, ForSpecies INTEGER NOT NULL,
                 Tax REAL NOT NULL, Granted INTEGER, Challenges TEXT NOT NULL, Monsters TEXT NOT NULL, Resources TEXT NOT NULL, Climate INTEGER, ClimateSince INTEGER)
             """;
@@ -87,33 +81,6 @@ public sealed class SqliteLands : IWakfuLands
         var db = new SqliteConnection(_connection);
         db.Open();
         return db;
-    }
-
-    public Dictionary<int, DateTimeOffset> RareTimers(int protector)
-    {
-        using SqliteConnection db = Open();
-        using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Breed, NextUtc FROM WakfuRareTimers WHERE Protector = $protector";
-        command.Parameters.AddWithValue("$protector", protector);
-        using SqliteDataReader row = command.ExecuteReader();
-        Dictionary<int, DateTimeOffset> timers = [];
-        while (row.Read())
-            timers[row.GetInt32(0)] = new DateTimeOffset(row.GetInt64(1), TimeSpan.Zero);
-        return timers;
-    }
-
-    public void RecordRare(int protector, int breed, DateTimeOffset next)
-    {
-        using SqliteConnection db = Open();
-        using SqliteCommand command = db.CreateCommand();
-        command.CommandText = """
-            INSERT INTO WakfuRareTimers (Protector, Breed, NextUtc) VALUES ($protector, $breed, $next)
-            ON CONFLICT(Protector, Breed) DO UPDATE SET NextUtc = MAX(NextUtc, excluded.NextUtc)
-            """;
-        command.Parameters.AddWithValue("$protector", protector);
-        command.Parameters.AddWithValue("$breed", breed);
-        command.Parameters.AddWithValue("$next", next.UtcTicks);
-        command.ExecuteNonQuery();
     }
 
     public Land? Find(int protector)

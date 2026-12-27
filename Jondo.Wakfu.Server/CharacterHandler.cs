@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Looks;
@@ -8,7 +9,7 @@ namespace Jondo.Wakfu.Server;
 
 /// <summary>The choice screen: the list of the account, and making, deleting, sorting and choosing a character.</summary>
 public sealed class CharacterHandler(
-    WakfuSettings settings, IWakfuCharacters characters, WorldEntry world, ItemHandler items, LooksHandler looks, Action<string> log)
+    WakfuSettings settings, IWakfuCharacters characters, IWakfuBuilds builds, IWakfuShortcuts shortcuts, WorldEntry world, ItemHandler items, LooksHandler looks, Action<string> log)
 {
     private const int SuggestedNames = 10;
 
@@ -33,6 +34,19 @@ public sealed class CharacterHandler(
         handlers["CharacterSelectionRequest"] = SelectAsync;
     }
 
+    /// <summary>Somebody in the world is taken to where characters are made, to change of itself what it may.</summary>
+    /// <param name="leaving">Takes it out of the world.</param>
+    public async Task ChangeAsync(WakfuConnection client, int what, Func<Task> leaving)
+    {
+        if (client.Character is not { } character)
+            return;
+        await client.SendAsync(new LookChangeWait(what));
+        await leaving();
+        // Kept, so that one who is cut off in the middle goes on from the list.
+        characters.Save(character = (characters.Find(character.Id) ?? character) with { Change = what });
+        await client.SendAsync(new LookChangeStarts(character.Id, character.Name, what));
+    }
+
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
@@ -54,7 +68,8 @@ public sealed class CharacterHandler(
             return;
 
         CharacterCreationRequest request = CharacterCreationRequest.Read(body);
-        (int code, WakfuCharacter? made) = Create(account, request);
+        (int code, WakfuCharacter? made) = characters.Of(account.Id).FirstOrDefault(each => each.Id == request.CharacterId && each.Change != 0) is { } old
+            ? Remake(old, request) : Create(account, request);
         await client.SendAsync(new CharacterCreationResult(code));
         if (made is null)
         {
@@ -79,6 +94,30 @@ public sealed class CharacterHandler(
                 Experience = Data.Experience.Of(settings.Rules().StartingLevel),
             });
         return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
+    }
+
+    /// <summary>One that is made already takes of what it is asked for only what it may change.</summary>
+    private (int Code, WakfuCharacter? Made) Remake(WakfuCharacter old, CharacterCreationRequest request)
+    {
+        bool May(int what) => (old.Change & what) != 0;
+        string name = May(LookChange.Name) ? request.Name : old.Name;
+        int breed = May(LookChange.Breed) ? request.Breed : old.Breed;
+        if (!CharacterNames.IsValid(name))
+            return (CreationCode.InvalidName, null);
+        if (!name.Equals(old.Name, StringComparison.OrdinalIgnoreCase) && characters.IsTaken(name))
+            return (CreationCode.NameTaken, null);
+        if (breed != old.Breed)
+        {
+            // Its spells are those of another breed: those of the new one start as they do for anybody. What it wears and its points stay.
+            foreach (Build build in builds.Of(old.Id).Builds)
+                builds.Save(old.Id, build with { Active = null, Passive = null, Mechanic = 0 });
+            shortcuts.Change(old.Id, [.. shortcuts.Of(old.Id).Where(each => each.Value.Kind == Shortcut.OfSpell).Select(each => each.Key)], []);
+        }
+
+        WakfuCharacter made = old with { Name = name, Breed = breed, Change = 0, Appearance = May(LookChange.Sex | LookChange.Colour | LookChange.Look | LookChange.Breed) ? request.Appearance : old.Appearance };
+        characters.Save(made);
+        log($"character {made.Id} has changed: breed {old.Breed} to {made.Breed}");
+        return (CreationCode.Done, made);
     }
 
     private Task DeleteAsync(WakfuConnection client, WireReader body)

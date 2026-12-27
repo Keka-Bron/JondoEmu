@@ -145,6 +145,7 @@
     "PactOf": { "opcode": 13424, "class": "cCM" },
     "AltarsNow": { "opcode": 14238, "class": "cGE" },
     "AltarUsed": { "opcode": 12682, "class": "cCL" },
+    "ActionTakes": { "opcode": 12699, "class": "cEb" },
     "ProtectorTaken": { "opcode": 12818, "class": "cCy" },
     "ProtectorManagement": { "opcode": 12371, "class": "cCx" },
     "ProtectorTaxes": { "opcode": 13695, "class": "cCA" },
@@ -350,6 +351,8 @@
     "CharacterList": { "opcode": 22422, "class": "cHh" },
     "CharacterRenameResult": { "opcode": 22992, "class": "cHd" },
     "CharacterCreationResult": { "opcode": 23450, "class": "cGZ" },
+    "LookChangeWait": { "opcode": 12410, "class": "cDr" },
+    "LookChangeStarts": { "opcode": 23395, "class": "cDq" },
     "WhoIsResult": { "opcode": 23855, "class": "cHz" },
     "WorldClock": { "opcode": 23987, "class": "cHj" },
     "CharacterDeletionResult": { "opcode": 23999, "class": "cHa" }

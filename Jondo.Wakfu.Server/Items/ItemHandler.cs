@@ -65,9 +65,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new KnownAccountItems(belongings.SharedItems));
         if (client.Belongings != belongings || client.Character?.Id != belongings.Owner || client.IsSimulated)
             return;
-        var pending = belongings.Pending();
-        client.Waiting.Clear();
-        await WaitingItems.ShowAsync(client, pending);
+        // Its client keeps them from one world to the next, and would add again those it is told of twice.
+        await WaitingItems.ShowAsync(client, [.. belongings.Pending().Where(item => client.Waiting.All(each => each.Uid != item.Uid))]);
     }
 
     public long Kamas(long account) => store.Kamas(account);

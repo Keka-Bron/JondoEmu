@@ -6,7 +6,6 @@ using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
-using Jondo.Wakfu.Server.Nations;
 
 namespace Jondo.Wakfu.Server.World;
 
@@ -14,7 +13,7 @@ namespace Jondo.Wakfu.Server.World;
 /// The challenges of the territories: while there is somebody in one, a challenge of its own list comes up every few
 /// minutes, for each on its own, for the first, for the best or for all together.
 /// </summary>
-public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, IWakfuLands lands) : IAsyncDisposable
+public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log) : IAsyncDisposable
 {
     private static readonly TimeSpan First = TimeSpan.FromSeconds(30), Between = TimeSpan.FromMinutes(1);
 
@@ -72,7 +71,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public HashSet<MonsterGroup> Left { get; } = [];
         public HashSet<GrowingResource> Resources { get; } = [];
         public int SpawnedResources { get; set; }
-        public Dictionary<int, DateTimeOffset> Timers { get; init; } = [];
+
+        /// <summary>When each archmonster may come again. It lasts as long as they do: a server that begins anew has neither.</summary>
+        public Dictionary<int, DateTimeOffset> Timers { get; } = [];
     }
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -173,10 +174,13 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         await TellAsync(now, client);
     }
 
+    /// <summary>When the archmonsters that have come to a territory may come again.</summary>
+    internal IReadOnlyDictionary<int, DateTimeOffset> RareTimersOf(int protector) => _zones.TryGetValue(protector, out Zone? zone) ? zone.Timers : new Dictionary<int, DateTimeOffset>();
+
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))
-            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id) };
+            _zones[protector.Id] = zone = new Zone(protector);
         return zone;
     }
 
@@ -287,9 +291,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             if (zone.Groups.FirstOrDefault() is { } rare)
             {
                 int breed = rare.Monsters[0].Kind.Id;
-                var next = zone.Began + RareDelay(breed);
-                zone.Timers[breed] = next;
-                lands.RecordRare(zone.Protector.Id, breed, next);
+                zone.Timers[breed] = zone.Began + RareDelay(breed);
             }
             zone.Now = null;
             zone.Left.Clear();
