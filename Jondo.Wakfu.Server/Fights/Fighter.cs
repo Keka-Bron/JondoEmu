@@ -69,6 +69,8 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>Nobody sees it in the world: it comes to the fight out of nowhere.</summary>
     public bool FromWave { get; init; }
 
+    public bool IsLowered { get; init; }
+
     public bool Female { get; init; }
 
     public int Health { get; init; }
@@ -425,6 +427,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             Dead = !Alive,
             Properties = [.. Who.Properties],
             Level = Who.Level,
+            IsLowered = Who.IsLowered,
             Gauges =
             [
                 new Gauge(Characteristic.Health, Health, MostHealth),

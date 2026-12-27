@@ -179,6 +179,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
             var breed = Breed.All(folder)[8];
             Assert.Equal(breed.At(FighterStat.ActionPoints, 1), fighter.Who.ActionPoints);
             Assert.Equal(breed.At(FighterStat.Health, 1), fighter.MostHealth);
+            Assert.Equal(1, new WireReader(fighter.Sheet(1, 527).Pack()[^2..]).Short());
             if (points)
                 Assert.Equal(1, builds.Current.Points[2]);
             else
@@ -192,6 +193,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
             await SettleAsync(client);
             var restored = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
             Assert.Equal(40, restored.Who.Level);
+            Assert.Equal(0, new WireReader(restored.Sheet(1, 527).Pack()[^2..]).Short());
             if (points)
                 Assert.Equal(breed.At(FighterStat.ActionPoints, 40) + 1, restored.Who.ActionPoints);
             else
@@ -293,6 +295,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
             await AttackAsync(client, side);
             var fighter = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
             Assert.Equal(20, fighter.Who.Level);
+            Assert.Equal(20, new WireReader(fighter.Sheet(1, 527).Pack()[^2..]).Short());
             Assert.Equal(20, Assert.Single(fighter.Who.Spells).Level);
             Assert.Equal(Breed.All(folder)[8].At(FighterStat.Health, 20), fighter.MostHealth);
             await client.SayAsync("DeckSpellRequest", WorldChannel, new WireWriter().Int(spell.Id).Long(character.Id).Int(0).Int(8).ToArray());

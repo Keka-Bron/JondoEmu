@@ -136,13 +136,15 @@ public sealed class Challengers(
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
         Breed breed = breeds[character.Breed];
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, Experience.LevelAt(character.Experience), builds?.Current ?? new Build(0, character.Name));
+        int ownLevel = Experience.LevelAt(character.Experience);
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, ownLevel, builds?.Current ?? new Build(0, character.Name));
         int level = deck.Level;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat];
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {
             Name = character.Name,
+            IsLowered = level < ownLevel,
             Female = character.Sex == 1,
             Health = HealthAt(breed, level, more),
             ActionPoints = Has(FighterStat.ActionPoints),
