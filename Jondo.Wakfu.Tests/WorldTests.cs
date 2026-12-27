@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Shop;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.World;
 
@@ -13,11 +14,13 @@ public sealed class WorldTests : IAsyncLifetime
     private const byte East = 0, South = 2;
 
     private readonly CharacterStore _store = new();
+    private ShopWallet _shop = null!;
     private WakfuServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        _shop = new ShopWallet(_store.Connection);
+        _server = new WakfuServer(new WakfuSettings { Port = 0, PreviewShop = true, Store = _shop }, new FakeAccounts(), _store.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
     }
@@ -26,6 +29,33 @@ public sealed class WorldTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         _store.Dispose();
+    }
+
+    [Fact]
+    public async Task Only_staff_can_credit_and_the_shop_delivers_once_per_receipt()
+    {
+        WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
+        using FakeClient player = await EnterAsync("one", one), chief = await EnterAsync(FakeAccounts.Staff, boss);
+        await player.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines 5000").ToArray());
+        await player.WaitForAsync("VicinityChat");
+        await player.SayAsync("HaapiApiKeyRequest", WorldChannel, []);
+        string key = (await player.WaitForAsync("CatalogSession")).LongText();
+        Assert.True(ShopRequest.ValidKey(key));
+        Assert.Null(_shop.Exchange(new("jondo-catalog-preview")));
+        Assert.Equal(new ShopReply(true, 0), _shop.Exchange(new(key)));
+        var purchase = new ShopRequest(key, "storage4", Guid.NewGuid().ToString("N"));
+        Assert.Equal(new ShopReply(false, 0), _shop.Exchange(purchase));
+        await chief.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines 700 Belnador").ToArray());
+        await chief.WaitForAsync("VicinityChat");
+        Assert.Equal(new ShopReply(true, 700), _shop.Exchange(new(key)));
+        Assert.Equal(new ShopReply(true, 200), _shop.Exchange(purchase));
+        Assert.Equal(new ShopReply(true, 200), _shop.Exchange(purchase));
+        Assert.Equal(new ShopReply(false, 200), _shop.Exchange(purchase with { Offer = "pets0" }));
+        Assert.Null(_shop.Exchange(purchase with { Offer = "packs0" }));
+        Assert.Equal(new ShopReply(true, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
+        Assert.Equal(new ShopReply(false, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
+        Assert.Equal(2, _store.Storage.Prizes.Of(one.Id).Count);
+        Assert.Empty(_store.Storage.Prizes.Of(boss.Id));
     }
 
     [Fact]

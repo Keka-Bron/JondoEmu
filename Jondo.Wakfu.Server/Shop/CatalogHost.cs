@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Jondo.Wakfu.Server.Shop;
 
-// A loopback-only read adapter. No forwarding, no persistent connections and no credential handling.
+// Loopback only. The optional exchange accepts local shop tickets, never upstream credentials.
 public sealed class CatalogHost : IDisposable
 {
     readonly TcpListener listener = new(IPAddress.Loopback, 0);
@@ -13,8 +13,13 @@ public sealed class CatalogHost : IDisposable
     readonly SemaphoreSlim capacity = new(8);
     public string Address { get; }
 
-    public CatalogHost()
+    private readonly Checkout checkout;
+    private readonly Func<string, byte[]?>? artwork;
+
+    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null)
     {
+        this.artwork = artwork;
+        checkout = new(exchange);
         listener.Start(16);
         Address = "http://" + listener.LocalEndpoint;
         _ = Accept(stop.Token);
@@ -54,9 +59,13 @@ public sealed class CatalogHost : IDisposable
             if (end < 0) return;
             var lines = Encoding.ASCII.GetString(data, 0, end).Split("\r\n");
             if (lines[0].Split(' ') is not ["GET" or "POST", var url, "HTTP/1.1"]) return;
+            string key = "";
             int length = 0;
             foreach (var header in lines.Skip(1))
             {
+                if (header.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase)) return;
+                if (header.StartsWith("APIKEY:", StringComparison.OrdinalIgnoreCase)) key = header[7..].Trim();
+                if (header.StartsWith("Authorization: Bearer ", StringComparison.OrdinalIgnoreCase)) key = header[22..].Trim();
                 if (header.StartsWith("Transfer-Encoding:", StringComparison.OrdinalIgnoreCase)) return;
                 if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)
                     && (!int.TryParse(header[15..], out length) || length < 0 || length > 8192)) return;
@@ -66,20 +75,24 @@ public sealed class CatalogHost : IDisposable
             if (count < end + length)
                 await stream.ReadExactlyAsync(data.AsMemory(count, end + length - count), deadline.Token);
             var route = url.Split('?')[0].Trim('/').Split('/');
+            string? art = artwork == null ? null : Address;
+            byte[]? png = route is ["art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
+            using var body = length == 0 ? null : JsonDocument.Parse(data.AsMemory(end, length));
+            var request = body?.RootElement ?? default;
             if (route is ["Shop", "GetAccessTokenFromAnkamaApiKey"])
-                reply = "{\"token\":\"jondo-catalog-preview\"}";
+                reply = JsonSerializer.Serialize(new { token = ShopRequest.ValidKey(key) ? key : "jondo-catalog-preview" });
             else if (route is [_, "shops", _, var resource])
-            {
-                using var body = length == 0 ? null : JsonDocument.Parse(data.AsMemory(end, length));
-                reply = PreviewCatalog.Read(resource, body?.RootElement ?? default);
-            }
-            var json = Encoding.UTF8.GetBytes(reply ?? "{}");
-            var status = reply == null ? "404 Not Found" : "200 OK";
-            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {json.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"), deadline.Token);
+                reply = PreviewCatalog.Read(resource, request, art);
+            if (reply == null && (lines[0].StartsWith("POST ", StringComparison.Ordinal) || route is ["Money", "OgrinsAmount"]))
+                reply = await checkout.Handle(key, route, request, art);
+            var json = png ?? Encoding.UTF8.GetBytes(reply ?? "{}");
+            var status = reply == null && png == null ? "404 Not Found" : "200 OK";
+            string mime = png == null ? "application/json" : "image/png";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {json.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"), deadline.Token);
             await stream.WriteAsync(json, deadline.Token);
         }
-        catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or JsonException) { }
+        catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException or HttpRequestException) { }
         finally { capacity.Release(); }
     }
 

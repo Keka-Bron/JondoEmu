@@ -8,7 +8,7 @@ namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
 /// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>.</summary>
-public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks)
+public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Shop.ShopWallet? shop = null)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
@@ -78,10 +78,31 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
     /// <summary>False when it is not a command, or not of somebody who may give them: then it is said as any other text.</summary>
     public async Task<bool> RunAsync(WakfuConnection client, string text)
     {
+        if (text.Split(' ', 2)[0] == ".ogrines" && client.Account is not { Staff: true, IsSimulated: false })
+        {
+            await SayAsync(client, "Commande réservée aux administrateurs.");
+            return true;
+        }
         if (client.Account is not { Staff: true, IsSimulated: false } || client.Character is not { } character || !text.StartsWith('.'))
             return false;
 
         string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words is [".ogrines", ..])
+        {
+            var recipient = words.Length == 3 ? population.Named(words[2]) : client;
+            int amount = 0;
+            if (shop == null || words.Length > 3 || recipient?.Account is not { IsSimulated: false } owner ||
+                recipient.Character is not { } hero || (words.Length > 1 &&
+                    (!int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out amount) || amount <= 0)))
+            {
+                await SayAsync(client, ".ogrines [montant positif] [personnage connecté]");
+                return true;
+            }
+            int balance = shop.Credit(owner.Id, amount);
+            log($"staff: {character.Id} ogrines target={owner.Id} requested={amount} balance={balance}");
+            await SayAsync(client, balance < 0 ? "Plafond de 10 000 000 ogrines." : $"{hero.Name} : {balance} ogrines PTS.");
+            return true;
+        }
         if (words is [".lion"])
         {
             await looks.SetModeratorAsync(client, client.ModeratorId != character.Id);

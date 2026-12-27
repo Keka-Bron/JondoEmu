@@ -24,9 +24,12 @@ public sealed class LoginHandler(
         handlers["WorldLogin"] = WorldAsync;
         handlers["ServerPingRequest"] = PingAsync;
         handlers["HaapiApiKeyRequest"] = (client, _) =>
-            settings.PreviewShop && client.Account is { IsSimulated: false } && client.InWorld
-                ? client.SendAsync(new CatalogSession(DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds()))
-                : Task.CompletedTask;
+        {
+            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld || client.Character == null)
+                return Task.CompletedTask;
+            long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+            return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));
+        };
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 

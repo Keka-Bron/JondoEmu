@@ -418,7 +418,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
         };
-        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log, _population, looks) { Battle = battles.Begin, Fighting = _fights.IsFighting })
+        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { Battle = battles.Begin, Fighting = _fights.IsFighting })
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
         }.AddTo(_handlers);

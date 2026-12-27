@@ -8,6 +8,7 @@ namespace Jondo.Wakfu.Tests;
 internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 {
     private readonly SqliteConnection _alive;
+    public string Connection => _alive.ConnectionString;
     private readonly SqliteCharacters _store;
 
     public CharacterStore()
