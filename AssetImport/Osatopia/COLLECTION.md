@@ -40,3 +40,37 @@ forced wild encounter in an isolated client. Checks included a capture, one
 certificate, five milestones, six saved slots after reconnect, two controlled
 summons, a repeated map visit, Miaou movement and a finishing hit by Nwarzo.
 These checks do not cover every spell or a fresh progression through the season.
+
+## Local VII graphics
+
+Put the two 2.64.7.22 D2P packages in a local directory named packages,
+using the SHA-1 filenames listed in osatopia_vii_models.py. Use a separate
+working folder from the 2.69 conversion. From AssetImport/Osatopia run
+
+```powershell
+python -B osatopia_vii_models.py packages seven-art
+python -B prepare_clips.py seven-art --vii
+./render_clips.ps1 -Models seven-art -FFDec path/to/ffdec.jar
+python -B verify_models.py seven-art --vii
+```
+
+Combine the six numbered directories under seven-art/render with the existing
+render directory (including 6912). Set JONDO_OSATOPIA_FRAMES to this combined
+directory for the client. The importer validates both packs before extraction.
+The renderer uses the local clip definitions and omits the original script tags.
+
+Chacharmant and Moulouche use models 6915 and 6916. The four other models
+belong to optional Brutal appearances. Regenerate the full VII catalogue and
+world together. In a VII world, use the matching appearance item outside combat.
+The reverse item in the bag selects the alternate summon on subsequent casts.
+Use that item to switch back. This emulates the appearance using the reversible
+inventory exchange. It does not implement a separate cosmetic entitlement or
+distribute the items to characters. The original source was a rare bundle in the
+[Twitch drop campaign](https://www.millenium.org/news/392286.html).
+
+| Base | Enable | Restore | Brutal model |
+| --- | --- | --- | --- |
+| Manchic | 27058 | 27161 | 6934 |
+| Vautouragan | 27162 | 27163 | 6935 |
+| Bastortue | 27164 | 27165 | 6932 |
+| Balafrousse | 27166 | 27167 | 6933 |

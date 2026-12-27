@@ -37,6 +37,9 @@ def verify(data, base, audit):
     monsters = {x["id"] for x in data["monsters"]}
     require(all(x["spell"] in spells and x["monster"] in monsters for x in data["deck"]),
             "Dangling summon")
+    looks = {x["id"]: int(x["look"][1:].split("|")[0]) for x in data["monsters"]}
+    expected = {6992:6915, 7023:6916, 7150:6932, 7151:6933, 7148:6934, 7149:6935}
+    require(expected.items() <= looks.items(), "Missing or swapped VII model")
     db = sqlite3.connect(":memory:")
     source = sqlite3.connect(base.resolve().as_uri() + "?mode=ro", uri=True)
     try:
@@ -45,6 +48,9 @@ def verify(data, base, audit):
         require(db.execute("pragma quick_check").fetchall() == [("ok",)], "World integrity")
         results = dict(db.execute("select ResultId,SkillId from Recipes where JobId=78"))
         require(all(results.get(r["result"]) == r["skill"] for r in recipes), "Recipe mismatch")
+        for mid, model in expected.items():
+            look, = db.execute("select Look from MonsterTemplates where Id=?", (mid,)).fetchone()
+            require(look.startswith("{" + str(model) + "|"), "Staged VII appearance")
         for mid in data["regions"]:
             raw, = db.execute("select Data from MonsterTemplates where Id=?", (mid,)).fetchone()
             require(not json.loads(raw)["drops"]["Array"], "Duplicate wild drop")

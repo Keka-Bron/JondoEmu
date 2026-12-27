@@ -48,6 +48,7 @@ internal static class OsatopiaSeason
             if (root.GetProperty("deck").GetArrayLength() == 151)
             {
                 var maps = root.GetProperty("monsters").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetInt32());
+                OsatopiaDeck.LoadSkins(maps.Keys);
                 var seventhItems = root.GetProperty("deck").EnumerateArray().Select(x => x.GetProperty("item").GetInt32()).ToHashSet();
                 foreach (var row in root.GetProperty("regions").EnumerateObject())
                 {

@@ -235,6 +235,11 @@ internal static class OsatopiaDeck
     internal static async Task<bool> Use(GameSession session, Equipment.Item item)
     {
         if (!Active || item.Position != Equipment.Bag) return false;
+        if (skins && ReverseItem(item.Template) is > 0 and var reverse)
+        {
+            await Adopt(session, item, reverse);
+            return true;
+        }
         if (Adoptions.TryGetValue(item.Template, out var target))
         {
             await Adopt(session, item, target);
@@ -304,6 +309,35 @@ internal static class OsatopiaDeck
         return layout;
     }
 
+    // The reverse item is received on use and persists the appearance across logins.
+    private static readonly (int Base, int Skin, int Enable, int Restore)[] Brutal = [
+        (6988,7148,27058,27161), (6984,7149,27162,27163),
+        (6982,7150,27164,27165), (6986,7151,27166,27167)
+    ];
+    private static bool skins;
+    internal static void LoadSkins(IEnumerable<int> monsters)
+    {
+        skins = Brutal.All(pair => monsters.Contains(pair.Skin));
+        if (skins) foreach (var pair in Brutal) Species.Add(pair.Skin);
+    }
+
+    internal static int Appearance(int monster, Func<int,bool> owns)
+    {
+        foreach (var pair in Brutal)
+            if (pair.Base==monster && owns(pair.Restore)) return pair.Skin;
+        return monster;
+    }
+
+    internal static int ReverseItem(int item)
+    {
+        foreach (var pair in Brutal)
+        {
+            if (item==pair.Enable) return pair.Restore;
+            if (item==pair.Restore) return pair.Enable;
+        }
+        return 0;
+    }
+
     internal static bool IsSpell(int spell) => Active && BySpell.ContainsKey(spell);
     internal static bool IsSpecies(int id) => Active && Species.Contains(id);
     internal static bool HasRoom(IEnumerable<Fighter> fighters,long owner,int species,Func<int,bool> isSpecies)
@@ -321,7 +355,14 @@ internal static class OsatopiaDeck
             return !BySpell.ContainsKey(spell);
         var team=Team(SessionContext.Current);
         if (!BySpell.TryGetValue(spell,out var selected)) return team.Length==0;
-        if (!team.Contains(selected) || !HasRoom(fight.Todos,caster.Id,selected.Monster,Species.Contains)) return false;
+        if (!team.Contains(selected)) return false;
+        if (skins)
+        {
+            int id = Appearance(selected.Monster, token => Equipment.All(SessionContext.Current)
+                .Any(i => i.Template==token && i.Position==Equipment.Bag && i.Quantity>0));
+            if (id!=selected.Monster) selected = selected with { Monster=id };
+        }
+        if (!HasRoom(fight.Todos,caster.Id,selected.Monster,Species.Contains)) return false;
         var grade=selected.At(caster.Level);
         if (caster.Buffs.TieneEstado(grade.Lock) || caster.Buffs.TieneEstado(3076)) return false;
         form=selected;

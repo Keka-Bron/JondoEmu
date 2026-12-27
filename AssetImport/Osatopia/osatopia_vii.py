@@ -53,7 +53,7 @@ def collection(z, data, items, mobs, spells, levels, types, fr):
             continue
         s, = [e['value'] for e in item['possibleEffects'] if e['effectId']==2875]
         cast = rank(s)
-        # Four evolved starters have a separate, conditional arena summon.
+        # Four evolved starters also have a reversible Brutal appearance.
         # The default player form is the one without the positive trainer state.
         mob, = [mobs[e['diceNum']] for e in cast['effects']
                 if e['effectId']==181 and '*E' not in e['targetMask']]
@@ -72,6 +72,20 @@ def collection(z, data, items, mobs, spells, levels, types, fr):
             data['deck'].append(dict(item=i,name=name(i),spell=s,monster=mob['id'],
                 grades=[dict(min=1,rank=1,lock=lock,choices=[dict(grade=1,condition=0,states=states)])]))
     check(len(by_item)==len(data['deck'])==151, 'Expected 151 species')
+    for token, state, variant, enable, restore in (
+            (26831,3399,7148,27058,27161), (26827,3400,7149,27162,27163),
+            (26825,3401,7150,27164,27165), (26829,3402,7151,27166,27167)):
+        form = next(f for f in data['deck'] if f['item']==token)
+        skin = mobs[variant]
+        check(any(e['effectId']==181 and e['diceNum']==variant and f'*E{state}' in e['targetMask']
+                  for e in rank(form['spell'])['effects']), 'Invalid Brutal variant')
+        check(skin['spells']==by_item[token]['spells'] and fr[str(skin['nameId'])]==name(token),
+              'Cosmetic must preserve abilities and name')
+        add(skin)
+        for src, dst in ((enable,restore),(restore,enable)):
+            check(any(e['effectId']==193 and e['diceNum']==dst for e in items[src]['possibleEffects']),
+                  'Invalid reverse item')
+            data['items'].append(items[src])
     regions, wild, areas = {}, set(), set()
     for mid, mob in sorted(mobs.items()):
         if mob['race']!=248 or not mob['subareas']:

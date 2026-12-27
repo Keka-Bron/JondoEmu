@@ -128,7 +128,14 @@ namespace JondoFix
                         items[id]=9000000+id;
                         aliases[Address("items",items[id])]=key;
                     }
-                    if (seven) aliases[Address("monsters",monster)]=key;
+                    if (seven)
+                    {
+                        aliases[Address("monsters",monster)]=key;
+                        // Brutal variants keep the species' summon spell and portrait.
+                        int variant=monster switch { 6988=>7148, 6984=>7149, 6982=>7150, 6986=>7151, _=>0 };
+                        if (variant!=0 && !hashes.ContainsKey("monsters/"+variant))
+                            aliases[Address("monsters",variant)]=key;
+                    }
                 }
                 var type=Il2CppType.Of<Sprite>();
                 var provider=Il2CppType.Of<BundledAssetProvider>().FullName;
