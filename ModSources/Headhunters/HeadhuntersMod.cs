@@ -36,7 +36,7 @@ namespace Headhunters
     /// </remarks>
     public class HeadhuntersMod : MelonMod
     {
-        private static string Api => Jondo.Unity.Launcher.ClientPorts.ApiUrl;
+        private static string Api => Jondo.Unity.Launcher.LaunchPorts.Current.ApiUrl;
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         private static readonly ConcurrentQueue<Action> _toUnity = new ConcurrentQueue<Action>();
 

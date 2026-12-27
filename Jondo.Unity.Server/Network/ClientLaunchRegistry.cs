@@ -28,6 +28,9 @@ namespace Jondo.Unity.Server.Network
 
             /// <summary>Where it was launched from. It groups the clients of one same person.</summary>
             public string Ip { get; init; } = "";
+
+            /// <summary>The loopback ports the client was started on; the classic ones but for an edition's own.</summary>
+            public LaunchPorts Ports { get; init; } = LaunchPorts.Classic;
             public DateTime CreatedAtUtc { get; init; }
 
             /// <summary>
@@ -70,7 +73,7 @@ namespace Jondo.Unity.Server.Network
         private static int _nextInstanceId;
 
         public static Launch Register(long accountId, string launcherToken, string hash, string language,
-                                      string ip = "")
+                                      string ip = "", LaunchPorts? ports = null)
         {
             if (accountId <= 0) throw new ArgumentOutOfRangeException(nameof(accountId));
             if (string.IsNullOrWhiteSpace(hash)) throw new ArgumentException("A launch hash is required.", nameof(hash));
@@ -110,6 +113,7 @@ namespace Jondo.Unity.Server.Network
                     LauncherToken = launcherToken ?? "",
                     Language = string.IsNullOrWhiteSpace(language) ? "es" : language,
                     Ip = deDonde,
+                    Ports = ports ?? LaunchPorts.Classic,
                     CreatedAtUtc = DateTime.UtcNow,
                     LastSeenUtc = DateTime.UtcNow,
                 };
@@ -253,6 +257,10 @@ namespace Jondo.Unity.Server.Network
         /// </remarks>
         public static bool TryGetByAccount(long accountId, out Launch? launch)
             => ByAccount.TryGetValue(accountId, out launch);
+
+        /// <summary>The loopback ports the account's client talks to.</summary>
+        public static LaunchPorts PortsOf(long accountId)
+            => TryGetByAccount(accountId, out var launch) && launch != null ? launch.Ports : LaunchPorts.Classic;
 
         public static int ActiveCount => ByAccount.Count;
 

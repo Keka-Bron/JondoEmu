@@ -115,13 +115,25 @@ internal static class OsatopiaDeck
         tx.Commit();
     }
 
+    /// <summary>Why that team cannot be chosen, as a key of CommandTexts, or null.</summary>
     internal static string? CheckTeam(IReadOnlyCollection<Form> selected, IEnumerable<Equipment.Item> inventory)
     {
-        if (selected.Count > Slots) return "L’équipe est limitée à six Altérés.";
+        if (selected.Count > Slots) return "alteres.limit";
         if (selected.DistinctBy(x => x.Monster).Count() != selected.Count)
-            return "Deux formes de la même espèce ne peuvent pas jouer ensemble.";
-        if (Owned(selected,inventory).Length != selected.Count) return "Cet Altéré est absent de ton inventaire.";
+            return "alteres.species";
+        if (Owned(selected,inventory).Length != selected.Count) return "alteres.missing";
         return null;
+    }
+
+    /// <summary>
+    /// The server's texts come in three languages and the session keeps one of those (a Portuguese client's is
+    /// English); these exist in Portuguese too, and only the launch still knows that is what the client speaks.
+    /// </summary>
+    private static async Task Say(GameSession session, string key, params object[] values)
+    {
+        string language = ClientLaunchRegistry.TryGetByAccount(session.AccountId, out var launch) && launch?.Language == "pt"
+            ? "pt" : session.State.Language;
+        await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(language, key, values)));
     }
 
     private static async Task Update(GameSession session, Form[] team)
@@ -130,21 +142,21 @@ internal static class OsatopiaDeck
         var state = session.State;
         if (state.IsInFight || state.FightId != 0 || Handlers.FightHandler.FightOf(session.CharacterId) != null)
         {
-            await session.SendAsync(InfoMessages.Notice("L’équipe est verrouillée pendant le combat."));
+            await Say(session, "alteres.locked");
             return;
         }
         if (CheckTeam(team,Equipment.All(session)) is { } problem)
         {
-            await session.SendAsync(InfoMessages.Notice(problem));
+            await Say(session, problem, Slots);
             return;
         }
         Save(session,team);
         Console.WriteLine("[Osatopia] Selected " + string.Join(",",team.Select(f=>f.Item)));
-        await session.SendAsync(InfoMessages.Notice(Describe(team)));
+        await SayTeam(session,team);
     }
 
-    private static string Describe(Form[] team) => "Altérés (" + team.Length + "/6) " +
-        string.Join(" · ",team.Select((x,i) => (i+1) + ". " + x.Name));
+    private static Task SayTeam(GameSession session, Form[] team) => Say(session, "alteres.team", team.Length, Slots,
+        string.Join(" · ",team.Select((x,i) => (i+1) + ". " + x.Name)));
 
     internal static async Task<bool> Use(GameSession session, Equipment.Item item)
     {
@@ -172,9 +184,9 @@ internal static class OsatopiaDeck
         var owned=OwnedList(session);
         if (args.Length==1)
         {
-            await session.SendAsync(InfoMessages.Notice(Describe(Team(session))));
-            await session.SendAsync(InfoMessages.Notice("Sac · "+string.Join(" · ",owned.Select(x=>x.Item+" "+x.Name))));
-            await session.SendAsync(InfoMessages.Notice("Double-clic pour ajouter ou retirer. .alteres suivi des numéros du sac pour composer l’équipe, .alteres 0 pour la vider."));
+            await SayTeam(session,Team(session));
+            await Say(session, "alteres.bag", string.Join(" · ",owned.Select(x=>x.Item+" "+x.Name)));
+            await Say(session, "alteres.help");
             return true;
         }
         var wanted = new List<Form>();
@@ -183,7 +195,7 @@ internal static class OsatopiaDeck
             {
                 if (!int.TryParse(arg,out int item) || !ByItem.TryGetValue(item,out var form))
                 {
-                    await session.SendAsync(InfoMessages.Notice("Numéro inconnu. Tape .alteres pour consulter le sac."));
+                    await Say(session, "alteres.unknown");
                     return true;
                 }
                 wanted.Add(form);

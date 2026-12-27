@@ -39,7 +39,7 @@ public sealed class NativeZaapTests
     [Fact]
     public async Task Client_configuration_advertises_local_endpoints_not_public_destinations()
     {
-        using var config = JsonDocument.Parse(HaapiServer.Dofus3ConfigResponse());
+        using var config = JsonDocument.Parse(HaapiServer.RouteHaapi("/config/dofus3.json", "GET", "", 0));
         var root = config.RootElement;
         Assert.Equal($"JMBouftou:127.0.0.1:{ClientPorts.Game}", root.GetProperty("connectionHosts")[0].GetString());
         Assert.Equal(ClientPorts.Chat, root.GetProperty("chatServerPort").GetInt32());

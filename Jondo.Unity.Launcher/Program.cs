@@ -137,7 +137,7 @@ namespace Jondo.Unity.Launcher
 
                 // Only start a server when the launcher manages it. An external loopback server
                 // needs neither a relay nor a new process.
-                if (UI.LauncherPreferences.ServerIsLocal) AsegurarQueHayServidor().GetAwaiter().GetResult();
+                if (UI.LauncherPreferences.ServerForRun.RunsHere) AsegurarQueHayServidor().GetAwaiter().GetResult();
 
                 BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
                 Console.WriteLine("[Launcher] Window closed. The server keeps running.");
@@ -160,12 +160,16 @@ namespace Jondo.Unity.Launcher
             => !serverIsLocal && Network.RemoteRelay.RoutesFor(host, ports ?? PublicServerPorts.Default,
                 OperatingSystem.IsWindows()).Length > 0;
 
+        /// <summary>An edition on this machine is spoken to on its own ports: the classic ones, which a relay would listen on, are the classic world's.</summary>
+        internal static bool NeedsRelay(UI.LauncherPreferences.SavedServer server)
+            => server.Edition == 0 && NeedsRelay(server.IsLocal, server.Host, server.Ports);
+
         internal static void ConfigureServerRelay(UI.LauncherPreferences.SavedServer server)
         {
             Network.RemoteRelay.Stop();
             try
             {
-                if (NeedsRelay(server.IsLocal, server.Host, server.Ports))
+                if (NeedsRelay(server))
                 {
                     Network.RemoteRelay.Start(server.Host, server.Ports);
                     Console.WriteLine($"[Launcher] Local relay active to {server.Ports.HaapiUri(server.Host).IdnHost}.");
@@ -189,7 +193,7 @@ namespace Jondo.Unity.Launcher
         /// </summary>
         internal static async Task AsegurarQueHayServidor()
         {
-            if (Network.ControlClient.ServidorVivo())
+            if (Network.ControlClient.HostAlive())
             {
                 Console.WriteLine("[Launcher] There is a server running; attaching to it.");
                 return;

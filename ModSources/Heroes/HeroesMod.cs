@@ -38,7 +38,7 @@ namespace Heroes
     /// </remarks>
     public class HeroesMod : MelonMod
     {
-        private static string Api => Jondo.Unity.Launcher.ClientPorts.ApiUrl;
+        private static string Api => Jondo.Unity.Launcher.LaunchPorts.Current.ApiUrl;
         private const int Places = 8;
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
         private static readonly ConcurrentQueue<Action> _toUnity = new ConcurrentQueue<Action>();

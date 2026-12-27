@@ -478,6 +478,9 @@ namespace Jondo.Unity.Server.Network
             version = Contract.Version,
             // Which client it speaks to: the launcher offers more than one version of the game.
             protocolo = Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion,
+            // Which edition this is, and which ones it has open: the launcher beside it offers them.
+            temporis = TemporisHost.Season,
+            ediciones = TemporisHost.Running,
             proceso = Environment.ProcessId,
         });
 
@@ -630,7 +633,8 @@ namespace Jondo.Unity.Server.Network
 
             try
             {
-                var lanzamiento = ClientLaunchRegistry.Register(cuenta, token, Guid.NewGuid().ToString("N"), idioma, ip);
+                var lanzamiento = ClientLaunchRegistry.Register(cuenta, token, Guid.NewGuid().ToString("N"), idioma, ip,
+                                                                 TemporisHost.PortsForClient(Numero(cuerpo, "portOffset")));
                 return Bien(new
                 {
                     bien = true,

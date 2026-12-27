@@ -610,7 +610,7 @@ namespace Jondo.Unity.Launcher.UI
         private async Task ActualizarAsync()
         {
             if (Program.Installation is not { } layout || _actualizacion is not { } check || _trabajando) return;
-            if (LauncherPreferences.ServerIsLocal && Updater.ServersOf(layout.ServerExecutable).Count > 0 && _servidorEnLinea)
+            if (LauncherPreferences.ServerForRun.RunsHere && Updater.ServersOf(layout.ServerExecutable).Count > 0 && _servidorEnLinea)
             {
                 bool seguir = await Dialogs.ConfirmAsync(this, Title ?? "Jondo", SetupTexts.ServerRunning(_idioma),
                                                          SetupTexts.UpdateButton(_idioma, check.Release.Tag), SetupTexts.Cancel(_idioma),

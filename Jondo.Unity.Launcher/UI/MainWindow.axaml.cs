@@ -768,7 +768,7 @@ namespace Jondo.Unity.Launcher.UI
             string serverName = server.Name;
             CurrentServerName.Text = serverName;
             // The server's name only tells something to whoever has several or plays on another machine.
-            FitTheBar(juego, _savedServers?.Servers.Count > 1 || !server.IsLocal);
+            FitTheBar(juego, _savedServers?.Servers.Count > 1 || _editionsUp.Length > 0 || !server.IsLocal);
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
             ToolTip.SetTip(PildoraEstado, serverName + (juego.Length > 0 ? " · " + juego : "")
@@ -923,7 +923,9 @@ namespace Jondo.Unity.Launcher.UI
                     RefrescarResumen();
                     if (FirmaDeActivas() != _firmaDeActivas) RefrescarFilasDeCuentas();
                 }
+                await RefreshEditionsAsync(servidor.Editions, Network.ControlClient.IsEditionAsync, source.Token);
             }
+            catch (OperationCanceledException) when (source.IsCancellationRequested) { }
             finally { if (ReferenceEquals(source, _statusStop)) _statusPolling = false; }
         }
 

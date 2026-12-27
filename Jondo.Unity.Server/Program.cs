@@ -305,7 +305,7 @@ namespace Jondo.Unity.Server
                     Console.WriteLine("[!] Public binding does not encrypt traffic. Use it only on " +
                                       "a trusted network or behind a VPN/tunnel.");
                 }
-                var ports = TemporisHost.PortsFor(TemporisHost.Season);
+                var ports = TemporisHost.Ports;
                 HaapiServer.Start(ports.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
                 ZaapServer.Start(ports.Zaap);
                 GameServerProxy.Start(ports.Game);

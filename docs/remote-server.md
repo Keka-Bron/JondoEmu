@@ -165,6 +165,10 @@ See [Linux desktop setup](linux-desktop.md) for configuring the native client's 
 
 - [ClientPorts](../Jondo.Unity.Core/ClientPorts.cs): fixed client loopback endpoints and URLs.
   The .NET 6 client mods compile this same source file, without depending on the .NET 10 core.
+- [LaunchPorts](../Jondo.Unity.Core/LaunchPorts.cs): those endpoints for one launch. They are the classic
+  ones, except for a client started on the machine that hosts a
+  [Temporis edition](../AssetImport/Osatopia/README.md): all five are then moved to the edition's own ports,
+  without a relay, and the server's replies to that client advertise them.
 - [ServerPorts](../Jondo.Unity.Core/ServerPorts.cs): fixed internal server listening ports.
 - [PublicServerPorts](../Jondo.Unity.Core/PublicServerPorts.cs): configurable public destinations,
   defaulting to the server's internal ports. Launcher preferences store overrides.

@@ -48,7 +48,9 @@ namespace Jondo.Unity.Server.Network
                 return Task.FromResult(launch.Language);
             // Wakfu asks whether its finer textures are installed; the launcher downloads the usual ones.
             if (key == "texture_pack_hd") return Task.FromResult("false");
-            if (key == "connectionPort") return Task.FromResult(Launcher.ClientPorts.Game.ToString());
+            if (key == "connectionPort")
+                return Task.FromResult((ClientLaunchRegistry.TryGetByGameSession(gameSession, out var started) && started != null
+                    ? started.Ports : Launcher.LaunchPorts.Classic).Game.ToString());
             throw new TApplicationException(TApplicationException.ExceptionType.MissingResult, "Setting not found");
         }
 
