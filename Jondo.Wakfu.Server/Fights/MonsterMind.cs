@@ -164,7 +164,7 @@ public static class MonsterMind
                     return call;
                 continue;
             }
-            if (effect.Area != AreaShape.Point || !effect.Targets.HasFlag(EffectTargets.InArea)
+            if (!effect.Targets.HasFlag(EffectTargets.InArea)
                 && !effect.Targets.HasFlag(EffectTargets.Caster) && effect.Targets != EffectTargets.Anybody)
                 continue;
             bool drain = effect.Action is EffectAction.ActionPointsLoss or EffectAction.MovementPointsLoss or EffectAction.WakfuPointsLoss;
@@ -174,18 +174,48 @@ public static class MonsterMind
             var targets = drain ? enemies.AsEnumerable() : fight.Fighters
                 .Where(ally => ally.Team == self.Team && ally.Alive && !ally.Gone && ally.CarriedBy is null)
                 .OrderBy(ally => (double)ally.Health / ally.MostHealth);
+            bool Needed(Fighter target) => effect.Action switch
+            {
+                EffectAction.ActionPointsLoss => target.ActionPoints > 0,
+                EffectAction.MovementPointsLoss => target.MovementPoints > 0,
+                EffectAction.WakfuPointsLoss => target.WakfuPoints > 0,
+                EffectAction.WakfuPointsGain => target.WakfuPoints < target.MostWakfuPoints,
+                EffectAction.ArmorGain or EffectAction.ArmorGift => target.Armor == 0 && target.RoomForArmor > 0,
+                _ => target.Health < target.MostHealth,
+            };
+            bool selfOnly = (effect.Targets & ~EffectTargets.EvenHidden) == EffectTargets.Caster;
+            if (!selfOnly && effect.Area != AreaShape.Point)
+            {
+                if (effect.Area is not (AreaShape.Circle or AreaShape.Ring or AreaShape.Cross or AreaShape.CrossRing)
+                    || effect.Area == AreaShape.Cross && effect.AreaSize.Count != 1
+                    || known.Others.Count != 0 || !Limited(known) || known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var run = new SpellRun(fight, known);
+                var centres = targets.Select(target => target.Cell).Append(self.Cell);
+                if (known.MaxRange > 0 || known.RangeCanGrow)
+                    centres = centres.Concat(targets.SelectMany(target => fight.Arena.Around(target.Cell)).Where(fight.IsFree));
+                Cell? best = null;
+                int helped = 0;
+                foreach (var cell in centres.Distinct())
+                {
+                    if (!fight.CanCast(self, known, self.Cell, cell))
+                        continue;
+                    var affected = run.ProjectedTargets(self, cell, effect).ToList();
+                    // The centre need not benefit from the cast. Check the actual
+                    // recipients, including the target cap, before choosing it.
+                    if (affected.Any(target => drain ? target.Team == self.Team : target.Team != self.Team))
+                        continue;
+                    int count = affected.Count(target => target.Present && (!drain || target.Visible) && Needed(target));
+                    if (count > helped)
+                        (helped, best) = (count, cell);
+                }
+                if (best is { } aim)
+                    return (aim, known);
+                continue;
+            }
             foreach (var target in targets)
             {
-                bool needed = effect.Action switch
-                {
-                    EffectAction.ActionPointsLoss => target.ActionPoints > 0,
-                    EffectAction.MovementPointsLoss => target.MovementPoints > 0,
-                    EffectAction.WakfuPointsLoss => target.WakfuPoints > 0,
-                    EffectAction.WakfuPointsGain => target.WakfuPoints < target.MostWakfuPoints,
-                    EffectAction.ArmorGain or EffectAction.ArmorGift => target.Armor == 0 && target.RoomForArmor > 0,
-                    _ => target.Health < target.MostHealth,
-                };
-                if (!needed || !new SpellRun(fight, known).CanSelect(self, target, effect))
+                if (!Needed(target) || !new SpellRun(fight, known).CanSelect(self, target, effect))
                     continue;
                 var spell = fight.ResolveCast(self, known, target.Cell);
                 if (Limited(spell) && fight.CanCast(self, spell, self.Cell, target.Cell))

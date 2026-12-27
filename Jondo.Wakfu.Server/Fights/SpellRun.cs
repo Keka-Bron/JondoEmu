@@ -39,19 +39,18 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     public FightSpell Spell => spell;
 
-    // Estimate a simple area strike using the same geometry and target masks as Go.
-    // Do not execute effects or roll conditions when comparing possible centres.
+    // Callers exclude random conditions before comparing possible centres.
+    // Use the same geometry, target masks and limit as a direct effect in Run.
+    internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect)
+    {
+        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level));
+        return effect.MostTargets > 0 ? targets.Take(effect.MostTargets) : targets;
+    }
+
     internal int NetTargets(Fighter caster, Cell cell, IEnumerable<SpellEffect> blows)
     {
-        var scene = new Scene(caster, cell, null, spell.Level);
-        IEnumerable<Fighter> Hit(SpellEffect blow)
-        {
-            var targets = TargetsOf(blow, scene);
-            return blow.MostTargets > 0 ? targets.Take(blow.MostTargets) : targets;
-        }
-
         // A single spell can have a central hit and a ring around it.
-        return blows.SelectMany(Hit).Distinct()
+        return blows.SelectMany(blow => ProjectedTargets(caster, cell, blow)).Distinct()
             .Where(other => other.Visible && !other.Gone && other.Who.Kind != ActorKind.Ground)
             .Sum(other => other.Team == caster.Team ? -1 : 1);
     }
