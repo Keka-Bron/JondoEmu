@@ -699,13 +699,8 @@ public sealed partial class Fight
             if (++_turn >= _order.Count)
             {
                 Broadcast(FightEvent.RoundEnd);
-                if (Finish())
+                if (Finish(roundEnded: true))
                     return;
-                if (NextWave is not null && _round >= RiftRounds)
-                {
-                    End(winner: 0);
-                    return;
-                }
 
                 _turn = 0;
                 NewRound();
@@ -755,7 +750,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Ends the fight once only one side is left standing.</summary>
-    private bool Finish()
+    private bool Finish(bool roundEnded = false)
     {
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
@@ -776,12 +771,26 @@ public sealed partial class Fight
             return true;
         }
 
-        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null)))
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null);
+        if (_phase == FightPhase.Over)
             return false;
-        int winner = _fighters.FirstOrDefault(fighter => fighter.Present && fighter.Summoner is null)?.Team ?? 1;
-        if (winner == 0 && ComesAnotherWave())
-            return false;
-        End(winner);
+        // Resolve final round effects before deciding survival, without
+        // creating another wave after the rift has expired.
+        bool expired = roundEnded && NextWave is not null && _round >= RiftRounds;
+        bool players = Standing(0);
+        if (players && !expired)
+        {
+            if (Standing(1))
+                return false;
+            if (ComesAnotherWave())
+            {
+                // Entry passives can eliminate the last player.
+                if (Standing(0))
+                    return false;
+                players = false;
+            }
+        }
+        End(players ? 0 : 1);
         return true;
     }
 
