@@ -30,6 +30,58 @@ public sealed class CellEncounterTests
     }
 
     [Fact]
+    public void Ownership_belongs_to_the_individual_area_even_when_its_cell_is_occupied()
+    {
+        var (fight, me, _, rival) = Party();
+        Leave(fight, rival, 12, rival.Cell);
+        Leave(fight, me, 13, rival.Cell);
+        bool Own(Fighter? target) => Criterion.Holds("IsOwnArea()",
+            new FightQuestions(fight, me, target, rival.Cell, Spell(), 1).Answer);
+        Assert.False(Own(rival));
+        Assert.False(Own(null));
+        Assert.False(Own(fight.Zones.Single(z => z.Caster == rival).Body));
+        Assert.True(Own(fight.Zones.Single(z => z.Caster == me).Body));
+    }
+
+    [Fact]
+    public void An_empty_cell_is_a_centre_for_breed_and_state_counts_but_a_missing_trigger_is_not()
+    {
+        var (fight, me, ally, rival) = Party();
+        var effect = Does(EffectAction.PutState, Enemy, 7);
+        ally.Lasting.Add(new Lasting(1, effect, me, ally, 1) { State = new SpellState(7, 5), Level = 3 });
+        rival.Lasting.Add(new Lasting(2, effect, rival, rival, 1) { State = new SpellState(7, 5), Level = 5 });
+        var ask = new FightQuestions(fight, me, null, new Cell(2, 0, 0), Spell(), 1);
+        foreach (var test in new[] {
+            "GetFightersWithBreedInRange(1, \"target\", 1) == 1",
+            "GetStateCountInRange(1, \"target\", 7) == 1",
+            "GetStateCountInRange(4, \"target\", 7) == 2",
+            "GetStateCountInRange(4, \"target\", 7, \"caster\") == 1",
+            "GetOwnTeamStateCountInRange(4, \"target\", 7) == 1",
+            "GetStateMaxLevelCountInRange(2, 4, 7, \"target\") == 3",
+            "GetStateCountInRange(4, \"triggeringTarget\", 7) == 0" })
+            Assert.True(Criterion.Holds(test, ask.Answer), test);
+        rival.Gone = true;
+        Assert.False(Criterion.Holds("GetFightersWithBreedInRange(1, \"target\", 1) == 1", ask.Answer));
+        Assert.True(Criterion.Holds("GetStateCountInRange(1, \"target\", 7) == 0", ask.Answer));
+    }
+
+    [Theory]
+    [InlineData("target")]
+    [InlineData("targetController")]
+    [InlineData("triggeringTarget")]
+    [InlineData("triggeringCaster")]
+    public void A_missing_deck_does_not_borrow_the_casters_spells(string role)
+    {
+        var spell = Spell() with { Id = 120, Level = 4 };
+        var (fight, me, _, _) = Party(spell);
+        var ask = new FightQuestions(fight, me, null, new Cell(2, 0, 0), spell, 1);
+        Assert.True(Criterion.Holds("IsSpellInDeck(120)", ask.Answer));
+        Assert.True(Criterion.Holds("GetSpellLevel(120, \"caster\") == 4", ask.Answer));
+        Assert.False(Criterion.Holds($"IsSpellInDeck(120, \"{role}\")", ask.Answer));
+        Assert.True(Criterion.Holds($"GetSpellLevel(120, \"{role}\") == 0", ask.Answer));
+    }
+
+    [Fact]
     public void Range_and_ownership_of_areas_can_be_checked_from_an_empty_cell()
     {
         var (fight, me, _, other) = Party();
