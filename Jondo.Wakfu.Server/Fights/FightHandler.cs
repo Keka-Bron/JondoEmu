@@ -237,8 +237,8 @@ public sealed partial class FightHandler(
             return;
         if (population.Around(client).FirstOrDefault(each => each != client && each.Character?.Id == target) is { } player && !_byFighter.ContainsKey(target))
         {
-            if (IsFighting(player))
-                await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            if (IsFighting(player) || IsDead(player))
+                await StaffCommands.SayAsync(client, Texts.NotNow(client.Language, player.Character!.Name));
             else if (MayAttack(client, player))
                 await DuelAsync(client, player, FightKind.Players);
             else
@@ -428,14 +428,27 @@ public sealed partial class FightHandler(
     private async Task AnswerAsync(WakfuConnection client, FightRequestAnswer answer)
     {
         if (!_questions.TryRemove((client, answer.FromId), out var question))
+        {
+            if (answer.Accepted)
+                await client.SendAsync(new DuelAnswer(DuelAnswer.NoneNow));
             return;
+        }
+
         if (question.Join is { } join)
             await (answer.Accepted ? JoinAsync(question.From, join.Beside, join.FightId) : question.From.SendAsync(new FightJoinError(FightJoinError.Locked)));
         else if (!answer.Accepted)
             await question.From.SendAsync(new DuelAnswer(DuelAnswer.Refused));
+        else if (question.From.Character is { } one && client.Character is { } other && !IsNear(one.Place, other.Place))
+            await Population.TellAsync([(client, new DuelAnswer(DuelAnswer.NotAvailable)), (question.From, new DuelAnswer(DuelAnswer.NotFound))]);
         else
             await DuelAsync(question.From, client);
     }
+
+    /// <summary>Ours: how far apart two can be when a duel begins; nobody is brought from the other side of the world for it.</summary>
+    private const int DuelReach = 25;
+
+    private static bool IsNear(Place one, Place other) =>
+        one.IsWith(other) && Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y)) <= DuelReach;
 
     private async Task DuelAsync(WakfuConnection first, WakfuConnection second, FightKind kind = FightKind.Duel)
     {

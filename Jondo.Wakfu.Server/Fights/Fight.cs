@@ -243,13 +243,13 @@ public sealed partial class Fight
         {
             fighter.Ready = _fighters.Exists(each => each.Who.IsPlayer && each.Who.Client == who.Client && each.Ready);
             Tell(new ActorSpawn([fighter.Arrival(Arena.World)!]), outside: true);
-            Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), outside: true);
+            Tell(new FightJoin(Id, fighter.Id, fighter.Team, SheetOf(fighter).Pack(_fighters.Count - 1)), outside: true);
             return 0;
         }
 
         Forget(who.Client!);
         Bring(only: who.Client);
-        Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
+        Tell(new FightJoin(Id, fighter.Id, fighter.Team, SheetOf(fighter).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
         ShowPlacement(who.Client!);
         return 0;
     }
@@ -910,6 +910,9 @@ public sealed partial class Fight
 
     private FightResult? Result { get; set; }
 
+    private FighterSheet SheetOf(Fighter fighter) =>
+        _phase == FightPhase.Placement ? fighter.SheetToBe(Id, Arena.World) : fighter.Sheet(Id, Arena.World);
+
     private FightCreation Creation()
     {
         FightGround ground = Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]);
@@ -919,7 +922,7 @@ public sealed partial class Fight
             [.. ground.Standing.Select(each =>
             {
                 Fighter fighter = _fighters[each.Slot];
-                return new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(each.Slot));
+                return new FightMember(fighter.Id, fighter.Team, SheetOf(fighter).Pack(each.Slot));
             })],
             FirstOn(0), FirstOn(1));
     }

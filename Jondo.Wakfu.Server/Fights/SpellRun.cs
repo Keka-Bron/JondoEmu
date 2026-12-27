@@ -204,8 +204,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             return !body.Gone && CanGo(body) ? [body] : [];
         if (who == EffectTargets.Anybody && scene.Target is { } given)
             return CanGo(given) ? [given] : [];
-        HashSet<(int, int)>? area = who != EffectTargets.Anybody && !who.HasFlag(EffectTargets.InArea)
-            ? null                                       // such as the caster: wherever it is
+        // Without a mark for the area it goes for whoever fits, wherever it is: such as the caster, or everybody who meets its condition.
+        HashSet<(int, int)>? area = !who.HasFlag(EffectTargets.InArea) && (who != EffectTargets.Anybody || effect.Area == AreaShape.Nothing)
+            ? null
             : [.. AreaOf(effect, scene, areaFacing)];
         IEnumerable<Fighter> all = fight.Fighters.Concat(fight.Zones
             .Where(zone => zone.Row.IsTarget || (effect.Targets & (EffectTargets.AreasToo | EffectTargets.EffectArea)) != 0

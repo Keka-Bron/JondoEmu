@@ -19,6 +19,9 @@ internal static class Texts
         $"Vous ne pouvez pas attaquer {who} : il faut un pacte des deux côtés, des groupes différents et un niveau pas trop supérieur au vôtre.",
         $"Você não pode atacar {who}: os dois precisam de um pacto, de grupos diferentes e de um nível não muito superior ao seu.");
 
+    public static string NotNow(string language, string who) => In(language,
+        $"{who} cannot fight now.", $"{who} no puede combatir ahora.", $"{who} ne peut pas combattre maintenant.", $"{who} não pode lutar agora.");
+
     public static string Reported(string language, string by, string who) => In(language,
         $"{by} says that {who} is played by a machine.", $"{by} dice que a {who} lo juega una máquina.", $"{by} dit que {who} est joué par une machine.", $"{by} diz que {who} é jogado por uma máquina.");
 

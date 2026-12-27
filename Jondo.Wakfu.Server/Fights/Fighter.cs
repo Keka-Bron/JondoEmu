@@ -184,6 +184,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _mostHealth = who.Health;
 
+    /// <summary>The most health it can have, but for the shares over it.</summary>
+    private int HealthBefore => (int)Math.Clamp((long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower), 1, int.MaxValue);
+
     public int MostHealth
     {
         get
@@ -482,6 +485,31 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     {
         var (now, most) = Gauge(stat);
         return new Gauge((Characteristic)stat, now, most);
+    }
+
+    /// <summary>
+    /// Its sheet before the fight begins, with what its passives change just by being there. The client has them on
+    /// in the world, but in a fight it only has what this sheet says, and they are not told when it begins.
+    /// </summary>
+    internal FighterSheet SheetToBe(int fight, long world)
+    {
+        var then = new Fighter(Who, Team, Cell) { Direction = Direction };
+        int health = Health - MostHealth;
+        foreach (FightSpell passive in Who.Passives)
+            foreach (SpellEffect effect in passive.Effects.Where(each => !each.Waits && each.Criterion.Length == 0 && each.IsAt(passive.Level) && each.Chance.At(passive.Level) >= 100))
+                if (effect.Values.Count > 0 && (effect.Action is EffectAction.HealthShare or EffectAction.MostGain or EffectAction.MostLoss
+                        || EffectAction.Boosts(effect.Action) is not null || EffectAction.Lowers(effect.Action) is not null || StatChange.Of(effect) is not null))
+                    then.Lasting.Add(new Lasting(0, effect, then, then, -1)
+                        { Value = effect.Values[effect.Action is EffectAction.MostGain or EffectAction.MostLoss && effect.Values.Count > 1 ? 1 : 0].Rounded(passive.Level) });
+        then.SetPoints();
+        then.WakfuPoints = then.MostWakfuPoints;
+        FighterSheet sheet = then.Sheet(fight, world);
+        int share = then.Lasting.Where(each => each.Effect.Action == EffectAction.HealthShare).Sum(each => each.Value);
+        return sheet with
+        {
+            Dead = !Alive,
+            Gauges = [new Gauge(Characteristic.Health, Math.Clamp(then.MostHealth + health, 1, then.MostHealth), then.HealthBefore) { More = share }, .. sheet.Gauges.Skip(1)],
+        };
     }
 
     public FighterSheet Sheet(int fight, long world) =>

@@ -18,6 +18,9 @@ public readonly record struct Gauge(Characteristic What, int Now, int Most)
 {
     public int Least { get; init; }
 
+    /// <summary>So much more of the most there can be, in hundredths; its client works the whole out.</summary>
+    public int More { get; init; }
+
     /// <summary>Something that is not used up: it can be of any size, and below zero.</summary>
     public static Gauge Of(int what, int value) => new((Characteristic)what, value, int.MaxValue) { Least = int.MinValue };
 }
@@ -65,6 +68,6 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
     {
         writer.Short(gauges.Count);
         foreach (Gauge gauge in gauges)
-            writer.Byte((int)gauge.What).Int(gauge.Now).Int(gauge.Least).Int(gauge.Most).Int(0); // least, most and percentage over it
+            writer.Byte((int)gauge.What).Int(gauge.Now).Int(gauge.Least).Int(gauge.Most).Int(gauge.More);
     }
 }

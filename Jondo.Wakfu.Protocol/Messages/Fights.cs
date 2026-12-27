@@ -276,7 +276,7 @@ public sealed record DuelInvitation(long FromId, byte Kind) : IToClient
 /// <summary>Why a duel that was asked for is not to be.</summary>
 public sealed record DuelAnswer(byte Reason) : IToClient
 {
-    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NotAvailable = 6, NoGround = 7;
+    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NoneNow = 5, NotAvailable = 6, NoGround = 7;
 
     public void Write(WireWriter writer) => writer.Byte(Reason);
 }

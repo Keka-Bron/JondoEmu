@@ -389,6 +389,17 @@ public sealed class SocialTests : IAsyncLifetime
             await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(false).Bool(false).ToArray());
             Assert.Equal(DuelAnswer.Refused, (await first.WaitForAsync("DuelAnswer")).Byte());
 
+            // Who asked has gone far away meanwhile: nobody is taken there.
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            await second.WaitForAsync("DuelInvitation");
+            WakfuConnection asker = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == firstId);
+            Place before = asker.Character!.Place;
+            asker.Character = asker.Character with { Place = before with { X = before.X + 40 } };
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());
+            Assert.Equal(DuelAnswer.NotAvailable, (await second.WaitForAsync("DuelAnswer")).Byte());
+            Assert.Equal(DuelAnswer.NotFound, (await first.WaitForAsync("DuelAnswer")).Byte());
+            asker.Character = asker.Character with { Place = before };
+
             await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
             await second.WaitForAsync("DuelInvitation");
             await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());

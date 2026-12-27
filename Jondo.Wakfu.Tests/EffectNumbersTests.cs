@@ -298,4 +298,36 @@ public sealed class EffectNumbersTests
         new SpellRun(fight, Spell(anywhere)).Go(me, one.Cell);
         Assert.Equal([theirs], fight.Zones);
     }
+
+    [Fact]
+    public void Before_a_fight_the_sheet_already_has_what_the_passives_change()
+    {
+        FightSpell passive = Spell(Does(EffectAction.HealthShare, EffectTargets.Caster, -30) with { Turns = new PerLevel(-1, 0) }) with
+        {
+            Effects = [Does(EffectAction.HealthShare, EffectTargets.Caster, -30), Does(EffectAction.MovementPointsBoost, EffectTargets.Caster, 1, 1, 0),
+                Does(EffectAction.WakfuPointsLower, EffectTargets.Caster, 2), Does(EffectAction.MovementPointsBoost, EffectTargets.Caster, 5, 1, 0) with { Criterion = "False" }],
+        };
+        var who = new Challenger(1, ActorKind.Player, 1, 10, new Jondo.Wakfu.Server.World.Place(1, 0, 0, 0))
+            { Health = 200, ActionPoints = 6, MovementPoints = 3, WakfuPoints = 6, Passives = [passive] };
+        FighterSheet sheet = new Fighter(who, 0, new Cell(0, 0, 0)).SheetToBe(1, 1);
+        Gauge Of(Characteristic what) => sheet.Gauges.Single(gauge => gauge.What == what);
+        Assert.Equal(new Gauge(Characteristic.Health, 140, 200) { More = -30 }, Of(Characteristic.Health));   // the client works out the 140
+        Assert.Equal((4, 4), (Of(Characteristic.MovementPoints).Now, Of(Characteristic.MovementPoints).Most));
+        Assert.Equal((4, 4), (Of(Characteristic.WakfuPoints).Now, Of(Characteristic.WakfuPoints).Most));
+        Assert.Equal((6, 6), (Of(Characteristic.ActionPoints).Now, Of(Characteristic.ActionPoints).Most));
+    }
+
+    [Fact]
+    public void A_group_that_goes_by_cells_leaves_the_rest_to_everybody_who_meets_the_condition()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        // The first blow of the Carbine: it marks whoever it hits, and those marked are hurt wherever they are.
+        FightSpell carbine = new FightSpells(new SpellBook(client), Monster.All(client)).Of([6475], 200)[0];
+        var (fight, me, one, other) = Met(carbine, (2, 0), (8, 8));
+        one.SetHealth(5000, most: true);
+        new SpellRun(fight, carbine).Go(me, one.Cell);
+        Assert.Equal((84, 0), (5000 - one.Health, 100 - other.Health));
+        Assert.Null(one.InState(3656));
+    }
 }
