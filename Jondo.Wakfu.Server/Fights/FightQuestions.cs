@@ -27,6 +27,7 @@ internal sealed class FightQuestions(
             "geteffecttarget" => target?.Id ?? 0,
             "geteffecttargetoriginalcontroller" => target is null ? 0 : Player(target).Id,
             "getcurrentfighterid" => fight.Current?.Id ?? 0,
+            "isnextfighterwithbreedintimeline" => Yes(fight.NextInTimeline()?.Who.Breed == (int)first),
             "ischaracter" => Yes(who?.Who.Kind == ActorKind.Player),
             "getdistancebetweencasterandtarget" => Arena.Distance(caster.Cell, target?.Cell ?? cell),
             "istargetcellfree" => Yes(fight.IsFree(cell)),
@@ -36,6 +37,8 @@ internal sealed class FightQuestions(
             "iscarrying" => Yes((given.Count > 0 ? who : caster)?.Carries is not null),
             "iscarried" => Yes(who?.CarriedBy is not null),
             "haslineofsight" => Yes(fight.Sees(fight.CastFrom ?? caster.Cell, target?.Cell ?? cell)),
+            "haslineofsightfromenemy" => Yes(holder is not null && fight.Fighters.Any(each =>
+                each.Present && each.Team != holder.Team && each.CarriedBy is null && fight.Sees(each.Cell, target?.Cell ?? cell))),
             "isinplay" => Yes((who ?? target) is { Alive: true, Gone: false }),
             "isoffplay" => Yes(who?.Alive == false),
             "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(holder?.InState((int)first) is { } state
@@ -106,6 +109,7 @@ internal sealed class FightQuestions(
             "cellcontainseffectareatype" => Yes(fight.Zones.Any(each => each.Type == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isoneffectareatype" => Yes(who is not null && fight.Zones.Any(each => each.Type == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
             "isareatype" => Yes(ZoneOf(target)?.Type == (int)first),
+            "haseffectareaproperty" => Yes(ZoneOf(target)?.Row.Properties.Contains((int)first) == true),
             "isowndeposit" or "isownarea" => Yes(ZoneOf(target)?.Caster == caster),
             "getdistancetoclosestspecificarea" => Origin(who, given) is { } from
                 ? Ground(from, 0, -1, (int)first, second != 0).Select(each => Arena.Distance(each.Cell, from)).DefaultIfEmpty(-1).Min() : -1,
@@ -148,7 +152,8 @@ internal sealed class FightQuestions(
             "hasfreesurroundingcell" => Yes(who is not null && fight.Arena.Around(who.Cell).Any(fight.IsFree)),
             "isfreecell" => Yes(Origin(who, given) is { } origin
                 && fight.Arena.At(origin.X + (int)first, origin.Y + (int)second) is { } near && fight.IsFree(near)),
-            "isonbordercell" => Yes(who is not null && fight.Arena.Around(who.Cell).Count() < 4),
+            "isonbordercell" => Yes(Origin(who, given) is { } at && fight.Arena.At(at.X, at.Y) == at
+                && fight.Arena.Around(at).Count() < 4),
             "getspelllevel" => (named ? who : target ?? caster) is { } source
                 ? source.Castable.Concat(source.Who.Passives).FirstOrDefault(each => each.Id == (int)first)?.Level ?? 0 : 0,
             "nbareaswithbaseid" => fight.Zones.Count(each => each.Row.Id == (int)first),

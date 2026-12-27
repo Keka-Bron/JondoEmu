@@ -10,6 +10,56 @@ namespace Jondo.Wakfu.Tests;
 public sealed class CellEncounterTests
 {
     [Fact]
+    public void The_border_test_filters_empty_candidates_but_requires_a_real_cell()
+    {
+        var (fight, me, _, _) = Party();
+        var edge = new Cell(9, 0, 0);
+        bool At(Cell cell, string role) => Criterion.Holds($"IsOnBorderCell(\"{role}\")",
+            new FightQuestions(fight, me, null, cell, Spell(), 1).Answer);
+        Assert.True(At(edge, "target"));
+        Assert.False(At(edge, "triggeringTarget"));
+        Assert.False(At(new Cell(10, 0, 0), "target"));
+        var draw = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 0, 0, 1) with
+        {
+            Area = AreaShape.Cross, AreaSize = [1], Criterion = "not IsOnBorderCell(\"target\")",
+        };
+        var hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 3);
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] }).Go(me, edge);
+        Assert.Equal(97, me.Health);
+    }
+
+    [Fact]
+    public void Area_properties_belong_to_the_selected_ground_object()
+    {
+        var (fight, me, _, rival) = Party();
+        Leave(fight, me, 11, rival.Cell);
+        var area = new GroundArea(12, "GLYPH") { Shape = AreaShape.Point, Times = -1, Properties = [42] };
+        var put = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, area.Id);
+        new SpellRun(fight, Spell(put) with { AreaOf = _ => area }).Go(me, rival.Cell);
+        bool Marked(Fighter? target) => Criterion.Holds("HasEffectAreaProperty(42)",
+            new FightQuestions(fight, me, target, rival.Cell, Spell(), 1).Answer);
+        Assert.True(Marked(fight.Zones[1].Body));
+        Assert.False(Marked(fight.Zones[0].Body));
+        Assert.False(Marked(rival));
+        Assert.False(Marked(null));
+    }
+
+    [Fact]
+    public void Enemy_sight_depends_on_the_aimed_cell_and_living_opponents()
+    {
+        var (fight, me, friend, rival) = Party();
+        bool Seen(Cell cell) => Criterion.Holds("HasLineOfSightFromEnemy(\"caster\")",
+            new FightQuestions(fight, me, null, cell, Spell(), 1).Answer);
+        var cell = new Cell(1, 0, 0);
+        Assert.True(Seen(cell));
+        friend.Cell = new Cell(2, 0, 0);
+        Assert.False(Seen(cell));
+        Assert.True(Seen(new Cell(3, 2, 0)));
+        rival.Gone = true;
+        Assert.False(Seen(new Cell(3, 2, 0)));
+    }
+
+    [Fact]
     public void The_draw_and_single_cell_checks_agree_when_a_wall_seals_the_last_exit()
     {
         var (fight, me, _, _) = Party();

@@ -111,6 +111,20 @@ public sealed partial class Fight
     public IReadOnlyList<Fighter> Fighters => _fighters;
     // Opening passives run before the first turn and can ask who is playing.
     public Fighter? Current => _phase == FightPhase.Going && _turn >= 0 && _turn < _order.Count ? _order[_turn] : null;
+
+    internal Fighter? NextInTimeline()
+    {
+        if (Current is null)
+            return null;
+        for (int offset = 1; offset < _order.Count; offset++)
+        {
+            Fighter next = _order[(_turn + offset) % _order.Count];
+            if (next.Present)
+                return next;
+        }
+        return null;
+    }
+
     public bool Over => _phase == FightPhase.Over;
     public int Round => _round;
 
