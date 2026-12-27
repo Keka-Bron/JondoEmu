@@ -9,6 +9,58 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class GaugeFlowTests
 {
+    [Theory]
+    [InlineData(101, 75, 0, 0, 75)]
+    [InlineData(100_000_001, 75, 0, 0, 75_000_000)]
+    [InlineData(100_000_001, 75, 60_000_000, 0, 60_000_000)]
+    [InlineData(100_000_001, -75, 0, -80_000_000, -75_000_000)]
+    public void A_continuous_stat_copy_truncates_before_applying_its_limits(int amount, int percent, int most, int least, int expected)
+    {
+        var (_, me, _, _) = Party();
+        me.SetStat(FighterStat.Dodge, amount);
+        var copy = new StatCopy(me, FighterStat.Dodge, FighterStat.Lock, percent, most, least);
+        Assert.Equal(expected, copy.Of(FighterStat.Lock));
+        Assert.Equal(0, copy.Of(FighterStat.Dodge));
+    }
+
+    [Fact]
+    public void A_captive_uses_separate_rounded_shares_for_health_and_initiative()
+    {
+        var (fight, me, ally, _) = Party();
+        using var store = new CharacterStore();
+        var gobgob = store.Storage.Gobgobs.Of(1);
+        gobgob.Add(18);
+        me.Who = me.Who with { Gobgob = gobgob };
+        var pet = ally.Who with { Health = 100_000_001, Initiative = 101, Stat = _ => 40_000_001 };
+        var call = Does(EffectAction.SummonCaptive, EffectTargets.InArea);
+        Assert.True(fight.SummonCaptive(me, call, (_, _) => pet, new Cell(1, 0, 0), 75, 50, 1));
+        var summoned = fight.Fighters[^1];
+        Assert.Equal((75_000_001, 51), (summoned.Health, summoned.Who.Initiative));
+        Assert.Equal(30_000_001, summoned.Stat(FighterStat.FireResistance));
+        Assert.Equal(20_000_001, summoned.Stat(FighterStat.Lock));
+        Assert.Equal(40_000_001, summoned.Stat(FighterStat.Range));
+    }
+
+    [Fact]
+    public void A_scaled_monster_keeps_positive_health_at_the_upper_limit()
+    {
+        var kind = new Monster(17, 1, 30, 30)
+        {
+            Characteristics = new Dictionary<FighterStat, PerLevel> { [FighterStat.Health] = new(200_000_000, 0) }
+        };
+        var monsters = new Dictionary<int, Monster> { [17] = kind };
+        var book = new SpellBook("");
+        var factory = new Challengers(book, new FightSpells(book, monsters), new Dictionary<int, Breed>(), null!, null!, monsters);
+        var start = new Place(1, 0, 0, 0);
+        var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 1, 1, [17]), [new WorldMonster(-1, kind, 30, start)]);
+        var run = new DungeonRun(new Dungeon(7, 30, 0, 1, 0, [17]), Stasis.Highest);
+        Assert.Equal(int.MaxValue, Assert.Single(factory.Of(group, run)).Health);
+        Assert.Equal(200_000_000, Assert.Single(factory.Of(group)).Health);
+        var rift = new Rift(1, 1, 30, 1, [17]) { Ultimate = true };
+        Assert.Equal(220_000_000, Assert.Single(factory.Wave(rift, 2, 1, 30, start, () => -1)).Health);
+        Assert.Equal(int.MaxValue, Assert.Single(factory.Wave(rift, 100, 1, 30, start, () => -1)).Health);
+    }
+
     [Fact]
     public void The_health_floor_still_works_on_a_large_opponent()
     {

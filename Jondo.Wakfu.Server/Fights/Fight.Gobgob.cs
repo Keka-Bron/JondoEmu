@@ -42,7 +42,7 @@ public sealed partial class Fight
         if (master.Who.Gobgob is not { } gobgob || gobgob.At(gobgob.Chosen) is not { } creature || !IsReady(master, creature)
             || summonOf(creature.Kind, master.Who.Level) is not { } kind)
             return false;
-        int Has(FighterStat stat, int value) => Blow.Round(value * (MainStats.Contains(stat) ? main : OtherStats.Contains(stat) ? rest : 100) / 100f);
+        int Has(FighterStat stat, int value) => Blow.Percent(value, MainStats.Contains(stat) ? main : OtherStats.Contains(stat) ? rest : 100);
         Challenger who = kind with
         {
             Name = creature.Name,
