@@ -83,6 +83,23 @@ public sealed class SupportTests
         }
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void A_departed_creature_no_longer_blocks_a_replacement(bool gone, int replacements)
+    {
+        var effect = Does(EffectAction.Summon, EffectTargets.InArea, 15, -2);
+        var pet = new Challenger(0, ActorKind.Monster, 15, 10, default) { Health = 10 };
+        var call = Spell(effect) with { OnFreeCellOnly = true, PerTurn = 2, MaxRange = 2, SummonOf = (_, _) => pet };
+        var (fight, me, _, _) = Party(call);
+        var first = fight.Summon(me, effect, pet, new Cell(1, 0, 0), me.Team, null)!;
+        first.Gone = gone;
+        MonsterMind.Play(fight, me);
+        Assert.Equal(4 + replacements, fight.Fighters.Count);
+        Assert.Single(fight.Fighters, f => f.Summoner == me && f.Present);
+        Assert.Equal(6 - 2 * replacements, me.ActionPoints);
+    }
+
     [Fact]
     public void Healing_never_ignores_a_state_requirement()
     {

@@ -30,7 +30,7 @@ public sealed partial class Fight
     /// <summary>Whether a creature is in its place: neither in the fight nor resting from it.</summary>
     internal bool IsReady(Fighter master, Captive? creature) =>
         creature is not null
-        && !_fighters.Exists(each => each.Alive && each.Summoner == master && each.Captive == creature.Place)
+        && !_fighters.Exists(each => each.Present && each.Summoner == master && each.Captive == creature.Place)
         && (!master.CameBack.TryGetValue(creature.Place, out int round) || _round - round >= Math.Clamp(Recharge + master.Stat(FighterStat.GobgobRecharge), 0, LongestRecharge));
 
     /// <summary>Calls the chosen creature, at the level of who calls it.</summary>

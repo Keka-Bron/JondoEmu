@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Gobgobs;
 using Jondo.Wakfu.Server.World;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 using static Jondo.Wakfu.Tests.TacticsTests;
@@ -13,6 +14,30 @@ public sealed class ReinforcementTests
     private static readonly SpellEffect Blow = Does(EffectKind.FireDamage, Enemy, 7);
     private static Challenger Who(long id, int x, params int[] properties) =>
         new(id, ActorKind.Monster, 18, 10, new Place(1, x, 0, 0)) { Health = 10, Properties = properties };
+
+    [Fact]
+    public void Leaving_clears_the_occupied_slot_without_bypassing_its_recharge()
+    {
+        var (fight, me, _, _) = Party();
+        var creature = new Captive(2, 18, "");
+        var pet = fight.Summon(me, Call, Who(0, 1), new Cell(1, 0, 0), me.Team, null, captive: (2, 1, 1))!;
+        Assert.False(fight.IsReady(me, creature));
+        pet.Gone = true;
+        Assert.True(fight.IsReady(me, creature));
+        me.CameBack[2] = fight.Round;
+        Assert.False(fight.IsReady(me, creature));
+    }
+
+    [Fact]
+    public void A_departed_creature_is_not_killed_again_with_its_master()
+    {
+        var (fight, me, _, enemy) = Party();
+        var pet = fight.Summon(me, Call, Who(0, 1), new Cell(1, 0, 0), me.Team, null, captive: (2, 1, 1))!;
+        pet.Gone = true;
+        fight.Kill(enemy, me, Blow);
+        Assert.True(pet.Alive);
+        Assert.Empty(me.CameBack);
+    }
 
     [Fact]
     public void A_summoned_creature_receives_its_own_passives_once()

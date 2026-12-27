@@ -119,7 +119,7 @@ public sealed partial class Fight
             .Where(each => each.Clock == dead && each.Turns > 0).ToList())
             TakeAway(timed);
         dead.Lasting.Clear();
-        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Alive).ToList())
+        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
             summon.Fall();
             Dies(killer, summon);
