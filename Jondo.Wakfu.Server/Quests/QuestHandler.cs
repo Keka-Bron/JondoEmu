@@ -155,10 +155,11 @@ public sealed partial class QuestHandler(
         await CountAsync(client, how => how.AnyChallenge ? 1 : 0);
     }
 
-    public async Task MadeAsync(WakfuConnection client, Recipe recipe)
+    public async Task MadeAsync(WakfuConnection client, Recipe recipe, int? profession = null)
     {
         await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity))));
-        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity));
+        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity),
+            profession.HasValue && Math.Abs((long)profession.Value - recipe.Level) > 35 ? 0 : null);
     }
 
     /// <summary>One of the things that can be done to a resource, or to a monster, has been done.</summary>
@@ -201,7 +202,7 @@ public sealed partial class QuestHandler(
         if (client.SkipsStories)
             return;
         await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
-        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains));
+        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
         int level = Experience.LevelAt(client.Character?.Experience ?? 0);
         await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal].Level <= level).Select(goal => (goal, 1)));
     }
@@ -213,7 +214,7 @@ public sealed partial class QuestHandler(
     {
         await CountAsync(client, how => how.AnyBoss || (how.LevelledBoss && client.Run is { Competitive: true }) ? 1 : 0);
         await DoAsync(client, book => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
-            .Where(goal => content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
+            .Where(goal => (goal != 2575 || fight.GuildDungeon != false) && content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
                 && Fits(client, how, fight)).Select(goal => (goal, 1)));
     }
 
@@ -261,9 +262,17 @@ public sealed partial class QuestHandler(
     /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
     public async Task<bool> StartAsync(WakfuConnection client, int quest)
     {
+        if (Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
+            await RenewAsync(client);
         if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.GetValueOrDefault(quest) is not { } what
             || QuestionsOf(client) is not { } questions || questions.Has(quest) || !questions.Holds(what.When))
             return false;
+        if (what.Category == OfGuilds)
+        {
+            if (client.Guild.Id == 0)
+                return false;
+            quests.GuildAtStart[quest] = client.Guild.Id;
+        }
         quests.Started[quest] = Now;
         if (what.Kind != 0)
             quests.Followed.Add(quest);
@@ -286,7 +295,7 @@ public sealed partial class QuestHandler(
         foreach (var (goal, times) in which(book).ToList())
         {
             if (quests.Goals.Contains(goal) || QuestionsOf(client) is not { } questions || !book.OfGoal.TryGetValue(goal, out Quest? quest)
-                || !questions.IsRunning(quest.Id) || !questions.Holds(book.Goals[goal].Before))
+                || !questions.IsRunning(quest.Id) || !Eligible(client, quests, quest) || !questions.Holds(book.Goals[goal].Before))
                 continue;
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
@@ -330,17 +339,31 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>
-    private async Task CountAsync(WakfuConnection client, Func<CounterContent, int> times)
+    private bool Eligible(WakfuConnection client, QuestLog quests, Quest quest) =>
+        quest.Category != OfGuilds || (client.Guild.Id != 0
+            && quests.GuildAtStart.GetValueOrDefault(quest.Id, client.Guild.Id) == client.Guild.Id
+            && quests.Started.TryGetValue(quest.Id, out long start)
+            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow()));
+
+    private async Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, int? guildCount = null)
     {
         if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || content.Counters.Count == 0)
             return;
         HashSet<int> moved = [];
         foreach (var (name, how) in content.Counters)
         {
-            int[] waiting = [.. book.ByCount[name].Where(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true)];
+            int[] waiting = [.. book.ByCount[name].Where(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true && Eligible(client, quests, book.OfGoal[goal]))];
             if (waiting.Length == 0 || times(how) is not (> 0 and var more))
                 continue;
-            await SetAsync(client, name, quests.Variables.GetValueOrDefault(name) + more);
+            if (name is "nbGuildMonsterKilled" or "nbGuildItemCrafted")
+            {
+                more = Math.Min(10, guildCount ?? more);
+                if (more <= 0)
+                    continue;
+                await SetAsync(client, name, Math.Min(10, quests.Variables.GetValueOrDefault(name) + more));
+            }
+            else
+                await SetAsync(client, name, quests.Variables.GetValueOrDefault(name) + more);
             moved.UnionWith(waiting);
         }
 

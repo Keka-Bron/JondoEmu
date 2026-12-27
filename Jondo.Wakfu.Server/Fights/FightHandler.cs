@@ -138,6 +138,7 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
     /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
+    internal Func<IReadOnlyList<(long Character, int Level)>, int, Task> GuildVictory { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<WakfuConnection[], IReadOnlyList<int>, MonsterGroup, Task> GroupBeaten { get; set; } = (_, _, _) => Task.CompletedTask;
 
     public Func<WakfuConnection, IReadOnlyList<int>, MonsterGroup?, Task> Won { get; set; } = (_, _, _) => Task.CompletedTask;
@@ -629,6 +630,11 @@ public sealed partial class FightHandler(
                 await population.Monsters!.LeaveBodiesAsync(group);
         }
 
+        int bossLevel = beaten.FirstOrDefault(m => m.Kind.Id == result.DungeonBoss).Level;
+        if (won && !fight.IsGame && group != null && beaten.Count > 0)
+            await GuildVictory([.. players.Where(p => p.Team == winner && p.Summoner == null && p.Who.Client is { IsSimulated: false })
+                .Select(p => (p.Id, p.Who.Level))], bossLevel);
+
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
@@ -642,14 +648,17 @@ public sealed partial class FightHandler(
             if (!won)
                 continue;
             await Found(client, [.. beaten.Select(monster => monster.Kind.Id)]);
-            await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], facts);
+            var level = players.First(p => p.Who.Client == client).Who.Level;
+            var progress = facts with { GuildKills = beaten.Count(m => FightFacts.Within(level, m.Level, 35)),
+                GuildDungeon = FightFacts.Within(level, bossLevel, 50) };
+            await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], progress);
             await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)
                 continue;
             if (rewards.CompletedRoom(client.Run) is { } completed)
                 client.Run = completed;
             if (result.DungeonBoss != 0)
-                await quests.ClearedAsync(client, group.Area.Dungeon, rewards.BossFirst, rewards.BossLast, facts);
+                await quests.ClearedAsync(client, group.Area.Dungeon, rewards.BossFirst, rewards.BossLast, progress);
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];

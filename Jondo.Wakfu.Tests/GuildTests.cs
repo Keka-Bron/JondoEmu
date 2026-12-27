@@ -108,8 +108,38 @@ public sealed class GuildTests : IAsyncLifetime
             WireReader begun = await first.WaitForAsync("QuestStarted");
             Assert.Equal((firstId, dungeon), (begun.Long(), begun.Int()));
             WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == firstId);
-            await _server.Parts.Quests.ClearedAsync(side, 5, first: false, last: false, new FightFacts());
-            Assert.True(_store.Storage.Guilds.All().Single().Points > 0);
+            var quests = _server.Parts.Quests;
+            await quests.ClearedAsync(side, 5, false, false, new FightFacts { GuildDungeon = false });
+            Assert.False(side.Quests!.Finished.ContainsKey(dungeon));
+            await quests.ClearedAsync(side, 5, false, false, new FightFacts { GuildDungeon = true });
+            int afterBoss = _store.Storage.Guilds.All().Single().Points;
+            Assert.True(afterBoss >= 20);
+
+            async Task StartDaily(int id)
+            {
+                await first.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(id).ToArray());
+                var started = await first.WaitForAsync("QuestStarted");
+                Assert.Equal((firstId, id), (started.Long(), started.Int()));
+            }
+            await StartDaily(1389);
+            await StartDaily(1390);
+            var original = side.Guild;
+            side.Guild = original with { Id = original.Id + 1 };
+            await quests.BeatenAsync(side, [1], new FightFacts { GuildKills = 1 });
+            Assert.Equal(0, side.Quests.Variables.GetValueOrDefault("nbGuildMonsterKilled"));
+            side.Guild = original;
+            await quests.BeatenAsync(side, [.. Enumerable.Repeat(1, 10)], new FightFacts { GuildKills = 9 });
+            Assert.Equal(9, side.Quests.Variables["nbGuildMonsterKilled"]);
+            Assert.False(side.Quests.Finished.ContainsKey(1389));
+            await quests.BeatenAsync(side, [1, 1], new FightFacts { GuildKills = 2 });
+            Assert.True(side.Quests.Finished.ContainsKey(1389));
+            var recipe = new Jondo.Wakfu.Server.Data.Recipe(1, 1, 10, 1, 0) { Products = [(4278, 10)] };
+            await quests.MadeAsync(side, recipe, 46);
+            Assert.False(side.Quests.Finished.ContainsKey(1390));
+            await quests.MadeAsync(side, recipe, 45);
+            Assert.True(side.Quests.Finished.ContainsKey(1390));
+            await quests.MadeAsync(side, recipe, 45);
+            Assert.Equal(afterBoss + 30, _store.Storage.Guilds.All().Single().Points);
 
             await first.SayAsync("GuildInviteRequest", SocialChannel, new WireWriter().ShortText("Selmaris").ToArray());
             WireReader invitation = await second.WaitForAsync("GuildInvitation");

@@ -125,8 +125,30 @@ public sealed partial class GuildHandler : IAsyncDisposable
     private async Task ChangeAsync(Guild guild, params IReadOnlyList<GuildChange> changes)
     {
         lock (_gate)
+        {
+            // A roster update prepared before an award must not revert the treasury.
+            if (_guilds.TryGetValue(guild.Id, out var latest))
+            {
+                if (changes.OfType<GuildBonusAdded>().FirstOrDefault()?.Bonus is { } purchase)
+                {
+                    int cost = GuildBonus.All[purchase.Id].Cost;
+                    if (latest.Bonuses.Any(b => b.Id == purchase.Id) || latest.Points < cost
+                        || latest.Bonuses.Count(b => b.Active == 0) >= (Has(latest, GuildBonusKind.TwoAtOnce) ? 2 : 1))
+                        return;
+                    guild = latest.With(purchase) with { Points = latest.Points - cost };
+                }
+                else
+                    guild = guild with { Points = latest.Points };
+                guild = guild with
+                {
+                    Kamas = latest.Kamas, MoneyMoves = latest.MoneyMoves, Moves = latest.Moves,
+                    TotalPoints = latest.TotalPoints, WeekStart = latest.WeekStart, EarnedThisWeek = latest.EarnedThisWeek,
+                    Members = [.. guild.Members.Select(m => latest.Member(m.Id) is { } current ? m with { Points = current.Points } : m)],
+                };
+            }
+            _store.Save(guild);
             _guilds[guild.Id] = guild;
-        _store.Save(guild);
+        }
         IReadOnlyList<WakfuConnection> here = Here(guild);
         if (changes.Count > 0)
             await Population.TellAsync(here.Select(each => (each, (IToClient)new GuildNews(guild.Id, changes))));
@@ -136,6 +158,23 @@ public sealed partial class GuildHandler : IAsyncDisposable
     }
 
     /// <summary>Keeps something of a guild that is no news for its members.</summary>
+    internal bool Transfer(long id, long character, long account, GuildMoneyMove move, int remembered)
+    {
+        lock (_gate)
+        {
+            long amount = move.Kamas;
+            if (!_guilds.TryGetValue(id, out var guild) || guild.Member(character)?.Account != account
+                || amount is 0 or long.MinValue || amount < 0 && (!guild.May(character, GuildRight.TakeMoney) || guild.Kamas < -amount)
+                || amount > 0 && guild.Kamas > long.MaxValue - amount)
+                return false;
+            var next = guild with { Kamas = guild.Kamas + amount, MoneyMoves = [move, .. guild.MoneyMoves.Take(remembered - 1)] };
+            if (!_store.Transfer(next, account, amount))
+                return false;
+            _guilds[id] = next;
+            return true;
+        }
+    }
+
     public Task KeepAsync(long id, Func<Guild, Guild> how)
     {
         Guild guild;
@@ -143,10 +182,11 @@ public sealed partial class GuildHandler : IAsyncDisposable
         {
             if (!_guilds.TryGetValue(id, out Guild? was))
                 return Task.CompletedTask;
-            guild = _guilds[id] = how(was);
+            guild = how(was);
+            _store.Save(guild);
+            _guilds[id] = guild;
         }
 
-        _store.Save(guild);
         return Task.CompletedTask;
     }
 
@@ -501,16 +541,38 @@ public sealed partial class GuildHandler : IAsyncDisposable
     }
 
     /// <summary>Somebody has earned points for its guild.</summary>
-    public async Task EarnAsync(WakfuConnection client, int points)
+    public Task EarnAsync(WakfuConnection client, int points)
     {
-        if (points <= 0 || client.Character is not { } character || Of(client) is not { } guild)
+        if (points <= 0 || client.Character is not { } character || Of(character.Id) is not { } guild)
+            return Task.CompletedTask;
+        return CreditAsync(guild.Id, current => current.Award(new Dictionary<long, int> { [character.Id] = points }, _clock.GetUtcNow()));
+    }
+
+    internal async Task VictoryAsync(IReadOnlyList<(long Character, int Level)> participants, int bossLevel)
+    {
+        if (participants.Count < 2)
             return;
-        if (Has(guild, GuildBonusKind.MorePoints))
-            points = (int)Math.Round(points * 1.1);
-        GuildMemberSheet member = guild.Member(character.Id)!;
-        member = member with { Points = member.Points + points };
-        await ChangeAsync(guild.With(member) with { Points = guild.Points + points, TotalPoints = guild.TotalPoints + points },
-            new GuildPointsEarned(points), new GuildMemberChanged(member));
+        foreach (var id in participants.Select(p => Of(p.Character)?.Id).OfType<long>().Distinct().ToArray())
+            await CreditAsync(id, guild => guild.Victory(participants, bossLevel, _clock.GetUtcNow()));
+    }
+
+    private async Task CreditAsync(long id, Func<Guild, Guild> apply)
+    {
+        Guild next;
+        List<GuildChange> changes = [];
+        lock (_gate)
+        {
+            if (!_guilds.TryGetValue(id, out var current))
+                return;
+            next = apply(current);
+            if (next.Points <= current.Points)
+                return;
+            _store.Save(next);
+            _guilds[id] = next;
+            changes.Add(new GuildPointsEarned(next.Points - current.Points));
+            changes.AddRange(next.Members.Where(m => m.Points != current.Member(m.Id)?.Points).Select(m => new GuildMemberChanged(m)));
+        }
+        await Population.TellAsync(Here(next).Select(client => (client, (IToClient)new GuildNews(id, changes))));
     }
 
     private async Task RepaintAsync(WakfuConnection client, long blazon)

@@ -397,7 +397,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         foreach (var (item, quantity) in recipe.Products)
             await items.GiveAsync(client, item, quantity);
         await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each));
-        await quests.MadeAsync(client, recipe);
+        await quests.MadeAsync(client, recipe, level);
         return true;
     }
 

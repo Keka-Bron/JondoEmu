@@ -9,6 +9,7 @@ public sealed class QuestLog
 {
     /// <summary>When each quest was given, in milliseconds.</summary>
     public Dictionary<int, long> Started { get; init; } = [];
+    public Dictionary<int, long> GuildAtStart { get; init; } = [];
     public Dictionary<int, long> Finished { get; init; } = [];
     public HashSet<int> Goals { get; init; } = [];
 
@@ -28,6 +29,7 @@ public sealed class QuestLog
     public void Forget(Data.Quest quest)
     {
         Started.Remove(quest.Id);
+        GuildAtStart.Remove(quest.Id);
         Finished.Remove(quest.Id);
         Followed.Remove(quest.Id);
         foreach (int goal in quest.Goals.Select(goal => goal.Id))

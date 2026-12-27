@@ -470,6 +470,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Back = _residents.OutOfFightAsync;
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.GroupBeaten = _challenges.BeatenAsync;
+        _fights.GuildVictory = _guilds.VictoryAsync;
         _fights.Won = _battles.WonAsync;
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
