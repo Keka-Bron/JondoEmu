@@ -37,7 +37,7 @@ internal sealed partial class StoryPlayer
         PlayerQuestions now = Quests.QuestionsOf(_me)!;
         Dictionary<string, (Asked What, double Value)> seen = [];
         Dictionary<string, double> changed = [];
-        bool Try()
+        bool Try(bool inspectAll = false)
         {
             return Criterion.Holds(when, (name, given) =>
             {
@@ -45,10 +45,10 @@ internal sealed partial class StoryPlayer
                 if (!seen.TryGetValue(asked.Key, out var known))
                     seen[asked.Key] = known = (asked, Answer(now, to, name, given));
                 return changed.TryGetValue(asked.Key, out double other) ? other : known.Value;
-            });
+            }, inspectAll);
         }
 
-        if (Try())
+        if (Try(inspectAll: true))
             return [];
         if (Parts(when) is { Count: > 1 } parts)
         {

@@ -15,6 +15,30 @@ public sealed class FighterPhaseTests
     private static readonly SpellEffect Fall = Does(EffectKind.FireDamage, EffectTargets.Caster, 20);
     private static readonly SpellEffect Shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 4);
 
+    [Theory]
+    [InlineData(FighterStat.StasisPoints)]
+    [InlineData(FighterStat.OuginakResource)]
+    public async Task A_deferred_gain_is_visible_at_turn_end_and_expires_once(FighterStat resource)
+    {
+        var once = Listen(FightEvent.TurnEnding) with
+        {
+            Listens = TriggerListener.Target, Turns = new(1, 0), EndsWithTurn = true,
+        };
+        var gain = Does(EffectAction.AnyGain, EffectTargets.Caster, 2, 0, (int)resource);
+        string name = resource == FighterStat.StasisPoints ? "sp" : "ouginak_resource";
+        var check = Listen(FightEvent.TurnEnd) with
+        {
+            Listens = TriggerListener.Target, Criterion = $"GetCharac(\"{name}\", \"caster\") == 2",
+        };
+        var last = Listen(FightEvent.RoundEnd) with { Criterion = "GetFightCurrentTableTurn() == 2" };
+        var result = await Run(Who(-1, Watch(once, gain), Watch(check, Shield)), Who(-2, Watch(last, Fall)));
+        var winner = Assert.Single(result.Winners);
+        Assert.Equal(2, winner.Stat(resource));
+        Assert.Equal(8, winner.Armor);
+        Assert.DoesNotContain(winner.Lasting, item => item.Effect == once);
+    }
+
+
     private static async Task<FightResult> Run(Challenger first, Challenger second, Challenger? wave = null, bool left = false)
     {
         var clock = new HandClock();

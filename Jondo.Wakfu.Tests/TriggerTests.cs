@@ -9,6 +9,46 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>What waits for something to happen, and what changes the thing that set it off.</summary>
 public sealed class TriggerTests
 {
+    [Fact]
+    public void The_quest_solver_can_discover_questions_behind_a_failed_gate()
+    {
+        var asked = new List<string>();
+        bool holds = Criterion.Holds("Eligible() and (Item() or Quest())", (name, _) =>
+        {
+            asked.Add(name);
+            return 0;
+        }, inspectAll: true);
+        Assert.False(holds);
+        Assert.Equal(["eligible", "item", "quest"], asked);
+    }
+
+    [Theory]
+    [InlineData("if true then Pick() else GetRandomNumber(5)")]
+    [InlineData("if 0 then GetRandomNumber(5) else Pick()")]
+    [InlineData("value = if 1 then Pick() else if Roll() then Roll() else Roll(); value == 1")]
+    [InlineData("Pick() or GetRandomNumber(5)")]
+    [InlineData("0 and GetRandomNumber(5) or Pick()")]
+    [InlineData("Pick() && (1 || Check(GetRandomNumber(5)))")]
+    [InlineData("0 || (0 && Roll()) || Pick()")]
+    [InlineData("if false then Roll() else Pick()")]
+    public void Unused_branches_do_not_consume_random_draws_or_ask_for_values(string condition)
+    {
+        var asked = new List<string>();
+        bool holds = Criterion.Holds(condition, (name, _) =>
+        {
+            asked.Add(name);
+            return name == "pick" ? 1 : 0;
+        });
+        Assert.True(holds);
+        Assert.Equal(["pick"], asked);
+    }
+
+    [Theory]
+    [InlineData("1 or (Roll() + )")]
+    [InlineData("if 1 then 1 else Roll(")]
+    public void Skipped_branches_must_still_parse(string condition) =>
+        Assert.False(Criterion.Holds(condition, (_, _) => throw new InvalidOperationException()));
+
     private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
 
     /// <summary>A group that waits on whoever it falls on until something of a list happens.</summary>
