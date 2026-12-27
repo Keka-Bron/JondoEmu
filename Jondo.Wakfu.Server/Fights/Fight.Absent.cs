@@ -25,7 +25,8 @@ public sealed partial class Fight
             return;
         if (_phase == FightPhase.Going)
         {
-            if (PlayerOf(Current!) == client)
+            _toShow.Remove(client);
+            if (!_between && PlayerOf(Current!) == client)
                 AfterAsync(AbsentTurn, EndTurn);
             return;
         }
@@ -79,7 +80,7 @@ public sealed partial class Fight
             return;
         }
 
-        bool own = PlayerOf(Current!) == client;
+        bool own = !_between && PlayerOf(Current!) == client;
         if (own)
         {
             _turnBegan = _clock.GetTimestamp();

@@ -401,7 +401,7 @@ public sealed partial class Fight
             Tell(new FightEnd(Id, NextNumber(), [.. _fighters.Where(each => !all.Contains(each) && each.Alive && each.Summoner is null).Select(each => each.Id)], [.. all.Select(each => each.Id)]), only: client);
             if (_phase == FightPhase.Placement && _fighters.All(each => each.Ready))
                 Begin();
-            else if (Current is { Alive: false })
+            else if (!_between && Current is { Alive: false })
                 EndTurn();
         });
         return gone;
@@ -525,7 +525,7 @@ public sealed partial class Fight
         return now;
     }
 
-    private Fighter? Mine(WakfuConnection client) => Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
+    private Fighter? Mine(WakfuConnection client) => !_between && Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
 
     private void Begin()
     {
@@ -559,8 +559,39 @@ public sealed partial class Fight
     {
         CloseTurn(Current!);
         if (!Finish())
-            NextTurn();
+            WaitForPlayers();
     }
+
+    /// <summary>How long a turn that is over is waited for, until every client has shown it.</summary>
+    internal static TimeSpan ShowTime { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>The ends of turns each player has still to say it has shown.</summary>
+    private readonly Dictionary<WakfuConnection, int> _toShow = [];
+    private bool _between;
+
+    /// <summary>
+    /// Goes on to the next turn once every client has shown the last one: a client that is told of a turn while somebody
+    /// still falls in the one before counts the fallen one in, and loses the order of the turns.
+    /// </summary>
+    private void WaitForPlayers()
+    {
+        _between = true;
+        if (!HaveAllShown())
+            AfterAsync(ShowTime, () =>
+            {
+                _toShow.Clear();
+                NextTurn();
+            });
+    }
+
+    private bool HaveAllShown() => PlayersOf(0).Concat(PlayersOf(1)).All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
+
+    /// <summary>The client of a player has shown the end of a turn.</summary>
+    public Task ShownAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (_toShow.GetValueOrDefault(client) > 0)
+            _toShow[client]--;
+    });
 
     private void CloseTurn(Fighter fighter)
     {
@@ -575,11 +606,14 @@ public sealed partial class Fight
         fighter.Rest();
         Tell(TurnEndOf(fighter));
         Tell(new FightActionsEnd(Id));
+        foreach (WakfuConnection player in PlayersOf(0).Concat(PlayersOf(1)).Where(player => !_absent.ContainsKey(player)))
+            _toShow[player] = _toShow.GetValueOrDefault(player) + 1;
     }
 
     /// <summary>Goes on to the next one alive; those the server plays do it at once, until a player's turn comes.</summary>
     private void NextTurn()
     {
+        _between = false;
         while (_phase == FightPhase.Going)
         {
             if (++_turn >= _order.Count)
@@ -612,7 +646,8 @@ public sealed partial class Fight
             if (!fighter.Alive)                          // what waited for its turn has killed it
             {
                 CloseTurn(fighter);
-                continue;
+                WaitForPlayers();
+                return;
             }
 
             if (PlayerOf(fighter) is not null)
@@ -627,8 +662,9 @@ public sealed partial class Fight
             if (_phase != FightPhase.Going)
                 return;
             CloseTurn(fighter);
-            if (Finish())
-                return;
+            if (!Finish())
+                WaitForPlayers();
+            return;
         }
     }
 
@@ -689,7 +725,8 @@ public sealed partial class Fight
         _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
-    private FightTimeline Now() => Timeline(Current is { } fighter ? _order.Where(each => each.Alive).ToList().IndexOf(fighter) : NobodyYet);
+    /// <summary>How the turns stand; whoever has fallen in its own turn counts no more, and the one before it is the last.</summary>
+    private FightTimeline Now() => Timeline(Current is null ? NobodyYet : _order.Take(_turn + 1).Count(each => each.Alive) - 1) with { Between = _between };
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
@@ -727,6 +764,8 @@ public sealed partial class Fight
         try
         {
             what();
+            while (_between && _phase == FightPhase.Going && HaveAllShown())
+                NextTurn();
             List<WakfuConnection> inside = [.. PlayersOf(0), .. PlayersOf(1), .. _watchers.Keys];
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];
             _news.Clear();

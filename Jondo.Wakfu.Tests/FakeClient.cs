@@ -36,6 +36,7 @@ internal sealed class FakeClient : IDisposable
         if (frame is not { } heard)
             return null;
         Assert.Contains(name, Profile.ToClient.Where(pair => pair.Value == heard.Opcode).Select(pair => pair.Key));
+        await ShowAsync(heard);
         return new WireReader(heard.Body);
     }
 
@@ -44,10 +45,32 @@ internal sealed class FakeClient : IDisposable
     {
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
+        {
+            await ShowAsync(heard);
             if (Profile.ToClient[name] == heard.Opcode)
                 return new WireReader(heard.Body);
+        }
+
         throw new EndOfStreamException($"the server hung up before {name}");
     }
+
+    /// <summary>Says that it has shown the end of a turn, as the client does by itself.</summary>
+    private async Task ShowAsync(Frame heard)
+    {
+        if (heard.Opcode == Profile.ToClient["FighterTurnEnd"])
+            await SayShownAsync();
+    }
+
+    /// <summary>The same for somebody the test does not read from meanwhile.</summary>
+    public Task SayShownAsync()
+    {
+        const byte fight = 3;
+        return SayAsync("FightActionGroupEnd", fight, new WireWriter().Int(0).ToArray());
+    }
+
+    /// <summary>Clients of the tests that nobody reads show nothing: they are not waited for as long as real ones.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void WaitLess() => Jondo.Wakfu.Server.Fights.Fight.ShowTime = TimeSpan.FromSeconds(0.5);
 
     /// <summary>Goes through the login and the ticket, up to the screen with the characters.</summary>
     public static async Task<(FakeClient Client, WireReader Characters)> ArriveAsync(int port, string login)
