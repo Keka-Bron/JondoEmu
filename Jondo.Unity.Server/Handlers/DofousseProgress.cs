@@ -7,8 +7,9 @@ using Jondo.Unity.World.Maps;
 namespace Jondo.Unity.Server.Handlers;
 
 /// <summary>DOFOUSSE IV. Each avatar's counters expire with its fight.
-/// Only completed objectives are kept across rooms. Use the 3.6 objective wording
-/// for Yoy, not the lower thresholds reported by some live players.</summary>
+/// Only completed objectives are kept across rooms. Yoy follows both live routes documented at
+/// https://www.dofuspourlesnoobs.com/saison-pourpre.html (five traps
+/// plus a direct kill, or six traps within three rounds).</summary>
 internal sealed class DofousseProgress
 {
     private static readonly ConditionalWeakTable<FightInstance, Dictionary<long,DofousseProgress>> Runs = new();
@@ -34,9 +35,23 @@ internal sealed class DofousseProgress
         if (spell == 32385) traps.Enqueue(round);
         else if (spell is 32368 or 32369 or 32536) direct.Enqueue(round);
         else return false;
+        Bonuses(round);
+        return traps.Count >= 5 && (direct.Count > 0 || traps.Count >= 6);
+    }
+
+    // Spell 32359, effects 2812 and 226. Expire on a damage read too:
+    // a player can spend three rounds without landing another kill.
+    internal (int Spells, int Traps) Bonuses(int round)
+    {
         while (traps.TryPeek(out var t) && round - t >= 3) traps.Dequeue();
         while (direct.TryPeek(out var d) && round - d >= 3) direct.Dequeue();
-        return traps.Count >= 5 && direct.Count >= 5;
+        return (20 * traps.Count, 100 * direct.Count);
+    }
+
+    internal static (int Spells, int Traps) Yoy(FightInstance fight, Fighter player)
+    {
+        return player.IncarnatedMonster == 8350 && player.Buffs.TieneEstado(6949)
+            ? For(fight, player).Bonuses(fight.RoundNumber) : default;
     }
 
     private static async Task Award(Fighter player, int objective)

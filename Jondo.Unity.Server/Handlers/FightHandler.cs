@@ -11810,7 +11810,9 @@ namespace Jondo.Unity.Server.Handlers
             // The fixed damages go at the END, without multiplying by the characteristic or by
             // power: the general ones of characteristic 16 plus those of the element being hit
             // with (88 to 92), and if the hit is critical, the critical damage (86) as well.
+            var yoy = DofousseProgress.Yoy(fight, fuente);
             int flat = ConBonos(fuente, DanoFijoCaracteristica, fuente.FlatDamage, fight.RoundNumber)
+                     + (spell == 32385 ? yoy.Traps : 0)
                      + (critical ? ConBonos(fuente, DanoCriticoCaracteristica, fuente.CriticalDamage, fight.RoundNumber) : 0);
 
             // And the area falloff: whoever is in the centre takes the whole hit and for each cell
@@ -11884,7 +11886,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (!fulmina)
             {
-                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
+                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber) + (porHechizo ? yoy.Spells : 0), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(fuente, dealt.Reach, fight.RoundNumber), $"{caster.Id} deals at {(atMelee ? "melee" : "range")}");
             }
             // The bestial form puts +20 on characteristic 107, whose base is 100.
