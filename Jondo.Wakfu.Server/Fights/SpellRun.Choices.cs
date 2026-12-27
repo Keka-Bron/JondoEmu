@@ -5,7 +5,7 @@ namespace Jondo.Wakfu.Server.Fights;
 internal sealed partial class SpellRun
 {
     internal bool CanSelect(Fighter caster, Fighter target, SpellEffect effect) =>
-        TargetsOf(effect, new Scene(caster, target.Cell, null, spell.Level)).Contains(target);
+        ProjectedTargets(caster, target.Cell, effect).Contains(target);
 
     // Predict only the direct gauge change. No reactions, rolls or spending during planning.
     internal bool NeedsSupport(Fighter caster, Fighter target, SpellEffect effect)
@@ -33,7 +33,7 @@ internal sealed partial class SpellRun
                 || effect.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase))
                 return false;
             Fighter target = effect.Targets.HasFlag(EffectTargets.Caster) ? caster : enemy;
-            if (!TargetsOf(effect, scene).Contains(target))
+            if (!ProjectedTargets(effect, scene).Contains(target))
                 return false;
             int Says(int index, int otherwise = 0) => ValueOf(effect, index, scene.Level) ?? otherwise;
             var next = scene with { Cell = target.Cell, Target = target };

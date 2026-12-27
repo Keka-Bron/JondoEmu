@@ -41,9 +41,20 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     // Callers exclude random conditions before comparing possible centres.
     // Use the same geometry, target masks and limit as a direct effect in Run.
-    internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect, int? facing = null)
+    internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect, int? facing = null) =>
+        ProjectedTargets(effect, new Scene(caster, cell, null, spell.Level), facing);
+
+    private IEnumerable<Fighter> ProjectedTargets(SpellEffect effect, Scene scene, int? facing = null)
     {
-        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level), areaFacing: facing);
+        var targets = TargetsOf(effect, scene, areaFacing: facing);
+        if (effect.Action == EffectAction.GroupOnTargets && ValueOf(effect, 0, scene.Level) is > 0 and var most)
+        {
+            // A draw among more candidates than slots guarantees no particular target.
+            var candidates = targets.ToList();
+            if (candidates.Count > most)
+                return [];
+            targets = candidates;
+        }
         return effect.MostTargets > 0 ? targets.Take(effect.MostTargets) : targets;
     }
 
