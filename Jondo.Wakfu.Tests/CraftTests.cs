@@ -17,6 +17,7 @@ public sealed class CraftTests : IAsyncLifetime
     private readonly CharacterStore _store = new();
     private readonly HandClock _clock = new();
     private WakfuServer _server = null!;
+    private WakfuRules _rules = new();
 
     [Theory]
     [InlineData(false)]
@@ -46,7 +47,7 @@ public sealed class CraftTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
+        _server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();
@@ -127,6 +128,7 @@ public sealed class CraftTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } client)
             return;
+        _rules = new WakfuRules { CraftExperienceBonusPercent = 40 };
         var maps = new WorldMaps(client);
         var elements = new WorldElements(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
@@ -160,8 +162,8 @@ public sealed class CraftTests : IAsyncLifetime
         while ((grows.Int(), grows.Int()) != (wheat.Place.X, wheat.Place.Y));
         Assert.Equal((wheat.Place.Altitude, (short)Resource.Taken), (grows.Short(), grows.Short()));
         WireReader learnt = await me.WaitForAsync("CraftExperienceGain");
-        Assert.Equal((Farmer, 150L), (learnt.Int(), learnt.Long()));
-        Assert.Equal(150, _store.Storage.Crafts.Of(3)[Farmer]);
+        Assert.Equal((Farmer, 210L), (learnt.Int(), learnt.Long()));            // 150, and what the operator adds
+        Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
     [Fact]

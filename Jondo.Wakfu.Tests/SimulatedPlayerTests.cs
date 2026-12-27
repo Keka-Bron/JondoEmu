@@ -150,6 +150,8 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     [Fact]
     public async Task It_takes_a_friendly_duel_and_does_not_keep_anybody_waiting()
     {
+        // A duel is off when one of both has gone far: it stays a while where it is.
+        _server.Bots.Pace = Hurried with { Idling = Within(5, 6) };
         if (!Start())
             return;
         WakfuConnection bot = await BotAsync();
