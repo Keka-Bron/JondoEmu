@@ -48,6 +48,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         set => _outfit = value;
     }
     private OutfitSheet _outfit = OutfitSheet.None;
+    internal bool StaffMode { get; set; }
+    internal long ShopVisit { get; private set; }
     internal long? ModeratorId { get; set; }
 
     /// <summary>Whether its character is on its mount.</summary>
@@ -116,6 +118,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         ModuleOffer = null;
         ModeratorId = null;
+        StaffMode = false;
+        ShopVisit++;
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
         (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
         States.Clear();

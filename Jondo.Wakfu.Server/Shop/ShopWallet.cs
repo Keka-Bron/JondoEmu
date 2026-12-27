@@ -10,10 +10,10 @@ public sealed class ShopWallet
 {
     private readonly string _connection;
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
-    private sealed record Session(WakfuConnection Client, long Account, long Character, long Until)
+    private sealed record Session(WakfuConnection Client, long Account, long Visit, long Until)
     {
         public bool Active => !Client.Lost && Client.InWorld && Until > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-            && Client.Account is { IsSimulated: false } account && account.Id == Account && Client.Character?.Id == Character;
+            && Client.Account is { IsSimulated: false } account && account.Id == Account && Client.ShopVisit == Visit;
     }
 
     public ShopWallet(string connection)
@@ -43,7 +43,7 @@ public sealed class ShopWallet
             if (!pair.Value.Active || pair.Value.Client == client)
                 _sessions.TryRemove(pair.Key, out _);
         string key = "pts-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-        _sessions[key] = new(client, client.Account!.Id, client.Character!.Id, until);
+        _sessions[key] = new(client, client.Account!.Id, client.ShopVisit, until);
         return key;
     }
 
@@ -68,7 +68,8 @@ public sealed class ShopWallet
             return null;
         if (request.Offer == null && request.Order == null)
             return new(true, Credit(session.Account, 0));
-        if (!Guid.TryParseExact(request.Order, "N", out var ticket) ||
+        if (session.Client.Character is not { } hero || hero.AccountId != session.Account ||
+            !Guid.TryParseExact(request.Order, "N", out var ticket) ||
             PreviewCatalog.Find(request.Offer) is not { Item: > 0, Ogrines: int price } offer)
             return null;
 
@@ -79,7 +80,7 @@ public sealed class ShopWallet
         cmd.Parameters.AddWithValue("$account", session.Account);
         cmd.Parameters.AddWithValue("$ticket", ticket.ToString("N"));
         cmd.Parameters.AddWithValue("$offer", offer.Key);
-        cmd.Parameters.AddWithValue("$character", session.Character);
+        cmd.Parameters.AddWithValue("$character", hero.Id);
         cmd.Parameters.AddWithValue("$price", price);
         cmd.CommandText = "SELECT Amount FROM ShopBalances WHERE Account=$account";
         int balance = (int)(long)(cmd.ExecuteScalar() ?? 0L);
@@ -92,7 +93,7 @@ public sealed class ShopWallet
             cmd.CommandText = "SELECT 1 FROM ShopReceipts WHERE Account=$account AND Ticket=$ticket AND Offer=$offer AND Character=$character";
             return new(cmd.ExecuteScalar() != null, balance);
         }
-        if (balance < price || !session.Active) return new(false, balance);
+        if (balance < price || !session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
         cmd.CommandText = "UPDATE ShopBalances SET Amount=Amount-$price WHERE Account=$account";
         cmd.ExecuteNonQuery();
         cmd.Parameters.AddWithValue("$item", offer.Item);

@@ -25,7 +25,7 @@ public sealed class LoginHandler(
         handlers["ServerPingRequest"] = PingAsync;
         handlers["HaapiApiKeyRequest"] = (client, _) =>
         {
-            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld || client.Character == null)
+            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld)
                 return Task.CompletedTask;
             long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
             return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));

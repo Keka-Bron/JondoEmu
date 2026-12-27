@@ -24,6 +24,15 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         if (body.Short() != body.Left)
             return;
         WireWriter result = new();
+        if (command == 180 && body.Left == 1)
+        {
+            byte mode = body.Byte();
+            if (mode > 1) return;
+            client.StaffMode = mode == 1;
+            log($"staff: {actor.Id} mode={mode}");
+            await SayAsync(client, client.StaffMode ? "Staff ON" : "Staff OFF");
+            return;
+        }
         if (command == 303 && body.Left == 16 && !client.Changes && !Fighting(client))
         {
             int x = body.Int(), y = body.Int();

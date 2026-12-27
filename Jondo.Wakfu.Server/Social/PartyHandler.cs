@@ -98,7 +98,7 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             Party? party = _parties.GetValueOrDefault(client);
-            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : _parties.GetValueOrDefault(other)?.Members.Count > 1 ? PartyError.AlreadyInParty
+            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : other.StaffMode ? PartyError.Refused : _parties.GetValueOrDefault(other)?.Members.Count > 1 ? PartyError.AlreadyInParty
                 : party is not null && party.Leader != client ? PartyError.NoRights : party?.Count >= Most ? PartyError.Full
                 : _asked.ContainsKey(other) ? PartyError.Waiting : 0;
             if (error == 0)

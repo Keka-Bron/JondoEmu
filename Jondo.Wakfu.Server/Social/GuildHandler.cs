@@ -303,7 +303,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
     {
         if (client.Character is not { } character || Of(client) is not { } guild || !guild.May(character.Id, GuildRight.AddMember) || guild.Members.Count >= RoomIn(guild))
             return;
-        if (_population.Named(name) is not { } other || other == client)
+        if (_population.Named(name) is not { } other || other == client || other.StaffMode)
         {
             await client.SendAsync(new GuildError(GuildProblem.NotFound));
             return;

@@ -32,6 +32,47 @@ public sealed class WorldTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Shop_session_precedes_character_selection_but_delivery_requires_a_character()
+    {
+        WakfuCharacter hero = Keep(3, "Belnador");
+        var (connection, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using var player = connection;
+        await player.SayAsync("HaapiApiKeyRequest", Channel, []);
+        string key = (await player.WaitForAsync("CatalogSession")).LongText();
+        var claim = new ShopRequest(key, "pets0", Guid.NewGuid().ToString("N"));
+        Assert.Null(_shop.Exchange(claim));
+        await player.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(hero.Id).LongText(hero.Name).ToArray());
+        await player.WaitForAsync("EnterWorld");
+        await player.SayAsync("PlayerLanguage", WorldChannel, "fr"u8.ToArray());
+        await player.WaitForAsync("ActorSpawnPhase");
+        Assert.Equal(new ShopReply(true, 0), _shop.Exchange(claim));
+        Assert.Single(_store.Storage.Prizes.Of(hero.Id));
+    }
+
+    [Fact]
+    public async Task Staff_mode_blocks_invitations_until_disabled_and_ignores_invalid_values()
+    {
+        WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
+        using FakeClient player = await EnterAsync("one", one), chief = await EnterAsync(FakeAccounts.Staff, boss);
+        await player.WaitForAsync("ActorSpawn");
+        byte[] Mode(byte value) => new WireWriter().Short(180).Short(1).Byte(value).ToArray();
+        byte[] Ask(string name) => new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText(name).ToArray();
+        await chief.SayAsync("ModeratorRequest", Channel, Mode(1));
+        await chief.WaitForAsync("VicinityChat");
+        await chief.SayAsync("ModeratorRequest", Channel, Mode(2));
+        await chief.SayAsync("ModeratorRequest", Channel, new WireWriter().Short(1).Short(0).ToArray());
+        await chief.WaitForAsync("ModeratorResult");
+        await player.SayAsync("PartyInviteRequest", WorldChannel, Ask(boss.Name));
+        var error = await player.WaitForAsync("PartyError");
+        Assert.Equal(PartyUpdate.Party, error.Byte());
+        Assert.Equal(PartyError.Refused, error.Int());
+        await chief.SayAsync("ModeratorRequest", Channel, Mode(0));
+        await chief.WaitForAsync("VicinityChat");
+        await player.SayAsync("PartyInviteRequest", WorldChannel, Ask(boss.Name));
+        await chief.WaitForAsync("PartyInvitation");
+    }
+
+    [Fact]
     public async Task Only_staff_can_credit_and_the_shop_delivers_once_per_receipt()
     {
         WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
