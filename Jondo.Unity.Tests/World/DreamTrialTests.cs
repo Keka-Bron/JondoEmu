@@ -188,6 +188,51 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        [Fact]
+        public async Task AnimationConfirmationDoesNotPickADofousseHero()
+        {
+            const long who = 9_100_000_041, map = 191105026;
+            Interactives.Initialize();
+            var player = new Fighter { Id = who, Name = "Hero", TeamId = 0, CellId = 200, Level = 200,
+                MaxHP = 1000, CurrentHP = 1000, MaxAP = 6, CurrentAP = 6 };
+            if (TravelData.ChoiceOf(95) == null || !FightHandler.Incarnate(player, 8350, 200)) return;
+            await using var pipe = await ClientPipe.OpenAsync(who, who, map, "Hero");
+            var fight = new FightInstance(who, map);
+            fight.AddPlayer(player);
+            fight.AddMonster(new Fighter { Id = -1, TeamId = 1, CellId = 400, MaxHP = 4000,
+                CurrentHP = 4000, IsMonster = true, MonsterId = 31, Level = 100 });
+            Active[fight.FightId] = fight;
+            pipe.Session.State.FightId = fight.FightId;
+            try
+            {
+                fight.StartFight();
+                Assert.Equal(who, fight.CurrentFighter!.Id);
+                using (SessionContext.Push(pipe.Session))
+                {
+                    await FightHandler.ProposeChoiceAsync(fight, player, 95);
+                    var menu = await NextMenuAsync(pipe);
+                    Assert.Equal(95, menu.SelectionId);
+                    await FightHandler.ConfirmAsync(pipe.ToClient);
+                    await FightHandler.ConfirmAsync(pipe.ToClient);
+                    Assert.True(FightHandler.WaitsForChoice(who));
+                    Assert.True(fight.TurnAwaitingConfirmation);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+#if JONDO_MODERN_PROTOCOL
+                    await pipe.DispatchAsync(new Game.ChoiceSelectedByIdRequest(menu.SelectionId, [menu.Choices[3].Id]), entry);
+#else
+                    await pipe.DispatchAsync(new Game.ChoiceSelectedRequest(3), entry);
+#endif
+                    Assert.False(FightHandler.WaitsForChoice(who));
+                    Assert.False(fight.TurnAwaitingConfirmation);
+                    Assert.Contains(32360, player.Buffs.Actitudes);
+                }
+            }
+            finally
+            {
+                Active.TryRemove(fight.FightId, out _);
+            }
+        }
+
         private static async Task<Game.ChoiceSelectionEvent> NextMenuAsync(ClientPipe pipe)
         {
             var codec = new Game.Wire.GameCodec();

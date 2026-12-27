@@ -3804,6 +3804,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (WaitForHero(stream, fight, fighter)) return;
+
             // In a challenge both clients answer and the work of opening the turn is a single one.
             // The second jwz is let go without doing anything: otherwise expired summons are undone
             // twice and the points are given back twice.
