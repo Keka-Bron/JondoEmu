@@ -534,7 +534,7 @@ namespace Jondo.Unity.Server
                 var checkChar = worldConnection.CreateCommand();
                 checkChar.CommandText = "SELECT COUNT(*) FROM Characters WHERE Id = 13825558;";
                 long count = (long)checkChar.ExecuteScalar();
-                if (count == 0)
+                if (count == 0 && TemporisHost.Season == 0)
                 {
                     var seedChar = worldConnection.CreateCommand();
                     seedChar.CommandText = @"
@@ -681,11 +681,11 @@ namespace Jondo.Unity.Server
                 EnsureMobsSeeded(worldConnection);
                 EnsureSpellsSeeded(worldConnection);
 
-                if (count == 0)
+                if (count == 0 && TemporisHost.Season == 0)
                 {
                     Console.WriteLine("[SQLite] Seeded the default character.");
                 }
-                else
+                else if (TemporisHost.Season == 0)
                 {
                     // Migration: strip the leftover bracket/hash markers from the seeded name
                     using (var updateCmd = worldConnection.CreateCommand())
