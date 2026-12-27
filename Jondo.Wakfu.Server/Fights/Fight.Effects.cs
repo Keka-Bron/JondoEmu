@@ -105,7 +105,16 @@ public sealed partial class Fight
             Raise(FightEvent.OutOfPlay, killer, dead);
         if (dead is { Captive: { } place, Summoner: { } master })
             master.CameBack[place] = _round;
+        // Movement has already been paid for when a reaction kills the
+        // carrier, but the passenger may still be at the preceding cell.
+        Fighter? passenger = dead.Carries;
         PutDown(dead);
+        if (passenger is { Present: true } && passenger.Cell != dead.Cell)
+        {
+            Cell before = passenger.Cell;
+            passenger.Cell = dead.Cell;
+            Moved(passenger, before);
+        }
         PutDown(dead.CarriedBy);
         foreach (Lasting ground in dead.Lasting.Where(each => each.Zone is not null).ToList())
             TakeAway(ground);
@@ -294,12 +303,20 @@ public sealed partial class Fight
             }
             if (path.Count == 0)
                 return;
+            // A carried fighter can move itself off its carrier. Only detach
+            // once the first step is known to be possible.
+            PutDown(who.CarriedBy);
             most -= path.Count;
             who.Cell = path[^1];
             Tell(Of(caster, who, effect, path.Count) with { Path = path });
             Moved(who, before, stops: !crossing);
-            if (!crossing || who.Cell != path[^1] || who.CarriedBy is not null || caster != who && ResistsMovement(who))
+            if (!crossing || !who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
                 return;
+            if ((caster != who && ResistsMovement(who)) || Following(who.Cell) is null)
+            {
+                StoppedAtCrossing(who, before);
+                return;
+            }
         }
     }
 
