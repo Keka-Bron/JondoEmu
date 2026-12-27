@@ -65,7 +65,12 @@ internal sealed class FakeClient : IDisposable
             var (salt, key) = await door.AskKeyAsync();
             await door.SayPasswordAsync(salt, key, login, "");
             await door.HearAsync("DispatchLoginResult");
-            ticket = await door.AskTicketAsync(1);
+            await door.SayAsync("ServerListRequest", Dispatch, []);
+            WireReader servers = (await door.HearAsync("ServerList"))!;
+            Assert.Equal(1, servers.Int());
+            int serverId = servers.Int();
+            await door.HearAsync("CharacterCounts");
+            ticket = await door.AskTicketAsync(serverId);
         }
 
         FakeClient client = await ConnectAsync(port);

@@ -14,7 +14,9 @@ public sealed record WakfuSettings
 
     public string ClientVersion { get; init; } = "1.94.3";
 
-    public int ServerId { get; init; } = 1;
+    /// <summary>The selection screen looks up its tile and both background sizes by this number.
+    /// The 1.94.3 client ships the full set for 9. The name and endpoint are still supplied locally.</summary>
+    public int ServerId { get; init; } = 9;
 
     public string ServerName { get; init; } = "Jondo";
 
