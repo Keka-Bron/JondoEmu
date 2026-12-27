@@ -45,7 +45,7 @@ public sealed class ChoiceEncounterTests
         SpellEffect conditional = action switch
         {
             EffectAction.GroupByStat => Does(action, Enemy, 0, 0, 1, 0, 0, 0, (int)FighterStat.ActionPoints, 0, 1),
-            EffectAction.GroupByHealth => Does(action, Enemy, 0, 0, 1, 0, 0, 0, 0, 20),
+            EffectAction.GroupByHealth => Does(action, Enemy, 0, 0, 1, 0, 0, 0, 1, 0, 20),
             _ => Does(action, Enemy),
         };
         var (fight, me, _, enemy) = Party();

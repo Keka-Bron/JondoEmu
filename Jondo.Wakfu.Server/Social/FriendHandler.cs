@@ -44,6 +44,7 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
         if (client is not { Account: { } account, Character: not null } || client.Greeted)
             return;
         client.Greeted = true;
+        Hush(client);
         ILookup<bool, Contact> kept = store.Of(account.Id).ToLookup(each => each.Ignored, Of);
         if (kept.Count > 0)
             await client.SendAsync(new ContactList([.. kept[false]], [.. kept[true]]));
@@ -68,14 +69,20 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
         if (population.Named(name) is not { Character: { } found } || found.AccountId == account.Id)
             return client.SendAsync(new WhoIsResult(name, null));
         store.Keep(account.Id, new KeptContact(found.AccountId, found.Name, Ignored: true));
+        Hush(client);
         return client.SendAsync(new IgnoredAdded(Sheet(found, online: true)));
     }
+
+    /// <summary>What it ignores from now on, after any change of its contacts.</summary>
+    private void Hush(WakfuConnection client) =>
+        client.Ignored = store.Of(client.Account!.Id).Where(each => each.Ignored).Select(each => each.AccountId).ToHashSet();
 
     private Task HearAgainAsync(WakfuConnection client, long contact)
     {
         if (client.Account is not { } account || store.Of(account.Id).FirstOrDefault(each => each.AccountId == contact && each.Ignored) is not { } kept)
             return Task.CompletedTask;
         store.Drop(account.Id, contact);
+        Hush(client);
         return client.SendAsync(new IgnoredRemoved(new Contact(contact, kept.Name)));
     }
 
@@ -86,6 +93,7 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
         if (population.Named(name) is not { Character: { } found } || found.AccountId == account.Id)
             return client.SendAsync(new WhoIsResult(name, null));
         store.Keep(account.Id, new KeptContact(found.AccountId, found.Name, Ignored: false));
+        Hush(client);
         return client.SendAsync(new FriendAdded(Sheet(found, online: true)));
     }
 
@@ -95,6 +103,7 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
             return Task.CompletedTask;
         long contact = body.Long();
         store.Drop(account.Id, contact);
+        Hush(client);
         return client.SendAsync(new FriendRemoved(contact));
     }
 }

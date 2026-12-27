@@ -197,11 +197,14 @@ public sealed record OutsideFight(
     /// <summary>When it broke out: the client counts from then.</summary>
     public DateTimeOffset Since { get; init; }
 
+    /// <summary>The turn its panel shows; each new one is told with <see cref="FightRound"/>.</summary>
+    public int Round { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         writer.Byte((int)Kind).Long(FightCreation.Border).Long(FightCreation.BorderIds | (uint)FightId);
-        writer.Short(0).Long(Since.ToUnixTimeMilliseconds()); // and for no stake
+        writer.Short(Round).Long(Since.ToUnixTimeMilliseconds());
         writer.Byte(2).Long(AttackerId).Long(AttackedId).Short(Members.Count);
         foreach (var (id, team) in Members)
             writer.Long(id).Byte(team);

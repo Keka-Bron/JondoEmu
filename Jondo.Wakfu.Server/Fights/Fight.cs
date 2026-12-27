@@ -51,6 +51,9 @@ public sealed partial class Fight
     private readonly ConcurrentDictionary<WakfuConnection, byte> _onlookers = new(), _watchers = new();
     private readonly bool[] _locked = new bool[2], _calling = new bool[2];
     private readonly long _started;
+
+    /// <summary>How long it has been going on, the placement included.</summary>
+    public TimeSpan Lasted => _clock.GetElapsedTime(_started);
     private List<Fighter> _order = [];
     internal IReadOnlyList<Fighter> Order => _order;
     private int _turn = -1;
@@ -357,7 +360,7 @@ public sealed partial class Fight
         [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
         FirstOn(0), FirstOn(1))
     {
-        Locked = [.. _locked], Calling = [.. _calling], Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
+        Locked = [.. _locked], Calling = [.. _calling], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
 
     public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
@@ -691,7 +694,7 @@ public sealed partial class Fight
     private void NewRound()
     {
         _round++;
-        Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
+        Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)), outside: true);
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
@@ -889,7 +892,7 @@ public sealed partial class Fight
                 Tell(gone, only: onlooker);
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
         {
-            Lasted = _clock.GetElapsedTime(_started), Rounds = _round, Fallen = [.. _fallen],
+            Lasted = Lasted, Rounds = _round, Fallen = [.. _fallen],
         };
     }
 

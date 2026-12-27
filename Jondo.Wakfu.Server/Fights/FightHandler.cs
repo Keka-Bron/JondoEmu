@@ -166,7 +166,8 @@ public sealed partial class FightHandler(
                 _byFighter.TryRemove(each.Id, out _);
             Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
-            await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares) { Rounds = fight.Round, Kind = fight.Kind }, fight);
+            await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares)
+                { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
             await ComeBackAsync(client);
             if (IsDeath(client, fight))
                 await Lost(client);

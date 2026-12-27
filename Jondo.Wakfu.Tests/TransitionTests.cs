@@ -74,7 +74,7 @@ public sealed class TransitionTests
         var (fight, me, _, enemy) = Party();
         enemy.SetHealth(100_000_000, true);
         enemy.SetHealth(75_000_000, false);
-        var byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 0, 0, 0, 0, 1, mode);
+        var byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, mode);
         var hit = Does(EffectKind.FireDamage, Enemy, 5) with { MinLevel = expected, MaxLevel = expected };
         var run = new SpellRun(fight, Spell(byHealth) with { Inside = _ => [hit] });
         Assert.True(run.CanAffect(me, enemy));

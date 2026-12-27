@@ -162,6 +162,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             var returning = returnActive ? active : other;
             FakeClient reader = returning == Side(firstId) ? first : second;
             await fight.ReturnAsync(returning);
+            byte[] creation = (await reader.WaitForAsync("FightCreation")).Rest();
             WireReader back = await reader.WaitForAsync("FightReturn");
             back.Int();
             Assert.Equal((byte)FightStage.Going, back.Byte());
@@ -169,11 +170,8 @@ public sealed class FightReturnTests : IAsyncLifetime
             long at = back.Long();
             back.Raw(back.Int());
             Assert.Equal(0, back.Byte());
-            var timeline = new WireReader(back.Raw(back.Int()));
-            timeline.Short();
-            timeline.Int();
-            Assert.Equal(1, timeline.Byte());
-            Assert.Equal(at + seconds * 1000L, timeline.Long());
+            Assert.Equal(10, back.Int());                // room for what waits for a turn, or its client stops in the middle
+            Assert.True(creation.AsSpan().IndexOf(new WireWriter().Byte(1).Long(at + seconds * 1000L).ToArray()) > 0);
         }
     }
 
