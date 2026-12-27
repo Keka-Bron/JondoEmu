@@ -6,7 +6,8 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>Answers what the conditions of the effects ask about a fight.</summary>
 /// <param name="cause">What set the effect off, when something did.</param>
 internal sealed class FightQuestions(
-    Fight fight, Fighter caster, Fighter? target, Cell cell, FightSpell spell, int level, Happening? cause = null, bool viaGate = false)
+    Fight fight, Fighter caster, Fighter? target, Cell cell, FightSpell spell, int level, Happening? cause = null, bool viaGate = false,
+    IReadOnlyDictionary<Cell, int>? steps = null)
 {
     /// <summary>What a spell is among the things that hold effects.</summary>
     private const int SpellContainer = 11, StateContainer = 3;
@@ -29,6 +30,7 @@ internal sealed class FightQuestions(
             "ischaracter" => Yes(who?.Who.Kind == ActorKind.Player),
             "getdistancebetweencasterandtarget" => Arena.Distance(caster.Cell, target?.Cell ?? cell),
             "istargetcellfree" => Yes(fight.IsFree(cell)),
+            "hasvalidpathtotarget" => Yes(HasPath(given)),
             "usegateeffect" => Yes(viaGate || fight.CastFrom is not null),
             "usegatetriggeringeffect" => Yes(fight.CastFrom is not null),
             "iscarrying" => Yes((given.Count > 0 ? who : caster)?.Carries is not null),
@@ -164,6 +166,33 @@ internal sealed class FightQuestions(
 
         double AskPlayer(Fighter? actor) => actor is not null && Player(actor).Who.Client is { } client
             ? fight.Elsewhere(client, name, given) : 0;
+    }
+
+    private bool HasPath(IReadOnlyList<CriterionValue> given)
+    {
+        // A numeric limit counts steps, excluding the starting cell. Leave named modes unresolved.
+        if (given.Count > 1 || given.Count == 1 && given[0].Text is not null)
+            return false;
+        double limit = given.Count == 0 ? int.MaxValue : given[0].Number;
+        if (steps is not null)
+            return steps.TryGetValue(cell, out int distance) && distance <= limit;
+        return Arena.Distance(caster.Cell, cell) <= limit && (cell == caster.Cell || fight.IsFree(cell))
+            && fight.Arena.Way(caster.Cell, cell, next => !fight.IsFree(next)) is { } path && path.Count - 1 <= limit;
+    }
+
+    // A draw evaluates every candidate before its first effect changes the board.
+    internal static Dictionary<Cell, int> StepsFrom(Fight fight, Cell start)
+    {
+        Dictionary<Cell, int> distance = new() { [start] = 0 };
+        Queue<Cell> pending = new([start]);
+        while (pending.TryDequeue(out Cell here))
+            foreach (Cell next in fight.Arena.Around(here))
+                if (!distance.ContainsKey(next) && fight.IsFree(next))
+                {
+                    distance.Add(next, distance[here] + 1);
+                    pending.Enqueue(next);
+                }
+        return distance;
     }
 
     private IEnumerable<int> Players() => fight.Fighters

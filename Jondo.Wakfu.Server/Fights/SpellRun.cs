@@ -191,16 +191,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// <summary>What waits for something stays there whatever it asks for: the client only looks at its condition when that comes.</summary>
     private bool CanGo(SpellEffect effect, Scene scene, Fighter target) => effect.Waits || Allows(effect, scene, target);
 
-    private bool Allows(SpellEffect effect, Scene scene, Fighter? target) =>
+    private bool Allows(SpellEffect effect, Scene scene, Fighter? target, IReadOnlyDictionary<Cell, int>? steps = null) =>
         effect.Criterion.Length == 0
-        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause).Answer);
+        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause, steps: steps).Answer);
 
     // A group can start on an occupied fighter and then draw cells relative to that fighter.
     // Check geometry and the prospective target at each candidate, before the draw.
     private static bool TestsEachCell(SpellEffect effect) => effect.Action == EffectAction.GroupOnCells
         && (effect.Targets.HasFlag(EffectTargets.EffectArea) || CellTests.Any(test => effect.Criterion.Contains(test, StringComparison.OrdinalIgnoreCase)));
 
-    private static readonly string[] CellTests = ["IsTargetCellFree", "IsFreeCell", "CellContains", "HasLineOfSight", "IsObstacle",
+    private static readonly string[] CellTests = ["IsTargetCellFree", "IsFreeCell", "CellContains", "HasLineOfSight", "HasValidPathToTarget", "IsObstacle",
         "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea", "\"target\"", "'target'"];
 
     /// <summary>What needs a place more than somebody on it.</summary>
@@ -221,6 +221,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 int most = ValueOf(effect, 0, scene.Level) ?? 0;
                 bool needsSomebody = ValueOf(effect, 1, scene.Level) != 0;
                 bool check = TestsEachCell(effect);
+                var steps = effect.Criterion.Contains("HasValidPathToTarget", StringComparison.OrdinalIgnoreCase)
+                    ? FightQuestions.StepsFrom(fight, scene.Caster.Cell) : null;
                 bool zones = effect.Targets.HasFlag(EffectTargets.EffectArea);
                 IEnumerable<Cell> cells = effect.Area == AreaShape.Nothing && (zones || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase))
                     ? fight.Zones.Select(zone => zone.Cell).Distinct()
@@ -237,7 +239,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                             if (target is null && needsSomebody)
                                 continue;
                             var candidate = scene with { Cell = cell, Target = target };
-                            if (check && !Allows(effect, candidate, target))
+                            if (check && !Allows(effect, candidate, target, steps))
                                 continue;
                             yield return candidate;
                             break;

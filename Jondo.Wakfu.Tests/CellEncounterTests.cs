@@ -9,6 +9,64 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class CellEncounterTests
 {
+    [Fact]
+    public void The_draw_and_single_cell_checks_agree_when_a_wall_seals_the_last_exit()
+    {
+        var (fight, me, _, _) = Party();
+        var wall = new GroundArea(12, "WALL") { Shape = AreaShape.Point, Times = -1 };
+        var block = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, wall.Id);
+        foreach (var next in fight.Arena.Around(me.Cell))
+            new SpellRun(fight, Spell(block) with { AreaOf = _ => wall }).Go(me, next);
+        var steps = FightQuestions.StepsFrom(fight, me.Cell);
+        Assert.Single(steps);
+        var cell = new Cell(2, 0, 0);
+        Assert.True(fight.IsFree(cell));
+        var single = new FightQuestions(fight, me, null, cell, Spell(), 1);
+        var draw = new FightQuestions(fight, me, null, cell, Spell(), 1, steps: steps);
+        Assert.False(Criterion.Holds("HasValidPathToTarget()", single.Answer));
+        Assert.False(Criterion.Holds("HasValidPathToTarget()", draw.Answer));
+    }
+
+    [Fact]
+    public void Path_criteria_measure_steps_around_occupants_without_spending_points()
+    {
+        var (fight, me, friend, _) = Party();
+        var destination = new Cell(2, 0, 0);
+        bool Path(Cell cell, string argument) => Criterion.Holds($"HasValidPathToTarget({argument})",
+            new FightQuestions(fight, me, fight.StandingAt(cell), cell, Spell(), 1).Answer);
+        Assert.True(Path(destination, "2"));
+        Assert.False(Path(destination, "1"));
+        friend.Cell = new Cell(1, 0, 0);
+        Assert.False(Path(destination, "2"));
+        Assert.False(Path(destination, "3"));
+        Assert.True(Path(destination, "4"));
+        Assert.True(Path(destination, ""));
+        Assert.False(Path(friend.Cell, "4"));
+        Assert.False(Path(new Cell(2, 0, 8), "9"));
+        Assert.False(Path(new Cell(40, 0, 0), ""));
+        Assert.Equal(3, me.MovementPoints);
+    }
+
+    [Fact]
+    public void A_cell_draw_checks_the_path_to_each_candidate_and_rechecks_after_movement()
+    {
+        var (fight, me, friend, _) = Party();
+        me.Direction = 1;
+        friend.Cell = new Cell(1, 0, 0);
+        var draw = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 0, 0, 1) with
+        {
+            Area = AreaShape.FreeCells, AreaSize = [1, 0, 2, 0, 0, 1, 0, 3],
+            Criterion = "HasValidPathToTarget(2)",
+        };
+        var hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 4);
+        var run = new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] });
+        run.Go(me, me.Cell);
+        Assert.Equal(96, me.Health);
+        friend.Cell = new Cell(0, 2, 0);
+        run.Go(me, me.Cell);
+        Assert.Equal(84, me.Health);
+    }
+
     private static void Leave(Fight fight, Fighter me, int id, Cell cell)
     {
         var row = new GroundArea(id, "GLYPH") { Shape = AreaShape.Point, Times = -1 };
