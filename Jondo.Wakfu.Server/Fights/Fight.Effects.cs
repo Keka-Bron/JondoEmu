@@ -121,12 +121,9 @@ public sealed partial class Fight
         if (dead.Lasting.Find(each => each.Effect.Action == EffectAction.ChangeSide) is { } first)
             dead.Team = first.Before;
         // Remove dependent effects even when a state has conferred them on
-        // somebody else. A dead caster no longer supplies a turn clock.
+        // somebody else. What only counts its turns goes on, a turn for each round (AgeOfTheFallen).
         foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
             TakeAway(state);
-        foreach (Lasting timed in Holders.Where(each => each != dead).SelectMany(each => each.Lasting)
-            .Where(each => each.Clock == dead && each.Turns > 0).ToList())
-            TakeAway(timed);
         dead.Lasting.Clear();
         foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
@@ -446,6 +443,14 @@ public sealed partial class Fight
             if (what.Turns == 0)
                 TakeAway(what);
         }
+    }
+
+    /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
+    private void AgeOfTheFallen()
+    {
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
+            if (--what.Turns == 0)
+                TakeAway(what);
     }
 
     private EffectExecution Of(Lasting what) =>

@@ -311,8 +311,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             Challenger normal = skipped.Who;
             skipped.Who = normal with { Properties = [.. normal.Properties, FightProperty.SkipsTurn] };
             await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
-            await first.WaitForAsync("FighterTurnEnd");
-            await second.SayShownAsync();
+            await second.WaitForAsync("FighterTurnEnd");
             Assert.Equal(next, await TurnAsync(first, Fight.AbsentTurn));
             if (reconnect)
             {
@@ -323,12 +322,11 @@ public sealed class FightReturnTests : IAsyncLifetime
             Assert.Same(skipped, fight.Current);
             _clock.Advance(Fight.AbsentTurn);
             Assert.Equal((next, 0), await TurnEndAsync(first));
-            await second.SayShownAsync();
+            await second.WaitForAsync("FighterTurnEnd");
             Assert.Equal(active, await TurnAsync(first));
             skipped.Who = normal;
             await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
-            await first.WaitForAsync("FighterTurnEnd");
-            await second.SayShownAsync();
+            await second.WaitForAsync("FighterTurnEnd");
             Assert.Equal(next, await TurnAsync(first, Fight.TurnTime));
             await fight.PassAsync(side);
             Assert.Equal((next, 2), await TurnEndAsync(first));

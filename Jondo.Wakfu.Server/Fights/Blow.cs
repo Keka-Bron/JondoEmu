@@ -61,8 +61,8 @@ internal static class Blow
         int counts = effect.Values.Count > 1 ? effect.Values[1].Rounded(level) : byGiver | byWhoGetsIt;
         int more = ((counts & byGiver) != 0 && caster != target ? caster.Stat(FighterStat.ArmorGiven) : 0)
             + ((counts & byWhoGetsIt) != 0 ? target.Stat(FighterStat.ArmorReceived) : 0);
-        // Truncate after each modifier. A float can turn an exact 117 into 116.
-        static int Apply(int value, int modifier) => TruncatedPercent(value, Math.Max(0, 100 + modifier));
+        // The client works it out in floats too, rounded down after each step: 90 and 30 % more are 116 there, not 117.
+        static int Apply(int value, int modifier) => (int)(value * Math.Max(0, 1 + modifier / 100f));
         int armor = Apply(amount, more);
         if (effect.Values.Count > 2 && (Element)effect.Values[2].Rounded(level) is not Element.Neutral and var element)
             armor = Apply(armor, Mastery(caster, target, effect, element, heals: false));

@@ -23,6 +23,14 @@ public sealed class PhaseEncounterTests
         return await listener.AcceptTcpClientAsync();
     }
 
+    /// <summary>Ends a turn, and shows it as the client does: until then no other begins.</summary>
+    private static async Task PassAsync(Fight fight, WakfuConnection client)
+    {
+        await fight.PassAsync(client);
+        for (int i = 0; i < 8; i++)
+            await fight.ShownAsync(client);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -155,27 +163,49 @@ public sealed class PhaseEncounterTests
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
         if (played)
-        {
-            await fight.PassAsync(client);
-            await fight.ShownAsync(client);
-            await fight.ShownAsync(client); // the monster also played
-        }
+            await PassAsync(fight, client);
         Fighter survivor = fight.Fighters[played ? 1 : 0], down = fight.Fighters[played ? 0 : 1], foe = fight.Fighters[2];
         Assert.Same(survivor, fight.Current);
         down.Cell = fight.Arena.Around(survivor.Cell).First(cell => fight.IsFree(cell));
         fight.Kill(foe, down, Does(EffectAction.Kill, Enemy));
         fight.Kill(survivor, foe, Does(EffectAction.Kill, Enemy));
-        await fight.PassAsync(client);
-        await fight.ShownAsync(client);
-        await fight.ShownAsync(client);
+        await PassAsync(fight, client);
         Assert.Equal(2, fight.Wave);
         Assert.Same(survivor, fight.Current);
         Assert.Equal(20, fight.Rise(survivor, down, Does(EffectAction.Raise, Enemy), 20));
-        await fight.PassAsync(client);
-        await fight.ShownAsync(client);
-        await fight.ShownAsync(client);
+        await PassAsync(fight, client);
         Assert.Same(down, fight.Current);
         Assert.Single(fight.Order, fighter => fighter == down);
+    }
+
+    [Fact]
+    public async Task What_counts_the_turns_of_somebody_who_falls_lasts_as_many_rounds()
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), [first, first with { Id = 2, Initiative = 50 }], [monster.Who with { MovementPoints = 0, Spells = [] }],
+            new HandClock(), _ => Task.CompletedTask) { Overheard = told.Add };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        Fighter giver = fight.Fighters[0], friend = fight.Fighters[1], foe = fight.Fighters[2];
+        SpellEffect gift = Does(EffectAction.MovementPointsBoost, EffectTargets.Anybody, 2) with { Turns = new PerLevel(3, 0) };
+        new SpellRun(fight, Spell(gift)).Go(giver, friend.Cell);
+        await PassAsync(fight, client);                  // one of its three turns
+        Assert.Same(friend, fight.Current);
+        fight.Kill(foe, giver, Does(EffectAction.Kill, Enemy));
+        Assert.Single(friend.Lasting);
+        var waits = Assert.Single(told.OfType<FightRound>().Last().Timeline.Waiting.DefaultIfEmpty());
+        Assert.Equal(default, waits);
+        await PassAsync(fight, client);
+        Assert.Single(friend.Lasting);                   // the second one
+        waits = Assert.Single(told.OfType<FightRound>().Last().Timeline.Waiting);
+        Assert.Equal((giver.Id, 0), (waits.Id, waits.Place));
+        await PassAsync(fight, client);
+        Assert.Empty(friend.Lasting);
     }
 
     [Theory]
@@ -201,14 +231,12 @@ public sealed class PhaseEncounterTests
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
         for (int i = 0; i < (ally ? 4 : 2); i++)
-        {
-            await fight.PassAsync(client);
-            await fight.ShownAsync(client);
-        }
+            await PassAsync(fight, client);
         Assert.Equal(first.Id, fight.Current?.Id);
         Assert.Contains(told.OfType<SpeedBonusOffer>(), offer => offer.FighterId == first.Id);
         told.Clear();
         await fight.TakeBonusAsync(client, first.Id, 7);
+        await fight.ShownAsync(client);
         Assert.Equal(!lethal, fight.Fighters[0].Alive);
         Assert.Equal(lethal && !ally, fight.Over);
         if (lethal && ally)

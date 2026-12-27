@@ -66,19 +66,19 @@ public sealed class ReinforcementTests
     }
 
     [Fact]
-    public void A_fallen_summoner_releases_dependants_and_timed_effects_across_the_field()
+    public void A_fallen_summoner_releases_its_dependants_and_what_counts_its_turns_goes_on()
     {
         var (fight, me, ally, enemy) = Party();
         var child = fight.Summon(me, Call, Who(0, 1), new Cell(1, 0, 0), me.Team, null)!;
         var grandchild = fight.Summon(child, Call, Who(0, 2), new Cell(2, 0, 0), me.Team, null)!;
         var source = fight.Stay(new Lasting(1, Call, me, me, -1) { State = new SpellState(1, 1) });
         fight.Stay(new Lasting(2, Blow, me, ally, -1) { Source = source });
-        fight.Stay(new Lasting(3, Blow, me, enemy, 2) { Clock = me });
+        var timed = fight.Stay(new Lasting(3, Blow, me, enemy, 2) { Clock = me });
         var independent = fight.Stay(new Lasting(4, Blow, me, enemy, 2));
         fight.Kill(enemy, me, Blow);
         Assert.False(child.Alive || grandchild.Alive);
         Assert.Empty(ally.Lasting);
-        Assert.Same(independent, Assert.Single(enemy.Lasting));
+        Assert.Equal([timed, independent], enemy.Lasting);
     }
 
     [Theory]

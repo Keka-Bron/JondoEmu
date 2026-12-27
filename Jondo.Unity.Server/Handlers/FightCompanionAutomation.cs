@@ -49,10 +49,10 @@ public static partial class FightHandler
         if (master == null || master.IsPlayedAlly || actor.TeamId != master.TeamId) return false;
         var hero = actor;
         var visited = new HashSet<long>();
-        while (hero.EsInvocado)
+        while (hero.EsInvocado || hero.IsCompanion)
         {
             if (!visited.Add(hero.Id) || visited.Count > 16) return false;
-            hero = fight.Buscar(hero.Invocador);
+            hero = fight.Buscar(hero.IsCompanion ? hero.CompanionOwner : hero.Invocador);
             if (hero == null || !hero.IsAlive || hero.TeamId != actor.TeamId) return false;
         }
         if (hero.Id == controller.CharacterId || hero.IsMonster || !hero.IsPlayedAlly

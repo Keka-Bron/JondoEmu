@@ -167,9 +167,9 @@ public sealed class GaugeFlowTests
     }
 
     [Theory]
-    [InlineData(90, 30, 0, 0, 117)]
-    [InlineData(90, 0, 30, 0, 117)]
-    [InlineData(90, 0, 0, 30, 117)]
+    [InlineData(90, 30, 0, 0, 116)]
+    [InlineData(90, 0, 30, 0, 116)]
+    [InlineData(90, 0, 0, 30, 116)]
     [InlineData(11, 5, 5, 5, 11)]
     [InlineData(90, -110, 0, 0, 0)]
     public void Armour_bonuses_truncate_at_each_step(int amount, int given, int mastery, int bonus, int expected)

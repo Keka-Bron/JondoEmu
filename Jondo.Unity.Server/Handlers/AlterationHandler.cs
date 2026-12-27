@@ -145,6 +145,10 @@ namespace Jondo.Unity.Server.Handlers
             if (me.CharacterId == 0 || me.IsInFight || me.FightId != 0) return;
             var stream = session.Stream ?? throw new InvalidOperationException("Alteration feature hooks require a connected game session.");
 
+            // An idle client may not ping across Tuesday. The session clock still runs.
+            if (me.KeyringRefreshAt is { } reset && DateTime.Now >= reset)
+                await InventoryMessages.RefreshKeyringAsync(session);
+
             // The rooms not to linger in: the curse the time spent in them has earned.
             await LingeringRooms.CheckAsync(stream, me.CharacterId, me.MapId);
 

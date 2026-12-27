@@ -50,6 +50,7 @@ public sealed partial class Fight
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present)
                     new SpellRun(this, passive).Stand(fighter);
+        Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew
         Tell(new FightTimelineNow(Id, Now()));
         Log($"fight {Id}: wave {Wave} comes with {string.Join(", ", come.Select(fighter => $"{fighter.Who.Breed} level {fighter.Who.Level}"))}");
         return true;

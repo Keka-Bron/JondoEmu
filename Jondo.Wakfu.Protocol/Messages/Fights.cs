@@ -101,6 +101,9 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
     /// <summary>When the current turn is over, by the client's clock; nothing while there is none.</summary>
     public long TurnEnds { get; init; }
 
+    /// <summary>Those knocked out who may still be raised: the round of their next turn, and their place among the others.</summary>
+    public IReadOnlyList<(long Id, short Round, int Place)> Waiting { get; init; } = [];
+
     public byte[] Pack()
     {
         var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Long(TurnEnds);
@@ -115,7 +118,9 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
         foreach (var (id, _) in Order)
             writer.Long(id).Short(Round);                // the last round each one has begun
         writer.Byte(Current);
-        writer.Byte(0);                                  // summoners
+        writer.Byte(Waiting.Count);
+        foreach (var (id, round, place) in Waiting)
+            writer.Long(id).Short(round).Int(place).Short(0);   // and what is to happen on its turn, which nobody asks for
         writer.Byte(Order.Count);
         foreach (var (id, initiative) in Order)
             writer.Long(id).Int(initiative);

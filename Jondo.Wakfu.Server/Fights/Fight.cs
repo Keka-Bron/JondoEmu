@@ -678,6 +678,7 @@ public sealed partial class Fight
     {
         _round++;
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
+        AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
     }
@@ -798,7 +799,7 @@ public sealed partial class Fight
                 // Use the short unattended timer so two skipped players cannot spin through rounds.
                 _skippingTurn = fighter.Has(FightProperty.SkipsTurn);
                 bool unattended = Unattended(fighter);
-                if (unattended != shortTurn)
+                if (shortTurn && !unattended)            // the client would think it over too soon; the other way round it is told of its end
                     Tell(new FightTimelineNow(Id, Now()));
                 if (!unattended)
                     OfferBonus(fighter);
@@ -899,17 +900,21 @@ public sealed partial class Fight
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
     private FightTimeline Now() => Now(_clock.GetUtcNow() + TurnLeft());
 
+    /// <summary>Whoever is no longer there counts no more: when it has fallen in its own turn, the one before it is the last to have played.</summary>
     private FightTimeline Now(DateTimeOffset ends)
     {
-        // A fallen fighter leaves the preceding visible fighter as the last one shown.
         int current = Current is null ? NobodyYet : _order.Take(_turn + 1).Count(each => each.Present) - 1;
-        return Timeline(current) with { Between = _between, TurnEnds = _between || Current is not { Present: true } ? 0 : ends.ToUnixTimeMilliseconds() };
+        return Timeline(current) with { Between = _between, TurnEnds = _between || current == NobodyYet ? 0 : ends.ToUnixTimeMilliseconds() };
     }
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
         [.. (_order.Count > 0 ? _order : TurnOrder.Of(Id, _fighters)).Where(each => each.Present).Select(each => (each.Id, each.Who.Initiative))],
-        current);
+        current)
+    {
+        Waiting = [.. _order.Index().Where(each => !each.Item.Present && !each.Item.Alive && CanBeRaised(each.Item))
+            .Select(each => (each.Item.Id, (short)(each.Index <= _turn ? _round + 1 : _round), _order.Take(each.Index).Count(before => before.Present)))],
+    };
 
     internal int NextNumber() => ++_number;
 
@@ -928,11 +933,18 @@ public sealed partial class Fight
     {
         int step = ++_step;
         await Task.Delay(time, _clock);
-        await DoAsync(() =>
+        try
         {
-            if (step == _step && _phase != FightPhase.Over)
-                then();
-        });
+            await DoAsync(() =>
+            {
+                if (step == _step && _phase != FightPhase.Over)
+                    then();
+            });
+        }
+        catch (Exception wrong)                          // nobody waits for this: without it the whole server would go down
+        {
+            Log($"fight {Id}: a step has failed: {wrong}");
+        }
     }
 
     private async Task DoAsync(Action what)
