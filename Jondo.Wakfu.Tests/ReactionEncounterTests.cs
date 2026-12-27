@@ -14,6 +14,36 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void A_pending_cast_keeps_its_charge_until_the_spell_can_start(int onCell, bool missing)
+    {
+        var (fight, me, _, enemy) = Party();
+        var call = Does(EffectAction.CastSpell, EffectTargets.Caster, 4, onCell, 1) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = Listen(FightEvent.AfterCast).Triggers,
+            Listens = TriggerListener.Caster, CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        var child = Spell(Hit) with { Id = 4 };
+        var watch = Spell(call) with { SpellOf = (_, _) => missing ? null : child };
+        new SpellRun(fight, watch).Stand(me);
+        me.ActionPoints = missing ? 4 : 3;
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal((missing ? 2 : 1, 100), (me.ActionPoints, enemy.Health));
+        Assert.Contains(me.Lasting, item => item.Effect == call && item.Times == 1);
+
+        missing = false;
+        me.ActionPoints = 6;
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal((2, 95), (me.ActionPoints, enemy.Health));
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == call);
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal(95, enemy.Health);
+    }
+
     [Fact]
     public void Paying_for_a_spell_does_not_inherit_its_element()
     {

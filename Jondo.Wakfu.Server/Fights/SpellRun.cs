@@ -90,7 +90,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.IsOnCells(effect))
         {
             Outcome result = OnCell(effect, scene, Deepest);
-            if (TestsEachCell(effect) || MovesCaster(effect) || effect.Action is EffectAction.Throw or EffectAction.Summon or EffectAction.SummonCaptive)
+            if (TestsEachCell(effect) || MovesCaster(effect)
+                || effect.Action is EffectAction.Throw or EffectAction.Summon or EffectAction.SummonCaptive or EffectAction.CastSpell)
                 return result.Done;
             return true;
         }
@@ -407,6 +408,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         Outcome outcome;
         if (moved is { } didMove)
             outcome = new Outcome(didMove);
+        else if (effect.Action == EffectAction.CastSpell)
+            outcome = new Outcome(CastOther(effect, scene, target.Cell, Math.Min(deep, DeepestCast)));
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother)
             outcome = Gather(effect, scene with { Cell = target.Cell }, target, deep);
@@ -570,9 +573,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 bool byAction = effect.Values.Count > 1;
                 foreach (Lasting each in target.Lasting.Where(each => (byAction ? each.Effect.Action : each.Effect.Id) == amount).ToList())
                     fight.TakeAway(each);
-                return 0;
-            case EffectAction.CastSpell:
-                CastOther(effect, scene, target.Cell, Math.Min(deep, DeepestCast));
                 return 0;
             case EffectAction.Redirect when scene.Cause is { } cause:
                 Fighter instead = ValueOf(effect, 1, scene.Level) == 1 ? target : caster;
