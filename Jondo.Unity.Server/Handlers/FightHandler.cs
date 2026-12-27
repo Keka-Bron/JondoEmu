@@ -4065,6 +4065,7 @@ namespace Jondo.Unity.Server.Handlers
             // the position challenges and the spend-exactly-one-MP one. It goes AFTER giving back
             // the points.
             ChallengeWatcher.TurnStarted(fight, fighter);
+            if (fighter.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, fighter, true);
             await ChallengeWatcher.EnemyTurnStartedAsync(fight, fighter);
             await ChallengeWatcher.AllyTurnStartedAsync(fight, fighter);
 
@@ -12097,6 +12098,8 @@ namespace Jondo.Unity.Server.Handlers
 
             target.TakeDamage(aplicado);
             AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger);
+            if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
+                await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
             // This is where Untouchable breaks -- if the one losing life is an ally -- and Elemental.
             await ChallengeWatcher.DamagedAsync(fight, target, aplicado, caster, elemento,
@@ -15284,6 +15287,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Whatever the attitudes have to do at the end of the turn. This is where Amarillo Ocre
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
+            if (ending.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, ending, false);
             await TurnEndHooksAsync(stream, fight, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
