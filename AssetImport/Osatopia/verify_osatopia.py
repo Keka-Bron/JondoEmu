@@ -54,7 +54,13 @@ def check_signatures(signatures):
         return "original"
     if signatures == original | restored:
         return "restorations"
-    raise ValueError("Generated data differs from both complete QA references")
+    ivory = {
+        "VII/content/npcs/spawns.json": "61872ab09246f3de409ba39a589880ae5e54ac83bea135dc0e617c30f9fdee55",
+        "VIII/content/npcs/spawns.json": "e374a9b8cb1dc69086293cc4b3f8760fcd6df8831e4b24fc379506fd5e87c8b5",
+    }
+    if signatures == original | restored | ivory:
+        return "ivory"
+    raise ValueError("Generated data differs from every complete QA reference")
 
 
 def verify(repo, archive_vii, archive, base_db, client):
