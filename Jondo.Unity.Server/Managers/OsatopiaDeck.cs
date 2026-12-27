@@ -261,6 +261,19 @@ internal static class OsatopiaDeck
             await Update(session,team.Where(f=>f!=form).ToArray());
     }
 
+    internal static int[] Inventory(GameSession session) => OwnedList(session).Select(f=>f.Item).ToArray();
+
+    internal static bool Select(GameSession session,int[] ids)
+    {
+        if (ids.Length>Slots || ids.Any(id=>!ByItem.ContainsKey(id)) ||
+            session.State.IsInFight || session.State.FightId!=0 ||
+            Handlers.FightHandler.FightOf(session.CharacterId)!=null) return false;
+        var team=ids.Select(i=>ByItem[i]).ToArray();
+        if (CheckTeam(team,Equipment.All(session))!=null) return false;
+        Save(session,team);
+        return true;
+    }
+
     internal static int[] CollectionForMiaou() => ByItem.Keys.Where(k=>k!=26988).ToArray();
 
     internal static async Task<bool> Command(GameSession session,string text)
@@ -354,6 +367,8 @@ internal static class OsatopiaDeck
         if (caster.EsInvocado || caster.IsPlayedAlly || caster.IncarnatedMonster!=0 || caster.Id!=SessionContext.State.CharacterId)
             return !BySpell.ContainsKey(spell);
         var team=Team(SessionContext.Current);
+        if (OsatopiaTrainers.Known(spell))
+            return team.Length>0 && OsatopiaTrainers.Grade(SessionContext.State.Breed,caster.Level,spell)>0;
         if (!BySpell.TryGetValue(spell,out var selected)) return team.Length==0;
         if (!team.Contains(selected)) return false;
         if (skins)

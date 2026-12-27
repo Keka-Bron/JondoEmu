@@ -63,6 +63,7 @@ namespace JondoFix
         {
             if (string.IsNullOrEmpty(FileName)) return;
             OsatopiaFrames.Tick();
+            try { Mobedex.Tick(); } catch(Exception e) { MelonLoader.MelonLogger.Warning("[Mobedex] "+e.Message); }
             if (++attempts % 60 != 1) return;
             OsatopiaModels.Register();
             try
@@ -89,6 +90,7 @@ namespace JondoFix
                 texts = data.GetProperty("translations").Deserialize<System.Collections.Generic.Dictionary<int,System.Collections.Generic.Dictionary<string,string>>>();
                 OsatopiaIcons.Install(data, starters);
                 AddSpells(data);
+                Mobedex.Load(data);
                 var super = data.GetProperty("superRace");
                 var supers = DataCenterModule.monsterSuperRacesDataRoot.objectsById;
                 if (!supers.ContainsKey(super.I("id")))

@@ -32,7 +32,7 @@ The archived tables supply the IDs, weights, recipes and spell levels.
 The historical carriage interaction is absent on 3.6. Entering Astrub [0,-18]
 with all 150 other items in the bag awards Miaou once. This checks current
 inventory. A previously owned form that has since been consumed must be obtained
-again. The original interface, seasonal class kit, calendar and all original
+again. The original interface, all original
 artwork are outside this collection import.
 
 A prepared character with seeded items, Tempotons and boosted stats fought a
@@ -74,3 +74,51 @@ distribute the items to characters. The original source was a rare bundle in the
 | Vautouragan | 27162 | 27163 | 6935 |
 | Bastortue | 27164 | 27165 | 6932 |
 | Balafrousse | 27166 | 27167 | 6933 |
+
+## Trainer spells and the Mobédex
+
+For either season, extend the full catalogue **before** generating the database,
+content overlays and icons. Use the same archive that produced the catalogue.
+
+```sh
+python -B osatopia_trainers.py VII.zip vii.json seven-with-classes.json
+python -B osatopia_trainers.py VIII.zip viii.json eight-with-classes.json
+```
+
+The optional extension reads CustomModeBreedSpells, Modsters and the referenced
+spell levels. An equipped team adds the active spells of the character's class
+and replaces the opening passive. The server checks class and minimum level
+again when casting. VII includes 77 class entries across 18 classes. VIII
+includes 105 across 19. The existing effect engine executes the spell data.
+Individual class mechanics and all trigger chains have not been exhaustively
+validated.
+
+F8 opens a native Unity collection window on an extended client. It shows the
+bag, missing forms, Kromas where applicable, spell names and a six-place team.
+Select a portrait, use Ajouter or select a team member to remove it, then use
+Enregistrer. The launcher must supply the normal authenticated game session.
+The window uses the supplied species catalogue and portraits. It is an adaptation
+of the collection workflow, not the legacy Flash layout. The current labels
+are in French. Collection counts reflect current inventory.
+
+## Daily rewards in VIII
+
+In the VIII world's config/server_settings.json set
+`"OsatopiaDailyRotation": [29, 32, 30, 33, 31, 34]` and restart. An empty
+array leaves the existing explicit schedule in control. The example is a
+custom cycle anchored on 26 September 2023 using the server quest day (07:00).
+A dated JONDO_OSATOPIA_CALENDAR entry overrides that date, even if disabled.
+Rebuild the VIII alteration overlay before using XP days. An absent or invalid
+definition prevents charging the player.
+
+| Area | Prospecting | Combat experience |
+| --- | --- | --- |
+| Any | 29 (+125) | 32 (×1.50) |
+| Outside dungeons | 30 (+150) | 33 (×1.75) |
+| Dungeons | 31 (+200) | 34 (×2.00) |
+
+The [daily quest](https://www.dofuspourlesnoobs.com/l-opportunite-d-un-jour.html)
+costs five Osatons for a 24-hour effect. [Bonus list](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2)
+and [class guide](https://www.gamosaurus.com/jeux/dofus/dofus-tous-les-passifs-actifs-des-classes-temporis-8-osatopia-2).
+The archive supplies the area criteria and multipliers. This cycle does not
+claim a historical order or implement the remaining profession and loot bonuses.

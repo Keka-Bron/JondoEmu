@@ -55,6 +55,9 @@ namespace JondoFix
                     expected="60591C05D64CB1CB72A9E5B9544FC784585C3946FB2386178501F807EED95B97";
                 if (!seven && data.TryGetProperty("milestones",out _))
                     expected="949CB61944E1602D12FB516518483679733E801BE58F8CD5214154D55F4D3770";
+                if (data.TryGetProperty("trainers",out _))
+                    expected=seven ? "18CAF2D08C85E8E3C9F4BA1B49D5BCAF80A35A7057A32E606449641B8F3F6718"
+                                   : "CF5D046678784BA741A1DDDEBC6250552B42D8DE53CA06EB821489174FD076E3";
                 if (Hash(bytes)!=expected) throw new InvalidDataException("Incorrect season or icon list");
                 hashes=JsonSerializer.Deserialize<Dictionary<string,string>>(bytes);
                 var locations = new ResourceLocationMap("OsatopiaIcons",hashes.Count);
@@ -163,6 +166,12 @@ namespace JondoFix
                 spells.Clear();
                 MelonLogger.Warning("[Osatopia] Icon setup: "+e);
             }
+        }
+
+        internal static Sprite Preview(int icon)
+        {
+            string key="spells/"+icon;
+            return hashes!=null && hashes.ContainsKey(key) ? Read(key) : null;
         }
 
         private static Sprite Read(string key)

@@ -991,7 +991,9 @@ namespace Jondo.Unity.Server.Handlers
                 var propios = Managers.ClassPassives.ForFight(GameState.Breed, suyos, GameState.CharacterLevel);
                 playerFighter.MastersSummons = suyos.Any(s => s.Spell is
                     Managers.Summons.SummonMastery or Managers.Summons.SummonFreedom);
-                int pasivo = Managers.ClassPassives.PassiveOf(GameState.Breed);
+                int trainer = OsatopiaTrainers.Passive(GameState.Breed,suyos);
+                int pasivo = trainer>0 ? trainer : Managers.ClassPassives.PassiveOf(GameState.Breed);
+                if (trainer>0) propios.Clear();
                 foreach (var (hechizo, grado) in propios)
                 {
                     if (hechizo != pasivo) playerFighter.Buffs.PonerActitud(hechizo, grado);
@@ -5771,7 +5773,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var limites = form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
+            int trainerGrade = OsatopiaTrainers.Grade(GameState.Breed,caster.Level,spell);
+            var limites = trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
+                form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
                 dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
 
