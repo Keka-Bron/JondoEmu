@@ -74,7 +74,7 @@ internal sealed class FightQuestions(
             "gettriggeringeffectid" => cause?.Effect?.Id ?? 0,
             "gettriggeringeffectactionid" => cause?.Effect?.Action ?? 0,
             "gettriggeringeffectcaster" or "gettriggerereffectcaster" => cause?.Caster?.Id ?? 0,
-            "gettriggeringeffecttarget" => cause?.Target?.Id ?? 0,
+            "gettriggeringeffecttarget" => cause?.OutsideTarget?.Id ?? 0,
             "gettriggeringeffectcasterissameascaster" => Yes(cause?.Caster == caster),
             "gettriggeringcontainertype" => cause?.Effect is null ? 0 : cause.Indirect ? StateContainer : SpellContainer,
             "isactivatedbyelement" => Yes(cause?.Effect?.DamageElement is { } element && (int)element == (int)first),
@@ -145,7 +145,7 @@ internal sealed class FightQuestions(
             "getstatemaxlevelcountinrange" => Near(who, second < 0 ? -1 : second).Select(each => each.InState((int)Number(given, 2))?.Level ?? 0).DefaultIfEmpty(0).Max(),
             "getfightersmaxlevel" or "getplayermaxlevel" => Players().DefaultIfEmpty(0).Max(),
             "getfightersminlevel" => Players().DefaultIfEmpty(0).Min(),
-            "gettriggeringeffecttargetbreedid" => cause?.Target?.Who.Breed ?? 0,
+            "gettriggeringeffecttargetbreedid" => cause?.OutsideTarget?.Who.Breed ?? 0,
             "gettriggeringapplystatestateid" => cause?.AppliedState ?? 0,
             "getfighterid" or "getcharacterid" => who?.Id ?? 0,
             "getz" => who?.Cell.Altitude ?? cell.Altitude,
@@ -179,7 +179,7 @@ internal sealed class FightQuestions(
                 case "target": return target;
                 case "targetcontroller": return target is null ? null : Player(target);
                 case "triggeringcaster": return cause?.Caster;
-                case "triggeringtarget": return cause?.Target;
+                case "triggeringtarget": return cause?.OutsideTarget;
             }
 
         return target;

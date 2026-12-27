@@ -74,7 +74,7 @@ public sealed partial class Fight
             TriggerRole.Holder => waiting.Holder,
             TriggerRole.Other => waiting.Caster,
             TriggerRole.OutsideCaster => what.Caster,
-            TriggerRole.OutsideTarget => what.Aimed is { } aimed ? aimed.Standing : what.Target,
+            TriggerRole.OutsideTarget => what.OutsideTarget,
             _ => waiting.Target,
         };
         Fighter? caster = waiting.Effect.CastsWhenSetOff switch
@@ -82,7 +82,7 @@ public sealed partial class Fight
             TriggerRole.Holder => waiting.Holder,
             TriggerRole.Other => waiting.Target,
             TriggerRole.OutsideCaster => what.Caster,
-            TriggerRole.OutsideTarget => what.Target,
+            TriggerRole.OutsideTarget => what.OutsideTarget,
             _ => waiting.Caster,
         };
         bool onCell = target is null && what.Aimed is not null && EffectAction.IsOnCells(waiting.Effect);

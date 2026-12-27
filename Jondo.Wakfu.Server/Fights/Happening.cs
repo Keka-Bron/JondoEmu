@@ -25,6 +25,10 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
     public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
 
+    // Cast events are delivered to the caster's listeners. Their external
+    // target, however, is the original occupant (possibly nobody).
+    public Fighter? OutsideTarget => Aimed is { } aim ? aim.Standing : Target;
+
     /// <summary>It happens to the whole fight and not to somebody: all those who wait for it hear of it, once each.</summary>
     public bool ToAll { get; init; }
 

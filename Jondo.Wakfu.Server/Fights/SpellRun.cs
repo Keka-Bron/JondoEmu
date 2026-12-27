@@ -320,17 +320,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (deep <= 1 || spell.SpellOf(ValueOf(effect, 0, scene.Level) ?? 0, scene.Level) is not { } other)
             return false;
-        if (ValueOf(effect, 2, scene.Level) != 0)
-        {
-            if (scene.Caster.ActionPoints < other.Cost || scene.Caster.MovementPoints < other.MovementCost || scene.Caster.WakfuPoints < other.WakfuCost)
-                return false;
-            fight.Pay(scene.Caster, other);
-            if (!scene.Caster.Alive || scene.Caster.Gone || fight.Over)
-                return false;
-        }
-
-        new SpellRun(fight, other).Go(scene.Caster, cell, deep - 1);
-        return true;
+        return fight.CastWithin(scene.Caster, other, cell, deep - 1, ValueOf(effect, 2, scene.Level) != 0);
     }
 
     /// <summary>

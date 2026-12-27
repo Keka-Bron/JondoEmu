@@ -573,12 +573,14 @@ public sealed partial class Fight
         try
         {
             (Cell, Fighter?) aimed = (target, StandingAt(target));
-            Raise(new Happening(new HashSet<int> { FightEvent.BeforeCast }, fighter, fighter) { Aimed = aimed }, Moment.Event);
+            Happening CastEvent(int id) => new(new HashSet<int> { id }, fighter, fighter)
+                { Aimed = aimed, Spell = spell, Critical = critical };
+            Raise(CastEvent(FightEvent.BeforeCast), Moment.Event);
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
             if (fighter.Alive && !fighter.Gone && !Over)
             {
                 new SpellRun(this, spell, critical).Go(fighter, target);
-                Raise(new Happening(new HashSet<int> { FightEvent.AfterCast }, fighter, fighter) { Aimed = aimed }, Moment.Event);
+                Raise(CastEvent(FightEvent.AfterCast), Moment.Event);
             }
         }
         finally
@@ -587,6 +589,32 @@ public sealed partial class Fight
         }
         Tell(new FightActionsEnd(Id));
         Finish();
+    }
+
+    // A nested effect uses its own resolved costs and identity. It neither
+    // starts a player action nor resets the reaction budget of its parent.
+    internal bool CastWithin(Fighter fighter, FightSpell spell, Cell cell, int depth, bool pays)
+    {
+        var parent = (Casting, CastFrom);
+        try
+        {
+            CastFrom = null;
+            Casting = ResolveCast(fighter, spell, cell);
+            if (pays)
+            {
+                if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost)
+                    return false;
+                Pay(fighter, Casting);
+                if (!fighter.Alive || fighter.Gone || Over)
+                    return false;
+            }
+            new SpellRun(this, Casting).Go(fighter, cell, depth);
+            return true;
+        }
+        finally
+        {
+            (Casting, CastFrom) = parent;
+        }
     }
 
     /// <summary>A spell as it is cast now: some cost or reach something else while a condition holds.</summary>
