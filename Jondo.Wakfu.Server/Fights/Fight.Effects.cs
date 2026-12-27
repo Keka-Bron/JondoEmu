@@ -108,7 +108,7 @@ public sealed partial class Fight
         // somebody else. A dead caster no longer supplies a turn clock.
         foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
             TakeAway(state);
-        foreach (Lasting timed in _fighters.Where(each => each != dead).SelectMany(each => each.Lasting)
+        foreach (Lasting timed in Holders.Where(each => each != dead).SelectMany(each => each.Lasting)
             .Where(each => each.Clock == dead && each.Turns > 0).ToList())
             TakeAway(timed);
         dead.Lasting.Clear();
@@ -376,7 +376,7 @@ public sealed partial class Fight
             else
                 holder.Team = what.Before;
         }
-        foreach (Lasting child in _fighters.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
+        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);
@@ -392,7 +392,7 @@ public sealed partial class Fight
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
     internal void Age(Fighter fighter, bool starting)
     {
-        foreach (Lasting what in _fighters.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
         {
             if (starting == what.EndsWithTurn)
                 continue;                                // it counts the starts of the turns, or their ends

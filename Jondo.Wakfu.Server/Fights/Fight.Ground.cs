@@ -16,8 +16,11 @@ public sealed partial class Fight
 
     internal IReadOnlyList<Zone> Zones => _zones;
 
+    // Objects can carry states and listen to events without being timeline participants.
+    private IEnumerable<Fighter> Holders => _fighters.Concat(_zones.Select(zone => zone.Body));
+
     /// <summary>Leaves something on the ground for as long as the effect says; with no turns, until it is taken away.</summary>
-    internal void Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
+    internal Zone Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
         Fighter? carrier = null)
     {
         const int gone = 0;
@@ -32,6 +35,7 @@ public sealed partial class Fight
             Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
         foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Covers(each.Cell)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
+        return zone;
     }
 
     /// <summary>Far from the numbers of anybody else in the fight.</summary>
@@ -44,9 +48,12 @@ public sealed partial class Fight
     {
         if (!_zones.Remove(zone))
             return;
-        foreach (Fighter fighter in _fighters)
+        zone.Body.Gone = true;
+        foreach (var attached in zone.Body.Lasting.ToList())
+            TakeAway(attached);
+        foreach (Fighter fighter in Holders.ToList())
             Undo(zone, fighter);
-        if (_fighters.SelectMany(each => each.Lasting).FirstOrDefault(each => each.Zone == zone) is { } holds)
+        if (Holders.SelectMany(each => each.Lasting).FirstOrDefault(each => each.Zone == zone) is { } holds)
             TakeAway(holds);
         else if (!told)
             Tell(new GroundCleared(Id, NextNumber(), zone.Uid));

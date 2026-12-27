@@ -40,7 +40,7 @@ public sealed partial class Fight
             return;
         bool quiet = what.Effect is { } effect && (effect.Quiet || effect.Has(EffectMark.Quiet));
         List<Lasting> ended = [], ready = [];
-        foreach (Lasting each in _fighters.SelectMany(fighter => fighter.Lasting))
+        foreach (Lasting each in Holders.SelectMany(fighter => fighter.Lasting))
         {
             if (each.Holder.Gone || each.Effect == what.Effect || (quiet && !each.Effect.Has(EffectMark.AlwaysSetOff)) || !Concerns(each, what))
                 continue;

@@ -29,7 +29,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     }
 
     /// <summary>What came of an effect: whether there was somebody, or somewhere, for it, and how much it came to.</summary>
-    private readonly record struct Outcome(bool Done, int Value = 0)
+    private readonly record struct Outcome(bool Done, int Value = 0, Fighter? Created = null)
     {
         public static Outcome operator +(Outcome one, Outcome other) => new(one.Done || other.Done, one.Value + other.Value);
     }
@@ -135,6 +135,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene)
     {
         EffectTargets who = effect.Targets & ~EffectTargets.EvenHidden;
+        // A state on an object (and its listeners) belongs to that object alone,
+        // even if someone can stand on its cell. Ordinary area hits still reach occupants.
+        if (scene.Target is { Who.Kind: ActorKind.Ground } body && who == EffectTargets.InArea
+            && effect.Area == AreaShape.Point && (effect.Action == EffectAction.PutState || effect.Waits && scene.State?.Holder == body))
+            return !body.Gone && CanGo(effect, scene, body) ? [body] : [];
         if (who == EffectTargets.Anybody && scene.Target is { } given)
             return CanGo(effect, scene, given) ? [given] : [];
         HashSet<(int, int)>? area = who != EffectTargets.Anybody && !who.HasFlag(EffectTargets.InArea)
@@ -247,9 +252,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Throw(scene.Caster, scene.Cell, AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), effect, ValueOf(effect, 0, scene.Level) == 1);
                 break;
             case EffectAction.LeaveOnGround or EffectAction.LeaveThing when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
-                fight.Leave(this, effect, row, scene.Caster, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
+                Zone placed = fight.Leave(this, effect, row, scene.Caster, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
                     effect.Turns.Rounded(scene.Level), ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, scene.State);
-                break;
+                return new Outcome(true, Created: effect.Action == EffectAction.LeaveThing ? placed.Body : null);
             case EffectAction.ClearGround:
                 int kind = ValueOf(effect, 0, scene.Level) ?? -1;
                 foreach (Zone zone in fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && zone.Cell == scene.Cell).ToList())
@@ -750,11 +755,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
         int count = 0;
         Outcome sum = default;
+        Fighter? created = null;
         foreach (SpellEffect child in children)
         {
             if (most > 0 && count >= most)
                 break;
-            Outcome done = Run(child, scene, deep - 1, byLot);
+            var here = created is not null && child.Action == EffectAction.PutState ? scene with { Target = created } : scene;
+            Outcome done = Run(child, here, deep - 1, byLot);
+            if (child.Action == EffectAction.LeaveThing)
+                created = done.Created;
             sum += done;
             if (!onlyDone || done.Done)
                 count++;
