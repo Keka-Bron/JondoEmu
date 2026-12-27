@@ -65,7 +65,7 @@ public sealed partial class QuestHandler(
                 continue;
             DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given);
             bool done = quests.Finished.TryGetValue(id, out long end);
-            if (id == 3874 ? World.GameCalendar.Day(at) == World.GameCalendar.Day(now)
+            if (id is 3874 or 5259 ? World.GameCalendar.Day(done ? DateTimeOffset.FromUnixTimeMilliseconds(end) : at) == World.GameCalendar.Day(now)
                 : done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
                 continue;
             quests.Forget(quest);
@@ -181,7 +181,28 @@ public sealed partial class QuestHandler(
     public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals) => DoAsync(client, _ => goals.Select(goal => (goal, 1)));
 
     /// <summary>Something of the world has been used, which may be all a goal wants.</summary>
-    public Task UsedAsync(WakfuConnection client, long element) => DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+    public async Task UsedAsync(WakfuConnection client, long element)
+    {
+        if (element != 26910)
+        {
+            await DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+            return;
+        }
+        // The daily Almaton and the fifty-day achievement share the same prayer.
+        await RenewAsync(client);
+        if (client.Quests is not { } journal) return;
+        if (!journal.Started.ContainsKey(5259))
+            await StartAsync(client, 5259);
+        if (QuestionsOf(client)?.IsRunning(5259) == true)
+        {
+            if (!journal.Started.ContainsKey(4249))
+                await StartAsync(client, 4249);
+            await DoAsync(client, _ => [(10934, 1)]);
+            if (journal.Finished.ContainsKey(5259))
+                await DoAsync(client, _ => [(8764, 1)]);
+        }
+        await DoAsync(client, book => book.ByUse[element].Where(id => id is not (8764 or 10934)).Select(goal => (goal, 1)));
+    }
 
     /// <summary>Somebody has been talked to.</summary>
     public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));

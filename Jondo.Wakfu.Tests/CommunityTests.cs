@@ -70,12 +70,22 @@ public sealed class CommunityTests
             await quests.ClearedAsync(player, 131, false, true, new FightFacts());
             Assert.True(player.Quests.Finished.ContainsKey(3874));
             Assert.Equal(89, store.Storage.Items.Of(id).Where(item => item.Kind == 24029).Sum(item => item.Quantity));
+            player.Run = null;
+            await quests.UsedAsync(player, 26910);
+            await quests.UsedAsync(player, 26910);
+            Assert.Equal(1, player.Quests.Progress[8764]);
+            Assert.Equal(1, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
+            clock.Today = clock.Today.AddDays(1);
+            await quests.UsedAsync(player, 26910);
+            Assert.Equal(2, player.Quests.Progress[8764]);
+            Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
         }
     }
 
     private sealed class FixedDay : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset Today { get; set; } = new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Today;
     }
 
     [Fact]
