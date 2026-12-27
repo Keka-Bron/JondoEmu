@@ -104,10 +104,14 @@ public sealed class ResourceFields : IAsyncDisposable
     public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell) is null
         && !_elements.Of(cell.World).Values.Any(element => (element.X, element.Y) == (cell.X, cell.Y));
 
+    /// <summary>Whether something would grow in a cell: it has room, and soil that is good for it.</summary>
+    public bool WouldGrow(int kind, Place cell) =>
+        _all.TryGetValue(kind, out Resource? what) && HasRoom(cell) && Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y));
+
     /// <summary>Puts in the ground something that will grow.</summary>
     public async Task<GrowingResource?> PlantAsync(int kind, Place cell)
     {
-        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell) || !Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y)))
+        if (!WouldGrow(kind, cell) || !_all.TryGetValue(kind, out Resource? what))
             return null;
         var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell) };
         lock (_gate)

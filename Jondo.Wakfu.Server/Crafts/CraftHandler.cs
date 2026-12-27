@@ -260,9 +260,10 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (client.Character is not { Place: var place } character || Fields is null)
             return;
         Place cell = place with { X = x, Y = y };
-        if (Math.Max(Math.Abs(x - place.X), Math.Abs(y - place.Y)) > PlantingReach || LevelOf(client, seed.Craft) < seed.Level || Fields.FloorAt(cell) is not { } floor || !Fields.HasRoom(floor))
+        if (Math.Max(Math.Abs(x - place.X), Math.Abs(y - place.Y)) > PlantingReach || LevelOf(client, seed.Craft) < seed.Level || Fields.FloorAt(cell) is not { } floor || !Fields.WouldGrow(seed.Kind, floor))
         {
             log($"character {character.Id} cannot plant {seed.Kind} at {cell}");
+            await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
             return;
         }
 
@@ -274,7 +275,12 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     private async Task PlantedAsync(WakfuConnection client, Seed seed, Place cell)
     {
         if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 } || await Fields!.PlantAsync(seed.Kind, cell) is not { } planted)
+        {
+            await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
             return;
+        }
+
+        await client.SendAsync(new PlantEnds(seed.Item, Planted: true));             // before the seed goes: it counts those left by itself
         await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
