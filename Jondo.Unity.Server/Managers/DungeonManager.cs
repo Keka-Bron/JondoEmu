@@ -177,6 +177,9 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public Dictionary<long, int[]> Sizes { get; } = new();
 
+            /// <summary>Ordered members at explicit one-based grades. Sizes chooses a prefix of each list.</summary>
+            public Dictionary<long, List<(int Monster, int Grade)>> Lineups { get; } = new();
+
             /// <summary>
             /// Where a win in a room of a hand-written dungeon leads when it is not the next room of
             /// the list (content/world/dungeons.json «next», room to room). A branched dungeon is
@@ -1194,6 +1197,16 @@ namespace Jondo.Unity.Server.Managers
                                     && royal.Value.TryGetInt64(out long map) && map != 0)
                                     rule.Royals.Add((monster, map));
                         if (rule.Royals.Count > 0) dungeon.Colours = rule;
+                    }
+
+                    if (entry.Value.TryGetProperty("lineups", out var lineups) && lineups.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var room in lineups.EnumerateObject())
+                        {
+                            if (!long.TryParse(room.Name, out long map) || room.Value.ValueKind != JsonValueKind.Array) continue;
+                            dungeon.Lineups[map] = room.Value.EnumerateArray()
+                                .Select(member => (member[0].GetInt32(), member[1].GetInt32())).ToList();
+                        }
                     }
 
                     if (entry.Value.TryGetProperty("roster", out var roster) && roster.ValueKind == JsonValueKind.Object)

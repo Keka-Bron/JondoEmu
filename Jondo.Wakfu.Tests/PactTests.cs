@@ -58,6 +58,9 @@ public sealed class PactTests : IAsyncLifetime
         using (first)
         using (second)
         {
+            byte[] attack = new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).ToArray();
+            await first.SayAsync("FightAttackRequest", WorldChannel, attack);
+            await first.WaitForAsync("VicinityChat");    // it is told why not, instead of nothing at all
             foreach (FakeClient client in new[] { first, second })
             {
                 await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.Opportunist]);
@@ -74,8 +77,7 @@ public sealed class PactTests : IAsyncLifetime
 
             Assert.Equal([firstId, secondId], settled.Order());
 
-            await first.SayAsync("DuelRequest", WorldChannel,
-                new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Attack).ToArray());
+            await first.SayAsync("FightAttackRequest", WorldChannel, attack);
             await second.WaitForAsync("FightCreation");
         }
     }
@@ -101,11 +103,48 @@ public sealed class PactTests : IAsyncLifetime
                 _clock.Advance(lasts);
             }
 
+            await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(8).Long(id).ToArray()); // more than there is
+            await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(3).Long(id).Long(1).Short(0).ToArray());
+            await client.WaitForAsync("PactBag");
+            Assert.Equal(4, _store.Storage.Pacts.Of(3).Items[Wheat]);
             await Use(TakesOut);
             await client.WaitForAsync("PactBagEmptied");
             Assert.Equal(altar.Id, (await client.WaitForAsync("AltarUsed")).Long());
             Assert.Empty(_store.Storage.Pacts.Of(3).Items);
             Assert.Equal(7, _store.Storage.Items.Of(id).Where(item => item.Kind == Wheat).Sum(item => item.Quantity));
+        }
+    }
+
+    /// <summary>What does not fit in the bags stays in the pact, and can be taken from the same altar once there is room.</summary>
+    [Fact]
+    public async Task What_did_not_fit_can_be_taken_from_the_same_altar_afterwards()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement altar = The(ElementKind.PactAltar);
+        int alone = new ItemBook(folder).Items.Values.First(item => item.Stack == 1 && item.CanBeTraded).Id;
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious, Items = new() { [alone] = 60 } });
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador", altar);
+        using (client)
+        {
+            Task Use(int action) => client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(altar.Id).Short(action).ToArray());
+            await Use(Convokes);
+            foreach (TimeSpan lasts in new[] { PactHandler.Convoking, TimeSpan.Zero })
+            {
+                await client.WaitForAsync("AltarsNow");
+                await Task.Delay(50);
+                _clock.Advance(lasts);
+            }
+
+            await Use(TakesOut);
+            await client.WaitForAsync("PactGives");
+            int rest = _store.Storage.Pacts.Of(3).Items[alone];
+            Assert.InRange(rest, 1, 59);
+            await client.SayAsync("DeleteItemRequest", WorldChannel, new WireWriter().Long(_store.Storage.Items.Of(id).First(item => item.Kind == alone).Uid).ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            await Use(TakesOut);
+            await client.WaitForAsync("PactGives");
+            Assert.Equal(rest - 1, _store.Storage.Pacts.Of(3).Items[alone]);
         }
     }
 

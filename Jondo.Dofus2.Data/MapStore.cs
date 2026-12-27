@@ -70,12 +70,20 @@ public sealed class MapStore : IDisposable
         if (!Contains(mapId))
             return null;
         var id = (uint)mapId;
-        return _cache.GetOrAdd(id, key =>
-        {
-            var (archive, entry) = _locations[key];
-            return DlmMap.Parse(archive.ReadEntry(entry), _decryptionKey);
-        });
+        return _cache.GetOrAdd(id, Parse);
     }
+
+    private DlmMap Parse(uint id)
+    {
+        var (archive, entry) = _locations[id];
+        return DlmMap.Parse(archive.ReadEntry(entry), _decryptionKey);
+    }
+
+    private readonly ConcurrentDictionary<uint, int> _subAreas = new();
+
+    /// <summary>The subarea of a map, 0 when no package holds it. Asking it of every map keeps none of them in memory.</summary>
+    public int SubAreaOf(long mapId) =>
+        Contains(mapId) ? _subAreas.GetOrAdd((uint)mapId, id => (_cache.GetValueOrDefault(id) ?? Parse(id)).SubAreaId) : 0;
 
     /// <summary>Stored (compressed) bytes of a map entry, or null when no package holds it.</summary>
     public byte[]? GetRawMap(long mapId) =>

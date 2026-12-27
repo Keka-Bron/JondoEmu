@@ -23,12 +23,15 @@ public sealed record GuildMemberSheet(long Id, long Account, string Name, long R
     public byte Languages { get; init; }
     public sbyte Community { get; init; } = -1;
 
+    /// <summary>The face it has chosen for the others to see how it feels.</summary>
+    public byte Mood { get; init; }
+
     /// <summary>When it was last here, in milliseconds.</summary>
     public long LastSeen { get; init; }
 
     internal ProtoWriter Pack() =>
         new ProtoWriter().Number(1, Id).Number(2, Account).Number(3, Points).Number(4, Rank).Number(5, Experience).Flag(6, Online)
-            .Bytes(7, [0]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Number(12, LastSeen)
+            .Bytes(7, [Mood]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Number(12, LastSeen)
             .Bytes(13, [Languages]).Bytes(14, [unchecked((byte)Community)]);
 }
 

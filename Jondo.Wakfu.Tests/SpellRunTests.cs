@@ -31,7 +31,7 @@ public sealed class SpellRunTests
 
     internal static SpellEffect Does(int action, EffectTargets targets, params float[] values) => new(1, action, 1)
     {
-        Area = AreaShape.Point, Targets = targets, Chance = new PerLevel(100, 0), MaxLevel = 200,
+        Area = AreaShape.Point, ByFacing = true, Targets = targets, Chance = new PerLevel(100, 0), MaxLevel = 200,
         Values = [.. values.Select(value => new PerLevel(value, 0))],
     };
 
@@ -137,7 +137,7 @@ public sealed class SpellRunTests
         SpellEffect weakens = Does(90, EffectTargets.Anybody, 100) with { Id = 21 };
         var state = new SpellState(5, MaxLevel: 3) { Turns = new PerLevel(1, 0), Cumulative = true, Replaceable = true, EndsWithTurn = true, Effects = [21] };
         SpellEffect put = Does(EffectAction.PutState, Enemy, 5, 2, -1);
-        SpellEffect blow = Does(EffectKind.FireDamage, Enemy, 10) with { Criterion = "GetStateLevel(5) == 3 and HasStateFromUser(5, \"target\")" };
+        SpellEffect blow = Does(EffectKind.FireDamage, Enemy, 10) with { Criterion = "GetStateLevel(5, \"target\") == 3 and HasStateFromUser(5, \"target\")" };
         FightSpell spell = Spell(blow, put) with { EffectOf = id => id == 21 ? weakens : null, StateOf = id => id == 5 ? state : null };
         var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
         fight.Cast(me, spell, one.Cell);
@@ -189,7 +189,7 @@ public sealed class SpellRunTests
         List<string> nothing = [];
         int all = 0;
         foreach (Breed breed in Breed.All(client).Values)
-            foreach (Spell row in book.Of(breed.Id, 50).Where(spell => !spell.IsPassive))
+            foreach (Spell row in book.Of(breed.Id, 50).Where(spell => !spell.IsPassive && spell.Breed == breed.Id))
             {
                 all++;
                 FightSpell spell = spells.Of(row, 50) with { Cost = 0, WakfuCost = 0, MovementCost = 0, MinRange = 0, MaxRange = 9, InLineOnly = false, DiagonallyOnly = false, NeedsSight = false };

@@ -153,7 +153,7 @@ public readonly record struct MachineExchangeRequest(int Exchange, long ElementI
 /// <summary>What has come out of some items that have been broken.</summary>
 public sealed record ItemsRecycled(int Items, int Got) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Int(Items).Int(Got);
+    public void Write(WireWriter writer) => writer.Int(Got).Int(Items);
 }
 
 /// <summary>The player does something with an element: 0 is to use it, 24 to learn it, as with a zaap.</summary>

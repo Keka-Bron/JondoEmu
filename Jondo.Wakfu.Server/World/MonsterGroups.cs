@@ -25,9 +25,6 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>How far a monster goes from where it came to be, and in one walk.</summary>
     private const int Roam = 4, LongestWalk = 3;
 
-    /// <summary>How much it climbs or drops in a step.</summary>
-    private const int Climb = 2;
-
     private const int Tries = 40;
 
     private readonly Lock _gate = new();
@@ -66,22 +63,66 @@ public sealed class MonsterGroups : IAsyncDisposable
     internal IReadOnlyList<MonsterGroup> With(Place place)
     {
         lock (_gate)
-            return [.. _groups.Where(group => !group.Fighting && group.Middle.IsWith(place))];
+            return [.. Living.Where(group => !group.Fighting && group.Middle.IsWith(place))];
     }
 
     /// <summary>The group of a monster somebody wants to attack; null when it is no monster of ours or it is taken.</summary>
-    public MonsterGroup? OfActor(long actorId)
+    public MonsterGroup? OfActor(long actorId) => OfActor(actorId, fallen: false);
+
+    /// <summary>The group of a monster, alive or fallen as is asked.</summary>
+    public MonsterGroup? OfActor(long actorId, bool fallen)
     {
         lock (_gate)
-            return _byActor.TryGetValue(actorId, out MonsterGroup? group) && !group.Fighting ? group : null;
+            return _byActor.TryGetValue(actorId, out MonsterGroup? group) && !group.Fighting && group.BodiesOf is not null == fallen ? group : null;
     }
+
+    /// <summary>Ours: how long the bodies of those beaten are there.</summary>
+    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(2);
+
+    /// <summary>The bodies of a group that was beaten stay where it was for a while, if there is anything to get of them.</summary>
+    public async Task LeaveBodiesAsync(MonsterGroup beaten)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        MonsterGroup bodies;
+        lock (_gate)
+        {
+            List<WorldMonster> left = [.. beaten.Monsters.Where(monster => monster.Kind.LeavesBody && monster.Kind.Collects.Any(collect => collect.Dead))
+                .Select(monster => new WorldMonster(--_lastId, monster.Kind, monster.Level, monster.Place) { Fallen = true, Direction = monster.Direction })];
+            if (left.Count == 0)
+                return;
+            bodies = new MonsterGroup(--_lastId, beaten.Area, left) { BodiesOf = beaten };
+            _groups.Add(bodies);
+            foreach (WorldMonster monster in left)
+                _byActor[monster.Id] = bodies;
+            Show(bodies, news);
+        }
+
+        _ = RotAsync(bodies);
+        await Population.TellAsync(news);
+    }
+
+    private async Task RotAsync(MonsterGroup bodies)
+    {
+        try
+        {
+            await Task.Delay(Lying, _clock, _stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await BeatenAsync(bodies);
+    }
+
+    private IEnumerable<MonsterGroup> Living => _groups.Where(group => group.BodiesOf is null);
 
     public IReadOnlyList<MonsterGroup> In(long world)
     {
         lock (_gate)
         {
             Fill(world, 0);
-            return [.. _groups.Where(group => (group.Middle.World, group.Middle.Copy) == (world, 0))];
+            return [.. Living.Where(group => (group.Middle.World, group.Middle.Copy) == (world, 0))];
         }
     }
 
@@ -92,16 +133,34 @@ public sealed class MonsterGroups : IAsyncDisposable
     public bool Take(MonsterGroup group)
     {
         lock (_gate)
-            return !group.Fighting && _groups.Contains(group) && (group.Fighting = true);
+            return !group.Fighting && group.BodiesOf is null && _groups.Contains(group) && (group.Fighting = true);
     }
 
-    /// <summary>Who fought it is out of the fight, and its client can let go of it.</summary>
-    public Task ForgetAsync(MonsterGroup group, WakfuConnection fighter)
+    /// <summary>Whom each one has just fought. Its client may still be showing the end of it, and would lose them out of the fight itself.</summary>
+    private readonly Dictionary<WakfuConnection, MonsterGroup> _fought = [];
+
+    /// <summary>Somebody is out of the fight against a group; nothing of that group is told to it until its client is done.</summary>
+    public void Hold(MonsterGroup group, WakfuConnection fighter)
     {
         lock (_gate)
+        {
             group.Watchers.Remove(fighter);
-        return Population.TellAsync([(fighter, Despawn(group))]);
+            _fought[fighter] = group;
+        }
     }
+
+    /// <summary>The client of somebody has closed its fight: it can let go of those in it, and see them again if they are still there.</summary>
+    public async Task LetGoAsync(WakfuConnection fighter)
+    {
+        MonsterGroup? group;
+        lock (_gate)
+            if (!_fought.Remove(fighter, out group))
+                return;
+        await Population.TellAsync([(fighter, Despawn(group))]);
+        await LookAsync(fighter);
+    }
+
+    private bool MaySee(WakfuConnection client, MonsterGroup group) => _fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf);
 
     /// <summary>The fight ended without beating it: it is back where it was.</summary>
     public Task FreeAsync(MonsterGroup group)
@@ -120,6 +179,17 @@ public sealed class MonsterGroups : IAsyncDisposable
         return Population.TellAsync(news);
     }
 
+    /// <summary>All those that are free within so many cells are gone at once, for nothing.</summary>
+    public async Task BlastAsync(Place middle, int cells)
+    {
+        List<MonsterGroup> hit;
+        lock (_gate)
+            hit = [.. Living.Where(group => group.Middle.World == middle.World && middle.Copy == 0 && !group.Area.Passing && !group.Fighting
+                && Math.Abs(group.Middle.X - middle.X) + Math.Abs(group.Middle.Y - middle.Y) <= cells)];
+        foreach (MonsterGroup group in hit)
+            await BeatenAsync(group);
+    }
+
     /// <summary>It is gone for good; after a while another one comes to the same area, but not in a copy of a world.</summary>
     public Task BeatenAsync(MonsterGroup group)
     {
@@ -133,7 +203,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                 _byActor.Remove(monster.Id);
         }
 
-        if (group.Middle.Copy == 0 && !group.Area.Passing)
+        if (group.Middle.Copy == 0 && !group.Area.Passing && group.BodiesOf is null)
             _ = ComeBackAsync(group.Area);
         return Population.TellAsync(news);
     }
@@ -149,20 +219,20 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
-        monster.Trapped ? monster.Kind.Collects.Where(collect => !collect.Dead).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
+        monster.Trapped ? monster.Kind.Collects.Where(collect => collect.Dead == monster.Fallen).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public int Count(long world, IReadOnlyCollection<int> kinds)
     {
         lock (_gate)
-            return _groups.Where(group => group.Middle.World == world && group.Middle.Copy == 0).Sum(group => group.Monsters.Count(monster => kinds.Contains(monster.Kind.Id)));
+            return Living.Where(group => group.Middle.World == world && group.Middle.Copy == 0).Sum(group => group.Monsters.Count(monster => kinds.Contains(monster.Kind.Id)));
     }
 
     /// <summary>How many monsters of each family there are in a territory.</summary>
     public IReadOnlyDictionary<int, int> CountIn(Territory land)
     {
         lock (_gate)
-            return _groups.Where(group => group.Middle.Copy == 0 && land.Has(group.Middle)).SelectMany(group => group.Monsters)
+            return Living.Where(group => group.Middle.Copy == 0 && land.Has(group.Middle)).SelectMany(group => group.Monsters)
                 .GroupBy(monster => monster.Kind.Family).ToDictionary(same => same.Key, same => same.Count());
     }
 
@@ -260,8 +330,8 @@ public sealed class MonsterGroups : IAsyncDisposable
             foreach (MonsterGroup group in _groups)
             {
                 bool near = Population.InSight(character.Place, group.Middle);
-                if (near && group.Watchers.Add(client))
-                    news.AddRange(group.Monsters.SelectMany(Spent).Prepend(Spawn(group)).Select(each => (client, each)));
+                if (near && MaySee(client, group) && group.Watchers.Add(client))
+                    news.AddRange(Seen(group).Select(each => (client, each)));
                 else if (!near && group.Watchers.Remove(client))
                     news.Add((client, Despawn(group)));
             }
@@ -278,6 +348,8 @@ public sealed class MonsterGroups : IAsyncDisposable
         {
             _present.Remove(client);
             List<IToClient> seen = [.. _groups.Where(group => group.Watchers.Remove(client)).Select(Despawn)];
+            if (_fought.Remove(client, out MonsterGroup? fought))
+                seen.Add(Despawn(fought));
             if (client.Character is { Place: { Copy: not 0 } place } && !_present.Any(other => other.Character?.Place.IsWith(place) == true))
                 _empty[(place.World, place.Copy)] = _clock.GetUtcNow();
             return seen;
@@ -384,7 +456,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (drawn is not { } place || Steps(place).Count() < 2)
                 continue;
             found = place = place with { Copy = copy };
-            if (_groups.All(group => !group.Middle.IsWith(place) || Far(group.Middle, place) > 2 * Roam))
+            if (Living.All(group => !group.Middle.IsWith(place) || Far(group.Middle, place) > 2 * Roam))
                 break;
         }
 
@@ -408,28 +480,15 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>The cells one step away, along the four ways monsters look.</summary>
-    private IEnumerable<(Step Step, Place Place)> Steps(Place from)
-    {
-        for (byte way = 1; way < 8; way += 2)
-        {
-            (int dx, int dy) = new Step(way, 0).Way;
-            foreach (Ground ground in _maps.At(from.World, from.X + dx, from.Y + dy))
-                if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb)
-                {
-                    yield return (new Step(way, (sbyte)(ground.Altitude - from.Altitude)),
-                        @from with { X = from.X + dx, Y = from.Y + dy, Altitude = ground.Altitude });
-                    break;
-                }
-        }
-    }
+    private IEnumerable<(Step Step, Place Place)> Steps(Place from) => _maps.Steps(from);
 
     private static int Far(Place one, Place other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
 
     private void Show(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
     {
         foreach (WakfuConnection client in _present)
-            if (client.Character is { } character && Population.InSight(character.Place, group.Middle) && group.Watchers.Add(client))
-                news.Add((client, Spawn(group)));
+            if (client.Character is { } character && Population.InSight(character.Place, group.Middle) && MaySee(client, group) && group.Watchers.Add(client))
+                news.AddRange(Seen(group).Select(each => (client, each)));
     }
 
     private static void Hide(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
@@ -438,6 +497,12 @@ public sealed class MonsterGroups : IAsyncDisposable
             news.Add((client, Despawn(group)));
         group.Watchers.Clear();
     }
+
+    /// <summary>All that somebody has to hear of a group when it comes into sight.</summary>
+    private static IEnumerable<IToClient> Seen(MonsterGroup group) =>
+    [
+        Spawn(group), .. group.Monsters.Where(monster => monster.Fallen).Select(monster => new MonsterProperty(monster.Id, MonsterProperty.Dead)), .. group.Monsters.SelectMany(Spent),
+    ];
 
     private static ActorSpawn Spawn(MonsterGroup group) =>
         new([.. group.Monsters.Select(monster => new SpawnedActor(ActorKind.Monster, monster.Id, monster.Sheet(group).Pack()))]);
@@ -455,7 +520,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                 List<(WakfuConnection, IToClient)> news = [];
                 lock (_gate)
                     foreach (MonsterGroup group in _groups)
-                        if (!group.Fighting && group.Watchers.Count > 0 && _dice.Next(3) == 0)
+                        if (!group.Fighting && group.BodiesOf is null && group.Watchers.Count > 0 && _dice.Next(3) == 0)
                             Stray(group, news);
                 await Population.TellAsync(news);
             }

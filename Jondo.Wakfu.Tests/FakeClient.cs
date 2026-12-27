@@ -25,6 +25,13 @@ internal sealed class FakeClient : IDisposable
 
     public Stream Stream => _socket.GetStream();
 
+    /// <summary>All it has been told since the test last cleared it.</summary>
+    public List<(string Name, byte[] Body)> Heard { get; } = [];
+
+    /// <summary>Whether it has been told something with somebody in it.</summary>
+    public bool HasHeard(string name, long who) =>
+        Heard.Any(each => each.Name == name && each.Body.AsSpan().IndexOf(new WireWriter().Long(who).ToArray()) >= 0);
+
     public Task SayAsync(string name, byte channel, byte[] body) =>
         Stream.WriteAsync(Frames.ToServer(Profile.ToServer[name], channel, body)).AsTask();
 
@@ -36,21 +43,59 @@ internal sealed class FakeClient : IDisposable
         if (frame is not { } heard)
             return null;
         Assert.Contains(name, Profile.ToClient.Where(pair => pair.Value == heard.Opcode).Select(pair => pair.Key));
+        await ShowAsync(heard);
         return new WireReader(heard.Body);
     }
 
     /// <summary>The next message with that name, letting any other go by.</summary>
-    public async Task<WireReader> WaitForAsync(string name)
+    public Task<WireReader> WaitForAsync(string name) => WaitForAnyAsync(name);
+
+    /// <summary>Something it has been given: it comes among the changes of the bags, or of what is for quests.</summary>
+    public Task<WireReader> WaitForItemAsync() => WaitForAnyAsync("InventoryChanges", "QuestItemChanges", "AccountItemChanged");
+
+    private async Task<WireReader> WaitForAnyAsync(params string[] names)
     {
+        int[] wanted = [.. names.Select(name => (int)Profile.ToClient[name])];
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
-            if (Profile.ToClient[name] == heard.Opcode)
+        {
+            await ShowAsync(heard);
+            if (wanted.Contains((int)heard.Opcode))
                 return new WireReader(heard.Body);
-        throw new EndOfStreamException($"the server hung up before {name}");
+        }
+
+        throw new EndOfStreamException($"the server hung up before {string.Join(" or ", names)}");
     }
+
+    /// <summary>Says that it has shown the end of a turn, as the client does by itself.</summary>
+    private async Task ShowAsync(Frame heard)
+    {
+        Heard.Add((Profile.ToClient.First(pair => pair.Value == heard.Opcode).Key, heard.Body));
+        if (heard.Opcode == Profile.ToClient["FighterTurnEnd"])
+            await SayShownAsync();
+    }
+
+    /// <summary>The same for somebody the test does not read from meanwhile.</summary>
+    public Task SayShownAsync()
+    {
+        const byte fight = 3;
+        return SayAsync("FightActionGroupEnd", fight, new WireWriter().Int(0).ToArray());
+    }
+
+    /// <summary>Clients of the tests that nobody reads show nothing: they are not waited for as long as real ones.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void WaitLess() =>
+        (Jondo.Wakfu.Server.Fights.Fight.ShowTime, Jondo.Wakfu.Server.Fights.Fight.BuryingTime) = (TimeSpan.FromSeconds(0.5), TimeSpan.Zero);
 
     /// <summary>Goes through the login and the ticket, up to the screen with the characters.</summary>
     public static async Task<(FakeClient Client, WireReader Characters)> ArriveAsync(int port, string login)
+    {
+        FakeClient client = await EnterAsync(port, login);
+        return (client, await client.WaitForAsync("CharacterList"));
+    }
+
+    /// <summary>The same, with all that the server says before its characters still to be heard.</summary>
+    public static async Task<FakeClient> EnterAsync(int port, string login)
     {
         string ticket;
         using (FakeClient door = await ConnectAsync(port))
@@ -58,13 +103,18 @@ internal sealed class FakeClient : IDisposable
             var (salt, key) = await door.AskKeyAsync();
             await door.SayPasswordAsync(salt, key, login, "");
             await door.HearAsync("DispatchLoginResult");
-            ticket = await door.AskTicketAsync(1);
+            await door.SayAsync("ServerListRequest", Dispatch, []);
+            WireReader servers = (await door.HearAsync("ServerList"))!;
+            Assert.Equal(1, servers.Int());
+            int serverId = servers.Int();
+            await door.HearAsync("CharacterCounts");
+            ticket = await door.AskTicketAsync(serverId);
         }
 
         FakeClient client = await ConnectAsync(port);
         await client.AskKeyAsync(world: true);
         await client.EnterWorldAsync(ticket);
-        return (client, await client.WaitForAsync("CharacterList"));
+        return client;
     }
 
     public async Task<(long Salt, RSA Key)> AskKeyAsync(bool world = false)

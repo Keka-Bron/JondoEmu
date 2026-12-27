@@ -15,6 +15,6 @@ public readonly record struct PerLevel(float Base, float Step)
     /// <summary>Rounded down: how costs, ranges and uses are counted.</summary>
     public int Whole(int level) => (int)MathF.Floor(Base + Step * level);
 
-    /// <summary>To the nearest, halves up: how the damage of an effect is counted.</summary>
-    public int Rounded(int level) => (int)MathF.Floor(At(level) + 0.5f);
+    /// <summary>How the client takes every number of an effect: rounded down, or up when it gets less with the level.</summary>
+    public int Rounded(int level) => (int)(Step >= 0 ? MathF.Floor(At(level)) : MathF.Ceiling(At(level)));
 }

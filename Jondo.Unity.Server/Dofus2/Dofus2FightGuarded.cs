@@ -120,13 +120,23 @@ internal sealed partial class Dofus2Fight
         var monsters = Beaten;
         int bonus = Dofus2Guilds.ConquestBonusOf(player);
         long experience = ExperienceOf(human) * (100 + ChallengeBonus) / 100 * (100 + bonus) / 100 * (_family[human.Id] = Dofus2Family.FactorOf(player));
+        experience = ServerSettings.WithBonus(experience, Dofus2Rules.Current.ExperienceBonusPercent);
         (experience, long given) = await Dofus2Guilds.ShareAsync(player, experience);
         if (given > 0) _givenToGuild[human.Id] = given;
         var loot = Dofus2Inventory.Roll(player.Total("prospecting") * (100 + bonus) / 100, player.Level, monsters,
-            1 + ChallengeBonus / 100.0, job => Dofus2Jobs.LevelOf(player, job) > 0);
+            (1 + ChallengeBonus / 100.0) * (100 + Dofus2Rules.Current.DropBonusPercent) / 100, job => Dofus2Jobs.LevelOf(player, job) > 0);
+        if (Dofus2Rules.Current is { RandomLoot: true } rules)
+            Dofus2RandomLoot.Add(loot, monsters.Select(m => Dofus2Monsters.Kind(m.Monster) is { } kind ? Dofus2Monsters.GradeOf(kind, m.Grade).Level : 1),
+                ServerSettings.ChanceWithBonus(rules.RandomLootChancePercent, rules.DropBonusPercent), Random.Shared);
         Dofus2QuestWatch.Drop(player, monsters, loot);
         return (experience, loot);
     }
+
+    /// <summary>For the tests: what it would give one of its players.</summary>
+    internal Task<(long Experience, Dictionary<int, int> Loot)> PrizeOf(Dofus2Player player) => PrizeOf(_fighters.First(f => f.Player == player));
+
+    /// <summary>For the tests: its monsters.</summary>
+    internal IEnumerable<Dofus2Fighter> Monsters => _fighters.Where(f => f.Kind is not null);
 
     private List<(int Monster, int Grade)> Beaten => Main.Where(f => f.Kind is not null && f.Team == 1).Select(f => (f.Kind!.Id, f.Grade)).ToList();
 

@@ -3,9 +3,13 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.Quests;
 
 /// <summary>Answers what the conditions of quests and conversations ask about a player and its world.</summary>
-public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now)
+/// <param name="day">The date that what is of a season goes by; that of now unless it is held somewhere else.</param>
+public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now, DateTime day)
 {
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
+
+    /// <summary>Whether somebody has begun a craft: its client only knows of those.</summary>
+    public Func<int, bool> HasCraft { get; init; } = _ => false;
     public Func<int, bool> KnowsRecipe { get; init; } = _ => false;
     public Func<int, bool> HasEmote { get; init; } = _ => false;
     public Func<IReadOnlyCollection<int>, int> MonstersHere { get; init; } = _ => 0;
@@ -18,6 +22,11 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
 
     /// <summary>Ours: the hours of the day.</summary>
     private const int Dawn = 6, Dusk = 21;
+
+    private const int SecondsOfADay = 24 * 60 * 60;
+
+    /// <summary>Ours: a player is new until the level its first quest as one asks for.</summary>
+    private const int LastOfNew = 52;
 
     public bool Holds(string criterion) => Criterion.Holds(criterion, Answer);
 
@@ -79,26 +88,30 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "canbuildbridge" => Yes(CanBridge(first)),
             "isadmin" => Yes(client.Account?.Staff == true),
             "isday" => Yes(now.Hour is >= Dawn and < Dusk),
-            "isseason" => Yes(Enum.TryParse(text, ignoreCase: true, out Protocol.Messages.Season season) && season == World.WeatherCalendar.SeasonAt(new DateTimeOffset(now, TimeSpan.Zero))),
+            "isseason" => Yes(Enum.TryParse(text, ignoreCase: true, out Protocol.Messages.Season season) && season == World.WeatherCalendar.SeasonAt(new DateTimeOffset(day, TimeSpan.Zero))),
             "getdungeondifficulty" => client.Run?.Level ?? 0,
-            "getdate" => given.Count >= 3 ? Date(given) : Seconds(now),
-            "isafter" => Yes(Seconds(now) >= Date(given)),
-            "isbefore" => Yes(Seconds(now) <= Date(given)),
-            "getmonth" => now.Month,
+            "getdate" => given.Count >= 3 ? Date(given) : Seconds(day),
+            "isafter" => Yes(Seconds(day) >= Date(given)),
+            "isbefore" => Yes(Seconds(day) <= Date(given)),
+            "getmonth" => day.Month,
+            "getdayintervalsince" => Math.Truncate((Seconds(day) - Date(given)) / SecondsOfADay),
             "getinstancelevelmax" => client.Run?.Sheet.MaxLevel ?? 0,
             "getmonstercountinzone" => MonstersHere([.. given.Select(each => (int)each.Number)]),
-            "getbellaphonelineagelevel" => Enumerable.Range(FirstLineage + (first - 1) * LineageSteps, LineageSteps).Count(log.Finished.ContainsKey),
+            "getbellaphonelineagelevel" => LineageLevel(log, first),
             "canresetachievement" => Yes(!Has(first) || log.Finished.TryGetValue(first, out long done) && book.Quests.GetValueOrDefault(first)?.IsReadyAgain(
                 DateTimeOffset.FromUnixTimeMilliseconds(log.Started.GetValueOrDefault(first)), DateTimeOffset.FromUnixTimeMilliseconds(done), new DateTimeOffset(now, TimeSpan.Zero)) == true),
             "issex" => Yes(text == (character.Sex == 1 ? "female" : "male")),
-            "hascraft" => Yes(CraftLevel(first) > 0),
-            "isnewplayer" => 0,
+            "hascraft" => Yes(HasCraft(first)),
+            "isnewplayer" => Yes(level <= LastOfNew),
             _ => 0,
         };
     }
 
     /// <summary>The quests of the six lineages of the Bellaphones, three of each one after another: each one done is a level.</summary>
     private const int FirstLineage = 5815, LineageSteps = 3;
+
+    public static int LineageLevel(QuestLog log, int lineage) =>
+        Enumerable.Range(FirstLineage + (lineage - 1) * LineageSteps, LineageSteps).Count(log.Finished.ContainsKey);
 
     private IEnumerable<Quest> Of(int category) => book.Quests.Values.Where(quest => quest.Category == category);
 

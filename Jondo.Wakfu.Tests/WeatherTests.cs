@@ -202,6 +202,38 @@ public sealed class WeatherTests
     }
 
     [Fact]
+    public async Task A_disconnection_during_a_territory_update_does_not_stop_other_updates()
+    {
+        using var door = new TcpListener(IPAddress.Loopback, 0);
+        door.Start();
+        using var first = new TcpClient();
+        using var second = new TcpClient();
+        await first.ConnectAsync((IPEndPoint)door.LocalEndpoint);
+        await second.ConnectAsync((IPEndPoint)door.LocalEndpoint);
+        var players = new Population();
+        WakfuConnection Player(TcpClient socket, short world) => new(socket, ProtocolProfile.For("1.94.3"))
+        {
+            Character = new WakfuCharacter(world, world, "Visitor", 8, [], new Place(world, 0, 0, 0)),
+        };
+        var leaving = Player(first, 1);
+        await players.EnterAsync(leaving);
+        await players.EnterAsync(Player(second, 2));
+        await using var updates = new EcosystemHandler(players, new HandClock());
+        int sent = 0;
+        updates.Looked = (client, _, _) =>
+        {
+            if (client == leaving)
+                throw new IOException("Connection closed during weather update");
+            sent++;
+            return Task.CompletedTask;
+        };
+        await updates.RefreshAsync();
+        await updates.RefreshAsync();
+        Assert.Equal(2, sent);
+        await Assert.ThrowsAsync<IOException>(() => updates.LookAsync(leaving));
+    }
+
+    [Fact]
     public async Task A_condition_can_ask_for_the_season()
     {
         using var door = new TcpListener(IPAddress.Loopback, 0);
@@ -211,7 +243,7 @@ public sealed class WeatherTests
         var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3")) { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(527, 0, 0, 0)) };
         foreach (Season season in Enum.GetValues<Season>())
         {
-            var asked = new PlayerQuestions(client, null!, null!, () => 0, new DateTime(1970, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * (int)season));
+            var asked = new PlayerQuestions(client, null!, null!, () => 0, DateTime.UtcNow, new DateTime(1970, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * (int)season));
             foreach (Season each in Enum.GetValues<Season>())
                 Assert.Equal(each == season, asked.Holds($"IsSeason(\"{each.ToString().ToUpperInvariant()}\")"));
         }

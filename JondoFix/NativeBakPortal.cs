@@ -27,7 +27,7 @@ namespace JondoFix
     {
         private const string CoursePath = "/fr/achat-kamas/cours-kama-ogrines";
         private const string BankPath = "/fr/achat-kamas/banque-ogrines-kamas";
-        private static string Endpoint => Jondo.Unity.Launcher.ClientPorts.HaapiUrl + "/json/Dofus/v3/Bak/";
+        private static string Endpoint => Jondo.Unity.Launcher.LaunchPorts.Current.HaapiUrl + "/json/Dofus/v3/Bak/";
         private static readonly HttpClient Http = new HttpClient(new HttpClientHandler
             { AllowAutoRedirect = false, UseProxy = false })
             { Timeout = TimeSpan.FromSeconds(14) };

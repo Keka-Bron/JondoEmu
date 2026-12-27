@@ -22,10 +22,22 @@ internal static partial class LauncherPreferences
         public bool IsLocal { get; init; }
         public string Host { get; init; } = Contract.LocalIp;
         public PublicServerPorts Ports { get; init; } = PublicServerPorts.Default;
+
+        /// <summary>
+        /// The Temporis edition it is, open on this machine beside the classic world; zero for any other. Its client
+        /// is started on the edition's own ports and needs no relay.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int Edition { get; init; }
+
+        /// <summary>Whether this machine's own server opens it, being that server or an edition of it.</summary>
+        [JsonIgnore]
+        public bool RunsHere => IsLocal || Edition != 0;
+
         public override string ToString() => Name;
 
         public bool SameConnection(SavedServer other)
-            => IsLocal == other.IsLocal && Ports.HaapiUri(Host) == other.Ports.HaapiUri(other.Host)
+            => IsLocal == other.IsLocal && Edition == other.Edition && Ports.HaapiUri(Host) == other.Ports.HaapiUri(other.Host)
                 && Ports == other.Ports;
     }
 
@@ -33,6 +45,19 @@ internal static partial class LauncherPreferences
     {
         public SavedServer Active => Servers.Single(server => server.Id == ActiveId);
     }
+
+    /// <summary>
+    /// The entry of an edition open on this machine. Always with the same id, so that its accounts are found again
+    /// after it is taken off the list; it is only saved when the player uses it.
+    /// </summary>
+    internal static SavedServer EditionServer(int season) => new()
+    {
+        Id = $"7e3b0515000000000000{season:D12}",
+        Name = TemporisEditions.NameOf(season),
+        Host = Contract.LocalIp,
+        Ports = TemporisEditions.PortsOf(season),
+        Edition = season,
+    };
 
     internal static SavedServer ServerForRun => Volatile.Read(ref _serverForRun) ?? ReadSavedServers().Active;
 
@@ -97,11 +122,15 @@ internal static partial class LauncherPreferences
             ports = ports with { Haapi = api.Port };
         }
         ports.Validate();
+        // Pointed at another address or other ports, it is a server like any other.
+        bool edition = !server.IsLocal && TemporisEditions.All.Contains(server.Edition)
+            && host == Contract.LocalIp && ports == TemporisEditions.PortsOf(server.Edition);
         return server with
         {
             Name = server.Name.Trim(),
             Host = host,
             Ports = ports,
+            Edition = edition ? server.Edition : 0,
         };
     }
 
@@ -122,6 +151,16 @@ internal static partial class LauncherPreferences
             PersistServers(new SavedServers(servers, state.ActiveId), values, file,
                 changedEndpoint ? server.Id : null);
             return server;
+        }
+    }
+
+    /// <summary>Makes it the server in use, saving first an edition the list only showed for being open.</summary>
+    internal static void UseServerProfile(SavedServer server, string? file = null)
+    {
+        lock (WriteLock)
+        {
+            if (server.Edition != 0) SaveServerProfile(server, file);
+            SelectServerProfile(server.Id, file);
         }
     }
 

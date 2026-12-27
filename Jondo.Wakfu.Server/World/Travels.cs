@@ -12,6 +12,10 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     private readonly Dictionary<ElementKind, IReadOnlyDictionary<int, Station>> _stations = [];
 
+    /// <summary>What takes money, and things, from a player.</summary>
+    public Func<WakfuConnection, int, Task<bool>>? PayAsync { get; set; }
+    public Func<WakfuConnection, int, int, Task>? TakeAsync { get; set; }
+
     /// <summary>Told of whoever goes through a teleporter, by its number.</summary>
     public Func<WakfuConnection, long, Task>? UsedAsync { get; set; }
     private IReadOnlyDictionary<int, Teleporter> _teleporters = new Dictionary<int, Teleporter>();
@@ -45,11 +49,20 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     public static bool CanBeUsed(WorldElement element) => element.Kind switch
     {
-        ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
+        ElementKind.Phoenix or ElementKind.Zaap or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Activable or ElementKind.CraftTable or ElementKind.MarketBoard or ElementKind.EnchantingTable or ElementKind.AccountChest or ElementKind.GuildCounter or ElementKind.GuildChest or ElementKind.NationBoard
             or ElementKind.ExchangeMachine or ElementKind.BattleEntrance or ElementKind.HavenEntrance or ElementKind.HavenBoard or ElementKind.HavenExit or ElementKind.HavenCollector or ElementKind.ZaapOutOnly or ElementKind.PactBoard or ElementKind.PactAltar or ElementKind.LootChest or ElementKind.StreetLight or ElementKind.Stool
             or ElementKind.RecycleMachine or ElementKind.PictureBoard or ElementKind.GuildLadder or ElementKind.RewardDisplay or ElementKind.ArtisansBook or ElementKind.RiftEntrance or ElementKind.Stele or ElementKind.RanchChest or ElementKind.RanchDoor or ElementKind.RanchZaap or ElementKind.HavenTeleporter => true,
         _ => false,
     };
+
+    internal IEnumerable<(WorldElement Door, TeleporterExit Exit)> Doors(long world)
+    {
+        if (scenery.Elements is { } elements)
+            foreach (var element in elements.Of(world).Values)
+                if (element.Kind == ElementKind.Teleporter && int.TryParse(element.Parameter, out int id) && _teleporters.TryGetValue(id, out var teleporter))
+                    foreach (var exit in teleporter.Exits)
+                        yield return (element, exit);
+    }
 
     private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {
@@ -64,6 +77,16 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             return;
         }
 
+        if (exit.Item > 0 && (client.Belongings?.Count(exit.Item) ?? 0) < exit.Quantity)
+        {
+            log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
+            return;
+        }
+
+        if (exit.Kamas > 0 && PayAsync is { } pay && !await pay(client, exit.Kamas))
+            return;
+        if (exit is { Item: > 0, TakesItem: true } && TakeAsync is { } take)
+            await take(client, exit.Item, exit.Quantity);
         if (UsedAsync is { } used)
             await used(client, element.Id);
         await (exit.World == client.Character!.Place.World || HasWayOut(exit.World)
@@ -71,12 +94,21 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language)));
     }
 
-    private static Task MakeHarderAsync(WakfuConnection client, WireReader body)
+    /// <summary>Whether somebody decides for those it goes with; its client only lets the leader choose.</summary>
+    public Func<WakfuConnection, bool> Leads { get; set; } = _ => true;
+
+    /// <summary>A dungeon is as hard for all those of a party that are in it.</summary>
+    private async Task MakeHarderAsync(WakfuConnection client, WireReader body)
     {
-        if (client is not { Run: { } run, Character: { } character })
-            return Task.CompletedTask;
-        client.Run = run = run.Changed(DungeonDifficultyRequest.Read(body).Stasis);
-        return client.SendAsync(new DungeonDifficulty(character.Id, run.Sheet));
+        if (client is not { Run: { } run, Character: { } character } || !Leads(client))
+            return;
+        int stasis = DungeonDifficultyRequest.Read(body).Stasis;
+        foreach (WakfuConnection each in worlds.Copies.PartyOf(client))
+            if (each is { Run: { } theirs, Character: { } who } && theirs.Dungeon.Id == run.Dungeon.Id && who.Place.IsWith(character.Place))
+            {
+                each.Run = theirs.Changed(stasis);
+                await each.SendAsync(new DungeonDifficulty(who.Id, each.Run.Sheet));
+            }
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)
@@ -100,7 +132,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
-    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind is not (ElementKind.Activable or ElementKind.CraftTable) && Scenery.IsShown(element) && CanBeUsed(element));
+    private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind is not (ElementKind.Activable or ElementKind.CraftTable or ElementKind.Phoenix) && Scenery.IsShown(element) && CanBeUsed(element));
 
     /// <summary>Takes somebody by a teleporter that is somewhere else.</summary>
     public Task ThroughAsync(WakfuConnection client, int teleporter) => _teleporters.GetValueOrDefault(teleporter)?.Exits.FirstOrDefault() is { } exit

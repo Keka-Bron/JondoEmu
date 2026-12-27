@@ -18,7 +18,8 @@ internal sealed partial class StoryPlayer
     private bool _hard;
 
     /// <summary>After how many rounds it gives up finding out how somebody can be hurt.</summary>
-    private const int Patience = 12;
+    private const int Patience = 24, MostFights = 80;
+    private int _fights;
 
     /// <summary>What it skips when a fight takes too long, which chance has a say in.</summary>
     public const string RulesOfAFight = "rules of a fight";
@@ -27,6 +28,35 @@ internal sealed partial class StoryPlayer
     private int _wins;
 
     private static WireWriter At(WireWriter body, Cell cell) => body.Int(cell.X).Int(cell.Y).Short(cell.Altitude);
+
+    /// <summary>Try each distinct kill counter once, or repeat a simple one while the server reports progress.</summary>
+    private async Task<bool> HuntCountersAsync(QuestGoal goal, Func<bool> done)
+    {
+        const int maxHunts = 10;
+        int budget = maxHunts;
+        var counters = from name in goal.Names
+                       let kills = _book.Quests.Content.Counters.GetValueOrDefault(name)?.Kill
+                       where kills is { Count: > 0 }
+                       orderby Log.Variables.GetValueOrDefault(name),
+                           _book.Areas.Any(area => area.Monsters.Any(kills.Contains)) descending,
+                           kills.Min(kind => _book.Monsters.GetValueOrDefault(kind)?.MinLevel ?? int.MaxValue)
+                       select (name, kills);
+        foreach (var (name, kills) in counters)
+        {
+            for (int left = Math.Max(1, goal.Wanted); left > 0; left--)
+            {
+                if (budget-- == 0 || _time.Elapsed > MostTime)
+                    return false;
+                long before = Log.Variables.GetValueOrDefault(name);
+                bool won = await HuntAsync(kills, goal.Places.FirstOrDefault().World, $"counter of goal {goal.Id}");
+                if (done())
+                    return true;
+                if (!won || Log.Variables.GetValueOrDefault(name) <= before)
+                    break;
+            }
+        }
+        return false;
+    }
 
     /// <summary>Fights a group of monsters that lives somewhere.</summary>
     /// <param name="kinds">One of these has to be in it; null is whoever.</param>
@@ -56,13 +86,20 @@ internal sealed partial class StoryPlayer
             }
 
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).Take(4)];
-            for (int tries = 0; tries < groups.Count + 3; tries++)
+            Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
-                if (tries >= groups.Count)               // chance had none of those today, or all of them where nobody can fight
-                    groups.AddRange(await monsters.BringAsync(area with { Groups = 1, Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)], Passing = true }, Here.Copy));
-                if (tries >= groups.Count)
-                    break;
-                MonsterGroup group = groups[tries];
+                Groups = 1,
+                Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)],
+                Passing = true
+            }, Here.Copy);
+            await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
+            {
+                if (_server.Server.Parts.Fights.IsDead(_me))
+                {
+                    await SayAsync("RespawnRequest", new WireWriter());     // nobody goes to a fight before coming back
+                    await SettleAsync();
+                }
+
                 WorldMonster first = group.Monsters[0];
                 await GoAsync(area.World, first.Place.X, first.Place.Y);
                 int wins = _wins;
@@ -78,15 +115,45 @@ internal sealed partial class StoryPlayer
         return false;
     }
 
+    /// <summary>Try the groups already there, then at most three draws, even when each brings another group.</summary>
+    internal static async IAsyncEnumerable<MonsterGroup> CandidatesAsync(List<MonsterGroup> groups,
+        Func<Task<IReadOnlyList<MonsterGroup>>> bring, Func<MonsterGroup, bool> wanted)
+    {
+        foreach (MonsterGroup group in groups)
+            yield return group;
+        for (int left = 3; left > 0; left--)
+            foreach (MonsterGroup group in await bring())
+                if (wanted(group))
+                {
+                    groups.Add(group);
+                    yield return group;
+                }
+    }
+
     /// <summary>Fights to the end the fight it is in.</summary>
     private async Task FightAsync(Fight fight)
     {
-        fight.FighterOf(_me)?.SetHealth(Robust, most: true); // whoever plays it comes with others and well dressed
+        _fights++;
+        if (fight.FighterOf(_me) is { } own)
+        {
+            own.SetHealth(Robust, most: true);           // whoever plays it comes with others and well dressed
+            if (!fight.IsGame)
+            {
+                own.SetStat(FighterStat.ElementalMastery, 2000);
+                own.SetPoints(true, 12, everyTurn: true);
+                own.SetPoints(false, 6, everyTurn: true);
+            }
+        }
+
         await SayAsync("FightReadyRequest", new WireWriter().Bool(true));
         await PingAsync();
+        _inFight = true;
         if (_loses)
         {
             await SayAsync("FightGiveUpRequest", new WireWriter());
+            await PingAsync();
+            _inFight = false;
+            await SayAsync("FightLeft", new WireWriter());
             await PingAsync();
             return;
         }
@@ -96,12 +163,15 @@ internal sealed partial class StoryPlayer
         HashSet<(long, Cell)> useless = [];
         for (int left = Unbeaten * 12; left > 0 && !fight.Over && fight.Round < Unbeaten; left--)
         {
-            if ((_hard || fight.Round > Patience) && fight.Current?.Id == _me.Character!.Id)
+            if ((_hard || _fights > MostFights || fight.Round > Patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
             {
                 Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && each.Summoner is null)];
                 _skipped.Add($"{RulesOfAFight}: {string.Join(',', standing.Select(each => each.Who.Breed).Distinct())}");
                 foreach (Fighter foe in standing)
+                {
+                    foe.Lasting.Clear();                 // nothing of theirs is set off by it
                     foe.Fall();                          // what has to be done to hurt them is for the tests of the monsters
+                }
                 _hard = false;
                 await SayAsync("FighterTurnEndRequest", new WireWriter().Long(_me.Character.Id).Short(fight.Round));
                 await PingAsync();
@@ -118,6 +188,11 @@ internal sealed partial class StoryPlayer
             if (!await ActAsync(fight, me, useless))
             {
                 useless.Clear();
+                bool IsBad(Cell cell) => fight.Zones.Any(zone => zone.Caster.Team != me.Team && zone.Covers(cell));
+                if (IsBad(me.Cell) && Ways(fight, me.Cell, me.MovementPoints, cell => fight.IsFree(cell)).Values.Where(way => way.Count > 1 && !IsBad(way[^1])).MinBy(way => way.Count) is { } away)
+                    await WalkAsync(me, away);          // nobody ends its turn on what the others have left there
+                if (fight.Over)
+                    break;
                 await SayAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
                 await PingAsync();
             }
@@ -143,15 +218,20 @@ internal sealed partial class StoryPlayer
             }
         }
 
-
+        _inFight = false;
         await SayAsync("FightLeft", new WireWriter());
         await PingAsync();
     }
 
+    private bool _inFight;
+
+    /// <summary>How many blows in a row have done nothing to each.</summary>
+    private readonly Dictionary<(int Fight, long Foe), int> _inVain = [];
+
     /// <summary>Hurts somebody or goes where it can; false when nothing more can be done this turn.</summary>
     private async Task<bool> ActAsync(Fight fight, Fighter me, HashSet<(long, Cell)> useless)
     {
-        List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => Arena.Distance(me.Cell, each.Cell))];
+        List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
         foreach (Fighter foe in foes)
             foreach (FightSpell spell in spells)
@@ -160,8 +240,10 @@ internal sealed partial class StoryPlayer
                     (int points, int health, Cell cell) = (me.ActionPoints, foe.Health + foe.Armor, foe.Cell);
                     await SayAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(spell.Uid), foe.Cell));
                     await PingAsync();
-                    if (me.ActionPoints == points || foe.Alive && foe.Health + foe.Armor >= health)
+                    bool inVain = foe.Alive && foe.Health + foe.Armor >= health;
+                    if (me.ActionPoints == points || inVain)
                         useless.Add((spell.Uid, cell));
+                    _inVain[(fight.Id, foe.Id)] = inVain ? _inVain.GetValueOrDefault((fight.Id, foe.Id)) + 1 : 0;
                     return true;
                 }
 
@@ -198,12 +280,168 @@ internal sealed partial class StoryPlayer
         return me.Cell != before;
     }
 
-    /// <summary>Plays a game of crates.</summary>
+    // ---- games
+
+    private Task WalkAsync(Fighter me, IEnumerable<Cell> way) => FightingAsync("FighterPathRequest", way.Aggregate(new WireWriter().Long(me.Id), At));
+
+    private async Task FightingAsync(string name, WireWriter body)
+    {
+        await SayAsync(name, body);
+        await PingAsync();
+    }
+
+    /// <summary>Casts what it has of that range on a cell; false when it cannot.</summary>
+    private async Task<bool> PlayAsync(Fight fight, Fighter me, FightSpell spell, Cell cell)
+    {
+        if (fight.Over || !fight.CanCast(me, spell, me.Cell, cell))
+            return false;
+        await FightingAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(spell.Uid), cell));
+        return true;
+    }
+
+    /// <summary>Plays the games of the client, each by its own rules.</summary>
     private async Task SolveAsync(Fight fight)
     {
         Fighter me = fight.FighterOf(_me)!;
-        Try($"a game with {string.Join(',', me.Castable.Select(spell => $"{spell.Id}:{spell.MinRange}-{spell.MaxRange}"))}");
-        await SayAsync("FightGiveUpRequest", new WireWriter());
-        await PingAsync();
+        Puzzle game = fight.Game!;
+        if (game.Targets.Count > 0)
+            await PushAsync(fight, me, game);
+        else
+            for (int turn = 0; turn < 40 && !fight.Over; turn++)
+            {
+                await (game.Fetch.Count > 0 ? FetchAsync(fight, me, game) : CatchAsync(fight, me));
+                if (!fight.Over)
+                    await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+            }
+
+        if (fight.Over)
+            return;
+        Try($"a game not solved, with {string.Join(',', me.Castable.Select(spell => $"{spell.Id}:{spell.MinRange}-{spell.MaxRange}"))}");
+        await FightingAsync("FightGiveUpRequest", new WireWriter());
+    }
+
+    /// <summary>What a fighter can walk to with so many points, and how.</summary>
+    private static Dictionary<Cell, IReadOnlyList<Cell>> Ways(Fight fight, Cell from, int points, Func<Cell, bool> free)
+    {
+        Dictionary<Cell, IReadOnlyList<Cell>> ways = new() { [from] = [from] };
+        Queue<Cell> open = new([from]);
+        while (open.TryDequeue(out Cell at))
+            if (ways[at].Count <= points)
+                foreach (Cell next in fight.Arena.Around(at).Where(next => free(next) && !ways.ContainsKey(next)))
+                {
+                    ways[next] = [.. ways[at], next];
+                    open.Enqueue(next);
+                }
+
+        return ways;
+    }
+
+    /// <summary>Goes for what is to be fetched, and back to where it began once it has it all.</summary>
+    private async Task FetchAsync(Fight fight, Fighter me, Puzzle game)
+    {
+        FightSpell takes = me.Castable.First();
+        Cell[] left = [.. game.Fetch.Select(cell => new Cell(cell[0], cell[1], (short)cell[2])).Where(cell => !_fetched.Contains((fight.Id, cell)))];
+        var home = new Cell(game.Start[0], game.Start[1], (short)game.Start[2]);
+        IReadOnlyList<Cell>? way = Ways(fight, me.Cell, int.MaxValue - 1, fight.IsFree).Where(each => left.Length == 0 ? each.Key == home : left.Any(cell => Arena.Distance(each.Key, cell) == 1))
+            .Select(each => each.Value).MinBy(each => each.Count);
+        if (way is { Count: > 1 } && me.MovementPoints > 0)
+            await WalkAsync(me, way.Take(me.MovementPoints + 1));
+        foreach (Cell cell in left)
+            if (await PlayAsync(fight, me, takes, cell))
+                _fetched.Add((fight.Id, cell));
+    }
+
+    private readonly HashSet<(int, Cell)> _fetched = [];
+
+    /// <summary>Makes the beast run until it is tired, holds it, and then goes beside it to harness it and, tired still, to catch it.</summary>
+    private async Task CatchAsync(Fight fight, Fighter me)
+    {
+        const int endurance = 2999, panic = 3000, harnessed = 3002, tired = 3003, hurries = 4476, calms = 4477, catches = 4478, harnesses = 4479, holds = 4480;
+        Fighter beast = fight.Fighters.First(each => each.Team != me.Team);
+        int Level(Fighter who, int state) => who.InState(state)?.Level ?? 0;
+        FightSpell Of(int id) => me.Castable.First(spell => spell.Id == id);
+        async Task<bool> GoAndAsync(int id, int costs)
+        {
+            FightSpell spell = Of(id);
+            foreach (bool hurry in (bool[])[false, true])
+            {
+                int points = Math.Min(me.MovementPoints + (hurry ? 2 : 0), Level(me, endurance) - costs - (hurry ? 1 : 0));
+                if (points < 0 || hurry && !fight.CanCast(me, Of(hurries), me.Cell, me.Cell))
+                    continue;
+                IReadOnlyList<Cell>? way = Ways(fight, me.Cell, points, fight.IsFree).Where(each => each.Value.Count <= points + 1 && Arena.Distance(each.Key, beast.Cell) is >= 1 and var far && far <= spell.MaxRange)
+                    .Select(each => each.Value).MinBy(each => each.Count);
+                if (way is null)
+                    continue;
+                if (hurry)
+                    await PlayAsync(fight, me, Of(hurries), me.Cell);
+                if (way.Count > 1)
+                    await WalkAsync(me, way);
+                return await PlayAsync(fight, me, spell, beast.Cell);
+            }
+
+            return false;
+        }
+
+        bool ready = Level(beast, harnessed) > 0;
+        if (ready && Level(beast, tired) >= 12 && await GoAndAsync(catches, 5) || fight.Over)
+            return;
+        if (Level(beast, tired) >= 8 && Level(me, endurance) >= 12 && await GoAndAsync(holds, 3))
+            return;
+        if (!ready && Level(beast, tired) >= 10 && Level(me, endurance) >= 12 && await GoAndAsync(harnesses, 5))
+            return;
+        if (Level(beast, panic) >= 12 && await GoAndAsync(calms, 4))
+            return;
+        if (ready && Level(beast, tired) >= 16 && Level(me, endurance) < 20)
+            return;                                      // it gets its breath back while the beast is worn out
+        if (Level(beast, tired) >= 10)
+        {
+            // where the beast cannot get far from
+            IReadOnlyList<Cell> corner = Ways(fight, me.Cell, Math.Min(me.MovementPoints, Math.Max(0, Level(me, endurance) - 10)), fight.IsFree).Values
+                .MinBy(way => (Ways(fight, beast.Cell, 5, cell => cell != way[^1] && (cell == me.Cell || fight.IsFree(cell))).Keys.Max(cell => Arena.Distance(cell, way[^1])), way.Count))!;
+            if (corner.Count > 1)
+                await WalkAsync(me, corner);
+            return;
+        }
+
+        if (Level(me, endurance) > 4 && fight.Arena.Way(me.Cell, beast.Cell, cell => cell != beast.Cell && !fight.IsFree(cell)) is { } after && after.Count > (Level(beast, tired) >= 10 ? 5 : 8))
+            await WalkAsync(me, after.Take(Math.Min(me.MovementPoints, Level(me, endurance) - 4) + 1));
+    }
+
+    /// <summary>Pushes every crate to its place, by the shortest way there is.</summary>
+    private async Task PushAsync(Fight fight, Fighter me, Puzzle game)
+    {
+        HashSet<(int, int)> targets = [.. game.Targets.Select(cell => (cell[0], cell[1]))];
+        FightSpell pushes = me.Castable.First(spell => spell.MaxRange == 1);
+        (int, int) Key(Cell cell) => (cell.X, cell.Y);
+        Cell[] crates = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive).Select(each => each.Cell).OrderBy(cell => (cell.X, cell.Y))];
+        string Name(Cell at, Cell[] set) => $"{Ways(fight, at, 60, cell => !set.Contains(cell)).Keys.Min(Key)} {string.Join(' ', set.Select(Key))}";
+        HashSet<string> seen = [Name(me.Cell, crates)];
+        Queue<(Cell Me, Cell[] Crates, (Cell From, Cell Crate)[] Done)> open = new([(me.Cell, crates, [])]);
+        while (open.TryDequeue(out var now) && seen.Count < 60_000)
+        {
+            if (targets.All(target => now.Crates.Any(crate => Key(crate) == target)))
+            {
+                foreach (var (from, crate) in now.Done)
+                {
+                    if (me.Cell != from)
+                        await WalkAsync(me, Ways(fight, me.Cell, 60, fight.IsFree)[from]);
+                    await PlayAsync(fight, me, pushes, crate);
+                }
+
+                return;
+            }
+
+            var ways = Ways(fight, now.Me, 60, cell => !now.Crates.Contains(cell));
+            foreach (Cell crate in now.Crates)
+                foreach (Cell from in fight.Arena.Around(crate).Where(ways.ContainsKey))
+                    if (fight.Arena.At(2 * crate.X - from.X, 2 * crate.Y - from.Y) is { } to && !now.Crates.Contains(to) && fight.Arena.Around(crate).Contains(to))
+                    {
+                        Cell[] next = [.. now.Crates.Select(each => each == crate ? to : each).OrderBy(cell => (cell.X, cell.Y))];
+                        if (seen.Add(Name(from, next)))
+                            open.Enqueue((from, next, [.. now.Done, (from, crate)]));
+                    }
+        }
+
+        _notes.Add($"no way to push {string.Join(' ', crates)} from {me.Cell} to {string.Join(' ', targets)}, of {seen.Count} looked at");
     }
 }

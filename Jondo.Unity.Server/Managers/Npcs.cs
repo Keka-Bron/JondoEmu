@@ -70,6 +70,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool VisibleNow(Spawn spawn)
         {
+            if (spawn.MapId == SkaleTraining.Room && SkaleTraining.IsRecruit(spawn.NpcId))
+                return SkaleTraining.Current(Managers.Quests.Log) == spawn.NpcId;
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (spawn.NpcId is 1527 or 1528 or 1529 && !KwismasRace.Visible(spawn,
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterId, Managers.Quests.Log?.Run(KwismasRace.Quest))) return false;

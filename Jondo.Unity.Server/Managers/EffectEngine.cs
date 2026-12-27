@@ -7510,6 +7510,12 @@ namespace Jondo.Unity.Server.Managers
             // Fixed healing uses one roll for the whole zone. Distance falloff changes only that
             // shared base; Intelligence, flat heals and the target's received-healing multiplier
             // are then applied independently. Power and damage bonuses never participate.
+            // Rivet (3196) restores 100 or 200 HP even when the character standing on
+            // the glyph has high intelligence. Keep normal healing limits and triggers.
+            if (efecto.EffectId == EffectSupport.FlatHeal)
+                return ApplyHealing(combate, quienLanza, sobre, hechizo, grado, efecto,
+                                    ronda, DelDado(efecto.DiceNum, efecto.DiceSide, efecto.Value));
+
             if (EsCuraFija(efecto.EffectId))
             {
                 if (sobre == null || !sobre.IsAlive) return null;

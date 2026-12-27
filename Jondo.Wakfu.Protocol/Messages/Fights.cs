@@ -93,14 +93,20 @@ public sealed record FightMark(int FightId, Cell Cell, long FighterId, byte Shap
 public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long Id, int Initiative)> Order, int Current)
 {
     /// <summary>How far the turns are: none yet, or in the middle of the current one.</summary>
-    private const int Initial = 0, InTurn = 1;
+    private const int Initial = 0, InTurn = 1, BetweenTurns = 2;
+
+    /// <summary>The current turn is over, and the next has not begun.</summary>
+    public bool Between { get; init; }
 
     /// <summary>When the current turn is over, by the client's clock; nothing while there is none.</summary>
     public long TurnEnds { get; init; }
 
+    /// <summary>Those knocked out who may still be raised: the round of their next turn, and their place among the others.</summary>
+    public IReadOnlyList<(long Id, short Round, int Place)> Waiting { get; init; } = [];
+
     public byte[] Pack()
     {
-        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Current < 0 ? Initial : InTurn).Long(TurnEnds);
+        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Long(TurnEnds);
         foreach (int _ in Enumerable.Range(0, 2))        // the order of this round, and the one of the next
         {
             writer.Byte(Order.Count);
@@ -112,7 +118,9 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
         foreach (var (id, _) in Order)
             writer.Long(id).Short(Round);                // the last round each one has begun
         writer.Byte(Current);
-        writer.Byte(0);                                  // summoners
+        writer.Byte(Waiting.Count);
+        foreach (var (id, round, place) in Waiting)
+            writer.Long(id).Short(round).Int(place).Short(0);   // and what is to happen on its turn, which nobody asks for
         writer.Byte(Order.Count);
         foreach (var (id, initiative) in Order)
             writer.Long(id).Int(initiative);
@@ -168,15 +176,12 @@ public enum FightStage
 }
 
 /// <summary>The whole of a fight for somebody who only watches it.</summary>
-public sealed record FightWatched(FightCreation Fight, FightStage Stage) : IToClient
+public sealed record FightWatched(FightCreation Fight, FightStage Stage, SpeedGauge Speed) : IToClient
 {
-    /// <summary>What has been won for playing fast: the bonus that comes next, the seconds of each one, and two lists of bonuses.</summary>
-    private static readonly byte[] NothingWon = new WireWriter().Int(0).Byte(0).Byte(0).Byte(0).ToArray();
-
     public void Write(WireWriter writer)
     {
         Fight.Write(writer);
-        writer.Byte((int)Stage).Block(NothingWon);
+        writer.Byte((int)Stage).Block(Speed.Pack());
     }
 }
 
@@ -192,11 +197,14 @@ public sealed record OutsideFight(
     /// <summary>When it broke out: the client counts from then.</summary>
     public DateTimeOffset Since { get; init; }
 
+    /// <summary>The turn its panel shows; each new one is told with <see cref="FightRound"/>.</summary>
+    public int Round { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         writer.Byte((int)Kind).Long(FightCreation.Border).Long(FightCreation.BorderIds | (uint)FightId);
-        writer.Short(0).Long(Since.ToUnixTimeMilliseconds()); // and for no stake
+        writer.Short(Round).Long(Since.ToUnixTimeMilliseconds());
         writer.Byte(2).Long(AttackerId).Long(AttackedId).Short(Members.Count);
         foreach (var (id, team) in Members)
             writer.Long(id).Byte(team);
@@ -268,15 +276,15 @@ public sealed record DuelInvitation(long FromId, byte Kind) : IToClient
 /// <summary>Why a duel that was asked for is not to be.</summary>
 public sealed record DuelAnswer(byte Reason) : IToClient
 {
-    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NotAvailable = 6, NoGround = 7;
+    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NoneNow = 5, NotAvailable = 6, NoGround = 7;
 
     public void Write(WireWriter writer) => writer.Byte(Reason);
 }
 
 public sealed record DuelRequest(long TargetId, byte Kind)
 {
-    /// <summary>Out of the blue, and just for fun.</summary>
-    public const byte Attack = 1, ForFun = 2;
+    /// <summary>A friendly one, and one in an arena; whoever is asked is told which. To attack somebody there is <see cref="FightAttackRequest"/>.</summary>
+    public const byte Friendly = 1, InArena = 2;
 
     public static DuelRequest Read(WireReader body)
     {
@@ -356,8 +364,9 @@ public sealed record FightTimelineNow(int FightId, FightTimeline Timeline) : ITo
 {
     public void Write(WireWriter writer)
     {
-        byte[] timeline = Timeline.Pack();
-        writer.Int(FightId).Short(timeline.Length).Raw(timeline);
+        const int turns = 0;                             // the only part its client reads of a fight by itself
+        byte[] timeline = Timeline.Pack(), fight = SerialParts.Pack((turns, new WireWriter().Short(timeline.Length).Raw(timeline).ToArray()));
+        writer.Int(FightId).Short(fight.Length).Raw(fight);
     }
 }
 
@@ -382,10 +391,14 @@ public sealed record FighterTurnStart(int FightId, int Number, long FighterId, l
 
 public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
+    /// <summary>What it has won for its gauge by playing fast, and the seconds it has taken.</summary>
+    public int Points { get; init; }
+    public int Seconds { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Int(0).Int(0);            // time kept for later, and time points
+        writer.Long(FighterId).Int(Points).Int(Seconds);
     }
 }
 
@@ -401,7 +414,7 @@ public sealed record FighterMove(int FightId, int Number, long FighterId, int Di
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(ByGate ? ThroughGate : Walking).Byte(Direction);
+        writer.Long(FighterId).Byte(Direction).Byte(ByGate ? ThroughGate : Walking); // the way first: in the place of the other, half of them are a jump
         foreach (Cell cell in Path)
             cell.Write(writer);
     }
@@ -442,8 +455,11 @@ public sealed record FightItemUse(int FightId, int Number, long FighterId, int I
 public sealed record EffectExecution(int FightId, int Number, int Kind, long EffectUid, long CasterId, long TargetId, int Value)
     : FightAction(FightId, Number)
 {
-    /// <summary>What is spent has no row of its own, and the client takes no effect without one: any does.</summary>
-    private const long AnyRow = 223;
+    /// <summary>What has no row of its own, such as what is spent, or a state itself: with another's row the client shows its amount as if it were that effect.</summary>
+    public const long NoRow = -1;
+
+    /// <summary>For what falls on a cell and on nobody.</summary>
+    public const long Nobody = 0;
 
     /// <summary>The cells somebody is moved through, the last one where it stays: what pushes and pulls need.</summary>
     public IReadOnlyList<Cell> Path { get; init; } = [];
@@ -497,7 +513,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
 
     /// <summary>What a cast or a walk costs to whoever does it.</summary>
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
-        new(fight, number, EffectKind.Spending, AnyRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
+        new(fight, number, EffectKind.Spending, NoRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
 
     public override void Write(WireWriter writer)
     {
@@ -514,7 +530,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
         if (At is { } at)
             effect.Message(5, Point(at));
         effect.Number(6, CasterId);
-        if (Summon is null)                              // it is not there yet for the client
+        if (Summon is null && TargetId != Nobody)        // whoever is called is not there yet for the client
             effect.Number(7, TargetId);
         if (Path.Count > 0)
             effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
@@ -568,10 +584,9 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
     private const int NotOfItems = -1;
 
     /// <summary>Its turn is counted from the one of who calls it.</summary>
-    private const int AfterSummoner = 2;
-
-    /// <summary>How many turns after the one of who calls it comes its own.</summary>
+    /// <summary>How many turns after that of whom comes its own; below zero, before it.</summary>
     public int TurnsAfter { get; init; } = 1;
+    public SummonedAfter From { get; init; } = SummonedAfter.Caster;
 
     /// <summary>For a creature of a Gobgob, its place in it and how much it has of what it would, in parts of one: health, masteries and resistances, and the rest.</summary>
     public (int Place, float Main, float Other)? Captive { get; init; }
@@ -584,14 +599,14 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
         if (Captive is { } captive)
         {
             Body(writer.Float(captive.Main).Float(captive.Other), SummonerId, true);
-            return writer.Byte(captive.Place).Byte(AfterSummoner).Long(SummonerId).Int(TurnsAfter).ToArray();
+            return writer.Byte(captive.Place).Byte((int)From).Long(SummonerId).Int(TurnsAfter).ToArray();
         }
 
         Body(writer.Bool(false), NotOfItems, false);         // who calls it answers for it
         writer.Short(Properties.Count);
         foreach (int property in Properties)
             writer.Byte(property).Byte(1);               // how many times it has it
-        return writer.Byte(AfterSummoner).Long(SummonerId).Int(TurnsAfter).Byte(Team).ToArray();
+        return writer.Byte((int)From).Long(SummonerId).Int(TurnsAfter).Byte(Team).ToArray();
     }
 
     /// <param name="keeper">Whose Gobgob it comes back to.</param>
@@ -631,7 +646,8 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        byte[] body = (Effect with { Done = true }).Body();
+        // Marked as one that stays, or the client keeps whatever has no turns, such as a trap that has gone off.
+        byte[] body = (Effect with { Done = true, Stays = true }).Body();
         writer.Int(Effect.Kind).Short(body.Length).Raw(body).Long(Effect.TargetId).Long(Effect.Uid);
     }
 }
@@ -639,8 +655,8 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
 /// <summary>Somebody has died. Until it is told, the client goes on waiting for its turns.</summary>
 public sealed record FighterDeath(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
-    /// <summary>Of the four states of a fighter: playing, knocked out, dead and fled.</summary>
-    private const int KnockedOut = 1, Dead = 2;
+    /// <summary>Of the four states of a fighter: knocked out, playing, dead and fled.</summary>
+    private const int KnockedOut = 0, Dead = 2;
 
     /// <summary>Whether somebody could still bring it back.</summary>
     public bool CanBeRaised { get; init; }
@@ -655,7 +671,7 @@ public sealed record FighterDeath(int FightId, int Number, long FighterId) : Fig
 /// <summary>Somebody who was knocked out plays again.</summary>
 public sealed record FighterBack(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
-    private const int Playing = 0;
+    private const int Playing = 1;
 
     public override void Write(WireWriter writer)
     {
@@ -709,3 +725,6 @@ public static class EffectKind
 
     public static bool IsDamage(int kind) => kind is >= NeutralDamage and <= AirDamage;
 }
+
+/// <summary>From where the place of a creature in the turns is counted, by the client's numbers.</summary>
+public enum SummonedAfter { Current = 0, Start = 1, Caster = 2 }

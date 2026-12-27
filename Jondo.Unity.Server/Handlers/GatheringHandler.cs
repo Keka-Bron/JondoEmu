@@ -166,7 +166,8 @@ namespace Jondo.Unity.Server.Handlers
             var (rx, ry) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(resource.IsCopy ? resource.HomeCell : resource.Cell);
             if (x == int.MinValue || rx == int.MinValue) return false;
             var (dx, dy) = MapOffset(resource.HomeDx, resource.HomeDy);
-            return Math.Max(Math.Abs((long)x - rx - dx), Math.Abs((long)y - ry - dy)) <= Math.Max(1, skill.Range);
+            return Math.Max(Math.Abs((long)x - rx - dx), Math.Abs((long)y - ry - dy)) <= Math.Max(1, skill.Range)
+                || GuildRaidSaltDeposits.OnBank(resource, cell);
         }
 
         /// <summary>

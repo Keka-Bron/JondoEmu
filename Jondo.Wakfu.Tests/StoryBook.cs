@@ -61,6 +61,7 @@ internal sealed class StoryBook
         foreach (long world in Elements.Worlds())
             all.AddRange(Elements.Of(world).Values.Select(element => (world, element)));
         Where = all.DistinctBy(each => each.Element.Id).ToDictionary(each => each.Element.Id);
+        Rifts = Rift.All(client).Values.Select(rift => rift.World).ToHashSet();
         ActivableElements = [.. all.Where(each => each.Element.Kind == ElementKind.Activable && Activables.ContainsKey(NumberOf(each.Element)))];
         ILookup<int, (int, ActivableStep Step, ActivableGroup Group)> steps = Activables.Values.SelectMany(each => each.Actions.SelectMany(action => action.Groups)
             .SelectMany(group => group.Steps.Select(step => (each.Id, step, group)))).ToLookup(each => each.Id);
@@ -74,7 +75,9 @@ internal sealed class StoryBook
             .SelectMany(each => (each.Step.Effect == ActivableEffect.Item ? [First(each.Step)] : lists.GetValueOrDefault(First(each.Step))?.Entries.Select(entry => entry.Item) ?? [])
                 .Select(item => (item, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.item, each => (each.Element, each.When));
 
-        Sources = [.. ItemThings.Select(each => each.Key), .. Monsters.Values.SelectMany(monster => monster.Drops).Select(drop => drop.Item), .. Recipe.All(client).Values.SelectMany(recipe => recipe.Products).Select(product => product.Item),
+        Recipes = Recipe.All(client).Values.SelectMany(recipe => recipe.Products.Select(product => (product.Item, recipe))).ToLookup(each => each.Item, each => each.recipe);
+        Tables = CraftTable.All(client);
+        Sources = [.. ItemThings.Select(each => each.Key), .. Monsters.Values.SelectMany(monster => monster.Drops).Select(drop => drop.Item), .. Recipes.Select(each => each.Key),
             .. lists.Values.SelectMany(list => list.Entries).Select(entry => entry.Item), .. Routes.SelectMany(route => route.Leaf.Gives.Keys), .. People.Finds.Select(find => find.Item),
             .. Quests.Quests.Values.SelectMany(quest => quest.Rewards).Where(reward => reward.Kind == QuestReward.Item && reward.Values.Count > 0).Select(reward => reward.Values[0])];
         Areas = [.. MonsterArea.Load(folder)];
@@ -105,6 +108,9 @@ internal sealed class StoryBook
     /// <summary>Every element by its number, and the things to use for a goal, a board, a quest or an item.</summary>
     public IReadOnlyDictionary<long, (long World, WorldElement Element)> Where { get; }
     public IReadOnlyList<(long World, WorldElement Element)> ActivableElements { get; }
+
+    /// <summary>The worlds of the rifts, where the fight is begun by what is in them.</summary>
+    public IReadOnlySet<long> Rifts { get; }
     public ILookup<int, (WorldElement Element, string When)> ByScript { get; }
     public ILookup<int, (WorldElement Element, string When)> Boards { get; }
     public ILookup<int, (WorldElement Element, string When)> QuestThings { get; }
@@ -112,6 +118,8 @@ internal sealed class StoryBook
 
     /// <summary>The items that come from somewhere.</summary>
     public HashSet<int> Sources { get; }
+    public ILookup<int, Recipe> Recipes { get; }
+    public IReadOnlyDictionary<int, CraftTable> Tables { get; }
     public IReadOnlyList<MonsterArea> Areas { get; }
 
     /// <summary>The quests of each story file; those of none, that our other content has, go under <see cref="Base"/>.</summary>

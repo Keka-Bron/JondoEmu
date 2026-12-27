@@ -323,8 +323,11 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task TellRunningStateAsync(RaidInstance raid)
         {
             if (raid == null || raid.Uuid.Length == 0) return;
-            var update = new Jondo.Unity.Protocol.Game.RunningRaidStateUpdatedEvent(RaidEntryMessages.RunningState(raid), raid.Uuid);
+            var state = RaidEntryMessages.RunningState(raid);
+            var members = GuildRaidSaltDeposits.EligibleForSalt(raid, state.Variables);
+            var update = new Game.RunningRaidStateUpdatedEvent(state, raid.Uuid);
             foreach (var watcher in RunningWatchers(raid.Uuid)) await watcher.SendAsync(update);
+            foreach (long member in members) await GuildRaidSaltDeposits.CreditSaltAsync(member);
         }
 
         /// <summary>The running raid's state, for the raid this character is in: after salt or treasure.</summary>

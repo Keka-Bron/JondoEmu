@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
 using Microsoft.Data.Sqlite;
 
@@ -15,8 +18,8 @@ namespace Jondo.Unity.Server.Managers
     /// pickaxe's animation. Which graphic stands for them is the server's to say, and no capture
     /// enters a raid: they are graphic 6943, a crystal cluster whose animation cracks it open --
     /// what a pickaxe does -- and the one interactive of the floors spread over them in numbers,
-    /// 34 on 25 maps of floors -1 to -5 (two more stand on cell 0, which the world's resources skip
-    /// too), none on Willorque's, which has no light to feed.
+    /// 23 deposits drawn 34 times across 25 maps on floors -1 to -5. A crystal reaching
+    /// across the border shares its harvest and regrowth with the copy on the next map.
     ///
     /// The salt is the raid's, not the gatherer's: it goes into the pool the luminomachines burn,
     /// the same one the monsters' salt goes into.
@@ -61,6 +64,10 @@ namespace Jondo.Unity.Server.Managers
                     JobId = job,
                     ItemId = item,
                     LevelMin = level,
+                    HomeMapId = element.HomeMapId,
+                    HomeCell = element.HomeCell,
+                    HomeDx = element.HomeDx,
+                    HomeDy = element.HomeDy,
                 });
             }
             return deposits;
@@ -89,9 +96,76 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsDeposit(Resources.Resource resource)
             => resource != null && resource.Type == DepositType && resource.SkillId == GatherSkill;
 
+        // The crystal at [2,6] stands in the water. Its eight neighbours are
+        // all blocked in the client. A normal click uses it from the bank,
+        // three steps away. Only those three cells lie this close to it.
+        internal static bool OnBank(Resources.Resource resource, int cell)
+            => resource.MapId == 239080200 && resource.ElementId == 541656
+                && !resource.IsCopy && IsDeposit(resource) && cell is 462 or 463 or 464;
+
         /// <summary>How long a gathered deposit takes to grow back: five to ten minutes.</summary>
         public static TimeSpan Regrowth(Random dice)
             => FewestRegrowth + TimeSpan.FromSeconds(dice.Next(0, (int)(MostRegrowth - FewestRegrowth).TotalSeconds + 1));
+
+        // The Salt achievement (9054) is for the shared stock shown on the raid
+        // panel. Count its actual snapshot, including earlier spending. A guild
+        // member following the panel from outside the raid does not participate.
+        internal const int SaltMark = 99018300;
+
+        internal static long[] EligibleForSalt(RaidInstance raid, IReadOnlyDictionary<int, int> variables)
+            => raid.Running && raid.RaidId == Raids.Gigalodon
+                && variables.TryGetValue(Luminomachine.SaltVariable, out int salt) && salt >= 100
+                ? raid.Members.ToArray() : Array.Empty<long>();
+
+        internal static async Task CreditSaltAsync(long id)
+        {
+            var member = SessionRegistry.FindByCharacter(id);
+            if (member == null)
+            {
+                DatabaseManager.RememberElement(id, SaltMark);
+                return;
+            }
+
+            // Do not wait for another player's turn while holding the gatherer's
+            // (or a shared fight). Persist a busy participant's mark before deferring.
+            if (member == SessionContext.Current)
+                await MarkAsync(member, id);
+            else
+            {
+                using var turn = await member.TryEnterTurnAsync(TimeSpan.Zero);
+                if (turn != null) await MarkAsync(member, id);
+                else
+                {
+                    DatabaseManager.RememberElement(id, SaltMark);
+                    _ = AfterTurnAsync(member, id);
+                }
+            }
+        }
+
+        private static async Task AfterTurnAsync(GameSession member, long id)
+        {
+            try
+            {
+                using var turn = await member.EnterTurnAsync();
+                await MarkAsync(member, id);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Raids] Could not announce the saved salt achievement to {id}: {ex.Message}");
+            }
+        }
+
+        private static async Task MarkAsync(GameSession member, long id)
+        {
+            if (member.CharacterId != id || !member.IsInWorld || SessionRegistry.FindByCharacter(id) != member)
+            {
+                DatabaseManager.RememberElement(id, SaltMark);
+                return;
+            }
+            // Whoever was away when it was earned has the mark and not the achievement: the next deposit tells them.
+            if (member.State.ElementsUsed.Add(SaltMark)) DatabaseManager.RememberElement(id, SaltMark);
+            await Achievements.AfterMarkAsync(member, SaltMark);
+        }
 
         /// <summary>A deposit's salt into the pool of the gatherer's raid. False outside one.</summary>
         public static bool IntoThePool(long characterId, int salt)

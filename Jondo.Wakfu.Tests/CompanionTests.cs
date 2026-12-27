@@ -75,8 +75,20 @@ public sealed class CompanionTests : IAsyncLifetime
             await client.SayAsync("TakeOffAllRequest", WorldChannel, new WireWriter().Long(hero).Long(1).ToArray());         // its builds, and not the other's
             Assert.Equal(hero, (await client.WaitForAsync("WornInNone")).Long());
             await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(hero).ToArray());
-            Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(partyId, (await client.WaitForAsync("PartyMembersLeft")).Long());
         }
+    }
+
+    [Fact]
+    public void Whatever_an_item_brings_as_a_companion_is_one()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int brings = 39;
+        Challengers all = Challengers.From(folder);
+        ItemAction[] items = [.. new ItemBook(folder).Items.Values.SelectMany(item => item.Actions).Where(action => action.Kind == brings)];
+        Assert.True(items.Length >= 16);
+        Assert.All(items, action => Assert.True(all.IsCompanion(int.Parse(action.Values[0].Split(',')[0])), action.Values[0]));
     }
 
     [Fact]
@@ -117,7 +129,7 @@ public sealed class CompanionTests : IAsyncLifetime
             long partyId = party.Long();
             Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
             await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(-uid).ToArray());
-            Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(partyId, (await client.WaitForAsync("PartyMembersLeft")).Long());
 
             await client.SayAsync("CompanionItemRequest", WorldChannel, new WireWriter().Long(uid).ToArray());   // not while it wears something
             await client.SayAsync("CompanionUndressRequest", WorldChannel, new WireWriter().Long(uid).ToArray());

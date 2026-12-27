@@ -54,9 +54,8 @@ internal sealed partial class CharacterWorld
         {
             var sheet = Handlers.FightHandler.SheetOf(session);
             int wisdom = session.State.TotalWisdom + session.Combat.GetEquipBonus(Stat.Wisdom);
-            Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long fromGear);
             return new(life, maxLife, sheet.MaxAP, sheet.MaxMP, sheet.Initiative,
-                100 + session.State.TotalChance / 10 + (int)fromGear, wisdom);
+                Handlers.FightHandler.ProspectingOf(session), wisdom);
         }
         catch
         {
@@ -94,8 +93,7 @@ internal sealed partial class CharacterWorld
         using (SessionContext.Push(session))
         {
             wisdom = state.TotalWisdom + session.Combat.GetEquipBonus(Stat.Wisdom);
-            Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long fromGear);
-            prospecting = 100 + state.TotalChance / 10 + (int)fromGear;
+            prospecting = Handlers.FightHandler.ProspectingOf(session);
             spells = SpellTable.KnownFor(state.Breed, state.CharacterLevel, SpellChoices.Chosen,
                                          LearnedSpells.For(id, session.AccountId));
         }

@@ -226,11 +226,27 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
     public void Write(WireWriter writer) => writer.Int(Protector).Bool(Done).Byte((byte)Action).Int(Family);
 }
 
-/// <summary>One of the settings of the server that the client goes by, by its own name for it.</summary>
-public sealed record ServerSetting(string Name, string Value) : IToClient
+/// <summary>
+/// The options of the server that the client goes by, each by its number; those left out are as the client has them.
+/// Until it comes several of its windows hide what depends on them, such as the change of character of its menu.
+/// </summary>
+/// <param name="Characters">How many an account may have: its choice screen has no more places.</param>
+public sealed record SystemConfiguration(int Characters) : IToClient
 {
-    /// <summary>Those who govern set the taxes; without it the client takes them all to be the same.</summary>
-    public static readonly ServerSetting TaxesAreSet = new("nation.tax.player.managed.enabled", "true");
+    private const int CharacterSlots = 16;
 
-    public void Write(WireWriter writer) => writer.LongText(Name).LongText(Value);
+    private static readonly (int Option, string Value)[] Own =
+    [
+        (15, "false"),      // there is no shop
+        (2006, "true"),     // a character keeps its name
+        (2901, "true"),     // those who govern set the taxes; without it the client takes them all to be the same
+    ];
+
+    public void Write(WireWriter writer)
+    {
+        WireWriter options = new WireWriter().Int(Own.Length + 1);
+        foreach (var (option, value) in Own.Append((CharacterSlots, Characters.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+            options.Short(option).LongText(value);
+        writer.Block(options.ToArray());
+    }
 }

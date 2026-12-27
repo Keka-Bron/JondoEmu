@@ -1,10 +1,12 @@
-# Osatopia VII et VIII · code de test
+# Osatopia VII and VIII
 
-Ces outils reconstruisent deux versions isolées des quêtes Temporis VII et VIII à partir de vos propres fichiers. Ce dossier ne contient pas les ZIP de données, les ressources graphiques, les bases de personnages, les exécutables ou les paramètres du lanceur de test. Utiliser une copie de travail isolée. Les deux saisons sont des configurations séparées.
+These tools rebuild two isolated versions of the Temporis VII and VIII quests from archives you supply. This folder contains no data archives, graphics, character databases or executables. The two seasons are separate configurations; always work on a copy.
 
-## Serveurs temporaires
+The ten quests are not a complete season. The team of six Altérés is chosen from the bag and the spells. The historical collection window, the full list of species, the seasonal class spells and the League's second difficulty are not rebuilt.
 
-Dans les réglages du serveur, la rubrique Monde propose deux interrupteurs indépendants. Par défaut, les deux sont désactivés. Les mêmes valeurs se règlent dans `config/server_settings.json` du monde classique. Conserver les autres propriétés du fichier.
+## The temporary worlds
+
+The server's settings have two independent switches in the World section, both off by default. They are also in the classic world's `config/server_settings.json`, next to its other properties:
 
 ```json
 {
@@ -13,140 +15,128 @@ Dans les réglages du serveur, la rubrique Monde propose deux interrupteurs ind�
 }
 ```
 
-Au prochain démarrage, chaque édition activée est lancée dans un processus sans fenêtre. Elle dispose de son propre répertoire de données, de ses comptes et de ses personnages. À la fermeture du serveur principal, les deux processus reçoivent une demande d’arrêt. Désactiver une édition conserve ses sauvegardes. Une erreur de préparation est signalée dans le journal et laisse le monde classique disponible.
+At its next start the server opens each edition switched on in a process of its own, without a window, with its own folder, accounts and characters. Closing the main server closes them. Switching an edition off keeps its saves. If one cannot start, the server's log says why and where the edition's own log is, and the classic world opens as usual. The editions follow the main server's network binding. The Dofus 2 and Wakfu modes stay on the classic server.
 
-| Profil du lanceur | Répertoire sous la racine Jondo | Jeu | Nœud | Chat | HAAPI | Zaap |
+| World | Folder under the Jondo root | Game | Node | Chat | HAAPI | Zaap |
 |---|---|---:|---:|---:|---:|---:|
-| Classique | racine | 5555 | 5556 | 6337 | 8888 | 15881 |
+| Classic | root | 5555 | 5556 | 6337 | 8888 | 15881 |
 | Temporis VII | `temporis/vii` | 6555 | 6556 | 7337 | 9888 | 16881 |
 | Temporis VIII | `temporis/viii` | 7555 | 7556 | 8337 | 10888 | 17881 |
 
-1. Côté serveur, préparer chaque répertoire comme une installation Jondo indépendante. Copier le marqueur `.jondo-root`, les dossiers `datos` et `content` d’origine et les modules utilisés. Utiliser une base de départ vierge sans comptes ni personnages personnels. Ne pas relier les bases des éditions entre elles. Le serveur classique conserve les fichiers d’origine.
-2. Appliquer le contenu produit par les commandes de préparation de l’édition correspondante dans ce répertoire uniquement. Installer le catalogue sous `catalogue.json` et la base créée par `osatopia_stage.py` sous `bases/world.db`. Le marqueur de saison enregistré à la création, le catalogue et le PNJ d’accueil doivent correspondre. Pour une base d’essai antérieure, refaire l’import depuis la source vierge dans un autre dossier en gardant la sauvegarde.
-3. Côté lanceur, installer le même `catalogue.json` dans le même répertoire relatif. Placer les dossiers d’icônes, de modèles Unity et d’images Flash préparés ci-dessous sous `icons`, `bones` et `frames` à côté du catalogue. Conserver les ressources localement. Le lanceur détermine l’édition par la réponse de lancement et sélectionne les fichiers locaux pour ce seul processus.
-4. Redémarrer le serveur et créer un profil du lanceur par édition avec les cinq ports correspondants. En local, utiliser un profil de serveur distant avec l’adresse `127.0.0.1` et les ports du tableau. Pour un déploiement avec redirection de ports, donner au lanceur les ports publiés. Les mondes héritent du mode d’écoute réseau du serveur principal. Les modes Dofus 2 et Wakfu restent sur le serveur classique.
+### Installing an edition
 
-Les dix quêtes ne constituent pas une saison complète. La sélection des six Altérés passe par le sac et les sorts. La collection graphique historique, la totalité des espèces, les sorts de classe saisonniers et la seconde difficulté de la Ligue restent hors de cette reconstruction.
+1. On the server, prepare the edition's folder as an independent Jondo installation: copy the `.jondo-root` marker, the original `datos` and `content` folders and the modules you use. Start from a blank world database with no personal accounts or characters. Do not link the databases of two worlds, and do not copy `bases/accounts.path`: the server refuses the edition. The classic world keeps the original files.
+2. Put the content generated for that edition (see [Preparing the two copies](#preparing-the-two-copies)) in that folder only, the catalogue as `catalogue.json` and the database made by `osatopia_stage.py` as `bases/world.db`. The season recorded in the database, the catalogue and the NPC that welcomes players have to match. For an older test database, import again from the blank source into another folder and keep the save.
+3. Where the launcher runs, put the same `catalogue.json` in the same relative folder, with the prepared icons, Unity models and Flash pictures beside it as `icons`, `bones` and `frames`. The launcher learns the edition from the server's answer and gives those files to that one client. Keep them on your machine.
+4. Restart the server.
 
-### Accès après le tutoriel
+An edition is a frozen copy: updating Jondo does not update its `content`, `datos` or database.
 
-Le bouton « Quitter le tutoriel » envoie le personnage au Dofusarium. Les deux profils y reprennent le choix du premier Altéré si le personnage l’a manqué ou interrompu dans les salles précédentes. Les emplacements sont une adaptation au trajet du client Unity. Le certificat de VII et les Altérés restent liés aux mêmes objectifs dans toutes les salles. Les PNJ disparaissent du Dofusarium après le choix. Régénérer les deux profils avec les scripts de cette version pour bénéficier de cet accès.
+### Playing
 
-## Contrôle reproductible
+- **On the machine that hosts it.** The launcher's settings list each edition that is up, after your saved servers. Select it and press *Connect to this server*. The client then talks to the edition's own ports, so the classic world stays open and other players can be in both. No remote profile, relay or port change is needed. If the main server is closed, the launcher starts it.
+- **From another computer.** Add a remote server with the host's address and the edition's five ports from the table, or the published ones behind a port redirection.
 
-Depuis le dossier contenant ce fichier, avec Python 3.12. Remplacer les arguments en majuscules par les chemins locaux. Le premier ZIP est celui d’août 2023, le second celui de la version 2.69.3.9. Le dossier CLIENT doit contenir `Dofus_Data`. BASE_MONDE est une base de jeu Jondo sans import Osatopia.
+Each edition has its own accounts: create one there, or use the administrator account every installation has (see the main README).
+
+### After the tutorial
+
+*Leave the tutorial* sends the character to the Dofusarium. In both editions the choice of the first Altéré is offered there again when the character missed it or left it halfway in the earlier rooms. The places are an adaptation to the Unity client's route. VII's deed and the Altérés stay tied to the same objectives in every room, and the NPCs leave the Dofusarium once the choice is made. Both editions have to be generated with this version of the scripts.
+
+## Preparing the two copies
+
+Run everything from this folder with Python 3.12, replacing the arguments in capitals with your own paths. The first archive is from August 2023 (`9217317b`), the second from version 2.69.3.9 (`086f8d63`). `CLIENT` contains `Dofus_Data`. `WORLD_DB` is a Jondo game database without an Osatopia import. `BREED_LOOKS` is that revision's `datos/breed_looks.json`. The output paths must not exist yet.
+
+```text
+python -B osatopia_vii.py ZIP_9217317b vii.json --breed-looks BREED_LOOKS
+python -B osatopia_vii_preview.py CLEAN_REPO vii.json content-vii
+python -B osatopia_stage.py WORLD_DB vii.json world-vii.db
+python -B osatopia_deck.py ZIP_086f8d63 viii.json --breed-looks BREED_LOOKS
+python -B osatopia_content.py CLEAN_REPO viii.json content-viii
+python -B osatopia_stage.py WORLD_DB viii.json world-viii.db
+```
+
+Generate the content from Jondo's original files, before installing any generated JSON. The `--test-incarnam` option of `osatopia_stage.py` is only for VIII's deterministic test fights: it adds three prepared groups.
+
+### Checking the result
 
 ```text
 python -B test_osatopia_sizes.py -v
 python -B test_osatopia_overlays.py -v
-python -B verify_osatopia.py DEPOT_JONDO ZIP_9217317b ZIP_086f8d63 BASE_MONDE CLIENT
+python -B verify_osatopia.py JONDO_REPO ZIP_9217317b ZIP_086f8d63 WORLD_DB CLIENT
 ```
 
-Le contrôle copie les données de référence du dépôt dans un répertoire temporaire, reconstruit deux catalogues et deux copies de base, contrôle les liens de sorts et compare les quatorze fichiers de contenu générés aux signatures attendues. Il ne lance pas le jeu.
+The check copies the repository's data to a temporary folder, rebuilds both catalogues and both databases, checks the spell links and compares the fourteen generated content files with the expected hashes. It does not start the game. The fourteen files must match one verified version together; a partial mix fails. Two are known: Jondo's base data, and the one with the restored achievements, dialogues and Skeunk rooms, for which `overlays-restorations.json` replaces five of the hashes. If the classic world's data changes, compare each season with the world it starts from before accepting a new reference.
 
-Les quatorze fichiers générés pour les deux mondes doivent correspondre ensemble à une version vérifiée. Le contrôle reconnaît les données de base de Jondo et celles qui incluent les restaurations des succès, des dialogues et des salles du Skeunk. Pour cette seconde version, cinq empreintes remplacent celles de la référence initiale dans `overlays-restorations.json`. Les neuf autres restent obligatoires. Un assemblage partiel échoue. Si les données du monde classique évoluent, comparer les différences de chaque saison avec son monde de départ avant de valider une nouvelle référence.
-
-## Contrôle des quêtes sauvegardées
-
-Pour contrôler deux parties déjà jouées, utiliser des sauvegardes hors ligne cohérentes. Si SQLite a conservé des journaux, garder les fichiers associés à chaque base. Depuis ce répertoire, exécuter les commandes suivantes.
+To check two games already played, use consistent offline saves, with SQLite's journal files beside each database if there are any:
 
 ```text
 python -B test_osatopia_saves.py
-python -B verify_quest_saves.py DEPOT_JONDO BASE_MONDE_VII BASE_MONDE_VIII
+python -B verify_quest_saves.py JONDO_REPO VII_WORLD_DB VIII_WORLD_DB
 ```
 
-Le contrôle ouvre les bases en lecture seule et vérifie leur édition. Il compare les listes de quêtes au catalogue 3.6 et au bilan publié. Pour VIII, un même personnage doit avoir terminé les neuf quêtes. Les doublons et les quêtes en cours ne comptent pas. La commande ne publie aucun identifiant de compte ou de personnage. Elle ne prouve ni le déroulement des combats, ni les conditions de jeu, ni les résultats des autres catégories.
+It opens the databases read-only, checks their edition and compares the quests with the 3.6 catalogue and the published result. In VIII a single character must have finished the nine quests; duplicates and quests in progress do not count. It prints no account or character id. It proves neither how the fights went, nor the playing conditions, nor the results of other categories.
 
-## Préparation de deux copies de test
+## Models
 
-Les chemins de sortie ne doivent pas déjà exister. Renseigner pour APPARENCES le fichier `datos/breed_looks.json` de la révision indiquée.
+The scripts read the six packages you supply, under their 40-character names, and the Windows manifests `6.0_2.69.3.9.manifest` and `6.0_3.3.20.19.manifest`. They need Python 3.12, PowerShell, Java and JPEXS Free Flash Decompiler, and a new output folder. Neither the originals nor the pictures produced belong in this repository.
+
+```powershell
+python -B osatopia_models.py MANIFESTS PACKAGES OUTPUT
+python -B prepare_clips.py OUTPUT
+./render_clips.ps1 OUTPUT FFDEC_JAR
+python -B verify_models.py OUTPUT
+python -B check_icons.py CLIENT CATALOGUE_VII CATALOGUE_VIII icon-check.json
+```
+
+Install the output's `3.3.20.19` folder as `bones` (four SHA-256 hashes are allowed, and the client's own references come first) and its `render` folder as `frames`. The pictures are transparent, 512 × 512 pixels, 25 a second, and follow the actors on the map and in fights. The client first tries to resolve the references it lacks and may log a key error before the animation shows. Portraits and bar icons are not drawn this way. The name check of the binary icon catalogues is indicative: it proves neither that they load nor the reassigned numbers.
+
+This is for the 3.6.10.11 client. The mod built for 3.8.2.5 leaves the editions out.
+
+## Icons of version 2.69.3.9
+
+Use the folder of the Windows manifest `6.0_2.69.3.9.manifest` and the eight packages, under their original names. The output must be a new folder whose parent exists.
 
 ```text
-python -B osatopia_vii.py ZIP_9217317b vii.json --breed-looks APPARENCES
-python -B osatopia_vii_preview.py DEPOT_PROPRE vii.json contenu-vii
-python -B osatopia_stage.py BASE_MONDE vii.json monde-vii.db
-python -B osatopia_deck.py ZIP_086f8d63 viii.json --breed-looks APPARENCES
-python -B osatopia_content.py DEPOT_PROPRE viii.json contenu-viii
-python -B osatopia_stage.py BASE_MONDE viii.json monde-viii.db
+python -B osatopia_icons.py MANIFESTS PACKAGES ICONS_OUTPUT vii.json viii.json
 ```
 
-Générer le contenu sur les fichiers Jondo d’origine avant toute installation des fichiers JSON produits. Installer chaque arborescence dans sa propre copie de test, la base correspondante sous `bases/world.db` et le même catalogue JSON côté serveur et client via la variable de processus `JONDO_OSATOPIA_CATALOGUE`. La variante `--test-incarnam` du script de base sert uniquement aux combats de contrôle de la saison VIII.
+The script checks the blocks, the twelve D2P archives and the structure of the PNG files. It writes `controle-8.json`, the twelve archives and, for each season, a folder of pictures with an `icons.json` index: install `ICONS_OUTPUT/vii` or `ICONS_OUTPUT/viii` as that edition's `icons`. The client checks the SHA-256 of the index and then of each picture it asks for. Use trusted files only. Without the folder, this loading is off.
 
-Compiler dans le dépôt Jondo avec le SDK .NET 10. Pour le mod, définir `DOFUS_CLIENT_DIR` sur la copie du client équipée de MelonLoader. L’option `SkipModDeploy` évite de remplacer le mod d’une installation existante.
+VIII has 402 different files, eight of them alteration pictures; VII has 16. For VII the archives lack four portraits, the picture of item 223072 and the Caraboom spell 10629: the client shows the summoning symbol of the same Altéré, as it does for VIII's Altéré items without an icon in the data. These substitutions change no spell, cost or picture of other characters.
+
+## Encounters in Incarnam
+
+In VIII only, the ordinary groups of Incarnam are drawn when the world is created and when groups are renewed. In the seven subareas of monster 7557, any place of an ordinary species of the area can take this model. The server reads the usual numbers from `Subareas`, keeps the size of the groups, leaves the `MapMobs` rows alone and maps 20663 to 444 for the Fields. One more species among the usual N gives a probability of 1/(N+1) for each place. That is a Jondo convention: the historical rate is not known. The capture at the end of a fight is another draw, 50 % without bonus.
+
+To check it, use a world created **without** `--test-incarnam`, with its catalogue and models. Look for the encounters before a fight on the Road of Souls, the Lake, the Forest, the Fields, the Pastures, the Cemetery and the Mine. After a victory, compare the id of the beaten group with those of the map; the group that replaces it may have only ordinary species. As a negative check, repeat it in VII or without a catalogue.
+
+## Treats and exchanges in Osatopia 2
+
+VIII's catalogue has the seven treats and their icons, and the generated trades go in `npcs/barters.json`. Replace the catalogue, the icons and the C# side together, and run `verify_osatopia.py` first: it also checks the percentages by which the four elemental damage bonuses, dodge, lock and the resistances are passed on, for every playable rank of both seasons.
+
+In the Ephemeral Dimension, [Sophrie Louth](https://www.dofuspourlesnoobs.com/l-opportunite-d-un-jour.html) asks five Osatons for a 24-hour alteration. The server reads the environment variable `JONDO_OSATOPIA_CALENDAR`, as `YYYY-MM-DD=id` with commas between days. The day changes at 7:00, server time. The operator chooses the dates, because the complete historical rotation has not been found. Without a valid entry for the day, the exchange is refused before anything is taken.
+
+| Id | Bonus on the sheet and in the loot | Condition in the 2.69 archive |
+|---|---|---|
+| 29 | +125 prospecting | None |
+| 30 | +150 prospecting | Outside dungeons (`Mt=0`) |
+| 31 | +200 prospecting | In dungeons (`Mt=1`) |
+
+[Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2) also restricts bonus 29 to outside dungeons. The archive's name, description and condition field say so only for 30, and the implementation follows the client's data. The effect is kept when changing area, even while its bonus is inactive. The calendar's other rewards are still to be documented.
+
+The trades cover Incarnam's seven species, normal and Kroma. Joëlle's cell on Sophrie's map is an estimate.
+
+## Building and testing
+
+Build with the .NET 10 SDK from the Jondo repository. For the mod, set `DOFUS_CLIENT_DIR` to a copy of the client with MelonLoader; `SkipModDeploy` keeps it from replacing the mod of an existing installation.
 
 ```text
 dotnet build Jondo.Unity.Server -m:1
 dotnet build JondoFix -m:1 -p:SkipModDeploy=true
-dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~TemporisSevenTests"
+dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~Temporis"
 ```
 
-Les tests d’arrivée `TemporisArrivalTests` utilisent les cinq objectifs de VIII installés ou, dans le monde classique, les mêmes conditions créées en mémoire le temps du test. L’intégration du mod, les essais du tutoriel et les combats exigent un vrai client de test. Les modèles se reconstruisent séparément. Les icônes utilisent les huit paquets décrits plus bas. Ce paquet sert à la vérification locale.
+`TemporisArrivalTests` uses VIII's five objectives when they are installed and, in the classic world, the same conditions made in memory. Run `TemporisTreatTests` a second time, in a new process, with `JONDO_OSATOPIA_CATALOGUE` set to the absolute path of `viii.json`: that pass checks how the seven treats are read at start. The tutorial, the fights and the mod need a real client.
 
-## Modèles fournis séparément
-
-Les scripts de reconstruction lisent les six paquets fournis localement et les manifestes Windows `6.0_2.69.3.9.manifest` et `6.0_3.3.20.19.manifest`. Les fichiers d’origine ainsi que les images produites restent en dehors de ce paquet de sources. Les commandes suivantes s’exécutent dans le dossier des scripts avec Python 3.12, PowerShell, Java et JPEXS Free Flash Decompiler. Choisir un répertoire de sortie neuf. Les noms des paquets doivent rester leurs identifiants de 40 caractères.
-
-```powershell
-python -B osatopia_models.py MANIFESTES PAQUETS SORTIE
-python -B prepare_clips.py SORTIE
-./render_clips.ps1 SORTIE CHEMIN_FFDEC_JAR
-python -B verify_models.py SORTIE
-python -B check_icons.py CLIENT CATALOGUE_VII CATALOGUE_VIII controle-icones.json
-```
-
-Le contrôle des noms dans les catalogues binaires d’icônes est indicatif. Il ne valide ni le chargement ni les numéros réaffectés. Une fois la compilation terminée, définir les variables d’environnement pour le seul processus de test avant son démarrage.
-
-- `JONDO_OSATOPIA_CATALOGUE` pointe sur le JSON de la saison concernée. Le client et le serveur doivent lire le même fichier.
-- `JONDO_OSATOPIA_BONES` pointe sur le sous-dossier `3.3.20.19` de la sortie. Quatre empreintes SHA-256 sont autorisées. Les références du client sont prioritaires.
-- `JONDO_OSATOPIA_FRAMES` pointe sur le sous-dossier `render` de la sortie. Le rendu a été essayé sur le client 3.6.10.11. Le chemin de rendu des images est désactivé pour la cible de compilation `JONDO_CLIENT_DECEMBER`.
-- `JONDO_OSATOPIA_TRACE=1` ajoute au journal le modèle et la séquence demandée.
-
-Le module utilise des images transparentes de 512 × 512 pixels à 25 images par seconde. Il suit les acteurs sur la carte et en combat. Le client tente d’abord de résoudre ses références manquantes et peut encore inscrire une erreur de clé avant que la séquence ne s’affiche. Les portraits et icônes de la barre ne passent pas par ce rendu. Les modifications de la carte de présentation et des cinq fiches d’adversaires servant au contrôle visuel sont exclues du correctif.
-
-## Icônes de la version 2.69.3.9
-
-Utiliser le répertoire du manifeste Windows `6.0_2.69.3.9.manifest` et les huit paquets fournis, conservés sous leur nom d’origine. La sortie doit être un nouveau dossier dont le parent existe. Les deux derniers arguments sont les catalogues générés à l’étape de préparation.
-
-```text
-python -B osatopia_icons.py MANIFESTES PAQUETS SORTIE_ICONES vii.json viii.json
-```
-
-Le script vérifie les blocs, les douze archives D2P et la structure des PNG. La sortie attendue comprend `controle-8.json`, les douze archives et deux dossiers d’images avec un index `icons.json` par saison. Le client vérifie l’empreinte SHA-256 de l’index, puis celle de chaque image demandée. Utiliser uniquement des fichiers de confiance.
-
-En plus de `JONDO_OSATOPIA_CATALOGUE`, définir `JONDO_OSATOPIA_ICONS` pour le seul processus du client sur le chemin absolu de `SORTIE_ICONES/vii` ou de `SORTIE_ICONES/viii`. Utiliser le même choix de saison que sur le serveur. Relancer le client pour changer de saison. Pour contrôler le chargement, activer `JONDO_OSATOPIA_TRACE=1` et rechercher `[Osatopia] Icon load` dans le journal du client. Laisser la variable des icônes absente pour désactiver ce chargement.
-
-La version VIII fournit 402 fichiers distincts, dont huit images d’altérations et la version VII en fournit 16. Quatre portraits, l’image d’objet 223072 et le sort Caraboom 10629 ne figurent pas dans ces archives pour VII. Le client reprend alors le symbole d’invocation du même Altéré. Il l’utilise aussi pour les objets d’Altérés de VIII qui n’ont pas d’icône dans les données. Ces substitutions locales ne changent pas les sorts, les coûts ou les images des autres personnages.
-
-## Rencontres à Incarnam
-
-Pour VIII, tester sur une copie de monde créée **sans** `--test-incarnam`. Ce paramètre reste réservé aux essais déterministes historiques et introduit trois groupes préparés. Le générateur des rencontres naturelles laisse les lignes de MapMobs intactes. Le catalogue et les modèles sont nécessaires pour tester le comportement en jeu.
-
-Sous VIII uniquement, les groupes ordinaires d’Incarnam sont tirés à la création du monde et au renouvellement des groupes. Dans les sept sous-zones du monstre 7557, les emplacements des espèces ordinaires de la zone peuvent prendre ce modèle. Le serveur lit les effectifs habituels dans Subareas et garde la taille des groupes. Il rétablit localement la correspondance 20663 vers 444 pour les Champs. Une espèce de plus parmi les N espèces habituelles donne une probabilité de 1/(N+1) par emplacement. C’est une convention de Jondo. La fréquence historique n’a pas été établie. La récupération en fin de combat utilise un tirage distinct de 50 % sans bonus.
-
-```text
-dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~TemporisWildTests"
-```
-
-Contrôler la présence avant combat sur la Route des âmes, au Lac, en Forêt, dans les Champs et les Pâturages, au Cimetière et dans la Mine. Après une victoire, comparer l’identifiant du groupe vaincu à ceux de la carte. Le groupe remplacé peut contenir uniquement des espèces ordinaires. Pour le contrôle négatif, répéter sur le monde VII ou sans catalogue. Les adaptations locales des ports de test et le profil de jeu sont exclus du correctif.
-
-## Croquettes et échanges dans Osatopia II
-
-Le catalogue VIII doit être régénéré avec les sept croquettes et les icônes correspondantes. Il faut remplacer ensemble le catalogue, les icônes et les deux composants C#. Installer également le fichier de troc généré dans `npcs/barters.json` sur la copie de test. Vérifier la concordance des signatures avec `verify_osatopia.py` avant toute utilisation. Le contrôle vérifie les pourcentages de transmission des quatre bonus de dégâts élémentaires, de la fuite, du tacle et des résistances pour chaque rang jouable des deux saisons.
-
-Depuis le dépôt Jondo, exécuter les tests ci-dessous. Relancer ensuite TemporisTreatTests dans un nouveau processus avec `JONDO_OSATOPIA_CATALOGUE` réglée sur le chemin absolu de viii.json. Ce second passage contrôle la lecture des sept croquettes à l’initialisation.
-
-```text
-dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~TemporisDeckTests|FullyQualifiedName~TemporisTreatTests"
-```
-
-Dans la Dimension Éphémère, [Sophrie Louth](https://www.dofuspourlesnoobs.com/l-opportunite-d-un-jour.html) demande cinq Osatons pour une altération de 24 heures. Le monde VIII lit la variable d’environnement `JONDO_OSATOPIA_CALENDAR` au format `AAAA-MM-JJ=identifiant`. Séparer les jours par des virgules. Le jour change à 7 h, heure du serveur. L’opérateur choisit les dates, car la rotation historique complète n’a pas été retrouvée. Sans entrée valide pour le jour du serveur, la remise est bloquée avant tout prélèvement.
-
-| Identifiant | Bonus sur la fiche et au calcul du butin | Condition de l’archive 2.69 |
-|---|---|---|
-| 29 | +125 de prospection | Aucune |
-| 30 | +150 de prospection | Hors donjon (`Mt=0`) |
-| 31 | +200 de prospection | En donjon (`Mt=1`) |
-
-[Le relevé de Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2) indique une restriction hors donjon pour le bonus 29. Le nom, la description et le champ de condition de l’archive fournie n’indiquent cette restriction que pour le 30. L’implémentation suit les données du client. L’effet reste acquis pendant les changements de zone, même quand son bonus est temporairement inactif. Les autres récompenses du calendrier restent à documenter.
-
-Le troc couvre les sept espèces d’Incarnam en version normale et Kroma. Le choix de la cellule de Joëlle est une estimation sur la carte de Sophrie.
+To try the mod by hand, the variables the launcher sets for an edition's client are `JONDO_OSATOPIA_CATALOGUE`, `JONDO_OSATOPIA_ICONS`, `JONDO_OSATOPIA_BONES` and `JONDO_OSATOPIA_FRAMES`, with absolute paths, for that process only and before it starts, and `JONDO_CLIENT_PORT_OFFSET` (1000 or 2000). The launcher clears them all for a classic launch. `JONDO_OSATOPIA_TRACE=1` logs the model and the animation asked for, and the icons as `[Osatopia] Icon load`.

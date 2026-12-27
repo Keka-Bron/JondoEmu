@@ -1,0 +1,99 @@
+using System.Collections.Concurrent;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>What becomes of the fight of a player whose link is gone.</summary>
+public sealed partial class FightHandler
+{
+    /// <summary>Ours: how long its place is kept.</summary>
+    public static readonly TimeSpan Keeping = TimeSpan.FromMinutes(5);
+
+    /// <summary>Those who have come in again and whose world is still loading.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _comingBack = new();
+
+    /// <summary>A link is gone: whoever was fighting keeps its place for a while, and after that it is beaten.</summary>
+    public async Task DropAsync(WakfuConnection client)
+    {
+        _comingBack.TryRemove(client, out _);
+        if (!_fights.TryGetValue(client, out Fight? fight) || fight.IsGame)
+        {
+            await LeaveAsync(client);
+            return;
+        }
+
+        Unask(client);
+        await fight.DropAsync(client);
+        log($"character {client.Character?.Id} is gone from fight {fight.Id}, which keeps its place");
+        _ = GiveUpLaterAsync(client);
+    }
+
+    /// <summary>What somebody eats while everybody takes place counts for the fight.</summary>
+    public Task CureAsync(WakfuConnection client, int state) => In(client, fight => fight.CureAsync(client, state));
+
+    public bool IsFightingWithout(WakfuConnection client, long who) => _fights.TryGetValue(client, out Fight? fight) && fight.Fighters.All(each => each.Id != who);
+
+    public bool AreTogether(WakfuConnection one, WakfuConnection other) => _fights.TryGetValue(one, out Fight? fight) && _fights.TryGetValue(other, out Fight? same) && fight == same;
+
+    /// <summary>Whether the fight of somebody has not begun: until then it can change what it comes with.</summary>
+    public bool IsTakingPlace(WakfuConnection client) => _fights.TryGetValue(client, out Fight? fight) && fight.CanPlace(client);
+
+    /// <summary>A player, or one of its heroes, is played with something else than when it came to the fight.</summary>
+    public Task RearmAsync(WakfuConnection client, long who) => client.Character is not { } character || Challengers is not { } challengers
+        || FollowersOf(client).Prepend(challengers.Of(character, client, client.Builds)).FirstOrDefault(each => each.Id == who) is not { } now ? Task.CompletedTask
+        : In(client, fight => fight.RearmAsync(client, now));
+
+    private async Task GiveUpLaterAsync(WakfuConnection client)
+    {
+        try
+        {
+            await Task.Delay(Keeping, clock);
+            if (!_fights.TryGetValue(client, out Fight? fight))
+                return;
+            await LeaveAsync(client);
+            await fight.PartAsync(client);
+        }
+        catch (Exception e)
+        {
+            log($"a place in a fight could not be given up: {e}");
+        }
+    }
+
+    /// <summary>A character comes into the game: if a fight keeps its place, it is of this link from now on.</summary>
+    /// <returns>Where the character is; null when it is in no fight.</returns>
+    public async Task<Place?> TakeBackAsync(WakfuConnection client, WakfuCharacter character)
+    {
+        if (!_byFighter.TryGetValue(character.Id, out Fight? fight)
+            || fight.Fighters.FirstOrDefault(each => each.Id == character.Id) is not { Gone: false, Who: { IsPlayer: true, Client: { Character: { } known } before } }
+            || !_fights.TryRemove(before, out _))
+            return null;
+        await fight.HandAsync(before, client);
+        client.Run = before.Run;
+        if (!before.Lost)
+        {
+            before.Lost = true;
+            before.HangUp();
+        }
+
+        if (!fight.Over)
+            _fights[client] = fight;
+        _comingBack[client] = 0;
+        return known.Place;
+    }
+
+    /// <summary>The world of a player has loaded: it is shown the fight it had left, if it still goes on.</summary>
+    public async Task ReturnAsync(WakfuConnection client)
+    {
+        if (!_comingBack.TryRemove(client, out _) || client.Character is not { Place: var place } character)
+            return;
+        if (_fights.TryGetValue(client, out Fight? fight))
+        {
+            log($"character {character.Id} is back in fight {fight.Id}");
+            await fight.ReturnAsync(client);
+        }
+        else
+            await client.SendAsync(new ActorTeleport(character.Id, place.X, place.Y, place.Altitude)); // it has ended meanwhile
+    }
+}

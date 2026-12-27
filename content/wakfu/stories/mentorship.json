@@ -1,7 +1,16 @@
 {
-  "about": "Ours: the mentorship: becoming a mentor is offered to new players of level 30 in Astrub.",
+  "about": "Ours: the mentorship: becoming a mentor is offered to new players of level 30 in Astrub; and what else comes to a new player by itself: the first fight, the frescoes of the sanctuary and the pact at level 10.",
   "welcomes": [
+    {"world": 1387, "until": 0, "deed": {"quests": [5163]}},
     {"world": 527, "until": 0, "deed": {"quests": [2966]}}
   ],
-  "goals": {}
+  "snares": [
+    {"world": 1076, "x": 28, "y": -8, "reach": 500, "arriving": true, "when": "not IsAchievementActive(5135) and not IsAchievementComplete(5135)", "deed": {"quests": [5135]}},
+    {"world": 1076, "x": 28, "y": -8, "reach": 500, "arriving": true, "when": "IsAchievementComplete(5135) and not IsAchievementActive(5139) and not IsAchievementComplete(5139)", "deed": {"quests": [5139]}},
+    {"world": 527, "x": 0, "y": 0, "reach": 1000, "arriving": true, "when": "GetRealLevel() >= 10 and GetRealLevel() < 20 and not IsAchievementActive(1647) and not IsAchievementComplete(1647)", "deed": {"quests": [1647]}}
+  ],
+  "goals": {},
+  "areas": [
+    {"name": "Wodents, by the zaap of the Plains", "world": 1076, "x": 20, "y": -12, "radius": 9, "groups": 2, "smallest": 1, "biggest": 2, "maxLevel": 3, "monsters": [5455]}
+  ]
 }

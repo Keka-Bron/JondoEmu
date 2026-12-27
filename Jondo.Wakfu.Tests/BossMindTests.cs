@@ -1,0 +1,185 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class BossMindTests
+{
+    private static FightSpell Scaled(int basis)
+    {
+        var group = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 12, 0, 2, basis);
+        var hit = Does(EffectKind.FireDamage, EffectTargets.InArea) with { Values = [new PerLevel(0, 3)] };
+        return Spell(group) with { Inside = _ => [hit], PerTurn = 1 };
+    }
+
+    [Theory]
+    [InlineData(0, 0, 100, 6)]
+    [InlineData(1, 0, 97, 4)]
+    [InlineData(1, 2, 85, 4)]
+    public void A_state_scaled_attack_has_its_base_level_before_the_first_stack(int basis, int stacks, int hp, int ap)
+    {
+        var spell = Scaled(basis);
+        var (fight, me, target) = Face(spell);
+        if (stacks > 0)
+            target.Lasting.Add(new Lasting(1, spell.Effects[0], me, target, -1) { State = new SpellState(12, 3), Level = stacks });
+        Assert.Equal(ap < 6, new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal((hp, ap), (target.Health, me.ActionPoints));
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(1, 97)]
+    public void A_boss_summon_can_use_a_state_scaled_blow_if_it_will_hit(int basis, int hp)
+    {
+        var (fight, boss, target) = Face(Spell());
+        var helper = boss.Who with { Breed = 18, Spells = [Scaled(basis)] };
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, helper.Breed);
+        var summon = fight.Summon(boss, call, helper, new Cell(2, 0, 0), boss.Team, null)!;
+        MonsterMind.Play(fight, summon);
+        Assert.Equal(hp, target.Health);
+    }
+
+    private static (Fight Fight, Fighter Boss, Fighter Enemy) Face(FightSpell spell)
+    {
+        var place = new Place(1, 0, 0, 0);
+        var boss = new Challenger(-1, ActorKind.Monster, 17, 10, place) { Health = 100, ActionPoints = 6, Spells = [spell] };
+        var enemy = boss with { Id = 1, Kind = ActorKind.Player, Breed = 1, Place = new Place(1, 3, 0, 0) };
+        var area = new MonsterArea(1, 0, 0, 1, 1, [17]) { Boss = 17 };
+        var fight = new Fight(1, new Arena(place, null), [boss], [enemy], new HandClock(), _ => Task.CompletedTask)
+            { Against = new MonsterGroup(-3, area, []) };
+        fight.Fighters[0].Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        return (fight, fight.Fighters[0], fight.Fighters[1]);
+    }
+
+    [Theory]
+    [InlineData(0, 100, 6)]
+    [InlineData(1, 95, 4)]
+    [InlineData(2, 91, 4)]
+    public void Only_the_blow_of_the_current_state_level_fires(int level, int health, int points)
+    {
+        var low = Does(EffectKind.FireDamage, Enemy, 5) with { Criterion = "HasState(7, 1, \"caster\")" };
+        var high = Does(EffectKind.FireDamage, Enemy, 9) with { Criterion = "HasState(7, 2, \"caster\")" };
+        var (fight, me, target) = Face(Spell(low, high) with { PerTurn = 1, Criterion = "HasState(7, \"caster\") and HasStateFromLevel(7, 1, \"caster\")" });
+        if (level > 0)
+            me.Lasting.Add(new Lasting(1, low, me, me, -1) { State = new SpellState(7, 2), Level = level });
+        MonsterMind.Play(fight, me);
+        Assert.Equal((health, points), (target.Health, me.ActionPoints));
+    }
+
+    [Fact]
+    public void Removing_armour_is_only_useful_while_the_enemy_has_some()
+    {
+        var group = Does(EffectAction.OneAfterAnother, EffectTargets.InArea);
+        var loss = Does(EffectAction.ArmorLoss, EffectTargets.InArea, 15);
+        var gift = Does(EffectAction.ArmorGift, EffectTargets.InArea, 0);
+        var (fight, me, target) = Face(Spell(group) with { Inside = _ => [loss, gift] });
+        target.Armor = 10;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((0, 100, 4), (target.Armor, target.Health, me.ActionPoints));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(FightProperty.Rooted)]
+    [InlineData(FightProperty.Stabilized)]
+    [InlineData(FightProperty.CannotBeMoved)]
+    public void A_pull_stops_at_contact_and_respects_movement_immunity(int property)
+    {
+        var group = Does(EffectAction.Group, Enemy);
+        var pull = Does(EffectAction.Pull, EffectTargets.InArea, 3);
+        var (fight, me, target) = Face(Spell(group) with { Inside = _ => [pull] });
+        if (property != 0)
+            target.Lasting.Add(new Lasting(1, Does(EffectAction.Property, Enemy), me, target, -1) { Value = property });
+        MonsterMind.Play(fight, me);
+        Assert.Equal(property == 0 ? (1, 4) : (3, 6), (target.Cell.X, me.ActionPoints));
+        Assert.Equal(100, target.Health);
+    }
+
+    [Fact]
+    public void A_random_push_preview_leaves_the_direction_draw_for_the_cast()
+    {
+        var (fight, me, _, enemy) = TacticsTests.Party();
+        var run = new SpellRun(fight, Spell(Does(EffectAction.Push, Enemy, 1, 0, 6)));
+        Assert.True(run.CanAffect(me, enemy));
+        Assert.Equal(TacticsTests.Party().Fight.Next(int.MaxValue), fight.Next(int.MaxValue));
+        Assert.Equal(new Cell(3, 0, 0), enemy.Cell);
+    }
+
+    [Fact]
+    public void A_push_from_the_aimed_cell_cannot_move_its_occupant()
+    {
+        var spell = Spell(Does(EffectAction.Push, Enemy, 1, 0, 5));
+        var (fight, me, target) = Face(spell);
+        Assert.False(new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal((6, 3), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(7, true)]
+    [InlineData(1, true)]
+    public void A_push_checks_the_first_cell_in_its_actual_direction(int direction, bool moves)
+    {
+        var spell = Spell(Does(EffectAction.Push, Enemy, 1, 0, direction)) with { PerTurn = 1 };
+        var (fight, me, target) = Face(spell);
+        me.Direction = 5;
+        target.Direction = 1;
+        target.Cell = new Cell(1, 0, 0);
+        Assert.Equal(moves, new SpellRun(fight, spell).CanAffect(me, target));
+        Assert.Equal(5, me.Direction);
+        MonsterMind.Play(fight, me);
+        Assert.Equal(moves ? (4, 2) : (6, 1), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Theory]
+    [InlineData(FightProperty.Stabilized, true)]
+    [InlineData(FightProperty.Rooted, false)]
+    [InlineData(FightProperty.CannotBeMoved, false)]
+    public void A_push_can_ignore_stabilization_without_ignoring_other_restrictions(int property, bool moves)
+    {
+        var push = Does(EffectAction.Push, Enemy, 1) with { Marks = [(int)EffectMark.MovesStabilized] };
+        var spell = Spell(push) with { PerTurn = 1 };
+        var (fight, me, target) = Face(spell);
+        target.Lasting.Add(new Lasting(1, Does(EffectAction.Property, Enemy), me, target, -1) { Value = property });
+        Assert.Equal(moves, new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(moves ? (4, 4) : (6, 3), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Fact]
+    public void Previewing_a_push_does_not_turn_the_boss_or_apply_its_temporary_state()
+    {
+        var group = Does(EffectAction.Group, EffectTargets.Caster) with { Id = 10 };
+        var grant = Does(EffectAction.PutState, EffectTargets.Caster, 7, 1, -1);
+        var line = Does(EffectAction.GroupOnTargets, Enemy, 2) with { Id = 11, Area = AreaShape.T, AreaSize = [0, 5] };
+        var scale = Does(EffectAction.GroupByState, EffectTargets.InArea, 0, 0, 1, 0, 0, 0, 7, 1, 1, 0) with { Id = 12 };
+        var push = Does(EffectAction.Push, EffectTargets.InArea, 2);
+        var spell = Spell(group) with
+        {
+            PerTarget = 1, StateOf = id => new SpellState(id, 1) { Turns = new(-1, 0) },
+            Inside = e => e.Id switch { 10 => [grant, line], 11 => [scale], 12 => [push], _ => [] },
+        };
+        var (fight, me, target) = Face(spell);
+        me.Direction = 5;
+        Assert.True(new SpellRun(fight, spell).CanAffect(me, target));
+        Assert.Null(me.InState(7));
+        Assert.Equal((5, 3, 6), (me.Direction, target.Cell.X, me.ActionPoints));
+        MonsterMind.Play(fight, me);
+        Assert.Equal((5, 4), (target.Cell.X, me.ActionPoints));
+    }
+
+    [Fact]
+    public void A_free_unlimited_script_is_not_a_normal_attack()
+    {
+        var (fight, me, target) = Face(Spell(Does(EffectAction.Push, Enemy, 1)) with { Cost = 0 });
+        MonsterMind.Play(fight, me);
+        Assert.Equal(3, target.Cell.X);
+    }
+}

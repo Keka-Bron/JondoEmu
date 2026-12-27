@@ -9,6 +9,46 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>What waits for something to happen, and what changes the thing that set it off.</summary>
 public sealed class TriggerTests
 {
+    [Fact]
+    public void The_quest_solver_can_discover_questions_behind_a_failed_gate()
+    {
+        var asked = new List<string>();
+        bool holds = Criterion.Holds("Eligible() and (Item() or Quest())", (name, _) =>
+        {
+            asked.Add(name);
+            return 0;
+        }, inspectAll: true);
+        Assert.False(holds);
+        Assert.Equal(["eligible", "item", "quest"], asked);
+    }
+
+    [Theory]
+    [InlineData("if true then Pick() else GetRandomNumber(5)")]
+    [InlineData("if 0 then GetRandomNumber(5) else Pick()")]
+    [InlineData("value = if 1 then Pick() else if Roll() then Roll() else Roll(); value == 1")]
+    [InlineData("Pick() or GetRandomNumber(5)")]
+    [InlineData("0 and GetRandomNumber(5) or Pick()")]
+    [InlineData("Pick() && (1 || Check(GetRandomNumber(5)))")]
+    [InlineData("0 || (0 && Roll()) || Pick()")]
+    [InlineData("if false then Roll() else Pick()")]
+    public void Unused_branches_do_not_consume_random_draws_or_ask_for_values(string condition)
+    {
+        var asked = new List<string>();
+        bool holds = Criterion.Holds(condition, (name, _) =>
+        {
+            asked.Add(name);
+            return name == "pick" ? 1 : 0;
+        });
+        Assert.True(holds);
+        Assert.Equal(["pick"], asked);
+    }
+
+    [Theory]
+    [InlineData("1 or (Roll() + )")]
+    [InlineData("if 1 then 1 else Roll(")]
+    public void Skipped_branches_must_still_parse(string condition) =>
+        Assert.False(Criterion.Holds(condition, (_, _) => throw new InvalidOperationException()));
+
     private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
 
     /// <summary>A group that waits on whoever it falls on until something of a list happens.</summary>
@@ -135,7 +175,7 @@ public sealed class TriggerTests
     public void A_group_takes_its_level_from_what_somebody_has()
     {
         SpellEffect blow = Does(EffectKind.FireDamage, EffectTargets.Anybody) with { Id = 80, Values = [new PerLevel(0, 0.5f)] };
-        SpellEffect byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 1, 0, 0, 0, 1, 4) with { Id = 50 }; // of the health it lacks
+        SpellEffect byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 4) with { Id = 50 }; // of the health it lacks
         FightSpell spell = Spell(byHealth) with { Inside = effect => effect.Id == 50 ? [blow] : [] };
         var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
         one.Hurt(40);
@@ -298,6 +338,21 @@ public sealed class TriggerTests
         Assert.InRange(summon.Health, 2, 99);
         Assert.Equal(summon.MostHealth, summon.Health);
         Assert.DoesNotContain(summon, fight.Order);
+    }
+
+    /// <summary>The Turret of the Foggernaut: a hit would do for it without its share of the health of who puts it.</summary>
+    [Fact]
+    public void A_turret_of_the_client_stands_on_a_share_of_the_health_of_its_owner()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int turret = 7700;
+        var book = new SpellBook(client);
+        FightSpell calls = new FightSpells(book, Monster.All(client)).Of(book.Spell(turret)!, 200);
+        var (fight, me, _, _) = Met(calls, (5, 0), (9, 0));
+        me.SetHealth(10_000, true);
+        Assert.True(fight.Cast(me, calls, new Cell(2, 0, 0)));
+        Assert.Equal(1 + 3_000, fight.Fighters[3].MostHealth);
     }
 
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>

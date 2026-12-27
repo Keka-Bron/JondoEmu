@@ -47,8 +47,8 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int BaseActionPoints => Level >= 100 ? 7 : 6;
     public const int BaseMovementPoints = 3;
     public int MaxLife => 50 + 5 * (Level - 1) + Progress.Vitality + Gear.GetValueOrDefault("vitality");
-    public int ActionPoints => BaseActionPoints + Gear.GetValueOrDefault("ap");
-    public int MovementPoints => BaseMovementPoints + Gear.GetValueOrDefault("mp");
+    public int ActionPoints => ServerSettings.Capped(BaseActionPoints + Gear.GetValueOrDefault("ap"), Dofus2Rules.Current.MaxActionPoints);
+    public int MovementPoints => ServerSettings.Capped(BaseMovementPoints + Gear.GetValueOrDefault("mp"), Dofus2Rules.Current.MaxMovementPoints);
 
     /// <summary>A characteristic with what the worn items add to it.</summary>
     public int Total(string stat) => Gear.GetValueOrDefault(stat) + stat switch
@@ -389,6 +389,8 @@ internal static class Dofus2World
         await Dofus2Systems.EachAsync(s => s.EnterAsync(player));
         if (fighting) await player.Fight!.BringBackAsync(player);
         else await SendCurrentMapAsync(player);
+        if (Dofus2Rules.Current.WelcomeMessage is { Length: > 0 } words)
+            await player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 0, Parameters = [words] });
     }
 
     private static Task SendCurrentMapAsync(Dofus2Player player) =>
@@ -740,6 +742,12 @@ internal static class Dofus2World
 
     private static readonly ConcurrentDictionary<long, Dofus2Player> Connected = new();
 
+    /// <summary>The connected characters somebody plays: those the server plays by itself are not among them.</summary>
+    public static IEnumerable<Dofus2Player> People => Online.Where(p => !p.Connection.Simulated);
+
+    /// <summary>A connected character by its id.</summary>
+    public static Dofus2Player? Playing(long characterId) => Connected.GetValueOrDefault(characterId);
+
     /// <summary>A connected character by its name, whatever its case.</summary>
     public static Dofus2Player? Named(string name) =>
         Online.FirstOrDefault(p => string.Equals(p.Character.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -747,6 +755,9 @@ internal static class Dofus2World
     /// <summary>A character standing on the map, by its actor id.</summary>
     public static Dofus2Player? OnMap(long mapId, long actorId) =>
         MapActors.TryGetValue(mapId, out var actors) ? actors.Values.FirstOrDefault(p => p.ActorId == actorId) : null;
+
+    /// <summary>Whether somebody real stands on the map.</summary>
+    public static bool HasPeople(long mapId) => MapActors.TryGetValue(mapId, out var actors) && actors.Values.Any(p => !p.Connection.Simulated);
 
     public static int CountOn(long mapId) => MapActors.TryGetValue(mapId, out var actors) ? actors.Count : 0;
 

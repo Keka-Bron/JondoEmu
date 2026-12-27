@@ -17,6 +17,11 @@ public sealed class WeatherHandler(TimeProvider clock)
     /// <summary>What those who govern a territory have changed of its weather, by who looks after it, and from when until when.</summary>
     public Func<int, (ClimateBonus Bonus, DateTimeOffset Since, DateTimeOffset Until)?> ChangeOf { get; set; } = _ => null;
 
+    /// <summary>What the operator of the server has changed, as it stands now: the weather is of the date the world is held at.</summary>
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
+    private DateTimeOffset Today => new(YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar), TimeSpan.Zero);
+
     public void UseClient(string folder, Territories territories)
     {
         IReadOnlyDictionary<int, Resource> resources = Resource.All(folder);
@@ -26,15 +31,18 @@ public sealed class WeatherHandler(TimeProvider clock)
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WeatherRequest"] = (client, _) =>
         client.Character is { Place: var place } && _territories?.At(place) is { } here && ForecastOf(here.Id) is { } forecast ? client.SendAsync(new WeatherHistory(forecast)) : Task.CompletedTask;
 
-    private ClimateBonus? BonusOn(int protector, long day) =>
-        ChangeOf(protector) is var (bonus, since, until) && until > WeatherCalendar.BeginningOf(day) && since < WeatherCalendar.BeginningOf(day + 1) ? bonus : null;
+    private ClimateBonus? BonusOn(int protector, long day)
+    {
+        TimeSpan held = clock.GetUtcNow() - Today;               // whoever governs has bought it by the clock
+        return ChangeOf(protector) is var (bonus, since, until) && until > WeatherCalendar.BeginningOf(day) + held && since < WeatherCalendar.BeginningOf(day + 1) + held ? bonus : null;
+    }
 
     /// <summary>The weather of a territory from now on; null when there is nobody to look after it.</summary>
     public WeatherForecast? ForecastOf(int protector)
     {
         if (!_climates.TryGetValue(protector, out Climate? climate))
             return null;
-        long today = WeatherCalendar.At(clock.GetUtcNow()).Day;
+        long today = WeatherCalendar.At(Today).Day;
         DayWeather[] days = [.. Enumerable.Range(0, DaysAhead).Select(ahead => climate.DayOf(today + ahead, BonusOn(protector, today + ahead)))];
         return new WeatherForecast(days, days.Select(day => day.Season).Distinct().ToDictionary(season => season, climate.Within));
     }
@@ -43,7 +51,7 @@ public sealed class WeatherHandler(TimeProvider clock)
     {
         if (!_climates.TryGetValue(protector, out Climate? climate))
             return null;
-        DateTimeOffset now = clock.GetUtcNow();
+        DateTimeOffset now = Today;
         var (day, gone) = WeatherCalendar.At(now);
         DayWeather today = climate.DayOf(day, BonusOn(protector, day));
         return new WeatherInformation(now, (int)MathF.Round(climate.TemperatureAt(day, gone)), climate.GustAt(today, day, gone), today);

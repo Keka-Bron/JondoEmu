@@ -22,6 +22,12 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         handlers["EnterHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
         handlers["VisitHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
         handlers["LeaveHavenBagRequest"] = (client, _) => LeaveAsync(client);
+        handlers["HavenBagKickRequest"] = (client, body) =>
+        {
+            long guest = body.Long();
+            return IsAtHome(client) && guest != client.Character!.Id && population.Everybody().FirstOrDefault(each => each.Character?.Id == guest) is { } visitor
+                && visitor.Character!.Place.IsWith(client.Character.Place) ? LeaveAsync(visitor) : Task.CompletedTask;
+        };
         handlers["HavenBagStaysRequest"] = (client, body) =>
         {
             bool stays = body.Bool();

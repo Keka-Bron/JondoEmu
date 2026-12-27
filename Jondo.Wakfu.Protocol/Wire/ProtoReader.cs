@@ -51,6 +51,8 @@ public sealed class ProtoReader
 
     public long? Number(int field) => _fields.Where(each => each.Field == field && each.Inside is null).Select(each => (long?)each.Number).LastOrDefault();
 
+    public IEnumerable<long> Numbers(int field) => _fields.Where(each => each.Field == field && each.Inside is null).Select(each => (long)each.Number);
+
     public string? Text(int field) =>
         _fields.LastOrDefault(each => each.Field == field && each.Inside is not null).Inside is { } bytes ? System.Text.Encoding.UTF8.GetString(bytes) : null;
 

@@ -28,6 +28,9 @@ namespace Jondo.Unity.Server.Network
 
             /// <summary>Where it was launched from. It groups the clients of one same person.</summary>
             public string Ip { get; init; } = "";
+
+            /// <summary>The loopback ports the client was started on; the classic ones but for an edition's own.</summary>
+            public LaunchPorts Ports { get; init; } = LaunchPorts.Classic;
             public DateTime CreatedAtUtc { get; init; }
 
             /// <summary>
@@ -70,7 +73,7 @@ namespace Jondo.Unity.Server.Network
         private static int _nextInstanceId;
 
         public static Launch Register(long accountId, string launcherToken, string hash, string language,
-                                      string ip = "")
+                                      string ip = "", LaunchPorts? ports = null)
         {
             if (accountId <= 0) throw new ArgumentOutOfRangeException(nameof(accountId));
             if (string.IsNullOrWhiteSpace(hash)) throw new ArgumentException("A launch hash is required.", nameof(hash));
@@ -110,6 +113,7 @@ namespace Jondo.Unity.Server.Network
                     LauncherToken = launcherToken ?? "",
                     Language = string.IsNullOrWhiteSpace(language) ? "es" : language,
                     Ip = deDonde,
+                    Ports = ports ?? LaunchPorts.Classic,
                     CreatedAtUtc = DateTime.UtcNow,
                     LastSeenUtc = DateTime.UtcNow,
                 };
@@ -131,7 +135,14 @@ namespace Jondo.Unity.Server.Network
             gameSession = "";
             lock (RegistrationGate)
             {
-                if (string.IsNullOrWhiteSpace(hash) || !ByHash.TryGetValue(hash, out var launch)) return false;
+                if (string.IsNullOrWhiteSpace(hash)) return false;
+                // The Wakfu client introduces itself again each time its player presses «Play», with the
+                // hash it was started with: a released one comes back as it does with its session.
+                if (!ByHash.TryGetValue(hash, out var launch))
+                {
+                    launch = Retired.Values.Select(each => each.Launch).FirstOrDefault(each => each.Hash == hash && each.InstanceId == instanceId);
+                    if (launch is null || !TryResume(launch)) return false;
+                }
                 if (launch.InstanceId != instanceId || !IsCurrent(launch)) return false;
 
                 // Publish the session while the launch is still registered. Removal shares this gate.
@@ -169,8 +180,13 @@ namespace Jondo.Unity.Server.Network
         private static bool TryResume(string gameSession, out Launch found)
         {
             found = null!;
-            if (!Retired.TryGetValue(gameSession, out var retired)) return false;
-            var launch = retired.Launch;
+            if (!Retired.TryGetValue(gameSession, out var retired) || !TryResume(retired.Launch)) return false;
+            found = retired.Launch;
+            return true;
+        }
+
+        private static bool TryResume(Launch launch)
+        {
             if (ByAccount.ContainsKey(launch.AccountId)) return false;
 
             ByHash[launch.Hash] = launch;
@@ -181,7 +197,6 @@ namespace Jondo.Unity.Server.Network
                 Retired.TryRemove(pair.Key, out _);
             }
             Console.WriteLine($"[Launches] Account {launch.AccountId} is back with its released launch {launch.InstanceId}.");
-            found = launch;
             return true;
         }
 
@@ -242,6 +257,10 @@ namespace Jondo.Unity.Server.Network
         /// </remarks>
         public static bool TryGetByAccount(long accountId, out Launch? launch)
             => ByAccount.TryGetValue(accountId, out launch);
+
+        /// <summary>The loopback ports the account's client talks to.</summary>
+        public static LaunchPorts PortsOf(long accountId)
+            => TryGetByAccount(accountId, out var launch) && launch != null ? launch.Ports : LaunchPorts.Classic;
 
         public static int ActiveCount => ByAccount.Count;
 
@@ -325,7 +344,7 @@ namespace Jondo.Unity.Server.Network
                     var visto = launch.LastSeenUtc == default ? launch.CreatedAtUtc : launch.LastSeenUtc;
                     if (ahora - visto < cuanto) continue;
                     // An idle connected account remains active even without a recent Zaap call.
-                    if (SessionRegistry.HasConnected(launch.AccountId)) continue;
+                    if (SessionRegistry.HasConnected(launch.AccountId) || Wakfu.WakfuFrontend.HasConnected(launch.AccountId)) continue;
 
                     // Kept aside rather than forgotten: a client at its title screen is just as quiet.
                     foreach (var sesion in ByGameSession.Where(p => ReferenceEquals(p.Value, launch)).ToList())

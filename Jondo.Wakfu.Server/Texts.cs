@@ -13,7 +13,19 @@ internal static class Texts
         "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
         "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.");
 
-    private static string In(string language, string en, string es, string fr, string pt) => language switch
+    public static string CannotAttack(string language, string who) => In(language,
+        $"You cannot attack {who}: both of you need a pact, you cannot be in one group, and its level cannot be far above yours.",
+        $"No puedes atacar a {who}: hace falta que los dos tengáis un pacto, que no vayáis en el mismo grupo y que su nivel no sea muy superior al tuyo.",
+        $"Vous ne pouvez pas attaquer {who} : il faut un pacte des deux côtés, des groupes différents et un niveau pas trop supérieur au vôtre.",
+        $"Você não pode atacar {who}: os dois precisam de um pacto, de grupos diferentes e de um nível não muito superior ao seu.");
+
+    public static string NotNow(string language, string who) => In(language,
+        $"{who} cannot fight now.", $"{who} no puede combatir ahora.", $"{who} ne peut pas combattre maintenant.", $"{who} não pode lutar agora.");
+
+    public static string Reported(string language, string by, string who) => In(language,
+        $"{by} says that {who} is played by a machine.", $"{by} dice que a {who} lo juega una máquina.", $"{by} dit que {who} est joué par une machine.", $"{by} diz que {who} é jogado por uma máquina.");
+
+    internal static string In(string language, string en, string es, string fr, string pt) => language switch
     {
         "es" => es,
         "fr" => fr,

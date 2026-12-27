@@ -35,6 +35,23 @@ public sealed class FightTests
         });
 
     [Fact]
+    public async Task A_passive_can_ask_for_the_current_turn_before_the_first_fighter()
+    {
+        var clock = new HandClock();
+        var opening = SpellRunTests.Does(EffectKind.FireDamage, EffectTargets.InArea | EffectTargets.Enemies, 2)
+            with { Criterion = "GetCurrentFighterId() = 0", Area = AreaShape.Circle, AreaSize = [6] };
+        var one = Beast(-1, 0, 100, Bite) with { Passives = [SpellRunTests.Spell(opening)] };
+        var ended = new TaskCompletionSource<FightResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fight = Of(one, Beast(-2, 2, 12), clock, ended.SetResult);
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        var result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(result.Winners);
+        Assert.Equal(1, result.Rounds);
+        Assert.Null(fight.Current);
+    }
+
+    [Fact]
     public async Task They_come_together_and_the_stronger_one_wins()
     {
         var clock = new HandClock();
@@ -79,6 +96,17 @@ public sealed class FightTests
         Assert.Equal(3, told.Count(each => each is FighterDeath));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(17)]
+    public void The_result_keeps_the_boss_of_the_room(int boss)
+    {
+        var area = new MonsterArea(1, 0, 0, 1, 1, [17]) { Dungeon = 3, Boss = boss };
+        var fight = new Fight(7, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 100)], [Beast(-2, 1, 10)],
+            new HandClock(), _ => Task.CompletedTask) { Against = new MonsterGroup(-3, area, []) };
+        Assert.Equal(boss, new FightResult(fight, [], []).DungeonBoss);
+    }
+
     [Fact]
     public async Task In_a_rift_others_come_as_soon_as_all_are_beaten_until_the_last_round()
     {
@@ -94,6 +122,7 @@ public sealed class FightTests
         FightResult result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
         Assert.Equal((4, 6, Fight.RiftRounds), (fight.Wave, result.Fallen.Count, result.Rounds));
+        Assert.Equal(0, result.DungeonBoss);
         Assert.Equal([-1L], result.Winners.Select(each => each.Id));
         Assert.Equal([2, 3, 4], told.OfType<MonsterWave>().Select(each => each.Wave));
         List<long> expected = [];                        // as above, with the new ones in between
@@ -203,6 +232,11 @@ public sealed class FightTests
         var sheet = new FighterSheet(-5, ActorKind.Monster, 0, 4015, new Cell(1, 2, 3), 1, 1071, 9) { Level = 12 };
         byte[] monster = sheet.Pack(), player = (sheet with { Kind = ActorKind.Player }).Pack();
         Assert.Equal(player.Length + 2, monster.Length); // level and states, instead of an empty list
+        Assert.Equal(0, BinaryPrimitives.ReadInt16BigEndian(monster.AsSpan(^2)));
+        Assert.Equal(0, BinaryPrimitives.ReadInt16BigEndian(player.AsSpan(^2)));
+        byte[] lowered = (sheet with { Kind = ActorKind.Player, IsLowered = true }).Pack();
+        Assert.Equal(player[..^2], lowered[..^2]);
+        Assert.Equal(12, BinaryPrimitives.ReadInt16BigEndian(lowered.AsSpan(^2)));
     }
 
     [Fact]

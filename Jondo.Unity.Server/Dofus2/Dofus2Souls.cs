@@ -49,6 +49,7 @@ internal static class Dofus2Souls
     {
         var soul = Of(player.Character.Id);
         if (soul.State != Alive) return;
+        if (Dofus2Rules.Current.NoEnergyLoss) return;
         int lost = Math.Min(soul.Energy, LostPerLevel * player.Level);
         soul.Energy -= lost;
         if (soul.Energy == 0) soul.State = Tomb;

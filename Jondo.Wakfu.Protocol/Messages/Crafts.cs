@@ -23,6 +23,9 @@ public sealed record ResourcesAppear(int SquareX, int SquareY, IReadOnlyList<Gro
 /// <summary>A resource goes to another of its steps.</summary>
 public sealed record ResourceGrows(int X, int Y, int Altitude, int Step) : IToClient
 {
+    /// <summary>It falls, and there is nothing left of it.</summary>
+    public const int Gone = 0;
+
     public void Write(WireWriter writer) => writer.Int(X).Int(Y).Short(Altitude).Short(Step).Long(0).Int(0);
 }
 
@@ -41,10 +44,16 @@ public sealed record PlantStarts(long CharacterId, int X, int Y, int Craft, int 
     public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Planting).Long(CharacterId).Int(Craft).Int(Milliseconds).Int(Gesture).Int(X).Int(Y);
 }
 
+/// <summary>How the planting of a seed has gone: only then does the client go on to the next cell the player has marked.</summary>
+public sealed record PlantEnds(long Seed, bool Planted) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Seed).Int(1).Bool(Planted);
+}
+
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Resting = 1, Planting = 2, Collecting = 3, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20;
+    public const short Resting = 1, Planting = 2, Collecting = 3, Dead = 4, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }
@@ -93,6 +102,15 @@ public sealed record MonsterOffers(long Monster, int What, bool Still) : IToClie
     public void Write(WireWriter writer) => writer.Long(Monster).Int(What).Bool(Still);
 }
 
+/// <summary>A monster of the world gets one of its properties.</summary>
+public sealed record MonsterProperty(long Monster, byte Property) : IToClient
+{
+    /// <summary>It is a body on the ground.</summary>
+    public const byte Dead = 19;
+
+    public void Write(WireWriter writer) => writer.Long(Monster).Byte(Property);
+}
+
 /// <summary>The player has done, or left, what it was busy with.</summary>
 public sealed record OccupationEndRequest(byte State, short Occupation)
 {
@@ -129,6 +147,12 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILoo
         all.Message(2, service);
         writer.Int(1).Int(CraftsBlock).Block(all.ToArray());
     }
+}
+
+/// <summary>The player can work in a craft from now on.</summary>
+public sealed record CraftLearnt(int Craft) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Craft);
 }
 
 /// <summary>More experience in a craft.</summary>

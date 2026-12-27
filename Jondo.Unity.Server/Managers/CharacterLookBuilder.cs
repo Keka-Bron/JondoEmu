@@ -185,7 +185,8 @@ public static class CharacterLookBuilder
             return MonsterMessages.Look(mutation.Look, false);
         if (purpose == CharacterLookPurpose.Map)
         {
-            string? disguise = SlotLooks.DisguiseLook(SlotLooks.Of(session, character.Id));
+            string? disguise = DragonTransformations.Look(DragonTransformations.Current(character.Id))
+                ?? SlotLooks.DisguiseLook(SlotLooks.Of(session, character.Id));
             if (disguise != null) return MonsterMessages.Look(disguise, false);
         }
         return null;

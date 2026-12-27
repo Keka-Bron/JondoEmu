@@ -36,10 +36,11 @@ public sealed class CharacterHandler(
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
+        await client.SendAsync(new SystemConfiguration(settings.Rules().CharactersPerAccount));
+        await client.SendAsync(WorldEntry.ClockOf(settings.Rules().Calendar));       // no pet nor mount can be read before it, and a breed looks at it there
         await looks.TellAsync(client);
         await Telling(client);
         await items.SendOutfitsAsync(client, owned);
-        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));       // one of the breeds looks at it on that screen
         await client.SendAsync(new CharacterList([.. owned.Select(character => (WorldEntry.SheetOf(character) with { Worn = items.Seen(character) }).ForTheList())]));
     }
 
@@ -69,11 +70,14 @@ public sealed class CharacterHandler(
     {
         if (!CharacterNames.IsValid(request.Name))
             return (CreationCode.InvalidName, null);
-        if (characters.Of(account.Id).Count >= settings.CharactersPerAccount)
+        if (characters.Of(account.Id).Count >= settings.Rules().CharactersPerAccount)
             return (CreationCode.TooMany, null);
 
         WakfuCharacter? made = characters.Add(
-            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, settings.Start));
+            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, request.Tutorial ? settings.Start : settings.StartWithoutTutorial)
+            {
+                Experience = Data.Experience.Of(settings.Rules().StartingLevel),
+            });
         return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
     }
 

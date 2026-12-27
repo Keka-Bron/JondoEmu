@@ -30,19 +30,20 @@ public sealed partial class Fight
     /// <summary>Whether a creature is in its place: neither in the fight nor resting from it.</summary>
     internal bool IsReady(Fighter master, Captive? creature) =>
         creature is not null
-        && !_fighters.Exists(each => each.Alive && each.Summoner == master && each.Captive == creature.Place)
+        && !_fighters.Exists(each => each.Present && each.Summoner == master && each.Captive == creature.Place)
         && (!master.CameBack.TryGetValue(creature.Place, out int round) || _round - round >= Math.Clamp(Recharge + master.Stat(FighterStat.GobgobRecharge), 0, LongestRecharge));
 
     /// <summary>Calls the chosen creature, at the level of who calls it.</summary>
     /// <param name="main">How much it has of what makes it strong, in hundredths.</param>
     /// <param name="rest">The same for its lock, its dodge and its initiative.</param>
     /// <param name="after">How many turns after the one of its master comes its own.</param>
-    internal bool SummonCaptive(Fighter master, SpellEffect effect, Func<int, int, Challenger?> summonOf, Cell cell, int main, int rest, int after)
+    internal bool SummonCaptive(Fighter master, SpellEffect effect, Func<int, int, Challenger?> summonOf, Cell cell, int main, int rest, int after,
+        Happening? arrival = null)
     {
         if (master.Who.Gobgob is not { } gobgob || gobgob.At(gobgob.Chosen) is not { } creature || !IsReady(master, creature)
             || summonOf(creature.Kind, master.Who.Level) is not { } kind)
             return false;
-        int Has(FighterStat stat, int value) => Blow.Round(value * (MainStats.Contains(stat) ? main : OtherStats.Contains(stat) ? rest : 100) / 100f);
+        int Has(FighterStat stat, int value) => Blow.Percent(value, MainStats.Contains(stat) ? main : OtherStats.Contains(stat) ? rest : 100);
         Challenger who = kind with
         {
             Name = creature.Name,
@@ -50,7 +51,7 @@ public sealed partial class Fight
             Initiative = Has(FighterStat.Initiative, kind.Initiative),
             Stat = stat => Has(stat, kind.Stat(stat)),
         };
-        return Summon(master, effect, who, cell, master.Team, null, after, (creature.Place, main / 100f, rest / 100f)) is not null;
+        return Summon(master, effect, who, cell, master.Team, null, after, captive: (creature.Place, main / 100f, rest / 100f), arrival: arrival) is not null;
     }
 
     /// <summary>A creature goes back to the Gobgob of its master.</summary>

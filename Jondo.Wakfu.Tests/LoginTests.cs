@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.IO.Compression;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
@@ -47,6 +48,52 @@ public sealed class LoginTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_default_world_has_illustrations_in_the_installed_client()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        int id = new WakfuSettings().ServerId;
+        using ZipArchive ui = ZipFile.OpenRead(Path.Combine(client, "contents", "gui_jar", "gui.jar"));
+        void Present(string name) => Assert.True(ui.GetEntry(name) is { Length: > 0 }, name);
+        Present($"server/{id}.tga");
+        Present($"server/serverTiles/{id}.tga");
+        foreach (string size in new[] { "small", "big" })
+            foreach (string variant in new[] { "", "-BackgroundOnly", "-BlackAndWhite" })
+                Present($"server/background/{size}/{id}{variant}.tga");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(9)]
+    [InlineData(42)]
+    public async Task An_explicit_world_id_is_preserved_in_the_list_counts_and_ticket(int id)
+    {
+        var settings = new WakfuSettings { ServerId = id, Port = 0, ServerName = "Local" };
+        await using var server = new WakfuServer(settings, new Accounts(), _characters.Storage, _log.Enqueue, _clock);
+        server.Start();
+        using FakeClient login = await SignInAsync(server.Port);
+        await login.SayAsync("ServerListRequest", 8, []);
+        WireReader servers = (await login.HearAsync("ServerList"))!;
+        Assert.Equal(1, servers.Int());
+        Assert.Equal(id, servers.Int());
+        Assert.False(servers.Bool());
+        Assert.Equal(settings.ServerName, servers.ShortText());
+        servers.Raw(6); // translations, community, second community
+        Assert.Equal("127.0.0.1", servers.LongText());
+        Assert.Equal(1, servers.Int());
+        Assert.Equal(server.Port, servers.Int());
+        servers.Raw(6); // access, population and kind
+        Assert.Equal(id, servers.Int()); // tile picture
+        Assert.Equal(0, servers.Byte()); // flags
+        Assert.Equal(1, servers.Int());
+        Assert.Equal(id, servers.Int());
+        WireReader counts = (await login.HearAsync("CharacterCounts"))!;
+        Assert.Equal(1, counts.Byte());
+        Assert.Equal(id, counts.Int());
+        Assert.NotEmpty(await login.AskTicketAsync(id));
+    }
+
+    [Fact]
     public async Task A_password_opens_the_server_list_and_the_world()
     {
         string ticket;
@@ -55,12 +102,13 @@ public sealed class LoginTests : IAsyncLifetime
             await login.SayAsync("ServerListRequest", 8, []);
             WireReader servers = (await login.HearAsync("ServerList"))!;
             Assert.Equal(1, servers.Int());
-            Assert.Equal(1, servers.Int());
+            int id = servers.Int();
+            Assert.Equal(new WakfuSettings().ServerId, id);
             WireReader counts = (await login.HearAsync("CharacterCounts"))!;
             Assert.Equal(1, counts.Byte());
-            Assert.Equal(1, counts.Int());
+            Assert.Equal(id, counts.Int());
             Assert.Equal(0, counts.Short());
-            ticket = await login.AskTicketAsync(1);
+            ticket = await login.AskTicketAsync(id);
         }
 
         using FakeClient world = await FakeClient.ConnectAsync(_server.Port);
@@ -149,9 +197,9 @@ public sealed class LoginTests : IAsyncLifetime
         Assert.Contains(_log, line => line.Contains($"{NobodyKnows}"));
     }
 
-    private async Task<FakeClient> SignInAsync()
+    private async Task<FakeClient> SignInAsync(int? port = null)
     {
-        FakeClient client = await FakeClient.ConnectAsync(_server.Port);
+        FakeClient client = await FakeClient.ConnectAsync(port ?? _server.Port);
         var (salt, key) = await client.AskKeyAsync();
         await client.SayPasswordAsync(salt, key, "someone", "pass");
         Assert.Equal(LoginCode.Accepted, (await client.HearAsync("DispatchLoginResult"))!.Byte());
@@ -161,7 +209,7 @@ public sealed class LoginTests : IAsyncLifetime
     private async Task<string> TicketAsync()
     {
         using FakeClient client = await SignInAsync();
-        return await client.AskTicketAsync(1);
+        return await client.AskTicketAsync(new WakfuSettings().ServerId);
     }
 
     private async Task<int> EnterAsync(string ticket)

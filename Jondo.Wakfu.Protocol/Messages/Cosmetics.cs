@@ -89,7 +89,13 @@ public sealed record OutfitSheet
 public sealed record KnownLooks(
     IEnumerable<(CosmeticKind Kind, int Id)> Learnt, IEnumerable<CosmeticPreset> Presets, IEnumerable<(long Character, int Preset)> InUse, IEnumerable<int> Emotes, IEnumerable<int> Furniture) : IToClient
 {
-    private const int CosmeticsBlock = 8, PresetsBlock = 9, EmotesBlock = 10, FurnitureBlock = 11;
+    /// <summary>Those that the player has not looked at yet, which are shown as new.</summary>
+    public ILookup<CosmeticKind, int>? Unseen { get; init; }
+
+    /// <summary>The guides that have come up already, which are those of its list, and which of them it has not read.</summary>
+    public (IReadOnlyList<int> Shown, IReadOnlyList<int> Unread) Guides { get; init; } = ([], []);
+
+    private const int CosmeticsBlock = 8, PresetsBlock = 9, EmotesBlock = 10, FurnitureBlock = 11, GuidesBlock = 13;
 
     public void Write(WireWriter writer)
     {
@@ -99,6 +105,8 @@ public sealed record KnownLooks(
             var category = new ProtoWriter();
             foreach (var (_, id) in kind)
                 category.Message(1, new CosmeticPiece(id).Pack());
+            foreach (int id in Unseen?[kind.Key] ?? [])
+                category.Number(3, id);
             cosmetics.Message(1, new ProtoWriter().Number(1, (int)kind.Key).Message(2, category));
         }
 
@@ -116,11 +124,18 @@ public sealed record KnownLooks(
         foreach (int piece in Furniture)
             furniture.Message(1, new ProtoWriter().Number(1, piece));
 
-        writer.Int(4);
+        var guides = new ProtoWriter();
+        foreach (int guide in Guides.Shown)
+            guides.Number(1, guide);
+        foreach (int guide in Guides.Unread)
+            guides.Number(2, guide);
+
+        writer.Int(5);
         writer.Int(CosmeticsBlock).Block(cosmetics.ToArray());
         writer.Int(PresetsBlock).Block(presets.ToArray());
         writer.Int(EmotesBlock).Block(emotes.ToArray());
         writer.Int(FurnitureBlock).Block(furniture.ToArray());
+        writer.Int(GuidesBlock).Block(guides.ToArray());
     }
 }
 

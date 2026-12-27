@@ -10,7 +10,27 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
 {
     public Resource Kind { get; } = kind;
     public Place Place { get; } = place;
-    public int Step { get; set; } = step;
+    public int Step
+    {
+        get;
+        set
+        {
+            field = value;
+            _drawn = false;
+        }
+    } = step;
+
+    private bool _drawn;
+
+    /// <summary>Whether it goes on to its rare step, drawn only once: nobody gets seeds of a rare one, and drawn again and again they would all be.</summary>
+    public bool IsLucky(double chance)
+    {
+        if (_drawn)
+            return false;
+        _drawn = true;
+        return Random.Shared.NextDouble() < chance;
+    }
+
     public DateTimeOffset GrowsAt { get; set; }
 
     /// <summary>Who is getting something of it.</summary>
@@ -19,7 +39,16 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>Somebody put it there: once taken it is gone.</summary>
     public bool Planted { get; init; }
 
+    /// <summary>The step it is always at, when it is there for a quest; 0 for those that grow.</summary>
+    public int Always { get; init; }
+
     public GroundResource Sheet => new(Kind.Id, Place.X, Place.Y, Place.Altitude, Step);
+
+    /// <summary>
+    /// What tells of its step to who sees it already. There, one that is taken falls and goes away at step 0;
+    /// the other number is for those who come later, and changes nothing of what is seen.
+    /// </summary>
+    public ResourceGrows Growth => new(Place.X, Place.Y, Place.Altitude, Step == Resource.Taken ? ResourceGrows.Gone : Step);
 }
 
 /// <summary>
@@ -39,6 +68,9 @@ public sealed class ResourceFields : IAsyncDisposable
 
     /// <summary>How far they are from each other and from other things, where there is this many times more room than they need.</summary>
     private const int Apart = 2, Wide = 25;
+
+    /// <summary>What our stories put in the ground.</summary>
+    public IReadOnlyList<Growth> OfQuests { get; init; } = [];
 
     /// <summary>What to do when monsters come out of the ground.</summary>
     public Func<int, Place, Task> Hatched { get; init; } = (_, _) => Task.CompletedTask;
@@ -98,10 +130,14 @@ public sealed class ResourceFields : IAsyncDisposable
     public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell) is null
         && !_elements.Of(cell.World).Values.Any(element => (element.X, element.Y) == (cell.X, cell.Y));
 
+    /// <summary>Whether something would grow in a cell: it has room, and soil that is good for it.</summary>
+    public bool WouldGrow(int kind, Place cell) =>
+        _all.TryGetValue(kind, out Resource? what) && HasRoom(cell) && Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y));
+
     /// <summary>Puts in the ground something that will grow.</summary>
     public async Task<GrowingResource?> PlantAsync(int kind, Place cell)
     {
-        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell) || !Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y)))
+        if (!WouldGrow(kind, cell) || !_all.TryGetValue(kind, out Resource? what))
             return null;
         var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell) };
         lock (_gate)
@@ -132,8 +168,8 @@ public sealed class ResourceFields : IAsyncDisposable
 
         if (made.Count > 0)
             Tell(made[0].Place);
-        await Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
-            made.Where(each => Population.InSight(client.Character!.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
+        await Population.TellAsync(_population.Everybody().SelectMany(client =>
+            VisibleTo(client, made).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
         return made;
     }
 
@@ -142,7 +178,7 @@ public sealed class ResourceFields : IAsyncDisposable
         .Where(client => client.Character is { } character && Population.InSight(character.Place, made.Place))
         .SelectMany(client => new (WakfuConnection, IToClient)[]
         {
-            (client, new ResourceAppears(made.Sheet)), (client, new ResourceGrows(made.Place.X, made.Place.Y, made.Place.Altitude, made.Step)),
+            (client, new ResourceAppears(made.Sheet)), (client, made.Growth),
         }));
 
     /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
@@ -244,6 +280,9 @@ public sealed class ResourceFields : IAsyncDisposable
                 field[(resource.Place.X, resource.Place.Y)] = resource;
             return field;
         }
+        foreach (Growth growth in OfQuests.Where(each => each.World == world && _all.ContainsKey(each.Resource)))
+            foreach (IReadOnlyList<int> cell in growth.Cells)
+                field[(cell[0], cell[1])] = new GrowingResource(_all[growth.Resource], new Place(world, cell[0], cell[1], (short)cell[2]), growth.Step) { Always = growth.Step };
         if (!_territories.Worlds.Contains(world))
             return field;
         HashSet<(int, int)> kept = [.. _elements.Of(world).Values.Select(element => (element.X, element.Y))];
@@ -251,14 +290,14 @@ public sealed class ResourceFields : IAsyncDisposable
         {
             Territory land = _territories.LandOf(protector);
             var luck = new Random(protector.Id);         // the same places every time
-            ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell);
+            ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell), waters = WatersOf(land).ToLookup(each => each.Soil, each => each.Cell);
             foreach (IGrouping<ResourceKind, Resource> sort in land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(each => each.Family == 0).GroupBy(each => each.Kind))
             {
                 Resource[] kinds = [.. sort];
                 Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
                 int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
-                    Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
+                    Plant(field, kept, [.. (kind.Kind == ResourceKind.Fish ? cells.Concat(waters) : cells).Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
             }
         }
 
@@ -275,6 +314,19 @@ public sealed class ResourceFields : IAsyncDisposable
                 for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
                     if (_elements.SoilAt(land.World, x, y) is not 0 and var soil && _maps.At(land.World, x, y).Select(ground => (short?)ground.Altitude).FirstOrDefault() is { } altitude)
                         yield return (soil, new Place(land.World, x, y, altitude));
+    }
+
+    /// <summary>The water of a territory where there are fish, as far from the shore as somebody gets them from.</summary>
+    private IEnumerable<(int Soil, Place Cell)> WatersOf(Territory land)
+    {
+        const int fromTheShore = 2;
+        HashSet<int> wet = [.. _soils.Where(soil => land.Resources.Any(id => _all.GetValueOrDefault(id) is { Kind: ResourceKind.Fish } fish && soil.Value.For(fish) > 0)).Select(soil => soil.Key)];
+        foreach (var (column, row) in land.Squares.Where(_ => wet.Count > 0))
+            if (_maps.BlocksOf(land.World).TryGetValue((column, row), out MapBlock? block))
+                for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
+                    for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
+                        if (_elements.SoilAt(land.World, x, y) is var soil && wet.Contains(soil) && !_maps.At(land.World, x, y).Any() && _maps.Nearest(land.World, x, y, fromTheShore) is not null)
+                            yield return (soil, new Place(land.World, x, y, block.HeightAt(x, y)));
     }
 
     private void Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
@@ -335,18 +387,34 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    private static int? NextOf(GrowingResource resource)
+    internal static int? NextOf(GrowingResource resource)
     {
+        if (resource.Always > 0)
+            return resource.Step == resource.Always ? null : resource.Always;
         if (resource.Step == Resource.Taken)
             return 1;
         int next = resource.Step + 1;
-        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && Random.Shared.NextDouble() >= Rare) ? null : next;
+        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && !resource.IsLucky(Rare)) ? null : next;
+    }
+
+    internal static IEnumerable<GrowingResource> VisibleTo(WakfuConnection client, IEnumerable<GrowingResource> changes)
+    {
+        if (client.Character is not { } player)
+            yield break;
+        // TellAsync awaits each send. The player can leave or switch characters between two updates.
+        foreach (var resource in changes)
+        {
+            if (client.Character is not { } current || current.Id != player.Id)
+                yield break;
+            if (Population.InSight(current.Place, resource.Place))
+                yield return resource;
+        }
     }
 
     private Task TellAsync(IReadOnlyList<GrowingResource> changed) => changed.Count == 0 ? Task.CompletedTask
-        : Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
-            changed.Where(each => Population.InSight(client.Character!.Place, each.Place))
-                .Select(each => (client, (IToClient)new ResourceGrows(each.Place.X, each.Place.Y, each.Place.Altitude, each.Step)))));
+        : Population.TellAsync(_population.Everybody().SelectMany(client =>
+            VisibleTo(client, changed)
+                .Select(each => (client, (IToClient)each.Growth))));
 
     public async ValueTask DisposeAsync()
     {

@@ -1,0 +1,22 @@
+{
+  "about": "Ours: where to get what quests ask for and the client gives no source of. The places and how often are ours; who has it goes by its name and by who the quest speaks of.",
+  "finds": [
+    {"monsters": [5041, 5042, 5043, 5044], "item": 27050, "percent": 60, "when": "GetRealLevel() >= 1"},
+    {"monsters": [5041, 5042, 5043, 5044], "item": 27051, "percent": 15, "when": "GetRealLevel() >= 1"},
+    {"monsters": [5641, 5642, 5643, 5645], "item": 31789, "percent": 60, "when": "GetRealLevel() >= 1"},
+    {"monsters": [5647, 5648, 5649, 5650, 5651], "item": 31783, "quantity": 2, "percent": 60, "when": "GetRealLevel() >= 1"},
+    {"monsters": [42, 44, 1187, 1259, 1345, 1726, 1786, 1836, 1986, 1987, 1988, 2018, 2100, 2157, 2313, 2343, 2348, 2354, 2363, 2368, 2430, 2443, 2464, 2469, 2556, 2570, 2582, 2605, 2714, 2768, 2774, 2827, 2972, 2977, 3048, 3080, 3094, 3216, 3398, 3399, 3433, 3582, 3587, 3696, 3735, 3864, 3865, 3866, 3870, 3971, 4061, 4107, 4217, 4231, 4240, 4244, 4251, 4254, 4260, 4318, 4327, 4378, 4400, 4519, 4520, 4538, 4651, 4664, 4720, 4727, 4731, 4739, 4754, 4758, 4763, 4770, 4780, 4871, 4874, 4913, 4918, 4923, 4924, 5040, 5046, 5052, 5059, 5107, 5114, 5137, 5155, 5170, 5176, 5182, 5188, 5229, 5235, 5241, 5247, 5277, 5283, 5289, 5295, 5301, 5306, 5394, 5400, 5416, 5417, 5448, 5471, 5478, 5500, 5589, 5626, 5632, 5638, 5644, 5664, 5718, 5791, 5792, 5793, 5794, 5795, 5796, 5797, 5799, 5800, 5803, 5804, 5805, 5806, 5922, 5928], "item": 24029, "quantity": 10, "percent": 100, "when": "GetRealLevel() >= 1"}
+  ],
+  "areas": [
+    {"name": "Zombowabbit the Putrefied, among its own", "world": 1390, "x": -169, "y": -43, "radius": 14, "groups": 1, "smallest": 2, "biggest": 4, "maxLevel": 163, "leader": 2743, "monsters": [2604, 2606, 2607, 2608]},
+    {"name": "Sore'Hooman the Priest of the Flame, among its own", "world": 1123, "x": -32, "y": -1, "radius": 14, "groups": 1, "smallest": 2, "biggest": 4, "maxLevel": 208, "leader": 4330, "monsters": [4324, 4325, 4326]},
+    {"name": "Celestial Gobballs, by the Celestial Sanctuary", "world": 1478, "x": -114, "y": -83, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 73, "monsters": [5891]},
+    {"name": "Celestial Cwabs, by the Celestial Sanctuary", "world": 1478, "x": -114, "y": -83, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 64, "monsters": [5890]},
+    {"name": "Kraloves, in the depths of the ocean", "world": 1497, "x": -5, "y": 5, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 55, "monsters": [5889]}
+  ],
+  "growths": [
+    {"resource": 684, "step": 3, "world": 1147, "cells": [[0, -46, 0], [0, -49, 0], [3, -49, 0], [6, -46, 0], [6, -49, 0], [9, -49, 0], [8, -47, 0], [2, -47, 0], [-2, -47, 0], [-3, -49, 0], [-6, -46, 0], [-6, -49, 0]]},
+    {"resource": 448, "step": 1, "world": 1298, "cells": [[-5, -95, 20]]},
+    {"resource": 861, "step": 1, "world": 1478, "cells": [[-70, -126, -20], [-70, -120, -20], [-71, -115, -20], [-64, -126, -20], [-64, -120, -20], [-64, -114, -20], [-58, -126, -20], [-58, -120, -20], [-58, -114, -20], [-52, -126, -20], [-52, -120, -20], [-52, -114, -20]]}
+  ]
+}

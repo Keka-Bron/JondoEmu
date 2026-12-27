@@ -173,7 +173,7 @@ namespace Jondo.Unity.Server.Bots
         private static async Task<TcpClient> DialAsync()
         {
             var tcp = new TcpClient { NoDelay = true };
-            await tcp.ConnectAsync(IPAddress.Loopback, Launcher.ServerPorts.Game);
+            await tcp.ConnectAsync(IPAddress.Loopback, TemporisHost.Ports.Game);
             return tcp;
         }
 

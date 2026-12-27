@@ -13,6 +13,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
 {
     public Challengers? Challengers { get; set; }
 
+    /// <summary>Tells of what is learned.</summary>
+    public Learning Learning { get; set; } = new();
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["HeroFollowRequest"] = (client, body) => FollowAsync(client, body.Long());
 
@@ -26,16 +29,24 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         {
             hero = characters.Of(character.AccountId).First(each => each.Id == id);
             await world.ShowHeroAsync(client, hero);
-            int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
-            error = await parties.FollowAsync(client, hero.Id, new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
-            {
-                IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
-                World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
-            }.Pack());
+            error = await parties.FollowAsync(client, hero.Id, SheetOf(hero with { Place = character.Place }));
             log($"character {character.Id} is with its hero {hero.Id} now: {error}");
         }
 
         await client.SendAsync(new FollowerAnswer(error));
+    }
+
+    /// <summary>What a party sees of a hero.</summary>
+    public byte[] SheetOf(WakfuCharacter hero)
+    {
+        var builds = items.BuildsOf(hero, items.Of(hero));
+        int health = Challengers?.HealthOf(hero, builds) ?? 1;
+        int level = Experience.LevelAt(hero.Experience);
+        return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
+        {
+            IsHero = true, Sex = hero.Sex, Level = level, EffectiveLevel = builds.Current.LevelAt(level),
+            World = hero.Place.World, X = hero.Place.X, Y = hero.Place.Y, Altitude = hero.Place.Altitude, Health = health, MostHealth = health,
+        }.Pack();
     }
 
     /// <summary>The heroes that are with a player, where it is.</summary>
@@ -49,7 +60,16 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {
-        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
+        if (Challengers is not { } challengers)
+            return [];
+        return [.. With(client).Select(hero =>
+        {
+            var bag = items.Of(hero);
+            return challengers.Of(hero, client, items.BuildsOf(hero, bag)) with
+            {
+                Hero = hero, HeroItems = bag is null ? null : bag.Count,
+            };
+        })];
     }
 
     /// <summary>A hero learns from a fight.</summary>
@@ -60,8 +80,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
             return 0;
         if (earned > 0)
         {
-            characters.Save(hero with { Experience = hero.Experience + earned });
-            await client.SendAsync(new ExperienceGain(hero.Id, earned, Experience.LevelAt(hero.Experience + earned) - Experience.LevelAt(hero.Experience)));
+            WakfuCharacter wiser = hero with { Experience = hero.Experience + earned };
+            characters.Save(wiser);
+            await Learning.TellAsync(client, wiser, earned);
         }
 
         return hero.Experience;

@@ -173,6 +173,9 @@ internal static partial class Dofus2Npcs
     private static int PlainGreeting(Dofus2Player player, int npc, int first) => _dialogs.TryGetValue(npc, out var dialog)
         ? dialog.Start.FirstOrDefault(s => Holds(player, s.If)).Message : first;
 
+    /// <summary>For the tests: which replies somebody would see.</summary>
+    internal static List<int> RepliesFor(Dofus2Player player, int npc, int message) => [.. Visible(player, npc, message).Select(r => r.Id)];
+
     /// <summary>The replies a message shows: the quests' first, then the NPC's own. One that is both does what either does.</summary>
     /// <param name="others">Whether an alignment greeting also carries what the other quests' greeting offers. That greeting
     /// is chosen by looking where its own replies lead, so that look goes without them or the two would ask for each other forever.</param>
@@ -203,9 +206,10 @@ internal static partial class Dofus2Npcs
     /// <summary>Whether it is what the NPC says when coming to it closes an objective.</summary>
     private static bool Says(int npc, int message) => Dofus2QuestContent.Closers.Any(c => c.Says == message && c.Npc == npc);
 
-    /// <summary>A reply that begins a quest is there while one of its quests may begin.</summary>
+    /// <summary>A reply that begins a quest is there while one of its quests may begin, and one that sails to an event while it is on.</summary>
     private static bool MayBegin(Dofus2Player player, Reply reply) =>
-        reply.Do.FirstOrDefault(a => a.StartsWith(BeginsQuest)) is not { } begins || Startable(player, begins) > 0;
+        Dofus2Events.MaySail(player, reply.Do)
+        && (reply.Do.FirstOrDefault(a => a.StartsWith(BeginsQuest)) is not { } begins || Startable(player, begins) > 0);
 
     /// <summary>The quest of quest.begin:Q1,Q2... that starts now, or 0: the first one never done, else the one of the day.</summary>
     private static int Startable(Dofus2Player player, string action)

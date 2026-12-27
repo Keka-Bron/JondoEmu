@@ -1,0 +1,46 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>Which rewards and dungeon objectives belong to the fight that just ended.</summary>
+internal sealed class FightRewards(FightResult result)
+{
+    // Keep the order of the actual opposing monsters. A summon, a player or
+    // a duplicate notification cannot add a kill or move the boss to last.
+    internal IReadOnlyList<Fighter> Defeated { get; } = [.. result.Fallen.Where(each =>
+        each.Team == 1 && each.Who.Kind == ActorKind.Monster && each.Summoner is null && !each.Gone && !each.Alive)
+        .DistinctBy(each => each.Id)];
+
+    internal bool BossFirst => result.DungeonBoss != 0 && Defeated.FirstOrDefault()?.Who.Breed == result.DungeonBoss;
+    internal bool BossLast => result.DungeonBoss != 0 && Defeated.LastOrDefault()?.Who.Breed == result.DungeonBoss;
+
+    internal IReadOnlyList<(Monster Kind, int Level)> Beaten(Func<int, Monster?> kindOf) =>
+        result.Fight.NextWave is null
+            ? [.. (result.Fight.Against?.Monsters ?? []).Select(monster => (monster.Kind, monster.Level))]
+            : [.. from fighter in Defeated
+                  let kind = kindOf(fighter.Who.Breed)
+                  where kind is not null
+                  select (kind, fighter.Who.Level)];
+
+    // A character may still have a run while a different encounter is settled.
+    internal DungeonRun? RunOf(DungeonRun? run) =>
+        result.Fight.NextWave is null ? Fight.RunFor(result.Fight.Against, run) : null;
+
+    internal DungeonRun? CompletedRoom(DungeonRun? run) =>
+        RunOf(run) is { } here ? here with { Begun = true, Turns = here.Turns + result.Rounds } : null;
+
+    internal DungeonRun? Ranked(IReadOnlyList<DungeonRun?> runs)
+    {
+        if (result.DungeonBoss == 0 || runs.Count == 0 || RunOf(runs[0]) is not { Competitive: true, Dungeon.HasStasis: true } first)
+            return null;
+        return runs.All(run => RunOf(run) is { Competitive: true } here && here.Level == first.Level) ? first : null;
+    }
+
+    internal static long Share(IReadOnlyList<(Monster Kind, int Level)> beaten, int players) =>
+        players <= 0 ? 0 : beaten.Sum(monster => monster.Kind.ExperienceAt(monster.Level)) / players;
+
+    internal static long Earned(long share, DungeonRun? run, bool standing, bool rift) =>
+        standing || rift ? share * (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) / 100 : 0;
+}

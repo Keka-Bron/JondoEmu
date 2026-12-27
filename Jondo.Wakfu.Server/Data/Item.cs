@@ -47,8 +47,11 @@ public sealed record Item(int Id, int Type, int Level)
     /// <summary>The set it belongs to; 0 is none.</summary>
     public int Set { get; init; }
 
-    /// <summary>What each use asks of who wears or uses it, one after another in the client's order: to equip, to use in a fight, in the world…</summary>
+    /// <summary>What each use asks of who wears or uses it: the name of the use, and then its condition.</summary>
     public IReadOnlyList<string> Criteria { get; init; } = [];
+
+    /// <summary>What has to hold for it to be used out of fights; empty when anybody can.</summary>
+    public string ToUse => Criteria.Chunk(2).FirstOrDefault(each => each is ["USE", _])?[1] ?? "";
 
     /// <summary>How many go together in one place.</summary>
     public int Stack { get; init; }
@@ -63,6 +66,10 @@ public sealed record Item(int Id, int Type, int Level)
     public bool InLineOnly { get; init; }
 
     public IReadOnlyList<int> Properties { get; init; } = [];
+
+    /// <summary>Whether it is only for quests, and so in no bag: of its character, or of all those of its account.</summary>
+    public bool IsForQuests => Properties.Contains(2);
+    public bool IsForAccountQuests => Properties.Contains(21);
 
     /// <summary>From 0, old, to 7, epic, by the client's numbers.</summary>
     /// <summary>Whom it is bound to as soon as somebody has it; 0 is nobody.</summary>

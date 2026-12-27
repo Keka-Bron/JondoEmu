@@ -80,7 +80,7 @@ public sealed class LoginHandler(
             return;
 
         var server = new GameServer(
-            settings.ServerId, settings.ServerName, settings.Community, client.LocalIp, [settings.Port]);
+            settings.ServerId, settings.ServerName, settings.Community, client.LocalIp, [settings.Port]) { Picture = settings.ServerId };
         var world = new WorldInfo(settings.ServerId, client.Version?.ToBytes() ?? [], WorldRules);
         await client.SendAsync(new ServerList([server], [world]));
         await client.SendAsync(new CharacterCounts(

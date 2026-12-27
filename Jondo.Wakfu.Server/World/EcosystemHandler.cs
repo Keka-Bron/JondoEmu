@@ -56,14 +56,29 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
             protector.Resources.Select(wanted => wanted.Family).Union(resources.Keys).ToDictionary(kind => kind, kind => resources.GetValueOrDefault(kind)));
     }
 
+    internal async Task RefreshAsync()
+    {
+        foreach (WakfuConnection client in population.Everybody())
+        {
+            try
+            {
+                await LookAsync(client);
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException)
+            {
+                // A player can disconnect after the snapshot, including during a weather update.
+                _known.Remove(client);
+            }
+        }
+    }
+
     private async Task WatchAsync()
     {
         using var timer = new PeriodicTimer(Between, clock);
         try
         {
             while (await timer.WaitForNextTickAsync(_stop.Token))
-                foreach (WakfuConnection client in population.Everybody().ToList())
-                    await LookAsync(client);
+                await RefreshAsync();
         }
         catch (OperationCanceledException)
         {

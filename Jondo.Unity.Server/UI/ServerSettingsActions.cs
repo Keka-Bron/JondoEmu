@@ -14,7 +14,7 @@ internal sealed class ServerSettingsActions : StackPanel
     private readonly Action<ServerSettings> _write;
     private readonly Action _leave;
     private readonly Func<bool> _valid;
-    private readonly bool _embedded;
+    private readonly bool _embedded, _here;
     private readonly TextBlock _status = ServerTheme.Text("");
     private readonly Button _save, _restart, _close;
     private Language _language;
@@ -22,7 +22,7 @@ internal sealed class ServerSettingsActions : StackPanel
     private int _restartSeconds;
 
     internal ServerSettingsActions(Language language, ServerSettingsEditor editor, Action<ServerSettings> write,
-        Action leave, Func<bool> valid, bool embedded, string name)
+        Action leave, Func<bool> valid, bool embedded, string name, bool here = true)
     {
         _language = language;
         _editor = editor;
@@ -30,6 +30,7 @@ internal sealed class ServerSettingsActions : StackPanel
         _leave = leave;
         _valid = valid;
         _embedded = embedded;
+        _here = here;
         Margin = new Thickness(24, 12, 24, 18);
         Spacing = 12;
         _status.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
@@ -77,9 +78,11 @@ internal sealed class ServerSettingsActions : StackPanel
         bool pending = _editor.Pending;
         _save.IsEnabled = dirty && valid;
         _restart.IsEnabled = (dirty || pending) && valid;
+        // The other version's server is not this one: it reads its settings the next time that it starts.
+        _restart.IsVisible = _here;
         _close.Content = T(dirty ? "Cancel" : "Close");
         _close.IsVisible = !_embedded || dirty;
-        Status(dirty ? T("Unsaved") : pending ? T("Pending") : "");
+        Status(dirty ? T("Unsaved") : !_here ? T("OtherServer") : pending ? T("Pending") : "");
     }
 
     private string T(string key) => ServerSettingsTexts.Get(_language, key);

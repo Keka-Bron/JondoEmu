@@ -285,7 +285,7 @@ internal static class Dofus2StaffDesk
     public static async Task<int> AnnounceAsync(string key, params object[] values)
     {
         int told = 0;
-        foreach (var player in Dofus2World.Online)
+        foreach (var player in Dofus2World.People)
         {
             await TellAsync(player, key, values);
             if (key == "shutdown.announce")

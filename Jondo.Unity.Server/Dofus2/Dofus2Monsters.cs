@@ -17,6 +17,13 @@ internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<
 
     public int Race { get; init; }
 
+    /// <summary>As it is seen: twice its size where the operator wants the monsters hard.</summary>
+    public EntityLook Shown => Dofus2Rules.TimesStronger == 1 ? Look : new EntityLook
+    {
+        BonesId = Look.BonesId, Skins = Look.Skins, IndexedColors = Look.IndexedColors, Subentities = Look.Subentities,
+        Scales = [.. (Look.Scales.Count > 0 ? Look.Scales : [100]).Select(s => s * Dofus2Rules.HardcoreScale / 100)],
+    };
+
     /// <summary>A dungeon's guardian.</summary>
     public bool Boss { get; init; }
 
@@ -296,6 +303,30 @@ internal static class Dofus2Monsters
     internal static bool Lives(int monster, long mapId) =>
         _lairs.TryGetValue(mapId, out var lair) ? lair.Kind.Id == monster : Wild(mapId) && Drawn(mapId).Any(m => m.Kind.Id == monster);
 
+    /// <summary>Whether a monster has that map for itself.</summary>
+    public static bool IsLair(long mapId) => _lairs.ContainsKey(mapId);
+
+    private const int GroundsToPickFrom = 5;
+
+    /// <summary>The open maps of each region with wild monsters, read the first time somebody goes hunting there.</summary>
+    private static readonly ConcurrentDictionary<int, List<long>> Grounds = new();
+
+    /// <summary>The maps of one of the regions where groups are about right for one character of that level.</summary>
+    public static IReadOnlyList<long> GroundsFor(int level, Random dice)
+    {
+        // Two or three monsters are a usual group: together they add up to about its own level.
+        static double Usual(IEnumerable<Dofus2MonsterKind> kinds) => 2 * kinds.Average(k => (double)k.Grades[k.Grades.Count / 2].Level);
+        var regions = _roster.Select(r => (Region: r.Key, Usual: Usual(r.Value.Select(m => m.Kind)))).ToList();
+        if (_incarnam.Count > 0)
+            regions.AddRange(_areaOfSubArea.Where(a => a.Value == IncarnamArea).Select(a => (a.Key, Usual(_incarnam))));
+        // Some regions have nothing but caves.
+        var nearest = regions.OrderBy(r => Math.Abs(r.Usual - level))
+            .Select(r => Grounds.GetOrAdd(r.Region, region => [.. Dofus2Maps.InSubAreas([region]).Where(m =>
+                Dofus2Interactives.IsOutdoor(m) && Wild(m) && !IsLair(m))]))
+            .Where(maps => maps.Count > 0).Take(GroundsToPickFrom).ToList();
+        return nearest.Count == 0 ? [] : nearest[dice.Next(nearest.Count)];
+    }
+
     public static Dofus2MonsterGroup? At(long mapId, int cellId)
     {
         var groups = On(mapId);
@@ -424,8 +455,15 @@ internal static class Dofus2Monsters
                 monsters.Add((kind, kind.Grades[random.Next(kind.Grades.Count)].Grade));
             }
         }
+        if (monsters.Count is > 0 and < MostInGroup && Dofus2Events.GuestOf(mapId, random) is { } guest)
+            monsters.Add((guest, guest.Grades[random.Next(guest.Grades.Count)].Grade));
         return monsters.Count == 0 ? null : Place(mapId, monsters, random);
     }
+
+    private const int MostInGroup = 8;
+
+    /// <summary>The area of the world a map is in; -1 for none.</summary>
+    internal static int AreaOf(long mapId) => _areaOfSubArea.GetValueOrDefault(Dofus2Maps.SubAreaOf(mapId), -1);
 
     /// <summary>A dungeon room's group, on its own cell when it has one.</summary>
     private static Dofus2MonsterGroup? Fixed(Dofus2Dungeons.Room room)
@@ -460,7 +498,7 @@ internal static class Dofus2Monsters
     public static GameRolePlayGroupMonsterInformations Actor(Dofus2MonsterGroup group) => new()
     {
         ContextualId = group.Id,
-        Look = group.Monsters[0].Kind.Look,
+        Look = group.Monsters[0].Kind.Shown,
         Disposition = new EntityDispositionInformations { CellId = group.CellId, Direction = 1 },
         StaticInfos = Dofus2Dungeons.IsRoom(group.MapId)
             ? new GroupMonsterStaticInformationsWithAlternatives
@@ -487,6 +525,6 @@ internal static class Dofus2Monsters
     private static List<MonsterInGroupInformations> Underlings(Dofus2MonsterGroup group) =>
         group.Monsters.Skip(1).Select(m => new MonsterInGroupInformations
         {
-            CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Look,
+            CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Shown,
         }).ToList();
 }

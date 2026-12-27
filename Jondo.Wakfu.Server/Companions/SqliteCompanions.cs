@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server.Data;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Companions;
@@ -48,7 +49,7 @@ public sealed class SqliteCompanions : IWakfuCompanions
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = "INSERT INTO WakfuCompanions (Account, Kind, Experience, Name) VALUES ($0, $1, $2, $3) RETURNING Uid";
         Give(command, [accountId, kind, experience, name]);
-        return new Companion((long)command.ExecuteScalar()!, accountId, kind, experience, name);
+        return new Companion((long)command.WriteAndRead()!, accountId, kind, experience, name);
     }
 
     public void Save(Companion companion)

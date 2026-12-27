@@ -20,6 +20,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>The effects a character has from its guild.</summary>
     public Func<long, IReadOnlyList<int>> FromGuild { get; set; } = _ => [];
 
+    /// <summary>The level of what the territories of a nation give to its people.</summary>
+    public Func<int, int> FromLands { get; set; } = _ => 0;
+
     /// <summary>What it wears with the looks its player has chosen.</summary>
     public Func<WakfuCharacter, IReadOnlyList<WornPiece>, IReadOnlyList<WornPiece>> Dress { get; set; } = (_, worn) => worn;
 
@@ -35,6 +38,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["ChooseElementsRequest"] = (client, body) => ChooseAsync(client, ChooseElementsRequest.Read(body));
         handlers["MoveItemRequest"] = (client, body) => MoveAsync(client, MoveItemRequest.Read(body));
         handlers["CarryBagRequest"] = (client, body) => CarryAsync(client, CarryBagRequest.Read(body));
+        handlers["BagShiftRequest"] = (client, body) => ShiftAsync(client, body.Long(), body.Byte());
         handlers["PutBagAwayRequest"] = (client, body) => PutAwayAsync(client, PutBagAwayRequest.Read(body));
         handlers["MoreUidsRequest"] = (client, _) => client.SendAsync(new MoreUids(NewUids()));
         handlers["DropOnBagRequest"] = (client, body) => DropAsync(client, DropOnBagRequest.Read(body));
@@ -51,14 +55,18 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["ItemTrackedRequest"] = (_, _) => Task.CompletedTask;       // its client does all of it
     }
 
-    public Belongings? Of(long character) => Book is { } book ? new Belongings(character, store, book) : null;
+    public Belongings? Of(WakfuCharacter character) => Book is { } book ? new Belongings(character.Id, store, book, character.AccountId) : null;
+
+    /// <summary>Tells a player of what its account has for the quests of all its characters.</summary>
+    public Task ArriveAsync(WakfuConnection client) =>
+        client.Belongings is { } belongings ? client.SendAsync(new KnownAccountItems(belongings.SharedItems)) : Task.CompletedTask;
 
     public long Kamas(long account) => store.Kamas(account);
 
-    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), Dressed = worn => Dress(character, worn) };
+    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), FromLands = () => FromLands(character.Nation), Dressed = worn => Dress(character, worn) };
 
     /// <summary>What a character is seen to wear.</summary>
-    public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
+    public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character)).Seen;
 
     /// <summary>What the client needs to draw those characters, before it hears of them.</summary>
     public async Task SendOutfitsAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)
@@ -66,7 +74,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new AccountEquipment(characters.ToDictionary(
             character => character.Id, IReadOnlyList<EquipmentSheet> (character) => [.. BuildsOf(character, null).All.Select(build => build.Equipment)])));
         foreach (WakfuCharacter character in characters)
-            await client.SendAsync(EquipmentOf(character.Id, client.Belongings?.Owner == character.Id ? client.Belongings : Of(character.Id)));
+            await client.SendAsync(EquipmentOf(character.Id, client.Belongings?.Owner == character.Id ? client.Belongings : Of(character)));
     }
 
     public static CharacterEquipment EquipmentOf(long character, Belongings? belongings) =>
@@ -111,9 +119,17 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>Finds out how many sockets an item has, and of which colours.</summary>
     private async Task RevealAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Quantity: 1, Sockets.Count: 0 } item
+        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Sockets.Count: 0 } item
             || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
             return;
+        if (belongings.LeaveOne(uid) is not { } apart)
+        {
+            await client.SendAsync(new ItemRevealed(item.Sheet, NoRoom: true));
+            return;
+        }
+
+        if (apart.Count > 0)
+            await client.SendAsync(new InventoryChanges(apart, Announced: false));
         Socket[] sockets = [.. Enumerable.Range(0, SocketRolls.Count(kind, Random.Shared)).Select(_ => new Socket(SocketRolls.Colour(Random.Shared)))];
         await client.SendAsync(new ItemRevealed(belongings.Change(uid, each => each with { Sockets = sockets })!.Sheet));
     }
@@ -190,6 +206,13 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new InventoryChanges(belongings.Add(item.Kind, quantity, out _, given), Announced: true));
     }
 
+    /// <summary>Puts kamas in a purse before its player has been told how many it has.</summary>
+    internal void Endow(long account, long amount)
+    {
+        if (amount > 0)
+            store.Pay(account, amount);
+    }
+
     /// <summary>Puts kamas in the purse of a player, or takes them out; false when it has not so many.</summary>
     public async Task<bool> PayAsync(WakfuConnection client, long amount)
     {
@@ -223,6 +246,12 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new BagCarried(belongings.Owner, belongings.Sheets.First(sheet => sheet.Uid == bag.Uid)));
     }
 
+    private async Task ShiftAsync(WakfuConnection client, long uid, int place)
+    {
+        if (client.Belongings?.Shift(uid, place) is { } moved)
+            await client.SendAsync(new BagMoved(uid, moved.Bag.Place, moved.Other is { } other ? (other.Uid, other.Place) : null));
+    }
+
     private async Task PutAwayAsync(WakfuConnection client, PutBagAwayRequest asked)
     {
         if (client.Belongings?.PutAway(asked.Uid, asked.Into, asked.Place) is { } put)
@@ -242,7 +271,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (client.Belongings is { } belongings && belongings.Bags.FirstOrDefault(bag => bag.Uid == asked.Bag || bag.Place == asked.Slot) is { } bag
             && belongings.MoveInto(asked.Uid, bag) is { Count: > 0 } news)
-            await client.SendAsync(new InventoryChanges(news, Announced: false));
+            await TellAsync(client, belongings.Owner, news);
     }
 
     private async Task DeleteAsync(WakfuConnection client, long uid)

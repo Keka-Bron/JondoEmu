@@ -23,6 +23,4 @@ internal static class Dofus2Settings
 
     /// <summary>Breeds 1 to 14 (Feca to Zobal) exist in 2.07; the client tests bit (breed - 1).</summary>
     public const uint BreedMask = (1u << 14) - 1;
-
-    public const int MaxCharacters = 5;
 }

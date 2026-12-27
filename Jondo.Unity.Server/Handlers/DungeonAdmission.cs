@@ -39,7 +39,11 @@ public static partial class DungeonHandler
                     return null;
                 }
             }
-            if (masterKeyring) DungeonKeyring.SpendFreeEntry(master.CharacterId, dungeon.Id, DateTime.Now);
+            if (masterKeyring)
+            {
+                DungeonKeyring.SpendFreeEntry(master.CharacterId, dungeon.Id, DateTime.Now);
+                await InventoryMessages.RefreshKeyringAsync(master);
+            }
             return new(master, followers, new HashSet<long>());
         }
 
@@ -92,6 +96,7 @@ public static partial class DungeonHandler
                     await ItemUseHandler.ReportSpendAsync(master, item.Template, item.Uid,
                         item.Quantity - debit.Value, debit.Value, weigh);
                 }
+                if (masterKeyring) await InventoryMessages.RefreshKeyringAsync(master);
                 return new(master, followers, keyed);
             }
         }

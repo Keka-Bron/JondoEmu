@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server.Data;
 using System.Text.Json;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
@@ -43,7 +44,7 @@ public sealed class SqlitePrizes : IWakfuPrizes
         using SqliteConnection db = Open();
         using SqliteCommand command = Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
             prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience);
-        return prize with { Id = (long)command.ExecuteScalar()! };
+        return prize with { Id = (long)command.WriteAndRead()! };
     }
 
     public void Remove(long id) => Run("DELETE FROM WakfuPrizes WHERE Id = $0", id);

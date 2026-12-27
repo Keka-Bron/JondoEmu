@@ -41,14 +41,19 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
     /// <summary>Somebody has just come in: it gets its contacts, and those who keep it hear of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
-        if (client is not { Account: { } account, Character: { } character } || client.Greeted)
+        if (client is not { Account: { } account, Character: not null } || client.Greeted)
             return;
         client.Greeted = true;
+        Hush(client);
         ILookup<bool, Contact> kept = store.Of(account.Id).ToLookup(each => each.Ignored, Of);
         if (kept.Count > 0)
             await client.SendAsync(new ContactList([.. kept[false]], [.. kept[true]]));
-        await Population.TellAsync(KeepersOf(account.Id).Select(each => (each, (IToClient)new FriendOnline(Sheet(character, online: true)))));
+        await ShowAsync(client);
     }
+
+    /// <summary>Those who keep somebody hear of whom it plays.</summary>
+    public Task ShowAsync(WakfuConnection client) => client is not { Account: { } account, Character: { } character } ? Task.CompletedTask
+        : Population.TellAsync(KeepersOf(account.Id).Select(each => (each, (IToClient)new FriendOnline(Sheet(character, online: true)))));
 
     public Task LeaveAsync(WakfuConnection client) => client is not { Account: { } account, Character: { } character, Greeted: true } ? Task.CompletedTask
         : Population.TellAsync(KeepersOf(account.Id).Where(each => each != client).Select(each => (each, (IToClient)new FriendOffline(Sheet(character, online: false)))));
@@ -64,14 +69,20 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
         if (population.Named(name) is not { Character: { } found } || found.AccountId == account.Id)
             return client.SendAsync(new WhoIsResult(name, null));
         store.Keep(account.Id, new KeptContact(found.AccountId, found.Name, Ignored: true));
+        Hush(client);
         return client.SendAsync(new IgnoredAdded(Sheet(found, online: true)));
     }
+
+    /// <summary>What it ignores from now on, after any change of its contacts.</summary>
+    private void Hush(WakfuConnection client) =>
+        client.Ignored = store.Of(client.Account!.Id).Where(each => each.Ignored).Select(each => each.AccountId).ToHashSet();
 
     private Task HearAgainAsync(WakfuConnection client, long contact)
     {
         if (client.Account is not { } account || store.Of(account.Id).FirstOrDefault(each => each.AccountId == contact && each.Ignored) is not { } kept)
             return Task.CompletedTask;
         store.Drop(account.Id, contact);
+        Hush(client);
         return client.SendAsync(new IgnoredRemoved(new Contact(contact, kept.Name)));
     }
 
@@ -82,6 +93,7 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
         if (population.Named(name) is not { Character: { } found } || found.AccountId == account.Id)
             return client.SendAsync(new WhoIsResult(name, null));
         store.Keep(account.Id, new KeptContact(found.AccountId, found.Name, Ignored: false));
+        Hush(client);
         return client.SendAsync(new FriendAdded(Sheet(found, online: true)));
     }
 
@@ -91,6 +103,7 @@ public sealed class FriendHandler(IWakfuContacts store, IWakfuCharacters charact
             return Task.CompletedTask;
         long contact = body.Long();
         store.Drop(account.Id, contact);
+        Hush(client);
         return client.SendAsync(new FriendRemoved(contact));
     }
 }

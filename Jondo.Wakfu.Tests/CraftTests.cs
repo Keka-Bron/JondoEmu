@@ -15,11 +15,53 @@ public sealed class CraftTests : IAsyncLifetime
     private const int Farmer = 64;
 
     private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
     private WakfuServer _server = null!;
+    private WakfuRules _rules = new();
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_player_leaving_between_resource_updates_stops_receiving_the_batch(bool switchCharacter)
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        var place = new Place(527, 8, 53, 0);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+        {
+            Character = new WakfuCharacter(1, 3, "Belnador", 8, [], place),
+        };
+        var kind = new Resource(1, ResourceKind.Ore);
+        var first = new GrowingResource(kind, place, 1);
+        var second = new GrowingResource(kind, place with { X = 9 }, 2);
+        using var updates = ResourceFields.VisibleTo(client, [first, second]).GetEnumerator();
+        Assert.True(updates.MoveNext());
+        Assert.Same(first, updates.Current);
+        client.StepOut();
+        if (switchCharacter)
+            client.Character = new WakfuCharacter(2, 3, "Selmaris", 8, [], place);
+        Assert.False(updates.MoveNext());
+    }
+
+    [Fact]
+    public void A_ripe_plant_does_not_become_rare_by_being_looked_at_again_and_again()
+    {
+        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, _ => (IReadOnlyList<Collect>)[]) };
+        GrowingResource[] ripe = [.. Enumerable.Range(0, 1000).Select(x => new GrowingResource(kind, new Place(527, x, 0, 0), 3))];
+        int rare = ripe.Count(each => Enumerable.Range(0, 100).Any(_ => ResourceFields.NextOf(each) is not null));
+        Assert.InRange(rare, 1, 150);
+        Assert.All(ripe, each =>
+        {
+            each.Step = 2;
+            Assert.Equal(3, ResourceFields.NextOf(each));
+        });
+    }
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();
@@ -65,10 +107,42 @@ public sealed class CraftTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_plant_of_wheat_is_cut_and_grows_again()
+    public async Task The_masters_teach_their_crafts()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int baker = 40, chef = 76, any = 4478, menu = 4493, asks = 10923, asksForBaker = 10963;
+        IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(folder);
+        Assert.Equal([baker, chef], Teaching.CraftsOf(dialogs[any].Replies.First(reply => reply.Id == asks)));
+        Assert.Equal(menu, Teaching.Offer(dialogs.Values, any, [chef, baker]));
+        Assert.Equal(0, Teaching.Offer(dialogs.Values, any, [baker, 1]));
+
+        var character = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false });
+        Assert.NotNull(character);
+        long id = character.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(any).Int(asks).ToArray());
+            Assert.Equal(menu, (await client.WaitForAsync("DialogStep")).Int());
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(menu).Int(asksForBaker).ToArray());
+            Assert.Equal(baker, (await client.WaitForAsync("CraftLearnt")).Int());
+            Assert.Equal([baker], _store.Storage.Crafts.Of(3).Keys);
+        }
+    }
+
+    [Theory]
+    [InlineData(Occupation.Making, OccupationEndRequest.Done)]
+    [InlineData(Occupation.Planting, OccupationEndRequest.Left)]
+    [InlineData(Occupation.Trapping, OccupationEndRequest.Done)]
+    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state)
     {
         if (MapTests.Client is not { } client)
             return;
+        _rules = new WakfuRules { CraftExperienceBonusPercent = 40 };
         var maps = new WorldMaps(client);
         var elements = new WorldElements(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
@@ -89,15 +163,65 @@ public sealed class CraftTests : IAsyncLifetime
         await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, straw.Id).Number(2, wheat.Place.X).Number(3, wheat.Place.Y).ToArray());
         WireReader begins = await me.WaitForAsync("CollectStarts");
         Assert.Equal((Occupation.Begins, Occupation.Collecting, id, (long)straw.Milliseconds), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
-        await Task.Delay(straw.Milliseconds);
+        _clock.Ahead += TimeSpan.FromMilliseconds(straw.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(state).Short(previous).ToArray());
+        await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+        await me.WaitForAsync("PingResult");
+        Assert.False(_store.Storage.Crafts.Of(3).ContainsKey(Farmer));
+
         await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting).ToArray());
         WireReader grows;
         do                                               // the others grow meanwhile
             grows = await me.WaitForAsync("ResourceGrows");
         while ((grows.Int(), grows.Int()) != (wheat.Place.X, wheat.Place.Y));
-        Assert.Equal((wheat.Place.Altitude, (short)Resource.Taken), (grows.Short(), grows.Short()));
+        Assert.Equal((wheat.Place.Altitude, (short)ResourceGrows.Gone), (grows.Short(), grows.Short()));
         WireReader learnt = await me.WaitForAsync("CraftExperienceGain");
-        Assert.Equal((Farmer, 150L), (learnt.Int(), learnt.Long()));
-        Assert.Equal(150, _store.Storage.Crafts.Of(3)[Farmer]);
+        Assert.Equal((Farmer, 210L), (learnt.Int(), learnt.Long()));            // 150, and what the operator adds
+        Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
+    }
+
+    [Fact]
+    public async Task The_client_is_told_how_each_seed_has_gone()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        await using var fields = new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), new Population());
+        GrowingResource wheat = fields.In(527).First(each => each.Kind is { Kind: ResourceKind.Crop, Level: 1 } && each.Step == 2);
+        const int seeds = 2;
+        Item seed = new ItemBook(folder).Items.Values.First(item => item.Actions.Any(action => action.Kind == seeds && action.Values.LastOrDefault() == wheat.Kind.Id.ToString()));
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], wheat.Place with { X = wheat.Place.X + 1 }) { IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        (FakeClient me, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (me)
+        {
+            await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await me.WaitForAsync("EnterWorld");
+            await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await me.WaitForAsync("ResourcesAppear");
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == id);
+            await _server.Parts.Residents.GiveAsync(side, seed.Id, 5);
+            long uid = side.Belongings!.Bags.ToList().SelectMany(bag => side.Belongings.In(bag.Uid)).First(item => item.Kind == seed.Id).Uid;
+            Task PlantAsync(int x, int y) =>
+                me.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(seed.Actions.First(action => action.Kind == seeds).Id).Long(uid).Int(x).Int(y).ToArray());
+            async Task<bool> EndsAsync()
+            {
+                WireReader ends = await me.WaitForAsync("PlantEnds");
+                (_, _) = (ends.Long(), ends.Int());
+                return ends.Bool();
+            }
+
+            await PlantAsync(wheat.Place.X, wheat.Place.Y);
+            Assert.False(await EndsAsync());             // there is wheat there
+            Place free = (from x in Enumerable.Range(-3, 7) from y in Enumerable.Range(-3, 7) select wheat.Place with { X = wheat.Place.X + x, Y = wheat.Place.Y + y })
+                .First(cell => fields.FloorAt(cell) is { } floor && fields.WouldGrow(wheat.Kind.Id, floor));
+            await PlantAsync(free.X, free.Y);
+            WireReader begins = await me.WaitForAsync("PlantStarts");
+            Assert.Equal(Occupation.Begins, begins.Byte());
+            await Task.Delay(2500);
+            await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting).ToArray());
+            Assert.True(await EndsAsync());
+        }
     }
 }

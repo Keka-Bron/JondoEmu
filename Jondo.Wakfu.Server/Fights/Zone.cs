@@ -30,6 +30,12 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
         _ => -1,
     };
 
+    /// <summary>Whether what it does goes around itself, and not around whoever has set it off.</summary>
+    public bool ActsWhereItIs => Row.Kind is "TRAP" or "BEACON" or "BOMB" or "BARREL";
+
+    /// <summary>Whether it is the one that acts, and not whoever has put it, as with a clock, an aura or a deposit.</summary>
+    public bool ActsByItself => Row.Kind is not ("HOUR" or "AURA" or "ENUTROF_DEPOSIT");
+
     /// <summary>A portal: whoever stands on it can go on from any other of its side.</summary>
     public bool IsGate => Row.Kind == "GATE";
 

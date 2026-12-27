@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.World;
 
@@ -99,6 +100,17 @@ public sealed class GuildTests : IAsyncLifetime
             WireReader seen = await second.WaitForAsync("GuildSeen");
             Assert.Equal(firstId, seen.Long());
 
+            // one of the quests of the day, that only members can take, gives it points
+            const int dungeon = 1391, other = 1;
+            await second.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(dungeon).ToArray());
+            await first.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(other).ToArray());
+            await first.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(dungeon).ToArray());
+            WireReader begun = await first.WaitForAsync("QuestStarted");
+            Assert.Equal((firstId, dungeon), (begun.Long(), begun.Int()));
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == firstId);
+            await _server.Parts.Quests.ClearedAsync(side, 5, first: false, last: false, new FightFacts());
+            Assert.True(_store.Storage.Guilds.All().Single().Points > 0);
+
             await first.SayAsync("GuildInviteRequest", SocialChannel, new WireWriter().ShortText("Selmaris").ToArray());
             WireReader invitation = await second.WaitForAsync("GuildInvitation");
             Assert.Equal(("Belnador", "The Loose Cogs"), (invitation.LongText(), invitation.LongText()));
@@ -112,6 +124,9 @@ public sealed class GuildTests : IAsyncLifetime
             await second.SayAsync("GuildMessageRequest", SocialChannel, new WireWriter().LongText("mine now").ToArray());       // it may not
             await first.SayAsync("GuildMessageRequest", SocialChannel, new WireWriter().LongText("Be kind").ToArray());
             Assert.Equal("Be kind", (await ChangeAsync(second, 13)).LongText());
+            await first.SayAsync("GuildMoodRequest", SocialChannel, [3]);
+            Assert.Equal(firstId, new ProtoReader((await ChangeAsync(second, 2)).Rest()).Number(1));
+            Assert.Equal(3, _store.Storage.Guilds.All().Single().Members.Single(member => member.Id == firstId).Mood);
 
             await first.SayAsync("GuildAddRankRequest", SocialChannel, new WireWriter().ShortText("Officer").Long(1L << (int)GuildRight.ChangeMessage).ToArray());
             var rank = new ProtoReader((await ChangeAsync(second, 6)).Rest());

@@ -88,7 +88,10 @@ public sealed class SqliteCharacters : IWakfuCharacters
     public WakfuCharacter? Add(WakfuCharacter character)
     {
         using SqliteConnection db = Open();
+        // Waits for its turn to write before it begins: a row that gives its number back finds out too late that another is writing.
+        using SqliteTransaction all = db.BeginTransaction();
         using SqliteCommand command = db.CreateCommand();
+        command.Transaction = all;
         command.CommandText =
             """
             INSERT INTO WakfuCharacters (AccountId, Name, Breed, Appearance, World, X, Y, Altitude, Direction, Experience, Nation, SortOrder, IsNew)
@@ -102,9 +105,14 @@ public sealed class SqliteCharacters : IWakfuCharacters
         command.Parameters.AddWithValue("$breed", character.Breed);
         try
         {
-            using SqliteDataReader row = command.ExecuteReader();
-            row.Read();
-            return character with { Id = row.GetInt64(0), Order = row.GetInt32(1) };
+            using (SqliteDataReader row = command.ExecuteReader())
+            {
+                row.Read();
+                character = character with { Id = row.GetInt64(0), Order = row.GetInt32(1) };
+            }
+
+            all.Commit();
+            return character;
         }
         catch (SqliteException e) when (e.SqliteExtendedErrorCode == UniqueBroken)
         {

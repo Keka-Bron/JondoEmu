@@ -35,9 +35,11 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
     }
 
     /// <summary>The pet and the mount somebody has with it.</summary>
-    public static (OwnedItem? Pet, OwnedItem? Mount) Of(WakfuConnection client)
+    public static (OwnedItem? Pet, OwnedItem? Mount) Of(WakfuConnection client) => Of(client.Builds);
+
+    public static (OwnedItem? Pet, OwnedItem? Mount) Of(Builds.CharacterBuilds? builds)
     {
-        OwnedItem? At(WornAt place) => client.Builds?.Worn.Where(each => each.Position == (int)place && each.Item.Pet is not null).Select(each => each.Item).FirstOrDefault();
+        OwnedItem? At(WornAt place) => builds?.Worn.Where(each => each.Position == (int)place && each.Item.Pet is not null).Select(each => each.Item).FirstOrDefault();
         return (At(WornAt.Pet), At(WornAt.Mount));
     }
 

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.World.Content;
 using Xunit;
 
@@ -324,6 +325,34 @@ namespace Jondo.Unity.Tests.World
             Assert.False(await GuildRaidExecrabe.PressAsync(null, raid, 1L, StatueOf(6724), GuildRaidExecrabe.StatueSkill));
         }
 
+        [Fact]
+        public void A_crystal_behind_rocks_can_only_be_reached_from_the_nearest_bank()
+        {
+            if (!HasWorld) return;
+            if (MapManager.GetMapInfo(239080718) == null) MapManager.Initialize();
+            SkillManager.Initialize();
+            var deposits = GuildRaidSaltDeposits.Read();
+            var own = deposits.Where(d => !d.IsCopy).ToDictionary(d => d.ElementId);
+            Assert.Equal(23, own.Count);
+            foreach (var resource in own.Values)
+                Assert.Contains(MapManager.WalkableCells[resource.MapId], c => GatheringHandler.InReach(c, resource));
+
+            // The four walks recorded on the wire, and the one click from the bank.
+            Assert.True(GatheringHandler.InReach(512, own[541662]));
+            Assert.True(GatheringHandler.InReach(521, own[541666]));
+            Assert.True(GatheringHandler.InReach(365, own[541669]));
+            Assert.True(GatheringHandler.InReach(514, own[541672]));
+            Assert.True(GatheringHandler.InReach(464, own[541656]));
+            Assert.True(GatheringHandler.InReach(462, own[541656]));
+            Assert.True(GatheringHandler.InReach(463, own[541656]));
+            Assert.False(GatheringHandler.InReach(451, own[541656]));
+            Assert.False(GatheringHandler.InReach(484, own[541662]));
+            Assert.False(GatheringHandler.InReach(458, own[541672]));
+            Assert.False(GatheringHandler.InReach(249, own[541675]));
+            var border = deposits.Single(d => d.MapId == 239080718 && d.ElementId == 541651);
+            Assert.False(GatheringHandler.InReach(444, border));
+        }
+
         /// <summary>
         /// The salt deposits are the 34 crystals of graphic 6943 on floors -1 to -5, declared with the
         /// client's type "Sal de las profundidades" and skill "Recolectar sal de las profundidades",
@@ -335,6 +364,17 @@ namespace Jondo.Unity.Tests.World
             if (!HasWorld) return;
             var deposits = GuildRaidSaltDeposits.Read();
             Assert.Equal(34, deposits.Count);
+            Assert.Equal(23, deposits.Select(d => d.StateKey).Distinct().Count());
+            var border = deposits.Single(d => d.MapId == 239080718 && d.ElementId == 541651);
+            var original = deposits.Single(d => d.MapId == 239081230 && d.ElementId == 541651);
+            Assert.True(border.IsCopy);
+            Assert.False(original.IsCopy);
+            Assert.Equal(original.StateKey, border.StateKey);
+            Assert.Equal(original.Cell, border.HomeCell);
+            var held = Resources.TryHold(original, 8_812_900_012);
+            Assert.NotNull(held);
+            try { Assert.Null(Resources.TryHold(border, 8_812_900_013)); }
+            finally { Resources.Release(held); }
             var abyss = Raids.Of(Raids.Gigalodon);
             Assert.All(deposits, d =>
             {

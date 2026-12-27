@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
@@ -8,6 +9,7 @@ public enum Moment
     BeforeWorkingOut = 0,
     BeforeDoing = 1,
     AfterDoing = 3,
+    AfterAll = 4,
 
     /// <summary>For what is not an effect: a turn that starts, a spell that is cast…</summary>
     Event = 5,
@@ -16,9 +18,25 @@ public enum Moment
 /// <summary>Something that goes on in a fight and may set off what waits for it: an effect, or an event of the fight itself.</summary>
 internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter? target)
 {
-    public IReadOnlySet<int> Ids { get; } = ids;
+    public IReadOnlySet<int> Ids { get; private set; } = ids;
+
+    /// <summary>An attempted transfer or move may still signal its own scripted events.</summary>
+    public void SkipChange(SpellEffect effect)
+    {
+        // A table row can repeat the standard change id alongside an unrelated signal.
+        int change = FightEvent.ChangeOf(effect);
+        if (change > 0)
+            Ids = Ids.Where(id => id != change).ToHashSet();
+    }
     public Fighter? Caster { get; } = caster;
     public Fighter? Target { get; set; } = target;
+
+    /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
+    public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
+
+    // Cast events are delivered to the caster's listeners. Their external
+    // target, however, is the original occupant (possibly nobody).
+    public Fighter? OutsideTarget => Aimed is { } aim ? aim.Standing : Target;
 
     /// <summary>It happens to the whole fight and not to somebody: all those who wait for it hear of it, once each.</summary>
     public bool ToAll { get; init; }
@@ -26,6 +44,12 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>Null for an event.</summary>
     public SpellEffect? Effect { get; init; }
     public FightSpell? Spell { get; init; }
+
+    // Cast events carry the spell's element. Individual blows and heals can
+    // differ from it. Paying for the spell has no element of its own.
+    public Element? TriggeringElement => Effect is { } effect
+        ? effect.DamageElement ?? EffectAction.HealElement(effect.Action)
+        : Aimed is not null ? Spell?.Element : null;
 
     /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
     public bool Indirect { get; init; }
@@ -39,9 +63,13 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>The state it comes from, if it does.</summary>
     public int State { get; init; }
+    public int AppliedState { get; init; }
 
     /// <summary>What was paid: action, movement and wakfu points.</summary>
     public (int Action, int Movement, int Wakfu) Cost { get; init; }
+
+    /// <summary>What it would come to on somebody else.</summary>
+    public Func<Fighter, int>? WorkOut { get; set; }
 
     /// <summary>In hundredths, added up to what the damage inflicted adds.</summary>
     public int Bonus { get; set; }
@@ -57,12 +85,18 @@ public static class FightEvent
     /// <summary>A turn of the holder starts; it is about to end, and it ends.</summary>
     public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
 
-    public const int RoundStart = 1003, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+    public const int RoundStart = 1003, RoundEnd = 1004, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+
+    /// <summary>Somebody pushed is stopped by something, and what it loses for it.</summary>
+    public const int Collision = 204, LossByCollision = 2254;
 
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;
 
     private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
+
+    /// <summary>Somebody walks: what a fighter pays with its movement points when it is for no spell.</summary>
+    private const int Walk = 74;
 
     /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
     internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
@@ -71,6 +105,8 @@ public static class FightEvent
         foreach (var (paid, any, forSpell) in new[] { (action, 55, 2234), (movement, 65, 2188), (wakfu, 60, 2263) })
             if (paid > 0)
                 ids.UnionWith(spell is null ? [any] : [any, forSpell]);
+        if (movement > 0 && spell is null)
+            ids.Add(Walk);
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 
@@ -101,10 +137,24 @@ public static class FightEvent
             ids.Add(20);
         if (Movement(effect.Action) is > 0 and var moves)
             ids.Add(moves);
-        if (StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both)
-            ids.Add(change.Sign > 0 ? both.Gain : both.Loss);
+        if (StatEvent(effect) is > 0 and var change)
+            ids.Add(change);
         return ids;
     }
+
+    internal static int ChangeOf(SpellEffect effect) => effect.Action switch
+    {
+        EffectAction.AnyGain or EffectAction.AnyLoss => StatEvent(effect),
+        // Only rows that explicitly announce a pickup or landing emit these signals.
+        EffectAction.Carry => 2224,
+        EffectAction.Throw => 2158,
+        _ => Movement(effect.Action),
+    };
+
+    private static int StatEvent(SpellEffect effect) =>
+        StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both
+            ? change.Sign > 0 ? both.Gain : both.Loss
+            : 0;
 
     private static int Movement(int action) => action switch
     {

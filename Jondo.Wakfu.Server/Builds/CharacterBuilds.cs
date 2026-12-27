@@ -29,6 +29,11 @@ public sealed class CharacterBuilds
     /// <summary>The effects it has from others, whatever its build.</summary>
     public Func<IReadOnlyList<int>> Shared { get; init; } = () => [];
 
+    /// <summary>The level of what the territories of its nation give it, which its client adds by itself.</summary>
+    public Func<int> FromLands { get; init; } = () => 0;
+
+    private const int LandsState = 5355;
+
     public IReadOnlyList<Build> All => [.. _all.Values];
     public int InUse { get; private set; }
     public Build Current => _all[InUse];
@@ -103,12 +108,17 @@ public sealed class CharacterBuilds
         return news;
     }
 
+    internal IEnumerable<OwnedItem> EquipmentAt(ItemEffects items, int level) =>
+        Worn.Select(each => each.Item).Where(item => items.KindOf(item)?.Level <= level);
+
     /// <summary>All that the build in use adds to the character.</summary>
-    public Bonuses Bonuses(ItemEffects items, AbilityBook abilities, SpellBook effects)
+    public Bonuses Bonuses(ItemEffects items, AbilityBook abilities, SpellBook effects, int? level = null)
     {
         var all = new Bonuses();
-        items.AddTo(all, Worn.Select(each => each.Item));
-        foreach (var (ability, points) in Current.Points.Where(each => each.Value > 0 && abilities.Abilities.ContainsKey(each.Key)))
+        items.AddTo(all, level is int at ? EquipmentAt(items, at) : Worn.Select(each => each.Item));
+        // Older builds may have been saved above their budget. Keep the allocation for later edits.
+        IEnumerable<KeyValuePair<int, int>> allocation = level is null || abilities.Allows(Current.Points, level.Value) ? Current.Points : [];
+        foreach (var (ability, points) in allocation.Where(each => each.Value > 0 && abilities.Abilities.ContainsKey(each.Key)))
         {
             List<SpellEffect> waiting = [.. abilities.Abilities[ability].Effects.Select(effects.Effect).OfType<SpellEffect>()
                 .Where(effect => !all.Add(effect, points, effects.Within))];
@@ -118,6 +128,9 @@ public sealed class CharacterBuilds
 
         foreach (SpellEffect effect in Shared().Select(effects.Effect).OfType<SpellEffect>())
             all.Add(effect, 1, effects.Within);
+        if (FromLands() is > 0 and var lands)
+            foreach (SpellEffect effect in (effects.State(LandsState)?.Effects ?? []).Select(effects.Effect).OfType<SpellEffect>().Where(effect => effect.IsAt(lands)))
+                all.Add(effect, lands, effects.Within);
         return all;
     }
 }

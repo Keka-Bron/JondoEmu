@@ -14,7 +14,14 @@ public sealed class QuestLog
 
     /// <summary>How far it is in the goals that take several times.</summary>
     public Dictionary<int, int> Progress { get; init; } = [];
-    public Dictionary<string, long> Variables { get; init; } = [];
+
+    /// <summary>What it remembers by name; the client's conditions do not mind capitals.</summary>
+    public Dictionary<string, long> Variables
+    {
+        get;
+        init => field = value.GroupBy(each => each.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(each => each.Key, each => each.Last().Value, StringComparer.OrdinalIgnoreCase);
+    } = new(StringComparer.OrdinalIgnoreCase);
+
     public HashSet<int> Followed { get; init; } = [];
 
     /// <summary>Forgets all of a quest.</summary>

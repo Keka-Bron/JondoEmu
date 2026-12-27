@@ -305,7 +305,7 @@ namespace Jondo.Unity.Server
                     Console.WriteLine("[!] Public binding does not encrypt traffic. Use it only on " +
                                       "a trusted network or behind a VPN/tunnel.");
                 }
-                var ports = TemporisHost.PortsFor(TemporisHost.Season);
+                var ports = TemporisHost.Ports;
                 HaapiServer.Start(ports.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
                 ZaapServer.Start(ports.Zaap);
                 GameServerProxy.Start(ports.Game);
@@ -478,6 +478,8 @@ namespace Jondo.Unity.Server
             if (Interlocked.Exchange(ref _servicesStopped, 1) != 0) return;
             Console.WriteLine("[+] Stopping services...");
             try { Bots.SimulatedPlayers.Stop(); } catch { }
+            try { Dofus2.Dofus2Bots.Stop(); } catch { }
+            try { Wakfu.WakfuFrontend.Stop(); } catch { }
             try { HaapiServer.Stop(); } catch { }
             try { ZaapServer.Stop(); } catch { }
             try { GameServerProxy.Stop(); } catch { }

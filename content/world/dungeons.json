@@ -17,7 +17,11 @@
     "",
     "«_overrides»: sparse patches of catalogue entries, field by field (DungeonOverrideContent). 46,",
     "Skeunk's Hideout: its five numbered rooms, Skeunk in the fifth; the catalogue also lists two maps",
-    "before the first and the exit room, which would get a group of its own. 66, Al",
+    "before the first and the exit room, which would get a group of its own. A lineup lists every",
+    "member as [monster, grade] in order. With a lineup, sizes counts the members from the start.",
+    "The four sisters fight at grade 6 in their own rooms, then scale alongside Skeunk. See",
+    "https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html and https://guidedofus.com/v2/repaire-de-skeunk",
+    "for party sizes. INFERRED order of the extra Koalaks for five to seven characters. 66, Al",
     "Howin's Vegetable Patch: the Devhorror (3307) is room 4's (101192704), the room whose NPC Al Howin mourns it --",
     "«Il n'y a qu'un seul Dévhorreur dans le donjon et il se trouve à la salle 4» (Dofus pour les noobs,",
     "Potager d'Halouine). As a quarry it always fights, however few come, and stands in no other room.",
@@ -32,7 +36,23 @@
   "_overrides": {
     "121": {"empty": [204472320, 204473344, 204474368, 204475392], "why": "DPLN «Tempête de l’Eliocalypse». The four historical scenes are traversed by talking to Martalo. Only the Flood contains a fight."},
     "46": {
-      "rooms": [107481088, 107482112, 107483136, 107484160, 107485184]
+      "rooms": [107481088, 107482112, 107483136, 107484160, 107485184],
+      "lineups": {
+        "107481088": [[681,6], [745,1], [756,1], [745,1], [756,1]],
+        "107482112": [[673,6], [674,1], [674,1], [674,1], [674,1], [674,1], [674,1]],
+        "107483136": [[677,6], [783,3], [745,3], [744,3], [749,3]],
+        "107484160": [[675,6], [676,1], [744,4], [749,4], [744,4], [749,4]]
+      },
+      "quarry": {
+        "107485184": [673, 675, 677, 681, 676]
+      },
+      "sizes": {
+        "107481088": [1, 1, 1, 1, 2, 3, 4, 5],
+        "107482112": [3, 3, 3, 3, 4, 5, 6, 7],
+        "107483136": [1, 1, 1, 1, 2, 3, 4, 5],
+        "107484160": [2, 2, 2, 2, 3, 4, 5, 6],
+        "107485184": [5]
+      }
     },
     "66": {
       "quarry": {

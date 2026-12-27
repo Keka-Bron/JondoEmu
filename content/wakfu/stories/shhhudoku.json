@@ -1,6 +1,8 @@
 {
   "about": "Ours: Shhhudoku Kingdom: the infantry, the king and the truth about Grampar's Tooth.",
   "snares": [
+    {"world": 1135, "x": 41, "y": 3, "reach": 12, "when": "IsAchievementComplete(4832) and GetRealLevel() >= 201 and not IsAchievementActive(4833) and not IsAchievementComplete(4833)", "deed": {"quests": [4833]}},
+    {"world": 1295, "x": -208, "y": 63, "reach": 6, "when": "IsAchievementRunning(4872) and IsAchievementObjectiveComplete(10087) and not IsAchievementObjectiveComplete(10088)", "deed": {"goals": [10088]}},
     {"world": 1295, "x": -129, "y": -103, "reach": 6, "when": "IsAchievementRunning(4872) and IsAchievementObjectiveComplete(10046) and not IsAchievementObjectiveComplete(10047)", "deed": {"fight": 2074, "with": [2074, 2074], "lost": {"goals": [10047]}}},
     {"world": 1295, "x": -105, "y": -59, "reach": 6, "when": "IsAchievementRunning(4874) and not IsAchievementObjectiveComplete(10056)", "deed": {"fight": 2100, "won": {"goals": [10056]}}},
     {"world": 1295, "x": -139, "y": -148, "reach": 6, "when": "IsAchievementRunning(652) and IsAchievementObjectiveComplete(1397)", "deed": {"fight": 2088, "won": {"goals": [1418]}}},
@@ -11,5 +13,15 @@
     "10056": {},
     "1418": {},
     "1399": {"make": [14540]}
+  },
+  "touches": [
+    {"element": 32820, "when": "IsAchievementRunning(4833) and IsAchievementObjectiveComplete(9993) and not IsAchievementObjectiveComplete(9994)", "deed": {"fight": 5236, "with": [5232, 5233, 5234], "won": {"goals": [9994]}}},
+    {"element": 32826, "when": "IsAchievementRunning(4872) and IsAchievementObjectiveComplete(10047) and IsAchievementObjectiveComplete(10048) and not IsAchievementObjectiveComplete(10087)", "deed": {"fight": 2143, "with": [2083, 2083, 2084], "won": {"goals": [10087, 10088]}}}
+  ],
+  "npcs": [
+    {"name": "Violet Cotton-Sock, at the fashion bazaar of Sufokia", "kind": 4825, "world": 1135, "x": 41, "y": 3, "altitude": -60, "direction": 3, "dialog": 4482}
+  ],
+  "replies": {
+    "10928": 0
   }
 }

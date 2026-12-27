@@ -168,6 +168,7 @@ namespace Jondo.Unity.Server.Handlers
             ["raid.way.closed"] = "El paso sigue cerrado. Para abrirlo: {0}.",
             ["raid.page.had"] = "Ya tienes esta página del manuscrito.",
             ["raid.goal.met"] = "Objetivo cumplido: {0}.",
+            ["aerafal.notebook"] = "Tu cuaderno de viaje esmeralda se ha actualizado.",
             ["raid.statues.unknown"] = "Las estatuas no responden: antes hay que ver en combate las cuatro formas del Cangrancio.",
             ["raid.statues.wrong"] = "Orden incorrecto: el enigma vuelve a empezar y la raid pierde {0} puntos.",
             ["abyss.lever.battery"] = "Necesitas una pila para utilizar esta palanca.",
@@ -354,6 +355,15 @@ namespace Jondo.Unity.Server.Handlers
             ["gift.description"] = "Recógelo en la ventana de regalos con el personaje que quieras.",
             ["gift.unknown"] = "No existe el objeto {0}.",
             ["gift.sent"] = "Regalo: objeto {0} x{1} en la cuenta de {2}.",
+            ["alteres.limit"] = "Tu equipo no puede tener más de {0} Alterados.",
+            ["alteres.species"] = "Dos formas de la misma especie no pueden jugar juntas.",
+            ["alteres.missing"] = "No tienes ese Alterado en el inventario.",
+            ["alteres.locked"] = "El equipo no se puede cambiar durante el combate.",
+            ["alteres.team"] = "Alterados ({0}/{1}) {2}",
+            ["alteres.miaou"] = "Miaou · {0}/150 en el inventario. Visita Astrub en [0,-18].",
+            ["alteres.bag"] = "Inventario · {0}",
+            ["alteres.help"] = "Doble clic para añadir o quitar. Escribe .alteres seguido de los números del inventario para componer el equipo, o .alteres 0 para vaciarlo.",
+            ["alteres.unknown"] = "Número desconocido. Escribe .alteres para ver los de tu inventario.",
         };
 
         private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
@@ -512,6 +522,7 @@ namespace Jondo.Unity.Server.Handlers
             ["raid.way.closed"] = "The way is still closed. To open it: {0}.",
             ["raid.page.had"] = "You already have this page of the manuscript.",
             ["raid.goal.met"] = "Goal met: {0}.",
+            ["aerafal.notebook"] = "Your Emerald travel journal has been updated.",
             ["raid.statues.unknown"] = "The statues do not answer: the boss's four forms have to be seen in a fight first.",
             ["raid.statues.wrong"] = "Wrong order: the enigma starts over and the raid loses {0} points.",
             ["abyss.lever.battery"] = "A battery is needed to use this lever.",
@@ -698,6 +709,15 @@ namespace Jondo.Unity.Server.Handlers
             ["gift.description"] = "Take it from the gifts window with whichever character you like.",
             ["gift.unknown"] = "There is no item {0}.",
             ["gift.sent"] = "Gift: item {0} x{1} on {2}'s account.",
+            ["alteres.limit"] = "Your team cannot have more than {0} Modsters.",
+            ["alteres.species"] = "Two forms of the same species cannot play together.",
+            ["alteres.missing"] = "You do not have that Modster in your inventory.",
+            ["alteres.locked"] = "The team cannot be changed during a fight.",
+            ["alteres.team"] = "Modsters ({0}/{1}) {2}",
+            ["alteres.miaou"] = "Miaou · {0}/150 in your inventory. Visit Astrub at [0,-18].",
+            ["alteres.bag"] = "Inventory · {0}",
+            ["alteres.help"] = "Double-click to add or remove one. Type .alteres followed by the numbers in your inventory to make up the team, or .alteres 0 to empty it.",
+            ["alteres.unknown"] = "Unknown number. Type .alteres to see the ones in your inventory.",
         };
 
         private static readonly IReadOnlyDictionary<string, string> Fr = new Dictionary<string, string>
@@ -856,6 +876,7 @@ namespace Jondo.Unity.Server.Handlers
             ["raid.way.closed"] = "Le passage est encore fermé. Pour l'ouvrir : {0}.",
             ["raid.page.had"] = "Vous avez déjà cette page du manuscrit.",
             ["raid.goal.met"] = "Objectif atteint : {0}.",
+            ["aerafal.notebook"] = "Ton Carnet de voyage émeraude a été mis à jour.",
             ["raid.statues.unknown"] = "Les statues ne réagissent pas : il faut d'abord voir en combat les quatre formes de l'Exécrabe.",
             ["raid.statues.wrong"] = "Mauvais ordre : l'énigme recommence et le raid perd {0} points.",
             ["abyss.lever.battery"] = "Une pile est nécessaire pour utiliser ce levier.",
@@ -1042,6 +1063,32 @@ namespace Jondo.Unity.Server.Handlers
             ["gift.description"] = "Récupérez-le dans la fenêtre des cadeaux avec le personnage de votre choix.",
             ["gift.unknown"] = "L'objet {0} n'existe pas.",
             ["gift.sent"] = "Cadeau : objet {0} x{1} sur le compte de {2}.",
+            ["alteres.limit"] = "L’équipe est limitée à {0} Altérés.",
+            ["alteres.species"] = "Deux formes de la même espèce ne peuvent pas jouer ensemble.",
+            ["alteres.missing"] = "Cet Altéré est absent de ton inventaire.",
+            ["alteres.locked"] = "L’équipe est verrouillée pendant le combat.",
+            ["alteres.team"] = "Altérés ({0}/{1}) {2}",
+            ["alteres.miaou"] = "Miaou · {0}/150 dans le sac. Retrouve Miaou à Astrub en [0,-18].",
+            ["alteres.bag"] = "Sac · {0}",
+            ["alteres.help"] = "Double-clic pour ajouter ou retirer. .alteres suivi des numéros du sac pour composer l’équipe, .alteres 0 pour la vider.",
+            ["alteres.unknown"] = "Numéro inconnu. Tape .alteres pour consulter le sac.",
+        };
+
+        /// <summary>
+        /// The few texts there are in Portuguese. The rest answer a Portuguese client in English, as its session's
+        /// language does (SessionRegistry.NormalizeLanguage).
+        /// </summary>
+        private static readonly IReadOnlyDictionary<string, string> Pt = new Dictionary<string, string>
+        {
+            ["alteres.limit"] = "Sua equipe não pode ter mais de {0} Alterados.",
+            ["alteres.species"] = "Duas formas da mesma espécie não podem jogar juntas.",
+            ["alteres.missing"] = "Esse Alterado não está no seu inventário.",
+            ["alteres.locked"] = "A equipe não pode ser alterada durante o combate.",
+            ["alteres.team"] = "Alterados ({0}/{1}) {2}",
+            ["alteres.miaou"] = "Miaou · {0}/150 no inventário. Visite Astrub em [0,-18].",
+            ["alteres.bag"] = "Inventário · {0}",
+            ["alteres.help"] = "Clique duas vezes para adicionar ou remover. Digite .alteres seguido dos números do inventário para montar a equipe, ou .alteres 0 para esvaziá-la.",
+            ["alteres.unknown"] = "Número desconhecido. Digite .alteres para ver os do seu inventário.",
         };
 
         static CommandTexts()
@@ -1049,6 +1096,9 @@ namespace Jondo.Unity.Server.Handlers
             AssertSameKeys(Es, "es");
             AssertSameKeys(En, "en");
             AssertSameKeys(Fr, "fr");
+            foreach (var (key, text) in Pt)
+                if (!Es.TryGetValue(key, out string original) || !Placeholders(original).SetEquals(Placeholders(text)))
+                    throw new InvalidOperationException($"Command text '{key}' does not match the other languages in pt.");
         }
 
         public static string Get(string key, params object[] values)
@@ -1062,6 +1112,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 "en" => En,
                 "fr" => Fr,
+                "pt" => Pt.ContainsKey(key) ? Pt : En,
                 _ => Es,
             };
             string format = catalog[key];

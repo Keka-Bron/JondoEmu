@@ -48,7 +48,8 @@ public enum WorldProperty
 /// <summary>A row of the server choice: its name, where it listens and how full it is.</summary>
 public sealed record GameServer(int Id, string Name, Community Community, string Host, IReadOnlyList<int> Ports)
 {
-    public int Order { get; init; }
+    /// <summary>The number of the picture on its tile, among those the client has; the one behind it goes by the server's own number.</summary>
+    public int Picture { get; init; }
 
     public ServerPopulation Population { get; init; } = ServerPopulation.Low;
 
@@ -61,7 +62,7 @@ public sealed record GameServer(int Id, string Name, Community Community, string
         writer.LongText(Host).Int(Ports.Count);
         foreach (int port in Ports)
             writer.Int(port);
-        writer.Bool(false).Int((int)Population).Byte((int)Kind).Int(Order).Byte(0);
+        writer.Bool(false).Int((int)Population).Byte((int)Kind).Int(Picture).Byte(0);
     }
 }
 

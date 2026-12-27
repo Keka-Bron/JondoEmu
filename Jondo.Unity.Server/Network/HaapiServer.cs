@@ -262,7 +262,7 @@ namespace Jondo.Unity.Server.Network
                     return;
                 }
                 long accountId = ResolveRequestAccount(req, body);
-                string json = RouteHaapi(path, req.HttpMethod, body, accountId);
+                string json = RouteHaapi(path, req.HttpMethod, body, accountId, req.QueryString[Launcher.LaunchPorts.OffsetQuery]);
                 byte[] buf = System.Text.Encoding.UTF8.GetBytes(json);
                 resp.StatusCode = 200;
                 resp.ContentType = "application/json; charset=utf-8";
@@ -368,12 +368,12 @@ namespace Jondo.Unity.Server.Network
             resp.OutputStream.Close();
         }
 
-        private static string RouteHaapi(string path, string method, string body, long accountId)
+        internal static string RouteHaapi(string path, string method, string body, long accountId, string? portOffset = null)
         {
             if (method == "OPTIONS") return "{}";
 
             if (method == "GET" && path == "/config/dofus3.json")
-                return Dofus3ConfigResponse();
+                return Dofus3ConfigResponse(TemporisHost.PortsForClient(Launcher.LaunchPorts.ReadOffset(portOffset)));
 
             if (method == "POST" && (path == "/json/Ankama/v5/Api/Connect" || path == "/json/Ankama/v5/Account/ApiKey" || path == "/json/Ankama/v5/Account/CreateApiKey"))
                 return TokenResponse(accountId);
@@ -429,20 +429,21 @@ namespace Jondo.Unity.Server.Network
         /// that in every real capture carries character records and nothing else. The real account
         /// holds ten characters across six servers with the button ACTIVE.
         /// </remarks>
-        internal static string Dofus3ConfigResponse() => $$"""
+        /// <param name="ports">The loopback ports of the client that asks (<see cref="TemporisHost.PortsForClient(long)"/>).</param>
+        internal static string Dofus3ConfigResponse(Launcher.LaunchPorts ports) => $$"""
         {
             "gameAppId": 1,
             "connectionHosts": [
-                "JMBouftou:127.0.0.1:{{Launcher.ClientPorts.Game}}"
+                "JMBouftou:127.0.0.1:{{ports.Game}}"
             ],
             "buildType": "release",
             "chatAppId": 99,
             "chatServerHost": "127.0.0.1",
-            "chatServerPort": {{Launcher.ClientPorts.Chat}},
+            "chatServerPort": {{ports.Chat}},
             "versionFileUrl": "",
-            "haapiAnkamaUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Ankama/v5/",
-            "haapiDofusUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Dofus/v3/",
-            "shopiDofusUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Shop/v1",
+            "haapiAnkamaUrl": "{{ports.HaapiUrl}}/json/Ankama/v5/",
+            "haapiDofusUrl": "{{ports.HaapiUrl}}/json/Dofus/v3/",
+            "shopiDofusUrl": "{{ports.HaapiUrl}}/json/Shop/v1",
             "webShopDofusUrl": "https://store.ankama.com/",
             "gamesActivityDescriptorUrl": "https://launcher.cdn.ankama.com/configs/useractivities.json",
             "avatarUrlFormat": "https://avatar.ankama.lan/users/{0}.png",
@@ -453,7 +454,7 @@ namespace Jondo.Unity.Server.Network
                 "client_override": "es"
             },
             "login": {
-                "ports": [{{Launcher.ClientPorts.Game}}],
+                "ports": [{{ports.Game}}],
                 "hosts": ["127.0.0.1"]
             }
         }
@@ -545,7 +546,7 @@ namespace Jondo.Unity.Server.Network
             return System.Text.Json.JsonSerializer.Serialize(new
             {
                 token = token,
-                server = new { host = "127.0.0.1", port = Launcher.ClientPorts.Game }
+                server = new { host = "127.0.0.1", port = ClientLaunchRegistry.PortsOf(accountId).Game }
             });
         }
 
@@ -584,7 +585,7 @@ namespace Jondo.Unity.Server.Network
             return System.Text.Json.JsonSerializer.Serialize(new
             {
                 token,
-                server = new { host = "127.0.0.1", port = Launcher.ClientPorts.Game }
+                server = new { host = "127.0.0.1", port = ClientLaunchRegistry.PortsOf(accountId).Game }
             });
         }
 

@@ -37,7 +37,7 @@ internal sealed partial class StoryPlayer
         PlayerQuestions now = Quests.QuestionsOf(_me)!;
         Dictionary<string, (Asked What, double Value)> seen = [];
         Dictionary<string, double> changed = [];
-        bool Try()
+        bool Try(bool inspectAll = false)
         {
             return Criterion.Holds(when, (name, given) =>
             {
@@ -45,10 +45,10 @@ internal sealed partial class StoryPlayer
                 if (!seen.TryGetValue(asked.Key, out var known))
                     seen[asked.Key] = known = (asked, Answer(now, to, name, given));
                 return changed.TryGetValue(asked.Key, out double other) ? other : known.Value;
-            });
+            }, inspectAll);
         }
 
-        if (Try())
+        if (Try(inspectAll: true))
             return [];
         if (Parts(when) is { Count: > 1 } parts)
         {
@@ -130,7 +130,7 @@ internal sealed partial class StoryPlayer
         {
             "isachievementcomplete" or "isachievementrunning" or "isachievementactive" => own ? [] : [value == 0 ? 1 : 0],
             "isachievementobjectivecomplete" => own ? value == 0 && !starting ? [1] : [] : [value == 0 ? 1 : 0],
-            "isbreed" or "isbreedid" or "hasemote" or "isday" => [value == 0 ? 1 : 0],
+            "isbreed" or "isbreedid" or "hasemote" or "hasequipmentid" or "isday" => [value == 0 ? 1 : 0],
             "getnationid" => numbers.Where(number => number is >= 0 and <= 100),
             "getreallevel" or "getlevel" => around.Where(number => number is > 0 and <= Experience.MaxLevel && number >= _quest.Level),
             "getachievementvariable" or "getitemquantity" or "getkamascount" => around,
@@ -190,6 +190,12 @@ internal sealed partial class StoryPlayer
                              .OrderByDescending(route => Holds(route.When)).Take(4).ToList())
                     if (await SetOffAsync(route, false, depth + 1, Noted))
                         return true;
+                if (_book.Quests.Content.Counters.Keys.Any(name => string.Equals(name, what.Text, StringComparison.OrdinalIgnoreCase)))
+                {
+                    Quests.Note(_me, what.Text, (long)value); // it counts what the goal before it has already taken for done
+                    return true;
+                }
+
                 Try($"nothing makes {what.Text} {value}");
                 return false;
             case "getnationid":
@@ -222,6 +228,14 @@ internal sealed partial class StoryPlayer
                 for (int step = 0; step < value; step++)
                     Log.Started[5815 + (number - 1) * 3 + step] = Log.Finished[5815 + (number - 1) * 3 + step] = 1;
                 break;
+            case "hasequipmentid" when value != 0:
+                await ObtainAsync(number, 1, depth + 1);
+                if (_me.Belongings!.Bags.SelectMany(bag => _me.Belongings.In(bag.Uid)).FirstOrDefault(each => each.Kind == number) is not { } piece)
+                    return false;
+                Jondo.Wakfu.Server.Builds.Build wears = _me.Builds!.Current;
+                _me.Builds.Save(wears with { Worn = new Dictionary<int, long>(wears.Worn) { [(int)new Jondo.Wakfu.Server.Data.ItemBook(_book.Client).Types[_book.Items[number].Type].Positions.First()] = piece.Uid } });
+                Note($"wears {number}");
+                break;
             case "getkamascount":
                 await CommandAsync($".kamas {(long)value - _server.Store.Storage.Items.Kamas(_me.Account!.Id)}");
                 break;
@@ -248,12 +262,14 @@ internal sealed partial class StoryPlayer
     /// <summary>The other quests that were given to it so as to go on.</summary>
     private readonly HashSet<int> _arranged = [];
 
+    private long Now => _server.Clock.GetUtcNow().ToUnixTimeMilliseconds();
+
     /// <summary>A quest was done some time ago, and so were those it comes after.</summary>
     private void Finish(int quest)
     {
         if (Log.Finished.ContainsKey(quest) || quest == _quest.Id)
             return;
-        (Log.Started[quest], Log.Finished[quest]) = (1, 1);
+        (Log.Started[quest], Log.Finished[quest]) = (Now, Now);  // those of each day would be new again if it was long ago
         if (_book.Quests.Quests.GetValueOrDefault(quest) is not { } what)
             return;
         Log.Goals.UnionWith(what.Goals.Select(goal => goal.Id));

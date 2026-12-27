@@ -68,6 +68,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>"Primera página del manuscrito"; the second to the fifth follow it.</summary>
         public const int FirstPage = 34304;
 
+        // Exploration (9043) records reading pages 34304–34308. Tearing one out or
+        // opening the bound manuscript (34309) does not count as reading a page.
+        internal static int PageMark(int template)
+            => template >= FirstPage && template < FirstPage + 5 ? 99018214 + (template - FirstPage) : 0;
+
         /// <summary>How far apart, at least, a room's monsters stand when it has room for it.</summary>
         public const int MonsterSpacing = 4;
 

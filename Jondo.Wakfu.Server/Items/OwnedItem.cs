@@ -9,6 +9,12 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     /// <summary>For <see cref="Bag"/>: it is among the equipment; or it is itself one of the bags, and its place is which.</summary>
     public const long Worn = 0, IsBag = -1;
 
+    /// <summary>And also that it is one of the things for quests, which are in no bag.</summary>
+    public const long ForQuests = -2;
+
+    /// <summary>Whose are those that an account shares: a number that nobody else has.</summary>
+    public static long OwnerOfShared(long account) => -(1L << 40) - account;
+
     public int Quantity { get; init; } = 1;
 
     /// <summary>The bag it is in, by its number.</summary>

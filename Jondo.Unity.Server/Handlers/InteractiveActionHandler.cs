@@ -138,6 +138,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (await VulkaniaShells.TryGatherAsync(session, mapId, elementId)) return;
+            if (await AerafalAuspices.TryUseAsync(session, mapId, elementId)) return;
 
             // A configured encounter harvest owns its click before any quest/scenery credit.
             if (await ScriptedElementHarvests.TryUseAsync(session, mapId, elementId)) return;

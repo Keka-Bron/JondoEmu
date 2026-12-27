@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Protocol.Messages;
 using Microsoft.Data.Sqlite;
 
@@ -55,7 +56,7 @@ public sealed class SqliteCrafts : IWakfuCrafts
         command.Parameters.AddWithValue("$account", accountId);
         command.Parameters.AddWithValue("$craft", craft);
         command.Parameters.AddWithValue("$experience", experience);
-        return (long)command.ExecuteScalar()!;
+        return (long)command.WriteAndRead()!;
     }
 
     public IReadOnlyDictionary<int, ArtisanRule> RulesOf(long accountId)

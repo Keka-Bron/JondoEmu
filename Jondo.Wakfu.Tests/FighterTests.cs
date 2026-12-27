@@ -13,6 +13,59 @@ public sealed class FighterTests
     private const EffectTargets Anybody = EffectTargets.InArea;
 
     [Fact]
+    public void A_fresh_sheet_only_has_properties_that_still_apply()
+    {
+        var (_, me, _, _) = TacticsTests.Party();
+        me.Who = me.Who with { Properties = [FightProperty.Rooted, FightProperty.Stabilized] };
+        me.Lose(FightProperty.Rooted);
+        for (int id = 1; id <= 2; id++)
+            me.Lasting.Add(new Lasting(id, Does(EffectAction.Property, Anybody), me, me, 2) { Value = FightProperty.CannotCast });
+        var before = me.Sheet(1, 527);
+        Assert.Equal([FightProperty.Stabilized, FightProperty.CannotCast], before.Properties);
+        me.Lose(FightProperty.CannotCast);
+        Assert.Contains(FightProperty.CannotCast, me.Sheet(1, 527).Properties);
+        me.Lose(FightProperty.CannotCast);
+        Assert.Equal([FightProperty.Stabilized], me.Sheet(1, 527).Properties);
+        Assert.Contains(FightProperty.CannotCast, before.Properties);
+    }
+
+    [Theory]
+    [InlineData(true, 50)]
+    [InlineData(false, 13)]
+    public void A_fresh_sheet_only_shows_remaining_armor(bool player, int maximum)
+    {
+        var (_, monster, _, rival) = TacticsTests.Party();
+        Fighter target = player ? rival : monster;
+        target.Armor = 20;
+        target.Hurt(7);
+        Gauge armor = Assert.Single(target.Sheet(1, 527).Gauges, gauge => gauge.What == Characteristic.Armor);
+        Assert.Equal((13, maximum), (armor.Now, armor.Most));
+        target.Hurt(13);
+        Assert.DoesNotContain(target.Sheet(1, 527).Gauges, gauge => gauge.What == Characteristic.Armor);
+    }
+
+    [Fact]
+    public void A_fresh_sheet_reports_current_caps_even_after_spending_points()
+    {
+        var (_, me, _, _) = TacticsTests.Party();
+        me.SetPoints(true, 9, true);
+        me.SetPoints(false, 5, true);
+        me.SetWakfuPoints(3, true);
+        me.SetPoints(true, 2, false);
+        me.SetPoints(false, 1, false);
+        me.SetWakfuPoints(0, false);
+        var sheet = me.Sheet(1, 527);
+        (int Now, int Most) Read(Characteristic stat)
+        {
+            Gauge gauge = sheet.Gauges.Single(each => each.What == stat);
+            return (gauge.Now, gauge.Most);
+        }
+        Assert.Equal((2, 9), Read(Characteristic.ActionPoints));
+        Assert.Equal((1, 5), Read(Characteristic.MovementPoints));
+        Assert.Equal((0, 3), Read(Characteristic.WakfuPoints));
+    }
+
+    [Fact]
     public void Whoever_is_taken_up_goes_along_and_can_be_thrown()
     {
         FightSpell takes = Spell(Does(EffectAction.Carry, Anybody)), throws = Spell(Does(EffectAction.Throw, Anybody)) with { Uid = 2, Id = 2 };
@@ -75,7 +128,9 @@ public sealed class FighterTests
         me.MovementPoints = 9;
         fight.Walk(me, [me.Cell, new Cell(1, 0, 0)]);                                // it comes over the first one
         Assert.Equal((5, 5, 3), (me.MostMovementPoints, one.MostMovementPoints, other.MostMovementPoints));
+        Assert.Equal(5, one.Sheet(1, 527).Gauges.Single(each => each.What == Characteristic.MovementPoints).Most);
         fight.Walk(me, [me.Cell, new Cell(0, 0, 0)]);
+        Assert.Equal(3, one.Sheet(1, 527).Gauges.Single(each => each.What == Characteristic.MovementPoints).Most);
         Assert.Equal(3, one.MostMovementPoints);
         fight.TakeAway(me.Lasting.Single(each => each.Zone is not null));
         Assert.Equal(3, me.MostMovementPoints);
@@ -122,8 +177,20 @@ public sealed class FighterTests
         Assert.True(Sees(low));
         Assert.False(Sees(wall));
         Assert.True(Sees(low, bridge));                                              // under it
-        Assert.True(Sees(wall with { Hollow = true }));
+        Assert.True(Sees(wall with { SeenThrough = true }));
+        Assert.False(Sees(wall with { Hollow = true }));                             // one goes through it, but does not see through it
         Assert.False(Sees());
+    }
+
+    [Fact]
+    public void One_looks_over_what_is_low_though_nobody_can_step_on_it()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var arena = new Arena(new Jondo.Wakfu.Server.World.Place(527, -96, -80, 0), new Jondo.Wakfu.Server.World.WorldMaps(client));
+        Assert.Null(arena.At(-95, -80));
+        Assert.Empty(arena.FloorsOf(-95, -80));
+        Assert.True(new Sight(arena.SeenAt, (_, _) => false).IsClear(arena.At(-96, -80)!.Value, arena.At(-94, -80)!.Value));
     }
 
     [Fact]

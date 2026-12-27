@@ -275,7 +275,7 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The 2.x character of the slot asked for; with no slot, whoever is online.</summary>
         private static Dofus2.Dofus2Player? TestDofus2Player()
         {
-            if (_testSlot <= 0) return Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (_testSlot <= 0) return Dofus2.Dofus2World.People.FirstOrDefault();
             long account = DatabaseManager.AccountIdOf(TestLoginNow);
             return Dofus2.Dofus2World.Online.FirstOrDefault(p => p.Connection.AccountId == account);
         }

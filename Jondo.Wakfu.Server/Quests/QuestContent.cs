@@ -20,6 +20,7 @@ public sealed record GoalContent
 
     /// <summary>Beating the boss of this dungeon; and, when it says so, before or after everybody with it.</summary>
     public int Dungeon { get; init; }
+    internal const int AnyDungeon = -1;
     public bool BossFirst { get; init; }
     public bool BossLast { get; init; }
 

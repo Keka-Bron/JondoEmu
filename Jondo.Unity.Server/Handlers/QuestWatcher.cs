@@ -91,11 +91,12 @@ namespace Jondo.Unity.Server.Handlers
             var shared = new HashSet<(int QuestId, int StepId, int ObjectiveId)>();
             bool alone = FoughtAlone(fight);
             bool inDungeon = fight.SoulStoneFight != true && DungeonManager.IsRoom(mapId);
-            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false, alone, inDungeon);
+            int trainingCard = mapId == SkaleTraining.Room ? SkaleTraining.Card(fight) : 0;
+            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false, alone, inDungeon, trainingCard);
             if (shared.Count == 0) return;
 
             await QuestSharing.ShareQuestActionAsync(
-                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true, alone, inDungeon),
+                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true, alone, inDungeon, trainingCard),
                 companion => companion.Session is GameSession participant
                     && participant.State.FightId == fight.FightId && fight.HaGanado(companion.CharacterId),
                 quests: shared.Select(key => key.QuestId).Distinct().ToList());
@@ -192,7 +193,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task CreditKillsAsync(GameSession session, Dictionary<int, int> beaten, long mapId,
                                                    HashSet<(int QuestId, int StepId, int ObjectiveId)> shared, bool isCompanion,
-                                                   bool alone, bool inDungeon)
+                                                   bool alone, bool inDungeon, int trainingCard)
         {
             var log = Quests.Log;
             var book = Quests.Book;
@@ -317,6 +318,8 @@ namespace Jondo.Unity.Server.Handlers
                         DatabaseManager.RememberElement(SessionContext.State.CharacterId, binding.WinMarks);
 
                     await Quests.TickAsync(session, run.QuestId, objective.Id);
+                    if (trainingCard != 0 && SkaleTraining.IsYear(run.QuestId) && run.Done.Contains(objective.Id))
+                        await SkaleTraining.AwardAsync(session, trainingCard);
                     closedNow.Add(objective.Id);
                 }
             }

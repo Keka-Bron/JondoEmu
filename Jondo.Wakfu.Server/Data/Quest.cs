@@ -8,6 +8,12 @@ public sealed record QuestGoal(int Id, string When, IReadOnlyList<(int X, int Y,
 {
     private const string Asked = "GetAchievementVariable(\"";
 
+    /// <summary>
+    /// What really has to hold: a goal the client keeps hidden with a condition that never does, or with one that asks for the goal itself,
+    /// is still done by what does it.
+    /// </summary>
+    public string Before => When.Trim() == "False" || When.Trim() == $"IsAchievementObjectiveComplete({Id})" ? "" : When;
+
     /// <summary>The names of what it counts.</summary>
     public IEnumerable<string> Names => Counts.SelectMany(NamesOf).Distinct();
 

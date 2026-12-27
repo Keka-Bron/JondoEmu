@@ -741,6 +741,10 @@ namespace Jondo.Unity.Replay.Tests
             var replay = new QuestReplay(session, 0) { _pretended = pretended };
             using var day = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
             replay.Prepare(choice, way.Concat(door).ToList());
+            // Each year at the school has one recruit of six, drawn as its quest begins: this one, for whoever drew him.
+            if (map == SkaleTraining.Room && SkaleTraining.IsRecruit(npc))
+                foreach (int year in SkaleTraining.Years)
+                    if (state.Quests.Run(year) is { Finished: false } run) run.Seed = npc;
             if (Stands()) return true;
             if (way.Any(one => one.Code == "SH")) return false;
             // Some come only at night, or go round the clock from place to place.

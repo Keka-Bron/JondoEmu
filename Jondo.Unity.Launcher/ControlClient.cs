@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -227,13 +228,51 @@ namespace Jondo.Unity.Launcher.Network
             return estado.Bien;
         }
 
-        /// <summary>Waits for the server to answer, up to a cap. Returns whether it managed to.</summary>
+        /// <summary>Whether that address on this machine is the edition it should be, up and answering.</summary>
+        internal static async Task<bool> IsEditionAsync(int season, CancellationToken cancel)
+        {
+            var body = await ReadStatusAsync(TemporisEditions.PortsOf(season).HaapiUri(Contract.LocalIp), cancel).ConfigureAwait(false);
+            return body.HasValue && body.Value.TryGetProperty("temporis", out var said)
+                && said.ValueKind == JsonValueKind.Number && said.TryGetInt32(out int which) && which == season;
+        }
+
+        /// <summary>The editions the classic server of this machine says it has open.</summary>
+        internal static async Task<int[]> EditionsHereAsync(CancellationToken cancel)
+            => EditionsIn(await ReadStatusAsync(PublicServerPorts.Default.HaapiUri(Contract.LocalIp), cancel).ConfigureAwait(false));
+
+        internal static int[] EditionsIn(JsonElement? status)
+        {
+            if (status is not { ValueKind: JsonValueKind.Object } body || !body.TryGetProperty("ediciones", out var list)
+                || list.ValueKind != JsonValueKind.Array) return [];
+            return list.EnumerateArray().Where(one => one.ValueKind == JsonValueKind.Number)
+                .Select(one => one.TryGetInt32(out int season) ? season : 0)
+                .Where(TemporisEditions.All.Contains).Distinct().Order().ToArray();
+        }
+
+        private static async Task<JsonElement?> ReadStatusAsync(Uri server, CancellationToken cancel)
+        {
+            if (Offline) return null;
+            var response = await PedirEnAsync(server.GetLeftPart(UriPartial.Authority), "estado",
+                cancel: cancel, includeSession: false).ConfigureAwait(false);
+            return response.Cuerpo() is { ValueKind: JsonValueKind.Object } body ? body : null;
+        }
+
+        /// <summary>
+        /// Whether the server this machine starts is up: the one in use, or for an edition the classic one it is a
+        /// child of, which is what has to be started for the edition to open.
+        /// </summary>
+        public static bool HostAlive()
+            => UI.LauncherPreferences.ServerForRun.Edition == 0 ? ServidorVivo()
+                : ReadStatusAsync(PublicServerPorts.Default.HaapiUri(Contract.LocalIp), CancellationToken.None)
+                    .GetAwaiter().GetResult() != null;
+
+        /// <summary>Waits for this machine's server to answer, up to a cap. Returns whether it managed to.</summary>
         public static bool EsperarAlServidor(TimeSpan tope)
         {
             var hasta = DateTime.UtcNow + tope;
             while (DateTime.UtcNow < hasta)
             {
-                if (ServidorVivo()) return true;
+                if (HostAlive()) return true;
                 System.Threading.Thread.Sleep(250);
             }
             return false;

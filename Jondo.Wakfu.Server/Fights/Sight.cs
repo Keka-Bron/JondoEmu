@@ -108,7 +108,7 @@ public sealed class Sight(Func<int, int, IReadOnlyList<Ground>> floors, Func<int
                     continue;
                 if (bottom >= _highest)
                     return at > 0;
-                if (!floors[at].Hollow)
+                if (!floors[at].SeenThrough)
                     return false;
             }
 

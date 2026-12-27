@@ -91,7 +91,7 @@ public sealed partial class MainWindow
         using var source = new CancellationTokenSource();
         _serverProbeStop = source;
         using var slots = new SemaphoreSlim(4);
-        var servers = _savedServers.Servers.ToArray();
+        var servers = ListedServers(_savedServers);
         foreach (var server in servers) _serverAvailability[server.Id].Set(checking: true);
         try { await Task.WhenAll(servers.Select(CheckAsync)); }
         catch (OperationCanceledException) when (source.IsCancellationRequested) { }

@@ -68,8 +68,11 @@ public sealed class WakfuVersionTests : IDisposable
         Assert.NotEqual(Path.GetDirectoryName(store.PathFor("1.94.3")), Path.GetDirectoryName(store.PathFor("3.6.10.11")));
         Assert.Equal(Path.Combine(_root, "windows", "6.0_3.6.10.11.manifest"), store.PathFor("3.6.10.11"));
         Assert.Equal("Cliente Wakfu 1.94.3", ClientCdn.FolderName("1.94.3", ClientCdn.Windows));
-        Assert.False(ClientCdn.IsPartOfTheClient("texturesHD"));
-        Assert.True(ClientCdn.IsPartOfTheClient("texturesSD"));
+        foreach (var (memory, fine) in new[] { (16L << 30, true), (4L << 30, true), (2L << 30, false) })
+        {
+            Assert.Equal(fine, ClientCdn.IsPartOfTheClient("texturesHD", memory));
+            Assert.Equal(!fine, ClientCdn.IsPartOfTheClient("texturesSD", memory));
+        }
     }
 
     [Fact]

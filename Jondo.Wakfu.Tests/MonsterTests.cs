@@ -119,6 +119,52 @@ public sealed class MonsterTests
         Assert.Null(DungeonRun.Into(null, 50, 2, false));
     }
 
+    /// <summary>The bodies of those beaten stay for a while where they were, for trappers: nobody can fight them, and they are not of the living.</summary>
+    [Fact]
+    public async Task Bodies_stay_on_the_ground_for_a_while()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var clock = new HandClock();
+        const int larva = 1790;
+        var kinds = Monster.All(client);
+        Assert.True(kinds[larva].LeavesBody && kinds[larva].Collects.Any(each => each.Dead));
+        MonsterArea area = new(1076, 28, -8, 10, 1, [larva]) { Smallest = 1, Biggest = 1 };
+        await using var groups = new MonsterGroups(new WorldMaps(client), kinds, [area], clock, new Random(7));
+        MonsterGroup group = groups.In(1076)[0];
+        Place where = group.Monsters[0].Place;
+        Assert.True(groups.Take(group));
+        await groups.BeatenAsync(group);
+        await groups.LeaveBodiesAsync(group);
+        long body = group.Monsters[0].Id - 1;
+        MonsterGroup? bodies = null;
+        for (int tries = 0; bodies is null && tries < 5; tries++, body--)
+            bodies = groups.OfActor(body, fallen: true);
+        Assert.Same(group, bodies!.BodiesOf);
+        WorldMonster fallen = Assert.Single(bodies.Monsters);
+        Assert.Equal((true, larva, where), (fallen.Fallen, fallen.Kind.Id, fallen.Place));
+        Assert.Null(groups.OfActor(fallen.Id));
+        Assert.False(groups.Take(bodies));
+        Assert.Empty(groups.In(1076));
+        Assert.Equal(0, groups.Count(1076, [larva]));
+        clock.Advance(MonsterGroups.Lying);
+        for (int patience = 0; patience < 100 && groups.IsAbout(bodies); patience++)
+            await Task.Delay(20);
+        Assert.False(groups.IsAbout(bodies));
+    }
+
+    /// <summary>What is planted for monsters brings some, whatever their family.</summary>
+    [Fact]
+    public void Every_sprout_of_a_family_with_monsters_to_fight_hatches()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var kinds = Monster.All(client);
+        var maps = new WorldMaps(client);
+        var lands = new Territories(client, maps, kinds, new Dungeons(client, maps, kinds));
+        Assert.All(Resource.All(client).Values.Where(each => each.Family != 0 && kinds.Values.Any(kind => kind.Family == each.Family)), each => Assert.NotEmpty(lands.KindsOf(each.Family)));
+    }
+
     [Fact]
     public async Task A_group_is_taken_once_freed_and_comes_back_after_being_beaten()
     {

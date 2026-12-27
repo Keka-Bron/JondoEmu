@@ -11,6 +11,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 {
     private readonly NetworkStream _stream = client.GetStream();
     private readonly SemaphoreSlim _writing = new(1, 1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
 
     public string RemoteIp { get; } = AddressOf(client.Client.RemoteEndPoint);
 
@@ -23,6 +24,11 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public long Salt { get; set; }
 
     public WakfuAccount? Account { get; set; }
+
+    internal bool SkipsStories => IsSimulated && !Bots.SimulatedPlayers.IsAdventurer(Account!.Id);
+
+    /// <summary>Whether the server plays at the other end of it.</summary>
+    public bool IsSimulated => Account?.IsSimulated == true;
 
     /// <summary>Who the player is playing; null at the choice screen.</summary>
     public Characters.WakfuCharacter? Character { get; set; }
@@ -38,6 +44,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>Whether its character is on its mount.</summary>
     public bool Rides { get; set; }
+
+    /// <summary>Whether it has read what the operator says to those who come to play.</summary>
+    internal bool IsWelcome { get; set; }
 
     /// <summary>What it has accepted from the others for finding more.</summary>
     public Protocol.Messages.Pact Pact { get; set; }
@@ -60,8 +69,14 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 
-    /// <summary>What it has been given without room for it in its bags.</summary>
-    public List<Items.OwnedItem> Waiting { get; } = [];
+    /// <summary>What its character has been given without room for it in its bags.</summary>
+    public List<Items.OwnedItem> Waiting => _waiting.GetOrAdd(Character?.Id ?? 0, _ => []);
+
+    /// <summary>Whether its client is still putting another of its characters in the place of the last one.</summary>
+    public bool Changes { get; set; }
+
+    /// <summary>Whether it has asked for yet another one meanwhile.</summary>
+    public bool AsksAgain { get; set; }
 
     /// <summary>The dungeon it is in and how it plays it; null outside.</summary>
     public World.DungeonRun? Run { get; set; }
@@ -78,6 +93,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What it speaks, for the others to see beside its words.</summary>
     public SpokenLanguages Spoken { get; set; } = new(0, 2);
 
+    /// <summary>The accounts whose words it does not want: its client only keeps the list, and shows all that reaches it.</summary>
+    public IReadOnlySet<long> Ignored { get; set; } = new HashSet<long>();
+
     public string Language { get; set; } = "en";
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
@@ -87,16 +105,39 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public void StepOut()
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
-        (Outfit, Guild, Walk) = (OutfitSheet.None, GuildMark.None, []);
-        (Rides, Rests, Greeted, Strength) = (false, false, false, 100);
+        (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
+        (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
         States.Clear();
-        Waiting.Clear();
+        _waiting.Clear();
     }
+
+    /// <summary>Its link is gone. Whatever it is told from then on nobody hears; its character may still be in a fight.</summary>
+    public bool Lost { get; set; }
+
+    /// <summary>Cuts the link: the same player has come in by another one.</summary>
+    public void HangUp() => client.Close();
 
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
+    private static bool IsForQuests(ItemChange change) => change is QuestItemChange or AccountItemChange;
+
     public async Task SendAsync(IToClient message, CancellationToken stop = default)
     {
+        if (Lost)
+            return;
+        IEnumerable<IToClient>? apart = message switch
+        {
+            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
+            HeroInventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId, all.Changes, own => all with { Changes = own }),
+            _ => null,
+        };
+        if (apart is not null)
+        {
+            foreach (IToClient each in apart)
+                await SendAsync(each, stop);
+            return;
+        }
+
         var writer = new WireWriter();
         message.Write(writer);
         byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());

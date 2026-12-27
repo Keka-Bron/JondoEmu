@@ -9,6 +9,10 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public long Uid { get; } = uid;
 
     public SpellEffect Effect { get; } = effect;
+
+    /// <summary>Whether another effect has taken away the property it gives.</summary>
+    public bool Undone { get; set; }
+
     public Fighter Caster { get; } = caster;
 
     /// <summary>Whom it was cast on, which is not always who has it.</summary>
@@ -30,17 +34,23 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public SpellState? State { get; init; }
     public int Level { get; init; }
 
+    /// <summary>The level of the spell or the state it comes from, for what it gathers.</summary>
+    internal int Container { get; init; }
+
     /// <summary>The state that brought it: they go together.</summary>
     public Lasting? Source { get; init; }
 
     /// <summary>The side somebody was of before.</summary>
-    public int Before { get; init; }
+    public int Before { get; internal set; }
 
     public FightSpell? Lends { get; init; }
 
     /// <summary>All the spells there are while it lasts, instead of its own.</summary>
     public IReadOnlyList<FightSpell>? Instead { get; init; }
     public StatCopy? Copy { get; init; }
+
+    /// <summary>What it adds to each characteristic, for what changes more than one.</summary>
+    public IReadOnlyDictionary<FighterStat, int>? Adds { get; init; }
 
     /// <summary>What the clients are told of it besides its amount.</summary>
     public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];
@@ -57,6 +67,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>How many times more it can be set off; below zero there is no end.</summary>
     public int Times { get; set; } = -1;
 
+    // A reaction can itself cause another event before we know if it used a charge.
+    internal int Pending { get; set; }
+
     public bool Waits => Run is not null;
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
@@ -68,6 +81,8 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 /// <param name="Most">No more than this; zero is no limit.</param>
 public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least)
 {
-    public int Of(FighterStat stat) =>
-        stat != To || stat == From ? 0 : Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Whose.Stat(From) * Share / 100));
+    public int Of(FighterStat stat) => stat != To ? 0 : ShareOf(Whose.Stat(From));
+
+    internal int ShareOf(int amount) =>
+        Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Blow.TruncatedPercent(amount, Share)));
 }

@@ -246,13 +246,13 @@ internal static partial class Dofus2Quests
 
     private static async Task GiveRewardsAsync(Dofus2Player player, Step step)
     {
-        long experience = ExperienceOf(step, player.Level);
+        long experience = ServerSettings.WithBonus(ExperienceOf(step, player.Level), Dofus2Rules.Current.ExperienceBonusPercent);
         if (experience > 0)
         {
             await Dofus2World.GainExperienceAsync(player, experience);
             await player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 8, Parameters = [experience.ToString()] });
         }
-        long kamas = KamasOf(step, player.Level);
+        long kamas = ServerSettings.WithBonus(KamasOf(step, player.Level), Dofus2Rules.Current.KamasBonusPercent);
         if (kamas > 0)
             await player.Connection.SendAsync(Dofus2Commerce.Pay(player, kamas), Dofus2Jobs.Info(0, 45, kamas));
         var reward = step.Rewards.Select(id => _rewards.GetValueOrDefault(id)).FirstOrDefault(r =>

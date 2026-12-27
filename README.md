@@ -272,6 +272,10 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 - ✅ One session per socket: eight clients on one machine never see each other's state
 - ✅ Its own window, four pages (Ctrl+1..4): *Console* with the live log and counters, *Players* with the connected clients, *Events* and *Settings*
 - ✅ Seasonal events switched from the *Events* page — Kwismas Island, Al Howin, Vulkania, St. Ballotwine's Day, Fleaster and Me Hearty Party — each *Calendar*, *Open* or *Closed*: their NPCs, boat passages and event monsters in the groups follow it
+- ✅ **Each game has its own settings and events**: a button for each version over both pages (Dofus 3.6, Dofus 3.8, Dofus 2.07, Wakfu)
+  - Dofus 2.07: experience, job, drop and kamas bonus, random loot, characters per account, starting level and kamas, most AP and MP, hardcore, energy, welcome message, Kwismas and Vulkania, simulated players
+  - Wakfu: experience, craft, drop and kamas bonus, characters per account, starting level and kamas, hardcore, welcome message, the date of the world (each season, or Kwismas all year), simulated players
+  - Those two count as soon as they are saved, with no restart; those of the other Dofus 3 version are kept in its own folder
 - ✅ Startup checks that refuse to boot when the shipped data is inconsistent — see [Tests](#-tests)
 - ✅ Runs on another machine with `JONDO_PUBLIC_BIND=1`; the launcher relays the client to it
 - ✅ A **Settings** window (the *SETTINGS* button) for what the game itself does not decide, stored in
@@ -649,9 +653,9 @@ Full list in **`docs/alliances.md`**.
 **1,976 quests**, with their 2,225 steps and 15,547 objectives.
 
 <!-- quest-status:start -->
-The table counts quests completed in the game client, grouped by the 3.6 catalogue.
-Some runs use isolated test fixtures, including travel shortcuts and boosted characters.
-The reports below describe the checks, references and remaining limits for each area.
+Quests played end to end in the game client — each step, conversation, NPC, item, interactive and
+reward checked against the guides and the client's own data. The rest are in the game but not yet
+played through.
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -697,13 +701,12 @@ The reports below describe the checks, references and remaining limits for each 
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| Temporis (temporary servers only) | `██████████` **100%** | 10/10 |
-| **All quests** | **100%** | **1976/1976** |
+| Temporis (temporary servers only) | On separate worlds, not counted here | 10 |
+| **All quests** | **99.5%** | **1966/1976** |
 
-[Temporis validation](docs/temporis-quest-validation.md) covers one quest in Osatopia and nine in Osatopia 2.
-These require [separate temporary worlds](AssetImport/Osatopia/README.md), disabled by default.
-The percentage measures quest completions. Seasonal content and balance still have gaps.
-The 20 additional quests played on client 3.8.2.5 are counted separately.
+- The ten Temporis quests were played, with test assistance, on [separate worlds](AssetImport/Osatopia/README.md) built from archives you supply ([report](docs/temporis-quest-validation.md)).
+
+The 20 quests that client 3.8.2.5 adds have been played in that client too.
 
 [Bonta alignment](docs/bonta-alignment-quest-validation.md) covers missions 8–9 and 27–100, the fifteen order quests, final rewards and the limits of assisted client testing.
 
@@ -755,7 +758,17 @@ Full workings in **`docs/quests.md`**.
   tallies and the guild hall's achievements
 - ✅ Players nearby read in their chat the achievements one unlocks
 - ✅ Incarnam's maps, the Infinite Dreams' fragments, monsters and guardians, and the dream trials
-- 🟡 Alignment achievements: the level and the order are earned
+- ✅ Alignment achievements: the level and rank come from quests. [Renew the oath](docs/achievement-dialogue-validation.md) with the ruler of your city for each of the five order achievements.
+- [Replay Aerafal’s six auspices](docs/emerald-replay.md) with local gifts and a configured closing date. The replay is off by default.
+- ✅ The [Gigalodon Salt achievement](docs/achievement-dialogue-validation.md#gigalodon-salt) uses the balance shown to raid members after spending on light.
+- ✅ The five pages of the Eternal Gardens Sanctuary count towards Exploration when read and unlock the bound manuscript.
+- ✅ Prospecting for loot and group details includes the Chance from gear and temporary bonuses shown on the sheet.
+- ✅ Rivet restores the printed amount of HP when a character ends a turn on the Hyperscampe’s blue glyph.
+- ✅ [Skale’s training](docs/achievement-dialogue-validation.md#bizutage-and-skales-training) now awards recruit cards for Bizutage across the ten years.
+- ✅ Dremoan can plant his Germ in a zombified summon from the opposing team.
+- **Dofus rewards:** Volkaragnar and Silvosse now complete the final conversations for the Forgelave and Sylvestre achievements.
+- ✅ [Skeunk’s Hideout](docs/achievement-dialogue-validation.md#skeunks-hideout) has the four brooches, the Kaliptus Dofus exchange and Diamantine’s spell.
+- ✅ [Divine audiences](docs/achievement-dialogue-validation.md#divine-audiences) in Enutrosor, Srambad, Xélorium, Ecaflipus and Osavora, with the three gifts and the titles.
 
 Full workings in **`docs/achievements.md`**.
 

@@ -527,9 +527,11 @@ public sealed class MarketHandler
     {
         List<Sale> sales = [.. OfThe<Sale>(client)];
         List<Purchase> purchases = [.. OfThe<Purchase>(client)];
-        List<Offer> offers = [.. OfThe<Offer>(client).Where(IsOver)];
-        await client.SendAsync(new MarketSalesSummary(sales.Sum(sale => sale.Quantity), sales.Sum(sale => sale.Price * sale.Quantity), OfThe<Entry>(client).Count(IsOver)));
-        await client.SendAsync(new MarketOffersSummary(purchases.Count, purchases.Sum(purchase => purchase.Quantity), offers.Count, offers.Sum(offer => offer.Wanted.Price * offer.Left)));
+        ILookup<bool, Offer> all = OfThe<Offer>(client).ToLookup(IsOver);
+        List<Offer> offers = [.. all[true]];
+        await client.SendAsync(new MarketSalesSummary(sales.Sum(sale => sale.Quantity), sales.Sum(sale => sale.Price * sale.Quantity),
+            OfThe<Entry>(client).Count(entry => !IsOver(entry)), OfThe<Entry>(client).Count(IsOver)));
+        await client.SendAsync(new MarketOffersSummary(purchases.Count, purchases.Sum(purchase => purchase.Quantity), all[false].Count(), offers.Count, offers.Sum(offer => offer.Wanted.Price * offer.Left)));
     }
 
     private Task TellHistoryAsync(WakfuConnection client, MarketHistorySearch search)

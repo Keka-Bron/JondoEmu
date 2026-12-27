@@ -121,6 +121,15 @@ public sealed record FollowerAnswer(int Error) : IToClient
     public void Write(WireWriter writer) => writer.Byte(Error);
 }
 
+/// <summary>Whether a player plays another of its characters from now on; its client waits for this.</summary>
+/// <param name="Hero">The one it has asked for.</param>
+public sealed record HeroLeadAnswer(int Error, long Hero) : IToClient
+{
+    public const int Ok = 0, AlreadyLeads = 1, InFight = 2, Dead = 3, InHavenBag = 4, WrongPlace = 5;
+
+    public void Write(WireWriter writer) => writer.Byte(Error).Long(Hero);
+}
+
 /// <summary>Something about one companion: into the party, back into an item, all it wears off.</summary>
 public readonly record struct CompanionRequest(long Uid)
 {

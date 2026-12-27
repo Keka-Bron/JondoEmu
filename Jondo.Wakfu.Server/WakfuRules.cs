@@ -1,0 +1,76 @@
+namespace Jondo.Wakfu.Server;
+
+/// <summary>
+/// What the operator of the server changes from its settings window for Wakfu. Everything at its default leaves the game
+/// as it is, and all of it is read each time it is needed: a change counts at once.
+/// </summary>
+public sealed record WakfuRules
+{
+    /// <summary>Extra experience out of fights, quests and challenges, in percent.</summary>
+    public int ExperienceBonusPercent { get; init; }
+
+    /// <summary>Extra experience of the crafts, in percent.</summary>
+    public int CraftExperienceBonusPercent { get; init; }
+
+    /// <summary>Extra chance of whatever a monster can leave, in percent.</summary>
+    public int DropBonusPercent { get; init; }
+
+    /// <summary>Extra kamas out of quests and challenges, in percent: the monsters of this game carry none.</summary>
+    public int KamasBonusPercent { get; init; }
+
+    /// <summary>Monsters with three times their health, that hurt three times as much.</summary>
+    public bool Hardcore { get; init; }
+
+    public int CharactersPerAccount { get; init; } = 5;
+
+    /// <summary>The level a new character begins with.</summary>
+    public int StartingLevel { get; init; } = 1;
+
+    /// <summary>What a new character brings to the purse, which is of the whole account.</summary>
+    public long StartingKamas { get; init; }
+
+    /// <summary>A line that everybody reads on coming into the world; empty, none.</summary>
+    public string WelcomeMessage { get; init; } = "";
+
+    /// <summary>Which part of the year the world is in.</summary>
+    public WakfuCalendar Calendar { get; init; }
+
+    /// <summary>Players that the server plays by itself, so that the world does not look empty.</summary>
+    public bool SimulatedPlayers { get; init; }
+
+    public int SimulatedPlayersMax { get; init; } = 20;
+
+    public const int MostLevel = 245, HardcoreFactor = 3;
+
+    /// <summary>An amount with a percent more.</summary>
+    public static long More(long amount, int percent) => percent <= 0 || amount <= 0 ? amount : amount + (long)(amount * (decimal)percent / 100);
+
+    /// <summary>These, with whatever makes no sense brought back to what does.</summary>
+    public WakfuRules Sound() => this with
+    {
+        ExperienceBonusPercent = Math.Clamp(ExperienceBonusPercent, 0, 10_000),
+        CraftExperienceBonusPercent = Math.Clamp(CraftExperienceBonusPercent, 0, 10_000),
+        DropBonusPercent = Math.Clamp(DropBonusPercent, 0, 10_000),
+        KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
+        CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
+        StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
+        StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
+        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),
+        WelcomeMessage = (WelcomeMessage ?? "").Trim(),
+        Calendar = Enum.IsDefined(Calendar) ? Calendar : WakfuCalendar.Auto,
+    };
+}
+
+/// <summary>The part of the year that is held; left alone, the one of the day.</summary>
+public enum WakfuCalendar
+{
+    Auto,
+    Kwismas,
+    WithoutKwismas,
+    Season1,
+    Season2,
+    Season3,
+    Season4,
+    Season5,
+    Season6,
+}

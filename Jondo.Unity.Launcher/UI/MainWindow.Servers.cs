@@ -25,6 +25,48 @@ public sealed partial class MainWindow
     private bool _syncingApiFields;
     private string _manualApiPort = PublicServerPorts.Default.Haapi.ToString();
 
+    /// <summary>The Temporis editions open on this machine, each offered as one more server while it is.</summary>
+    private int[] _editionsUp = [];
+
+    /// <summary>The saved servers and, after them, the editions open that are not saved.</summary>
+    private SavedServer[] ListedServers(SavedServers state)
+        => [.. state.Servers, .. _editionsUp.Select(LauncherPreferences.EditionServer)
+            .Where(edition => state.Servers.All(server => server.Id != edition.Id && server.Edition != edition.Edition))];
+
+    /// <summary>Asks each edition the server says it has open whether it answers yet, and offers those that do.</summary>
+    internal async Task RefreshEditionsAsync(int[] open, Func<int, CancellationToken, Task<bool>> answers, CancellationToken cancel)
+    {
+        if (open.Length == 0 && _editionsUp.Length == 0) return;
+        bool[] up = await Task.WhenAll(open.Select(season => answers(season, cancel)));
+        if (cancel.IsCancellationRequested || _windowClosed) return;
+        ShowEditions(open.Where((_, index) => up[index]).ToArray());
+    }
+
+    private void ShowEditions(int[] up)
+    {
+        // Not under the player's hand: the next pulse does it.
+        if (_savedServers == null || _serverOperation || ServerProfileSelector.IsDropDownOpen || up.SequenceEqual(_editionsUp)) return;
+        _editionsUp = up;
+        var listed = ListedServers(_savedServers);
+        var selected = _newServer ? null : listed.FirstOrDefault(server => server.Id == _editingServer?.Id);
+        // The one being looked at has closed: back to the one in use.
+        if (!_newServer && selected == null)
+        {
+            DisplayServerProfiles(_savedServers);
+            return;
+        }
+        ResetServerAvailability(listed);
+        _fillingServers = true;
+        try
+        {
+            ServerProfileSelector.ItemsSource = listed;
+            ServerProfileSelector.SelectedItem = selected;
+        }
+        finally { _fillingServers = false; }
+        UpdateServerProfileButtons();
+        RefrescarEstado();
+    }
+
     private void RefreshServerProfiles()
     {
         ServerProfileNameLabel.Text = SetupTexts.ServerName(_idioma);
@@ -54,13 +96,14 @@ public sealed partial class MainWindow
 
     internal void DisplayServerProfiles(SavedServers state, string? selectedId = null)
     {
-        ResetServerAvailability(state.Servers);
+        var listed = ListedServers(state);
+        ResetServerAvailability(listed);
         _savedServers = state;
         _fillingServers = true;
         try
         {
-            ServerProfileSelector.ItemsSource = state.Servers;
-            ServerProfileSelector.SelectedItem = state.Servers.First(server => server.Id == (selectedId ?? state.ActiveId));
+            ServerProfileSelector.ItemsSource = listed;
+            ServerProfileSelector.SelectedItem = listed.First(server => server.Id == (selectedId ?? state.ActiveId));
         }
         finally { _fillingServers = false; }
         _newServer = false;
@@ -109,7 +152,8 @@ public sealed partial class MainWindow
         ServerProfileSelector.IsEnabled = editable;
         AddServerProfileButton.IsEnabled = editable;
         GuardarServidor.IsEnabled = editable && _editingServer != null;
-        DeleteServerProfileButton.IsEnabled = editable && (_newServer || _savedServers!.Servers.Count > 1);
+        bool saved = _savedServers?.Servers.Any(server => server.Id == _editingServer?.Id) == true;
+        DeleteServerProfileButton.IsEnabled = editable && (_newServer || (saved && _savedServers!.Servers.Count > 1));
         ToolTip.SetTip(DeleteServerProfileButton, !_newServer && _savedServers?.Servers.Count == 1 ? SetupTexts.KeepOneServer(_idioma) : null);
         UseServerProfileButton.IsEnabled = editable && !_newServer && _editingServer?.Id != _savedServers!.ActiveId;
     }
@@ -261,7 +305,7 @@ public sealed partial class MainWindow
             }
             if (!await PrepareServerSwitchAsync(_editingServer)) return;
             var target = _editingServer;
-            await ChangeServerConnectionAsync(target, () => LauncherPreferences.SelectServerProfile(target.Id));
+            await ChangeServerConnectionAsync(target, () => LauncherPreferences.UseServerProfile(target));
         });
 
     private async void OnDeleteServerProfile(object? sender, RoutedEventArgs e)
@@ -306,8 +350,9 @@ public sealed partial class MainWindow
         if (resetSessions) question += "\n\n" + SetupTexts.ResetServerSessions(_idioma);
         if (!await Dialogs.ConfirmAsync(this, Title ?? "Jondo", question,
             SetupTexts.UseServer(_idioma), SetupTexts.Cancel(_idioma), peligro: false)) return false;
-        if (LauncherPreferences.ServerIsLocal && Program.NeedsRelay(target.IsLocal, target.Host, target.Ports)
-            && await Task.Run(Network.ControlClient.ServidorVivo))
+        // The relay listens on the classic ports, which this machine's server holds; an edition needs neither.
+        if (LauncherPreferences.ServerForRun.RunsHere && Program.NeedsRelay(target)
+            && await Task.Run(Network.ControlClient.HostAlive))
         {
             if (!await Dialogs.ConfirmAsync(this, Title ?? "Jondo", SetupTexts.LocalServerStops(_idioma, target.Host),
                 SetupTexts.UseServer(_idioma), SetupTexts.Cancel(_idioma), peligro: false)) return false;
@@ -317,8 +362,8 @@ public sealed partial class MainWindow
                     await Updater.StopServerAsync(layout, CancellationToken.None);
                 else Contract.RequestStop("JondoEmuServidor");
                 var deadline = DateTime.UtcNow.AddMinutes(1);
-                while (Network.ControlClient.ServidorVivo() && DateTime.UtcNow < deadline) await Task.Delay(300);
-                if (Network.ControlClient.ServidorVivo())
+                while (Network.ControlClient.HostAlive() && DateTime.UtcNow < deadline) await Task.Delay(300);
+                if (Network.ControlClient.HostAlive())
                     throw new InvalidOperationException("The local server did not stop; the saved server was not changed.");
             });
         }
@@ -386,7 +431,7 @@ public sealed partial class MainWindow
         {
             try
             {
-                if (previous.IsLocal && Program.RelayError.Length == 0)
+                if (previous.RunsHere && Program.RelayError.Length == 0)
                     await Task.Run(Program.AsegurarQueHayServidor);
             }
             finally { ResumeServerActivities(reloadAccounts: false); }
@@ -404,7 +449,7 @@ public sealed partial class MainWindow
             RefrescarFilasDeCuentas();
             RefrescarResumen();
             HabilitarCampos();
-            if (next.IsLocal) await Task.Run(Program.AsegurarQueHayServidor);
+            if (next.RunsHere) await Task.Run(Program.AsegurarQueHayServidor);
         }
         finally { ResumeServerActivities(reloadAccounts: true); }
     }

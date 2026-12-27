@@ -57,6 +57,22 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 7872, "map": 185863170, "cell": 119, "orientation": 3, "criterion": "Sc=705&Ue!99017935", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7872, "map": 180879875, "cell": 343, "orientation": 1, "criterion": "Sc=705&Ue!99017884&PO=33640&Ue=99017935", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7872, "map": 207619088, "cell": 355, "orientation": 1, "criterion": "Sc=705&Ue!99018018&PO=33640&Ue=99017884&Qf=2149", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7872, "map": 224923910, "cell": 343, "orientation": 7, "criterion": "Sc=705&Ue!99017890&PO=33640&Ue=99018018", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7872, "map": 158860803, "cell": 333, "orientation": 5, "criterion": "Sc=705&Ue!99018019&PO=33640&Ue=99017890", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7872, "map": 121637890, "cell": 240, "orientation": 7, "criterion": "Sc=705&PO=33640&Ue=99018019&Ue!99018168", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7893, "map": 240125952, "cell": 534, "orientation": 7, "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 7912, "map": 240125952, "cell": 507, "orientation": 3, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
+    {"npc": 2854, "map": 224921604, "cell": 272, "orientation": 1, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761", "why": "Silvosse at the Grand Arbre in the clearing reached with Ofsi (quest 2479). INFERRED cells, links and return to the forest. https://www.dofuspourlesnoobs.com/qui-nous-protege-du-protecteur-p2.html"},
+    {"map": 107486208, "npc": 760, "cell": 286, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
+    {"map": 107486208, "npc": 763, "cell": 273, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
+    {"npc": 2450, "map": 134220800, "cell": 228, "orientation": 1, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
+    {"npc": 2448, "map": 137103360, "cell": 380, "orientation": 1, "criterion": "Ue=99101107", "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
+    {"npc": 3110, "map": 162532097, "cell": 352, "orientation": 1, "criterion": "Ue=99101427", "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html"},
+    {"npc": 2020, "map": 162532097, "cell": 411, "orientation": 1, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html"},
+    {"npc": 7815, "map": 235537669, "cell": 273, "orientation": 1, "criterion": "Ue=99108860", "why": "Divine audience for 8860. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/quetes-d-osavora.html"},
     {"npc": 8014, "map": 76286986, "cell": 343, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
     {"npc": 8014, "map": 99092225, "cell": 453, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
     {"npc": 8014, "map": 207626242, "cell": 318, "orientation": 1, "criterion": "Sc=979|Qa=2546", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Edgar in the seven guild halls and Vulkania."},
@@ -755,7 +771,7 @@
     {"npc": 994, "map": 88212243, "cell": 322, "orientation": 3, "criterion": "Qa=337", "why": "INFERRED links, cells and grades. DPLN Ingérence en Amakna, JOL and 3.6 criteria. Each witness counts once, in any order. The earlier poisoning decision selects the appropriate letter. The camp report requires a victory."},
     {"npc": 996, "map": 88081167, "cell": 326, "orientation": 3, "criterion": "Qa=337&Qo>1292&Qo<1294", "why": "INFERRED links, cells and grades. DPLN Ingérence en Amakna, JOL and 3.6 criteria. Each witness counts once, in any order. The earlier poisoning decision selects the appropriate letter. The camp report requires a victory."},
     {"npc": 994, "map": 88212238, "cell": 343, "orientation": 3, "criterion": "Qa=337&Qo>1294&Qo<3182", "why": "INFERRED links, cells and grades. DPLN Ingérence en Amakna, JOL and 3.6 criteria. Each witness counts once, in any order. The earlier poisoning decision selects the appropriate letter. The camp report requires a victory."},
-    {"npc": 1160, "map": 172228619, "cell": 379, "orientation": 3, "criterion": "(Qa=457|Qa=332|PO=10272)|(Qa=332|PO=10272)", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000. DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
+    {"npc": 1160, "map": 172228619, "cell": 379, "orientation": 3, "criterion": "Qa=457|Qa=332|PO=10272|(Sc=705&OA=8925&Ue!99017884)", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000. DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
     {"npc": 770, "map": 167381514, "cell": 443, "orientation": 3, "criterion": "Qa=457|Qa=332|PO=10276|(Qa=1730&Qo>10953&Qo<10954)|(Qa=1901&Qo<12991)|Qa=2553", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000."},
     {"npc": 770, "map": 63438849, "cell": 342, "orientation": 3, "criterion": "", "why": "INFERRED links, cells and grade. DPLN L’Éclat de l’Aube and JOL 61-100. Live temple spawn 183767052 and pier 167381514 supersede stale map pins. Keep the mask. Passes may be replaced at Nikos for 3000."},
     {"npc": 1159, "map": 73401345, "cell": 270, "orientation": 3, "criterion": "Qa=456&Qo>3104", "why": "INFERRED links, cells and timer. DPLN Pense-bête. Dialogue 40510 splits the water in half. Nibé keeps one half, the other is for Surivitna. Native recipe 10223 requires a level 179 smith."},
@@ -4559,48 +4575,48 @@
       "npc": 2208,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1448&Qo=8017)|(Qa=1454&Qo=8041)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2209,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1450&Qo=8025)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2210,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1447&Qo=8013)|(Qa=1453&Qo=8037)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2211,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1449&Qo=8021)|(Qa=1455&Qo=8045)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2212,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1451&Qo=8029)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2213,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1446&Qo=8009)|(Qa=1452&Qo=8033)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 146800640,
@@ -8409,7 +8425,7 @@
       "npc": 2854,
       "cell": 285,
       "orientation": 3,
-      "criterion": "(((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2488&Qo>18975&Qo<18976))|(Qa=2408&Qo>18059&Qo<18060&Qf=1621&PO=25148&Ue!-2408532)",
+      "criterion": "((((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2488&Qo>18975&Qo<18976))|(Qa=2408&Qo>18059&Qo<18060&Qf=1621&PO=25148&Ue!-2408532))|(OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761)",
       "why": "Silvosse in the Dark Forest's clearing [-11,-13], brought by the statue (Munster lifts the mystery) and waiting there at the end of the amber quest (2444, Dofus pour les noobs), then on. INFERRED cell."
     },
     {
@@ -17841,7 +17857,7 @@
       "npc": 2365,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2051&Qo>14726&Qo<14727",
+      "criterion": "(Qa=2051&Qo>14726&Qo<14727)|Ue=99101077",
       "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Enutrof god receives the character on his audience map [-5,-5]; cell INFERRED."
     },
     {
@@ -22186,7 +22202,7 @@
       "npc": 2663,
       "cell": 299,
       "orientation": 1,
-      "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
+      "criterion": "(Qa=1614&Qo>9503&Qo<9504&PO=16139)|(OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147)",
       "why": "1614, step 2234: beside the dead stump before the Museum, the only cell the client closes on this map for an NPC and the one the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show. The herald admits the escort to the Well."
     },
     {

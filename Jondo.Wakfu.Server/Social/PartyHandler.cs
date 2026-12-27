@@ -35,6 +35,9 @@ public sealed class PartyHandler : IAsyncDisposable
     private readonly Action<string> _log;
     private readonly Dictionary<WakfuConnection, Party> _parties = [];
     private readonly Dictionary<WakfuConnection, WakfuConnection> _asked = [];
+
+    /// <summary>The dungeons with somebody of its party in them that each one has been told of.</summary>
+    private readonly Dictionary<WakfuConnection, Dictionary<long, PlaceDifficulty>> _dungeons = [];
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _news;
     private long _lastId;
@@ -74,14 +77,21 @@ public sealed class PartyHandler : IAsyncDisposable
     {
         WakfuCharacter character = client.Character!;
         int health = HealthOf(client);
+        int level = Experience.LevelAt(character.Experience);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Sex = character.Sex, Fights = IsFighting(client), Level = level, EffectiveLevel = client.Builds?.Current.LevelAt(level),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }
 
-    private async Task InviteAsync(WakfuConnection client, PartyInviteRequest asked)
+    internal int Seats(WakfuConnection client)
+    {
+        lock (_gate)
+            return Most - (_parties.GetValueOrDefault(client)?.Count ?? 1);
+    }
+
+    internal async Task InviteAsync(WakfuConnection client, PartyInviteRequest asked)
     {
         WakfuConnection? other = asked.Name is { } name ? _population.Named(name) : _population.Everybody().FirstOrDefault(each => each.Character?.Id == asked.CharacterId);
         int error = 0;
@@ -137,8 +147,10 @@ public sealed class PartyHandler : IAsyncDisposable
 
         _log($"character {client.Character!.Id} joins party {party!.Id & uint.MaxValue}");
         if (left != 0)
-            await client.SendAsync(new PartyOver(left));
+            await client.SendAsync(new PartyMembersLeft(left, [client.Character?.Id ?? 0]));
         await TellAllAsync(party);
+        if (from!.Character is { } there && client.Character?.Place.IsWith(there.Place) != true)
+            await GoOutAsync(client);
     }
 
     private Party Open(WakfuConnection leader) =>
@@ -168,6 +180,23 @@ public sealed class PartyHandler : IAsyncDisposable
         return FollowerAnswer.Ok;
     }
 
+    /// <summary>A player is one of its followers now, and the one it was goes along instead.</summary>
+    public async Task ChangeAsync(WakfuConnection client, long follower, long id, byte[] sheet)
+    {
+        Party? party;
+        lock (_gate)
+        {
+            if (!_parties.TryGetValue(client, out party))
+                return;
+            int at = party.Followers.FindIndex(each => each.Owner == client && each.Id == follower);
+            if (at < 0)
+                return;
+            party.Followers[at] = (client, id, sheet);
+        }
+
+        await TellAllAsync(party);
+    }
+
     /// <summary>A companion no longer goes with its player.</summary>
     public async Task StayAsync(WakfuConnection client, long id)
     {
@@ -180,7 +209,7 @@ public sealed class PartyHandler : IAsyncDisposable
             if (party.Count == 1)
             {
                 _parties.Remove(party.Members[0]);
-                news.Add((party.Members[0], new PartyOver(party.Id)));
+                news.Add((party.Members[0], new PartyMembersLeft(party.Id, [party.Members[0].Character?.Id ?? 0])));
             }
         }
 
@@ -224,7 +253,23 @@ public sealed class PartyHandler : IAsyncDisposable
         if (out_ is null)
             await client.SendAsync(new PartyError(PartyError.NoRights));
         else
+        {
             await LeaveAsync(out_);
+            await GoOutAsync(out_);
+        }
+    }
+
+    /// <summary>What a party is in together, such as a dungeon, is only for it: whoever goes to another or stays alone goes home.</summary>
+    public Func<WakfuConnection, bool> IsInTheirs { get; set; } = _ => false;
+    public Func<WakfuConnection, Task> GoHome { get; set; } = _ => Task.CompletedTask;
+
+    private Task GoOutAsync(WakfuConnection client) => IsInTheirs(client) && !IsFighting(client) ? GoHome(client) : Task.CompletedTask;
+
+    /// <summary>Whether somebody is alone or the one its party follows.</summary>
+    public bool Leads(WakfuConnection client)
+    {
+        lock (_gate)
+            return !_parties.TryGetValue(client, out Party? party) || party.Leader == client;
     }
 
     /// <summary>Somebody goes out of its party, or out of the game.</summary>
@@ -236,17 +281,19 @@ public sealed class PartyHandler : IAsyncDisposable
             _asked.Remove(client);
             foreach (WakfuConnection asked in _asked.Where(each => each.Value == client).Select(each => each.Key).ToList())
                 _asked.Remove(asked);
+            _dungeons.Remove(client);                    // its client forgets them with the party
             if (!_parties.Remove(client, out Party? party))
                 return;
             party.Members.Remove(client);
             long[] gone = [client.Character?.Id ?? 0, .. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)];
             party.Followers.RemoveAll(each => each.Owner == client);
-            news.Add((client, new PartyOver(party.Id)));
+            news.Add((client, new PartyMembersLeft(party.Id, [gone[0]]))); // its client only puts the party away when it hears of itself
             news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, gone))));
             if (party.Count == 1)
             {
                 _parties.Remove(party.Members[0]);
-                news.Add((party.Members[0], new PartyOver(party.Id)));
+                _dungeons.Remove(party.Members[0]);
+                news.Add((party.Members[0], new PartyMembersLeft(party.Id, [party.Members[0].Character?.Id ?? 0])));
                 party.Members.Clear();
             }
             else if (party.Leader == client && party.Members.Count > 0)
@@ -261,17 +308,41 @@ public sealed class PartyHandler : IAsyncDisposable
 
     private async Task LeadAsync(WakfuConnection client, long member)
     {
+        Party? led = null;
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
             if (_parties.TryGetValue(client, out Party? party) && party.Leader == client && party.Members.FirstOrDefault(each => each.Character?.Id == member) is { } next)
             {
+                led = party;
                 party.Leader = next;
                 news.AddRange(party.Members.Select(each => (each, (IToClient)new PartyLeader(member, client.Character!.Id))));
             }
         }
 
         await (news.Count > 0 ? Population.TellAsync(news) : client.SendAsync(new PartyError(PartyError.NoRights)));
+        if (led is not null)
+            await TellAllAsync(led);                     // the crown is only drawn again with the whole of it
+    }
+
+    /// <summary>What each of a party has not heard yet of the dungeons the others are in.</summary>
+    private List<(WakfuConnection, IToClient)> DungeonNews(Party party, List<WakfuConnection> members)
+    {
+        Dictionary<long, PlaceDifficulty> open = [];
+        foreach (WakfuConnection member in members.OrderBy(each => each != party.Leader))
+            if (member.Run is { } run)
+                open.TryAdd(member.Character!.Place.World, run.Sheet);
+        List<(WakfuConnection, IToClient)> news = [];
+        foreach (WakfuConnection member in members)
+        {
+            if (!_dungeons.TryGetValue(member, out var told))
+                _dungeons[member] = told = [];
+            news.AddRange(told.Keys.Where(world => !open.ContainsKey(world)).Select(world => (member, (IToClient)new PartyDungeonOver(world))));
+            news.AddRange(open.Where(each => told.GetValueOrDefault(each.Key) != each.Value).Select(each => (member, (IToClient)new PartyDungeon(each.Key, each.Value))));
+            _dungeons[member] = new(open);
+        }
+
+        return news;
     }
 
     /// <summary>Tells each party where its members are.</summary>
@@ -289,6 +360,7 @@ public sealed class PartyHandler : IAsyncDisposable
                         List<WakfuConnection> members = [.. party.Members.Where(member => member.Character is not null)];
                         var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).PackNews()))]);
                         news.AddRange(members.Select(member => (member, (IToClient)update)));
+                        news.AddRange(DungeonNews(party, members));
                     }
 
                 await Population.TellAsync(news);

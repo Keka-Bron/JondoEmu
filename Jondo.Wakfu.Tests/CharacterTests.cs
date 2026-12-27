@@ -13,11 +13,12 @@ public sealed class CharacterTests : IAsyncLifetime
 
     private readonly CharacterStore _characters = new();
     private WakfuServer _server = null!;
+    private WakfuRules _rules = new() { CharactersPerAccount = 2 };
 
     public Task InitializeAsync()
     {
         _server = new WakfuServer(
-            new WakfuSettings { Port = 0, CharactersPerAccount = 2 }, new FakeAccounts(), _characters.Storage, _ => { });
+            new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _characters.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
     }
@@ -103,6 +104,51 @@ public sealed class CharacterTests : IAsyncLifetime
         Assert.Empty(_characters.Of(5));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Whoever_wants_no_tutorial_begins_in_Astrub(bool tutorial)
+    {
+        using FakeClient client = await ArriveAsync("one", 0);
+        Assert.Equal(0, await CreateAsync(client, "Belnador", tutorial));
+        WakfuSettings settings = new();
+        Assert.Equal(tutorial ? settings.Start : settings.StartWithoutTutorial, Assert.Single(_characters.Of(3)).Place);
+    }
+
+    [Fact]
+    public async Task A_new_character_begins_with_what_the_operator_says()
+    {
+        _rules = new WakfuRules { StartingLevel = 50, StartingKamas = 1234, WelcomeMessage = "Welcome to the server", CharactersPerAccount = 1 };
+        using (FakeClient client = await ArriveAsync("one", 0))
+        {
+            Assert.Equal(0, await CreateAsync(client, "Belnador"));
+            Assert.Equal(1234, (await client.WaitForAsync("AccountKamas")).Long());
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal(Jondo.Wakfu.Server.Data.Experience.Of(50), Assert.Single(_characters.Of(3)).Experience);
+            await client.SayAsync("PlayerLanguage", Channel, new WireWriter().ShortText("en").ToArray());
+            byte[] said = (await client.WaitForAsync("VicinityChat")).Rest();
+            Assert.Contains("Welcome to the server", System.Text.Encoding.UTF8.GetString(said));
+        }
+
+        // It is given once, and there is no room for another.
+        using FakeClient again = await ArriveAsync("one", 1);
+        Assert.Equal(104, await CreateAsync(again, "Toralin"));
+        await again.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(_characters.Of(3).Single().Id).LongText("Belnador").ToArray());
+        Assert.Equal(1234, (await again.WaitForAsync("AccountKamas")).Long());
+    }
+
+    [Fact]
+    public async Task The_client_hears_of_the_options_of_the_server_before_its_characters()
+    {
+        using FakeClient client = await FakeClient.EnterAsync(_server.Port, "one");
+        var options = new WireReader((await client.WaitForAsync("SystemConfiguration")).Block());
+        Dictionary<int, string> told = Enumerable.Range(0, options.Int()).ToDictionary(_ => (int)options.Short(), _ => options.LongText());
+        Assert.Equal(("false", "true", "2"), (told[15], told[2901], told[16]));
+        await client.WaitForAsync("CharacterList");
+        Assert.True(_server.IsHere(3));
+        Assert.False(_server.IsHere(5));
+    }
+
     [Fact]
     public async Task Nobody_deletes_or_plays_the_character_of_another()
     {
@@ -150,10 +196,10 @@ public sealed class CharacterTests : IAsyncLifetime
     private WakfuCharacter Keep(string name) =>
         _characters.Add(new WakfuCharacter(0, 3, name, 1, Look, new WakfuSettings().Start))!;
 
-    private static async Task<int> CreateAsync(FakeClient client, string name)
+    private static async Task<int> CreateAsync(FakeClient client, string name, bool tutorial = true)
     {
         await client.SayAsync("CharacterCreationRequest", Channel,
-            new WireWriter().Long(-1).Short(8).ShortText(name).Bool(false).Short(Look.Length).Raw(Look).ToArray());
+            new WireWriter().Long(-1).Short(8).ShortText(name).Bool(tutorial).Short(Look.Length).Raw(Look).ToArray());
         return (await client.HearAsync("CharacterCreationResult"))!.Byte();
     }
 

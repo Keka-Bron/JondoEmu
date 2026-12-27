@@ -41,9 +41,14 @@ internal sealed partial class Dofus2Fighter
     /// </summary>
     public IReadOnlyList<Dofus2SpellLevel> Arsenal => _arsenal ??= ArsenalOf();
 
+    /// <summary>A spell it has been refused: it does without it for the rest of the fight.</summary>
+    public void GiveUp(int spellId) => (_arsenal ??= ArsenalOf()).RemoveAll(s => s.SpellId == spellId);
+
     private List<Dofus2SpellLevel> ArsenalOf()
     {
         if (Double) return [];
+        if (Player is { } player)
+            return [.. Dofus2Belongings.SpellsOf(player).Select(player.SpellOf).Append(Dofus2Weapons.BlowOf(player)).OfType<Dofus2SpellLevel>()];
         var spells = Kind?.SpellsAt(Grade)
                      ?? (Bot?.Spells ?? []).Select(id => Dofus2Spells.Level(id, 1)).OfType<Dofus2SpellLevel>().Where(s => s.Damages.Count > 0).ToList();
         bool hurts = spells.Any(s => s.Effects.Select(Dofus2Effects.Row).Any(r => Dofus2Effects.DamageElement(r.EffectId) != 0));
@@ -87,15 +92,18 @@ internal sealed partial class Dofus2Fight
             int stop = reach.Keys.Where(c => c != fighter.Cell).OrderBy(c => reach[c].Steps)
                 .FirstOrDefault(c => BestCast(fighter, c) is not null && Arrives(fighter, reach, c), -1);
             bool attacks = stop >= 0;
-            if (!attacks)
-            {
-                var way = WayTo(foe.Cell, fighter.Cell);
-                stop = reach.Keys.OrderBy(c => way.GetValueOrDefault(c, int.MaxValue)).ThenBy(c => Dofus2Maps.Distance(c, foe.Cell))
-                    .ThenBy(c => reach[c].Steps).First();
-            }
+            if (!attacks) stop = Closest(fighter, foe, reach);
             await WalkAsync(fighter, reach, stop);
             if (!attacks) return;
         }
+    }
+
+    /// <summary>The cell of those it can walk to that leaves it the shortest way to a foe.</summary>
+    private int Closest(Dofus2Fighter fighter, Dofus2Fighter foe, Dictionary<int, (int Previous, int Steps)> reach)
+    {
+        var way = WayTo(foe.Cell, fighter.Cell);
+        return reach.Keys.OrderBy(c => way.GetValueOrDefault(c, int.MaxValue)).ThenBy(c => Dofus2Maps.Distance(c, foe.Cell))
+            .ThenBy(c => reach[c].Steps).First();
     }
 
     private Dofus2Fighter? Nearest(Dofus2Fighter fighter) => _fighters.Where(f => f.Alive && f.Team != fighter.Team && f.Visibility == 3)
@@ -141,7 +149,7 @@ internal sealed partial class Dofus2Fight
                     RaisesLast or RaisesLastToo => fallen,
                     _ => false,
                 })) continue;
-            if (!fighter.Ready(spell)) continue;
+            if (!fighter.Ready(spell) || fighter.Player is not null && !HasSlotFor(fighter, spell)) continue;
             // Whatever its data lets it, one a turn is enough.
             if (fighter.HasCast(spell)) continue;
             int cell = Walkable.Where(c => Free(c) && CanAim(fighter, spell, fighter.Cell, c))
@@ -166,13 +174,13 @@ internal sealed partial class Dofus2Fight
         return null;
     }
 
-    /// <summary>The cast that does the most good for its AP from a cell, or none that does any.</summary>
-    private Plan? BestCast(Dofus2Fighter fighter, int from)
+    /// <summary>The cast that does the most good for its AP from a cell, or none that does any; of some spells only when told which.</summary>
+    private Plan? BestCast(Dofus2Fighter fighter, int from, Func<Dofus2SpellLevel, bool>? among = null)
     {
         Plan? best = null;
         foreach (var spell in fighter.Arsenal)
         {
-            if (!fighter.Ready(spell)) continue;
+            if (!fighter.Ready(spell) || among?.Invoke(spell) == false) continue;
             var rows = Dofus2Effects.RowsOf(spell, false);
             if (rows.Any(r => Summons(r.EffectId))) continue;
             bool eats = spell.SpellId == Carnivorous;

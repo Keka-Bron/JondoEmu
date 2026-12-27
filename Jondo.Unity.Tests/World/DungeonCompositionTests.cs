@@ -287,7 +287,9 @@ namespace Jondo.Unity.Tests.World
             Assert.DoesNotContain("83", missing);
             Assert.False(all.ContainsKey(220));
             Assert.True(all.ContainsKey(83));
-            Assert.Empty(all.Values.Where(d => !d.Authored).SelectMany(d => d.Sizes.Keys));
+            // The one 3.6 catalogue dungeon with explicit party counts is Skeunk's Hideout.
+            Assert.Equal(new long[] { 107481088, 107482112, 107483136, 107484160, 107485184 },
+                all.Values.Where(d => !d.Authored).SelectMany(d => d.Sizes.Keys).OrderBy(map => map));
         }
     }
 }
