@@ -25,9 +25,6 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>How far a monster goes from where it came to be, and in one walk.</summary>
     private const int Roam = 4, LongestWalk = 3;
 
-    /// <summary>How much it climbs or drops in a step.</summary>
-    private const int Climb = 2;
-
     private const int Tries = 40;
 
     private readonly Lock _gate = new();
@@ -439,20 +436,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>The cells one step away, along the four ways monsters look.</summary>
-    private IEnumerable<(Step Step, Place Place)> Steps(Place from)
-    {
-        for (byte way = 1; way < 8; way += 2)
-        {
-            (int dx, int dy) = new Step(way, 0).Way;
-            foreach (Ground ground in _maps.At(from.World, from.X + dx, from.Y + dy))
-                if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb)
-                {
-                    yield return (new Step(way, (sbyte)(ground.Altitude - from.Altitude)),
-                        @from with { X = from.X + dx, Y = from.Y + dy, Altitude = ground.Altitude });
-                    break;
-                }
-        }
-    }
+    private IEnumerable<(Step Step, Place Place)> Steps(Place from) => _maps.Steps(from);
 
     private static int Far(Place one, Place other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
 

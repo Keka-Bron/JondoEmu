@@ -131,7 +131,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     private async Task FollowAsync(WakfuConnection client)
     {
-        if (client.Character is not { Place: var place } || _territories is not { } territories)
+        // The simulated players take part in none: they would begin them with nobody there, and be counted among those who play.
+        if (client.IsSimulated || client.Character is not { Place: var place } || _territories is not { } territories)
             return;
         Zone? before = _where.GetValueOrDefault(client), now = territories.At(place) is { } protector && _lists.ContainsKey(protector.Challenges) ? ZoneOf(protector) : null;
         if (before == now)

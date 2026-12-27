@@ -39,6 +39,7 @@ public enum TableId
     Battleground = 140,
     Emote = 81,
     ExchangeMachine = 82,
+    BreedColours = 116,
     AvatarBreed = 86,
     Pet = 117,
     Mount = 144,

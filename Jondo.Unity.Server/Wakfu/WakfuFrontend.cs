@@ -45,6 +45,15 @@ public static class WakfuFrontend
         }
     }
 
+    private static readonly TimeSpan StopWithin = TimeSpan.FromSeconds(15);
+
+    /// <summary>Takes everybody out of the world, the simulated players first, on the way down.</summary>
+    public static void Stop()
+    {
+        if (Interlocked.Exchange(ref _server, null) is { } server)
+            server.DisposeAsync().AsTask().Wait(StopWithin);
+    }
+
     /// <summary>The launcher may install the client with the server already open, so a missing one is waited for.</summary>
     private static async Task FindTheGroundAsync()
     {

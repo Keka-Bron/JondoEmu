@@ -281,6 +281,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public async Task WelcomeAsync(WakfuConnection client)
     {
         Forget(client);
+        if (client.IsSimulated)
+            return;                                      // the stories are for the people
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
@@ -319,7 +321,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     private async Task WalkedAsync(WakfuConnection client, bool arriving)
     {
-        if (client.Character is not { Place: var place } || _dialogs.Count == 0)
+        if (client.IsSimulated || client.Character is not { Place: var place } || _dialogs.Count == 0)
             return;
         foreach (Snare snare in content.Snares)
             if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
@@ -333,7 +335,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player does something for others to see: a rite may ask for it there.</summary>
     public async Task EmotedAsync(WakfuConnection client, int emote)
     {
-        if (client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
+        if (client.IsSimulated || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
             return;
         if (content.Snares.FirstOrDefault(each => each.Emote != 0 && each.World == place.World && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= each.Reach
                 && quests.QuestionsOf(client)?.Holds(each.When) == true) is { } rite)
@@ -351,7 +353,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>Those monsters have been beaten: a quest may want something of theirs.</summary>
     public async Task FindAsync(WakfuConnection client, IReadOnlyList<int> beaten)
     {
-        if (quests.QuestionsOf(client) is not { } questions)
+        if (client.IsSimulated || quests.QuestionsOf(client) is not { } questions)
             return;
         foreach (Find find in content.Finds)
             if (beaten.Count(find.Monsters.Contains) is > 0 and var there && questions.Holds(find.When)

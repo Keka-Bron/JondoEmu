@@ -25,6 +25,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     public WakfuAccount? Account { get; set; }
 
+    /// <summary>Whether the server plays at the other end of it.</summary>
+    public bool IsSimulated => Account?.IsSimulated == true;
+
     /// <summary>Who the player is playing; null at the choice screen.</summary>
     public Characters.WakfuCharacter? Character { get; set; }
 

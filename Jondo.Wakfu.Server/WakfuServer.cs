@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Bots;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Companions;
@@ -80,6 +81,10 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly WeatherHandler _weather;
     private readonly string _content;
     private readonly WakfuSettings _settings;
+    private readonly SimulatedPlayers _bots;
+
+    /// <summary>Whose words the server is minding, in whatever comes of them.</summary>
+    private readonly AsyncLocal<WakfuConnection?> _minding = new();
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
 
@@ -88,14 +93,22 @@ public sealed partial class WakfuServer : IAsyncDisposable
         TimeProvider? clock = null)
     {
         _profile = ProtocolProfile.For(settings.ClientVersion);
-        _log = log;
         _settings = settings;
+        // What the simulated players do is not told, only what breaks: an exception always is.
+        Action<string> tell = log;
+        _log = log = line =>
+        {
+            if (_minding.Value?.IsSimulated != true || line.Contains("Exception", StringComparison.Ordinal))
+                tell(line);
+        };
         _content = settings.ContentFolder;
         _listener = new TcpListener(settings.Address, settings.Port);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
 
         settings = settings with { Port = Port };
+        var simulated = new SimulatedAccounts(accounts);
+        accounts = simulated;
         IWakfuCharacters characters = storage.Characters;
         _items = new ItemHandler(storage.Items, storage.Builds, log);
         _items.AddTo(_handlers);
@@ -378,12 +391,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await choice.SendListAsync(client, account);
         };
         AddHeroes(characters, pets, ladders);
+        _bots = new SimulatedPlayers(settings, simulated, _population, _fights, storage, _items, tell) { Minding = client => _minding.Value = client };
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
             .AddTo(_handlers);
     }
 
     public int Port { get; }
+
+    /// <summary>The players that the server plays by itself.</summary>
+    internal SimulatedPlayers Bots => _bots;
 
     /// <summary>For whoever plays against it from the same program.</summary>
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
@@ -450,6 +467,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
         _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);
+        _bots.UseClient(folder, _walks.Maps, territories, _scenery.Elements, _builds.Abilities);
     }
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>
@@ -459,7 +477,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         await _havens.LookAsync();
     }
 
-    public void Start() => _accepting = AcceptAsync();
+    public void Start()
+    {
+        _accepting = AcceptAsync();
+        _bots.Start();
+    }
 
     private async Task AcceptAsync()
     {
@@ -490,7 +512,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         using (socket)
         {
             var client = new WakfuConnection(socket, _profile);
-            _open[client] = 0;
+            (_open[client], _minding.Value) = (0, client);
             try
             {
                 while (await client.ReadAsync(_stop.Token) is { } frame)
@@ -562,6 +584,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await _bots.DisposeAsync();                      // they say goodbye while there is somebody to hear it
         await _stop.CancelAsync();
         _listener.Stop();
         await _accepting;

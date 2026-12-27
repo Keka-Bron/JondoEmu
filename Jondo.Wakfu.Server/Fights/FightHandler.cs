@@ -593,7 +593,7 @@ public sealed partial class FightHandler(
 
             earned = (long)(earned * FactorOf(client.Character));
             long before = Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : []));
+            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : []));
         }
 
         var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)

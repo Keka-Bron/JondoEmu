@@ -479,6 +479,7 @@ namespace Jondo.Unity.Server
             Console.WriteLine("[+] Stopping services...");
             try { Bots.SimulatedPlayers.Stop(); } catch { }
             try { Dofus2.Dofus2Bots.Stop(); } catch { }
+            try { Wakfu.WakfuFrontend.Stop(); } catch { }
             try { HaapiServer.Stop(); } catch { }
             try { ZaapServer.Stop(); } catch { }
             try { GameServerProxy.Stop(); } catch { }

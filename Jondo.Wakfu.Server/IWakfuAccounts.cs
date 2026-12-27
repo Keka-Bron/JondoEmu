@@ -5,6 +5,9 @@ public sealed record WakfuAccount(long Id, string Login, string Nickname)
 {
     /// <summary>Whether it may give the server orders from the chat.</summary>
     public bool Staff { get; init; }
+
+    /// <summary>Whether the server plays it by itself: it is nobody's.</summary>
+    public bool IsSimulated { get; init; }
 }
 
 /// <summary>What came of a login: the account, or the code that says why not (<see cref="Protocol.Messages.LoginCode"/>).</summary>

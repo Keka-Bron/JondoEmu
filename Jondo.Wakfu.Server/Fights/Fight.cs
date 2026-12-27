@@ -410,6 +410,23 @@ public sealed partial class Fight
             EndTurn();
     });
 
+    /// <summary>The server plays the turn of one of its own players, as it does those of the monsters, and ends it.</summary>
+    /// <returns>Whether it was its turn.</returns>
+    internal async Task<bool> PlayAsync(WakfuConnection client)
+    {
+        bool played = false;
+        await DoAsync(() =>
+        {
+            if (Mine(client) is not { } fighter)
+                return;
+            played = true;
+            MonsterMind.Play(this, fighter);
+            if (_phase == FightPhase.Going)
+                EndTurn();
+        });
+        return played;
+    }
+
     /// <summary>Tells a client that has lost track of the turns how they stand.</summary>
     public async Task RecoverAsync(WakfuConnection client)
     {

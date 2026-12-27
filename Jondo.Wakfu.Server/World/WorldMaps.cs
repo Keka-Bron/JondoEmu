@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO.Compression;
+using Jondo.Wakfu.Protocol.Messages;
 
 namespace Jondo.Wakfu.Server.World;
 
@@ -53,6 +54,25 @@ public sealed class WorldMaps(string clientFolder)
 
     public bool CanStand(Place place) =>
         At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude);
+
+    /// <summary>How much somebody climbs or drops in a step.</summary>
+    private const int Climb = 2;
+
+    /// <summary>The places one step away, along the four straight ways.</summary>
+    public IEnumerable<(Step Step, Place Place)> Steps(Place from)
+    {
+        for (byte way = 1; way < 8; way += 2)
+        {
+            (int dx, int dy) = new Step(way, 0).Way;
+            foreach (Ground ground in At(from.World, from.X + dx, from.Y + dy))
+                if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb)
+                {
+                    yield return (new Step(way, (sbyte)(ground.Altitude - from.Altitude)),
+                        @from with { X = from.X + dx, Y = from.Y + dy, Altitude = ground.Altitude });
+                    break;
+                }
+        }
+    }
 
     /// <summary>The nearest place somebody can stand on around a cell, or null in a world without any.</summary>
     public Place? Nearest(long world, int x, int y, int reach = 200)
