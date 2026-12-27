@@ -80,6 +80,18 @@ public sealed class CompanionTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Whatever_an_item_brings_as_a_companion_is_one()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int brings = 39;
+        Challengers all = Challengers.From(folder);
+        ItemAction[] items = [.. new ItemBook(folder).Items.Values.SelectMany(item => item.Actions).Where(action => action.Kind == brings)];
+        Assert.True(items.Length >= 16);
+        Assert.All(items, action => Assert.True(all.IsCompanion(int.Parse(action.Values[0].Split(',')[0])), action.Values[0]));
+    }
+
+    [Fact]
     public async Task One_comes_dresses_follows_and_becomes_an_item_again()
     {
         if (MapTests.Client is not { } folder)

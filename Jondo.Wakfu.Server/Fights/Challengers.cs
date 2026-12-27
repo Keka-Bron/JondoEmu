@@ -28,8 +28,8 @@ public sealed class Challengers(
     public IReadOnlyList<int> SpeedBonuses { get; init; } = [];
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 
-    /// <summary>The family of all the companions.</summary>
-    private const int CompanionFamily = 594;
+    /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>
+    private static readonly HashSet<int> _companionFamilies = [594, 600, 741, 744];
 
     public static Challengers From(string clientFolder, ItemEffects? items = null, AbilityBook? abilities = null)
     {
@@ -74,7 +74,7 @@ public sealed class Challengers(
 
     public Challenger Of(WorldMonster monster) => spells.Of(monster.Kind, monster.Level, monster.Id, monster.Place);
 
-    public bool IsCompanion(int kind) => monsters.GetValueOrDefault(kind)?.Family == CompanionFamily;
+    public bool IsCompanion(int kind) => monsters.GetValueOrDefault(kind) is { } known && _companionFamilies.Contains(known.Family);
 
     /// <summary>A companion beside the player who plays it, with what it wears.</summary>
     public Challenger? Of(Companion companion, WakfuConnection client, IReadOnlyList<OwnedItem> worn)
