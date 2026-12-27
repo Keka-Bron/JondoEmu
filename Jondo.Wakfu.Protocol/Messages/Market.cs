@@ -314,15 +314,15 @@ public sealed record MarketHistory(int First, int Total, long Time, IReadOnlyLis
 }
 
 /// <summary>What is waiting for a seller: its kamas, and what nobody has bought.</summary>
-public sealed record MarketSalesSummary(int Sold, long Kamas, int Expired) : IToClient
+public sealed record MarketSalesSummary(int Sold, long Kamas, int OnSale, int Expired) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Byte((byte)MarketAnswer.Done).Int(Sold).Long(Kamas).Int(Expired).Int(Expired);
+    public void Write(WireWriter writer) => writer.Byte((byte)MarketAnswer.Done).Int(Sold).Long(Kamas).Int(OnSale).Int(Expired);
 }
 
 /// <summary>What is waiting for whoever has offered to buy: the things, and the kamas nobody has wanted.</summary>
-public sealed record MarketOffersSummary(int Purchases, int Items, int Expired, long Kamas) : IToClient
+public sealed record MarketOffersSummary(int Purchases, int Items, int Open, int Expired, long Kamas) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Byte((byte)MarketAnswer.Done).Int(Purchases).Int(Items).Int(Expired).Int(Expired).Long(Kamas);
+    public void Write(WireWriter writer) => writer.Byte((byte)MarketAnswer.Done).Int(Purchases).Int(Items).Int(Open).Int(Expired).Long(Kamas);
 }
 
 /// <summary>What has come of one request; what goes with it is only there when it is done.</summary>
