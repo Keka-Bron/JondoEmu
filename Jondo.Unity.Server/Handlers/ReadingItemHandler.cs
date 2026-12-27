@@ -61,6 +61,13 @@ namespace Jondo.Unity.Server.Handlers
             }
             // Or the one a binding ties to reading this book (content/quests/objectives.json).
             await Quests.OnItemReadAsync(session, item.Template);
+
+            int mark = GuildRaidSanctuary.PageMark(item.Template);
+            if (mark != 0 && session.State.ElementsUsed.Add(mark))
+            {
+                DatabaseManager.RememberElement(session.CharacterId, mark);
+                await Achievements.AfterMarkAsync(session, mark);
+            }
             return true;
         }
 
