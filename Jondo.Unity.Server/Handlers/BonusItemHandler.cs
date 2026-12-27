@@ -96,7 +96,8 @@ namespace Jondo.Unity.Server.Handlers
         /// else to do.
         /// </summary>
         internal static bool GivesAlterations(IReadOnlyList<DatabaseManager.ItemEffectData> effects, int own = 0)
-            => effects.Any(e => e.EffectId is GainAlteration or LoseAlteration)
+            => DragonTransformations.IsPotion(own, effects)
+               || effects.Any(e => e.EffectId is GainAlteration or LoseAlteration)
                && effects.All(e => e.EffectId is GainAlteration or LoseAlteration || Markers.Contains(e.EffectId)
                                    || (e.EffectId == Alterations.FightSpell && effects.Any(g => g.EffectId == GainAlteration))
                                    // An explicit 192 naming the stone itself is spent by SetAlterationsAsync.
@@ -284,11 +285,21 @@ namespace Jondo.Unity.Server.Handlers
             var losses = effects.Where(e => e.EffectId == LoseAlteration).Select(e => e.DiceNum).ToList();
             if (await BlessingRefusedAsync(session, item, Array.Empty<int>(), gains)) return true;
 
+            bool dragon = DragonTransformations.IsPotion(item.Template, effects);
+            if (dragon)
+            {
+                if (gains.Count != 1 || DragonTransformations.Look(gains[0]) == null) return true;
+                int current = DragonTransformations.Current(session.CharacterId);
+                if (current == gains[0]) return true;
+                await GetOffAsync(session);
+                if (current != 0) await AlterationHandler.LoseAsync(session, current);
+            }
             if (gains.Any(AlterationCatalogue.IsCandy)) await AlterationHandler.DropCandyEffectsAsync(session);
             foreach (int alteration in losses) await AlterationHandler.LoseAsync(session, alteration);
             foreach (int alteration in gains) await AlterationHandler.GainAsync(session, alteration);
 
             if (!kept && !await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
+            if (dragon) await SlotLookHandler.RedrawAsync(session);
             await CharacteristicsMessages.Live.SendAsync(session);
             await InventoryMessages.WeighAsync(session);
 
