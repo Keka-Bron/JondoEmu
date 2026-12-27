@@ -315,6 +315,27 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void A_narrow_floor_keeps_its_draw_order_and_is_not_changed_by_the_caller()
+        {
+            const long map = -900001;
+            int[] floor = { 321, 180, 277, 153 };
+            Assert.True(MapManager.WalkableCells.TryAdd(map, floor.ToHashSet()));
+            try
+            {
+                var choices = MobSpawnManager.GetGroupCells(map);
+                Assert.Equal(floor, choices);
+                choices.Reverse();
+                choices.RemoveAt(0);
+                Assert.Equal(floor, MobSpawnManager.GetGroupCells(map));
+                Assert.Equal(floor, MapManager.WalkableCells[map]);
+            }
+            finally
+            {
+                MapManager.WalkableCells.Remove(map);
+            }
+        }
+
+        [Fact]
         public void The_seeded_groups_stand_on_walkable_cells()
         {
             if (!World()) return;
@@ -336,6 +357,10 @@ namespace Jondo.Unity.Tests.World
             Assert.NotEmpty(shore);
             Assert.All(shore, g => Assert.Contains(g.CellId, MapManager.WalkableCells[KwismasShore]));
             Assert.Empty(MobSpawnManager.MapsWithGroupsOffTheFloor());
+
+            var placed = shore.Select(g => (g.MobId, g.CellId)).ToArray();
+            MobSpawnManager.RestoreMap(KwismasShore);
+            Assert.Equal(placed, MobSpawnManager.GetMobsForMap(KwismasShore).Select(g => (g.MobId, g.CellId)));
         }
 
         [Theory]

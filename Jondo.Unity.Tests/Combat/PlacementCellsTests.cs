@@ -150,9 +150,9 @@ namespace Jondo.Unity.Tests.Combat
 
         public ReturnFromFightCellTests()
         {
-            MapManager.WalkableCells = new Dictionary<long, List<int>>
+            MapManager.WalkableCells = new Dictionary<long, IReadOnlySet<int>>
             {
-                [Smithy] = new List<int> { 244, 258, 259, 273, 287, 299, 300, 314, 328, 414 },
+                [Smithy] = new HashSet<int> { 244, 258, 259, 273, 287, 299, 300, 314, 328, 414 },
             };
         }
 

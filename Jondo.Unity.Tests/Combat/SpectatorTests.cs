@@ -206,14 +206,27 @@ namespace Jondo.Unity.Tests.Combat
             fight.PlayTwiceARound(monster.Id, 100);
             fight.NextTurn();
             fight.NextTurn();
+            monster.Power = 30;
+            void Power(int amount, int start, int end, bool pending = false) => monster.Buffs.Poner(new()
+            {
+                EffectId = 138, Caracteristica = 25, Quien = player.Id, Cuanto = amount, MaxStacks = -1,
+                EmpiezaEnRonda = start, CaducaEnRonda = end, Pendiente = pending,
+            }, fight.SiguienteEmbrujo);
+            Power(10, 1, 2);
+            Assert.Single(monster.Buffs.Barrer(fight.RoundNumber));
+            Power(150, 2, 4);
+            Power(20, 3, 5);
+            Power(40, 1, 4, pending: true);
+            monster.Escudar(200, 4);
+            Assert.Equal(0, monster.PasarPorElEscudo(70));
             // Keep the fallen summon in the roster; it must not occupy a cell or turn slot.
             var fallen = new Fighter { Id = -3, TeamId = 0, MonsterId = 495, IsMonster = true,
                 Invocador = player.Id, CellId = 222, MaxHP = 50, CurrentHP = 0 };
             fight.Azul.Add(fallen);
             player.Buffs.Poner(new() { EffectId = 950, Estado = 3793, Quien = monster.Id, EffectUid = 299043,
-                HechizoOrigen = 25188, NivelOrigen = 2, Critico = true, CaducaEnRonda = -1 }, () => 1);
-            player.Buffs.Poner(new() { EffectId = 952, Pendiente = true }, () => 2);
-            fallen.Buffs.Poner(new() { EffectId = 950, Estado = 10 }, () => 3);
+                HechizoOrigen = 25188, NivelOrigen = 2, Critico = true, CaducaEnRonda = -1 }, fight.SiguienteEmbrujo);
+            player.Buffs.Poner(new() { EffectId = 952, Pendiente = true }, fight.SiguienteEmbrujo);
+            fallen.Buffs.Poner(new() { EffectId = 950, Estado = 10 }, fight.SiguienteEmbrujo);
             if (byPlayer)
                 fight.LastAnnouncedTurn = new(monster.Id, 0, fight.RoundNumber, 1000, DateTime.UtcNow, Carried: 41);
 
@@ -259,10 +272,19 @@ namespace Jondo.Unity.Tests.Combat
 
                 var sync = Assert.IsType<FightSynchronizeEvent>(board[7]).Fighters;
                 Assert.Equal(new[] { monster.Id, player.Id, fallen.Id }, sync.Select(actor => actor.ActorId));
+                var shown = Assert.Single(board.OfType<FightFighterShowEvent>(), e => e.Information.ActorId == monster.Id);
+                foreach (var actor in new[] { shown.Information, sync[0] })
+                {
+                    var rows = Assert.IsType<ActorInformationCaseFightActor>(actor.ActorInformation!.ActorCase)
+                        .Value.FightCharacteristics.Characteristics;
+                    long Total(int id) => Assert.IsType<CharacterCharacteristicCaseValue>(
+                        Assert.Single(rows, r => r.CharacteristicId == id).CharacteristicCase).Value.Total;
+                    Assert.Equal(180, Total(25));
+                    Assert.Equal(130, Total(96));
+                    Assert.Equal(-62, Total(97));
+                }
                 var creature = Assert.IsType<ActorInformationCaseFightActor>(sync[0].ActorInformation!.ActorCase).Value;
                 Assert.Equal(3, creature.Wave);
-                Assert.Equal(-62, Assert.IsType<CharacterCharacteristicCaseValue>(creature.FightCharacteristics.Characteristics
-                    .Single(stat => stat.CharacteristicId == 97).CharacteristicCase).Value.Total);
                 var summon = Assert.IsType<ActorInformationCaseFightActor>(sync[2].ActorInformation!.ActorCase).Value;
                 Assert.False(summon.SpawnInformation.Alive);
                 Assert.Equal(Team.Challenger, summon.SpawnInformation.Team);
@@ -282,7 +304,9 @@ namespace Jondo.Unity.Tests.Combat
                     Assert.Equal(41, turn.RemainingDeciseconds);
                     Assert.InRange(turn.TurnTimeOverrideDeciseconds!.Value, 1, 1041);
                 }
-                var effect = Assert.Single(Assert.Single(board.OfType<FightEffectsRefreshEvent>()).Effects);
+                var effects = Assert.Single(board.OfType<FightEffectsRefreshEvent>()).Effects;
+                Assert.Equal(2, effects.Count);
+                var effect = Assert.Single(effects, row => row.ActionId == 950);
                 Assert.Equal(monster.Id, effect.SourceId);
                 Assert.Equal(950, effect.ActionId);
                 Assert.Equal(player.Id, effect.Effect.TargetId);

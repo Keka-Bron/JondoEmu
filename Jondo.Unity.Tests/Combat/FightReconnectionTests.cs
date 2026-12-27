@@ -197,6 +197,66 @@ public sealed class FightReconnectionTests
         finally { Active.TryRemove(FightId, out _); }
     }
 
+    [Theory]
+    [InlineData(70, 130)]
+    [InlineData(200, 0)]
+    public async Task Reconnect_shows_current_bonuses_and_only_the_shield_left(int absorbed, int remaining)
+    {
+        using var returning = new Client(PlayerId, reconnecting: true);
+        var fight = new FightInstance(FightId, Roleplay, Arena);
+        var player = Person(PlayerId, 200);
+        player.IsBot = true;
+        player.Power = 30;
+        player.CriticalDamage = 11;
+        player.Strength = 75;
+        player.BasePoints[10] = (40, 10);
+        player.Otras[96] = 9; // The ongoing shield must replace, not add to, the initial gear slot.
+        fight.AddPlayer(player);
+        fight.AddMonster(new Fighter { Id = -1, IsMonster = true, MonsterId = 494, CellId = 300, CurrentHP = 50, MaxHP = 50 });
+        fight.StartFight();
+
+        void Bonus(int effect, int stat, int amount) => player.Buffs.Poner(new()
+        {
+            EffectId = effect, Caracteristica = stat, Cuanto = amount, Quien = player.Id, CaducaEnRonda = 3,
+        }, fight.SiguienteEmbrujo);
+        Bonus(138, 25, 150);
+        Bonus(418, 86, 20);
+        Bonus(118, 10, 15);
+        Bonus(125, 11, 25); // Already moved the fighter's maximum and current life.
+        player.Buffs.Poner(new() { EffectId = Fighter.ShieldRow, Quien = player.Id, Cuanto = 200,
+            AnnouncedParameters = (200, 0, 0), CaducaEnRonda = 3 }, fight.SiguienteEmbrujo);
+        player.Escudar(200, 3);
+        Assert.Equal(0, player.PasarPorElEscudo(absorbed));
+
+        Assert.True(Active.TryAdd(FightId, fight));
+        try
+        {
+            await returning.Request(new ContextReadyRequest(Arena));
+            var board = returning.Frames.Select(frame => frame.Content).ToArray();
+            var shown = Assert.Single(board.OfType<FightFighterShowEvent>(), e => e.Information.ActorId == PlayerId);
+            var sync = Assert.Single(board.OfType<FightSynchronizeEvent>()).Fighters.Single(a => a.ActorId == PlayerId);
+            foreach (var actor in new[] { shown.Information, sync })
+            {
+                var rows = Assert.IsType<ActorInformationCaseFightActor>(actor.ActorInformation!.ActorCase)
+                    .Value.FightCharacteristics.Characteristics;
+                Assert.Equal(FightHandler.FichaParaLaGuardia(player).Select(r => r.Characteristic), rows.Select(r => r.CharacteristicId));
+                CharacterCharacteristicDetailed Detail(int id) => Assert.IsType<CharacterCharacteristicCaseDetailed>(
+                    Assert.Single(rows, r => r.CharacteristicId == id).CharacteristicCase).Value;
+                Assert.Equal(new CharacterCharacteristicDetailed(0, 0, 0, 0, 30, 150), Detail(25));
+                Assert.Equal(new CharacterCharacteristicDetailed(0, 0, 0, 0, 11, 20), Detail(86));
+                Assert.Equal(new CharacterCharacteristicDetailed(40, 10, 0, 0, 25, 15), Detail(10));
+                Assert.Equal(new CharacterCharacteristicDetailed(remaining, 0, 0, 0, 0, 0), Detail(96));
+                Assert.Equal(525, Detail(0).Base);
+                Assert.Equal(0, Detail(0).Context);
+                Assert.Equal(0, Detail(11).Context);
+            }
+            Assert.Equal(525, player.LifeTopTold);
+            var effects = Assert.Single(board.OfType<FightEffectsRefreshEvent>()).Effects;
+            Assert.Equal(200, Assert.Single(effects, row => row.ActionId == Fighter.ShieldRow).Effect.Param1);
+        }
+        finally { Active.TryRemove(FightId, out _); }
+    }
+
     [Fact]
     public async Task Reconnect_tells_the_marks_on_the_ground_that_its_side_can_see()
     {

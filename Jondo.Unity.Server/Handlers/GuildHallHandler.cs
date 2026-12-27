@@ -1,8 +1,7 @@
 using System;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -20,31 +19,28 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class GuildHallHandler
     {
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
         /// <summary>
         /// «Elegir este recibidor para mi gremio» (jjz, empty; MapInfoUI.SelectGuildHall): the hall the
         /// character stands in becomes his guild's. Right 41. He sees the room again as his guild's,
         /// and every member on line is told (jjv).
         /// </summary>
-        public static async Task ChooseHallAsync(NetworkStream stream, byte[] frame)
+        public static async Task ChooseHallAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            var hall = GuildHalls.OfRoom(SessionContext.State.MapId);
+            var hall = GuildHalls.OfRoom(owner.MapId);
             if (guild == null || hall == null) return;
             if (!GuildStore.HasRight(who, GuildHalls.ManageRight))
             {
-                Console.WriteLine($"[Guild halls] {SessionContext.State.CharacterName} may not choose the guild's hall.");
+                Console.WriteLine($"[Guild halls] {owner.State.CharacterName} may not choose the guild's hall.");
                 return;
             }
 
             GuildHalls.Choose(guild.Id, hall.Id, DateTimeOffset.UtcNow);
             Console.WriteLine($"[Guild halls] «{guild.Name}» chooses the {hall.Name} ({hall.Id}).");
 
-            await TeleportHandler.ToMapAsync(SessionContext.Current, SessionContext.State.MapId, SessionContext.State.CellId);
-            await GuildHandler.TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jjv, GuildProtocol.BuildHallChanged(hall.Id)));
+            await TeleportHandler.ToMapAsync(owner, owner.MapId, owner.State.CellId);
+            await GuildHandler.TellEveryoneAsync(guild, new GuildHallChangedEvent(hall.Id));
         }
 
         /// <summary>
@@ -52,16 +48,13 @@ namespace Jondo.Unity.Server.Handlers
         /// and a look the guild's level has opened. Whoever of the guild stands in the hall sees it
         /// (jqf, and the theme's staging).
         /// </summary>
-        public static async Task ChooseThemeAsync(NetworkStream stream, byte[] frame)
+        public static async Task ChooseThemeAsync(GameSession owner, GuildHallThemeSelectRequest request)
         {
-            byte[] jjw = ConnectionProtocol.ReadPayload(frame, Op.Jjw);
-            long who = SessionContext.State.CharacterId;
-            var guild = jjw == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = owner.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null || !GuildStore.HasRight(who, GuildHalls.ManageRight)) return;
 
-            int theme = 0;
-            foreach (var field in ProtoMessage.Parse(jjw).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) theme = (int)field.VarIntValue;
+            int theme = request.ThemeId;
             if (!GuildHalls.ThemesAtLevel(guild.Level).Contains(theme)) return;
 
             var choice = GuildHalls.SetTheme(guild.Id, theme);
@@ -69,7 +62,7 @@ namespace Jondo.Unity.Server.Handlers
             Console.WriteLine($"[Guild halls] «{guild.Name}» gives its hall theme {theme}.");
 
             var hall = GuildHalls.ById(choice.HallId);
-            byte[] told = ConnectionProtocol.Push(Op.Jqf, GuildProtocol.BuildHallTheme(theme));
+            var told = new GuildHallRefreshThemeEvent(theme);
             var staged = GuildRaidStagings.PlayEvent(GuildHalls.StagingOf(theme));
             foreach (var member in GuildStore.Members(guild.Id))
             {

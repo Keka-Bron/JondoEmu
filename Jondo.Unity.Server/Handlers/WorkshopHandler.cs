@@ -1028,15 +1028,17 @@ namespace Jondo.Unity.Server.Handlers
                               string.Join(", ", gained.Select(g => $"{g.Value} x {g.Key}")) + ".");
         }
 
+        public static Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
+            => GiveAsync(SessionContext.Current, gid, quantity);
+
         /// <summary>
         /// Something into the bag outside a craft -- the runes of the grinder, the ingredients of
         /// .receta. What rolls nothing joins a stack of the same thing with the same effects (ivj)
         /// or starts one (iua); what rolls is one item each, each rolled on its own, the way a
         /// craft makes them. False when the item has no template or nothing could be stored.
         /// </summary>
-        public static async Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
+        public static async Task<bool> GiveAsync(GameSession session, int gid, int quantity)
         {
-            var session = SessionContext.Current;
             var template = Forgemagic.TemplateOf(gid);
             if (template == null || quantity <= 0) return false;
             if (Forgemagic.Stacks(template))

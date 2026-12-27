@@ -78,6 +78,27 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Repeated_map_sees_new_quest_rows_and_removes_superseded_cells()
+        {
+            string official = Write("official.json", """
+                {"maps":[
+                  {"map":4,"spawns":[{"npc":11,"cell":100,"criterion":"Qa=7"},{"npc":12,"cell":200}]},
+                  {"map":5,"spawns":[{"npc":12,"cell":200}]},
+                  {"map":4,"spawns":[{"npc":11,"cell":101,"kept":"authored"},{"npc":12,"cell":201}]}
+                ]}
+                """);
+
+            var store = NpcSpawnContent.Load(null, null, officialPath: official);
+
+            Assert.Equal(3, store.Count);
+            Assert.True(store.TryGet(new NpcSpawnKey(4, 11, 100), out var quest));
+            Assert.Equal("Qa=7", quest.Value.Criterion);
+            Assert.True(store.Contains(new NpcSpawnKey(4, 12, 201)));
+            Assert.True(store.Contains(new NpcSpawnKey(5, 12, 200)));
+            Assert.Equal(new NpcSpawnKey(4, 12, 200), Assert.Single(store.ErasedKeys));
+        }
+
+        [Fact]
         public void A_listed_map_with_no_npcs_is_emptied()
         {
             string derived = Write("derived.json", "{\"spawns\":[{\"map\":3,\"npc\":7,\"cell\":100}]}");

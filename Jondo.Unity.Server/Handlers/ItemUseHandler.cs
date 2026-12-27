@@ -78,7 +78,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The alliance's potions and the guild's: changing its name or its emblem opens the editor.
             if (await AllianceHandler.TryUsePotionAsync(stream, item)) return;
-            if (await GuildHandler.TryUsePotionAsync(stream, item)) return;
+            if (await GuildHandler.TryUsePotionAsync(session, item)) return;
 
             // A mimisymbic: its window opens, to turn a real item into an appearance one.
             if (await MimicryHandler.TryOpenAsync(session, item)) return;

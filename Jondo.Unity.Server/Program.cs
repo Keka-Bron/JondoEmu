@@ -150,7 +150,9 @@ namespace Jondo.Unity.Server
 
             // 1. Initialize Database and Map Manager
             Console.WriteLine("[+] Initializing Database...");
-            DatabaseManager.Initialize();
+            // Either database seeding or monster placement can be the first to need the maps.
+            var cells = new MapManager.CellPreload();
+            DatabaseManager.Initialize(cells);
 
             Console.WriteLine("[+] Initializing MobSpawnManager...");
             // In front of the monsters on purpose, and this was a real bug: the
@@ -159,7 +161,7 @@ namespace Jondo.Unity.Server
             // it read was what the PREVIOUS start had left written. Now it also puts the
             // boss in his last room, which without this does not exist.
             Managers.DungeonManager.Initialize();
-            Managers.MobSpawnManager.InitializeAndSpawnAll();
+            Managers.MobSpawnManager.InitializeAndSpawnAll(cells);
 
             Console.WriteLine("[+] Initializing Map Manager...");
             MapManager.Initialize();
@@ -226,11 +228,12 @@ namespace Jondo.Unity.Server
 
             // After the NPCs on purpose: it reads their templates to know with which reply
             // each guardian offers the bundle and with which the key.
-            Managers.DungeonDoor.Initialize();
+            var replyTexts = Managers.NpcReplyTexts.Load();
+            Managers.DungeonDoor.Initialize(replyTexts);
             // Elmer's expeditions: his template and the catalogue, both read by now.
             Managers.Expeditions.Initialize();
             // Behind the NPCs too, and for the same reason: the bankers are found in their templates.
-            Managers.Bankers.Initialize();
+            Managers.Bankers.Initialize(replyTexts);
             Managers.NpcShops.Initialize();
             // After Npcs because the quests hang from their dialogues, and the catalogue is
             // Ankama's and does not change: it is read once and all the sessions share it.

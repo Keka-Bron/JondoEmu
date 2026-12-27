@@ -110,23 +110,8 @@ namespace Jondo.Unity.Server.Managers
                     connection.Open();
 
                     // The protectors and the items they drop.
-                    var drops = new Dictionary<int, List<int>>();
-                    var monsters = connection.CreateCommand();
-                    monsters.CommandText = "SELECT Id, Data FROM MonsterTemplates;";
-                    using (var reader = monsters.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            if (reader.IsDBNull(1)) continue;
-                            using var doc = JsonDocument.Parse(reader.GetString(1));
-                            var root = doc.RootElement;
-                            if (!root.TryGetProperty("race", out var race) || !Races.Contains(race.GetInt32())) continue;
-                            var items = new List<int>();
-                            foreach (var drop in Unwrap(root, "drops"))
-                                if (drop.TryGetProperty("objectId", out var item)) items.Add(item.GetInt32());
-                            drops[reader.GetInt32(0)] = items;
-                        }
-                    }
+                    var drops = MonsterCatalogue.Current.All.Where(m => Races.Contains(m.Race))
+                        .ToDictionary(m => m.Id, m => m.Drops.Select(d => d.ObjectId).ToList());
 
                     // Which of those items is a sack, and of what.
                     var sackOf = new Dictionary<int, int>();

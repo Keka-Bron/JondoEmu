@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Concurrent;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -31,25 +29,22 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const long IsQuestMonster = 16;
 
-        /// <summary>
-        /// Reads every template's m_flags in one query, so a caller that asks about thousands of
-        /// them (the world's groups at boot) does not open the database once per template.
-        /// </summary>
+        // The public standalone preload accepts a caller's connection, including
+        // databases with only Id and Data. It must not replace the live world's templates.
+        private static volatile Dictionary<int, long>? _preloaded;
+
         public static void Preload(SqliteConnection connection)
         {
+            var flags = new Dictionary<int, long>();
             try
             {
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id, json_extract(Data, '$.m_flags') FROM MonsterTemplates;";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                    _flags[reader.GetInt32(0)] = reader.IsDBNull(1) ? 0 : reader.GetInt64(1);
+                RareMonsterPool.ReadSpawnTemplates(connection, flags);
+                _preloaded = flags;
             }
-            catch (Exception)
-            {
-                // Of() still answers one template at a time.
-            }
+            catch (SqliteException) { } // Of can still answer from the world.
         }
+
+        internal static void UseWorld() => _preloaded = null;
 
         /// <summary>Whether the template carries the quest monster bit. A template world.db does not have is not.</summary>
         public static bool IsQuest(int templateId)
@@ -58,31 +53,12 @@ namespace Jondo.Unity.Server.Managers
             return flags >= 0 && (flags & IsQuestMonster) != 0;
         }
 
-        private static readonly ConcurrentDictionary<int, long> _flags = new();
-
         /// <summary>The template's m_flags, or -1 when the template is not in world.db.</summary>
         public static long Of(int templateId)
-            => _flags.GetOrAdd(templateId, id =>
-            {
-                if (id <= 0) return -1;
-                try
-                {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                    connection.Open();
-                    using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                    command.Parameters.AddWithValue("$id", id);
-                    if (command.ExecuteScalar() is not string data) return -1;
-                    using var doc = JsonDocument.Parse(data);
-                    return doc.RootElement.TryGetProperty("m_flags", out var flags) && flags.TryGetInt64(out long bits)
-                        ? bits
-                        : 0;
-                }
-                catch (Exception)
-                {
-                    return -1;
-                }
-            });
+        {
+            if (_preloaded is { } flags && flags.TryGetValue(templateId, out long bits)) return bits;
+            return templateId <= 0 ? -1 : MonsterCatalogue.Current.Find(templateId)?.Flags ?? -1;
+        }
 
         /// <summary>
         /// Whether the template lets its creature tackle. A template world.db does not have is

@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network
 {
     /// <summary>
-    /// The guild journal (jim → jil): its four lists and the lines in them.
+    /// Canonical guild journal storage. GuildLogbookMessages projects saved rows for delivery.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -62,27 +59,6 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>How many lines of each list are sent: the most recent.</summary>
         public const int LinesPerTab = 100;
-
-        /// <summary>
-        /// The journal (jil): each tab's most recent lines. A line's fields go in number order, the
-        /// case among them -- the capture's founding is f11, f17, f19 and a member's coming f11, f19, f20.
-        /// </summary>
-        public static byte[] BuildLog(IEnumerable<GuildStore.LogEntry> entries)
-        {
-            var jil = Pb.New();
-            foreach (var tab in entries.GroupBy(e => e.Tab).OrderBy(g => (int)g.Key))
-            {
-                foreach (var entry in tab.OrderBy(e => e.WhenMs).TakeLast(LinesPerTab))
-                {
-                    var line = Pb.New().Var(11, entry.GuildId);
-                    if (entry.Field < 19) line.Bytes(entry.Field, entry.Details ?? Array.Empty<byte>());
-                    line.Var(19, entry.WhenMs);
-                    if (entry.Field > 19) line.Bytes(entry.Field, entry.Details ?? Array.Empty<byte>());
-                    jil.Msg((int)tab.Key, line);
-                }
-            }
-            return jil.Build();
-        }
 
         // ─── The lines ──────────────────────────────────────────────────────
 
@@ -147,9 +123,9 @@ namespace Jondo.Unity.Server.Network
             => Pb.New().Var(1, captain).Str(2, uuid ?? "").Var(3, raid).Str(4, name ?? "")
                        .Str(5, captainName ?? "").Var(6, actor).Build();
 
-        /// <summary>lla { f1 who, f2 the raid, f3 his name, f4 the raid's uuid }: «ha modificado la descripción».</summary>
-        public static byte[] RaidDescriptionLine(long actor, string name, int raid, string uuid)
-            => Pb.New().Var(1, actor).Var(2, raid).Str(3, name ?? "").Str(4, uuid ?? "").Build();
+        public static byte[] RaidDescriptionLine(long actor, string name, int raid, string uuid, string description = "")
+            => Pb.New().Var(1, actor).Var(2, raid).Str(3, name ?? "").Str(4, uuid ?? "")
+                .StrIfNotEmpty(5, description).Build();
 
         /// <summary>
         /// lkx { f2 who, f3 the one put out's name, f4 the one put out, f5 the raid's uuid, f6 the

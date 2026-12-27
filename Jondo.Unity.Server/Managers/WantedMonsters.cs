@@ -40,14 +40,16 @@ namespace Jondo.Unity.Server.Managers
         /// another's -- by default the wanted posters' criminals.
         /// </summary>
         public static void Initialize(SqliteConnection connection, Func<int, bool>? placedElsewhere = null)
+            => Initialize(RareMonsterPool.ReadSpawnTemplates(connection), placedElsewhere);
+
+        internal static void Initialize(IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates,
+                                        Func<int, bool>? placedElsewhere = null)
         {
             if (placedElsewhere == null)
             {
                 WantedPosters.Load();
                 placedElsewhere = WantedPosters.Is;
             }
-            var templates = RareMonsterPool.ReadTemplates(connection);
-
             lock (_gate)
             {
                 _wanted.Clear();
@@ -55,11 +57,9 @@ namespace Jondo.Unity.Server.Managers
 
                 foreach (var pair in templates)
                 {
-                    if (!pair.Value.TryGetProperty("isBounty", out var bounty)) continue;
-                    if (!bounty.TryGetInt32(out int b) || b == 0) continue;
-                    if (placedElsewhere(pair.Key)) continue;
+                    if (!pair.Value.IsBounty || placedElsewhere(pair.Key)) continue;
                     _wanted.Add(pair.Key);
-                    _pool.AddZones(pair.Key, pair.Value);
+                    _pool.AddZones(pair.Key, pair.Value.Zones);
                 }
 
                 Console.WriteLine($"[WantedMonsters] {_wanted.Count} wanted monsters, " +

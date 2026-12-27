@@ -97,28 +97,8 @@ namespace Jondo.Unity.Server.Managers
                         while (reader.Read()) levels[(int)reader.GetInt64(0)] = (int)reader.GetInt64(1);
                     }
 
-                    var templateSpells = new Dictionary<int, List<int>>();
-                    using (var command = connection.CreateCommand())
-                    {
-                        command.CommandText = "SELECT Id, Data FROM MonsterTemplates;";
-                        using var reader = command.ExecuteReader();
-                        while (reader.Read())
-                        {
-                            var list = new List<int>();
-                            using var doc = JsonDocument.Parse(reader.GetString(1));
-                            if (doc.RootElement.TryGetProperty("spells", out var spells)) list.AddRange(Array(spells));
-                            if (doc.RootElement.TryGetProperty("grades", out var grades))
-                            {
-                                foreach (var grade in ArrayElements(grades))
-                                {
-                                    int level = Int(grade, "startingSpellId");
-                                    if (level > 0 && levels.TryGetValue(level, out int s)) list.Add(s);
-                                }
-                            }
-                            templateSpells[(int)reader.GetInt64(0)] = list;
-                        }
-                    }
-
+                    var catalogue = MonsterCatalogue.Current;
+                    var visited = new HashSet<int>();
                     while (queue.Count > 0)
                     {
                         int spell = queue.Dequeue();
@@ -126,8 +106,14 @@ namespace Jondo.Unity.Server.Managers
                             foreach (int kid in kids) if (found.Add(kid)) queue.Enqueue(kid);
                         if (summons.TryGetValue(spell, out var templates))
                             foreach (int template in templates)
-                                if (templateSpells.TryGetValue(template, out var theirs))
-                                    foreach (int s in theirs) if (found.Add(s)) queue.Enqueue(s);
+                            {
+                                if (!visited.Add(template) || catalogue.Find(template) is not { } monster) continue;
+                                foreach (var attack in monster.Spells)
+                                    if (found.Add(attack.Id)) queue.Enqueue(attack.Id);
+                                foreach (var grade in monster.Grades)
+                                    if (grade.StartingSpellId > 0 && levels.TryGetValue(grade.StartingSpellId, out int s)
+                                        && found.Add(s)) queue.Enqueue(s);
+                            }
                     }
                 }
                 catch (Exception ex)

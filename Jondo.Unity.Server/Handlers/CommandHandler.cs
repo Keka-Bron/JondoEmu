@@ -1552,7 +1552,7 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
-                await Handlers.GuildHandler.LeaveAsync(session.Stream!, who);
+                await Handlers.GuildHandler.LeaveAsync(session, new(who));
                 await ReplyAsync(session, "guild.left", dejado.Name);
                 return;
             }

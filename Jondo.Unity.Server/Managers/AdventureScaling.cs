@@ -1,11 +1,10 @@
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Jondo.Unity.World.Fights;
-using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -80,7 +79,6 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The strongest level each monster was brought to, so a fighter is not rebuilt twice for one level.</summary>
         private static readonly ConditionalWeakTable<Fighter, StrongBox<int>> _scaledTo = new();
 
-        private static readonly ConcurrentDictionary<int, IReadOnlyDictionary<int, double>> _ratios = new();
 
         // ─── The client's formulas ──────────────────────────────────────────────
 
@@ -169,22 +167,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>A monster's <c>characRatios</c> from its template; none, so 1.0 for all, when it has none.</summary>
         public static IReadOnlyDictionary<int, double> RatiosOf(int monsterId)
-            => _ratios.GetOrAdd(monsterId, id =>
-            {
-                try
-                {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                    connection.Open();
-                    using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                    command.Parameters.AddWithValue("$id", id);
-                    return command.ExecuteScalar() is string data ? ReadRatios(data) : new Dictionary<int, double>();
-                }
-                catch (Exception)
-                {
-                    return new Dictionary<int, double>();
-                }
-            });
+            => MonsterCatalogue.Current.Find(monsterId)?.Ratios ?? FrozenDictionary<int, double>.Empty;
 
         /// <summary>
         /// The <c>characRatios</c> of a template's data: a list of <c>[characteristic, ratio]</c>
@@ -192,24 +175,27 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         internal static IReadOnlyDictionary<int, double> ReadRatios(string templateData)
         {
-            var ratios = new Dictionary<int, double>();
             try
             {
                 using var doc = JsonDocument.Parse(templateData);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object
-                    || !doc.RootElement.TryGetProperty("characRatios", out var list)) return ratios;
-                foreach (var entry in Unwrap(list).EnumerateArray())
-                {
-                    var pair = Unwrap(entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("values", out var values) ? values : entry);
-                    if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() < 2) continue;
-                    ratios[(int)pair[0].GetDouble()] = pair[1].GetDouble();
-                }
+                return ReadRatios(doc.RootElement);
             }
-            catch (Exception)
+            catch (JsonException) { return FrozenDictionary<int, double>.Empty; }
+        }
+
+        internal static IReadOnlyDictionary<int, double> ReadRatios(JsonElement root)
+        {
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("characRatios"u8, out var list)
+                || Unwrap(list).ValueKind != JsonValueKind.Array) return FrozenDictionary<int, double>.Empty;
+            var ratios = new Dictionary<int, double>(Unwrap(list).GetArrayLength());
+            foreach (var entry in Unwrap(list).EnumerateArray())
             {
-                // A template it cannot read scales at the client's default ratio, 1.0.
+                var pair = Unwrap(entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("values"u8, out var values) ? values : entry);
+                if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() < 2
+                    || pair[0].ValueKind != JsonValueKind.Number || pair[1].ValueKind != JsonValueKind.Number) continue;
+                ratios[(int)pair[0].GetDouble()] = pair[1].GetDouble();
             }
-            return ratios;
+            return ratios.AsReadOnly();
 
             static JsonElement Unwrap(JsonElement element)
                 => element.ValueKind == JsonValueKind.Object && element.TryGetProperty("Array", out var inner) ? inner : element;

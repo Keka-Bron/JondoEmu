@@ -248,7 +248,8 @@ namespace Jondo.Unity.Tests.World
         [InlineData("[{\"id\":3527,\"grade\":1,\"level\":60},{\"id\":3588,\"grade\":1,\"level\":60}]", false)]
         [InlineData("[{\"id\":263,\"grade\":3,\"level\":73},{\"id\":261,\"grade\":0,\"level\":42}]", true)]
         public void A_room_draws_no_training_group(string members, bool serves)
-            => Assert.Equal(serves, Dreams.ServesARoom(134479880, members));
+            => Assert.Equal(serves, Dreams.ServesARoom(MapMob.Parse(1, 134479880, -1, 0,
+                System.Text.Encoding.UTF8.GetBytes(members))!));
 
         /// <summary>The two passives whose spell does nothing are known by their special.</summary>
         [Fact]

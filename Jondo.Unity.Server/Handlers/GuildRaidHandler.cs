@@ -127,7 +127,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var session in Watchers(raid)) await session.SendAsync(bought);
             var guild = GuildStore.GuildOf(GameState.CharacterId);
             if (guild != null)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Jia, GuildProtocol.BuildGuildKamas(guild.GuildKamas)));
+                await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.GuildKamasUpdatedEvent(guild.GuildKamas));
             await AutoStartAsync(raid);
             Program.LogDebug($"[Raids] {GameState.CharacterId} bought raid {raid.RaidId} ({raid.Uuid}).");
         }
