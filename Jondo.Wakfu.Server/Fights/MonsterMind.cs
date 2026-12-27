@@ -43,7 +43,7 @@ public static class MonsterMind
                 Flee(fight, self, enemies[0]);
                 return;
             }
-            List<(Cell Target, FightSpell Spell)> options = [];
+            var options = new Approaches();
             if (Choose(fight, self, enemies, options) is { } shot)
             {
                 var (target, spell) = shot;
@@ -65,7 +65,13 @@ public static class MonsterMind
         }
     }
 
-    private static (Cell Target, FightSpell Spell)? Choose(Fight fight, Fighter self, Fighter[] enemies, List<(Cell Target, FightSpell Spell)> options)
+    private sealed class Approaches
+    {
+        public List<(Cell Target, FightSpell Spell)> Attacks { get; } = [];
+        public List<(Cell Target, FightSpell Spell)> Support { get; } = [];
+    }
+
+    private static (Cell Target, FightSpell Spell)? Choose(Fight fight, Fighter self, Fighter[] enemies, Approaches options)
     {
         if (self.Has(FightProperty.CannotCast))
             return null;
@@ -107,7 +113,7 @@ public static class MonsterMind
                 if (!fight.InReach(self, spell, self.Cell, cell))
                 {
                     if (!ground && cell != self.Cell && spell.MovementCost < self.MovementPoints && fight.StandingAt(cell) is not null)
-                        options.Add((cell, spell));
+                        options.Attacks.Add((cell, spell));
                     continue;
                 }
                 int hits = area ? new SpellRun(fight, spell).NetTargets(self, cell, blows) : 1;
@@ -138,19 +144,19 @@ public static class MonsterMind
                     if (!fight.InReach(self, spell, self.Cell, enemy.Cell))
                     {
                         if (spell.MovementCost < self.MovementPoints && spell.Criterion.Length == 0 && known.Others.Count == 0)
-                            options.Add((enemy.Cell, spell));
+                            options.Attacks.Add((enemy.Cell, spell));
                         continue;
                     }
                     if (fight.MeetsCondition(self, spell, enemy.Cell))
                         return (enemy.Cell, spell);
                 }
         }
-        return best ?? Assist(fight, self, enemies);
+        return best ?? Assist(fight, self, enemies, options);
     }
 
     // Reserve fallback actions for explicit single effects. Composite spells may
     // spend a state or consume a creature as part of a scripted sequence.
-    private static (Cell, FightSpell)? Assist(Fight fight, Fighter self, Fighter[] enemies)
+    private static (Cell, FightSpell)? Assist(Fight fight, Fighter self, Fighter[] enemies, Approaches options)
     {
         foreach (var known in self.Castable)
         {
@@ -209,7 +215,17 @@ public static class MonsterMind
                 if (!run.NeedsSupport(self, target, effect) || !run.CanSelect(self, target, effect))
                     continue;
                 var spell = fight.ResolveCast(self, known, target.Cell);
-                if (Limited(spell) && fight.CanCast(self, spell, self.Cell, target.Cell))
+                if (!Limited(spell) || !fight.CanPay(self, spell, target.Cell))
+                    continue;
+                if (!fight.InReach(self, spell, self.Cell, target.Cell))
+                {
+                    if (!drain && target != self && spell.MovementCost < self.MovementPoints
+                        && known.Others.Count == 0 && !spell.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
+                        && fight.MeetsCondition(self, spell, target.Cell))
+                        options.Support.Add((target.Cell, spell));
+                    continue;
+                }
+                if (fight.MeetsCondition(self, spell, target.Cell))
                     return (target.Cell, spell);
             }
         }
@@ -297,8 +313,9 @@ public static class MonsterMind
     }
 
     // Reuse the resolved costs for planning. Reconsider them after the actual walk and its triggers.
-    private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
+    private static bool Reposition(Fight fight, Fighter self, Approaches plans, Fighter[] enemies, bool pursue)
     {
+        var options = plans.Attacks;
         // If every target is inside minimum range, closing in can strand a ranged
         // monster in melee. Keep a partial retreat in case no shot is possible yet.
         Cell nearest = enemies[0].Cell;
@@ -308,13 +325,21 @@ public static class MonsterMind
         int distance = Arena.Distance(self.Cell, nearest);
         var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
             .Select(spell => new SpellRun(fight, spell)).ToArray();
-        Step? centre = null;
+        Step? centre = null, support = null;
         int bestHits = 0;
-        foreach (Step here in options.Count > 0 || bursts.Length > 0 ? Reachable(fight, self) : [])
+        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self) : [])
         {
-            if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
-                && fight.InReach(self, o.Spell, here.Cell, o.Target)))
+            bool CanReach((Cell Target, FightSpell Spell) o) => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
+                && fight.InReach(self, o.Spell, here.Cell, o.Target);
+            if (here.Previous is not null && options.Any(CanReach))
                 return WalkTo(fight, self, here);
+            // Save the cheapest support move while looking for an attack this turn.
+            if (here.Previous is not null && support is null && plans.Support.Any(CanReach))
+            {
+                if (options.Count == 0 && bursts.Length == 0)
+                    return WalkTo(fight, self, here);
+                support = here;
+            }
             if (here.Previous is not null)
                 foreach (var run in bursts)
                 {
@@ -335,6 +360,8 @@ public static class MonsterMind
 
         if (centre is not null)
             return WalkTo(fight, self, centre);
+        if (support is not null)
+            return WalkTo(fight, self, support);
         if (!pursue)
             return false;
         if (retreat)

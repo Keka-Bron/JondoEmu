@@ -12,6 +12,63 @@ public sealed class SupportTests
     private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
 
     [Theory]
+    [InlineData(EffectAction.WaterHeal, 80, 0, 6)]
+    [InlineData(EffectAction.ArmorGift, 60, 20, 6)]
+    [InlineData(EffectAction.WakfuPointsGain, 60, 0, 6)]
+    public void A_support_monster_steps_into_range_and_reserves_the_cost_of_the_cast(int action, int health, int armor, int wakfu)
+    {
+        var support = Spell(Does(action, Friend | EffectTargets.NotCaster, 20)) with { Cost = 6, MaxRange = 1, MovementCost = 2 };
+        var (fight, me, ally, _) = Party(support);
+        ally.Hurt(40);
+        if (action == EffectAction.WakfuPointsGain)
+            ally.WakfuPoints = 2;
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(0, 1, 0), me.Cell);
+        Assert.Equal((0, 0), (me.ActionPoints, me.MovementPoints));
+        Assert.Equal((health, armor, wakfu), (ally.Health, ally.Armor, ally.WakfuPoints));
+    }
+
+    [Theory]
+    [InlineData(40, 1, 80)]
+    [InlineData(10, 0, 90)]
+    public void A_conditional_healer_plans_only_for_an_eligible_ally(int injury, int y, int health)
+    {
+        var heal = Does(EffectAction.WaterHeal, Friend, 20) with { Criterion = "not IsCarried(\"target\")" };
+        var spell = Spell(heal) with { Cost = 6, MaxRange = 1, Criterion = "GetCharacInPct(\"hp\", \"target\") < 80" };
+        var (fight, me, ally, _) = Party(spell);
+        ally.Hurt(injury);
+        MonsterMind.Play(fight, me);
+        Assert.Equal((y, health), (me.Cell.Y, ally.Health));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_healer_stays_put_if_lock_or_the_cast_would_exhaust_its_budget(bool locked)
+    {
+        var heal = Spell(Does(EffectAction.FireHeal, Friend, 20)) with { Cost = 6, MaxRange = 1, MovementCost = locked ? 0 : 3 };
+        var (fight, me, ally, enemy) = Party(heal);
+        enemy.Cell = new Cell(1, 0, 0);
+        if (locked)
+            enemy.SetStat(FighterStat.Lock, 100);
+        ally.Hurt(40);
+        var start = me.Cell;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((start, 6, 3, 60), (me.Cell, me.ActionPoints, me.MovementPoints, ally.Health));
+    }
+
+    [Fact]
+    public void A_reachable_attack_keeps_priority_over_a_shorter_walk_to_heal()
+    {
+        var heal = Spell(Does(EffectAction.FireHeal, Friend, 20)) with { Cost = 6, MaxRange = 1 };
+        var hit = Spell(Does(EffectKind.FireDamage, Enemy, 5)) with { Id = 2, Uid = 2, Cost = 6, Power = 5, MaxRange = 1 };
+        var (fight, me, ally, enemy) = Party(heal, hit);
+        ally.Hurt(40);
+        MonsterMind.Play(fight, me);
+        Assert.Equal((60, 95), (ally.Health, enemy.Health));
+    }
+
+    [Theory]
     [InlineData(EffectAction.ActionPointsLoss, false)]
     [InlineData(EffectAction.MovementPointsLoss, false)]
     [InlineData(EffectAction.ActionPointsLoss, true)]
