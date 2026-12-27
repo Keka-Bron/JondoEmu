@@ -234,10 +234,12 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
 public sealed record SystemConfiguration(int Characters) : IToClient
 {
     private const int CharacterSlots = 16;
+    public const int OgrestTarget = 150_000_000;
 
     private static readonly (int Option, string Value)[] Own =
     [
         (15, "false"),      // there is no shop
+        (613, OgrestTarget.ToString(System.Globalization.CultureInfo.InvariantCulture)), // ogrest.total.score
         (2006, "true"),     // a character keeps its name
         (2901, "true"),     // those who govern set the taxes; without it the client takes them all to be the same
     ];

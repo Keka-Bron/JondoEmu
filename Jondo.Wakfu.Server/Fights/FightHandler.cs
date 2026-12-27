@@ -138,7 +138,7 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
     /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
-    internal Action<long[], long, DateTimeOffset>? OgrestVictory { get; set; }
+    internal Func<Challenger[], DungeonRun, int, long, Task>? OgrestVictory { get; set; }
     internal Func<IReadOnlyList<(long Character, int Level)>, int, Task> GuildVictory { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<WakfuConnection[], IReadOnlyList<int>, MonsterGroup, Task> GroupBeaten { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -562,9 +562,10 @@ public sealed partial class FightHandler(
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
             && (result.Rounds >= 20 || !boss.Alive))
         {
-            var party = fight.Fighters.Where(f => f.Team == 0 && f.Summoner == null).ToArray();
-            if (party.Length > 0 && party.All(f => !f.Gone && f.Who.Client is { IsSimulated: false, Character: not null }))
-                OgrestVictory?.Invoke([.. party.Select(f => f.Who.Client!.Character!.Id)], boss.Suffered, clock.GetUtcNow());
+            var party = fight.Fighters.Where(f => f.Team == 0 && f.Summoner == null && f.Who.Companion == 0).ToArray();
+            if (OgrestVictory != null && party.Length is > 0 and <= 6 &&
+                party.All(f => !f.Gone && f.Who.Client is { IsSimulated: false, Character: not null }))
+                await OgrestVictory([.. party.Select(f => f.Who)], fight.DungeonRun!, result.Rounds, boss.Suffered);
         }
         log($"fight {fight.Id} ends after {result.Rounds} rounds, {(group is null ? $"won by side {winner}" : won ? "won" : "lost")}{(rift ? $", in wave {fight.Wave}" : "")}");
         int[] levels = [.. fight.Fighters.Where(f => f.Team == 0 && !f.Gone && f.Summoner == null

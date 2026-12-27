@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server;
@@ -31,6 +32,12 @@ public sealed class CommunityTests
         Assert.Equal(second, BattleHandler.Slot(day, 1).UtcDateTime.Hour);
     }
 
+    private static void Score(SqliteFeats db, long[] party, long damage, DateTimeOffset at)
+    {
+        if (LadderHandler.Scored([.. party.Select(id => new FeatMember(id, id, 0, 8, 0, "Member" + id))],
+            damage, 2, 20, at) is { } feat) db.Add(feat);
+    }
+
     [Fact]
     public async Task A_player_can_take_the_tear_quest_over_the_wire_and_collect_once()
     {
@@ -38,7 +45,7 @@ public sealed class CommunityTests
         using var store = new CharacterStore();
         var board = Assert.IsType<SqliteFeats>(store.Storage.Feats);
         var clock = new FixedDay();
-        for (int i = 1; i <= 6; i++) board.OgrestVictory([i], 25000000, clock.GetUtcNow().AddDays(-1));
+        for (int i = 1; i <= 6; i++) Score(board, [i], 25000000, clock.GetUtcNow().AddDays(-1));
         await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, clock);
         server.UseClient(folder);
         server.Start();
@@ -52,13 +59,57 @@ public sealed class CommunityTests
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
-            await client.SayAsync("VicinityChatRequest", 3, new WireWriter().Text(".ogrest larmes").ToArray());
+            var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
+            await client.SayAsync("ProgrestRequest", 3, new WireWriter().Byte(2).Int(131).ToArray());
+            var bar = await client.WaitForAsync("ProgrestBar");
+            Assert.Equal((131, 150000000L), (bar.Int(), bar.Long()));
+            Score(board, [id], 31000000, clock.GetUtcNow());
+            Score(board, [id], 17000000, clock.GetUtcNow());
+            await client.SayAsync("LadderPageRequest", 3, new WireWriter().Byte(2).Int(131).Int(0).ToArray());
+            var answer = await client.WaitForAsync("LadderPage");
+            var page = new ProtoReader(answer.Block());
+            var own = new ProtoReader(answer.Block());
+            Assert.Equal(6, page.Number(2));
+            Assert.Equal(6, page.Messages(4).Count());
+            Assert.Equal(31000000, page.Messages(4).First().Messages(2).Single().Number(9));
+            Assert.Equal(31000000, Assert.Single(own.Messages(4)).Messages(2).Single().Number(9));
+            await client.SayAsync("ProgrestRequest", 3, new WireWriter().Byte(2).Int(131).ToArray());
+            var updated = await client.WaitForAsync("ProgrestBar");
+            Assert.Equal((131, 150000000L), (updated.Int(), updated.Long()));
+            var reply = new WireWriter().Int(4105).Int(10270).ToArray();
+            await client.SayAsync("DialogReplyRequest", 3, reply);
+            await client.WaitForAsync("DialogStep");
+            Assert.False(player.Quests!.Started.ContainsKey(3874));
+            await client.SayAsync("EnterHavenBagRequest", 3, new WireWriter().Long(0).ToArray());
+            await client.WaitForAsync("HavenBagEntered");
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            var npc = server.Parts.Residents.Find(9, 4399)!.Value.Id;
+            var walk = new WireWriter().Int(1);
+            new WalkPath(-3, 2, 0, [new Step(7, 0)]).Write(walk);
+            await client.SayAsync("WalkRequest", 3, walk.ToArray());
+            var talk = new WireWriter().Long(npc).Long(1).ToArray();
+            await client.SayAsync("NpcActionRequest", 3, talk);
+            var opened = await client.WaitForAsync("DialogOpen");
+            Assert.Equal(4105, opened.Int());
+            Assert.Equal(2, opened.Byte());
+            Assert.Equal(npc, opened.Long());
+            await client.SayAsync("DialogCloseRequest", 3, []);
+            await client.SayAsync("DialogReplyRequest", 3, reply);
+            await client.WaitForAsync("DialogStep");
+            Assert.False(player.Quests!.Started.ContainsKey(3874));
+            await client.SayAsync("NpcActionRequest", 3, talk);
+            Assert.Equal(4105, (await client.WaitForAsync("DialogOpen")).Int());
+            await client.SayAsync("DialogReplyRequest", 3, reply);
             while (true)
             {
                 var started = await client.WaitForAsync("QuestStarted");
                 if (started.Long() == id && started.Int() == 3874) break;
             }
-            var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
+            await client.WaitForAsync("DialogStep");
+            await client.SayAsync("NpcActionRequest", 3, talk);
+            Assert.Equal(3972, (await client.WaitForAsync("DialogOpen")).Int());
             var quests = server.Parts.Quests;
             Assert.True(player.Quests!.Started.ContainsKey(3874));
             var dungeon = Dungeon.All(folder)[131];
@@ -77,6 +128,14 @@ public sealed class CommunityTests
             Assert.Equal(1, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
             clock.Today = clock.Today.AddDays(1);
             await quests.UsedAsync(player, 26910);
+            await client.SayAsync("NpcActionRequest", 3, talk);
+            Assert.Equal(4105, (await client.WaitForAsync("DialogOpen")).Int());
+            clock.Today = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            await client.SayAsync("DialogReplyRequest", 3, reply);
+            await client.WaitForAsync("DialogStep");
+            Assert.False(player.Quests.Started.ContainsKey(3874));
+            await client.SayAsync("NpcActionRequest", 3, talk);
+            Assert.Equal(3972, (await client.WaitForAsync("DialogOpen")).Int());
             Assert.Equal(2, player.Quests.Progress[8764]);
             Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
         }
@@ -134,12 +193,12 @@ public sealed class CommunityTests
         var db = Assert.IsType<SqliteFeats>(store.Storage.Feats);
         var at = new DateTimeOffset(2026, 6, 24, 21, 59, 59, TimeSpan.Zero);
         for (int i = 1; i <= 501; i += 3)
-            db.OgrestVictory([i,i+1,i+2], 900000, at);
-        db.OgrestVictory([1], 12, at);
+            Score(db, [i,i+1,i+2], 900000, at);
+        Score(db, [1], 12, at);
         Assert.Equal(0, db.Progrest(at));
         var tomorrow = at.AddSeconds(1);
-        db.OgrestVictory([1], 500000, tomorrow);
-        db.OgrestVictory([2,2], 900000, tomorrow);
+        Score(db, [1], 500000, tomorrow);
+        Score(db, [2,2], 900000, tomorrow);
         Assert.True(db.Calm(tomorrow));
         Assert.Equal(150000000, db.Progrest(tomorrow));
         Assert.Equal(150200000, db.Progrest(tomorrow.AddDays(1)));

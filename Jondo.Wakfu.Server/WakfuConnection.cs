@@ -55,6 +55,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
     /// <summary>Where the last one it has talked to is.</summary>
+    internal (long Character, World.Place At)? ModuleOffer { get; set; }
     public World.Place TalksTo { get; set; }
 
     /// <summary>The emote it is doing; null when none.</summary>
@@ -105,6 +106,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public void StepOut()
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
+        ModuleOffer = null;
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
         (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
         States.Clear();

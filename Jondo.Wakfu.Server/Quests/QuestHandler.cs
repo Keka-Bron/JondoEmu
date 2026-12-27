@@ -76,7 +76,7 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Tells a player which of its quests are new again.</summary>
-    private async Task RenewAsync(WakfuConnection client)
+    internal async Task RenewAsync(WakfuConnection client)
     {
         if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || Renew(book, quests) is not { Count: > 0 } old)
             return;

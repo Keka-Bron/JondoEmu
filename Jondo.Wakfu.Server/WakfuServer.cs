@@ -141,7 +141,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
-        if (storage.Feats is SqliteFeats scores) _fights.OgrestVictory = scores.OgrestVictory;
         _travels.UsedAsync = _quests.UsedAsync;
         (_travels.PayAsync, _travels.TakeAsync) = ((client, kamas) => _items.PayAsync(client, -kamas), _items.TakeAsync);
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
@@ -213,6 +212,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             && _seasons.Settle(character.Id, month) ? client.SendAsync(new Protocol.Messages.PrizesWaiting(storage.Prizes.Of(character.Id))) : Task.CompletedTask;
         ladders.AddTo(_handlers);
         _fights.DungeonDone = ladders.DoneAsync;
+        _fights.OgrestVictory = ladders.OgrestAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
@@ -420,18 +420,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin })
         {
-            Ogrest = async (client, said) =>
-            {
-                if (storage.Feats is not SqliteFeats board || client.Character == null) return false;
-                string command = said.Trim().ToLowerInvariant();
-                if (command is not (".ogrest" or ".ogrest larmes")) return false;
-                var now = (clock ?? TimeProvider.System).GetUtcNow();
-                long total = board.Progrest(now);
-                await StaffCommands.SayAsync(client, $"Progrest • {total:N0} / {SqliteFeats.Target:N0} • {(total >= SqliteFeats.Target ? "Ogrest est calme" : "Ogrest est en colère")} • Actualisation à minuit (Paris)");
-                if (command == ".ogrest larmes" && total >= SqliteFeats.Target)
-                    await _quests.StartAsync(client, 3874);
-                return true;
-            },
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
         }.AddTo(_handlers);
         new LoginHandler(
