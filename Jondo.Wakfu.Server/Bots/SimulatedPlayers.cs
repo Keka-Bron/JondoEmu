@@ -5,6 +5,8 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.Social;
 
 namespace Jondo.Wakfu.Server.Bots;
 
@@ -13,6 +15,7 @@ internal sealed record BotPace
 {
     /// <summary>How many of each hundred come in a town, and not among monsters.</summary>
     public int Towns { get; init; } = 50;
+    public TimeSpan? PerCell { get; init; }
 
     /// <summary>How often the setting is looked at, and at most one comes or goes.</summary>
     public (TimeSpan Least, TimeSpan Most) Coming { get; init; } = (TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4));
@@ -35,7 +38,7 @@ internal sealed record BotPace
 /// another player; what it sees to decide it takes from the server, as a client does from its screen. How many there
 /// are drifts between half of the most and all of it. Until the setting is on there is nothing but a look at it.
 /// </summary>
-internal sealed class SimulatedPlayers(
+internal sealed partial class SimulatedPlayers(
     WakfuSettings settings, SimulatedAccounts accounts, Population population, FightHandler fights, WakfuStorage storage, ItemHandler items, Action<string> log) : IAsyncDisposable
 {
     /// <summary>One in so many times the number wanted changes, and by how much at most.</summary>
@@ -58,6 +61,16 @@ internal sealed class SimulatedPlayers(
 
     /// <summary>Tells whose doings are those of the task that calls it, from then on.</summary>
     public required Action<WakfuConnection> Minding { get; init; }
+    public required PartyHandler Parties { get; init; }
+    public required Residents Residents { get; init; }
+    public required QuestHandler Quests { get; init; }
+    public required Travels Travels { get; init; }
+    public Place StartPlace => settings.Start;
+
+    // Party reserves have their own account range, outside the 200 ambient slots.
+    public static bool IsAdventurer(long account) => account - SimulatedAccounts.First is > 0 and <= 200
+        && (account - SimulatedAccounts.First) % 5 is 0 or 4;
+
     public Population Population => population;
     public FightHandler Fights => fights;
     public WakfuStorage Storage => storage;
@@ -99,13 +112,19 @@ internal sealed class SimulatedPlayers(
                     _here.TryRemove(number, out _);
                 wanted = most == 0 ? 0 : wanted == 0 ? _dice.Next((most + 1) / 2, most + 1)
                     : Math.Clamp(wanted + (_dice.Next(Drift) == 0 ? _dice.Next(-Step, Step + 1) : 0), (most + 1) / 2, most);
+                if (most == 0)
+                    _queue.Clear();
                 if (_here.Count > most)
                     foreach (var (player, _) in _here.OrderByDescending(each => each.Key).Take(_here.Count - most).Select(each => each.Value))
                         player.LeaveNow();
-                else if (_here.Count > wanted)
-                    _here.Values.ElementAtOrDefault(_dice.Next(_here.Count)).Player?.LeaveSoon();
-                else if (_here.Count < wanted)
-                    Bring(most, stop);
+                else if (most > 0 && !TryRecruit(most, stop))
+                {
+                    if (_here.Count > wanted)
+                        _here.Values.Where(each => !each.Player.Reserved).OrderBy(each => each.Player.Adventurer)
+                            .ThenBy(_ => _dice.Next()).FirstOrDefault().Player?.LeaveSoon();
+                    else if (_here.Count < wanted)
+                        Bring(most, stop);
+                }
                 Tell();
             }
             catch (Exception e)
@@ -128,7 +147,7 @@ internal sealed class SimulatedPlayers(
         int[] free = [.. Enumerable.Range(1, most).Where(number => !_here.ContainsKey(number))];
         if (free.Length == 0)
             return;
-        int number = free[_dice.Next(free.Length)];
+        int number = _here.IsEmpty && most >= 5 ? 5 : free[_dice.Next(free.Length)];
         var player = new SimulatedPlayer(this, SimulatedAccounts.First + number);
         _here[number] = (player, Task.Run(() => player.RunAsync(stop), CancellationToken.None));
     }

@@ -25,6 +25,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     public WakfuAccount? Account { get; set; }
 
+    internal bool SkipsStories => IsSimulated && !Bots.SimulatedPlayers.IsAdventurer(Account!.Id);
+
     /// <summary>Whether the server plays at the other end of it.</summary>
     public bool IsSimulated => Account?.IsSimulated == true;
 

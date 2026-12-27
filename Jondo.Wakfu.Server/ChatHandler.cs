@@ -8,6 +8,8 @@ namespace Jondo.Wakfu.Server;
 /// <summary>The chat: near, private, and the channels everybody in the server shares.</summary>
 public sealed class ChatHandler(Population population, StaffCommands staff)
 {
+    internal Func<WakfuConnection, string, Task<bool>>? Recruit { get; init; }
+
     private const int LongestText = 500;
 
     /// <summary>Those of the side of a player in the battle it is in.</summary>
@@ -50,7 +52,7 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
     private async Task NearAsync(WakfuConnection client, WireReader body)
     {
         string said = ChatRequest.Read(body);
-        if (!await staff.RunAsync(client, said))
+        if ((Recruit is null || !await Recruit(client, said)) && !await staff.RunAsync(client, said))
             await SayAsync(client, said, (from, text) => new VicinityChat(from, text), population.Around(client));
     }
 

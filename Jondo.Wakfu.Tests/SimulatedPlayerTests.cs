@@ -96,6 +96,55 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_recruit_enters_the_leaders_copy_at_the_chosen_difficulty()
+    {
+        if (!Start())
+            return;
+        long id = _store.Add(new WakfuCharacter(0, Person.Length, Person, 8, [1, 2], new Place(796, -71, 97, 20))
+            { IsNew = false, Experience = Experience.Of(130) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, Person);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(Person).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".bots 1").ToArray());
+            await client.WaitForAsync("PartyUpdate");
+            var leader = _server.Parts.Population.Everybody().Single(each => !each.IsSimulated);
+            var recruit = Assert.Single(_server.Bots.Parties.With(leader), each => each.IsSimulated);
+            Assert.Equal(130, Experience.LevelAt(recruit.Character!.Experience));
+            await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(21779).Int(1502).Bool(false).Int(5).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await UntilAsync(() => recruit.Run?.Level == 5 && recruit.InWorld, "the recruit in the dungeon", 12);
+            Assert.True(leader.Character!.Place.IsWith(recruit.Character!.Place));
+            Assert.NotEqual(0, recruit.Character.Place.Copy);
+            Assert.Equal(1, _server.Bots.Count);
+            var target = _server.Parts.Population.Monsters!.With(leader.Character.Place).SelectMany(group => group.Monsters)
+                .MinBy(monster => BotGround.Far(monster.Place, leader.Character.Place))!;
+            Assert.InRange(BotGround.Far(target.Place, leader.Character.Place), 0, 25);
+            await client.SayAsync("FightAttackRequest", WorldChannel, new WireWriter().Long(target.Id).Int(target.Place.X).Int(target.Place.Y).Short(target.Place.Altitude).ToArray());
+            await UntilAsync(() => _server.Parts.Fights.Of(recruit) is { } fight && fight == _server.Parts.Fights.Of(leader), "the recruit in its leader's fight", 8);
+        }
+    }
+
+    [Fact]
+    public async Task An_adventurer_meets_Otomai_and_trains_in_the_dojo()
+    {
+        _server.Bots.Pace = Hurried with { Coming = Within(120, 120), PerCell = TimeSpan.FromMilliseconds(10) };
+        _rules = _rules with { SimulatedPlayersMax = 5 };
+        if (!Start())
+            return;
+        await UntilAsync(() => Bots.Any(each => each.Account!.Id == SimulatedAccounts.First + 5), "an adventurer");
+        var bot = Bots.Single(each => each.Account!.Id == SimulatedAccounts.First + 5);
+        long id = bot.Character!.Id;
+        await UntilAsync(() => _store.Storage.Quests.Of(id).Goals.Contains(10574), "the first dojo exercise", 45);
+        Assert.True(_store.Storage.Quests.Of(id).Goals.IsSupersetOf([10613, 10596, 10614, 10606]));
+        Assert.Contains(5160, _store.Storage.Quests.Of(id).Started.Keys);
+    }
+
+    [Fact]
     public async Task With_the_setting_off_there_is_nobody_and_nothing_is_kept()
     {
         _rules = new WakfuRules();
@@ -168,12 +217,27 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             fight.Fighters.Single(each => each.Id == own).SetHealth(10_000_000, most: true);      // it may be of any level, and beat it at once
             await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
             long its = 0;
-            for (int turns = 0; turns < 6 && !fight.Over; turns++)
+            Fighter? called = null;                      // what obeys whoever has called it: that is its to play too
+            bool obeyed = false;
+            for (int turns = 0; turns < 9 && !fight.Over; turns++)
             {
                 WireReader turn = await client.WaitForAsync("FighterTurnStart");
                 turn.Raw(turn.Left - 2 * sizeof(long));
-                if (turn.Long() == own)
+                long whose = turn.Long();
+                obeyed |= whose == called?.Id;
+                if (whose == own)
+                {
+                    if (called is null)
+                    {
+                        const int blackBowMeow = 7944;
+                        Fighter master = fight.Fighters.Single(each => each.Who.Client == bot);
+                        FightSpell card = new FightSpells(new SpellBook(MapTests.Client!), Monster.All(MapTests.Client!)).Of([blackBowMeow], 40)[0];
+                        new SpellRun(fight, card).Go(master, fight.Arena.Nearest(master.Cell).First(fight.IsFree));
+                        called = fight.Fighters.Single(each => each.Summoner == master && each.ActsAlone == false);
+                    }
+
                     await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());
+                }
                 else
                 {
                     long began = Stopwatch.GetTimestamp();
@@ -183,7 +247,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
                 }
             }
 
-            Assert.True(its > 0);
+            Assert.True(its > 0 && (obeyed || fight.Over));
             await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
             await UntilAsync(() => !_server.Parts.Fights.IsFighting(bot), "the duel over");
             await UntilAsync(() => bot.Walk.Count > 0, "it walks again");
@@ -266,6 +330,9 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
         for (int number = 1; number <= 30; number++)
         {
             WakfuCharacter made = _server.Bots.Maker!.Of(SimulatedAccounts.First + number, new Place(527, 0, 32, 0), dice)!;
+            var preset = Assert.Single(_store.Storage.Looks.Presets(made.AccountId));
+            Assert.NotNull(preset.First(CosmeticKind.Costume));
+            Assert.Equal(preset.Id, _store.Storage.Looks.InUse(made.AccountId)[made.Id]);
             int level = Experience.LevelAt(made.Experience);
             BreedLook[] own = [.. looks.Where(look => look.Breed == made.Breed)];
             Assert.Equal(own.Length, own.Select(look => look.Sex).Distinct().Count());
