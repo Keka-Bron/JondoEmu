@@ -80,7 +80,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.IsOnCells(effect))
         {
             Outcome result = OnCell(effect, scene, Deepest);
-            if (TestsEachCell(effect) || MovesCaster(effect) || effect.Action is EffectAction.Summon or EffectAction.SummonCaptive)
+            if (TestsEachCell(effect) || MovesCaster(effect) || effect.Action is EffectAction.Throw or EffectAction.Summon or EffectAction.SummonCaptive)
                 return result.Done;
             return true;
         }
@@ -156,7 +156,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         bool asksForFallen = effect.Action is EffectAction.Raise or EffectAction.Capture || effect.Targets.HasFlag(EffectTargets.KnockedOut)
             || effect.Criterion.Contains("IsOffPlay", StringComparison.OrdinalIgnoreCase)
             || effect.Criterion.Contains("IsOutOfPlay", StringComparison.OrdinalIgnoreCase);
-        return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen) && fighter.CarriedBy is null && Fits(effect.Targets, fighter, scene)
+        // A passenger is absent from the area, but remains the caster of its own reactions.
+        return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen)
+            && (fighter.CarriedBy is null || who == EffectTargets.Caster) && Fits(effect.Targets, fighter, scene)
             && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(effect, scene, fighter));
     }
 
@@ -267,8 +269,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     ValueOf(effect, 0, scene.Level) ?? 100, ValueOf(effect, 1, scene.Level) ?? 100,
                     ValueOf(effect, 3, scene.Level) ?? 1, Arrival(effect, scene)));
             case EffectAction.Throw:
-                fight.Throw(scene.Caster, scene.Cell, AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), effect, ValueOf(effect, 0, scene.Level) == 1);
-                break;
+                return scene.Caster.Carries is { } load ? OnTarget(effect, scene, load, deep) : default;
             case EffectAction.LeaveOnGround or EffectAction.LeaveThing or EffectAction.LeaveTrap when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
                 Zone placed = fight.Leave(this, effect, row, scene.Caster, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
                     effect.Turns.Rounded(scene.Level), ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, scene.State);
@@ -384,6 +385,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             EffectAction.Pull => fight.Shove(caster, target, -what.Value, effect),
             EffectAction.Swap => fight.Swap(caster, target, effect),
             EffectAction.TeleportTarget => fight.Teleport(caster, target, scene.Cell, effect),
+            EffectAction.Carry => fight.Carry(caster, target, effect),
+            EffectAction.Throw => caster.Carries == target && !fight.Over && fight.Throw(caster, scene.Cell,
+                AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), effect, ValueOf(effect, 0, scene.Level) == 1),
             _ => null,
         };
         Outcome outcome;
@@ -498,9 +502,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         {
             case EffectAction.Raise:
                 return fight.Rise(caster, target, effect, effect.Values.Count > 0 ? Math.Max(1, Blow.Percent(target.MostHealth, amount)) : 1);
-            case EffectAction.Carry:
-                fight.Carry(caster, target, effect);
-                return 0;
             case EffectAction.ChangeSide:
                 fight.ChangeSide(caster, target, effect, amount, turns, scene.State);
                 return 0;

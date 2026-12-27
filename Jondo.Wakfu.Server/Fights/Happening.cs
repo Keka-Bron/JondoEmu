@@ -136,8 +136,14 @@ public static class FightEvent
         return ids;
     }
 
-    internal static int ChangeOf(SpellEffect effect) =>
-        effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss ? StatEvent(effect) : Movement(effect.Action);
+    internal static int ChangeOf(SpellEffect effect) => effect.Action switch
+    {
+        EffectAction.AnyGain or EffectAction.AnyLoss => StatEvent(effect),
+        // Only rows that explicitly announce a pickup or landing emit these signals.
+        EffectAction.Carry => 2224,
+        EffectAction.Throw => 2158,
+        _ => Movement(effect.Action),
+    };
 
     private static int StatEvent(SpellEffect effect) =>
         StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both

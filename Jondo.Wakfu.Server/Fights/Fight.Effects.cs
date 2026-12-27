@@ -164,15 +164,16 @@ public sealed partial class Fight
     }
 
     /// <summary>Takes somebody up: from then on it goes wherever the other one does.</summary>
-    internal void Carry(Fighter caster, Fighter target, SpellEffect effect)
+    internal bool Carry(Fighter caster, Fighter target, SpellEffect effect)
     {
         if (caster == target || caster.Carries is not null || caster.CarriedBy is not null || target.CarriedBy is not null || target.Carries is not null
             || target.Has(FightProperty.CannotBeCarried) || ResistsMovement(target))
-            return;
+            return false;
         Cell before = target.Cell;
         (caster.Carries, caster.CarriesBy, target.CarriedBy, target.Cell) = (target, effect.Id, caster, caster.Cell);
         Show(caster, target, effect, 0);
         Moved(target, before);
+        return true;
     }
 
     /// <summary>Whoever was taken up stands by itself again, on the same cell or wherever it is going.</summary>
@@ -183,18 +184,19 @@ public sealed partial class Fight
     }
 
     /// <summary>Throws whoever is taken up to a cell, or to the first free one of the area there.</summary>
-    internal void Throw(Fighter caster, Cell cell, IEnumerable<Cell> around, SpellEffect effect, bool overAnything)
+    internal bool Throw(Fighter caster, Cell cell, IEnumerable<Cell> around, SpellEffect effect, bool overAnything)
     {
         if (caster.Carries is not { } load)
-            return;
+            return false;
         List<Cell> free = [.. new[] { cell }.Concat(around).Where(IsFree).Take(1)];
         if (free.Count == 0)
-            return;
+            return false;
         Cell before = load.Cell;
         PutDown(caster);
         load.Cell = free[0];
         Tell(Of(caster, load, effect, 0) with { Lands = load.Cell, Detail = [(17, overAnything ? 1 : 0)] });
         Moved(load, before);
+        return true;
     }
 
     /// <summary>Somebody is of the other side for as long as it lasts.</summary>
