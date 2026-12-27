@@ -57,6 +57,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 2854, "map": 224921604, "cell": 272, "orientation": 1, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761", "why": "Silvosse at the Grand Arbre in the clearing reached with Ofsi (quest 2479). INFERRED cells, links and return to the forest. https://www.dofuspourlesnoobs.com/qui-nous-protege-du-protecteur-p2.html"},
     {"map": 107486208, "npc": 760, "cell": 286, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
     {"map": 107486208, "npc": 763, "cell": 273, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
     {"npc": 2450, "map": 134220800, "cell": 228, "orientation": 1, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
@@ -8416,7 +8417,7 @@
       "npc": 2854,
       "cell": 285,
       "orientation": 3,
-      "criterion": "(((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2488&Qo>18975&Qo<18976))|(Qa=2408&Qo>18059&Qo<18060&Qf=1621&PO=25148&Ue!-2408532)",
+      "criterion": "((((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2488&Qo>18975&Qo<18976))|(Qa=2408&Qo>18059&Qo<18060&Qf=1621&PO=25148&Ue!-2408532))|(OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761)",
       "why": "Silvosse in the Dark Forest's clearing [-11,-13], brought by the statue (Munster lifts the mystery) and waiting there at the end of the amber quest (2444, Dofus pour les noobs), then on. INFERRED cell."
     },
     {
