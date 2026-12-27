@@ -26,6 +26,42 @@ public sealed class PhaseEncounterTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task A_turn_cannot_be_passed_until_the_returning_player_is_present(bool reconnect)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var returning = reconnect ? new WakfuConnection(otherSocket, ProtocolProfile.For("1.94.3")) : client;
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first], [monster.Who with { MovementPoints = 0 }],
+            new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        Assert.Equal(first.Id, fight.Current!.Id);
+        await fight.DropAsync(client);
+        if (reconnect)
+            await fight.HandAsync(client, returning);
+        Cell start = fight.Current.Cell;
+        Cell target = fight.Arena.Around(start).First(cell => fight.IsFree(cell));
+        await fight.WalkAsync(returning, [target]);
+        Assert.Equal(start, fight.Current.Cell);
+        await fight.PassAsync(returning);
+        Assert.Equal(1, fight.Round);
+        await fight.ReturnAsync(returning);
+        await fight.WalkAsync(returning, [target]);
+        Assert.Equal(target, fight.Current.Cell);
+        await fight.PassAsync(returning);
+        await fight.ShownAsync(returning);
+        await fight.ShownAsync(returning);
+        Assert.Equal(2, fight.Round);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task A_player_knocked_out_during_a_wave_change_can_take_turns_after_reviving(bool played)
     {
         using var peer = new TcpClient();

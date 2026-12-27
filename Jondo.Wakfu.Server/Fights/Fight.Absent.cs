@@ -35,7 +35,7 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going)
         {
             _toShow.Remove(client);
-            if (Mine(client) is not null)
+            if (OwnsTurn(client))
             {
                 _turnBegan = _clock.GetTimestamp();
                 AfterAsync(AbsentTurn, EndTurn);

@@ -641,7 +641,9 @@ public sealed partial class Fight
         return now;
     }
 
-    private Fighter? Mine(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
+    private bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
+
+    private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
     private void Begin()
     {
