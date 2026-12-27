@@ -84,7 +84,7 @@ internal sealed class FightQuestions(
             "gettriggeringeffecttarget" => cause?.OutsideTarget?.Id ?? 0,
             "gettriggeringeffectcasterissameascaster" => Yes(cause?.Caster == caster),
             "gettriggeringcontainertype" => cause?.Effect is null ? 0 : cause.Indirect ? StateContainer : SpellContainer,
-            "isactivatedbyelement" => Yes(cause?.Effect?.DamageElement is { } element && (int)element == (int)first),
+            "isactivatedbyelement" => Yes(cause?.TriggeringElement is { } element && (int)element == (int)first),
             "isactivatedbyspell" => Yes(cause is not null && (cause.Spell ?? fight.Casting)?.Id == (int)first),
             "istriggeredbyindirecteffect" => Yes(cause?.Indirect == true),
             "istriggeredbymeleeeffect" => Yes(cause?.Effect?.Has(EffectMark.Close) == true),

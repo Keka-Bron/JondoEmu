@@ -14,6 +14,44 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
+    [Fact]
+    public void Paying_for_a_spell_does_not_inherit_its_element()
+    {
+        var (fight, me, _, _) = Party();
+        var payment = new Happening(new HashSet<int> { 74 }, me, me) { Spell = Spell(Hit) with { Element = Element.Fire } };
+        Assert.Null(payment.TriggeringElement);
+    }
+
+    [Theory]
+    [InlineData(FightEvent.BeforeCast, Element.Water, 97)]
+    [InlineData(FightEvent.AfterCast, Element.Water, 97)]
+    [InlineData(FightEvent.AfterCast, Element.Fire, 100)]
+    public void Cast_listeners_see_the_element_of_the_spell(int when, Element element, int hp)
+    {
+        var cast = Spell(Hit) with { Element = element };
+        var (fight, me, _, rival) = Party(cast);
+        var watch = Listen(when) with { Criterion = "IsActivatedByElement(2)" };
+        new SpellRun(fight, Watch(watch, Self)).Stand(me);
+        Assert.True(fight.Cast(me, cast, rival.Cell));
+        Assert.Equal(hp, me.Health);
+    }
+
+    [Theory]
+    [InlineData(EffectKind.FireDamage, FightEvent.Damage, 1, 97)]
+    [InlineData(EffectKind.FireDamage, FightEvent.Damage, 2, 100)]
+    [InlineData(EffectAction.AirHeal, FightEvent.Heal, 4, 97)]
+    [InlineData(EffectAction.AirHeal, FightEvent.Heal, 2, 100)]
+    public void Reactions_to_a_blow_or_heal_use_its_own_element(int action, int signal, int element, int hp)
+    {
+        var (fight, me, _, rival) = Party();
+        rival.Hurt(20);
+        var watch = Listen(signal, (int)Moment.AfterDoing) with { Criterion = $"IsActivatedByElement({element})", Times = new(1, 0) };
+        new SpellRun(fight, Watch(watch, Self)).Stand(me);
+        var spell = Spell(Does(action, Enemy, 5)) with { Element = Element.Water };
+        new SpellRun(fight, spell).Go(me, rival.Cell);
+        Assert.Equal(hp, me.Health);
+    }
+
     [Theory]
     [InlineData(EffectAction.AnyLoss, 2253, FighterStat.OuginakResource)]
     [InlineData(EffectAction.AnyLoss, 2273, FighterStat.StasisPoints)]

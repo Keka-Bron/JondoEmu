@@ -45,6 +45,12 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     public SpellEffect? Effect { get; init; }
     public FightSpell? Spell { get; init; }
 
+    // Cast events carry the spell's element. Individual blows and heals can
+    // differ from it. Paying for the spell has no element of its own.
+    public Element? TriggeringElement => Effect is { } effect
+        ? effect.DamageElement ?? EffectAction.HealElement(effect.Action)
+        : Aimed is not null ? Spell?.Element : null;
+
     /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
     public bool Indirect { get; init; }
 
