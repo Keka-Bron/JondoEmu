@@ -44,6 +44,13 @@ namespace Jondo.Unity.Server
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? AerafalUntil { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? IvoryUntil { get; set; }
+
+        /// <summary>One chance per eligible victory of ten extra lights. The published guides
+        /// describe a rare bonus without a rate. 1% is a configurable replay estimate.</summary>
+        public double IvoryBonusPercent { get; set; } = 1;
+
         /// <summary>The season Osavora is held in, or null to let them turn every week.</summary>
         public OsavoraSeasons.Season? Osavora { get; set; }
 

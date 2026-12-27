@@ -53,7 +53,12 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int ChoiceSecondsWithoutDuration = 60;
 
-        private sealed record PendingChoice(long FightId, TravelData.Choice Shown);
+        private sealed record PendingChoice(long FightId, TravelData.Choice Shown)
+        {
+            public long Deadline { get; } = Environment.TickCount64 +
+                (Shown.Duration > 0 ? Shown.Duration : ChoiceSecondsWithoutDuration) * 1000L;
+            public bool TurnHeld { get; set; }
+        }
 
         /// <summary>The choices waiting for their answer, by the character they were put to.</summary>
         private static readonly ConcurrentDictionary<long, PendingChoice> _choices = new();
@@ -350,7 +355,9 @@ namespace Jondo.Unity.Server.Handlers
                 try
                 {
                     int place = new Random().Next(pending.Shown.Options.Count);
-                    await InTurnAsync(fight, () => ChooseAsync(sesion.Stream, fight, chooser, place));
+                    await InTurnAsync(fight, () =>
+                        _choices.TryGetValue(chooser, out var waiting) && ReferenceEquals(waiting, pending)
+                            ? ChooseAsync(sesion.Stream, fight, chooser, place) : Task.CompletedTask);
                 }
                 catch (Exception ex)
                 {
@@ -361,6 +368,26 @@ namespace Jondo.Unity.Server.Handlers
                     turno.Release();
                 }
             }
+        }
+
+        // The client confirms the animations before returning its hero selection.
+        // Leave the turn unclaimed and release the fight lock while the menu is open.
+        private static bool WaitForHero(NetworkStream stream, FightInstance fight, Fighter who)
+        {
+            if (!_choices.TryGetValue(who.Id, out var pending) || pending.FightId != fight.FightId
+                || pending.Shown.Id != 95 || who.IncarnatedMonster != 8350 || who.IsBot
+                || SessionRegistry.FindByCharacter(who.Id)?.State.FightId != fight.FightId) return false;
+
+            long remaining = pending.Deadline - Environment.TickCount64;
+            if (remaining <= 0) return false;
+            if (!pending.TurnHeld)
+            {
+                pending.TurnHeld = true;
+                // The normal choice timer needs a connected session. Keep the existing
+                // turn fallback for a player who disconnects with the menu open.
+                AwaitTheOthers(stream, fight, who.Id, (int)remaining + 100, "Hero choice");
+            }
+            return true;
         }
 
         /// <summary>
@@ -401,6 +428,9 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine($"[Fight] {who.Name} chooses option {option.Id} of choice {pending.Shown.Id}: spell {spell}, grade {grade}.");
             await CastAsAttitudeAsync(stream, fight, who, spell, grade);
+            if (pending.TurnHeld && fight.TurnAwaitingConfirmation && fight.CurrentFighter?.Id == chooser
+                && ReferenceEquals(GetCurrentFight(), fight))
+                await ConfirmAsync(stream, everyoneAnswered: true);
         }
 
         /// <summary>

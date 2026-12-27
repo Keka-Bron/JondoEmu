@@ -57,6 +57,12 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 2978, "map": 240123904, "cell": 507, "orientation": 3, "criterion": "Sc=709", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
+    {"npc": 2978, "map": 88213273, "cell": 296, "orientation": 3, "criterion": "Sc=709&Ue=99070901", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
+    {"npc": 2978, "map": 156501510, "cell": 296, "orientation": 3, "criterion": "Sc=709&Ue=99070902", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
+    {"npc": 2978, "map": 99614978, "cell": 296, "orientation": 3, "criterion": "Sc=709&Ue=99070902", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
+    {"npc": 2978, "map": 156169, "cell": 296, "orientation": 3, "criterion": "Sc=709&Ue=99070902", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
+    {"npc": 2978, "map": 88085250, "cell": 297, "orientation": 3, "criterion": "Sc=709&Ue=99070902", "why": "Ivory replay on 3.6. Inferred cell. Joris stands in for the later rune and column interactions. https://www.dofuspourlesnoobs.com/saison-ivoire.html"},
     {"npc": 7872, "map": 185863170, "cell": 119, "orientation": 3, "criterion": "Sc=705&Ue!99017935", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
     {"npc": 7872, "map": 180879875, "cell": 343, "orientation": 1, "criterion": "Sc=705&Ue!99017884&PO=33640&Ue=99017935", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},
     {"npc": 7872, "map": 207619088, "cell": 355, "orientation": 1, "criterion": "Sc=705&Ue!99018018&PO=33640&Ue=99017884&Qf=2149", "why": "Emerald season. Native staging, inferred placement and facing. See docs/emerald-replay.md."},

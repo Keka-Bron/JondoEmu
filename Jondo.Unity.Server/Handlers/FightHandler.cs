@@ -3825,6 +3825,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (WaitForHero(stream, fight, fighter)) return;
+
             // In a challenge both clients answer and the work of opening the turn is a single one.
             // The second jwz is let go without doing anything: otherwise expired summons are undone
             // twice and the points are given back twice.
@@ -4086,6 +4088,7 @@ namespace Jondo.Unity.Server.Handlers
             // the position challenges and the spend-exactly-one-MP one. It goes AFTER giving back
             // the points.
             ChallengeWatcher.TurnStarted(fight, fighter);
+            if (fighter.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, fighter, true);
             await ChallengeWatcher.EnemyTurnStartedAsync(fight, fighter);
             await ChallengeWatcher.AllyTurnStartedAsync(fight, fighter);
 
@@ -11863,7 +11866,9 @@ namespace Jondo.Unity.Server.Handlers
             // The fixed damages go at the END, without multiplying by the characteristic or by
             // power: the general ones of characteristic 16 plus those of the element being hit
             // with (88 to 92), and if the hit is critical, the critical damage (86) as well.
+            var yoy = DofousseProgress.Yoy(fight, fuente);
             int flat = ConBonos(fuente, DanoFijoCaracteristica, fuente.FlatDamage, fight.RoundNumber)
+                     + (spell == 32385 ? yoy.Traps : 0)
                      + (critical ? ConBonos(fuente, DanoCriticoCaracteristica, fuente.CriticalDamage, fight.RoundNumber) : 0);
 
             // And the area falloff: whoever is in the centre takes the whole hit and for each cell
@@ -11938,7 +11943,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (!fulmina)
             {
-                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
+                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber) + (porHechizo ? yoy.Spells : 0), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(fuente, dealt.Reach, fight.RoundNumber), $"{caster.Id} deals at {(atMelee ? "melee" : "range")}");
             }
             // The bestial form puts +20 on characteristic 107, whose base is 100.
@@ -12154,6 +12159,8 @@ namespace Jondo.Unity.Server.Handlers
 
             target.TakeDamage(aplicado);
             AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger);
+            if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
+                await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
             // This is where Untouchable breaks -- if the one losing life is an ally -- and Elemental.
             await ChallengeWatcher.DamagedAsync(fight, target, aplicado, caster, elemento,
@@ -15346,6 +15353,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Whatever the attitudes have to do at the end of the turn. This is where Amarillo Ocre
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
+            if (ending.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, ending, false);
             await TurnEndHooksAsync(stream, fight, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes

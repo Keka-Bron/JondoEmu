@@ -49,6 +49,7 @@ namespace Jondo.Unity.Server.Handlers
             TemporisWaves.Won(fight.RoleplayMapId, beaten);
             bool atLeastPlayerLevel = Achievements.HighLevelChallengeGroup(
                 ChallengeHandler.GroupLevel(fight), SessionContext.State.CharacterLevel);
+            IvoryColumns.Won(fight.RoleplayMapId, beaten);
             // La Source's adventure mode counts its own monsters beaten (Eb, Ek).
             Achievements.AfterFight(beaten, DungeonManager.IsRoom(fight.RoleplayMapId),
                                     ChallengeWatcher.WonIn(fight), atLeastPlayerLevel,
