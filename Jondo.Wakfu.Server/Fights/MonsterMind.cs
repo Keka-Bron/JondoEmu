@@ -238,6 +238,21 @@ public static class MonsterMind
     private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
     {
         Dictionary<Cell, int> actionLeft = [];
+        // If every target is inside minimum range, closing in can strand a ranged
+        // monster in melee. Keep a partial retreat in case no shot is possible yet.
+        Cell nearest = enemies[0].Cell;
+        bool retreat = pursue && options.Any(o => o.Target == nearest) && options.All(o => o.Spell.Criterion.Length == 0
+            && Arena.Distance(self.Cell, o.Target) < o.Spell.MinRange);
+        Step? fallback = null;
+        int distance = Arena.Distance(self.Cell, nearest);
+        bool WalkTo(Step destination)
+        {
+            List<Cell> path = [];
+            for (Step? step = destination; step is not null; step = step.Previous)
+                path.Add(step.Cell);
+            path.Reverse();
+            return fight.Walk(self, path);
+        }
         PriorityQueue<Step, (int, int)> open = new();
         if (options.Count > 0)
             open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
@@ -249,13 +264,12 @@ public static class MonsterMind
             actionLeft[here.Cell] = here.Action;
             if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
                 && fight.InReach(self, o.Spell, here.Cell, o.Target)))
-            {
-                List<Cell> path = [];
-                for (Step? step = here; step is not null; step = step.Previous)
-                    path.Add(step.Cell);
-                path.Reverse();
-                return fight.Walk(self, path);
-            }
+                return WalkTo(here);
+            if (retreat && Arena.Distance(here.Cell, nearest) > distance
+                && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
+                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
+                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
             if (here.Movement == 0)
                 continue;
             var loss = fight.LossAt(self, here.Cell);
@@ -269,6 +283,8 @@ public static class MonsterMind
 
         if (!pursue)
             return false;
+        if (retreat)
+            return fallback is not null && WalkTo(fallback);
         foreach (var enemy in enemies)
         {
             var way = fight.Arena.Way(self.Cell, enemy.Cell, cell => cell != enemy.Cell && !fight.IsFree(cell));

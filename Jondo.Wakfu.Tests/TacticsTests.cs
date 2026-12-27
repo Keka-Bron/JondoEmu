@@ -25,6 +25,45 @@ public sealed class TacticsTests
 
     private static readonly FightSpell Hit = Spell(Does(EffectKind.FireDamage, Enemy, 5)) with { Cost = 6, Power = 5, MinRange = 1 };
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void A_ranged_monster_can_make_room_for_a_shot_over_two_turns(int distance)
+    {
+        var (fight, me, _, enemy) = Party(Hit with { MinRange = 6, MaxRange = 7, InLineOnly = true });
+        enemy.Cell = new Cell(distance, 0, 0);
+        me.MovementPoints = 2;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((new Cell(-2, 0, 0), 100), (me.Cell, enemy.Health));
+        me.MovementPoints = 2;
+        MonsterMind.Play(fight, me);
+        Assert.Equal(6, Arena.Distance(me.Cell, enemy.Cell));
+        Assert.True(enemy.Health < 100);
+    }
+
+    [Fact]
+    public void A_diagonal_shot_can_be_prepared_from_outside_melee()
+    {
+        var (fight, me, _, enemy) = Party(Hit with { MinRange = 6, MaxRange = 7, DiagonallyOnly = true });
+        enemy.Cell = new Cell(1, 1, 0);
+        me.MovementPoints = 2;
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(-1, -1, 0), me.Cell);
+        me.MovementPoints = 2;
+        MonsterMind.Play(fight, me);
+        Assert.True(enemy.Health < 100);
+    }
+
+    [Fact]
+    public void A_nearby_target_does_not_prompt_retreat_from_a_reachable_one()
+    {
+        var (fight, me, near, far) = Met(Hit with { MinRange = 4, MaxRange = 5 }, (2, 0), (-6, 0));
+        me.MovementPoints = 1;
+        MonsterMind.Play(fight, me);
+        Assert.Equal(100, near.Health);
+        Assert.True(far.Health < 100);
+    }
+
     [Fact]
     public void A_point_attack_cannot_spend_the_turn_on_an_excluded_target()
     {
