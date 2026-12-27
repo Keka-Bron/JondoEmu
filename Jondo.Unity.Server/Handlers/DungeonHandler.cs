@@ -771,7 +771,20 @@ namespace Jondo.Unity.Server.Handlers
             item = 0;
 
             if (ServerSettings.Current.UnlimitedDungeonKeys)
+            {
+                // The door asks for nothing, but a quest that wants this key handed to the keeper
+                // still takes it: with no key changing hands its objective would never tick.
+                if (method == EntryMethod.Key)
+                    foreach (var (wanted, count) in dungeon.Required)
+                    {
+                        if (!Quests.AwaitsKey(session, session.State.OpenDialogueNpcId, wanted)) continue;
+                        uid = FindInBag(session, wanted, count);
+                        if (uid == 0) continue;
+                        item = wanted;
+                        break;
+                    }
                 return method == EntryMethod.Key || dungeon.OnKeyring;
+            }
 
             if (method == EntryMethod.Keyring)
                 return dungeon.OnKeyring && freeEntry && TryTheKeyring(session, out item);

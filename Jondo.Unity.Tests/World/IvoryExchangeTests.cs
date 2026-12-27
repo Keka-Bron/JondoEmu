@@ -48,7 +48,7 @@ public class IvoryExchangeTests
     {
         using var db = World();
         long[] before = [361, 240, 200, 200];
-        Assert.Contains("6 pièces", IvoryExchange.Preview(before));
+        Assert.Contains("6 draconic coins", IvoryExchange.Preview(before));
         Assert.True(IvoryExchange.Pay(db, 1, before, 9, 0, "[]"));
         Assert.False(IvoryExchange.Pay(db, 1, before, 9, 6, "[]"));
         Assert.Equal(6, Number(db, "SELECT Quantity FROM CharacterItems WHERE CharacterId=1 AND Gid=32501"));

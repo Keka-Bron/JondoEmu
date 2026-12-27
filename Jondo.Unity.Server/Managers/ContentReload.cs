@@ -17,6 +17,7 @@ namespace Jondo.Unity.Server.Managers
         public static long Run()
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            Managers.MonsterCatalogue.Forget();
             Managers.NpcDialogues.Reload();
             Managers.Npcs.Initialize();
             var replyTexts = Managers.NpcReplyTexts.Load();

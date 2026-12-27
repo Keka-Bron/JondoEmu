@@ -423,6 +423,14 @@ namespace Jondo.Unity.Server.Network
         {
             var session=InTheWorld(account);
             if (session==null || !Managers.OsatopiaDeck.Active) return Mal(404,"offline");
+            // Its bag is read and its team written from this listener thread: take the character's turn.
+            if (!session.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409,"personaje-ocupado");
+            try { return MobedexOf(session,body); }
+            finally { session.UnoCadaVez.Release(); }
+        }
+
+        private static Respuesta MobedexOf(GameSession session,string body)
+        {
             using var json=JsonDocument.Parse(body);
             if (json.RootElement.TryGetProperty("team",out var team))
             {
