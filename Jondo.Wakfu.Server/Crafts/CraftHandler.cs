@@ -240,7 +240,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     }
 
     private static bool HasAll(WakfuConnection client, Recipe recipe) =>
-        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Count(each.Key) >= each.Value);
+        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Available(each.Key) >= each.Value);
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
@@ -382,20 +382,25 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task<bool> MadeAsync(WakfuConnection client, Recipe recipe)
     {
-        if (!HasAll(client, recipe))
+        if (client.Belongings is not { } bags || Ingredients(recipe) is not { } ingredients)
             return false;
-        foreach (var (item, quantity) in Ingredients(recipe)!)
-            if (!await items.TakeAsync(client, item, quantity))
-                return false;
         int level = LevelOf(client, recipe.Craft);
-        if (Random.Shared.Next(100) >= recipe.Luck)
+        bool success = Random.Shared.Next(100) < recipe.Luck;
+        if (!bags.Manufacture(ingredients, success ? recipe.Products : [], out var news, out var pending))
+        {
+            await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, level));
+            return false;
+        }
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, Announced: true));
+        if (pending.Count > 0)
+            await WaitingItems.ShowAsync(client, pending);
+        if (!success)
         {
             await client.SendAsync(new MakingAnswer(MakingAnswer.Failed, recipe.Craft, level));
             return true;
         }
 
-        foreach (var (item, quantity) in recipe.Products)
-            await items.GiveAsync(client, item, quantity);
         await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each));
         await quests.MadeAsync(client, recipe, level);
         return true;

@@ -107,6 +107,7 @@ public sealed partial class Belongings
         foreach (long uid in _gone)
             target._items.Remove(uid);
         foreach (long uid in _changed)
-            target._items[uid] = _items[uid];
+            if (_items.TryGetValue(uid, out var item))
+                target._items[uid] = item;
     }
 }

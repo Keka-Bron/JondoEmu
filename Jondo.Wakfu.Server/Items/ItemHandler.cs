@@ -58,8 +58,17 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     public Belongings? Of(WakfuCharacter character) => Book is { } book ? new Belongings(character.Id, store, book, character.AccountId) : null;
 
     /// <summary>Tells a player of what its account has for the quests of all its characters.</summary>
-    public Task ArriveAsync(WakfuConnection client) =>
-        client.Belongings is { } belongings ? client.SendAsync(new KnownAccountItems(belongings.SharedItems)) : Task.CompletedTask;
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (client.Belongings is not { } belongings)
+            return;
+        await client.SendAsync(new KnownAccountItems(belongings.SharedItems));
+        if (client.Belongings != belongings || client.Character?.Id != belongings.Owner || client.IsSimulated)
+            return;
+        var pending = belongings.Pending();
+        client.Waiting.Clear();
+        await WaitingItems.ShowAsync(client, pending);
+    }
 
     public long Kamas(long account) => store.Kamas(account);
 
@@ -156,6 +165,15 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (client.Belongings is not { } belongings || quantity <= 0)
             return 0;
+        if (waits && Book?.Items.ContainsKey(kind) == true && !belongings.HasRoom(new OwnedItem(0, belongings.Owner, kind), quantity))
+        {
+            if (!belongings.Manufacture(new Dictionary<int, int>(), [(kind, quantity)], out var granted, out var pending))
+                return 0;
+            if (granted.Count > 0)
+                await client.SendAsync(new InventoryChanges(granted, announced));
+            await WaitingItems.ShowAsync(client, pending);
+            return quantity;
+        }
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, announced));

@@ -50,11 +50,17 @@ public sealed class SqliteItems : IWakfuItems
 
     public long NextUid() => Interlocked.Increment(ref _last);
 
-    public IReadOnlyList<OwnedItem> Of(long characterId)
+    public IReadOnlyList<OwnedItem> Of(long characterId) => Read(characterId, false);
+
+    public IReadOnlyList<OwnedItem> Waiting(long characterId) => Read(characterId, true);
+
+    private IReadOnlyList<OwnedItem> Read(long characterId, bool pending)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet, Companion FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
+        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet, Companion FROM WakfuItems WHERE Owner = $owner AND (Bag = $waiting) = $pending ORDER BY Bag, Place, Uid";
+        command.Parameters.AddWithValue("$waiting", OwnedItem.Pending);
+        command.Parameters.AddWithValue("$pending", pending);
         command.Parameters.AddWithValue("$owner", characterId);
         using SqliteDataReader row = command.ExecuteReader();
         List<OwnedItem> items = [];
@@ -117,11 +123,11 @@ public sealed class SqliteItems : IWakfuItems
             """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
     }
 
-    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0)
     {
         using var db = Open();
         using var transaction = db.BeginTransaction();
-        if (!Replace(db, transaction, before, after))
+        if ((account == 0 && (debit != 0 || credit != 0)) || !Move(db, transaction, account, debit, credit) || !Replace(db, transaction, before, after))
             return false;
         transaction.Commit();
         return true;

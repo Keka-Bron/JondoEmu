@@ -17,6 +17,7 @@ public sealed partial class Belongings
     private readonly ItemBook _book;
     private readonly Dictionary<long, OwnedItem> _items;
     private readonly long _shared;
+    private Dictionary<long, OwnedItem>? _sharedPreview;
     private readonly HashSet<long> _changed = [], _gone = [];
 
     /// <param name="account">Whose it is, for what all its characters share; without it, it is as if it were its own.</param>
@@ -72,7 +73,7 @@ public sealed partial class Belongings
     /// <summary>Those for quests, by their kind: of the character, and of its account. Those may have changed with another character.</summary>
     public IReadOnlyDictionary<int, int> QuestItems =>
         _items.Values.Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
-    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _store.Of(_shared))
+    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _sharedPreview?.Values.ToList() ?? _store.Of(_shared))
         .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
 
     /// <summary>Puts some more of something for quests with the others, or takes some away.</summary>
@@ -80,12 +81,19 @@ public sealed partial class Belongings
     private ItemChange? PutForQuests(int kind, int by)
     {
         bool shared = ForQuests(kind) == true;
-        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
+        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _sharedPreview?.Values.ToList() ?? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
         int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
         if (now == (there?.Quantity ?? 0))
             return null;
         OwnedItem item = (there ?? new OwnedItem(_store.NextUid(), shared ? _shared : Owner, kind) { Bag = OwnedItem.ForQuests }) with { Quantity = now };
-        if (shared)
+        if (shared && _sharedPreview != null)
+        {
+            if (now == 0)
+                _sharedPreview.Remove(item.Uid);
+            else
+                _sharedPreview[item.Uid] = item;
+        }
+        else if (shared)
             _store.Save(now > 0 ? [item] : [], now > 0 ? [] : [item.Uid]);
         else if (now > 0)
             Put(item);

@@ -30,6 +30,31 @@ public sealed class WaitingItemsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_character_can_retrieve_pending_items_after_a_server_restart()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WakfuSettings().Start) { IsNew = false })!.Id;
+        var book = new ItemBook(folder);
+        var bags = new Belongings(id, _store.Storage.Items, book);
+        var waiting = Assert.Single(bags.Apart(4278, 3)) with { Bag = OwnedItem.Pending };
+        Assert.True(bags.Queue([waiting]));
+        await _server.DisposeAsync();
+        await InitializeAsync();
+        (FakeClient visitor, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using var client = visitor;
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        var reply = await client.WaitForAsync("ItemsWait");
+        Assert.Equal((id, (byte)0, waiting.Uid, 4278), (reply.Long(), reply.Byte(), reply.Long(), reply.Int()));
+        await client.SayAsync("WaitingTakeAllRequest", WorldChannel, new WireWriter().Long(id).Long(id).Short(1).Long(waiting.Uid).ToArray());
+        await client.WaitForAsync("WaitingTaken");
+        Assert.Empty(_store.Storage.Items.Waiting(id));
+        Assert.Equal(3, new Belongings(id, _store.Storage.Items, book).Count(4278));
+    }
+
+    [Fact]
     public async Task Both_eliocalypse_rewards_can_be_taken_together_after_making_room()
     {
         if (MapTests.Client is not { } folder)
