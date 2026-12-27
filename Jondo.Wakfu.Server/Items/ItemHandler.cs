@@ -206,6 +206,13 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new InventoryChanges(belongings.Add(item.Kind, quantity, out _, given), Announced: true));
     }
 
+    /// <summary>Puts kamas in a purse before its player has been told how many it has.</summary>
+    internal void Endow(long account, long amount)
+    {
+        if (amount > 0)
+            store.Pay(account, amount);
+    }
+
     /// <summary>Puts kamas in the purse of a player, or takes them out; false when it has not so many.</summary>
     public async Task<bool> PayAsync(WakfuConnection client, long amount)
     {

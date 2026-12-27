@@ -17,6 +17,13 @@ internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<
 
     public int Race { get; init; }
 
+    /// <summary>As it is seen: twice its size where the operator wants the monsters hard.</summary>
+    public EntityLook Shown => Dofus2Rules.TimesStronger == 1 ? Look : new EntityLook
+    {
+        BonesId = Look.BonesId, Skins = Look.Skins, IndexedColors = Look.IndexedColors, Subentities = Look.Subentities,
+        Scales = [.. (Look.Scales.Count > 0 ? Look.Scales : [100]).Select(s => s * Dofus2Rules.HardcoreScale / 100)],
+    };
+
     /// <summary>A dungeon's guardian.</summary>
     public bool Boss { get; init; }
 
@@ -424,8 +431,15 @@ internal static class Dofus2Monsters
                 monsters.Add((kind, kind.Grades[random.Next(kind.Grades.Count)].Grade));
             }
         }
+        if (monsters.Count is > 0 and < MostInGroup && Dofus2Events.GuestOf(mapId, random) is { } guest)
+            monsters.Add((guest, guest.Grades[random.Next(guest.Grades.Count)].Grade));
         return monsters.Count == 0 ? null : Place(mapId, monsters, random);
     }
+
+    private const int MostInGroup = 8;
+
+    /// <summary>The area of the world a map is in; -1 for none.</summary>
+    internal static int AreaOf(long mapId) => _areaOfSubArea.GetValueOrDefault(Dofus2Maps.SubAreaOf(mapId), -1);
 
     /// <summary>A dungeon room's group, on its own cell when it has one.</summary>
     private static Dofus2MonsterGroup? Fixed(Dofus2Dungeons.Room room)
@@ -460,7 +474,7 @@ internal static class Dofus2Monsters
     public static GameRolePlayGroupMonsterInformations Actor(Dofus2MonsterGroup group) => new()
     {
         ContextualId = group.Id,
-        Look = group.Monsters[0].Kind.Look,
+        Look = group.Monsters[0].Kind.Shown,
         Disposition = new EntityDispositionInformations { CellId = group.CellId, Direction = 1 },
         StaticInfos = Dofus2Dungeons.IsRoom(group.MapId)
             ? new GroupMonsterStaticInformationsWithAlternatives
@@ -487,6 +501,6 @@ internal static class Dofus2Monsters
     private static List<MonsterInGroupInformations> Underlings(Dofus2MonsterGroup group) =>
         group.Monsters.Skip(1).Select(m => new MonsterInGroupInformations
         {
-            CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Look,
+            CreatureGenericId = m.Kind.Id, Grade = (uint)m.Grade, Look = m.Kind.Shown,
         }).ToList();
 }

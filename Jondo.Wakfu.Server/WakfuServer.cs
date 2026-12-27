@@ -79,6 +79,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly DeckHandler _decks;
     private readonly WeatherHandler _weather;
     private readonly string _content;
+    private readonly WakfuSettings _settings;
     private readonly Action<string> _log;
     private Task _accepting = Task.CompletedTask;
 
@@ -88,6 +89,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     {
         _profile = ProtocolProfile.For(settings.ClientVersion);
         _log = log;
+        _settings = settings;
         _content = settings.ContentFolder;
         _listener = new TcpListener(settings.Address, settings.Port);
         _listener.Start();
@@ -347,6 +349,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
         };
+        world.Rules = _quests.Rules = _crafts.Rules = _fights.Rules = settings.Rules;
+        world.Arrivals.Add(world.WelcomeAsync);
         world.Leaving = client => machines.StandAsync(client);
         world.Kept = _fights.TakeBackAsync;
         world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
@@ -442,6 +446,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
         _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);
     }

@@ -13,11 +13,12 @@ public sealed class CharacterTests : IAsyncLifetime
 
     private readonly CharacterStore _characters = new();
     private WakfuServer _server = null!;
+    private WakfuRules _rules = new() { CharactersPerAccount = 2 };
 
     public Task InitializeAsync()
     {
         _server = new WakfuServer(
-            new WakfuSettings { Port = 0, CharactersPerAccount = 2 }, new FakeAccounts(), _characters.Storage, _ => { });
+            new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _characters.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
     }
@@ -112,6 +113,28 @@ public sealed class CharacterTests : IAsyncLifetime
         Assert.Equal(0, await CreateAsync(client, "Belnador", tutorial));
         WakfuSettings settings = new();
         Assert.Equal(tutorial ? settings.Start : settings.StartWithoutTutorial, Assert.Single(_characters.Of(3)).Place);
+    }
+
+    [Fact]
+    public async Task A_new_character_begins_with_what_the_operator_says()
+    {
+        _rules = new WakfuRules { StartingLevel = 50, StartingKamas = 1234, WelcomeMessage = "Welcome to the server", CharactersPerAccount = 1 };
+        using (FakeClient client = await ArriveAsync("one", 0))
+        {
+            Assert.Equal(0, await CreateAsync(client, "Belnador"));
+            Assert.Equal(1234, (await client.WaitForAsync("AccountKamas")).Long());
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal(Jondo.Wakfu.Server.Data.Experience.Of(50), Assert.Single(_characters.Of(3)).Experience);
+            await client.SayAsync("PlayerLanguage", Channel, new WireWriter().ShortText("en").ToArray());
+            byte[] said = (await client.WaitForAsync("VicinityChat")).Rest();
+            Assert.Contains("Welcome to the server", System.Text.Encoding.UTF8.GetString(said));
+        }
+
+        // It is given once, and there is no room for another.
+        using FakeClient again = await ArriveAsync("one", 1);
+        Assert.Equal(104, await CreateAsync(again, "Toralin"));
+        await again.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(_characters.Of(3).Single().Id).LongText("Belnador").ToArray());
+        Assert.Equal(1234, (await again.WaitForAsync("AccountKamas")).Long());
     }
 
     [Fact]

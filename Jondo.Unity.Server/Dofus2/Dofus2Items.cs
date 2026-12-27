@@ -116,6 +116,8 @@ internal static class Dofus2Items
 
     public static Dofus2ItemTemplate? Template(int gid) => _templates.GetValueOrDefault(gid);
 
+    internal static IReadOnlyDictionary<int, Dofus2ItemTemplate> ById => _templates;
+
     public static bool Exists(int gid) => _templates.ContainsKey(gid);
 
     /// <summary>Every item the client knows.</summary>

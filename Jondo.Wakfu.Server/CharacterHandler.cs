@@ -37,7 +37,7 @@ public sealed class CharacterHandler(
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
         await client.SendAsync(new SystemConfiguration());
-        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));       // no pet nor mount can be read before it, and a breed looks at it there
+        await client.SendAsync(WorldEntry.ClockOf(settings.Rules().Calendar));       // no pet nor mount can be read before it, and a breed looks at it there
         await looks.TellAsync(client);
         await Telling(client);
         await items.SendOutfitsAsync(client, owned);
@@ -74,7 +74,10 @@ public sealed class CharacterHandler(
             return (CreationCode.TooMany, null);
 
         WakfuCharacter? made = characters.Add(
-            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, request.Tutorial ? settings.Start : settings.StartWithoutTutorial));
+            new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, request.Tutorial ? settings.Start : settings.StartWithoutTutorial)
+            {
+                Experience = Data.Experience.Of(settings.Rules().StartingLevel),
+            });
         return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
     }
 

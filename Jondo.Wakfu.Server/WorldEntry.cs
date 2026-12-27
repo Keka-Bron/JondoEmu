@@ -19,6 +19,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     public WorldCopies Copies { get; } = new();
 
+    /// <summary>What the operator of the server has changed, as it stands now.</summary>
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
     /// <summary>The haven bag of a character, and where it comes back to when it left the game in one.</summary>
     public Func<WakfuCharacter, OutfitSheet> OutfitOf { get; set; } = _ => OutfitSheet.None;
     public Func<WakfuCharacter, HavenBagSheet?> HavenBagOf { get; set; } = _ => null;
@@ -61,12 +64,27 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         handlers["InstanceLoaded"] = (_, _) => Task.CompletedTask;
     }
 
+    /// <summary>The time the client goes by. It works out by itself what is of the season, so it has to be the same as here.</summary>
+    internal static WorldClock ClockOf(WakfuCalendar held) => new(new DateTimeOffset(YearOfEvents.At(DateTime.UtcNow, held), TimeSpan.Zero));
+
+    /// <summary>What the operator says to everybody, once each time they come to play.</summary>
+    public async Task WelcomeAsync(WakfuConnection client)
+    {
+        if (client.IsWelcome || client.Character is null)
+            return;
+        client.IsWelcome = true;
+        if (Rules().WelcomeMessage is { Length: > 0 } words)
+            await StaffCommands.SayAsync(client, words);
+    }
+
     public async Task EnterAsync(WakfuConnection client, WakfuCharacter character)
     {
+        client.IsWelcome = false;
         if (character.IsNew)
         {
             character = character with { IsNew = false };
             characters.Save(character);
+            items.Endow(character.AccountId, Rules().StartingKamas);
         }
 
         Place? kept = await Kept(client, character);
@@ -77,7 +95,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         client.Rides = false;
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
-        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));
+        await client.SendAsync(ClockOf(Rules().Calendar));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
         await Before(client);
         await items.SendOutfitsAsync(client, [character]);

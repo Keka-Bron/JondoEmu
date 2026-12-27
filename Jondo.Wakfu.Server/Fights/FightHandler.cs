@@ -25,6 +25,9 @@ public sealed partial class FightHandler(
     /// <summary>Ours: how likely the boss is to leave each thing a stele adds.</summary>
     private const double SteleLuck = 0.3;
 
+    /// <summary>What the operator of the server has changed, as it stands now.</summary>
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
     private readonly ConcurrentDictionary<WakfuConnection, Fight> _fights = new();
     private readonly ConcurrentDictionary<int, Fight> _going = new();
 
@@ -478,12 +481,13 @@ public sealed partial class FightHandler(
     {
         List<(int Item, int Quantity)> loot = [];
         AwakeStele? stele = boss ? run?.Stele : null;
+        int better = 100 + Rules().DropBonusPercent;
         long world = client.Character?.Place.World ?? 0;
-        IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance)
+        IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared,
-                     run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)).Concat(ofThePlace)
-                     .Concat((stele?.Rewards ?? []).Where(_ => Random.Shared.NextDouble() < SteleLuck).Select(reward => (reward.Item, reward.Quantity))))
+                     (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) * better / 100).Concat(ofThePlace)
+                     .Concat((stele?.Rewards ?? []).Where(_ => Random.Shared.NextDouble() < SteleLuck * better / 100).Select(reward => (reward.Item, reward.Quantity))))
         {
             if (run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
                 continue;
@@ -562,7 +566,7 @@ public sealed partial class FightHandler(
             }
 
             var run = rewards.RunOf(client.Run);
-            long earned = FightRewards.Earned(share, run, fighter.Alive, rift);
+            long earned = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {
                 earned = (long)(earned * FactorOf(hero));

@@ -30,6 +30,9 @@ internal sealed partial class Dofus2Fighter
     public Dofus2MonsterKind? Kind { get; init; }
     public int Grade { get; init; }
 
+    /// <summary>What a monster hits with besides its spells, in hundredths: nothing, but where the operator wants them hard.</summary>
+    public int Power { get; init; }
+
     /// <summary>A guild's collector fighting as a monster of its own: the client names it by these.</summary>
     public (uint First, uint Last)? CollectorNames { get; init; }
     public (int Neutral, int Earth, int Water, int Air, int Fire) Resist

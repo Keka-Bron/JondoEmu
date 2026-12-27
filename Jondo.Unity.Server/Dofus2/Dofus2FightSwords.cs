@@ -187,12 +187,12 @@ internal sealed partial class Dofus2Fight
     private void AddMonster(Dofus2MonsterKind kind, int grade, int team = 1)
     {
         var g = Dofus2Monsters.GradeOf(kind, grade);
-        int n = _fighters.Count(f => f.Kind is not null);
+        int n = _fighters.Count(f => f.Kind is not null), times = team == 1 ? Dofus2Rules.TimesStronger : 1;
         _fighters.Add(new Dofus2Fighter
         {
-            Id = -(n + 1), Team = team, Kind = kind, Grade = g.Grade, Level = g.Level, Look = kind.Look,
+            Id = -(n + 1), Team = team, Kind = kind, Grade = g.Grade, Level = g.Level, Look = times > 1 ? kind.Shown : kind.Look, Power = 100 * (times - 1),
             Cell = team == 0 ? FreeCell(0) : _defenderCells[n % _defenderCells.Count], Direction = team == 0 ? 1 : 5,
-            Life = g.Life, MaxLife = g.Life, Ap = g.ActionPoints, MaxAp = g.ActionPoints,
+            Life = g.Life * times, MaxLife = g.Life * times, Ap = g.ActionPoints, MaxAp = g.ActionPoints,
             Mp = g.MovementPoints, MaxMp = g.MovementPoints,
             Resist = (g.Neutral, g.Earth, g.Water, g.Air, g.Fire), Initiative = g.Level,
         });

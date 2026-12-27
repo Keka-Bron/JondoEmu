@@ -47,8 +47,14 @@ public sealed class Challengers(
             Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.Rooms, run.Level))),
             Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),
             Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
-        }),
+        }).Select(Hardened),
     ];
+
+    /// <summary>How strong the operator of the server wants the monsters: so many times their health and their blows.</summary>
+    public Func<int> TimesStronger { get; set; } = () => 1;
+
+    private Challenger Hardened(Challenger monster) =>
+        TimesStronger() is > 1 and var times ? monster with { Health = (int)Math.Min(int.MaxValue, (long)monster.Health * times), Strength = monster.Strength * times } : monster;
 
     public Monster? KindOf(int kind) => monsters.GetValueOrDefault(kind);
 
@@ -68,7 +74,7 @@ public sealed class Challengers(
                 FromWave = true,
                 Health = Math.Max(1, Blow.TruncatedPercent(each.Health, 100 + HealthPerWave * (wave - 1))),
                 Strength = 100 + DamagePerWave * (wave - 1),
-            }),
+            }).Select(Hardened),
         ];
     }
 

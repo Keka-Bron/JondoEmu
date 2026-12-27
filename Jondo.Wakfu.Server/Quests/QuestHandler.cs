@@ -117,13 +117,16 @@ public sealed partial class QuestHandler(
 
     public PlayerQuestions? QuestionsOf(WakfuConnection client) =>
         client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
-            ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime)
+            ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
             {
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
             } : null;
+
+    /// <summary>What the operator of the server has changed, as it stands now.</summary>
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
 
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 
@@ -406,7 +409,7 @@ public sealed partial class QuestHandler(
                 await EarnForGuildAsync(client, first);
                 break;
             case QuestReward.Kamas:
-                await items.PayAsync(client, first);
+                await items.PayAsync(client, WakfuRules.More(first, Rules().KamasBonusPercent));
                 break;
             case QuestReward.Experience:
                 await EarnAsync(client, first * Experience.OfRewards);
@@ -423,7 +426,7 @@ public sealed partial class QuestHandler(
     /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)
     {
-        long before = client.Character!.Experience, earned = (long)amount;
+        long before = client.Character!.Experience, earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
         if (earned <= 0)
             return;
         client.Character = client.Character with { Experience = before + earned };

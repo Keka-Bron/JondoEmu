@@ -312,7 +312,7 @@ internal static partial class Dofus2Npcs
     }
 
     private static List<Reply> Visible(Dofus2Player player, Dialog dialog, int message) =>
-        dialog.Messages.TryGetValue(message, out var replies) ? replies.Where(r => Holds(player, r.If)).ToList() : [];
+        dialog.Messages.TryGetValue(message, out var replies) ? replies.Where(r => Holds(player, r.If) && Dofus2Events.MaySail(player, r.Do)).ToList() : [];
 
     /// <summary>
     /// A condition: terms joined by "&amp;", each one possibly negated with "!": quest.active:Q, quest.finished:Q,
@@ -469,8 +469,9 @@ internal static partial class Dofus2Npcs
                 await Dofus2Jobs.TakeAsync(player, Arg(1), Arg(2));
                 break;
             case "xp" when Arg(1) > 0:
-                await Dofus2World.GainExperienceAsync(player, Arg(1));
-                await player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 8, Parameters = [Arg(1).ToString()] });
+                long won = ServerSettings.WithBonus(Arg(1), Dofus2Rules.Current.ExperienceBonusPercent);
+                await Dofus2World.GainExperienceAsync(player, won);
+                await player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 8, Parameters = [won.ToString()] });
                 break;
             default:
                 await AlignDoAsync(player, action);

@@ -7,9 +7,14 @@ namespace Jondo.Unity.Server.Dofus2;
 internal sealed record Dofus2Rules
 {
     /// <summary>Those the server goes by.</summary>
-    internal static readonly GameSettings<Dofus2Rules> Settings = new("dofus2_settings.json", rules => rules.Sound());
+    internal static readonly GameSettings<Dofus2Rules> Settings = new("dofus2_settings.json", rules => rules.Sound(),
+        // The bonus of the jobs was the one setting this side took from the other game's, before it had its own.
+        () => new() { JobExperienceBonusPercent = ServerSettings.Current.JobExperienceBonusPercent });
 
     public static Dofus2Rules Current => Settings.Current;
+
+    /// <summary>How many times the life and the blows of a monster are its own.</summary>
+    internal static int TimesStronger => Current.Hardcore ? HardcoreFactor : 1;
 
     /// <summary>Extra experience out of fights and quests, in percent.</summary>
     public int ExperienceBonusPercent { get; init; }
@@ -29,7 +34,7 @@ internal sealed record Dofus2Rules
 
     public bool NoEnergyLoss { get; init; }
 
-    /// <summary>Monsters twice their size, with three times their life and their characteristics.</summary>
+    /// <summary>Monsters twice their size, with three times their life, that hurt three times as much.</summary>
     public bool Hardcore { get; init; }
 
     /// <summary>Besides what is theirs, monsters can leave something picked at random around their level.</summary>
@@ -45,14 +50,12 @@ internal sealed record Dofus2Rules
     /// <summary>A line that everybody reads on coming into the world; empty, none.</summary>
     public string WelcomeMessage { get; init; } = "";
 
-    /// <summary>The yearly events, each on its calendar, held open or held shut.</summary>
-    public EventMode Nowel { get; init; }
-    public EventMode Halouine { get; init; }
-    public EventMode Vulkania { get; init; }
-    public EventMode Pwak { get; init; }
+    /// <summary>The yearly events of that client, on their calendar, held open or held shut: open, for their quests are of the whole year.</summary>
+    public EventMode Nowel { get; init; } = EventMode.On;
+    public EventMode Vulkania { get; init; } = EventMode.On;
 
     /// <summary>Whether the monsters of an event go out among the others while it lasts, and in how many groups of a hundred.</summary>
-    public bool EventMonsters { get; init; } = true;
+    public bool EventMonsters { get; init; }
     public int EventMonsterChance { get; init; } = 35;
 
     /// <summary>Players that the server plays by itself, so that the world does not look empty.</summary>
@@ -73,6 +76,8 @@ internal sealed record Dofus2Rules
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
+        Nowel = Enum.IsDefined(Nowel) ? Nowel : EventMode.On,
+        Vulkania = Enum.IsDefined(Vulkania) ? Vulkania : EventMode.On,
         EventMonsterChance = Math.Clamp(EventMonsterChance, 0, 100),
         SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),
         WelcomeMessage = (WelcomeMessage ?? "").Trim(),

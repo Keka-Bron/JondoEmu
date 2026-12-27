@@ -19,6 +19,7 @@ internal sealed partial class Dofus2Fighter
         if (Kind is not { } kind) return 0;
         return stat switch
         {
+            "power" => Power,
             "wisdom" => Math.Max(0, Dofus2Monsters.GradeOf(kind, Grade).Wisdom),
             "dodgeAp" => Dofus2Monsters.GradeOf(kind, Grade).ApDodge,
             "dodgeMp" => Dofus2Monsters.GradeOf(kind, Grade).MpDodge,

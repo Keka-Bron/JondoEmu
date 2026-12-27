@@ -18,7 +18,7 @@ public sealed record WakfuRules
     /// <summary>Extra kamas out of quests and challenges, in percent: the monsters of this game carry none.</summary>
     public int KamasBonusPercent { get; init; }
 
-    /// <summary>Monsters with three times their health, their masteries and their resistances.</summary>
+    /// <summary>Monsters with three times their health, that hurt three times as much.</summary>
     public bool Hardcore { get; init; }
 
     public int CharactersPerAccount { get; init; } = 5;

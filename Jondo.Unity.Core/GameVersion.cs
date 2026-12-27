@@ -106,6 +106,9 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     /// <summary>The client to download for it, the newest it supports.</summary>
     public string Client => Clients[0];
 
+    /// <summary>The folder of its own that its server has inside the emulator's: «Experimental 3.8.2.5».</summary>
+    public string Folder => char.ToUpperInvariant(Key[0]) + Key[1..] + " " + Client;
+
     /// <summary>The key of the launcher's preferences that says where its client is: each version has its own.</summary>
     public string ClientPreference => this == Stable ? "cliente" : "cliente-" + Client;
 

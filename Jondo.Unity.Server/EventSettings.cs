@@ -112,16 +112,28 @@ namespace Jondo.Unity.Server
             string file = Paths.EventsFile;
             try
             {
-                if (!File.Exists(file)) return new EventSettings();
-                var read = JsonSerializer.Deserialize<EventSettings>(File.ReadAllText(file), Json) ?? new EventSettings();
-                read.EventMonsterChance = Math.Clamp(read.EventMonsterChance, 0, 100);
-                return read;
+                return LoadFrom(file);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Events] {file} could not be read ({ex.Message}); every event follows its calendar.");
                 return new EventSettings();
             }
+        }
+
+        /// <summary>Those of a file, of this server or of another's; whoever asks sees to a file that cannot be read.</summary>
+        internal static EventSettings LoadFrom(string file)
+        {
+            if (!File.Exists(file)) return new EventSettings();
+            var read = JsonSerializer.Deserialize<EventSettings>(File.ReadAllText(file), Json) ?? new EventSettings();
+            read.EventMonsterChance = Math.Clamp(read.EventMonsterChance, 0, 100);
+            return read;
+        }
+
+        internal void SaveTo(string file)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, JsonSerializer.Serialize(this, Json));
         }
 
         /// <summary>Makes these the server's events at once, and writes them for the next start.</summary>
@@ -133,9 +145,7 @@ namespace Jondo.Unity.Server
             {
                 try
                 {
-                    string file = Paths.EventsFile;
-                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                    File.WriteAllText(file, JsonSerializer.Serialize(settings, Json));
+                    settings.SaveTo(Paths.EventsFile);
                 }
                 catch (Exception ex)
                 {

@@ -160,7 +160,7 @@ internal static partial class Dofus2Game
             if (message.Breed < 1 || message.Breed > 14) return CharacterCreationResultEnum.ERR_NOT_ALLOWED;
             if (!NameShape().IsMatch(message.Name)) return CharacterCreationResultEnum.ERR_INVALID_NAME;
             if (DatabaseManager.CharacterNameTaken(message.Name)) return CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS;
-            if (Characters(connection).Count >= Dofus2Settings.MaxCharacters) return CharacterCreationResultEnum.ERR_TOO_MANY_CHARACTERS;
+            if (Characters(connection).Count >= Dofus2Rules.Current.CharactersPerAccount) return CharacterCreationResultEnum.ERR_TOO_MANY_CHARACTERS;
             return CharacterCreationResultEnum.OK;
         }
 
@@ -173,9 +173,21 @@ internal static partial class Dofus2Game
                                                       message.Breed, message.Sex ? 1 : 0, 0, colors, start.MapId, 1, 0, 0,
                                                       [], start.CellId);
             if (id == 0) result = CharacterCreationResultEnum.ERR_NO_REASON;
+            else Endow(connection, id);
         }
         await connection.SendAsync(new CharacterCreationResultMessage { Result = result });
         if (result == CharacterCreationResultEnum.OK) await SendCharacterListAsync(connection);
+    }
+
+    /// <summary>What the operator gives to every new character.</summary>
+    private static void Endow(Dofus2Connection connection, long id)
+    {
+        var rules = Dofus2Rules.Current;
+        if (rules.StartingLevel > 1) DatabaseManager.SetLevelOffline(id, rules.StartingLevel);
+        if (rules.StartingKamas <= 0 || Characters(connection).FirstOrDefault(c => c.Id == id) is not { } made) return;
+        var progress = Dofus2Progress.Of(made);
+        progress.Kamas = rules.StartingKamas;
+        progress.Save();
     }
 
     private static async Task DeleteAsync(Dofus2Connection connection, CharacterDeletionRequestMessage message)

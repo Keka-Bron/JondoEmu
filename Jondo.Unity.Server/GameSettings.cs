@@ -10,7 +10,8 @@ namespace Jondo.Unity.Server;
 /// </summary>
 /// <param name="name">The file, in the emulator's config folder.</param>
 /// <param name="sound">Brings what makes no sense back to what does.</param>
-internal sealed class GameSettings<T>(string name, Func<T, T> sound) where T : class, new()
+/// <param name="first">Those to go by while there is no file yet; the defaults when none is given.</param>
+internal sealed class GameSettings<T>(string name, Func<T, T> sound, Func<T>? first = null) where T : class, new()
 {
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -20,13 +21,17 @@ internal sealed class GameSettings<T>(string name, Func<T, T> sound) where T : c
     private readonly object _gate = new();
     private T? _current;
 
-    public string File => Path.Combine(Path.GetDirectoryName(Paths.ServerSettingsFile)!, name);
+    public string File => Path.Combine(Folder ?? Path.Combine(UI.GameBuild.EmulatorRoot(Paths.Root), "config"), name);
+
+    /// <summary>For the tests: a folder of their own.</summary>
+    internal string? Folder { get; init; }
 
     /// <summary>As they stand now.</summary>
     public T Current
     {
         get
         {
+            if (_test.Value is { } own) return own;
             lock (_gate) return _current ??= Load();
         }
     }
@@ -34,11 +39,10 @@ internal sealed class GameSettings<T>(string name, Func<T, T> sound) where T : c
     /// <summary>Raised once they have changed.</summary>
     public event Action<T>? Changed;
 
-    /// <summary>For the tests: those to go by, or null to read the file again.</summary>
-    internal void UseForTests(T? settings)
-    {
-        lock (_gate) _current = settings;
-    }
+    private readonly AsyncLocal<T?> _test = new();
+
+    /// <summary>For the tests: those that whatever this test does goes by, and no other that runs meanwhile; null for the common ones.</summary>
+    internal void UseForTests(T? settings) => _test.Value = settings;
 
     public T Load() => Load(File);
 
@@ -46,7 +50,7 @@ internal sealed class GameSettings<T>(string name, Func<T, T> sound) where T : c
     {
         try
         {
-            return System.IO.File.Exists(file) ? Read(System.IO.File.ReadAllText(file)) : new T();
+            return System.IO.File.Exists(file) ? Read(System.IO.File.ReadAllText(file)) : sound(first?.Invoke() ?? new T());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {

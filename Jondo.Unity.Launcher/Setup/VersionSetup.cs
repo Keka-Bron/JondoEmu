@@ -58,8 +58,7 @@ namespace Jondo.Unity.Launcher.Setup
         private static string EmulatorRoot => Program.Installation?.Root ?? Paths.Root;
 
         /// <summary>The folder of a version's own, inside the emulator's: «Experimental 3.8.2.5».</summary>
-        public static string FolderName(GameVersion game)
-            => char.ToUpperInvariant(game.Key[0]) + game.Key[1..] + " " + game.Client;
+        public static string FolderName(GameVersion game) => game.Folder;
 
         // A standalone build already carries its own protocol's server at the root.
         internal static bool IsRootVersion(GameVersion game, string? emulatorRoot = null)

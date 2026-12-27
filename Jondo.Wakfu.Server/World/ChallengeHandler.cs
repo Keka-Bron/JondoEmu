@@ -284,7 +284,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             if (reward is { Item: > 0, Quantity: > 0 })
                 await items.GiveAsync(client, reward.Item, reward.Quantity);
             if (reward.Kamas > 0)
-                await items.PayAsync(client, reward.Kamas);
+                await items.PayAsync(client, WakfuRules.More(reward.Kamas, quests.Rules().KamasBonusPercent));
             await Served(client, zone.Protector.Nation, reward.Citizenship);
             await quests.EarnAsync(client, reward.Experience * Experience.OfRewards);
         }

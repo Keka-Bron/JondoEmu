@@ -328,10 +328,14 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         return true;
     }
 
+    /// <summary>What the operator of the server has changed, as it stands now.</summary>
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
     private async Task LearnAsync(WakfuConnection client, int craft, long gained)
     {
         if (craft == 0 || gained <= 0)
             return;
+        gained = WakfuRules.More(gained, Rules().CraftExperienceBonusPercent);
         int before = LevelOf(client, craft);
         store.Add(client.Account!.Id, craft, gained);
         await client.SendAsync(new CraftExperienceGain(craft, gained));

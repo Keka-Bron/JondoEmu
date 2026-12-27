@@ -29,7 +29,8 @@ internal sealed record ServerWindowServices(
     Func<ServerSettings> SavedSettings,
     Func<ServerSettings> RunningSettings,
     Action<Language>? RememberLanguage = null,
-    Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? ModStartupIssues = null)
+    Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? ModStartupIssues = null,
+    GamesPage.Sources? Games = null)
 {
     internal static ServerWindowServices Live => new(
         () => Program.Ready,
@@ -68,6 +69,7 @@ internal sealed class ServerWindow : Window
     internal readonly PlayersPage Players;
     internal readonly EventsPage Events;
     internal readonly SettingsPage Settings;
+    internal readonly GamesPage EventsOfGames, SettingsOfGames;
     internal readonly ModsPage Mods;
     private readonly Dictionary<Page, (Control View, Button Nav, TextBlock Label)> _pages = new();
     private readonly Dictionary<Language, Button> _languages = new();
@@ -120,6 +122,9 @@ internal sealed class ServerWindow : Window
         Players = new PlayersPage(_language, services.Players, services.Kick, services.Announce) { Name = "PlayersPage" };
         Events = new EventsPage(_language, services.Events, services.ApplyEvents, services.Clock) { Name = "EventsPage" };
         Settings = new SettingsPage(_language, services.SavedSettings, services.RunningSettings) { Name = "SettingsPage" };
+        var games = services.Games ?? GamesPage.Sources.Live(services.Clock);
+        EventsOfGames = new GamesPage(_language, Events, games, events: true) { Name = "EventsOfGames" };
+        SettingsOfGames = new GamesPage(_language, Settings, games, events: false) { Name = "SettingsOfGames" };
         Mods = new ModsPage(_language, services.SavedSettings, services.RunningSettings,
             startupIssues: services.ModStartupIssues) { Name = "ModsPage" };
 
@@ -135,7 +140,7 @@ internal sealed class ServerWindow : Window
         Grid.SetRow(host, 1);
         foreach (var (page, view) in new (Page, Control)[]
         {
-            (Page.Console, Console), (Page.Players, Players), (Page.Events, Events), (Page.Settings, Settings), (Page.Mods, Mods),
+            (Page.Console, Console), (Page.Players, Players), (Page.Events, EventsOfGames), (Page.Settings, SettingsOfGames), (Page.Mods, Mods),
         })
         {
             view.IsVisible = page == Current;

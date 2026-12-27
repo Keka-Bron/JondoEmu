@@ -194,6 +194,14 @@ namespace Jondo.Unity.Server
         /// <summary>The settings as the files have them now, or the defaults.</summary>
         public static ServerSettings Load() => Load(migrateModFiles: false);
 
+        /// <summary>Those of the other version's server, which this one is not; whoever asks sees to a file that cannot be read.</summary>
+        internal static ServerSettings LoadFrom(string file, string modDirectory)
+        {
+            var settings = File.Exists(file) ? Read(File.ReadAllText(file)) : new ServerSettings();
+            settings.ReadModFiles(modDirectory, Console.WriteLine);
+            return settings;
+        }
+
         internal static void LoadAtStartup() => _current = Load(migrateModFiles: true);
 
         private static ServerSettings Load(bool migrateModFiles)

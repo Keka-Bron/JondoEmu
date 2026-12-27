@@ -47,8 +47,8 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int BaseActionPoints => Level >= 100 ? 7 : 6;
     public const int BaseMovementPoints = 3;
     public int MaxLife => 50 + 5 * (Level - 1) + Progress.Vitality + Gear.GetValueOrDefault("vitality");
-    public int ActionPoints => BaseActionPoints + Gear.GetValueOrDefault("ap");
-    public int MovementPoints => BaseMovementPoints + Gear.GetValueOrDefault("mp");
+    public int ActionPoints => ServerSettings.Capped(BaseActionPoints + Gear.GetValueOrDefault("ap"), Dofus2Rules.Current.MaxActionPoints);
+    public int MovementPoints => ServerSettings.Capped(BaseMovementPoints + Gear.GetValueOrDefault("mp"), Dofus2Rules.Current.MaxMovementPoints);
 
     /// <summary>A characteristic with what the worn items add to it.</summary>
     public int Total(string stat) => Gear.GetValueOrDefault(stat) + stat switch
@@ -389,6 +389,8 @@ internal static class Dofus2World
         await Dofus2Systems.EachAsync(s => s.EnterAsync(player));
         if (fighting) await player.Fight!.BringBackAsync(player);
         else await SendCurrentMapAsync(player);
+        if (Dofus2Rules.Current.WelcomeMessage is { Length: > 0 } words)
+            await player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 0, Parameters = [words] });
     }
 
     private static Task SendCurrentMapAsync(Dofus2Player player) =>

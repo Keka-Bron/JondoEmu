@@ -174,7 +174,7 @@ internal sealed partial class Dofus2Jobs : IDofus2System
     public static async Task GainAsync(Dofus2Player player, int job, int amount)
     {
         if (amount <= 0 || Of(player, job) is not { Level: < Dofus2JobData.MaxLevel } known) return;
-        await AddAsync(player, known, (int)ServerSettings.WithBonus(amount, ServerSettings.Current.JobExperienceBonusPercent));
+        await AddAsync(player, known, (int)ServerSettings.WithBonus(amount, Dofus2Rules.Current.JobExperienceBonusPercent));
     }
 
     /// <summary>Takes a job the character knows up to a level, with no bonus on the way; one already there stays as it is.</summary>

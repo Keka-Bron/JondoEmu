@@ -12,9 +12,8 @@ namespace Jondo.Unity.Server.UI;
 /// The settings editor: the cards of <see cref="ServerSettings"/>, with Save and Save and restart.
 /// It stands alone in <see cref="ServerSettingsWindow"/> and inside the dashboard's Settings page.
 /// </summary>
-internal sealed class ServerSettingsView : UserControl
+internal sealed class ServerSettingsView : SettingsForm
 {
-    private readonly Language _language;
     internal readonly ServerSettingsEditor Editor;
     private readonly ServerSettingsActions _actions;
 
@@ -23,11 +22,6 @@ internal sealed class ServerSettingsView : UserControl
         settings.Save();
         Console.WriteLine($"[Settings] Saved to {Paths.ServerSettingsFile}; they apply at the next start.");
     };
-    private readonly List<NumericUpDown> _numbers = new();
-    private readonly SettingsCardsPanel _cards = new() { Name = "SettingsCards", Margin = new Thickness(24, 0, 24, 16) };
-    private string T(string key) => ServerSettingsTexts.Get(_language, key);
-    private System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(
-        _language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
 
     /// <param name="saved">The settings as the file has them, which the editor starts from.</param>
     /// <param name="running">The settings the server runs with, to tell what waits for a restart.</param>
@@ -36,11 +30,11 @@ internal sealed class ServerSettingsView : UserControl
     /// edits away and starts again from the file.
     /// </param>
     /// <param name="embedded">Inside the dashboard, whose page already has the title.</param>
+    /// <param name="here">False for those of the other build, whose server is not this one: they are only saved.</param>
     /// <param name="latest">Reloads the saved file so a save preserves edits from the Mods page.</param>
     internal ServerSettingsView(Language language, ServerSettings saved, ServerSettings running, Action leave,
-        bool embedded = false, Func<ServerSettings>? latest = null)
+        bool embedded = false, Func<ServerSettings>? latest = null, bool here = true) : base(language)
     {
-        _language = language;
         Editor = new(saved, running);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         if (!embedded)
@@ -71,8 +65,7 @@ internal sealed class ServerSettingsView : UserControl
             Number("ConquestMax", "ConquestMaxHint", s.ConquestMaxMinutes, 20, 1440, 10, "min", v => s.ConquestMaxMinutes = (int)v),
             Number("Invulnerable", "InvulnerableHint", s.ConquestInvulnerabilityHours, 0, 168, 1, "h", v => s.ConquestInvulnerabilityHours = (int)v),
             Number("Protection", "ProtectionHint", s.PrismProtectionMinutes, 0, 1440, 10, "min", v => s.PrismProtectionMinutes = (int)v));
-        var welcome = new TextBox { Name = "WelcomeMessage", Text = s.WelcomeMessage, Watermark = T("WelcomePlaceholder"), MaxLength = 300 };
-        welcome.TextChanged += (_, _) => { s.WelcomeMessage = welcome.Text ?? ""; Changed(); };
+        var welcome = Line("WelcomeMessage", s.WelcomeMessage, "WelcomePlaceholder", v => s.WelcomeMessage = v);
         var welcomeCard = Card("Welcome", CardHint("WelcomeHint"), welcome);
         var botsMax = Number("BotsMax", "BotsMaxHint", s.SimulatedPlayersMax, 1, Bots.SimulatedPlayers.Most, 5, "", v => s.SimulatedPlayersMax = (int)v);
         var bots = Card("Bots", Toggle("BotsOn", "BotsOnHint", s.SimulatedPlayers, v => { s.SimulatedPlayers = v; botsMax.IsEnabled = v; }), botsMax);
@@ -102,13 +95,8 @@ internal sealed class ServerSettingsView : UserControl
         // «Open world» as this page was built or last saved: the Mods page has a row for it too.
         bool openWorldBase = s.OpenWorld;
         foreach (var card in new[] { rates, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
-            _cards.Children.Add(card);
-        var scroll = new ScrollViewer { Name = "SettingsScroll", Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        scroll.SizeChanged += (_, _) =>
-        {
-            _cards.ViewportHeight = Math.Max(0, scroll.Bounds.Height - _cards.Margin.Top - _cards.Margin.Bottom);
-            _cards.InvalidateMeasure();
-        };
+            Cards.Children.Add(card);
+        var scroll = Scroll();
         Grid.SetRow(scroll, 1); layout.Children.Add(scroll);
 
         _actions = new ServerSettingsActions(language, Editor, settings =>
@@ -125,96 +113,11 @@ internal sealed class ServerSettingsView : UserControl
             openWorldBase = settings.OpenWorld = next.OpenWorld;
             openWorld.IsChecked = next.OpenWorld;
         }, leave,
-            () => _numbers.All(ValidNumber), embedded, "Settings");
+            ValidNumbers, embedded, "Settings", here);
         Grid.SetRow(_actions, 2);
         layout.Children.Add(_actions);
         Content = layout;
         ServerSettingsActions.AttachShortcuts(this, () => _actions);
-    }
-
-    private TextBlock Note(string key)
-    {
-        var note = ServerTheme.Text(T(key), 12, LauncherPalette.MutedGold);
-        note.TextWrapping = TextWrapping.Wrap;
-        return note;
-    }
-
-    /// <summary>
-    /// A card's explanation, which goes with the rows' hints: hidden when the cards are compacted to
-    /// fit the window, and then the card's tooltip.
-    /// </summary>
-    private TextBlock CardHint(string key)
-    {
-        var note = Note(key);
-        _cards.Hints.Add(note);
-        return note;
-    }
-
-    private Border Card(string title, params Control[] children)
-    {
-        var stack = new StackPanel { Spacing = 14 };
-        var heading = ServerTheme.Text(T(title), 14, LauncherPalette.LightGold);
-        heading.FontWeight = FontWeight.Bold; heading.TextWrapping = TextWrapping.Wrap;
-        stack.Children.Add(heading);
-        foreach (var child in children) stack.Children.Add(child);
-        var card = ServerTheme.Card(stack);
-        var tips = children.OfType<TextBlock>().Where(_cards.Hints.Contains).Select(t => t.Text).ToList();
-        if (tips.Count > 0) ToolTip.SetTip(card, string.Join(Environment.NewLine, tips));
-        return card;
-    }
-
-    private Control Row(string label, string hint, Control input)
-    {
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        input.Margin = new Thickness(12, 0, 0, 0);
-        var labels = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        var text = ServerTheme.Text(T(label)); text.TextWrapping = TextWrapping.Wrap;
-        labels.Children.Add(text);
-        if (hint != null)
-        {
-            string explanation = T(hint);
-            var note = ServerTheme.Text(explanation, 12, LauncherPalette.MutedGold);
-            note.TextWrapping = TextWrapping.Wrap;
-            labels.Children.Add(note);
-            _cards.Hints.Add(note);
-            ToolTip.SetTip(row, explanation);
-        }
-        row.Children.Add(labels); Grid.SetColumn(input, 1); row.Children.Add(input);
-        return row;
-    }
-
-    private Control Number(string label, string hint, decimal value, decimal min, decimal max, decimal step,
-        string unit, Action<decimal> set, int decimals = 0)
-    {
-        var number = new NumericUpDown
-        {
-            Name = label, Minimum = min, Maximum = max, Increment = step, Value = Math.Clamp(value, min, max),
-            FormatString = decimals == 0 ? "0" : "0.##", Width = 114,
-            NumberFormat = Culture.NumberFormat,
-        };
-        number.Text = number.Value.Value.ToString(Culture.NumberFormat);
-        _numbers.Add(number);
-        // Clamped legacy file values must agree with what is displayed and will be saved.
-        set(number.Value.Value);
-        number.ValueChanged += (_, _) =>
-        {
-            if (number.Value is decimal v) set(v);
-            Changed();
-        };
-        number.PropertyChanged += (_, e) => { if (e.Property == NumericUpDown.TextProperty) Changed(); };
-        var input = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        input.Children.Add(number);
-        if (unit.Length > 0) input.Children.Add(ServerTheme.Text(unit, 12, LauncherPalette.MutedGold));
-        return Row(label, hint, input);
-    }
-
-    private Control Toggle(string label, string hint, bool value, Action<bool> set) => Toggle(label, hint, value, set, out _);
-
-    private Control Toggle(string label, string hint, bool value, Action<bool> set, out ToggleSwitch toggle)
-    {
-        var created = toggle = new ToggleSwitch { Name = label, IsChecked = value, OnContent = "", OffContent = "", VerticalAlignment = VerticalAlignment.Center };
-        created.IsCheckedChanged += (_, _) => { set(created.IsChecked == true); Changed(); };
-        return Row(label, hint, created);
     }
 
     private Control Rarities()
@@ -240,10 +143,5 @@ internal sealed class ServerSettingsView : UserControl
         return table;
     }
 
-    private void Changed() => _actions?.Refresh();
-
-    private static bool ValidNumber(NumericUpDown number) => number.Value != null &&
-        decimal.TryParse(number.Text, System.Globalization.NumberStyles.Number, number.NumberFormat, out var parsed) &&
-        parsed >= number.Minimum && parsed <= number.Maximum &&
-        (number.FormatString != "0" || parsed == decimal.Truncate(parsed));
+    private protected override void Changed() => _actions?.Refresh();
 }
