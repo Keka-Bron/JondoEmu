@@ -61,6 +61,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>How many times more it can be set off; below zero there is no end.</summary>
     public int Times { get; set; } = -1;
 
+    // A reaction can itself cause another event before we know if it used a charge.
+    internal int Pending { get; set; }
+
     public bool Waits => Run is not null;
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>

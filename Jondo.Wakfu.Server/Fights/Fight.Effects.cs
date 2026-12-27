@@ -388,10 +388,10 @@ public sealed partial class Fight
     internal void TakeAway(Lasting what)
     {
         Fighter holder = what.Holder;
-        int most = holder.MostHealth;
         int index = holder.Lasting.IndexOf(what);
         if (index < 0)
             return;
+        int most = holder.MostHealth, action = holder.MostActionPoints, movement = holder.MostMovementPoints;
         holder.Lasting.RemoveAt(index);
         if (what.Effect.Action == EffectAction.ChangeSide)
         {
@@ -406,7 +406,7 @@ public sealed partial class Fight
             holder.Give(less, -what.Value);
         else if (holder.Alive && what.Effect.Action == EffectAction.HealthShare && Says(what.Effect, 2))
             holder.Give(FighterStat.Health, holder.MostHealth - most);
-        holder.Fit();
+        holder.Fit(action, movement);
         if (what.Shown)
             Tell(new EffectRemoval(Of(what)));
         if (what.Zone is { } zone)

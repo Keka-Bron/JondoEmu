@@ -88,9 +88,11 @@ public sealed partial class Fight
         bool onCell = target is null && what.Aimed is not null && EffectAction.IsOnCells(waiting.Effect);
         (int, long, long) goingOn = (waiting.Effect.Id, caster?.Id ?? 0, target?.Id ?? 0);
         if (Over || caster is null || caster.Gone || target?.Gone == true || target is null && !onCell
-            || waiting.Run is null || _setOff >= MostSetOff || !_goingOn.Add(goingOn))
+            || waiting.Run is null || waiting.Times > 0 && waiting.Pending >= waiting.Times
+            || _setOff >= MostSetOff || !_goingOn.Add(goingOn))
             return;
         _setOff++;
+        waiting.Pending++;
         try
         {
             if (waiting.Run.SetOff(waiting, caster, target, what) && waiting.Times > 0 && --waiting.Times == 0)
@@ -98,6 +100,7 @@ public sealed partial class Fight
         }
         finally
         {
+            waiting.Pending--;
             _goingOn.Remove(goingOn);
         }
     }

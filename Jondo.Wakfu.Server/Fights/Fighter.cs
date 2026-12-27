@@ -375,12 +375,15 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
-    public void Fit()
+    public void Fit(int previousAction = int.MaxValue, int previousMovement = int.MaxValue)
     {
         Health = Math.Min(Health, MostHealth);
         Armor = Math.Min(Armor, ArmorCapacity);
-        ActionPoints = Math.Min(ActionPoints, MostActionPoints);
-        MovementPoints = Math.Min(MovementPoints, MostMovementPoints);
+        // A one-off gain can exceed the normal allowance until the turn ends.
+        if (MostActionPoints < previousAction)
+            ActionPoints = Math.Min(ActionPoints, MostActionPoints);
+        if (MostMovementPoints < previousMovement)
+            MovementPoints = Math.Min(MovementPoints, MostMovementPoints);
         WakfuPoints = Math.Min(WakfuPoints, MostWakfuPoints);
     }
 
