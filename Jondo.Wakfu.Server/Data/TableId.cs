@@ -49,6 +49,7 @@ public enum TableId
     AbilityCategory = 136,
     InfiniteWaves = 147,
     Stele = 151,
+    Guide = 150,
     HavenPatch = 101,
     HavenBuilding = 102,
     HavenEvolution = 103,

@@ -598,6 +598,7 @@
     "FightJoinAnswer": { "opcode": 13906, "class": "crF" },
     "ShortcutsRequest": { "opcode": 12046, "class": "cqy" },
     "CosmeticsSeenRequest": { "opcode": 13632, "class": "cqZ" },
+    "GuidesRequest": { "opcode": 12752, "class": "cqA" },
     "SecondaryBonusRequest": { "opcode": 13166, "class": "cqN" },
     "DeckSpellRequest": { "opcode": 12311, "class": "cvF" },
     "BagShiftRequest": { "opcode": 12310, "class": "csG" },

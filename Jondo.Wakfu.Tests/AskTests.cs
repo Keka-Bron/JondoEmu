@@ -141,6 +141,28 @@ public sealed class AskTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_guides_that_have_come_up_are_kept_with_the_account()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        int[] guides = [.. Guide.All(folder).Take(3)];
+        (FakeClient client, _) = await EnterAsync("one", 3, "Belnador");
+        using (client)
+        {
+            await client.SayAsync("GuidesRequest", WorldChannel, new WireWriter().Bool(true).Int(2).Int(guides[0]).Int(guides[1]).ToArray());
+            await client.SayAsync("GuidesRequest", WorldChannel, new WireWriter().Bool(false).Int(2).Int(guides[1]).Int(-7).ToArray());
+            await SettleAsync(client);
+        }
+
+        using FakeClient again = await FakeClient.EnterAsync(_server.Port, "one");
+        WireReader account = await again.WaitForAsync("KnownLooks");
+        var blocks = Enumerable.Range(0, account.Int()).ToDictionary(_ => account.Int(), _ => account.Block());
+        var kept = new ProtoReader(blocks[13]);
+        Assert.Equal([guides[0], guides[1]], kept.Numbers(1).Select(guide => (int)guide).Order());
+        Assert.Equal([guides[0]], kept.Numbers(2).Select(guide => (int)guide));
+    }
+
+    [Fact]
     public async Task A_new_cosmetic_is_new_until_the_player_has_looked_at_it()
     {
         if (MapTests.Client is not { } folder)

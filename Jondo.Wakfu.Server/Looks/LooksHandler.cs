@@ -22,7 +22,9 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
 
     private IReadOnlyDictionary<int, Emote> _emotes = new Dictionary<int, Emote>();
 
-    public void UseClient(string folder) => _emotes = Emote.All(folder);
+    private IReadOnlyList<int> _guides = [];
+
+    public void UseClient(string folder) => (_emotes, _guides) = (Emote.All(folder), Guide.All(folder));
 
     /// <summary>Whether somebody has its hands full, such as in a fight: then it looks as it did.</summary>
     public Func<WakfuConnection, bool> IsBusy { get; set; } = _ => false;
@@ -36,6 +38,14 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
             var kind = (CosmeticKind)body.Int();
             for (int left = body.Int(); left > 0 && body.Left >= sizeof(int) && client.Account is { } account; left--)
                 store.MarkSeen(account.Id, LessonOf(kind), body.Int());
+            return Task.CompletedTask;
+        };
+        handlers["GuidesRequest"] = (client, body) =>
+        {
+            Lesson lesson = body.Bool() ? Lesson.GuideShown : Lesson.GuideRead;
+            for (int left = body.Int(); left > 0 && body.Left >= sizeof(int) && client.Account is { } account; left--)
+                if (body.Int() is var guide && _guides.Contains(guide))
+                    store.Learn(account.Id, lesson, guide);
             return Task.CompletedTask;
         };
         handlers["PresetMakeRequest"] = (client, body) => MakeAsync(client, body.ShortText());
@@ -121,6 +131,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
         Enum.GetValues<CosmeticKind>().SelectMany(kind => store.Learnt(account, LessonOf(kind)).Select(id => (kind, id))),
         store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture))
         {
+            Guides = (store.Learnt(account, Lesson.GuideShown), [.. store.Learnt(account, Lesson.GuideShown).Except(store.Learnt(account, Lesson.GuideRead))]),
             Unseen = store.Unseen(account) is { Count: > 0 } news ? Enum.GetValues<CosmeticKind>().SelectMany(kind => news.Where(each => each.Lesson == LessonOf(kind)).Select(each => (kind, each.Id))).ToLookup(each => each.kind, each => each.Id) : null,
         });
 

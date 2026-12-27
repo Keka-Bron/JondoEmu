@@ -11,6 +11,10 @@ public enum Lesson
     Emote = 100,
     Recipe = 101,
     Furniture = 102,
+
+    /// <summary>A guide that has come up on the screen: from then on it is in the list, and does not come up again.</summary>
+    GuideShown = 103,
+    GuideRead = 104,
 }
 
 /// <summary>The cosmetics, emotes and recipes of each account, and the looks it has put together.</summary>
