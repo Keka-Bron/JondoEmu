@@ -143,7 +143,7 @@ public sealed class CharacterTests : IAsyncLifetime
         using FakeClient client = await FakeClient.EnterAsync(_server.Port, "one");
         var options = new WireReader((await client.WaitForAsync("SystemConfiguration")).Block());
         Dictionary<int, string> told = Enumerable.Range(0, options.Int()).ToDictionary(_ => (int)options.Short(), _ => options.LongText());
-        Assert.Equal(("false", "true"), (told[15], told[2901]));
+        Assert.Equal(("false", "true", "2"), (told[15], told[2901], told[16]));
         await client.WaitForAsync("CharacterList");
         Assert.True(_server.IsHere(3));
         Assert.False(_server.IsHere(5));

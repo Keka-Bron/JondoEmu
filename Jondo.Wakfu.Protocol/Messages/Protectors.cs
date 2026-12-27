@@ -230,8 +230,11 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
 /// The options of the server that the client goes by, each by its number; those left out are as the client has them.
 /// Until it comes several of its windows hide what depends on them, such as the change of character of its menu.
 /// </summary>
-public sealed record SystemConfiguration : IToClient
+/// <param name="Characters">How many an account may have: its choice screen has no more places.</param>
+public sealed record SystemConfiguration(int Characters) : IToClient
 {
+    private const int CharacterSlots = 16;
+
     private static readonly (int Option, string Value)[] Own =
     [
         (15, "false"),      // there is no shop
@@ -241,8 +244,8 @@ public sealed record SystemConfiguration : IToClient
 
     public void Write(WireWriter writer)
     {
-        WireWriter options = new WireWriter().Int(Own.Length);
-        foreach (var (option, value) in Own)
+        WireWriter options = new WireWriter().Int(Own.Length + 1);
+        foreach (var (option, value) in Own.Append((CharacterSlots, Characters.ToString(System.Globalization.CultureInfo.InvariantCulture))))
             options.Short(option).LongText(value);
         writer.Block(options.ToArray());
     }

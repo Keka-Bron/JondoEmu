@@ -36,7 +36,7 @@ public sealed class CharacterHandler(
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
-        await client.SendAsync(new SystemConfiguration());
+        await client.SendAsync(new SystemConfiguration(settings.Rules().CharactersPerAccount));
         await client.SendAsync(WorldEntry.ClockOf(settings.Rules().Calendar));       // no pet nor mount can be read before it, and a breed looks at it there
         await looks.TellAsync(client);
         await Telling(client);
