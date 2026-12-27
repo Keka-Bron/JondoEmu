@@ -177,8 +177,20 @@ public sealed class FighterTests
         Assert.True(Sees(low));
         Assert.False(Sees(wall));
         Assert.True(Sees(low, bridge));                                              // under it
-        Assert.True(Sees(wall with { Hollow = true }));
+        Assert.True(Sees(wall with { SeenThrough = true }));
+        Assert.False(Sees(wall with { Hollow = true }));                             // one goes through it, but does not see through it
         Assert.False(Sees());
+    }
+
+    [Fact]
+    public void One_looks_over_what_is_low_though_nobody_can_step_on_it()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var arena = new Arena(new Jondo.Wakfu.Server.World.Place(527, -96, -80, 0), new Jondo.Wakfu.Server.World.WorldMaps(client));
+        Assert.Null(arena.At(-95, -80));
+        Assert.Empty(arena.FloorsOf(-95, -80));
+        Assert.True(new Sight(arena.SeenAt, (_, _) => false).IsClear(arena.At(-96, -80)!.Value, arena.At(-94, -80)!.Value));
     }
 
     [Fact]

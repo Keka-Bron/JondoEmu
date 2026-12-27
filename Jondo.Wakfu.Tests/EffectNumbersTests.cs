@@ -309,7 +309,8 @@ public sealed class EffectNumbersTests
         };
         var who = new Challenger(1, ActorKind.Player, 1, 10, new Jondo.Wakfu.Server.World.Place(1, 0, 0, 0))
             { Health = 200, ActionPoints = 6, MovementPoints = 3, WakfuPoints = 6, Passives = [passive] };
-        FighterSheet sheet = new Fighter(who, 0, new Cell(0, 0, 0)).SheetToBe(1, 1);
+        var fight = new Fight(1, new Arena(who.Place, null), [who], [who with { Id = 2, Place = who.Place with { X = 5 }, Passives = [] }], new HandClock(), _ => Task.CompletedTask);
+        FighterSheet sheet = fight.SheetOf(fight.Fighters[0]);
         Gauge Of(Characteristic what) => sheet.Gauges.Single(gauge => gauge.What == what);
         Assert.Equal(new Gauge(Characteristic.Health, 140, 200) { More = -30 }, Of(Characteristic.Health));   // the client works out the 140
         Assert.Equal((4, 4), (Of(Characteristic.MovementPoints).Now, Of(Characteristic.MovementPoints).Most));

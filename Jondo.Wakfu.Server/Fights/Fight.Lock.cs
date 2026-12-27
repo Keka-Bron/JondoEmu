@@ -39,7 +39,7 @@ public sealed partial class Fight
     public bool Sees(Cell from, Cell target) => Sees(from, target, null);
 
     // When planning a walk, the old position of the moving fighter will be empty.
-    private bool Sees(Cell from, Cell target, Fighter? leaving) => new Sight(Arena.FloorsOf, (x, y) => _fighters.Exists(each =>
+    private bool Sees(Cell from, Cell target, Fighter? leaving) => new Sight(Arena.SeenAt, (x, y) => _fighters.Exists(each =>
         each != leaving && each.Alive && !each.Gone && each.CarriedBy is null && (each.Cell.X, each.Cell.Y) == (x, y) && each.Who.Kind != ActorKind.Ground
         && each.Visible && !each.Has(FightProperty.SeenThrough))).IsClear(from, target);
 }

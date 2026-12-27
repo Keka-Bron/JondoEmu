@@ -108,6 +108,18 @@ public sealed class Arena
 
     private readonly Ground[] _flat;
 
+    private readonly Dictionary<(int, int), IReadOnlyList<Ground>> _seen = [];
+
+    /// <summary>What there is to see in a cell: a fence can be low enough to look over it.</summary>
+    public IReadOnlyList<Ground> SeenAt(int x, int y)
+    {
+        if (_maps is null)
+            return _flat;
+        if (!_seen.TryGetValue((x, y), out IReadOnlyList<Ground>? seen))
+            _seen[(x, y)] = seen = [.. _maps.SeenAt(World, x, y)];
+        return seen;
+    }
+
     /// <summary>Everything there is in a cell, of the fight or not, for what goes over it.</summary>
     public IReadOnlyList<Ground> FloorsOf(int x, int y)
     {

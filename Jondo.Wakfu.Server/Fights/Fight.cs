@@ -910,8 +910,23 @@ public sealed partial class Fight
 
     private FightResult? Result { get; set; }
 
-    private FighterSheet SheetOf(Fighter fighter) =>
-        _phase == FightPhase.Placement ? fighter.SheetToBe(Id, Arena.World) : fighter.Sheet(Id, Arena.World);
+    /// <summary>
+    /// What the client is told of a fighter. It has its own passives on in the world, but in a fight it only has what
+    /// this sheet says, and it is not told of them when it begins: so before that they are put on it somewhere else.
+    /// </summary>
+    internal FighterSheet SheetOf(Fighter fighter)
+    {
+        if (_phase != FightPhase.Placement || fighter.Who.Passives.Count == 0)
+            return fighter.Sheet(Id, Arena.World);
+        var nowhere = new Place(0, 0, 0, 0);
+        var trial = new Fight(Id, new Arena(nowhere, null), [fighter.Who with { Client = null, Place = nowhere }],
+            [new Challenger(long.MinValue, ActorKind.Monster, 0, 1, nowhere with { X = 8 })], _clock, _ => Task.CompletedTask);
+        Fighter then = trial._fighters[0];
+        foreach (FightSpell passive in then.Who.Passives)
+            if (then.Present)
+                new SpellRun(trial, passive).Stand(then);
+        return fighter.SheetLike(then, Id, Arena.World);
+    }
 
     private FightCreation Creation()
     {

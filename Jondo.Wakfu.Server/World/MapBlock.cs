@@ -7,6 +7,9 @@ public readonly record struct Ground(short Altitude, byte Height, bool Hollow, s
 {
     public const sbyte Blocked = -1;
 
+    /// <summary>Whether one sees through it, which is not the same as going through it.</summary>
+    public bool SeenThrough { get; init; }
+
     public bool Walkable => !Hollow && Cost != Blocked;
 }
 
@@ -42,11 +45,19 @@ public sealed class MapBlock
     /// <summary>Every floor of a cell given in world coordinates; none when the cell is closed.</summary>
     public IEnumerable<Ground> At(int x, int y)
     {
-        int cell = (y - Y) * Side + (x - X);
-        if (x < X || y < Y || x >= X + Side || y >= Y + Side)
-            throw new ArgumentOutOfRangeException(nameof(x), $"({x}, {y}) is not in the square of ({X}, {Y})");
-        if (_closed is not null && (_closed[cell >> 3] & (0x80 >> (cell & 7))) != 0)
-            return [];
+        int cell = CellOf(x, y);
+        return _closed is not null && (_closed[cell >> 3] & (0x80 >> (cell & 7))) != 0 ? [] : FloorsOf(cell);
+    }
+
+    /// <summary>What there is to see in a cell: as in the client, whether somebody can go into it does not matter, only how high it is.</summary>
+    public IEnumerable<Ground> SeenAt(int x, int y) => FloorsOf(CellOf(x, y));
+
+    private int CellOf(int x, int y) => x < X || y < Y || x >= X + Side || y >= Y + Side
+        ? throw new ArgumentOutOfRangeException(nameof(x), $"({x}, {y}) is not in the square of ({X}, {Y})")
+        : (y - Y) * Side + (x - X);
+
+    private IEnumerable<Ground> FloorsOf(int cell)
+    {
         if (_floors is not null && _floors.TryGetValue(cell, out List<int>? floors))
             return floors.Select(floor => _grounds[floor]);
         return [_grounds[_groundOfCell?[cell] ?? 0]];
@@ -212,10 +223,12 @@ public sealed class MapBlock
                 Ground flat = Flat(altitude ?? 0);
                 grounds[at] = altitude is not null
                     ? flat
-                    : flat with { Altitude = Short(), Height = Byte(), Hollow = (Byte() & 1) != 0 };
+                    : Hollowed(flat with { Altitude = Short(), Height = Byte() }, Byte());
             }
 
             return grounds;
         }
+
+        private static Ground Hollowed(Ground ground, byte flags) => ground with { Hollow = (flags & 1) != 0, SeenThrough = (flags & 2) != 0 };
     }
 }

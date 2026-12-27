@@ -15,6 +15,33 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
     [Theory]
+    [InlineData(EffectAction.GroupByDistance)]
+    [InlineData(EffectAction.GroupByLot)]
+    [InlineData(EffectAction.GroupTimes)]
+    [InlineData(EffectAction.GroupOnCells)]
+    [InlineData(EffectAction.GroupSomeByLot)]
+    [InlineData(EffectAction.Group)]
+    public void A_pending_cell_group_waits_for_a_child_that_can_act(int action)
+    {
+        var (fight, me, _, enemy) = Party();
+        var group = Does(action, EffectTargets.Caster, 1, 0, 0) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = Listen(FightEvent.AfterCast).Triggers,
+            Listens = TriggerListener.Caster, CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        Assert.True(EffectAction.IsOnCells(group));
+        new SpellRun(fight, Spell(group) with { Inside = _ => [Hit] }).Stand(me);
+        Assert.True(fight.Cast(me, Spell(), new Cell(1, 0, 0)));
+        Assert.Equal(100, enemy.Health);
+        Assert.Contains(me.Lasting, item => item.Effect == group && item.Times == 1);
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal(95, enemy.Health);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == group);
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal(95, enemy.Health);
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(0, true)]
@@ -42,6 +69,25 @@ public sealed class ReactionEncounterTests
         Assert.DoesNotContain(me.Lasting, item => item.Effect == call);
         Assert.True(fight.Cast(me, Spell(), enemy.Cell));
         Assert.Equal(95, enemy.Health);
+    }
+
+    [Fact]
+    public void A_pending_cost_group_waits_until_the_payment_selects_an_effect()
+    {
+        var (fight, me, _, enemy) = Party();
+        var group = Does(EffectAction.GroupByCost, EffectTargets.Caster, 0, 0, 0, 0, 1, 0, 1, 0, 0) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = Listen(2234, (int)Moment.AfterDoing).Triggers,
+            Listens = TriggerListener.Caster, CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.Holder,
+        };
+        var gated = Self with { MinLevel = 2, MaxLevel = 2 };
+        new SpellRun(fight, Spell(group) with { Inside = _ => [gated] }).Stand(me);
+        Assert.True(fight.Cast(me, Spell() with { Cost = 1 }, enemy.Cell));
+        Assert.Equal(100, me.Health);
+        Assert.Contains(me.Lasting, item => item.Effect == group && item.Times == 1);
+        Assert.True(fight.Cast(me, Spell() with { Cost = 2 }, enemy.Cell));
+        Assert.Equal(97, me.Health);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == group);
     }
 
     [Fact]

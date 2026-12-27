@@ -39,6 +39,12 @@ public sealed class WorldMaps(string clientFolder)
             ? block.At(x, y)
             : []);
 
+    /// <summary>What there is to see in a cell, also where nobody can go.</summary>
+    public IEnumerable<Ground> SeenAt(long world, int x, int y) =>
+        Made(world, x, y) ?? (BlocksOf(world).TryGetValue((SquareOf(x), SquareOf(y)), out MapBlock? block)
+            ? block.SeenAt(x, y)
+            : []);
+
     public (int X, int Y) MiddleOf(long world)
     {
         IReadOnlyDictionary<(int, int), MapBlock> blocks = BlocksOf(world);

@@ -487,28 +487,17 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         return new Gauge((Characteristic)stat, now, most);
     }
 
-    /// <summary>
-    /// Its sheet before the fight begins, with what its passives change just by being there. The client has them on
-    /// in the world, but in a fight it only has what this sheet says, and they are not told when it begins.
-    /// </summary>
-    internal FighterSheet SheetToBe(int fight, long world)
+    /// <summary>Its sheet as it will be when its passives are on.</summary>
+    /// <param name="then">The same one with them.</param>
+    internal FighterSheet SheetLike(Fighter then, int fight, long world)
     {
-        var then = new Fighter(Who, Team, Cell) { Direction = Direction };
-        int health = Health - MostHealth;
-        foreach (FightSpell passive in Who.Passives)
-            foreach (SpellEffect effect in passive.Effects.Where(each => !each.Waits && each.Criterion.Length == 0 && each.IsAt(passive.Level) && each.Chance.At(passive.Level) >= 100))
-                if (effect.Values.Count > 0 && (effect.Action is EffectAction.HealthShare or EffectAction.MostGain or EffectAction.MostLoss
-                        || EffectAction.Boosts(effect.Action) is not null || EffectAction.Lowers(effect.Action) is not null || StatChange.Of(effect) is not null))
-                    then.Lasting.Add(new Lasting(0, effect, then, then, -1)
-                        { Value = effect.Values[effect.Action is EffectAction.MostGain or EffectAction.MostLoss && effect.Values.Count > 1 ? 1 : 0].Rounded(passive.Level) });
-        then.SetPoints();
-        then.WakfuPoints = then.MostWakfuPoints;
-        FighterSheet sheet = then.Sheet(fight, world);
+        then.Lasting.RemoveAll(each => each.Shown);      // of these it is told when they are put on
+        FighterSheet sheet = Sheet(fight, world), later = then.Sheet(fight, world);
         int share = then.Lasting.Where(each => each.Effect.Action == EffectAction.HealthShare).Sum(each => each.Value);
         return sheet with
         {
-            Dead = !Alive,
-            Gauges = [new Gauge(Characteristic.Health, Math.Clamp(then.MostHealth + health, 1, then.MostHealth), then.HealthBefore) { More = share }, .. sheet.Gauges.Skip(1)],
+            Properties = later.Properties,
+            Gauges = [new Gauge(Characteristic.Health, Math.Clamp(then.MostHealth + Health - MostHealth, 1, then.MostHealth), then.HealthBefore) { More = share }, .. later.Gauges.Skip(1)],
         };
     }
 
