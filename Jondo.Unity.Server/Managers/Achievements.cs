@@ -268,6 +268,7 @@ namespace Jondo.Unity.Server.Managers
             if (book == null || Log == null) return;
 
             await AerafalAuspices.EnterAsync(session, mapId);
+            await IvoryColumns.Arrived(session, subAreaId);
             var candidates = ArrivedOn(book, mapId, subAreaId);
 
             if (state.AchievementLevelChecked != state.CharacterLevel)

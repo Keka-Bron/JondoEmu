@@ -131,6 +131,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (action == Npcs.Talk && npc.NpcId == IvoryColumns.Joris && await IvoryColumns.Talk(session, mapId)) return;
             if (npc.NpcId == 8025 && mapId == SourceMemoryFlames.Map && !SourceMemoryFlames.CanReachGuira(session))
             {
                 Console.WriteLine("[SourceMemory] Guira must be reached through the fire maze before speaking.");

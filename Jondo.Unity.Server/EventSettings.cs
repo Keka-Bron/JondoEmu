@@ -44,6 +44,9 @@ namespace Jondo.Unity.Server
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? AerafalUntil { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? IvoryUntil { get; set; }
+
         /// <summary>The season Osavora is held in, or null to let them turn every week.</summary>
         public OsavoraSeasons.Season? Osavora { get; set; }
 
