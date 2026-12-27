@@ -122,7 +122,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
-        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log);
+        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
         _challenges.AddTo(_handlers);
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);

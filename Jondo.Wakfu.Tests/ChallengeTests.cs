@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server;
@@ -80,6 +83,25 @@ public sealed class ChallengeTests
     }
 
     [Fact]
+    public async Task A_challenge_result_keeps_the_scoring_character_when_the_connection_changes()
+    {
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        using var socket = new TcpClient();
+        await socket.ConnectAsync((IPEndPoint)server.LocalEndpoint);
+        using var accepted = await server.AcceptTcpClientAsync();
+        var visitor = new WakfuConnection(accepted, ProtocolProfile.For("1.94.3"));
+        Assert.Empty(ChallengeHandler.Players([visitor]));
+        visitor.Character = new WakfuCharacter(7, 9, "Quenaris", 8, [], new Place(527, 1, 1, 0));
+        var player = Assert.Single(ChallengeHandler.Players([visitor, visitor]));
+        visitor.Character = visitor.Character with { Id = 11 };
+        Assert.NotEqual(player.Character.Id, player.Client.Character!.Id);
+        visitor.Character = null;
+        Assert.Equal(7, player.Character.Id);
+        Assert.Empty(ChallengeHandler.Players([visitor]));
+    }
+
+    [Fact]
     public void Competition_requires_its_minimum_and_ties_share_the_same_rank()
     {
         var ranks = ChallengeHandler.Ranks([9, 5, 7, 9]);
@@ -103,6 +125,52 @@ public sealed class ChallengeTests
         Assert.False(ChallengeHandler.NaturalSpawn(rule, 4752, 0));
         Assert.False(ChallengeHandler.NaturalSpawn(rule + " and False", 4220, 0));
         Assert.Equal(TimeSpan.FromHours(4), ChallengeHandler.RareDelay(4220));
+    }
+
+    [Fact]
+    public void All_natural_archmonster_breeds_have_a_documented_timer()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var entries = Challenge.Lists(folder).Values.SelectMany(list => list);
+        var all = Challenge.All(folder);
+        var groups = Challenge.GroupsIn(new WakfuSettings().ContentFolder);
+        var natural = entries.Where(e => all[e.Challenge].Kind == ChallengeKind.Archmonster)
+            .Select(e => (e.When, Kinds: groups.GetValueOrDefault(all[e.Challenge].Of("userGroupTemplateId")) ?? all[e.Challenge].Breeds))
+            .Where(e => e.Kinds is [int breed] && ChallengeHandler.NaturalSpawn(e.When, breed, 0))
+            .Select(e => e.Kinds[0]).Distinct().ToArray();
+        Assert.Equal(60, natural.Length);
+        var timers = natural.ToLookup(ChallengeHandler.RareDelay);
+        Assert.Equal(8, timers[TimeSpan.FromHours(1)].Count());
+        Assert.Equal(32, timers[TimeSpan.FromMinutes(150)].Count());
+        Assert.Equal(20, timers[TimeSpan.FromHours(4)].Count());
+        Assert.Contains(1632, timers[TimeSpan.FromHours(1)]);
+        Assert.Contains(4752, timers[TimeSpan.FromMinutes(150)]);
+        Assert.Contains(4330, timers[TimeSpan.FromHours(4)]);
+    }
+
+    [Fact]
+    public void Spawn_times_survive_reopening_the_land_store_and_are_local_to_a_breed_and_territory()
+    {
+        string db = $"Data Source=timers-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False";
+        using var alive = new Microsoft.Data.Sqlite.SqliteConnection(db);
+        alive.Open();
+        var lands = new Jondo.Wakfu.Server.Nations.SqliteLands(db);
+        var at = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.FromHours(1)).AddTicks(123);
+        var next = at + ChallengeHandler.RareDelay(4220);
+        lands.RecordRare(7, 4220, next);
+        lands.RecordRare(7, 4752, at + ChallengeHandler.RareDelay(4752));
+        lands.RecordRare(7, 4220, at);
+        lands.Save(new Jondo.Wakfu.Server.Nations.Land(7) { Kamas = 91 });
+        var reopened = new Jondo.Wakfu.Server.Nations.SqliteLands(db);
+        var timers = reopened.RareTimers(7);
+        Assert.Equal(2, timers.Count);
+        Assert.Equal(next, timers[4220]);
+        Assert.False(ChallengeHandler.Ready(timers, 4220, next.AddTicks(-1)));
+        Assert.True(ChallengeHandler.Ready(timers, 4220, next));
+        Assert.True(ChallengeHandler.Ready(timers, 4752, at.AddMinutes(150)));
+        Assert.True(ChallengeHandler.Ready(reopened.RareTimers(8), 4220, at));
+        Assert.Equal(91, reopened.Find(7)!.Kamas);
     }
 
     [Fact]
