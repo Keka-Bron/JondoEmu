@@ -230,8 +230,20 @@ public sealed partial class FightHandler(
     private async Task AttackAsync(WakfuConnection client, long target)
     {
         if (client.Character is not { } character || IsFighting(client)
-            || Challengers is not { } challengers || population.Monsters is not { } monsters
-            || (monsters.OfActor(target) is null && !_byFighter.ContainsKey(target)))
+            || Challengers is not { } challengers || population.Monsters is not { } monsters)
+            return;
+        if (population.Around(client).FirstOrDefault(each => each != client && each.Character?.Id == target) is { } player && !_byFighter.ContainsKey(target))
+        {
+            if (IsFighting(player))
+                await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            else if (MayAttack(client, player))
+                await DuelAsync(client, player, FightKind.Players);
+            else
+                await StaffCommands.SayAsync(client, Texts.CannotAttack(client.Language, player.Character!.Name));
+            return;
+        }
+
+        if ((monsters.OfActor(target) is null && !_byFighter.ContainsKey(target)))
             return;
         if (monsters.OfActor(target) is not { } group)
         {
@@ -390,12 +402,6 @@ public sealed partial class FightHandler(
         if (IsFighting(target))
         {
             await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
-            return;
-        }
-
-        if (asked.Kind == DuelRequest.Attack && MayAttack(client, target))
-        {
-            await DuelAsync(client, target, FightKind.Players);
             return;
         }
 

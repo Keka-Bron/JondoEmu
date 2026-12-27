@@ -283,8 +283,8 @@ public sealed record DuelAnswer(byte Reason) : IToClient
 
 public sealed record DuelRequest(long TargetId, byte Kind)
 {
-    /// <summary>Out of the blue, and just for fun.</summary>
-    public const byte Attack = 1, ForFun = 2;
+    /// <summary>A friendly one, and one in an arena; whoever is asked is told which. To attack somebody there is <see cref="FightAttackRequest"/>.</summary>
+    public const byte Friendly = 1, InArena = 2;
 
     public static DuelRequest Read(WireReader body)
     {

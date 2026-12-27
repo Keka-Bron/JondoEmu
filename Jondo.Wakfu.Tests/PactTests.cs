@@ -58,6 +58,9 @@ public sealed class PactTests : IAsyncLifetime
         using (first)
         using (second)
         {
+            byte[] attack = new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).ToArray();
+            await first.SayAsync("FightAttackRequest", WorldChannel, attack);
+            await first.WaitForAsync("VicinityChat");    // it is told why not, instead of nothing at all
             foreach (FakeClient client in new[] { first, second })
             {
                 await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.Opportunist]);
@@ -74,8 +77,7 @@ public sealed class PactTests : IAsyncLifetime
 
             Assert.Equal([firstId, secondId], settled.Order());
 
-            await first.SayAsync("DuelRequest", WorldChannel,
-                new WireWriter().Long(secondId).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Attack).ToArray());
+            await first.SayAsync("FightAttackRequest", WorldChannel, attack);
             await second.WaitForAsync("FightCreation");
         }
     }
