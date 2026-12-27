@@ -43,7 +43,8 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         _store.Dispose();
-        Assert.DoesNotContain(_said, line => line.Contains("Exception"));
+        var errors = _said.Where(line => line.Contains("Exception")).ToArray();
+        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
     private bool Start()
@@ -234,8 +235,11 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             await Task.Delay(50);
         }
 
-        Assert.InRange(Bots.Length, 2, 6);
-        Assert.True(Bots.Select(bot => bot.Character!.Place).Distinct().Count() > 1);
+        // A rotating session may leave between two reads of its character.
+        // Count and compare the same snapshot of characters in the world.
+        var positions = Bots.Select(bot => bot.Character).OfType<WakfuCharacter>().Select(who => who.Place).ToArray();
+        Assert.InRange(positions.Length, 2, 6);
+        Assert.True(positions.Distinct().Count() > 1);
         _rules = _rules with { SimulatedPlayersMax = 2 };
         await UntilAsync(() => _server.Bots.Count <= 2, "only two of them");
 
