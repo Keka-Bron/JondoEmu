@@ -309,6 +309,53 @@ public sealed class MonsterMindTests
         public override int Next(int maxValue) => maxValue == 17 ? Count++ % 17 : base.Next(maxValue);
     }
 
+    [Theory]
+    [InlineData(EffectAction.ActionPointsLoss, 1)]
+    [InlineData(EffectAction.MovementPointsLoss, 1)]
+    [InlineData(EffectAction.WakfuPointsLoss, 1)]
+    [InlineData(EffectAction.ActionPointsLoss, 0)]
+    [InlineData(EffectAction.MovementPointsLoss, 0)]
+    [InlineData(EffectAction.WakfuPointsLoss, 0)]
+    public void A_boss_rolls_a_drain_variant_only_for_a_nonempty_gauge(int action, int available)
+    {
+        var rolls = new Rolls();
+        var cheap = Spell(Does(action, Enemy, 1)) with { Cost = 6 };
+        var drain = cheap with { Cost = 7, Others = [("GetRandomNumber(17) = 0", cheap)] };
+        var place = new Place(1, 0, 0, 0);
+        var boss = new Challenger(-1, ActorKind.Monster, 17, 10, place) { Health = 100, ActionPoints = 6, Spells = [drain] };
+        var victim = boss with
+        {
+            Id = -2, Breed = 1, Place = new Place(1, 2, 0, 0), ActionPoints = available,
+            MovementPoints = available, WakfuPoints = available,
+        };
+        var area = new MonsterArea(1, 0, 0, 1, 1, [17]) { Boss = 17 };
+        var fight = new Fight(1, new Arena(place, null), [boss], [victim], new HandClock(), _ => Task.CompletedTask)
+            { Against = new MonsterGroup(-3, area, []), Lots = rolls };
+        Fighter me = fight.Fighters[0], target = fight.Fighters[1];
+        MonsterMind.Play(fight, me);
+        Assert.Equal(available, rolls.Count);
+        Assert.Equal(available * 2, target.ActionPoints + target.MovementPoints + target.WakfuPoints);
+        Assert.Equal(available == 0 ? 6 : 0, me.ActionPoints);
+    }
+
+    [Fact]
+    public void A_heal_does_not_roll_its_cost_for_an_ineligible_target()
+    {
+        var rolls = new Rolls();
+        var heal = Spell(Does(EffectAction.FireHeal, EffectTargets.InArea | EffectTargets.OtherAllies, 5));
+        var conditional = heal with { Cost = 7, Others = [("GetRandomNumber(17) = 0", heal)] };
+        var place = new Place(1, 0, 0, 0);
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, place) { Health = 100, ActionPoints = 6, Spells = [conditional] };
+        var ally = caster with { Id = -2, Place = new Place(1, 2, 0, 0) };
+        var foe = caster with { Id = -3, Place = new Place(1, 3, 0, 0) };
+        var fight = new Fight(1, new Arena(place, null), [caster, ally], [foe], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        fight.Fighters[0].Hurt(50);
+        fight.Fighters[1].Hurt(5);
+        MonsterMind.Play(fight, fight.Fighters[0]);
+        Assert.Equal(1, rolls.Count);
+        Assert.Equal(100, fight.Fighters[1].Health);
+    }
+
     private static (Fight Fight, Fighter Runner, Fighter Player, Rolls Rolls) Chase(params FightSpell[] spells)
     {
         var rolls = new Rolls();

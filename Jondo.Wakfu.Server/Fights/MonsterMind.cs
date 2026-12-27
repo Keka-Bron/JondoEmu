@@ -126,10 +126,14 @@ public static class MonsterMind
             foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts))
                 foreach (Fighter enemy in enemies)
                 {
-                    var spell = fight.ResolveCast(self, known, enemy.Cell);
-                    if (self != leader && spell.Effects is not [{ Action: EffectAction.GroupByState }])
+                    if (self != leader && known.Effects is not [{ Action: EffectAction.GroupByState }])
                         continue;
-                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell) || !new SpellRun(fight, spell).CanAffect(self, enemy))
+                    // Cast variants change cost and reach, not the effects. Leave
+                    // support spells for Assist without rolling their variants here.
+                    if (!new SpellRun(fight, known).CanAffect(self, enemy))
+                        continue;
+                    var spell = fight.ResolveCast(self, known, enemy.Cell);
+                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell))
                         continue;
                     if (!fight.InReach(self, spell, self.Cell, enemy.Cell))
                     {
@@ -181,11 +185,10 @@ public static class MonsterMind
                     EffectAction.ArmorGain or EffectAction.ArmorGift => target.Armor == 0 && target.RoomForArmor > 0,
                     _ => target.Health < target.MostHealth,
                 };
-                if (!needed)
+                if (!needed || !new SpellRun(fight, known).CanSelect(self, target, effect))
                     continue;
                 var spell = fight.ResolveCast(self, known, target.Cell);
-                if (Limited(spell) && new SpellRun(fight, spell).CanSelect(self, target, effect)
-                    && fight.CanCast(self, spell, self.Cell, target.Cell))
+                if (Limited(spell) && fight.CanCast(self, spell, self.Cell, target.Cell))
                     return (target.Cell, spell);
             }
         }
