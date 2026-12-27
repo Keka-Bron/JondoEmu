@@ -146,7 +146,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         if (effect.Action == EffectAction.GroupSomeByLot)
         {
             // Estimate the draw without consuming the fight's random numbers.
-            var pool = within(effect).Where(child => child.IsAt(level)).ToArray();
+            var pool = within(effect).Where(child => child.IsAt(level) && Allows(child)).ToArray();
             int draws = effect.Values.Count == 0 ? 1 : effect.Values[0].Rounded(level);
             if (pool.Length == 0 || draws <= 0)
                 return 0;

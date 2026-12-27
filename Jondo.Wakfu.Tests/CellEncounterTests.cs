@@ -10,6 +10,22 @@ namespace Jondo.Wakfu.Tests;
 public sealed class CellEncounterTests
 {
     [Fact]
+    public void A_drawn_cell_group_checks_free_cells_even_when_the_origin_is_occupied()
+    {
+        var (fight, me, _, _) = Party();
+        var draw = Does(EffectAction.GroupSomeByLot, EffectTargets.Caster, 1);
+        var cells = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 1, 0) with
+        {
+            Area = AreaShape.Cross, AreaSize = [1], Criterion = "IsTargetCellFree()",
+        };
+        var put = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 12);
+        var row = new GroundArea(12, "GLYPH") { Shape = AreaShape.Point, Times = -1 };
+        var spell = Spell(draw) with { Inside = effect => effect == draw ? [cells] : [put], AreaOf = _ => row };
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        Assert.Equal(1, Arena.Distance(me.Cell, Assert.Single(fight.Zones).Cell));
+    }
+
+    [Fact]
     public void A_bounded_draw_without_a_shape_can_summon_on_distinct_free_cells()
     {
         var (fight, me, _, _) = Party();

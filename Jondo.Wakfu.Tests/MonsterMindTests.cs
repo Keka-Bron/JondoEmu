@@ -371,6 +371,56 @@ public sealed class MonsterMindTests
         Assert.Equal(95, near.Health);
     }
 
+    [Theory]
+    [InlineData(EffectAction.Group)]
+    [InlineData(EffectAction.GroupSomeByLot)]
+    public void A_random_draw_condition_is_rolled_once_per_recipient(int action)
+    {
+        var rolls = new Rolls();
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, new Place(1, 0, 0, 0)) { Health = 100 };
+        var first = caster with { Id = -2, Place = new Place(1, 1, 0, 0) };
+        var second = first with { Id = -3, Place = new Place(1, 2, 0, 0) };
+        var fight = new Fight(1, new Arena(caster.Place, null), [caster], [first, second], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        for (int i = 0; i < 3; i++)
+            fight.Fighters[i].Cell = new Cell(i, 0, 0);
+        var draw = Does(action, Enemy, 1, 1, 1, 1);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with
+        {
+            Area = AreaShape.Cross, AreaSize = [1], Criterion = "GetRandomNumber(17) = 0",
+        };
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] }).Go(fight.Fighters[0], fight.Fighters[1].Cell);
+        Assert.Equal(2, rolls.Count);
+        Assert.True(fight.Fighters[1].Health < 100);
+        Assert.Equal(100, fight.Fighters[2].Health);
+    }
+
+    [Fact]
+    public void A_drawn_listener_checks_its_condition_when_it_triggers()
+    {
+        var draw = Does(EffectAction.GroupSomeByLot, EffectTargets.Caster, 1);
+        var delayed = RoundEncounterTests.Listen(FightEvent.TurnStart) with
+        {
+            Action = EffectAction.ArmorGain, Values = [new(5, 0)], Criterion = "GetCharacInPct(\"HP\", \"caster\") < 90",
+        };
+        var spell = Spell(draw) with { Inside = _ => [delayed] };
+        var (fight, me, _, _) = Met(spell, (1, 0), (3, 0));
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        Assert.Contains(me.Lasting, item => item.Effect == delayed);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal(0, me.Armor);
+        me.Hurt(20);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal(5, me.Armor);
+    }
+
+    [Fact]
+    public void An_excluded_blow_does_not_dilute_the_estimate_of_a_random_attack()
+    {
+        var draw = Does(EffectAction.GroupSomeByLot, Enemy, 1);
+        var hit = Does(EffectKind.FireDamage, Enemy, 8);
+        Assert.Equal(8, FightSpells.PowerOf(draw, 10, _ => [hit, hit with { Criterion = "GetLevel() > 10" }]));
+    }
+
     [Fact]
     public void A_random_cast_requirement_is_checked_once_when_attacking()
     {

@@ -94,16 +94,20 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Run(effect, new Scene(zone.Caster, fighter.Cell, fighter, zone.Level, From: zone), Deepest);
     }
 
-    private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false)
+    private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool screened = false)
     {
         if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
             return default;
         if (!certain && !effect.Waits && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
             return default;
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
-            return TestsEachCell(effect) || Allows(effect, scene, scene.Target ?? fight.StandingAt(scene.Cell)) ? OnCell(effect, scene, deep) : default;
+        {
+            var target = scene.Target ?? fight.StandingAt(scene.Cell);
+            return TestsEachCell(effect) || screened && target == scene.Target || Allows(effect, scene, target)
+                ? OnCell(effect, scene, deep) : default;
+        }
 
-        List<Fighter> targets = [.. TargetsOf(effect, scene)];
+        List<Fighter> targets = [.. TargetsOf(effect, scene, screened)];
         if (effect.Action == EffectAction.GroupOnTargets && ValueOf(effect, 0, scene.Level) is > 0 and var most && targets.Count > most)
             targets = [.. targets.OrderBy(_ => fight.Next(int.MaxValue)).Take(most)];
         else if (effect.MostTargets > 0)
@@ -136,16 +140,19 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return new Outcome(true);
     }
 
-    private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene)
+    private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene, bool screened = false)
     {
+        // A draw already tested its original target. Other recipients in the area
+        // still need their own checks. Waiting effects check when triggered.
+        bool CanGo(Fighter target) => effect.Waits || screened && target == scene.Target || Allows(effect, scene, target);
         EffectTargets who = effect.Targets & ~EffectTargets.EvenHidden;
         // A state on an object (and its listeners) belongs to that object alone,
         // even if someone can stand on its cell. Ordinary area hits still reach occupants.
         if (scene.Target is { Who.Kind: ActorKind.Ground } body && who == EffectTargets.InArea
             && effect.Area == AreaShape.Point && (effect.Action == EffectAction.PutState || effect.Waits && scene.State?.Holder == body))
-            return !body.Gone && CanGo(effect, scene, body) ? [body] : [];
+            return !body.Gone && CanGo(body) ? [body] : [];
         if (who == EffectTargets.Anybody && scene.Target is { } given)
-            return CanGo(effect, scene, given) ? [given] : [];
+            return CanGo(given) ? [given] : [];
         HashSet<(int, int)>? area = who != EffectTargets.Anybody && !who.HasFlag(EffectTargets.InArea)
             ? null                                       // such as the caster: wherever it is
             : [.. AreaOf(effect, scene)];
@@ -159,7 +166,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // A passenger is absent from the area, but remains the caster of its own reactions.
         return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen)
             && (fighter.CarriedBy is null || who == EffectTargets.Caster) && Fits(effect.Targets, fighter, scene)
-            && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(effect, scene, fighter));
+            && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(fighter));
     }
 
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene) => EffectArea.Cells(
@@ -191,9 +198,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && !(Has(EffectTargets.KnockedOut) && fighter.Alive)
             && !Has(EffectTargets.OnlySomethingElse);
     }
-
-    /// <summary>What waits for something stays there whatever it asks for: the client only looks at its condition when that comes.</summary>
-    private bool CanGo(SpellEffect effect, Scene scene, Fighter target) => effect.Waits || Allows(effect, scene, target);
 
     private bool Allows(SpellEffect effect, Scene scene, Fighter? target, IReadOnlyDictionary<Cell, int>? steps = null) =>
         effect.Criterion.Length == 0
@@ -822,9 +826,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Caster, Cell = scene.Caster.Cell } : scene with { Caster = turned };
         IEnumerable<SpellEffect> children = Within(group, scene.Level);
         bool byLot = gathers && Says(3, 0) == 1;
+        bool Eligible(SpellEffect child) => child.Waits || TestsEachCell(child) || Allows(child, scene, scene.Target);
         if (byLot)
         {
-            List<SpellEffect> able = [.. children.Where(child => Allows(child, scene, scene.Target))];
+            List<SpellEffect> able = [.. children.Where(Eligible)];
             if (most == 1)
                 children = WeightedOrder(able, scene.Level);
             else
@@ -835,7 +840,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         }
 
         if (group.Action == EffectAction.GroupSomeByLot)
-            children = [.. children.Where(child => Allows(child, scene, scene.Target)).OrderBy(_ => fight.Next(int.MaxValue)).Take(Says(0, 1))];
+            children = [.. children.Where(Eligible).OrderBy(_ => fight.Next(int.MaxValue)).Take(Says(0, 1))];
 
         int count = 0;
         Outcome sum = default;
@@ -845,7 +850,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             if (!EffectAction.IsOnCells(group) && scene.Target is { } where) // it may have been moved by the one before
                 scene = scene with { Cell = where.Cell };
             var here = created is not null && child.Action == EffectAction.PutState ? scene with { Target = created } : scene;
-            Outcome done = Run(child, here, deep - 1, byLot);
+            bool screened = (byLot || group.Action == EffectAction.GroupSomeByLot) && here.Target == scene.Target
+                && child.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase);
+            Outcome done = Run(child, here, deep - 1, byLot, screened);
             if (child.Action == EffectAction.LeaveThing)
                 created = done.Created;
             sum += done;
