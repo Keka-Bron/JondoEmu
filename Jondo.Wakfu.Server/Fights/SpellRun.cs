@@ -627,7 +627,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private Outcome Gather(SpellEffect effect, Scene scene, Fighter target, int deep)
     {
         int Says(int index, int otherwise) => ValueOf(effect, index, scene.Level) ?? otherwise;
-        Fighter who = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByState ? 7 : 6, 0) == 1 ? scene.Caster : target;
+        Fighter who = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByHealth or EffectAction.GroupByState ? 7 : 6, 0) == 1 ? scene.Caster : target;
         switch (effect.Action)
         {
             case EffectAction.GroupByLevel:              // the level of whoever it is, or a share of it, in place of the spell's
@@ -639,7 +639,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 (int now, int most) = who.Gauge((FighterStat)Says(6, 0));
                 return Children(effect, scene with { Level = LevelBy(effect, scene.Level, now, most, 8) }, deep);
             case EffectAction.GroupByHealth:
-                return Children(effect, scene with { Level = LevelBy(effect, scene.Level, who.Health, who.MostHealth, 7) }, deep);
+                int more = who.Stat(FighterStat.VirtualHealth);   // it names a stat as the one above does, but always means health
+                return Children(effect, scene with { Level = LevelBy(effect, scene.Level, who.Health + more, who.MostHealth + more, 8) }, deep);
             case EffectAction.GroupByCause:
                 float ratio = effect.Values.Count > 6 ? effect.Values[6].At(scene.Level) : 1;
                 return Children(effect, scene with { Level = (int)((scene.Cause?.Value ?? 0) * ratio) }, deep);

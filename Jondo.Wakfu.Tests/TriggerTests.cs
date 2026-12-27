@@ -135,7 +135,7 @@ public sealed class TriggerTests
     public void A_group_takes_its_level_from_what_somebody_has()
     {
         SpellEffect blow = Does(EffectKind.FireDamage, EffectTargets.Anybody) with { Id = 80, Values = [new PerLevel(0, 0.5f)] };
-        SpellEffect byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 1, 0, 0, 0, 1, 4) with { Id = 50 }; // of the health it lacks
+        SpellEffect byHealth = Does(EffectAction.GroupByHealth, Enemy, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 4) with { Id = 50 }; // of the health it lacks
         FightSpell spell = Spell(byHealth) with { Inside = effect => effect.Id == 50 ? [blow] : [] };
         var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
         one.Hurt(40);
@@ -298,6 +298,21 @@ public sealed class TriggerTests
         Assert.InRange(summon.Health, 2, 99);
         Assert.Equal(summon.MostHealth, summon.Health);
         Assert.DoesNotContain(summon, fight.Order);
+    }
+
+    /// <summary>The Turret of the Foggernaut: a hit would do for it without its share of the health of who puts it.</summary>
+    [Fact]
+    public void A_turret_of_the_client_stands_on_a_share_of_the_health_of_its_owner()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int turret = 7700;
+        var book = new SpellBook(client);
+        FightSpell calls = new FightSpells(book, Monster.All(client)).Of(book.Spell(turret)!, 200);
+        var (fight, me, _, _) = Met(calls, (5, 0), (9, 0));
+        me.SetHealth(10_000, true);
+        Assert.True(fight.Cast(me, calls, new Cell(2, 0, 0)));
+        Assert.Equal(1 + 3_000, fight.Fighters[3].MostHealth);
     }
 
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>

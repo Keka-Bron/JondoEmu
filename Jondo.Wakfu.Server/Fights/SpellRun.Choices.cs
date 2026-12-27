@@ -27,7 +27,7 @@ internal sealed partial class SpellRun
                 return false;
             int Says(int index, int otherwise = 0) => ValueOf(effect, index, scene.Level) ?? otherwise;
             var next = scene with { Cell = target.Cell, Target = target };
-            Fighter source = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByState ? 7 : 6) == 1 ? caster : target;
+            Fighter source = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByHealth or EffectAction.GroupByState ? 7 : 6) == 1 ? caster : target;
             if (EffectAction.Gathers(effect.Action) && (Says(0) != 0 || Says(3) != 0 || Says(5) != 0))
                 return false;
             switch (effect.Action)
@@ -73,7 +73,8 @@ internal sealed partial class SpellRun
                     next = next with { Level = Says(9) + Says(8, 1) * level };
                     break;
                 case EffectAction.GroupByHealth:
-                    next = next with { Level = LevelBy(effect, scene.Level, source.Health, source.MostHealth, 7) };
+                    int more = source.Stat(FighterStat.VirtualHealth);
+                    next = next with { Level = LevelBy(effect, scene.Level, source.Health + more, source.MostHealth + more, 8) };
                     break;
                 case EffectAction.GroupByStat:
                     var gauge = source.Gauge((FighterStat)Says(6));
