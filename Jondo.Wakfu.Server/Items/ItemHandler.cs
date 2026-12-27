@@ -45,7 +45,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["LockItemsRequest"] = (client, body) =>
         {
             LockItemsRequest lockings = LockItemsRequest.Read(body);
-            client.Belongings?.Lock(lockings.Uids, lockings.Locked);
+            foreach (Belongings belongings in AllOf(client))
+                belongings.Lock(lockings.Uids, lockings.Locked);
             return Task.CompletedTask;
         };
         handlers["DeleteItemRequest"] = (client, body) => DeleteAsync(client, body.Long());
@@ -128,7 +129,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>Finds out how many sockets an item has, and of which colours.</summary>
     private async Task RevealAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Sockets.Count: 0 } item
+        if (With(client, uid) is not { } belongings || belongings.Find(uid) is not { Sockets.Count: 0 } item
             || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
             return;
         if (belongings.LeaveOne(uid) is not { } apart)
@@ -145,7 +146,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
     private async Task ChooseAsync(WakfuConnection client, ChooseElementsRequest asked)
     {
-        if (client.Belongings is not { } belongings || Effects is not { } effects || belongings.Find(asked.Uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
+        if (With(client, asked.Uid) is not { } belongings || Effects is not { } effects || belongings.Find(asked.Uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
             return;
         int four = ItemEffects.Four.Aggregate(0, (marks, element) => marks | 1 << (int)element);
         bool Fine(int marks, int action) => (marks & ~four) == 0 && int.PopCount(marks) == effects.ElementsOf(kind, action);
@@ -186,6 +187,17 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         return quantity;
     }
 
+    /// <summary>Gives something to one of the characters of a player that are together, in its own bags; what a hero has no room for goes to the one that leads.</summary>
+    public async Task<int> GiveToAsync(WakfuConnection client, long character, int kind, int quantity, bool announced = true)
+    {
+        if (character == client.Character?.Id || quantity <= 0 || BagsOf(client, character) is not { } belongings)
+            return await GiveAsync(client, kind, quantity, announced);
+        IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, announced) { CharacterId = character });
+        return left <= 0 ? quantity : quantity - left + await GiveAsync(client, kind, left, announced);
+    }
+
     /// <summary>Takes something from a player; false, and nothing done, when it does not have so many.</summary>
     public async Task<bool> TakeAsync(WakfuConnection client, int kind, int quantity)
     {
@@ -198,7 +210,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>Takes an item out of the bags of a player to keep it somewhere else.</summary>
     public async Task<OwnedItem?> TakeOutAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Bag: > 0 } item)
+        if (With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0 } item)
             return null;
         await client.SendAsync(new InventoryChanges(belongings.Remove(uid), Announced: false));
         return item;
@@ -243,9 +255,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
     private async Task CarryAsync(WakfuConnection client, CarryBagRequest asked)
     {
-        if (client.Belongings is not { } belongings || belongings.Carry(asked.Uid, asked.Slot) is not { } bag)
+        if (BagsOf(client, asked.CharacterId) is not { } belongings || belongings.Carry(asked.Uid, asked.Slot, With(client, asked.Uid)) is not { } bag)
         {
-            log($"character {client.Character?.Id} cannot carry bag {asked.Uid} at {asked.Slot}");
+            log($"character {client.Character?.Id} cannot carry bag {asked.Uid} at {asked.Slot} of {asked.CharacterId}");
             return;
         }
 
@@ -255,35 +267,34 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
     private async Task ShiftAsync(WakfuConnection client, long uid, int place)
     {
-        if (client.Belongings?.Shift(uid, place) is { } moved)
+        if (With(client, uid)?.Shift(uid, place) is { } moved)
             await client.SendAsync(new BagMoved(uid, moved.Bag.Place, moved.Other is { } other ? (other.Uid, other.Place) : null));
     }
 
     private async Task PutAwayAsync(WakfuConnection client, PutBagAwayRequest asked)
     {
-        if (client.Belongings?.PutAway(asked.Uid, asked.Into, asked.Place) is { } put)
-            await client.SendAsync(new InventoryChanges([put], Announced: false));
+        if (With(client, asked.Uid) is { } belongings && With(client, asked.Into) is { } other && belongings.PutAway(asked.Uid, asked.Into, asked.Place, other) is { } put)
+            await client.SendAsync(new BagPutAway(other.Owner, asked.Uid, [put]));
     }
 
     private async Task MoveAsync(WakfuConnection client, MoveItemRequest asked)
     {
-        if (client.Belongings is not { } belongings)
-            return;
-        if (!belongings.Move(asked.Uid, asked.To, asked.Place, asked.Apart, asked.Quantity))
-            log($"character {belongings.Owner}: item {asked.Uid} does not go to {asked.Place} of bag {asked.To}");
+        if (With(client, asked.Uid) is not { } belongings || With(client, asked.To) is not { } other || !belongings.Move(asked.Uid, asked.To, asked.Place, asked.Apart, asked.Quantity, other))
+            log($"character {client.Character?.Id}: item {asked.Uid} does not go to {asked.Place} of bag {asked.To}");
         await Task.CompletedTask;
     }
 
     private async Task DropAsync(WakfuConnection client, DropOnBagRequest asked)
     {
-        if (client.Belongings is { } belongings && belongings.Bags.FirstOrDefault(bag => bag.Uid == asked.Bag || bag.Place == asked.Slot) is { } bag
-            && belongings.MoveInto(asked.Uid, bag) is { Count: > 0 } news)
+        if (With(client, asked.Uid) is { } belongings && (With(client, asked.Bag) ?? belongings) is { } other
+            && other.Bags.FirstOrDefault(bag => bag.Uid == asked.Bag || (other == belongings && bag.Place == asked.Slot)) is { } bag
+            && belongings.MoveInto(asked.Uid, bag, other) is { Count: > 0 } news)
             await TellAsync(client, belongings.Owner, news);
     }
 
     private async Task DeleteAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is { } belongings && belongings.Find(uid) is { Locked: false } && belongings.Remove(uid) is { Count: > 0 } news)
+        if (With(client, uid) is { } belongings && belongings.Find(uid) is { Locked: false } && belongings.Remove(uid) is { Count: > 0 } news)
             await client.SendAsync(new InventoryChanges(news, Announced: false));
     }
 }

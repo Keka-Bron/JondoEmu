@@ -85,11 +85,12 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// <summary>Gets rid of items: those that can be broken leave shards and powder.</summary>
     private async Task BreakAsync(WakfuConnection client, IEnumerable<long> uids)
     {
-        if (client.Belongings is not { } belongings || items.IsBusy(client))
+        long[] asked = [.. uids.Distinct()];             // all of one character, who may be a hero
+        if ((asked.Select(uid => items.With(client, uid)).FirstOrDefault(each => each is not null) ?? client.Belongings) is not { } belongings || items.IsBusy(client))
             return;
         Dictionary<int, double> pieces = [];
         List<OwnedItem> inputs = [];
-        foreach (long uid in uids.Distinct())
+        foreach (long uid in asked)
         {
             if ((belongings.Find(uid) ?? client.Waiting.Find(each => each.Uid == uid)) is not { Locked: false } item
                 || (item.Bag <= 0 && item.Bag != OwnedItem.Pending) || belongings.KindOf(item) is not { BreaksInto: > 0 } kind)

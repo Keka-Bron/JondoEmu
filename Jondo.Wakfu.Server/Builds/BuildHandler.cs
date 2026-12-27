@@ -41,6 +41,16 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
     public Belongings? BagsOf(WakfuConnection client, long character) => Of(client, character)?.Belongings;
 
+    /// <summary>What each character that a player leads has: the one it plays first, and then its heroes.</summary>
+    public IEnumerable<Belongings> AllBagsOf(WakfuConnection client)
+    {
+        if (client.Belongings is { } own)
+            yield return own;
+        foreach (WakfuCharacter hero in HeroesOf(client))
+            if (items.Of(hero) is { } belongings)
+                yield return belongings;
+    }
+
     internal Owner? Of(WakfuConnection client, long character)
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)
@@ -77,15 +87,18 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             return;
         }
 
+        // The client offers what any of its characters has in its bags, and each item goes to whoever puts it on.
+        List<Belongings> others = asked.Worn is null ? [] : [.. items.AllOf(client).Where(each => each.Owner != character.Id)];
+        Belongings? LenderOf(long uid) => others.Find(each => each.Find(uid) is { Bag: > 0, Quantity: 1 } item && each.KindOf(item)?.IsOfOneCharacter != true);
+        OwnedItem? Find(long uid) => owner.Belongings?.Find(uid) is { } own ? own is { Bag: >= OwnedItem.Worn } ? own : null : LenderOf(uid)?.Find(uid);
+
         build = build with
         {
             Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Icon = asked.Sheet.Icon,
-            Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, effectiveLevel) : build.Worn,
+            Worn = asked.Worn is { } worn ? items.Wearable(character.Id, Find, worn, effectiveLevel) : build.Worn,
             Active = asked.Deck?.Active ?? build.Active, Passive = asked.Deck?.Passive ?? build.Passive, Mechanic = asked.Deck?.Mechanic ?? build.Mechanic,
             Points = asked.Points?.Where(each => each.Value > 0).ToDictionary() ?? build.Points,
         };
-        if (asked.Worn is { } wanted && build.Worn.Count < wanted.Count)
-            result = BuildSaved.SomeItemsLeftOut;
         if (!RoomFor(owner.Belongings, builds, build))
         {
             log($"character {character.Id} has no room for what build {build.Index} takes off");
@@ -93,7 +106,15 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             return;
         }
 
-        IReadOnlyList<ItemChange> news = builds.Save(build);
+        List<ItemChange> news = [];
+        foreach (var (position, uid) in build.Worn.Where(each => owner.Belongings?.Find(each.Value) is null).ToList())
+            if (LenderOf(uid) is { } lender && owner.Belongings?.WearFrom(lender, uid) is { } gone)
+                news.Add(gone);
+            else
+                build = build with { Worn = build.Worn.Where(each => each.Key != position).ToDictionary() };
+        if (asked.Worn is { } wanted && build.Worn.Count < wanted.Count)
+            result = BuildSaved.SomeItemsLeftOut;
+        news.AddRange(builds.Save(build));
         await TellAsync(client, owner, news, async () => await client.SendAsync(NowOf(character, level, build, result)));
         await RearmAsync(client, character.Id);
         log($"character {character.Id} saves build {build.Index}: {build.Worn.Count} items, {build.Points.Values.Sum()} points");
@@ -139,8 +160,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         (WakfuCharacter character, CharacterBuilds builds, Belongings? belongings, bool isHero) = owner;
         // The equipment goes first: the client looks there for whatever a build wears.
         await client.SendAsync(ItemHandler.EquipmentOf(character.Id, belongings));
-        if (news.Count > 0)
-            await client.SendAsync(isHero ? new HeroInventoryChanges(character.Id, news) : new InventoryChanges(news, Announced: false));
+        await ItemHandler.TellAsync(client, character.Id, news);
         await change();
         if (Challengers?.HealthOf(character, builds) is { } health)
             await client.SendAsync(new HealthNow(character.Id, health, health));

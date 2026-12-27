@@ -13,8 +13,8 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
 {
     public Challengers? Challengers { get; set; }
 
-    /// <summary>Tells of what is learned.</summary>
-    public Learning Learning { get; set; } = new();
+    /// <summary>What the others see of the guild of a character.</summary>
+    public Func<long, GuildMark> GuildOf { get; set; } = _ => GuildMark.None;
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["HeroFollowRequest"] = (client, body) => FollowAsync(client, body.Long());
@@ -28,6 +28,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         if (error == FollowerAnswer.Ok)
         {
             hero = characters.Of(character.AccountId).First(each => each.Id == id);
+            client.HeroQuests.TryRemove(id, out _);
             await world.ShowHeroAsync(client, hero);
             error = await parties.FollowAsync(client, hero.Id, SheetOf(hero with { Place = character.Place }));
             log($"character {character.Id} is with its hero {hero.Id} now: {error}");
@@ -65,26 +66,30 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         return [.. With(client).Select(hero =>
         {
             var bag = items.Of(hero);
-            return challengers.Of(hero, client, items.BuildsOf(hero, bag)) with
+            var builds = items.BuildsOf(hero, bag);
+            return challengers.Of(hero, client, builds) with
             {
-                Hero = hero, HeroItems = bag is null ? null : bag.Count,
+                Hero = hero, HeroItems = bag is null ? null : bag.Count, Look = world.LookOf(hero, builds) with { Guild = GuildOf(hero.Id), IsHero = true },
             };
         })];
     }
 
+    /// <summary>A hero has gone up: its client, and those of its party, see it as it is now.</summary>
+    public async Task RiseAsync(WakfuConnection client, WakfuCharacter hero)
+    {
+        if (Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero))) is { } health)
+            await client.SendAsync(new HealthNow(hero.Id, health, health));
+        await parties.ChangeAsync(client, hero.Id, hero.Id, SheetOf(hero with { Place = client.Character?.Place ?? hero.Place }));
+    }
+
     /// <summary>A hero learns from a fight.</summary>
     /// <returns>What it knew before.</returns>
-    public async Task<long> EarnAsync(WakfuConnection client, long id, long earned)
+    public long Earn(WakfuConnection client, long id, long earned)
     {
         if (client.Character is not { } character || characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id) is not { } hero)
             return 0;
         if (earned > 0)
-        {
-            WakfuCharacter wiser = hero with { Experience = hero.Experience + earned };
-            characters.Save(wiser);
-            await Learning.TellAsync(client, wiser, earned);
-        }
-
+            characters.Save(hero with { Experience = hero.Experience + earned });
         return hero.Experience;
     }
 }

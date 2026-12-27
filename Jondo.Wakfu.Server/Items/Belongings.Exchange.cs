@@ -17,6 +17,67 @@ public sealed partial class Belongings
         _preview = true;
     }
 
+    /// <summary>Changes the things of two characters of a player at once: either all of it is kept, or nothing has changed.</summary>
+    /// <param name="how">Does it with the two of them, and says whether it can be.</param>
+    private static bool Together(Belongings one, Belongings other, Func<Belongings, Belongings, bool> how)
+    {
+        var (first, second) = (new Belongings(one), new Belongings(other));
+        if (!how(first, second))
+            return false;
+        List<OwnedItem> before = [], after = [];
+        first.ChangesSince(one, before, after);
+        second.ChangesSince(other, before, after);
+        if (!one._store.Replace(before, after))
+            return false;
+        first.ApplyTo(one);
+        second.ApplyTo(other);
+        return true;
+    }
+
+    /// <summary>Hands things of the bags to another character of the same player: with those alike, or wherever there is room.</summary>
+    /// <param name="into">The bag they should go to, if they have room there.</param>
+    /// <returns>What changes for the one and for the other; what cannot go stays.</returns>
+    public (IReadOnlyList<ItemChange> Gone, IReadOnlyList<ItemChange> Come) Hand(Belongings other, IEnumerable<long> uids, long into)
+    {
+        List<ItemChange> gone = [], come = [];
+        if (!IsAnother(other))
+            return (gone, come);
+        bool done = Together(this, other, (own, its) =>
+        {
+            foreach (long uid in uids.Distinct())
+            {
+                if (own.Find(uid) is not { Bag: > 0, Locked: false } item || !own.MayGoTo(its, item))
+                    continue;
+                if (its.Find(into) is { Bag: OwnedItem.IsBag } wanted && its.Fits(wanted, item.Kind) && its.FreePlace(wanted) is { } place)
+                {
+                    own.GiveTo(its, item, into, place);
+                    come.Add(new ItemPut(item.Sheet, into, place, Quiet: true));
+                }
+                else if (its.HasRoom(item, item.Quantity))
+                {
+                    own.Drop(item);
+                    come.AddRange(its.Add(item.Kind, item.Quantity, out _, item with { Owner = its.Owner }));
+                }
+                else
+                    continue;
+                gone.Add(new ItemGone(uid));
+            }
+
+            return gone.Count > 0;
+        });
+        return done ? (gone, come) : ([], []);
+    }
+
+    /// <summary>Puts among its equipment something of the bags of another character of the same player.</summary>
+    /// <returns>What changes for that one; null when it cannot be.</returns>
+    public ItemChange? WearFrom(Belongings other, long uid) => Together(other, this, (its, own) =>
+    {
+        if (its.Find(uid) is not { Bag: > 0, Quantity: 1 } item || !its.MayGoTo(own, item))
+            return false;
+        its.GiveTo(own, item with { Locked = false }, OwnedItem.Worn, 0);
+        return true;
+    }) ? new ItemGone(uid) : null;
+
     internal static bool Exchange(ExchangeOffer first, ExchangeOffer second, out List<ItemChange> one, out List<ItemChange> two)
     {
         one = [];

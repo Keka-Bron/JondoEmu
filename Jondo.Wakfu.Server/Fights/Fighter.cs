@@ -115,6 +115,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>The character it is, when it goes along with another one of its player's.</summary>
     public Characters.WakfuCharacter? Hero { get; init; }
 
+    /// <summary>What the other players see of a hero, who is not in the world but in its fights.</summary>
+    public CharacterSheet? Look { get; init; }
+
     /// <summary>A following hero shares its leader's connection, but carries its own items.</summary>
     public Func<int, int>? HeroItems { get; init; }
 }
@@ -474,6 +477,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         {
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
         }.Pack())
+        : Who.Hero is not null ? Who.Look is not { } look ? null
+            : new SpawnedActor(ActorKind.Player, Id, (look with { World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction }).ForOthers())
         : Who is not { Kind: ActorKind.Companion, Client.Character: { } character } ? null
         : new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
         {

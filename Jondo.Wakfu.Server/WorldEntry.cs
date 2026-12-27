@@ -115,6 +115,13 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;
     }
 
+    /// <summary>What the others see of a character that is not the one its player leads.</summary>
+    public CharacterSheet LookOf(WakfuCharacter character, CharacterBuilds builds) => SheetOf(character) with
+    {
+        Worn = builds.Seen, Outfit = OutfitOf(character), LoweredLevel = builds.Current.Level is int level && level > 0 && level < LevelOf(character) ? level : 0,
+        Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet, Lineage = LineageOf(character, builds),
+    };
+
     /// <summary>The dragons of a Bellaphone, for its player; the others only need the one it follows.</summary>
     internal static LineageSheet? LineageOf(WakfuCharacter character, CharacterBuilds? builds, QuestLog? log = null) => character.Breed != Data.Lineage.Breed ? null
         : new LineageSheet(log is null ? new Dictionary<int, int>() : Enumerable.Range(1, Dragons).ToDictionary(each => each, each => PlayerQuestions.LineageLevel(log, each)), builds?.Current.Mechanic ?? 0);
@@ -148,6 +155,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             (client.Character, client.Belongings, client.Builds, client.Quests, client.Outfit, client.Guild) = (hero, belongings, builds, done, outfit, guild);
             (client.Rides, client.Emote, client.Rests, client.Strength, client.TalksTo) = (false, null, false, 100, default);
             client.Walk = [];
+            client.HeroQuests.Clear();
         };
     }
 

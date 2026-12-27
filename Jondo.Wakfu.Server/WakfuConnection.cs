@@ -45,6 +45,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Whether its character is on its mount.</summary>
     public bool Rides { get; set; }
 
+    /// <summary>Whether its player got on a mount and has not got off since: then it rides again after whatever makes it get off.</summary>
+    public bool LikesToRide { get; set; }
+
     /// <summary>Whether it has read what the operator says to those who come to play.</summary>
     internal bool IsWelcome { get; set; }
 
@@ -65,6 +68,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>What its character has done of its quests.</summary>
     public Quests.QuestLog? Quests { get; set; }
+
+    /// <summary>And those of the heroes that are with it, since they are.</summary>
+    internal System.Collections.Concurrent.ConcurrentDictionary<long, Quests.QuestLog> HeroQuests { get; } = [];
 
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
@@ -106,8 +112,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
-        (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
+        (Rides, LikesToRide, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, false, 100);
         States.Clear();
+        HeroQuests.Clear();
         _waiting.Clear();
     }
 
@@ -127,8 +134,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
             return;
         IEnumerable<IToClient>? apart = message switch
         {
-            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
-            HeroInventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId, all.Changes, own => all with { Changes = own }),
+            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId != 0 ? all.CharacterId : Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
             _ => null,
         };
         if (apart is not null)
