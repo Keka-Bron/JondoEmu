@@ -10,7 +10,27 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
 {
     public Resource Kind { get; } = kind;
     public Place Place { get; } = place;
-    public int Step { get; set; } = step;
+    public int Step
+    {
+        get;
+        set
+        {
+            field = value;
+            _drawn = false;
+        }
+    } = step;
+
+    private bool _drawn;
+
+    /// <summary>Whether it goes on to its rare step, drawn only once: nobody gets seeds of a rare one, and drawn again and again they would all be.</summary>
+    public bool IsLucky(double chance)
+    {
+        if (_drawn)
+            return false;
+        _drawn = true;
+        return Random.Shared.NextDouble() < chance;
+    }
+
     public DateTimeOffset GrowsAt { get; set; }
 
     /// <summary>Who is getting something of it.</summary>
@@ -361,14 +381,14 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    private static int? NextOf(GrowingResource resource)
+    internal static int? NextOf(GrowingResource resource)
     {
         if (resource.Always > 0)
             return resource.Step == resource.Always ? null : resource.Always;
         if (resource.Step == Resource.Taken)
             return 1;
         int next = resource.Step + 1;
-        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && Random.Shared.NextDouble() >= Rare) ? null : next;
+        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && !resource.IsLucky(Rare)) ? null : next;
     }
 
     internal static IEnumerable<GrowingResource> VisibleTo(WakfuConnection client, IEnumerable<GrowingResource> changes)

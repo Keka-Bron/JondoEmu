@@ -9,6 +9,25 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class CellEncounterTests
 {
+    /// <summary>The card of the Ecaflip that calls one cat on the first free cell around somebody.</summary>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(0, 4)]
+    public void A_group_that_goes_by_cells_does_as_many_as_it_may_in_all_of_them_together(int most, int called)
+    {
+        var (fight, me, _, _) = Party();
+        var group = Does(EffectAction.Group, EffectTargets.InArea, most, 1, 0) with { Area = AreaShape.Ring, AreaSize = [1, 1] };
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, 23, -2) with { Id = 2, Criterion = "IsTargetCellFree()" };
+        var spell = Spell(group) with
+        {
+            SummonOf = (id, level) => new Challenger(0, ActorKind.Monster, id, level, default) { Health = 10 },
+            Inside = _ => [call],
+        };
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        Assert.Equal(called, fight.Fighters.Count(each => each.Summoner == me));
+    }
+
     [Fact]
     public void A_drawn_cell_group_checks_free_cells_even_when_the_origin_is_occupied()
     {

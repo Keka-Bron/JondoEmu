@@ -17,7 +17,10 @@ public static class SpellDeck
     public static SpellSheet Of(SpellBook book, int breed, int level, IReadOnlyList<Build> builds) =>
         new(level, [.. book.Of(breed, level).Select(spell => spell.Id)]) { Decks = [.. builds.Select(build => Of(book, breed, level, build))] };
 
-    /// <summary>The spells of a build: those the player has chosen, else the first of its breed.</summary>
+    /// <summary>
+    /// The spells of a build: those the player has chosen, else the first of its breed. It goes with the level the build is
+    /// kept at, if any: with a number there the client opens no more spells nor places when the character gains a level.
+    /// </summary>
     public static DeckSheet Of(SpellBook book, int breed, int level, Build build)
     {
         level = build.LevelAt(level);
@@ -32,7 +35,7 @@ public static class SpellDeck
             HashSet<int> seen = [];
             return [.. saved.Select((id, slot) => Fits(own, passive, open, seen, id, slot) ? id : 0)];
         }
-        return new DeckSheet(build.Index, level, Choose(build.Active, false), Choose(build.Passive, true), build.Mechanic);
+        return new DeckSheet(build.Index, build.Level > 0 ? level : build.Level, Choose(build.Active, false), Choose(build.Passive, true), build.Mechanic);
     }
 
     /// <summary>Whether a character could have those spells at hand, each in a place it can already use.</summary>

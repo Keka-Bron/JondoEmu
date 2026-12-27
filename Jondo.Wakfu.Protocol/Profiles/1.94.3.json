@@ -2,6 +2,7 @@
   "version": "1.94.3",
   "toClient": {
     "ExperienceGain": { "opcode": 13361, "class": "cyq" },
+    "SpellsLearned": { "opcode": 12434, "class": "cwC" },
     "HealthNow": { "opcode": 13091, "class": "cvT" },
     "FightCreation": { "opcode": 13041, "class": "cxX" },
     "FightCreationEnd": { "opcode": 12852, "class": "cxT" },

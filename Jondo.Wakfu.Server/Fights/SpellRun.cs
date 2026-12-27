@@ -371,11 +371,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return new Outcome(true);
             default:                                     // a group told to go by cells and not by targets
                 if (EffectAction.Gathers(effect.Action))
-                    return Together(AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), cell =>
-                    {
-                        Scene there = scene with { Cell = cell, Target = null };
-                        return LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true) : Children(effect, there, deep);
-                    });
+                {
+                    Cell[] around = [.. AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>()];
+                    Scene there = scene with { Target = null };
+                    return LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true, around) : Children(effect, there, deep, cells: around);
+                }
                 break;
         }
 
@@ -1035,7 +1035,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     /// <summary>What a group does: all of it, only so many, or some by lot; and now and then with its two people changed over.</summary>
     /// <param name="own">Whether it has worked out a level for them; if not, theirs is that of what all of it comes from.</param>
-    private Outcome Children(SpellEffect group, Scene scene, int deep, bool own = false)
+    /// <param name="cells">Where a group that goes by cells tries each of its effects; as many as it may do are for all of them together.</param>
+    private Outcome Children(SpellEffect group, Scene scene, int deep, bool own = false, IReadOnlyList<Cell>? cells = null)
     {
         int outer = scene.Level;
         int Says(int index, int otherwise) => ValueOf(group, index, outer) ?? otherwise;
@@ -1077,9 +1078,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         int count = 0;
         Outcome sum = default;
         Fighter? created = null;
-        foreach (SpellEffect child in children)
+        foreach (var (child, at) in children.SelectMany(child => cells is null ? [(child, (Cell?)null)] : cells.Select(cell => (child, (Cell?)cell))))
         {
-            if (!EffectAction.IsOnCells(group) && scene.Target is { } where) // it may have been moved by the one before
+            if (at is { } spot)
+                scene = scene with { Cell = spot };
+            else if (!EffectAction.IsOnCells(group) && scene.Target is { } where) // it may have been moved by the one before
                 scene = scene with { Cell = where.Cell };
             var here = created is not null && child.Action == EffectAction.PutState ? scene with { Target = created } : scene;
             bool screened = (byLot || group.Action == EffectAction.GroupSomeByLot) && here.Target == scene.Target

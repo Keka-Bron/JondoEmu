@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
@@ -18,7 +19,7 @@ public sealed class ClassDeckTests
             var high = SpellDeck.Of(book, breed, 60, original);
             var scaled = new Build(1, "Lower") { Level = 20, Active = high.Active, Passive = high.Passive };
             var sheet = SpellDeck.Of(book, breed, 60, [original, scaled]);
-            Assert.Equal(60, sheet.Decks[0].Level);
+            Assert.Equal(BuildSheet.OwnLevel, sheet.Decks[0].Level);
             Assert.Equal(20, sheet.Decks[1].Level);
             Assert.True(SpellDeck.Allows(book, breed, 20, sheet.Decks[1]));
             Assert.Equal(high.Active, scaled.Active);

@@ -301,7 +301,7 @@ public sealed class AskTests : IAsyncLifetime
             }
             await client.SayAsync("DeckSpellRequest", WorldChannel, new WireWriter().Int(move).Long(id).Int(0).Int(0).ToArray());
             WireReader now = await client.WaitForAsync("DeckNow");
-            Assert.Equal((id, 0, 60), (now.Long(), now.Int(), now.Short()));
+            Assert.Equal((id, 0, BuildSheet.OwnLevel), (now.Long(), now.Int(), now.Short()));
             int[] ReadSlots() => [.. Enumerable.Range(0, now.Int()).Select(_ => now.Int())];
             var active = ReadSlots();
             var passives = ReadSlots();
@@ -347,7 +347,7 @@ public sealed class AskTests : IAsyncLifetime
             await client.WaitForAsync("FightCreationEnd");
             await client.SayAsync("DeckSpellRequest", WorldChannel, asked);
             WireReader now = await client.WaitForAsync("DeckNow");
-            Assert.Equal((id, 0, 60, deck.Active.Count), (now.Long(), now.Int(), now.Short(), now.Int()));
+            Assert.Equal((id, 0, BuildSheet.OwnLevel, deck.Active.Count), (now.Long(), now.Int(), now.Short(), now.Int()));
             Assert.Equal((deck.Active[0], other), (now.Int(), now.Int()));
             Assert.Contains(_server.Parts.Fights.Of(side)!.FighterOf(side)!.Castable, spell => spell.Id == other);
             Assert.DoesNotContain(_server.Parts.Fights.Of(side)!.FighterOf(side)!.Castable, spell => spell.Id == deck.Active[1]);

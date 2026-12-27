@@ -47,6 +47,17 @@ public sealed record LineageSheet(IReadOnlyDictionary<int, int> Levels, int Acti
     }
 }
 
+/// <summary>The spells a character did not have before. Its client says so in the chat, and lets them be put at hand.</summary>
+public sealed record SpellsLearned(long CharacterId, int Level, IReadOnlyList<int> Spells) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(CharacterId);
+        foreach (int spell in Spells)
+            writer.Int(spell).Long(spell).Short(Level);
+    }
+}
+
 /// <summary>The spells a character has, all at one level, and which of them are ready to be used in each build.</summary>
 /// <param name="All">Every one it has; each goes by its own number, which is also what the client says to cast it.</param>
 public sealed record SpellSheet(int Level, IReadOnlyList<int> All)

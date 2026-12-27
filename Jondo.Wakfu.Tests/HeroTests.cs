@@ -442,7 +442,7 @@ public sealed class HeroTests : IAsyncLifetime
             return;
         }
         WireReader now = await client.WaitForAsync("DeckNow");
-        Assert.Equal((_hero, 0, 60), (now.Long(), now.Int(), now.Short()));
+        Assert.Equal((_hero, 0, BuildSheet.OwnLevel), (now.Long(), now.Int(), now.Short()));
         var (saved, _) = _store.Storage.Builds.Of(_hero);
         var updated = saved.Single(build => build.Index == 0);
         var changed = passive ? updated.Passive : updated.Active;

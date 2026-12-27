@@ -13,6 +13,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
 {
     public Challengers? Challengers { get; set; }
 
+    /// <summary>Tells of what is learned.</summary>
+    public Learning Learning { get; set; } = new();
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
         handlers["HeroFollowRequest"] = (client, body) => FollowAsync(client, body.Long());
 
@@ -77,8 +80,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
             return 0;
         if (earned > 0)
         {
-            characters.Save(hero with { Experience = hero.Experience + earned });
-            await client.SendAsync(new ExperienceGain(hero.Id, earned, Experience.LevelAt(hero.Experience + earned) - Experience.LevelAt(hero.Experience)));
+            WakfuCharacter wiser = hero with { Experience = hero.Experience + earned };
+            characters.Save(wiser);
+            await Learning.TellAsync(client, wiser, earned);
         }
 
         return hero.Experience;

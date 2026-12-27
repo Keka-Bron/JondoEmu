@@ -439,6 +439,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MeetAsync = _fights.MeetAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
+        _fights.Back = _residents.OutOfFightAsync;
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.Won = async (client, beaten, group) =>
         {
@@ -458,6 +459,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = _decks.Spells = spells;
+        _fights.Learning = _heroes.Learning = _quests.Learning = new Learning { Spells = spells };
         _quests.UseClient(folder);
         _devices.UseClient(folder);
         _uses.UseClient(folder);
