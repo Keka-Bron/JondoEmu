@@ -179,7 +179,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
         await population.Monsters!.TellTrappedAsync(group, monster);
         foreach (var (item, quantity) in _loot.GetValueOrDefault(trap.LootList)?.Draw(Random.Shared) ?? [])
-            await items.GiveAsync(client, item, (await ShareAsync(client, item, More(client, trap.Craft, quantity))).Own);
+            await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, trap.Craft, quantity))).Own, trap.Craft);
         await LearnAsync(client, trap.Craft, CraftExperience.Gain(LevelOf(client, trap.Craft), trap.Level, trap.Ratio));
         await quests.GatheredAsync(client, trap.Id);
     }
@@ -370,7 +370,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             {
                 int count = extra > 0 && list.Entries.Any(entry => entry.Item == item && entry.List is null && entry.Fewest == 1 && entry.Most == 3)
                     ? Random.Shared.Next(1, 4 + extra) : quantity;
-                await items.GiveAsync(client, item, (await ShareAsync(client, item, More(client, collect.Craft, count))).Own);
+                await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, collect.Craft, count))).Own, collect.Craft);
             }
         }
         await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));

@@ -235,7 +235,13 @@ public sealed class CraftTests : IAsyncLifetime
             await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await me.WaitForAsync("ResourcesAppear");
             WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == id);
-            await _server.Parts.Residents.GiveAsync(side, seed.Id, 5);
+            await _server.Items.GiveGatheredAsync(side, seed.Id, 5, craft: 64);
+            WireReader gathered = await me.WaitForAsync("CollectDone");       // its client makes a shortcut of it
+            (_, byte done, _, _, byte craft, _, _) = (gathered.Int(), gathered.Byte(), gathered.Int(), gathered.Int(), gathered.Byte(), gathered.Byte(), gathered.Short());
+            Assert.Equal((5, 64, 1), (done, craft, gathered.Short()));
+            (long told, int kind, byte count) = (gathered.Long(), gathered.Int(), gathered.Byte());
+            Assert.Equal((seed.Id, 5), (kind, count));
+            Assert.Contains(side.Belongings!.Bags.ToList(), bag => side.Belongings.In(bag.Uid).Any(item => item.Uid == told));
             long uid = side.Belongings!.Bags.ToList().SelectMany(bag => side.Belongings.In(bag.Uid)).First(item => item.Kind == seed.Id).Uid;
             Task PlantAsync(int x, int y) =>
                 me.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(seed.Actions.First(action => action.Kind == seeds).Id).Long(uid).Int(x).Int(y).ToArray());

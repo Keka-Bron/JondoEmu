@@ -351,6 +351,7 @@
     "CharacterList": { "opcode": 22422, "class": "cHh" },
     "CharacterRenameResult": { "opcode": 22992, "class": "cHd" },
     "CharacterCreationResult": { "opcode": 23450, "class": "cGZ" },
+    "CollectDone": { "opcode": 13351, "class": "cDw" },
     "LookChangeWait": { "opcode": 12410, "class": "cDr" },
     "LookChangeStarts": { "opcode": 23395, "class": "cDq" },
     "WhoIsResult": { "opcode": 23855, "class": "cHz" },

@@ -436,6 +436,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     /// <summary>For whoever plays against it from the same program.</summary>
     internal CraftHandler Crafts => _crafts;
+    internal ItemHandler Items => _items;
 
     internal ChallengeHandler Challenges => _challenges;
 
