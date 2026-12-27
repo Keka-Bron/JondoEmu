@@ -142,7 +142,7 @@ public sealed class ExchangeHandler(ItemHandler items, Population population, Ac
         lock (_gate)
         {
             item = client.Belongings?.Find(uid);
-            if ((exchange = Running(client, id)) is null || item is null || item.Bag <= 0 || client.Belongings!.KindOf(item) is not { CanBeTraded: true })
+            if ((exchange = Running(client, id)) is null || item is null || item.Locked || item.Bag <= 0 || client.Belongings!.KindOf(item) is not { CanBeTraded: true })
                 return;
             Dictionary<long, int> put = exchange.Of(client).Items;
             more = Math.Min(quantity <= 0 ? item.Quantity : quantity, item.Quantity - put.GetValueOrDefault(uid));

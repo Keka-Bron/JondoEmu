@@ -117,11 +117,14 @@ public sealed class MarketTests : IAsyncLifetime
             Assert.Equal((1, 0), (summary.Int(), summary.Int()));       // on sale, and over
             Assert.Equal(MarketAnswer.Done, await AskAsync(first, "MarketSalesKamasRequest", [], "MarketSalesKamasResult"));
             Assert.Equal(1_500, _store.Storage.Items.Kamas(staff));
+            Assert.Equal(MarketAnswer.Done, await AskAsync(first, "MarketSalesKamasRequest", [], "MarketSalesKamasResult"));
+            Assert.Equal(1_500, _store.Storage.Items.Kamas(staff));
 
             _clock.Later = TimeSpan.FromDays(29);
             await first.SayAsync("MarketExpiredEntriesRequest", WorldChannel, Page().ToArray());
             Assert.Equal(3, (await ListAsync(first, "MarketExpiredEntries")).Rows.Single().Number(6));
             Assert.Equal(MarketAnswer.Done, await AskAsync(first, "MarketExpiredEntryRequest", new WireWriter().Bool(true).ToArray(), "MarketExpiredEntryResult"));
+            Assert.Equal(MarketAnswer.UnknownEntry, await AskAsync(first, "MarketExpiredEntryRequest", new WireWriter().Bool(true).ToArray(), "MarketExpiredEntryResult"));
             Assert.Equal(5, _store.Storage.Items.Of(firstId).Where(item => item.Kind == Straw).Sum(item => item.Quantity));
 
             await first.SayAsync("MarketHistoryRequest", WorldChannel, Page().ShortText("").Byte(255).Byte(255).Long(-1).Long(-1).Byte(4).ToArray());
@@ -162,9 +165,11 @@ public sealed class MarketTests : IAsyncLifetime
             await second.SayAsync("MarketPurchasesRequest", WorldChannel, Page().ToArray());
             byte[] bought = Number((await ListAsync(second, "MarketPurchases")).Rows.Single().Number(1)!.Value);
             Assert.Equal(MarketAnswer.Done, await AskAsync(second, "MarketPurchaseTakeRequest", new WireWriter().Bool(false).Block(bought).ToArray(), "MarketPurchaseTakenResult"));
+            Assert.Equal(MarketAnswer.UnknownEntry, await AskAsync(second, "MarketPurchaseTakeRequest", new WireWriter().Bool(false).Block(bought).ToArray(), "MarketPurchaseTakenResult"));
             Assert.Equal(4, _store.Storage.Items.Of(secondId).Single(item => item.Kind == Straw).Quantity);
 
             Assert.Equal(MarketAnswer.Done, await AskAsync(second, "MarketOfferCancelRequest", new WireWriter().Long(uid).ToArray(), "MarketOfferCancelResult"));
+            Assert.Equal(MarketAnswer.UnknownOffer, await AskAsync(second, "MarketOfferCancelRequest", new WireWriter().Long(uid).ToArray(), "MarketOfferCancelResult"));
             Assert.Equal(700 + 100, _store.Storage.Items.Kamas(5));                      // what nobody has given
         }
     }

@@ -97,27 +97,46 @@ public sealed class SqliteItems : IWakfuItems
             return false;
         using var db = Open();
         using var transaction = db.BeginTransaction();
-        bool Move(long account, long debit, long credit)
-        {
-            if (debit == 0 && credit == 0)
-                return true;
-            Run(db, transaction, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", account));
-            return Run(db, transaction, """
-                UPDATE WakfuPurses SET Kamas = Kamas - $debit + $credit
-                WHERE AccountId = $account AND Kamas >= $debit AND Kamas - $debit <= $limit
-                """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
-        }
-        if (!Move(first, offered, returned) || !Move(second, returned, offered))
+        if (!Move(db, transaction, first, offered, returned) || !Move(db, transaction, second, returned, offered)
+            || !Replace(db, transaction, before, after))
             return false;
+        transaction.Commit();
+        return true;
+    }
+
+    internal static bool Move(SqliteConnection db, SqliteTransaction transaction, long account, long debit, long credit)
+    {
+        if (debit < 0 || credit < 0)
+            return false;
+        if (debit == 0 && credit == 0)
+            return true;
+        Run(db, transaction, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", account));
+        return Run(db, transaction, """
+            UPDATE WakfuPurses SET Kamas = Kamas - $debit + $credit
+            WHERE AccountId = $account AND Kamas >= $debit AND Kamas - $debit <= $limit
+            """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
+    }
+
+    internal static bool Replace(SqliteConnection db, SqliteTransaction transaction,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    {
+        // Compare the entire offered item, including changes made without moving a stack.
         foreach (var old in before)
             if (Run(db, transaction, """
                 DELETE FROM WakfuItems WHERE Uid = $uid AND Owner = $owner AND Kind = $kind
-                    AND Quantity = $quantity AND Bag = $bag AND Place = $place
+                    AND Quantity = $quantity AND Bag = $bag AND Place = $place AND Locked = $locked
+                    AND Damage = $damage AND Resistance = $resistance AND Sockets = $sockets
+                    AND Pet IS $pet AND Companion IS $companion
                 """, ("$uid", old.Uid), ("$owner", old.Owner), ("$kind", old.Kind), ("$quantity", old.Quantity),
-                ("$bag", old.Bag), ("$place", old.Place)) != 1)
+                ("$bag", old.Bag), ("$place", old.Place), ("$locked", old.Locked), ("$damage", old.Damage),
+                ("$resistance", old.Resistance), ("$sockets", TextOf(old)),
+                ("$pet", old.Pet is null ? DBNull.Value : JsonSerializer.Serialize(old.Pet)),
+                ("$companion", old.Companion is { } xp ? xp : DBNull.Value)) != 1)
+                return false;
+        foreach (var item in after)
+            if (Run(db, transaction, "UPDATE WakfuItems SET Uid = Uid WHERE Uid = $uid", ("$uid", item.Uid)) != 0)
                 return false;
         Save(db, transaction, after, []);
-        transaction.Commit();
         return true;
     }
 
@@ -134,9 +153,7 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteTransaction all = db.BeginTransaction();
-        Run(db, all, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", accountId));
-        if (Run(db, all, "UPDATE WakfuPurses SET Kamas = Kamas + $amount WHERE AccountId = $account AND Kamas + $amount >= 0",
-                ("$account", accountId), ("$amount", amount)) == 0)
+        if (amount == long.MinValue || !Move(db, all, accountId, Math.Max(0, -amount), Math.Max(0, amount)))
             return null;
         all.Commit();
         return Kamas(accountId);

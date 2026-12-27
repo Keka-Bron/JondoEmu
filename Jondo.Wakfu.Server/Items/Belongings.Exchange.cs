@@ -41,11 +41,35 @@ public sealed partial class Belongings
         return true;
     }
 
+    internal bool Settle(Trade.IWakfuDeals market, long account, long amount, IReadOnlyList<Trade.Deal> expected,
+        IReadOnlyList<Trade.Deal> changes, IReadOnlyList<OwnedItem> outgoing, OwnedItem? incoming, out List<ItemChange> news)
+    {
+        news = [];
+        var preview = new Belongings(this);
+        foreach (var stack in outgoing)
+        {
+            if (preview.Find(stack.Uid) is not { Locked: false, Bag: > 0 } item || stack.Quantity <= 0
+                || stack.Quantity > item.Quantity || item with { Quantity = stack.Quantity } != stack
+                || KindOf(item) is not { CanBeTraded: true } || ForQuests(item.Kind) != null)
+                return false;
+            news.AddRange(preview.Remove(stack.Uid, stack.Quantity));
+        }
+        if (incoming != null && (incoming.Quantity <= 0 ||
+            !preview.Receive([incoming with { Uid = _store.NextUid(), Locked = false }], news)))
+            return false;
+        List<OwnedItem> before = [], after = [];
+        preview.ChangesSince(this, before, after);
+        if (!market.Settle(account, amount, before, after, expected, changes))
+            return false;
+        preview.ApplyTo(this);
+        return true;
+    }
+
     private bool OfferItems(IReadOnlyDictionary<long, int> items, List<OwnedItem> sent, List<ItemChange> news)
     {
         foreach (var (uid, quantity) in items)
         {
-            if (Find(uid) is not { Bag: > 0 } item || quantity <= 0 || quantity > item.Quantity
+            if (Find(uid) is not { Bag: > 0, Locked: false } item || quantity <= 0 || quantity > item.Quantity
                 || KindOf(item) is not { CanBeTraded: true } || ForQuests(item.Kind) != null)
                 return false;
             news.AddRange(Remove(uid, quantity));
