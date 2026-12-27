@@ -180,12 +180,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         effect.Criterion.Length == 0
         || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause).Answer);
 
-    // A group can start on an occupied fighter and then draw free cells around it.
-    // Only defer cell predicates. A condition on the caster alone is checked once.
+    // A group can start on an occupied fighter and then draw cells relative to that fighter.
+    // Check geometry and the prospective target at each candidate, before the draw.
     private static bool TestsEachCell(SpellEffect effect) => effect.Action == EffectAction.GroupOnCells
-        && (effect.Criterion.Contains("IsTargetCellFree", StringComparison.OrdinalIgnoreCase)
-            || effect.Criterion.Contains("IsFreeCell", StringComparison.OrdinalIgnoreCase)
-            || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase));
+        && (effect.Targets.HasFlag(EffectTargets.EffectArea) || CellTests.Any(test => effect.Criterion.Contains(test, StringComparison.OrdinalIgnoreCase)));
+
+    private static readonly string[] CellTests = ["IsTargetCellFree", "IsFreeCell", "CellContains", "HasLineOfSight", "IsObstacle",
+        "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea", "\"target\"", "'target'"];
 
     /// <summary>What needs a place more than somebody on it.</summary>
     private Outcome OnCell(SpellEffect effect, Scene scene, int deep)
@@ -209,11 +210,28 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 IEnumerable<Cell> cells = effect.Area == AreaShape.Nothing && (zones || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase))
                     ? fight.Zones.Select(zone => zone.Cell).Distinct()
                     : AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>();
-                Fighter? At(Cell cell) => zones ? fight.Zones.FirstOrDefault(zone => zone.Cell == cell)?.Body : fight.StandingAt(cell);
-                var eligible = cells.Where(cell => (!(zones || needsSomebody) || At(cell) is not null)
-                    && (!check || Allows(effect, scene with { Cell = cell }, At(cell)))).OrderBy(_ => fight.Next(int.MaxValue));
+                // Several zones can share a cell. Pick one that satisfies the condition, once per cell.
+                IEnumerable<Scene> Eligible()
+                {
+                    foreach (Cell cell in cells)
+                    {
+                        IEnumerable<Fighter?> at = zones ? fight.Zones.Where(zone => zone.Cell == cell).Select(zone => zone.Body)
+                            : [fight.StandingAt(cell)];
+                        foreach (var target in at)
+                        {
+                            if (target is null && needsSomebody)
+                                continue;
+                            var candidate = scene with { Cell = cell, Target = target };
+                            if (check && !Allows(effect, candidate, target))
+                                continue;
+                            yield return candidate;
+                            break;
+                        }
+                    }
+                }
+                var eligible = Eligible().OrderBy(_ => fight.Next(int.MaxValue));
                 return Together(most > 0 ? eligible.Take(most) : eligible,
-                    cell => Children(effect, scene with { Cell = cell, Target = At(cell) }, deep));
+                    candidate => Children(effect, candidate, deep));
             case EffectAction.Summon:
                 return new Outcome(Summon(effect, scene));
             case EffectAction.SummonCaptive:
