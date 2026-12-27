@@ -97,7 +97,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public void StepOut()
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
-        (Outfit, Guild, Walk) = (OutfitSheet.None, GuildMark.None, []);
+        (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
         (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
         States.Clear();
         _waiting.Clear();

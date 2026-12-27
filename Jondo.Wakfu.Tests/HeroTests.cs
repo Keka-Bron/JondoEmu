@@ -303,6 +303,37 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Changing_leaders_keeps_the_destination_but_ends_the_old_walk()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("WalkRequest", WorldChannel, Walk(Here, 1));
+        await SettleAsync(client);
+        var player = Of(Player);
+        Place destination = player.Character!.Place;
+        Assert.NotEqual(Here, destination);
+        Assert.Contains(Here, player.Walk);
+
+        await ChangeAsync(client, _hero);
+        Assert.Equal(destination, player.Character!.Place);
+        Assert.Empty(player.Walk);
+        await client.SayAsync("WalkRequest", WorldChannel, Walk(Here, 1));
+        Assert.Equal(_hero, (await client.WaitForAsync("ActorTeleport")).Long());
+        Assert.Equal(destination, player.Character!.Place);
+    }
+
+    [Fact]
+    public async Task Returning_to_character_selection_forgets_the_last_dialogue_target()
+    {
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        var player = Of(Player);
+        player.TalksTo = Here;
+        await client.SayAsync("LeaveWorldRequest", WorldChannel, [0]);
+        await client.WaitForAsync("CharacterList");
+        Assert.Null(player.Character);
+        Assert.Equal(default, player.TalksTo);
+    }
+
+    [Fact]
     public async Task The_hero_walks_and_both_are_right_after_the_connection_is_lost()
     {
         using FakeClient near = await EnterAsync("other", _other, "Selmaris");
@@ -422,6 +453,29 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Contains(spells, spell => spell.Id == move);
         Assert.DoesNotContain(spells, spell => spell.Id == slots[0]);
         Assert.Same(leader, owner.Builds.Current);
+    }
+
+    [Fact]
+    public async Task The_previous_leader_keeps_its_own_items_as_a_follower_in_combat()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        const int balm = 9748;
+        owner.Belongings!.Add(balm, 3, out int left);
+        Assert.Equal(0, left);
+        await ChangeAsync(client, _hero);
+        Assert.Equal(0, owner.Belongings!.Count(balm));
+        await _server.Parts.Fights.MeetAsync(owner, [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id],
+            new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        var follower = fight.Fighters.Single(each => each.Id == _first);
+        var leader = fight.Fighters.Single(each => each.Id == _hero);
+        var spell = SpellRunTests.Spell() with { Criterion = $"GetItemQuantity({balm}) == 3" };
+        Assert.True(fight.MeetsCondition(follower, spell, leader.Cell));
+        Assert.False(fight.MeetsCondition(leader, spell, follower.Cell));
     }
 
     [Fact]
