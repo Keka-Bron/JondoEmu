@@ -600,8 +600,8 @@ namespace Jondo.Unity.Server.Managers
                                 group.Members.RemoveRange(size, group.Members.Count - size);
                                 incarnamTrimmed++;
                             }
-                            TryOsatopiaWild(mapId, group);
                         }
+                        TryOsatopiaWild(mapId, group);
 
                         if (!_mapMobs.ContainsKey(mapId))
                             _mapMobs[mapId] = new List<MobGroup>();
@@ -1669,7 +1669,7 @@ namespace Jondo.Unity.Server.Managers
                 });
             }
 
-            if (_incarnam.Contains(mapId)) TryOsatopiaWild(mapId, group);
+            TryOsatopiaWild(mapId, group);
             return group.Members.Count == 0 ? null : group;
         }
 
@@ -1677,10 +1677,9 @@ namespace Jondo.Unity.Server.Managers
         // or quest-specific groups. No mutation of MapMobs or of a spawned group.
         private static void TryOsatopiaWild(long mapId, MobGroup group)
         {
-            if (!OsatopiaSeason.Enabled || DungeonManager.IsRoom(mapId)
-                || !_monsters.TryGetValue(OsatopiaSeason.Wild, out var wild)) return;
+            if (!OsatopiaSeason.Enabled || DungeonManager.IsRoom(mapId)) return;
             var map = MapManager.GetMapInfo(mapId);
-            if (map == null || !OsatopiaSeason.WildArea(map.SubAreaId)
+            if (map == null || !_monsters.TryGetValue(OsatopiaSeason.WildFor(map.SubAreaId), out var wild)
                 || !_subareaRosters.TryGetValue(OsatopiaSeason.Habitat(map.SubAreaId), out var regular)) return;
             RollOsatopiaWild(group, regular, wild, _rand.Next);
         }
@@ -1690,7 +1689,7 @@ namespace Jondo.Unity.Server.Managers
         internal static void RollOsatopiaWild(MobGroup group, IReadOnlyList<int> regular,
                                               MonsterData wild, Func<int,int> next)
         {
-            if (group.QuestSpawn || regular.Count == 0 || wild.Id != OsatopiaSeason.Wild
+            if (group.QuestSpawn || regular.Count == 0 || !OsatopiaSeason.IsWild(wild.Id)
                 || wild.Grades.Count == 0 || group.Members.Any(m => m.Monster.Id == wild.Id)) return;
             for (int i = 0; i < group.Members.Count; i++)
             {

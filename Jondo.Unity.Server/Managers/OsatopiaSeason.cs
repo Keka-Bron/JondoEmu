@@ -18,11 +18,14 @@ internal static class OsatopiaSeason
     internal sealed record Team(int Trainer, Summon[] Summons);
     internal static readonly System.Collections.Generic.Dictionary<int, Team> Teams = new();
     internal const int Wild = 7557;
-    private static int[] wildAreas = [];
+    private static readonly System.Collections.Generic.Dictionary<int, int> Habitats = new();
+    private static readonly System.Collections.Generic.Dictionary<int, Variant[]> Pools = new();
+    internal static int WildFor(int area) => Habitats.TryGetValue(Habitat(area), out var id) ? id : 0;
+    internal static bool IsWild(int monster) => monster == Wild || Pools.ContainsKey(monster);
     // MapManager maps the historic Champs (444) to the current client
     // subarea 20663. Only the event roster uses the historical identifier.
     internal static int Habitat(int subArea) => subArea == 20663 ? 444 : subArea;
-    internal static bool WildArea(int subArea) => Array.IndexOf(wildAreas, Habitat(subArea)) >= 0;
+    internal static bool WildArea(int subArea) => WildFor(subArea) == Wild;
     private static Variant[] variants = Array.Empty<Variant>();
     private static readonly ConditionalWeakTable<Fighter, Specimen> revealed = new();
     internal static readonly bool Enabled;
@@ -62,7 +65,29 @@ internal static class OsatopiaSeason
         var areas = wild.GetProperty("subareas").EnumerateArray().Select(a => a.GetInt32()).ToArray();
         if (!areas.Order().SequenceEqual(new[] {442,443,444,445,449,450,778}))
             throw new InvalidDataException("Invalid Incarnam habitats");
-        wildAreas = areas;
+        Pools.Add(Wild, parsed);
+        foreach (var area in areas) Habitats.Add(area, Wild);
+        if (data.RootElement.TryGetProperty("regions", out var regions))
+        {
+            var monsters = data.RootElement.GetProperty("monsters").EnumerateArray()
+                .ToDictionary(m => m.GetProperty("id").GetInt32());
+            foreach (var row in regions.EnumerateObject())
+            {
+                var id = int.Parse(row.Name, System.Globalization.CultureInfo.InvariantCulture);
+                var pool = row.Value.Deserialize<Variant[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (pool is not { Length: 2 } || pool.Sum(v => v.Weight) is < 99 or > 100 ||
+                    pool.Any(v => v.Weight <= 0 || v.Outcomes.Length is < 5 or > 11 ||
+                        v.Outcomes.Sum(o => o.Weight) is < 91 or > 100 ||
+                        v.Outcomes.Any(o => o.Weight <= 0 || o.Spells.Length != 3 || o.Capture.Length != 7 ||
+                            o.Capture[0] != 50 || o.Item <= 0 || o.States.Length == 0)) ||
+                    pool[0].Outcomes.Any(o => pool[1].Outcomes.Count(k =>
+                        k.States.Contains(4958) && k.States[0] == o.States[0]) != 1))
+                    throw new InvalidDataException($"Invalid regional capture table {id}");
+                Pools.Add(id, pool);
+                foreach (var area in monsters[id].GetProperty("subareas").EnumerateArray())
+                    Habitats.Add(area.GetInt32(), id);
+            }
+        }
         if (data.RootElement.TryGetProperty("treats",out var foods))
         {
             var entries = foods.Deserialize<Treat[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -89,9 +114,9 @@ internal static class OsatopiaSeason
     // Reveal once per fight, never separately for each receiving player.
     internal static void Reveal(Fighter wild)
     {
-        if (!Enabled || variants.Length == 0 || wild.MonsterId != 7557) return;
-        var variant = Draw(variants, v => v.Weight, Random.Shared.Next(100));
-        var form = Draw(variant.Outcomes, v => v.Weight, Random.Shared.Next(100));
+        if (!Enabled || !Pools.TryGetValue(wild.MonsterId, out var pool)) return;
+        var variant = Draw(pool, v => v.Weight, Random.Shared.Next(pool.Sum(v => v.Weight)));
+        var form = Draw(variant.Outcomes, v => v.Weight, Random.Shared.Next(variant.Outcomes.Sum(o => o.Weight)));
         wild.Look = form.Look;
         wild.LookBoneId = int.Parse(form.Look.Trim('{','}').Split('|')[0]);
         wild.SpellIds = form.Spells.ToList();
@@ -164,7 +189,7 @@ internal static class OsatopiaSeason
             foreach (var target in fight.Todos)
             {
                 if (!target.IsAlive || !revealed.TryGetValue(target,out var old) || old.States.Contains(4958)) continue;
-                var replacement = variants.SelectMany(v=>v.Outcomes).Single(o =>
+                var replacement = Pools[target.MonsterId].SelectMany(v=>v.Outcomes).Single(o =>
                     o.States.Contains(4958) && o.States[0] == old.States[0]);
                 target.Buffs.PonerEstado(4958);
                 revealed.Remove(target);
@@ -189,7 +214,7 @@ internal static class OsatopiaSeason
 
     internal static int Capture(FightInstance fight, Fighter wild, long owner)
     {
-        if (wild.MonsterId != Wild || !revealed.TryGetValue(wild, out var form)) return 0;
+        if (!revealed.TryGetValue(wild, out var form)) return 0;
         int tier = 0;
         if (used.TryGetValue(fight,out var record)) record.TryGetValue(owner,out tier);
         return RollCapture(form,tier,Random.Shared.Next(100));

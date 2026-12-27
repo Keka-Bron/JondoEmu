@@ -12,7 +12,7 @@ def encode(x):
 
 def effect(row):
     zone = row['rawZone']
-    if not zone or zone[0] not in '*+ACFGLQRTUVXalP' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
+    if not zone or zone[0] not in '*+ACFGLQRTUVXalPOW#-' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
         raise ValueError(f'Unsupported spell area {zone}')
     args = [int(x) for x in zone[1:].split(',')]
     return dict(row, m_flags=sum(1 << i for i,k in enumerate(
@@ -79,7 +79,7 @@ def stage(conn, data):
                 clean['m_flags']=sum(1 << i for i,key in enumerate(flags) if row.get(key))
                 # Flash lists each species once for every mutually exclusive
                 # HS/HA combination. They must never become ordinary loot rolls.
-                if row['id']==7557:
+                if row['id']==7557 or str(row['id']) in data.get('regions', {}):
                     clean['drops']=array([])
                 conn.execute('insert into Monsters(Id,NameId,Look,Grades,Spells) values(?,?,?,?,?)',
                     (row['id'],row['nameId'],row['look'],encode(clean['grades']),encode(clean['spells'])))

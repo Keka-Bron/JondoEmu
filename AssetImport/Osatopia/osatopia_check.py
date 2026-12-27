@@ -24,7 +24,7 @@ def summon_rows(items, spells, levels, monsters, links):
             summons = [e for e in effects if e['effectId'] == 181]
             controls = [e['diceNum'] for e in effects if e['effectId'] == 1160]
             counters = [e['diceNum'] for e in effects if e['effectId'] == 792]
-            if not summons or controls != [28514] or counters != [26338]:
+            if not summons or len(controls) != 1 or controls[0] not in {28495,28496,28497,28498,28499,28500,28501,28502,28503,28504,28505,28507,28510,28511,28513,28514} or counters != [26338]:
                 raise ValueError(f'Unexpected summon effects on {rank["id"]}')
             if len(summons) == 2:
                 masks = {e['targetMask'] for e in summons}

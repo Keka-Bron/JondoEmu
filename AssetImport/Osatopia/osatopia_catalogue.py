@@ -51,33 +51,48 @@ def encounter_data(z, bosses):
     wild = mobs[7557]
     item_spells = {r['id']:e['value'] for r in read(z, 'Items').values()
                    if r['typeId']==293 for e in r['possibleEffects'] if e['effectId']==2875}
-    root = levels[wild['grades'][0]['startingSpellId']]
-    variants = []
-    for first in root['effects']:
-        outcomes = []
-        for second in rank(first['diceNum'], first['diceSide'])['effects']:
-            effects = rank(second['diceNum'], second['diceSide'])['effects']
-            states = [e['value'] for e in effects if e['effectId'] == 950]
-            drops = [d for d in wild['drops'] if d['criteria'].startswith(
-                f"HS={states[0]}&HS{'=' if 4958 in states else '!'}4958&")]
-            ids = {d['objectId'] for d in drops}
-            if len(ids) != 1 or len(drops) != 7:
-                raise ValueError(f'Ambiguous drops for {states!r}')
-            item = ids.pop()
-            # The item teaches the summon spell. Its action 181 names the monster,
-            # including for Kromas, which reuse the species' three spells.
-            species = next(e['diceNum'] for e in rank(item_spells[item],1)['effects'] if e['effectId']==181)
-            outcomes.append(dict(weight=int(second['random']), item=item, states=states,
-                                 species=species, look=mobs[species]['look'], spells=mobs[species]['spells'],
-                                 capture=sorted(int(d['percentDropForGrade1']) for d in drops)))
-        if sum(o['weight'] for o in outcomes) != 100:
-            raise ValueError('Transformation weights are incomplete')
-        variants.append(dict(weight=int(first['random']), outcomes=outcomes))
+    def resolve(wild):
+        root = levels[wild['grades'][0]['startingSpellId']]
+        variants = []
+        for first in root['effects']:
+            outcomes = []
+            for second in rank(first['diceNum'], first['diceSide'])['effects']:
+                effects = rank(second['diceNum'], second['diceSide'])['effects']
+                states = [e['value'] for e in effects if e['effectId'] == 950]
+                drops = [d for d in wild['drops'] if d['criteria'].startswith(
+                    f"HS={states[0]}&HS{'=' if 4958 in states else '!'}4958&")]
+                ids = {d['objectId'] for d in drops}
+                if len(ids) != 1 or len(drops) != 7:
+                    raise ValueError(f'Ambiguous drops for {states!r}')
+                item = ids.pop()
+                # The item teaches the summon spell. Its action 181 names the monster,
+                # including for Kromas, which reuse the species' three spells.
+                species = next(e['diceNum'] for e in rank(item_spells[item],1)['effects'] if e['effectId']==181)
+                outcomes.append(dict(weight=int(second['random']), item=item, states=states,
+                                     species=species, look=mobs[species]['look'], spells=mobs[species]['spells'],
+                                     capture=sorted(int(d['percentDropForGrade1']) for d in drops)))
+            if sum(o['weight'] for o in outcomes) not in range(90, 101):
+                raise ValueError('Transformation weights are incomplete')
+            variants.append(dict(weight=int(first['random']), outcomes=outcomes))
+        return variants
+    variants = resolve(wild)
+    # Retain the archive's relative weights. Regional pools sum to 91..100,
+    # including both normal and Kroma rolls. Never invent a home for 7652.
+    regions = {i: resolve(mob) for i, mob in sorted(mobs.items())
+               if i != 7557 and mob['race'] == 286 and mob['subareas']
+               and any(d['objectId'] in item_spells for d in mob['drops'])}
+    habitats = [a for i in [7557, *regions] for a in mobs[i]['subareas']]
+    if len(regions) != 104 or len(set(habitats)) != len(habitats):
+        raise ValueError('Ambiguous regional habitats')
+    pools = [variants, *regions.values()]
+    all_forms = [o for pool in pools for v in pool for o in v['outcomes']]
     items = {o['item'] for v in variants for o in v['outcomes']}
     if len(items) != 14:
         raise ValueError('Expected seven Incarnam species and their Kromas')
+    items.update(o['item'] for o in all_forms)
     participants = roster | {t['trainer'] for t in teams} | {7701, 7711, 7557, 7727}
-    participants.update(o['species'] for v in variants for o in v['outcomes'])
+    participants.update(regions)
+    participants.update(o['species'] for o in all_forms)
     for team in teams:
         for member in team['summons']:
             grade = mobs[member['monster']]['grades'][member['grade']]
@@ -87,7 +102,7 @@ def encounter_data(z, bosses):
     abilities = {s for m in participants for s in mobs[m]['spells']} - {238,239}
     skill_ranks = [levels[s] for a in sorted(abilities) for s in spells[a]['spellLevels']]
     races = read(z, 'MonsterRaces')
-    return items, dict(teams=teams, variants=variants, superRace=read(z, 'MonsterSuperRaces')[43],
+    return items, dict(teams=teams, variants=variants, regions=regions, superRace=read(z, 'MonsterSuperRaces')[43],
                        races=[dict(races[k], monsters=sorted(participants.intersection(races[k]['monsters'])))
                               for k in sorted({mobs[m]['race'] for m in participants})],
                        monsters=[mobs[m] for m in sorted(participants)],

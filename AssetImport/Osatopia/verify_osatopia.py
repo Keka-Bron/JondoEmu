@@ -92,7 +92,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         need(len(data["teams"]) == 19 and len(data["npcs"]) == 71, "Unexpected catalogue")
         run("osatopia_check.py", archive, catalog, client, work / "audit")
         report = read(work / "audit/dependances-osatopia.json")
-        need(len(report["VII"]) == 4 and len(report["VIII"]) == 18, "Unexpected dependencies")
+        need(len(report["VII"]) == 4 and len(report["VIII"]) == 224, "Unexpected dependencies")
         need({(p["spell"],p["monster"]) for p in report["VII"]} ==
              {(p["spell"],p["monster"]) for p in first["deck"]}, "Mismatched VII imports")
         print("All four missing species supplied by the separate VII archive")
@@ -114,7 +114,7 @@ def verify(repo, archive_vii, archive, base_db, client):
                       for a in data["alterations"] if 400 <= a["id"] <= 405}
         need(spiritites == {400+i: [5*(i+1)] for i in range(6)}, "Unexpected Spiritite bonus")
         deck = data["deck"]
-        need(len(deck) == 18 and len(set(f["monster"] for f in deck)) == 11, "Deck size differs")
+        need(len(deck) == 224 and len(set(f["monster"] for f in deck)) == 112, "Deck size differs")
         need({(p["item"], p["spell"], p["monster"]) for p in report["VIII"]} ==
              {(p["item"], p["spell"], p["monster"]) for p in deck}, "Inconsistent deck")
         for form in deck:

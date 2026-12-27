@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -44,6 +45,10 @@ namespace JondoFix
                     : "D1CD2CE2791176F003AAA22AF925E70CF9B15BB2C249A375BBC5891F939824E4";
                 if (!seven && data.TryGetProperty("treats",out _))
                     expected="A6AC5DC76B2F931A7B41FA40EEFEBC248A8385FE6358FE511BB42AC0C906BE21";
+                if (seven && data.GetProperty("items").EnumerateArray().Any(item => item.GetProperty("id").GetInt32() == 20763))
+                    expected="D82D73E7A061888F0B5308F02EE51BFB8300890A3387A40E70DEC581B8AC3FA1";
+                if (!seven && data.TryGetProperty("regions",out _))
+                    expected="139AFCE3DF185F9E9796759E643CCBAD3A8C1684C9A685CBFD49A46A184F58BC";
                 if (Hash(bytes)!=expected) throw new InvalidDataException("Incorrect season or icon list");
                 hashes=JsonSerializer.Deserialize<Dictionary<string,string>>(bytes);
                 var locations = new ResourceLocationMap("OsatopiaIcons",hashes.Count);

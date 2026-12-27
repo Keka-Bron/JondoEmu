@@ -49,8 +49,8 @@ def build(source, include_glyphs=True):
                 grades.append(dict(min=rank['minPlayerLevel'],rank=rank['grade'],lock=blocked,choices=candidates))
             forms.append(dict(item=item['id'], name=fr[str(item['nameId'])], spell=spell, monster=species, grades=grades))
     checked = summon_rows(items,spells,levels,monsters,links)
-    if len(checked)!=84 or len(forms)!=18 or len({p['monster'] for p in forms})!=11:
-        raise ValueError('Unexpected set of starting or Incarnam forms')
+    if len(checked)!=1005 or len(forms)!=224 or len({p['monster'] for p in forms})!=112:
+        raise ValueError('Unexpected set of regional forms')
     if include_glyphs:
         # A trap or glyph has a separate on-entry spell. Import the ranks it
         # actually casts, without treating them as extra player abilities.
