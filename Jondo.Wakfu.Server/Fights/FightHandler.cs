@@ -135,6 +135,8 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
 
     /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
+    internal Func<WakfuConnection[], IReadOnlyList<int>, MonsterGroup, Task> GroupBeaten { get; set; } = (_, _, _) => Task.CompletedTask;
+
     public Func<WakfuConnection, IReadOnlyList<int>, MonsterGroup?, Task> Won { get; set; } = (_, _, _) => Task.CompletedTask;
 
     /// <summary>How many times over a character learns.</summary>
@@ -639,6 +641,8 @@ public sealed partial class FightHandler(
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
+        if (won && group is not null && winners.Length > 0)
+            await GroupBeaten(winners, [.. beaten.Select(monster => monster.Kind.Id)], group);
         if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
             await DungeonDone(winners, done, result.Rounds);
     }

@@ -462,14 +462,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.MeetAsync = _fights.MeetAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
         _quests.MonstersIn = _population.Monsters.Count;
-        _fights.Won = async (client, beaten, group) =>
-        {
-            await _challenges.BeatenAsync(client, beaten, group);
-            await _battles.WonAsync(client, beaten, group);
-        };
+        _fights.GroupBeaten = _challenges.BeatenAsync;
+        _fights.Won = _battles.WonAsync;
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
+        _challenges.Mood = protector => HarvestConditions.MoodOf(protector, _ecosystems.Of(protector));
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);

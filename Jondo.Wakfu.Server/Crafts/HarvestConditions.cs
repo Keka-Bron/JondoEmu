@@ -6,14 +6,19 @@ namespace Jondo.Wakfu.Server.Crafts;
 /// <summary>A snapshot before the action changes the ecosystem.</summary>
 internal readonly record struct HarvestConditions(int Nation, Satisfaction Mood, Wanted? Wish, int Count)
 {
-    internal static HarvestConditions From(Protector protector, Ecosystem living, ResourceKind kind)
+    internal static Satisfaction MoodOf(Protector protector, Ecosystem living)
     {
         static bool Met(Wanted wish, int count) => count >= wish.Fewest && count <= wish.Most;
         int total = protector.Resources.Count + protector.Monsters.Count;
         int granted = protector.Resources.Count(w => Met(w, living.Resources.GetValueOrDefault(w.Family)))
             + protector.Monsters.Count(w => Met(w, living.Monsters.GetValueOrDefault(w.Family)));
-        var mood = total == 0 ? Satisfaction.WantsNothing : granted == 0 ? Satisfaction.None :
+        return total == 0 ? Satisfaction.WantsNothing : granted == 0 ? Satisfaction.None :
             granted == total ? Satisfaction.All : Satisfaction.Some;
+    }
+
+    internal static HarvestConditions From(Protector protector, Ecosystem living, ResourceKind kind)
+    {
+        var mood = MoodOf(protector, living);
         Wanted? wish = protector.Resources.Where(w => w.Family == (int)kind).Cast<Wanted?>().FirstOrDefault();
         return new(protector.Nation, mood, wish, living.Resources.GetValueOrDefault((int)kind));
     }
