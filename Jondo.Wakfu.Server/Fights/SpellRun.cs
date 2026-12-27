@@ -345,7 +345,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private bool Summon(SpellEffect effect, Scene scene) =>
         SummonedBy(scene.Caster, effect, scene.Level) is { } who
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? team : scene.Caster.Team,
-                ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null) is not null;
+                ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
+                ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster)) is not null;
 
     /// <summary>The cell at the same distance on the other side of the caster, or of the cell itself; or a quarter of a turn away.</summary>
     private Cell? Faced(SpellEffect effect, Scene scene)
@@ -427,7 +428,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (Percent(effect, level) && PartOf(effect, target) is { } has)
             amount = Blow.TruncatedPercent(has, amount);
         if (effect.Action is EffectAction.SetHealth or EffectAction.LeastHealth && ValueOf(effect, effect.Values.Count - 1, level) == 1 && effect.Values.Count == (effect.Action == EffectAction.SetHealth ? 3 : 2))
-            amount = Blow.Percent(target.MostHealth, amount);
+            amount = effect.Action == EffectAction.LeastHealth ? (int)Math.Ceiling((double)target.MostHealth * amount / 100) : Blow.Percent(target.MostHealth, amount);
         if (effect.Action is EffectAction.HealthBoost or EffectAction.WakfuPointsBoost && amount < 0)
             amount = -amount * (scene.Cause?.Value ?? 0);    // as much as what set it off, or twice
         if (effect.Values.Count == 0 && What(effect.Action) is { } copied)

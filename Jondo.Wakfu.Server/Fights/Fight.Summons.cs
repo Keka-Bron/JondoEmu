@@ -11,7 +11,7 @@ public sealed partial class Fight
     private readonly HashSet<int> _entering = [];
 
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
-    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, (int Place, float Main, float Other)? captive = null)
+    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster, (int Place, float Main, float Other)? captive = null)
     {
         if (!IsFree(cell) || _entering.Contains(who.Breed))
             return null;
@@ -23,10 +23,11 @@ public sealed partial class Fight
         _fighters.Add(summon);
         if (!summon.Has(FightProperty.HasNoTurns))
         {
-            int at = _order.IndexOf(caster) + 1;
-            for (int others = after - 1; others > 0 && at < _order.Count; at++)
-                if (_order[at].Present)
-                    others--;
+            // Its place is told, and each client works it out like this: among those there are, going round.
+            List<Fighter> all = [.. _order.Where(each => each.Present)];
+            int start = from switch { SummonedAfter.Current when Current is { } now => all.IndexOf(now), SummonedAfter.Caster => all.IndexOf(caster), _ => 0 };
+            int place = ((start + after) % (all.Count + 1) + all.Count + 1) % (all.Count + 1);
+            int at = place == 0 ? 0 : _order.IndexOf(all[place - 1]) + 1;
             _order.Insert(at, summon);
             if (at <= _turn)
                 _turn++;
@@ -37,7 +38,7 @@ public sealed partial class Fight
             At = cell,
             Summon = new SummonSheet(summon.Id, who.Breed, who.Level, summon.MostHealth, summon.Direction, slot, team, caster.Id, who.Properties)
             {
-                Name = who.Name, TurnsAfter = after, Captive = captive,
+                Name = who.Name, TurnsAfter = after, From = from, Captive = captive,
             },
         });
         // A newly called creature has the same passive deck as one placed

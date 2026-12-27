@@ -175,4 +175,32 @@ public sealed class EffectNumbersTests
         var me = Cast(spell, (2, 0), (8, 8), before: (caster, _) => caster.SetHealth(90, false)).Me;
         Assert.Equal(healed ? 100 : 90, me.Health);
     }
+
+    [Fact]
+    public void A_creature_has_the_place_in_the_turns_that_it_is_called_for()
+    {
+        var (fight, me, _, _) = Met(Spell(), (2, 0), (8, 8));
+        int breed = 23;
+        Fighter Call(Fighter caller, int after, SummonedAfter from) => fight.Summon(caller, Does(EffectAction.Summon, Enemy),
+            me.Who with { Id = 0, Breed = ++breed }, new Cell(0, breed - 22, 0), me.Team, null, after, from)!;
+        Fighter first = Call(me, 0, SummonedAfter.Start), last = Call(me, -1, SummonedAfter.Start);
+        Assert.Equal([first, last], fight.Order);
+        Fighter second = Call(first, 1, SummonedAfter.Caster), third = Call(first, 2, SummonedAfter.Caster);
+        Assert.Equal([first, second, third, last], fight.Order);
+        Fighter beforeAll = Call(first, 0, SummonedAfter.Start);
+        Assert.Equal([beforeAll, first, second, third, last], fight.Order);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 70, 100)]
+    [InlineData(0, 1, 70, 70)]
+    public void Health_there_is_less_room_for_comes_back_with_the_room_when_it_says_so(int back, int now, int then, int later)
+    {
+        FightSpell spell = Spell(Does(EffectAction.HealthLower, Enemy, 30, 0, back, now) with { Turns = new PerLevel(5, 0) });
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));
+        new SpellRun(fight, spell).Go(me, one.Cell);
+        Assert.Equal((then, 70), (one.Health, one.MostHealth));
+        fight.TakeAway(one.Lasting.Single(each => each.Effect.Action == EffectAction.HealthLower));
+        Assert.Equal((later, 100), (one.Health, one.MostHealth));
+    }
 }

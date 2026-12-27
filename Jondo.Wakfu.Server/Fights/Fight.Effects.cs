@@ -383,6 +383,8 @@ public sealed partial class Fight
             target.Give(more, value);
         else if (effect.Action == EffectAction.HealthShare && (Says(effect, 1) || effect.Values.Count < 3))
             target.Give(FighterStat.Health, target.MostHealth - most);
+        else if (effect.Values.Count > 3 && !Says(effect, 3))
+            target.Fit(target.MostActionPoints, target.MostMovementPoints);     // only the room for it gets less
         else if (effect.Action == EffectAction.ActionPointsLower)
             target.ActionPoints = Math.Max(0, target.ActionPoints - value);
         else if (effect.Action == EffectAction.MovementPointsLower)
@@ -447,6 +449,8 @@ public sealed partial class Fight
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);
+        else if (holder.Alive && EffectAction.Lowers(what.Effect.Action) is { } back && (what.Effect.Values.Count < 3 || Says(what.Effect, 2)))
+            holder.Give(back, what.Value);
         else if (holder.Alive && what.Effect.Action == EffectAction.HealthShare && Says(what.Effect, 2))
             holder.Give(FighterStat.Health, holder.MostHealth - most);
         holder.Fit(action, movement);
