@@ -190,7 +190,7 @@ public static class EffectAction
             or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,
-        ClearGround => !effect.Targets.HasFlag(EffectTargets.EffectArea),
+        ClearGround => (effect.Targets & (EffectTargets.EffectArea | EffectTargets.AreasToo | EffectTargets.OwnArea)) == 0,
         _ => Gathers(effect.Action) && effect.Values.Count > 2 && effect.Values[2].Rounded(1) == 0,
     };
 }

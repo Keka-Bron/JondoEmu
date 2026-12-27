@@ -146,6 +146,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>True for what happens only on a critical hit; the others, only without one.</summary>
     public bool Critical { get; init; }
 
+    /// <summary>How many turns of who does it go by before it starts.</summary>
+    public PerLevel Delay { get; init; }
+
     /// <summary>Whether a blow hurts more from the side and from behind.</summary>
     public bool ByFacing { get; init; }
 
@@ -238,8 +241,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         bool byFacing = row.Bool();
         var turns = new PerLevel(row.Int(), row.Float());
         bool endsWithTurn = row.Bool(), notThisTurn = row.Bool();
-        row.Short();                                     // turns before it starts, base and step
-        row.Float();
+        var delay = new PerLevel(row.Short(), row.Float());
         float[] values = row.Floats();
         PerLevel chance = PerLevel.Read(row);
         var listens = (TriggerListener)row.Byte();
@@ -270,6 +272,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             AreaSize = size,
             Targets = targets.Length == 1 ? (EffectTargets)targets[0] : EffectTargets.Anybody,
             Critical = critical,
+            Delay = delay,
             ByFacing = byFacing,
             Values = [.. values.Chunk(2).Where(pair => pair.Length == 2).Select(pair => new PerLevel(pair[0], pair[1]))],
             Turns = turns,

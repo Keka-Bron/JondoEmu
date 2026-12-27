@@ -96,10 +96,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Run(effect, new Scene(zone.Caster, fighter.Cell, fighter, zone.Level, From: zone), Deepest);
     }
 
-    private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false)
+    private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool due = false)
     {
         if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
             return default;
+        if (!due && effect.Delay.Whole(scene.Level) is > 0 and var turns)
+        {
+            fight.Later(scene.Caster, turns, () => Run(effect, scene, deep, certain, due: true));
+            return new Outcome(true);
+        }
+
         if (!certain && !effect.Waits && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
             return default;
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
@@ -302,7 +308,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 foreach (Zone zone in fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && zone.Cell == scene.Cell).ToList())
                     fight.Clear(zone);
                 break;
-            case EffectAction.ClearKindOnGround or EffectAction.ClearCell or EffectAction.ClearBlock:
+            case EffectAction.ClearBlock:
+                int blocks = ValueOf(effect, 0, scene.Level) ?? -1;
+                HashSet<(int, int)> within = [.. AreaOf(effect, scene)];
+                foreach (Zone zone in fight.Zones.Where(zone => zone.Blocks && (blocks < 0 || zone.Row.Id == blocks) && (effect.Area == AreaShape.Nothing || within.Contains((zone.Cell.X, zone.Cell.Y)))).ToList())
+                    fight.Clear(zone);
+                break;
+            case EffectAction.ClearKindOnGround or EffectAction.ClearCell:
                 int which = ValueOf(effect, 0, scene.Level) ?? -1;
                 foreach (Zone zone in fight.Zones.Where(zone => (which < 0 || zone.Row.Id == which) && (effect.Action == EffectAction.ClearKindOnGround || zone.Covers(scene.Cell))).ToList())
                     fight.Clear(zone);
@@ -496,7 +508,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         switch (effect.Action)
         {
             case EffectAction.Raise:
-                return fight.Rise(caster, target, effect, effect.Values.Count > 0 ? Math.Max(1, Blow.Percent(target.MostHealth, amount)) : 1);
+                int back = fight.Rise(caster, target, effect, effect.Values.Count > 0 ? Math.Max(1, Blow.Percent(target.MostHealth, amount)) : 1);
+                if (back > 0 && ValueOf(effect, 3, scene.Level) == 1)
+                    target.SetPoints();
+                return back;
             case EffectAction.Carry:
                 fight.Carry(caster, target, effect);
                 return 0;
@@ -517,7 +532,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 Keep(effect, scene, target, amount, turns, lent with { Uid = lent.Id },
                     [(10, lent.Id), (14, ValueOf(effect, 3, scene.Level) ?? -1), (19, amount), (20, ValueOf(effect, 1, scene.Level) ?? -1)]);
                 return 0;
-            case EffectAction.SpellsOfMonster when spell.SummonOf(amount, target.Who.Level) is { } whose:
+            case EffectAction.SpellsOfMonster when spell.SummonOf(amount, ValueOf(effect, 1, scene.Level) == 1 ? target.Who.Level : 0) is { } whose:
                 fight.Stay(new Lasting(fight.NextNumber(), effect, scene.Caster, target, -1)
                 {
                     Value = amount, Source = scene.State, From = scene.From, Level = scene.Level, Detail = [(14, ValueOf(effect, 1, scene.Level) ?? 0)],

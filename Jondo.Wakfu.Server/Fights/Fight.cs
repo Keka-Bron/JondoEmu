@@ -775,6 +775,8 @@ public sealed partial class Fight
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, duration));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
             if (fighter.Present)
+                StartDelayed(fighter);
+            if (fighter.Present)
                 Raise(FightEvent.AnyTurnStart, fighter);
             if (fighter.Present)
                 Raise(FightEvent.TurnStart, fighter);

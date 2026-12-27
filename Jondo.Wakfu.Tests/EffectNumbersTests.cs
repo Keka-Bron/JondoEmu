@@ -266,4 +266,36 @@ public sealed class EffectNumbersTests
         new SpellRun(fight, spell, critical).Go(me, one.Cell);
         Assert.Equal(lost, 100 - one.Health);
     }
+
+    [Fact]
+    public void What_starts_later_waits_for_so_many_turns_of_who_does_it()
+    {
+        FightSpell spell = Spell(Does(EffectKind.FireDamage, Enemy, 10) with { ByFacing = false, Delay = new PerLevel(2, 0) });
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));
+        new SpellRun(fight, spell).Go(me, one.Cell);
+        fight.StartDelayed(me);
+        fight.StartDelayed(one);
+        Assert.Equal(100, one.Health);
+        fight.StartDelayed(me);
+        Assert.Equal(90, one.Health);
+        fight.StartDelayed(me);
+        Assert.Equal(90, one.Health);                    // and only once
+    }
+
+    [Fact]
+    public void One_takes_away_what_it_had_left_before_wherever_it_is()
+    {
+        const int dial = 4;
+        SpellEffect clear = Does(EffectAction.ClearGround, EffectTargets.InArea | EffectTargets.OwnArea | EffectTargets.AreasToo, dial);
+        SpellEffect anywhere = clear with { Targets = EffectTargets.OwnArea | EffectTargets.AreasToo };
+        FightSpell spell = Spell(clear);
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));
+        var row = new GroundArea(dial, "BASIC") { Shape = AreaShape.Point };
+        Zone Leave(Fighter who, int x) => fight.Leave(new SpellRun(fight, spell), Does(EffectAction.LeaveOnGround, EffectTargets.InArea), row, who, new Cell(x, 1, 0), 1, 0, null, null);
+        Zone near = Leave(me, 4), far = Leave(me, 6), theirs = Leave(one, 5);
+        new SpellRun(fight, spell).Go(me, near.Cell);
+        Assert.Equal([far, theirs], fight.Zones);
+        new SpellRun(fight, Spell(anywhere)).Go(me, one.Cell);
+        Assert.Equal([theirs], fight.Zones);
+    }
 }

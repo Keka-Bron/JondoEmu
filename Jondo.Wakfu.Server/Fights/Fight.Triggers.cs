@@ -16,6 +16,31 @@ public sealed partial class Fight
     internal FightSpell? Casting { get; private set; }
 
     /// <summary>An event of the fight itself, such as a turn that starts.</summary>
+    /// <summary>What starts some turns after it was cast: whose turns they are, and how many are left.</summary>
+    private readonly List<(Fighter Clock, int Turns, Action Starts)> _later = [];
+
+    internal void Later(Fighter clock, int turns, Action starts) => _later.Add((clock, turns, starts));
+
+    /// <summary>A turn of somebody starts: what was waiting for that many of them begins.</summary>
+    internal void StartDelayed(Fighter fighter)
+    {
+        List<Action> now = [];
+        for (int at = 0; at < _later.Count; at++)
+        {
+            (Fighter clock, int turns, Action starts) = _later[at];
+            if (clock != fighter)
+                continue;
+            _later[at] = (clock, turns - 1, starts);
+            if (turns > 1)
+                continue;
+            now.Add(starts);
+            _later.RemoveAt(at--);
+        }
+
+        foreach (Action starts in now)
+            starts();
+    }
+
     internal void Raise(int id, Fighter who, Fighter? target = null) => Raise(Happening.Of(id, who, target), Moment.Event);
 
     // A round is shared by the whole arena. Listeners interested in anybody still fire only once.

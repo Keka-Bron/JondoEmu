@@ -358,6 +358,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         Health = Math.Clamp(amount, 1, MostHealth);
     }
 
+    /// <summary>All its action and movement points, as at the start of a turn.</summary>
+    internal void SetPoints() => (ActionPoints, MovementPoints) = (MostActionPoints, MostMovementPoints);
+
     /// <summary>More or less of something at once; its health does not go for that.</summary>
     public void Give(FighterStat what, int amount)
     {
