@@ -5,6 +5,17 @@ namespace Jondo.Unity.Tests.Quests;
 
 public sealed class TemporisDrawTests
 {
+    [Fact]
+    public void SeventhUsesFractionalWeightsIncludingTheLastTicket()
+    {
+        int[] weights = [17500,17500,17500,17500,15000,15000];
+        int Pick(int roll) => OsatopiaSeason.DrawWeighted(Enumerable.Range(0,6).ToArray(),i=>weights[i],roll,weights.Sum());
+        Assert.Equal(0, Pick(17499));
+        Assert.Equal(1, Pick(17500));
+        Assert.Equal(5, Pick(99999));
+        Assert.Throws<ArgumentOutOfRangeException>(()=>Pick(100000));
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(96, 0)]

@@ -50,6 +50,9 @@ def check_signatures(signatures):
     need(len(original) == 14 and len(restored) == 5 and restored.keys() < original.keys(),
          "Invalid overlay reference set")
     # Match the entire pair of worlds. Per-file alternatives could hide a partial upgrade.
+    league = read(HERE / "overlays-league.json")
+    if signatures == original | league:
+        return "league"
     if signatures == original:
         return "original"
     if signatures == original | restored:
@@ -60,6 +63,12 @@ def check_signatures(signatures):
     }
     if signatures == original | restored | ivory:
         return "ivory"
+    upgraded = {
+        "VIII/content/npcs/spawns.json": "1105a9743a0c71148cda5a2eeaec65372e9dfaae2292a5982b566a802fddea5b",
+        "VIII/content/npcs/dialogues.json": "c8ad8693852e533c7adb35c248df0dbf4825f0c45c7ad3945c2a1b3bb61039d1",
+    }
+    if signatures == original | restored | ivory | league | upgraded:
+        return "ivory-league"
     raise ValueError("Generated data differs from every complete QA reference")
 
 

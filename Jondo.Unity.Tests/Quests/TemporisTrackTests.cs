@@ -36,6 +36,31 @@ public sealed class TemporisTrackTests
         Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
     }
 
+    [Fact]
+    public void MiaouNeedsAllOtherDistinctSpeciesOnTheCarriageMapAndCannotBeFarmed()
+    {
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "CREATE TABLE CharacterAchievementCounters(CharacterId,Kind,Key,Count,PRIMARY KEY(CharacterId,Kind,Key));" +
+            "CREATE TABLE CharacterItems(CharacterId,Uid INTEGER PRIMARY KEY,Gid,Position,Quantity,Effects);" +
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<149) " +
+            "INSERT INTO CharacterItems SELECT 1,i,i,$bag,2,'[]' FROM n;" +
+            "INSERT INTO CharacterItems VALUES(2,150,150,$bag,1,'[]')";
+        cmd.Parameters.AddWithValue("$bag",Equipment.Bag);
+        cmd.ExecuteNonQuery();
+        var ids = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Range(1,150));
+        bool Claim(int map=189531147) => OsatopiaTrack.ClaimMiaou(db,1,map,ids,151,"[]");
+        Assert.False(Claim());
+        cmd.CommandText="UPDATE CharacterItems SET CharacterId=1 WHERE Uid=150";
+        cmd.ExecuteNonQuery();
+        Assert.False(Claim(1));
+        Assert.True(Claim());
+        cmd.CommandText="DELETE FROM CharacterItems WHERE Gid=26988";
+        cmd.ExecuteNonQuery();
+        Assert.False(Claim());
+    }
+
     [Theory]
     [InlineData(0, 40, 2906, 28727)]
     [InlineData(1, 190, 2914, 28761)]

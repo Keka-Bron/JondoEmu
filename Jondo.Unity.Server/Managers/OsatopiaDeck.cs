@@ -47,8 +47,10 @@ internal static class OsatopiaDeck
     internal static void Load(JsonElement rows, bool starters = false)
     {
         var forms = rows.Deserialize<Form[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        if (starters && (forms is not { Length: 4 } || forms.Any(f=>!ValidStarter(f))
-            || forms.Select(f=>f.Item).Distinct().Count()!=4))
+        if (starters && (forms is not { Length: 4 or 151 } || forms.Count(ValidStarter)!=4
+            || forms.Select(f=>f.Monster).Distinct().Count()!=forms.Length
+            || forms.Any(f=>f.Grades is not [{ Min: 1, Rank: 1, Lock: > 0,
+                Choices: [{ Grade: 1, Condition: 0 }] }] || !f.Grades[0].Choices[0].States.Contains(3372))))
             throw new JsonException("Invalid VII starter set");
         foreach (var form in forms ?? throw new JsonException("Missing forms"))
         {
@@ -148,13 +150,14 @@ internal static class OsatopiaDeck
 
     private static readonly Dictionary<int,int> Adoptions = new();
 
-    internal static void LoadAdoptions(JsonElement book)
+    internal static void LoadAdoptions(JsonElement book, bool seventh = false)
     {
         var recipes = book.EnumerateArray().Where(x => x.GetProperty("skill").GetInt32() == 403)
             .ToDictionary(x => x.GetProperty("result").GetInt32(), x => x.GetProperty("target").GetInt32());
-        if (recipes.Count != 66 || recipes.Values.Distinct().Count() != 66 ||
-            recipes.Any(p => !(p.Key is >= 29032 and <= 29095 or 29228 or 29229)
-                || !ByItem.ContainsKey(p.Value)))
+        int expected = seventh ? 30 : 66;
+        if (recipes.Count != expected || recipes.Values.Distinct().Count() != expected ||
+            recipes.Any(p => !(seventh ? p.Key is >= 27125 and <= 27154 :
+                p.Key is >= 29032 and <= 29095 or 29228 or 29229) || !ByItem.ContainsKey(p.Value)))
             throw new JsonException("Invalid Bestiologist adoptions");
         foreach (var pair in recipes) Adoptions.Add(pair.Key, pair.Value);
     }
@@ -241,6 +244,8 @@ internal static class OsatopiaDeck
             await Update(session,team.Where(f=>f!=form).ToArray());
     }
 
+    internal static int[] CollectionForMiaou() => ByItem.Keys.Where(k=>k!=26988).ToArray();
+
     internal static async Task<bool> Command(GameSession session,string text)
     {
         if (!Active || !text.StartsWith(".alteres",StringComparison.OrdinalIgnoreCase)) return false;
@@ -250,7 +255,10 @@ internal static class OsatopiaDeck
         if (args.Length==1)
         {
             await session.SendAsync(InfoMessages.Notice(Describe(Team(session))));
-            await session.SendAsync(InfoMessages.Notice("Sac · "+string.Join(" · ",owned.Select(x=>x.Item+" "+x.Name))));
+            foreach (var page in owned.Chunk(10))
+                await session.SendAsync(InfoMessages.Notice("Sac · "+string.Join(" · ",page.Select(x=>x.Item+" "+x.Name))));
+            if (ByItem.Count==151)
+                await session.SendAsync(InfoMessages.Notice($"Miaou · {owned.Count(x=>x.Item!=26988)}/150 dans le sac. Retrouve Miaou à Astrub en [0,-18]."));
             await session.SendAsync(InfoMessages.Notice("Double-clic pour ajouter ou retirer. .alteres suivi des numéros du sac pour composer l’équipe, .alteres 0 pour la vider."));
             return true;
         }
