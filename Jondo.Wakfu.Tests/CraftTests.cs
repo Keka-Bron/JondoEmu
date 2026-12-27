@@ -18,6 +18,32 @@ public sealed class CraftTests : IAsyncLifetime
     private readonly HandClock _clock = new();
     private WakfuServer _server = null!;
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_player_leaving_between_resource_updates_stops_receiving_the_batch(bool switchCharacter)
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        var place = new Place(527, 8, 53, 0);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+        {
+            Character = new WakfuCharacter(1, 3, "Belnador", 8, [], place),
+        };
+        var kind = new Resource(1, ResourceKind.Ore);
+        var first = new GrowingResource(kind, place, 1);
+        var second = new GrowingResource(kind, place with { X = 9 }, 2);
+        using var updates = ResourceFields.VisibleTo(client, [first, second]).GetEnumerator();
+        Assert.True(updates.MoveNext());
+        Assert.Same(first, updates.Current);
+        client.StepOut();
+        if (switchCharacter)
+            client.Character = new WakfuCharacter(2, 3, "Selmaris", 8, [], place);
+        Assert.False(updates.MoveNext());
+    }
+
     public Task InitializeAsync()
     {
         _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);

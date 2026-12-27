@@ -142,8 +142,8 @@ public sealed class ResourceFields : IAsyncDisposable
 
         if (made.Count > 0)
             Tell(made[0].Place);
-        await Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
-            made.Where(each => Population.InSight(client.Character!.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
+        await Population.TellAsync(_population.Everybody().SelectMany(client =>
+            VisibleTo(client, made).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
         return made;
     }
 
@@ -371,9 +371,23 @@ public sealed class ResourceFields : IAsyncDisposable
         return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && Random.Shared.NextDouble() >= Rare) ? null : next;
     }
 
+    internal static IEnumerable<GrowingResource> VisibleTo(WakfuConnection client, IEnumerable<GrowingResource> changes)
+    {
+        if (client.Character is not { } player)
+            yield break;
+        // TellAsync awaits each send. The player can leave or switch characters between two updates.
+        foreach (var resource in changes)
+        {
+            if (client.Character is not { } current || current.Id != player.Id)
+                yield break;
+            if (Population.InSight(current.Place, resource.Place))
+                yield return resource;
+        }
+    }
+
     private Task TellAsync(IReadOnlyList<GrowingResource> changed) => changed.Count == 0 ? Task.CompletedTask
-        : Population.TellAsync(_population.Everybody().Where(client => client.Character is not null).SelectMany(client =>
-            changed.Where(each => Population.InSight(client.Character!.Place, each.Place))
+        : Population.TellAsync(_population.Everybody().SelectMany(client =>
+            VisibleTo(client, changed)
                 .Select(each => (client, (IToClient)new ResourceGrows(each.Place.X, each.Place.Y, each.Place.Altitude, each.Step)))));
 
     public async ValueTask DisposeAsync()
