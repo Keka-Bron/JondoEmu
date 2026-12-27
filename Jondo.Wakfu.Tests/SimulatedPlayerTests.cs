@@ -17,7 +17,8 @@ namespace Jondo.Wakfu.Tests;
 public sealed class SimulatedPlayerTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
-    private const string Person = "Selmaris";
+    // The generated names include Sel + ma + ris. Reserve a name outside their syllable pool.
+    private const string Person = "Quenaris";
 
     private static (TimeSpan, TimeSpan) Within(double least, double most) => (TimeSpan.FromSeconds(least), TimeSpan.FromSeconds(most));
 
