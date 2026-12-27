@@ -309,6 +309,72 @@ public sealed class MonsterMindTests
         public override int Next(int maxValue) => maxValue == 17 ? Count++ % 17 : base.Next(maxValue);
     }
 
+    private static (Fight Fight, Fighter Runner, Fighter Player, Rolls Rolls) Chase(params FightSpell[] spells)
+    {
+        var rolls = new Rolls();
+        var player = new Challenger(1, ActorKind.Player, 1, 10, new Place(1, 0, 0, 0))
+            { Health = 100, Properties = [FightProperty.CannotLock] };
+        var runner = new Challenger(-1, ActorKind.Monster, 1, 10, new Place(1, 1, 0, 0))
+            { Health = 100, ActionPoints = 6, MovementPoints = 2, Spells = spells };
+        var guard = new Challenger(2, ActorKind.Player, 1, 10, new Place(1, 3, 0, 0))
+            { Health = 100, Stat = stat => stat == FighterStat.Lock ? 100 : 0 };
+        var fight = new Fight(1, new Arena(player.Place, null), [player, guard], [runner], new HandClock(),
+            _ => Task.CompletedTask, new Puzzle([0, 0, 0]) { Flees = true }) { Lots = rolls };
+        fight.Fighters[0].Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        fight.Fighters[2].Cell = new Cell(1, 0, 0);
+        return (fight, fight.Fighters[2], fight.Fighters[0], rolls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_fleeing_monster_checks_the_resolved_cast_only_once(bool discount)
+    {
+        var spell = discount
+            ? Shot with { Cost = 7, Others = [("GetRandomNumber(17) = 0", Shot)] }
+            : Shot with { Criterion = "GetRandomNumber(17) = 0" };
+        var (fight, runner, player, rolls) = Chase(spell);
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(1, rolls.Count);
+        Assert.True(player.Health < 100);
+        Assert.Equal(3, runner.ActionPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_avoids_a_route_that_would_be_cut_short_by_lock()
+    {
+        var (fight, runner, player, _) = Chase();
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(3, Arena.Distance(player.Cell, runner.Cell));
+        Assert.Equal(0, runner.MovementPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_stops_when_its_pursuer_changes_sides()
+    {
+        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 1));
+        var (fight, runner, player, _) = Chase(switchSide, Shot with { Id = 2, Uid = 2 });
+        var start = runner.Cell;
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(runner.Team, player.Team);
+        Assert.Equal(start, runner.Cell);
+        Assert.Equal(4, runner.ActionPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_does_not_cast_from_a_replaced_deck()
+    {
+        var change = Spell(Does(EffectAction.SpellsOfMonster, EffectTargets.Caster, 11)) with
+        {
+            SummonOf = (_, _) => new Challenger(-3, ActorKind.Monster, 11, 10, default) { Health = 10 },
+        };
+        var (fight, runner, player, _) = Chase(change, Shot with { Id = 2, Uid = 2 });
+        MonsterMind.Play(fight, runner);
+        Assert.Empty(runner.Castable);
+        Assert.Equal(100, player.Health);
+    }
+
     [Fact]
     public void A_target_limit_follows_the_fighter_after_a_swap()
     {

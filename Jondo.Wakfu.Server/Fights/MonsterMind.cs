@@ -12,24 +12,19 @@ public static class MonsterMind
     /// <summary>Does once each thing it can to whoever is after it, and goes as far from it as it gets.</summary>
     private static void Flee(Fight fight, Fighter self, Fighter enemy)
     {
+        bool Chased() => !fight.Over && self.Present && enemy.Present && enemy.Team != self.Team
+            && enemy.CarriedBy is null && enemy.Visible;
         foreach (FightSpell spell in self.Castable.ToList())
-            if (!fight.Over && self.Alive && !self.Gone && enemy.Alive && fight.CanCast(self, spell, self.Cell, enemy.Cell))
+        {
+            if (!Chased())
+                return;
+            if (self.Castable.Contains(spell))
                 fight.Cast(self, spell, enemy.Cell);
-        if (fight.Over || !self.Alive || self.Gone || !enemy.Alive || self.Has(FightProperty.DoesNotMove))
+        }
+        if (!Chased() || self.Has(FightProperty.DoesNotMove))
             return;
-        Dictionary<Cell, List<Cell>> ways = new() { [self.Cell] = [] };
-        Queue<Cell> open = new([self.Cell]);
-        while (open.TryDequeue(out Cell at))
-            if (ways[at].Count < self.MovementPoints)
-                foreach (Cell next in fight.Arena.Around(at).Where(next => fight.IsFree(next) && !ways.ContainsKey(next)))
-                {
-                    ways[next] = [.. ways[at], next];
-                    open.Enqueue(next);
-                }
-
-        List<Cell> away = ways.MaxBy(way => Arena.Distance(way.Key, enemy.Cell)).Value;
-        if (away.Count > 0)
-            fight.Walk(self, [self.Cell, .. away]);
+        if (Reachable(fight, self).MaxBy(step => Arena.Distance(step.Cell, enemy.Cell)) is { Previous: not null } away)
+            WalkTo(fight, self, away);
     }
 
     public static void Play(Fight fight, Fighter self)
@@ -243,58 +238,19 @@ public static class MonsterMind
         && (hit.Area is AreaShape.Circle or AreaShape.Ring or AreaShape.CrossRing or AreaShape.DiagonalCross
             || hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
 
-    // Visit positions in order of movement cost, including lock. Reuse the resolved
-    // costs for planning. Reconsider them after the actual walk and its triggers.
-    private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
+    // Visit positions in order of movement cost, including lock.
+    private static IEnumerable<Step> Reachable(Fight fight, Fighter self)
     {
         Dictionary<Cell, int> actionLeft = [];
-        // If every target is inside minimum range, closing in can strand a ranged
-        // monster in melee. Keep a partial retreat in case no shot is possible yet.
-        Cell nearest = enemies[0].Cell;
-        bool retreat = pursue && options.Any(o => o.Target == nearest) && options.All(o => o.Spell.Criterion.Length == 0
-            && Arena.Distance(self.Cell, o.Target) < o.Spell.MinRange);
-        Step? fallback = null;
-        int distance = Arena.Distance(self.Cell, nearest);
-        bool WalkTo(Step destination)
-        {
-            List<Cell> path = [];
-            for (Step? step = destination; step is not null; step = step.Previous)
-                path.Add(step.Cell);
-            path.Reverse();
-            return fight.Walk(self, path);
-        }
-        var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
-            .Select(spell => new SpellRun(fight, spell)).ToArray();
-        Step? centre = null;
-        int bestHits = 0;
         PriorityQueue<Step, (int, int)> open = new();
-        if (options.Count > 0 || bursts.Length > 0)
-            open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
+        open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
         while (open.TryDequeue(out var here, out _))
         {
             // Earlier visits had at least as many MP. Keep a second path only if it saves AP.
             if (actionLeft.TryGetValue(here.Cell, out int seen) && seen >= here.Action)
                 continue;
             actionLeft[here.Cell] = here.Action;
-            if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
-                && fight.InReach(self, o.Spell, here.Cell, o.Target)))
-                return WalkTo(here);
-            if (here.Previous is not null)
-                foreach (var run in bursts)
-                {
-                    if (run.Spell.Cost > here.Action || run.Spell.MovementCost > here.Movement)
-                        continue;
-                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects);
-                    if (hits > bestHits)
-                        (centre, bestHits) = (here, hits);
-                    if (hits == enemies.Length)
-                        return WalkTo(here);
-                }
-            if (retreat && Arena.Distance(here.Cell, nearest) > distance
-                && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
-                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
-                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
-                (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
+            yield return here;
             if (here.Movement == 0)
                 continue;
             var loss = fight.LossAt(self, here.Cell);
@@ -305,13 +261,60 @@ public static class MonsterMind
                 if (fight.IsFree(next) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
+    }
+
+    private static bool WalkTo(Fight fight, Fighter self, Step destination)
+    {
+        List<Cell> path = [];
+        for (Step? step = destination; step is not null; step = step.Previous)
+            path.Add(step.Cell);
+        path.Reverse();
+        return fight.Walk(self, path);
+    }
+
+    // Reuse the resolved costs for planning. Reconsider them after the actual walk and its triggers.
+    private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
+    {
+        // If every target is inside minimum range, closing in can strand a ranged
+        // monster in melee. Keep a partial retreat in case no shot is possible yet.
+        Cell nearest = enemies[0].Cell;
+        bool retreat = pursue && options.Any(o => o.Target == nearest) && options.All(o => o.Spell.Criterion.Length == 0
+            && Arena.Distance(self.Cell, o.Target) < o.Spell.MinRange);
+        Step? fallback = null;
+        int distance = Arena.Distance(self.Cell, nearest);
+        var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
+            .Select(spell => new SpellRun(fight, spell)).ToArray();
+        Step? centre = null;
+        int bestHits = 0;
+        foreach (Step here in options.Count > 0 || bursts.Length > 0 ? Reachable(fight, self) : [])
+        {
+            if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
+                && fight.InReach(self, o.Spell, here.Cell, o.Target)))
+                return WalkTo(fight, self, here);
+            if (here.Previous is not null)
+                foreach (var run in bursts)
+                {
+                    if (run.Spell.Cost > here.Action || run.Spell.MovementCost > here.Movement)
+                        continue;
+                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects);
+                    if (hits > bestHits)
+                        (centre, bestHits) = (here, hits);
+                    if (hits == enemies.Length)
+                        return WalkTo(fight, self, here);
+                }
+            if (retreat && Arena.Distance(here.Cell, nearest) > distance
+                && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
+                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
+                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
+        }
 
         if (centre is not null)
-            return WalkTo(centre);
+            return WalkTo(fight, self, centre);
         if (!pursue)
             return false;
         if (retreat)
-            return fallback is not null && WalkTo(fallback);
+            return fallback is not null && WalkTo(fight, self, fallback);
         foreach (var enemy in enemies)
         {
             var way = fight.Arena.Way(self.Cell, enemy.Cell, cell => cell != enemy.Cell && !fight.IsFree(cell));
