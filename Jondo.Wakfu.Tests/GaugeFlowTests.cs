@@ -61,6 +61,38 @@ public sealed class GaugeFlowTests
         Assert.Equal(int.MaxValue, Assert.Single(factory.Wave(rift, 100, 1, 30, start, () => -1)).Health);
     }
 
+    [Theory]
+    [InlineData(53, 100, 0)]
+    [InlineData(106, 50, 53)]
+    [InlineData(107, 50, 54)]
+    [InlineData(84, 75, 21)]
+    [InlineData(420, 15, 357)]
+    public void Armour_loss_removes_the_exact_integer_share(int armour, int percentage, int left)
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.SetHealth(2_000, true);
+        enemy.Armor = armour;
+        var remove = Does(EffectAction.ArmorLoss, Enemy, percentage, 1);
+        new SpellRun(fight, Spell(remove)).Go(me, enemy.Cell);
+        Assert.Equal(left, enemy.Armor);
+    }
+
+    [Theory]
+    [InlineData(90, 30, 0, 0, 117)]
+    [InlineData(90, 0, 30, 0, 117)]
+    [InlineData(90, 0, 0, 30, 117)]
+    [InlineData(11, 5, 5, 5, 11)]
+    [InlineData(90, -110, 0, 0, 0)]
+    public void Armour_bonuses_truncate_at_each_step(int amount, int given, int mastery, int bonus, int expected)
+    {
+        var (_, me, _, enemy) = Party();
+        enemy.SetHealth(2_000, true);
+        me.SetStat(FighterStat.ArmorGiven, given);
+        me.SetStat(FighterStat.FireMastery, mastery);
+        var gift = Does(EffectAction.ArmorGift, Enemy, amount, 3, (int)Element.Fire);
+        Assert.Equal(expected, Blow.Armor(me, enemy, gift, 1, amount, bonus));
+    }
+
     [Fact]
     public void The_health_floor_still_works_on_a_large_opponent()
     {

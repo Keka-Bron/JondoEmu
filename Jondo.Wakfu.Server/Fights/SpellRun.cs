@@ -373,7 +373,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (effect.DamageElement is { } element)
             return Blow.Damage(caster, target, effect, element, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus, what.Indirect);
         if (Percent(effect, level) && PartOf(effect, target) is { } has)
-            amount = (int)(has / 100f * amount);
+            amount = Blow.TruncatedPercent(has, amount);
         if (effect.Action is EffectAction.SetHealth or EffectAction.LeastHealth && ValueOf(effect, effect.Values.Count - 1, level) == 1 && effect.Values.Count == (effect.Action == EffectAction.SetHealth ? 3 : 2))
             amount = Blow.Percent(target.MostHealth, amount);
         if (effect.Action is EffectAction.HealthBoost or EffectAction.WakfuPointsBoost && amount < 0)

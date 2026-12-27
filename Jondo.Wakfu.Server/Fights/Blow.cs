@@ -61,12 +61,14 @@ internal static class Blow
         int counts = effect.Values.Count > 1 ? effect.Values[1].Rounded(level) : byGiver | byWhoGetsIt;
         int more = ((counts & byGiver) != 0 && caster != target ? caster.Stat(FighterStat.ArmorGiven) : 0)
             + ((counts & byWhoGetsIt) != 0 ? target.Stat(FighterStat.ArmorReceived) : 0);
-        float armor = (int)(amount * Math.Max(0, 1 + more / 100f));
+        // Truncate after each modifier. A float can turn an exact 117 into 116.
+        static int Apply(int value, int modifier) => TruncatedPercent(value, Math.Max(0, 100 + modifier));
+        int armor = Apply(amount, more);
         if (effect.Values.Count > 2 && (Element)effect.Values[2].Rounded(level) is not Element.Neutral and var element)
-            armor = (int)(armor * Math.Max(0, 1 + Mastery(caster, target, effect, element, heals: false) / 100f));
+            armor = Apply(armor, Mastery(caster, target, effect, element, heals: false));
         if (counts != 0)
-            armor = (int)(armor * Math.Max(0, 1 + bonus / 100f));
-        return Math.Clamp((int)armor, 0, target.RoomForArmor);
+            armor = Apply(armor, bonus);
+        return Math.Clamp(armor, 0, target.RoomForArmor);
     }
 
     /// <summary>The third number of a blow or a heal: a share of somebody's health in place of an amount.</summary>
