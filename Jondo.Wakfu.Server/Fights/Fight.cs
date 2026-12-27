@@ -54,6 +54,7 @@ public sealed partial class Fight
     private List<Fighter> _order = [];
     internal IReadOnlyList<Fighter> Order => _order;
     private int _turn = -1;
+    private bool _skippingTurn;
     private int _turns;
     private int _number;
     private short _round;
@@ -640,7 +641,7 @@ public sealed partial class Fight
         return now;
     }
 
-    private Fighter? Mine(WakfuConnection client) => Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
+    private Fighter? Mine(WakfuConnection client) => !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
 
     private void Begin()
     {
@@ -691,6 +692,7 @@ public sealed partial class Fight
         Age(fighter, starting: false);
         fighter.Rest();
         Tell(TurnEndOf(fighter));
+        _skippingTurn = false;
         Tell(new FightActionsEnd(Id));
     }
 
@@ -747,6 +749,14 @@ public sealed partial class Fight
 
             if (PlayerOf(fighter) is not null)
             {
+                // Start-of-turn effects have settled. Keep the decision through expiry and reconnects.
+                // Use the short unattended timer so two skipped players cannot spin through rounds.
+                if (fighter.Has(FightProperty.SkipsTurn))
+                {
+                    _skippingTurn = true;
+                    AfterAsync(AbsentTurn, EndTurn);
+                    return;
+                }
                 OfferBonus(fighter);
                 AfterAsync(TimeOf(fighter), EndTurn);
                 return;

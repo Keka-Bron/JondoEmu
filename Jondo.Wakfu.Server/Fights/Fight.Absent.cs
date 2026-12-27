@@ -25,7 +25,7 @@ public sealed partial class Fight
             return;
         if (_phase == FightPhase.Going)
         {
-            if (PlayerOf(Current!) == client)
+            if (!_skippingTurn && PlayerOf(Current!) == client)
                 AfterAsync(AbsentTurn, EndTurn);
             return;
         }
@@ -79,14 +79,14 @@ public sealed partial class Fight
             return;
         }
 
-        bool own = PlayerOf(Current!) == client;
+        bool own = Mine(client) is not null;
         if (own)
         {
             _turnBegan = _clock.GetTimestamp();
             AfterAsync(OneTurn + Slack, EndTurn);
         }
 
-        TimeSpan left = OneTurn - _clock.GetElapsedTime(_turnBegan);
+        TimeSpan left = (_skippingTurn ? AbsentTurn : OneTurn) - _clock.GetElapsedTime(_turnBegan);
         Tell(Creation() with { Timeline = Now() }, only: client);
         Tell(new FightCreationEnd(Id), only: client);
         Tell(new FightReturn(Id, FightStage.Going, Math.Max(0, (int)left.TotalSeconds), _clock.GetUtcNow(), Speed(), Now())

@@ -152,6 +152,45 @@ public sealed class FightReturnTests : IAsyncLifetime
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_skipped_turn_needs_no_player_input_and_earns_no_speed_points(bool reconnect)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId, FakeClient second, long secondId) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            long active = await TurnAsync(first);
+            FakeClient player = active == firstId ? first : second;
+            long next = active == firstId ? secondId : firstId;
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == next);
+            Fight fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            Fighter skipped = Assert.IsType<Fighter>(fight.FighterOf(side));
+            Challenger normal = skipped.Who;
+            skipped.Who = normal with { Properties = [.. normal.Properties, FightProperty.SkipsTurn] };
+            await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            Assert.Equal(next, await TurnAsync(first));
+            if (reconnect)
+            {
+                await fight.DropAsync(side);
+                await fight.ReturnAsync(side);
+            }
+            await fight.PassAsync(side);
+            Assert.Same(skipped, fight.Current);
+            _clock.Advance(Fight.AbsentTurn);
+            Assert.Equal((next, 0), await TurnEndAsync(first));
+            Assert.Equal(active, await TurnAsync(first));
+            skipped.Who = normal;
+            await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            Assert.Equal(next, await TurnAsync(first));
+            await fight.PassAsync(side);
+            Assert.Equal((next, 2), await TurnEndAsync(first));
+        }
+    }
+
     [Fact]
     public async Task Who_plays_fast_chooses_a_bonus_once_its_gauge_is_full()
     {
