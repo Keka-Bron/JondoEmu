@@ -431,7 +431,7 @@ public sealed partial class Fight
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
             done.Add(next);
             if (i + 1 < way.Count && lostMovement + done.Count <= fighter.MovementPoints
-                && CrossesGround(done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && IsFree(way[i + 1]))
+                && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && IsFree(way[i + 1]))
             {
                 crossing = true;
                 break;

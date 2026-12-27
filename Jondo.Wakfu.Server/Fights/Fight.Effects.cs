@@ -260,21 +260,37 @@ public sealed partial class Fight
 
     private void Slide(Fighter caster, Fighter who, SpellEffect effect, int most, Func<Cell, (int X, int Y)> next)
     {
-        List<Cell> path = [];
-        for (Cell at = who.Cell; path.Count < most; path.Add(at))
+        // A slide can cross a trap before its destination. Rebuild the remaining
+        // path after each transition in case the field or the traveller changed.
+        while (most > 0 && who.Alive && !who.Gone && !Over)
         {
-            (int x, int y) = next(at);
-            if (Arena.At(x, y) is not { } cell || !Arena.Around(at).Contains(cell) || !IsFree(cell))
-                break;
-            at = cell;
+            List<Cell> path = [];
+            Cell before = who.Cell, at = before;
+            bool crossing = false;
+            Cell? Following(Cell origin)
+            {
+                (int x, int y) = next(origin);
+                return Arena.At(x, y) is { } found && Arena.Around(origin).Contains(found) && IsFree(found) ? found : null;
+            }
+            while (path.Count < most && Following(at) is { } step)
+            {
+                path.Add(step);
+                if (path.Count < most && CrossesGround(who, at, step) && Following(step) is not null)
+                {
+                    crossing = true;
+                    break;
+                }
+                at = step;
+            }
+            if (path.Count == 0)
+                return;
+            most -= path.Count;
+            who.Cell = path[^1];
+            Tell(Of(caster, who, effect, path.Count) with { Path = path });
+            Moved(who, before, stops: !crossing);
+            if (!crossing || who.Cell != path[^1] || who.CarriedBy is not null || caster != who && ResistsMovement(who))
+                return;
         }
-
-        if (path.Count == 0)
-            return;
-        Cell before = who.Cell;
-        who.Cell = path[^1];
-        Tell(Of(caster, who, effect, path.Count) with { Path = path });
-        Moved(who, before);
     }
 
     internal void Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect)

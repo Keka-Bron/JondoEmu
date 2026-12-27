@@ -13,6 +13,7 @@ public sealed partial class Fight
     }
 
     private readonly List<Zone> _zones = [];
+    private readonly HashSet<(Zone, Fighter)> _activating = [];
 
     internal IReadOnlyList<Zone> Zones => _zones;
 
@@ -61,15 +62,35 @@ public sealed partial class Fight
 
     private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events)
     {
-        bool due = false;
-        foreach (int id in events)
-            due |= zone.Row.SetOffBy.Contains(id);
-        if (!due || Over || !fighter.Alive || !_zones.Contains(zone) || _setOff++ >= MostSetOff)
+        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone))
             return;
-        Undo(zone, fighter);                             // it does not pile up on the same one
-        zone.Run.Act(zone, fighter);
-        if (zone.Times > 0 && --zone.Times == 0)
-            Clear(zone);
+        bool due = false, undo = false, end = false;
+        foreach (int id in events)
+        {
+            due |= zone.Row.SetOffBy.Contains(id);
+            undo |= zone.Row.UndoneBy.Contains(id);
+            end |= zone.Row.EndedBy.Contains(id);
+        }
+        if (!due && !undo && !end || !_activating.Add((zone, fighter)))
+            return;
+        try
+        {
+            if (undo || due)
+                Undo(zone, fighter);
+            if (due && !zone.Body.Gone && (zone.Row.Times <= 0 || zone.Times > 0) && _setOff++ < MostSetOff)
+            {
+                // Reserve the charge before a move or swap can activate the same trap again.
+                if (zone.Times > 0 && --zone.Times == 0)
+                    end = true;
+                zone.Run.Act(zone, fighter);
+            }
+            if (end)
+                Clear(zone);
+        }
+        finally
+        {
+            _activating.Remove((zone, fighter));
+        }
     }
 
     private void Undo(Zone zone, Fighter fighter)
@@ -90,21 +111,37 @@ public sealed partial class Fight
             Moved(load, from, stops);
         }
 
+        var arrived = fighter.Cell;
         foreach (Zone zone in _zones.Where(each => each.Carrier == fighter).ToList())
         {
             zone.Body.Cell = fighter.Cell;
             foreach (Fighter other in _fighters.Where(each => each.Alive && each != fighter).ToList())
+            {
+                if (fighter.Cell != arrived || !fighter.Alive || zone.Body.Gone)
+                    break;
                 Reach(zone, other, before is { } left && zone.CoversFrom(left, other.Cell), stays: true);
+            }
         }
 
         foreach (Zone zone in _zones.ToList())
+        {
+            if (fighter.Cell != arrived || !fighter.Alive || fighter.Gone)
+                break;
             if (zone.Carrier != fighter)
                 Reach(zone, fighter, before is { } left && zone.Covers(left), stays: false, stops);
+        }
     }
 
-    private bool CrossesGround(Cell from, Cell to) => _zones.Exists(zone =>
-        zone.Covers(to) ? zone.Row.SetOffBy.Contains(GroundEvent.ComesIn) && !zone.Covers(from)
-                        : zone.Row.UndoneBy.Contains(GroundEvent.GoesOut) && zone.Covers(from));
+    private bool CrossesGround(Fighter moving, Cell from, Cell to) => _zones.Exists(zone =>
+    {
+        bool Listens(int id) => zone.Row.SetOffBy.Contains(id) || zone.Row.UndoneBy.Contains(id) || zone.Row.EndedBy.Contains(id);
+        if (zone.Carrier == moving || zone.Carrier is not null && zone.Carrier == moving.Carries)
+            return _fighters.Any(other => other != moving && other.Alive && !other.Gone
+                && zone.CoversFrom(from, other.Cell) != zone.CoversFrom(to, other.Cell));
+        // Even an exit-only trap must see the traveller entering its footprint.
+        return zone.Covers(to) ? (Listens(GroundEvent.ComesIn) || Listens(GroundEvent.GoesOut)) && !zone.Covers(from)
+                              : Listens(GroundEvent.GoesOut) && zone.Covers(from);
+    });
 
     /// <summary>One of the two has moved, and what was in is out, or the other way round.</summary>
     /// <param name="stays">Whether it is the ground that moves, and not who is on it.</param>
@@ -112,8 +149,8 @@ public sealed partial class Fight
     {
         if (!zone.Covers(fighter.Cell))
         {
-            if (wasIn && zone.Row.UndoneBy.Contains(GroundEvent.GoesOut))
-                Undo(zone, fighter);
+            if (wasIn)
+                Act(zone, fighter, GroundEvent.GoesOut);
         }
         else if (!wasIn && !stops)
             Act(zone, fighter, GroundEvent.ComesIn);
@@ -126,6 +163,7 @@ public sealed partial class Fight
     private void StandsAtTurnStart(Fighter fighter)
     {
         foreach (Zone zone in _zones.Where(each => each.Covers(fighter.Cell)).ToList())
-            Act(zone, fighter, GroundEvent.TurnStart);
+            if (zone.Covers(fighter.Cell))
+                Act(zone, fighter, GroundEvent.TurnStart);
     }
 }
