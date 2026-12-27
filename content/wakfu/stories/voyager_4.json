@@ -242,5 +242,8 @@
    "element": 24955,
    "when": "IsAchievementRunning(2433)"
   }
- ]
+ ],
+  "snares": [
+    {"world": 923, "x": 44, "y": 102, "reach": 8, "when": "IsAchievementComplete(2428) and not IsAchievementActive(2429) and not IsAchievementComplete(2429) and not IsAchievementActive(2430) and not IsAchievementComplete(2430)", "deed": {"quests": [2429, 2430]}}, {"world": 923, "x": 47, "y": 146, "reach": 8, "when": "IsAchievementComplete(2428) and not IsAchievementActive(2429) and not IsAchievementComplete(2429) and not IsAchievementActive(2430) and not IsAchievementComplete(2430)", "deed": {"quests": [2429, 2430]}}
+  ]
 }

@@ -180,6 +180,11 @@ public sealed partial class NationHandler : IAsyncDisposable
     public Func<Protector, HeldTerritory> HoldingOf { get; set; } = protector => new(protector.Id, protector.Nation, protector.Zone);
 
     /// <summary>Who looks after a territory, by its number.</summary>
+    /// <summary>What has to happen for a territory to be of another nation.</summary>
+    public Func<int, int, Task> GiveTerritoryAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    public IEnumerable<Protector> ProtectorsOf(int nation) => _protectors.Where(each => each.Nation == nation);
+
     public Protector? ProtectorOf(int id) => _protectors.FirstOrDefault(each => each.Id == id);
 
     /// <summary>What there is around somebody of the nation it has just joined.</summary>
@@ -223,6 +228,14 @@ public sealed partial class NationHandler : IAsyncDisposable
         };
 
         handlers["NameMinisterRequest"] = (client, body) => NameAsync(client, NameMinisterRequest.Read(body));
+        handlers["TerritoryGiftRequest"] = async (client, body) =>
+        {
+            (int protector, int other) = (body.Int(), body.Int());
+            if (client.Character is not { Nation: not 0 and var nation } character || other == nation || !All.Contains(other) || !Holds(character, Minister.Governor) || ProtectorOf(protector)?.Nation != nation)
+                return;
+            log($"nation {nation} gives the territory of {protector} to {other}");
+            await GiveTerritoryAsync(protector, other);
+        };
         handlers["DiplomacyChangeRequest"] = (client, body) => LinkAsync(client, body.Int(), (sbyte)body.Byte());
         handlers["OpinionRequest"] = (client, body) => OpineAsync(client, (sbyte)body.Byte());
 

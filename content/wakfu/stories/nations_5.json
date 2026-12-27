@@ -58,7 +58,7 @@
     "9393": {"fight": 4540, "with": [4540], "won": {"goals": [6318, 6316], "scene": [2201, 17963]}},
     "9367": {"pays": 700, "goals": [6320]},
     "9368": {"goals": [6319]},
-    "9386": {"goals": [6323], "scene": [2195, 17926], "cast": [4170]},
+    "9386": {"scene": [2195, 17926], "cast": [4170], "then": {"goals": [6325, 6323], "travel": [1098, -19, 0, -11]}},
     "9390": {"goals": [6326], "scene": [2194, 18001], "cast": [4170], "then": {"scene": [2194, 18065], "cast": [0]}},
     "9369": {"travel": [1135, -51, 68, -60]},
     "9366": {"pays": 500},
@@ -75,7 +75,7 @@
     "6318": {},
     "6320": {},
     "6323": {},
-    "6325": {"world": 1098},
+    "6325": {},
     "6326": {},
     "6329": {"world": 1099},
     "6331": {"use": [27258]},
@@ -116,6 +116,7 @@
     {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346) and not IsAchievementObjectiveComplete(6347)", "deed": {"goals": [6347], "scene": [2203, 18144]}}
   ],
   "snares": [
+    {"world": 1096, "x": -25, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementComplete(3010) and not IsAchievementComplete(3012)", "deed": {"travel": [1098, -19, 0, -11]}},
     {"world": 1095, "x": -69, "y": 0, "reach": 2, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6311) and not IsAchievementObjectiveComplete(6106)", "deed": {"fight": 4165, "won": {"goals": [6106]}}},
     {"world": 1095, "x": -72, "y": 0, "reach": 3, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6313) and IsAchievementObjectiveComplete(6106)", "deed": {"goals": [6313]}},
     {"world": 1099, "x": 2, "y": 0, "reach": 6, "when": "IsAchievementRunning(3011) and not IsAchievementObjectiveComplete(6334) and IsAchievementObjectiveComplete(6329)", "deed": {"fight": 4135, "won": {"goals": [6334]}}},

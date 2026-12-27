@@ -32,6 +32,7 @@ public enum TableId
     State = 67,
     StaticEffect = 68,
     Teleporter = 72,
+    SpeedBonus = 73,
     WorldLootList = 75,
     ChallengeList = 80,
     Zaap = 76,
@@ -48,6 +49,7 @@ public enum TableId
     AbilityCategory = 136,
     InfiniteWaves = 147,
     Stele = 151,
+    Guide = 150,
     HavenPatch = 101,
     HavenBuilding = 102,
     HavenEvolution = 103,
@@ -56,4 +58,5 @@ public enum TableId
     RanchBiome = 154,
     RanchBuilding = 156,
     RanchMonster = 160,
+    BellaphoneLineage = 166,
 }

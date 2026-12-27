@@ -103,6 +103,29 @@ public sealed class CharacterTests : IAsyncLifetime
         Assert.Empty(_characters.Of(5));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Whoever_wants_no_tutorial_begins_in_Astrub(bool tutorial)
+    {
+        using FakeClient client = await ArriveAsync("one", 0);
+        Assert.Equal(0, await CreateAsync(client, "Belnador", tutorial));
+        WakfuSettings settings = new();
+        Assert.Equal(tutorial ? settings.Start : settings.StartWithoutTutorial, Assert.Single(_characters.Of(3)).Place);
+    }
+
+    [Fact]
+    public async Task The_client_hears_of_the_options_of_the_server_before_its_characters()
+    {
+        using FakeClient client = await FakeClient.EnterAsync(_server.Port, "one");
+        var options = new WireReader((await client.WaitForAsync("SystemConfiguration")).Block());
+        Dictionary<int, string> told = Enumerable.Range(0, options.Int()).ToDictionary(_ => (int)options.Short(), _ => options.LongText());
+        Assert.Equal(("false", "true"), (told[15], told[2901]));
+        await client.WaitForAsync("CharacterList");
+        Assert.True(_server.IsHere(3));
+        Assert.False(_server.IsHere(5));
+    }
+
     [Fact]
     public async Task Nobody_deletes_or_plays_the_character_of_another()
     {
@@ -150,10 +173,10 @@ public sealed class CharacterTests : IAsyncLifetime
     private WakfuCharacter Keep(string name) =>
         _characters.Add(new WakfuCharacter(0, 3, name, 1, Look, new WakfuSettings().Start))!;
 
-    private static async Task<int> CreateAsync(FakeClient client, string name)
+    private static async Task<int> CreateAsync(FakeClient client, string name, bool tutorial = true)
     {
         await client.SayAsync("CharacterCreationRequest", Channel,
-            new WireWriter().Long(-1).Short(8).ShortText(name).Bool(false).Short(Look.Length).Raw(Look).ToArray());
+            new WireWriter().Long(-1).Short(8).ShortText(name).Bool(tutorial).Short(Look.Length).Raw(Look).ToArray());
         return (await client.HearAsync("CharacterCreationResult"))!.Byte();
     }
 

@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Quests;
 
@@ -120,6 +121,12 @@ public sealed record Find(IReadOnlyList<int> Monsters, int Item, int Percent, st
     public int Quantity { get; init; } = 1;
 }
 
+/// <summary>Something of a quest that grows where the client does not say, one of the resources of its own.</summary>
+/// <param name="Resource">Its number, which says who can take it and what it gives.</param>
+/// <param name="Step">How grown it is; once taken it is so again after a while.</param>
+/// <param name="Cells">Where, each as x, y and altitude.</param>
+public sealed record Growth(int Resource, int Step, long World, IReadOnlyList<IReadOnlyList<int>> Cells);
+
 /// <summary>What comes of something that a player gets done, wherever it does it or in one world only.</summary>
 /// <param name="What">A <c>fight</c> it wins against monsters, or a <c>challenge</c> of a territory.</param>
 public sealed record Feat(string What, string When, Deed Deed)
@@ -151,6 +158,8 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 
     public IReadOnlyList<Feat> Feats { get; init; } = [];
 
+    public IReadOnlyList<Growth> Growths { get; init; } = [];
+
     /// <summary>What the client keeps hidden, and in whose eyes it is there: nothing happens with those, see <see cref="Touches"/>.</summary>
     public IReadOnlyList<Reveal> Reveals { get; init; } = [];
 
@@ -175,7 +184,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
                     Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
-                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Reveals = [.. all.Reveals, .. more.Reveals],
+                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Growths = [.. all.Growths, .. more.Growths], Reveals = [.. all.Reveals, .. more.Reveals],
                 };
         return all;
     }
@@ -193,6 +202,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private const int Earshot = 6;
 
     /// <summary>What they say. Until the client's folder is at hand there is nothing, and nobody is there.</summary>
+    /// <summary>Somebody learns a craft from its master.</summary>
+    public Func<WakfuConnection, int, Task> TeachAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     private IReadOnlyDictionary<int, Dialog> _dialogs = new Dictionary<int, Dialog>();
 
     /// <summary>What each kind of people begin with, by the client's own word, when something holds.</summary>
@@ -256,10 +268,19 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     public async Task ArriveAsync(WakfuConnection client)
     {
-        _playing.Remove(client);                         // whatever it was, it was somewhere else
         List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
+        await WelcomeAsync(client);
+    }
+
+    /// <summary>What it was playing is over, wherever it was.</summary>
+    public void Forget(WakfuConnection client) => _playing.Remove(client);
+
+    /// <summary>What waits for somebody who has just come.</summary>
+    public async Task WelcomeAsync(WakfuConnection client)
+    {
+        Forget(client);
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
@@ -470,6 +491,16 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        if (allowed && Teaching.CraftsOf(reply!) is { Count: > 0 } crafts)
+        {
+            int offer = crafts.Count == 1 ? 0 : Teaching.Offer(_dialogs.Values, request.DialogId, crafts);
+            await client.SendAsync(new DialogStep(offer == 0 ? DialogStep.End : offer));
+            foreach (int craft in offer == 0 ? crafts : [])
+                await TeachAsync(client, craft);
+            await quests.RepliedAsync(client, request.ReplyId);
+            return;
+        }
+
         await client.SendAsync(new DialogStep(allowed && content.Replies.TryGetValue(request.ReplyId, out int next) && next != 0 ? next : DialogStep.End));
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId);

@@ -1,0 +1,179 @@
+using System.Net;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
+using Xunit;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>Where a fight and the world meet: what may be changed before it, who is seen during it and what is let go of after it.</summary>
+public sealed class FightEdgesTests : IAsyncLifetime
+{
+    private const byte Channel = 2, WorldChannel = 3;
+
+    private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
+    private WakfuServer _server = null!;
+
+    public Task InitializeAsync()
+    {
+        _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
+        if (MapTests.Client is { } folder)
+            _server.UseClient(folder);
+        _server.Start();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _server.DisposeAsync();
+        _store.Dispose();
+    }
+
+    private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(long account, string login, string name)
+    {
+        long id = _store.Add(new WakfuCharacter(0, account, name, 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(40) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await SettleAsync(client);
+        return (client, _server.Parts.Population.Everybody().Single(each => each.Character!.Id == id));
+    }
+
+    private static async Task SettleAsync(FakeClient client)
+    {
+        await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await client.WaitForAsync("PlayedTime");
+    }
+
+    /// <summary>All that comes up to a message, that one too.</summary>
+    private static async Task<List<(string Name, byte[] Body)>> UpToAsync(FakeClient client, string last)
+    {
+        ProtocolProfile profile = ProtocolProfile.For("1.94.3");
+        Dictionary<int, string> names = profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(each => each.Key, each => each.First().Key);
+        List<(string Name, byte[] Body)> all = [];
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (await Frames.ReadFromServerAsync(client.Stream, patience.Token) is { } heard)
+        {
+            all.Add((names.GetValueOrDefault(heard.Opcode, ""), heard.Body));
+            if (all[^1].Name == last)
+                return all;
+        }
+
+        throw new EndOfStreamException($"the server hung up before {last}");
+    }
+
+    private async Task<MonsterGroup> AttackAsync(FakeClient client, WakfuConnection side)
+    {
+        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 6, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+        MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
+        await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        return group;
+    }
+
+    /// <summary>The spells of a build as the client sends them, with nothing else changed.</summary>
+    private static byte[] Saves(long character, int index, params int[] active)
+    {
+        var deck = new WireWriter().Int(active.Length);
+        foreach (int spell in active)
+            deck.Int(spell);
+        deck.Int(0).Int(40).Byte(0);
+        byte[] sheet = [0x08, (byte)index, 0x12, 1, (byte)'A', 0x18, .. Enumerable.Repeat((byte)0xFF, 9), 1];
+        return new WireWriter().Long(character).Block(sheet).Block([]).Block(deck.ToArray()).Block([]).ToArray();
+    }
+
+    [Fact]
+    public async Task A_build_can_be_changed_until_the_places_are_taken_and_not_after()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            long id = side.Character!.Id;
+            int[] spells = [.. new SpellBook(folder).Of(8, 40).Where(each => !each.IsPassive).Select(each => each.Id).Take(3)];
+            await AttackAsync(client, side);
+
+            async Task<(int Index, BuildSaved Result, bool HasSheets)> SaveAsync(int index, params int[] active)
+            {
+                await client.SayAsync("BuildSaveRequest", WorldChannel, Saves(id, index, active));
+                WireReader now = await client.WaitForAsync("BuildNow");
+                Assert.Equal(id, now.Long());
+                return (now.Int(), (BuildSaved)now.Byte(), now.Bool());
+            }
+
+            Assert.Equal((0, BuildSaved.Ok, true), await SaveAsync(0, spells[0], spells[1]));
+            await SettleAsync(client);
+            Assert.Equal([spells[0], spells[1]], side.Builds!.Current.Active!.Where(each => each != 0));
+            Assert.Equal((0, BuildSaved.TooSoon, true), await SaveAsync(1, spells[2]));     // a second one, at level 40
+
+            await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            await client.WaitForAsync("FighterTurnStart");
+            Assert.Equal((0, BuildSaved.InFight, true), await SaveAsync(0, spells[2]));     // and it hears how the build still is
+            Assert.Equal([spells[0], spells[1]], side.Builds.Current.Active!.Where(each => each != 0));
+        }
+    }
+
+    [Fact]
+    public async Task Those_it_fought_go_only_when_the_client_has_closed_the_fight()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            MonsterGroup group = await AttackAsync(client, side);
+            await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+            List<(string Name, byte[] Body)> end = await UpToAsync(client, "FightReport");
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            end.AddRange(await UpToAsync(client, "PlayedTime"));
+            Assert.Contains(end, each => each.Name == "FightEnd");
+            Assert.DoesNotContain(end, each => each.Name is "ActorDespawn" or "ActorSpawn");
+
+            await client.SayAsync("FightLeft", WorldChannel, []);
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            List<(string Name, byte[] Body)> after = await UpToAsync(client, "PlayedTime");
+            var gone = new WireReader(after.First(each => each.Name == "ActorDespawn").Body);
+            gone.Raw(2);
+            Assert.Equal((group.Monsters.Count, (byte)ActorKind.Monster, group.Monsters[0].Id), ((int)gone.Byte(), gone.Byte(), gone.Long()));
+
+            await client.SayAsync("FightLeft", WorldChannel, []);
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            Assert.DoesNotContain(await UpToAsync(client, "PlayedTime"), each => each.Name == "ActorDespawn");
+        }
+    }
+
+    [Fact]
+    public async Task Who_jumps_near_somebody_in_a_fight_goes_and_comes_instead()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient fighting, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        (FakeClient other, WakfuConnection mover) = await EnterAsync(5, "other", "Selmaris");
+        using (fighting)
+        using (other)
+        {
+            long id = mover.Character!.Id;
+            async Task<List<string>> JumpAsync()
+            {
+                mover.Character = mover.Character! with { Place = mover.Character.Place with { X = mover.Character.Place.X + 1 } };
+                Place at = mover.Character.Place;
+                await _server.Parts.Population.MoveAsync(mover, new ActorTeleport(id, at.X, at.Y, at.Altitude));
+                await fighting.SayAsync("PlayedTimeRequest", WorldChannel, []);
+                return [.. (await UpToAsync(fighting, "PlayedTime")).Select(each => each.Name).Where(each => each is "ActorTeleport" or "ActorDespawn" or "ActorSpawn")];
+            }
+
+            await SettleAsync(fighting);
+            Assert.Equal(["ActorTeleport"], await JumpAsync());
+            await AttackAsync(fighting, side);
+            await SettleAsync(fighting);
+            Assert.Equal(["ActorDespawn", "ActorSpawn"], await JumpAsync());
+        }
+    }
+}

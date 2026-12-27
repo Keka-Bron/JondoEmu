@@ -74,7 +74,7 @@ public sealed partial class Fight
             TriggerRole.Holder => waiting.Holder,
             TriggerRole.Other => waiting.Caster,
             TriggerRole.OutsideCaster => what.Caster,
-            TriggerRole.OutsideTarget => what.Target,
+            TriggerRole.OutsideTarget => what.Aimed is { } aimed ? aimed.Standing : what.Target,
             _ => waiting.Target,
         };
         Fighter? caster = waiting.Effect.CastsWhenSetOff switch
@@ -85,8 +85,10 @@ public sealed partial class Fight
             TriggerRole.OutsideTarget => what.Target,
             _ => waiting.Caster,
         };
-        if (Over || caster is null || caster.Gone || target is null || target.Gone || waiting.Run is null || _setOff >= MostSetOff
-            || !_goingOn.Add((waiting.Effect.Id, caster.Id, target.Id)))
+        bool onCell = target is null && what.Aimed is not null && EffectAction.IsOnCells(waiting.Effect);
+        (int, long, long) goingOn = (waiting.Effect.Id, caster?.Id ?? 0, target?.Id ?? 0);
+        if (Over || caster is null || caster.Gone || target?.Gone == true || target is null && !onCell
+            || waiting.Run is null || _setOff >= MostSetOff || !_goingOn.Add(goingOn))
             return;
         _setOff++;
         try
@@ -96,7 +98,7 @@ public sealed partial class Fight
         }
         finally
         {
-            _goingOn.Remove((waiting.Effect.Id, caster.Id, target.Id));
+            _goingOn.Remove(goingOn);
         }
     }
 }

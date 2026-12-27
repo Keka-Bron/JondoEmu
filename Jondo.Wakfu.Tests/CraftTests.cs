@@ -65,6 +65,32 @@ public sealed class CraftTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_masters_teach_their_crafts()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int baker = 40, chef = 76, any = 4478, menu = 4493, asks = 10923, asksForBaker = 10963;
+        IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(folder);
+        Assert.Equal([baker, chef], Teaching.CraftsOf(dialogs[any].Replies.First(reply => reply.Id == asks)));
+        Assert.Equal(menu, Teaching.Offer(dialogs.Values, any, [chef, baker]));
+        Assert.Equal(0, Teaching.Offer(dialogs.Values, any, [baker, 1]));
+
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false }).Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(any).Int(asks).ToArray());
+            Assert.Equal(menu, (await client.WaitForAsync("DialogStep")).Int());
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(menu).Int(asksForBaker).ToArray());
+            Assert.Equal(baker, (await client.WaitForAsync("CraftLearnt")).Int());
+            Assert.Equal([baker], _store.Storage.Crafts.Of(3).Keys);
+        }
+    }
+
+    [Fact]
     public async Task A_plant_of_wheat_is_cut_and_grows_again()
     {
         if (MapTests.Client is not { } client)

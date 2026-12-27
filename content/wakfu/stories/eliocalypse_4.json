@@ -19,6 +19,8 @@
     "12343": {"goals": [9998], "travel": [1124, -2, -57, 24]}
   },
   "snares": [
+    {"world": 1295, "x": -141, "y": -141, "reach": 6, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9972) and not IsAchievementObjectiveComplete(9973)", "deed": {"goals": [9973]}},
+    {"world": 1295, "x": -141, "y": -141, "reach": 6, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9970) and not IsAchievementObjectiveComplete(10086)", "deed": {"goals": [10086]}},
     {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9968) and not IsAchievementObjectiveComplete(9969)", "deed": {"scene": [1450, 21249], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9969]}}},
     {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9996) and not IsAchievementObjectiveComplete(9997)", "deed": {"scene": [1450, 21392], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9997]}}},
     {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9987) and not IsAchievementObjectiveComplete(9988)", "deed": {"goals": [9988]}},
@@ -35,5 +37,10 @@
   },
   "welcomes": [
     {"world": 1276, "until": 9895, "deed": {"when": "GetRealLevel() >= 200 and IsAchievementComplete(4750) and not IsAchievementActive(4771) and not IsAchievementComplete(4771)", "quests": [4771]}}
+  ],
+  "feats": [
+    {"what": "fight", "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9984) and not IsAchievementObjectiveComplete(9985)", "world": 1133, "monsters": [4260, 5165], "deed": {"goals": [9985]}},
+    {"what": "fight", "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9984) and not IsAchievementObjectiveComplete(9985)", "world": 1132, "monsters": [4400, 5165], "deed": {"goals": [9985]}},
+    {"what": "fight", "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9984) and not IsAchievementObjectiveComplete(9985)", "world": 1131, "monsters": [4327, 5165], "deed": {"goals": [9985]}}
   ]
 }

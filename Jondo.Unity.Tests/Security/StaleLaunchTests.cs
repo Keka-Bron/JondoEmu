@@ -128,6 +128,20 @@ namespace Jondo.Unity.Tests.Security
         }
 
         [Fact]
+        public void And_so_does_one_that_introduces_itself_again()
+        {
+            // «Play» in the Wakfu client starts from its hash each time, not from its session.
+            string hash = Guid.NewGuid().ToString("N");
+            var (launch, session) = Released(hash);
+
+            Assert.False(ClientLaunchRegistry.TryConnect(launch.InstanceId + 1, hash, out _));
+            Assert.True(ClientLaunchRegistry.TryConnect(launch.InstanceId, hash, out string another));
+            Assert.NotEqual(session, another);
+            Assert.True(ClientLaunchRegistry.TryGetByGameSession(another, out var found));
+            Assert.Same(launch, found);
+        }
+
+        [Fact]
         public void Not_once_the_account_has_been_launched_again()
         {
             var (_, session) = Released(Guid.NewGuid().ToString("N"));

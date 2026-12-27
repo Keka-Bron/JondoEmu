@@ -19,6 +19,9 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>Somebody put it there: once taken it is gone.</summary>
     public bool Planted { get; init; }
 
+    /// <summary>The step it is always at, when it is there for a quest; 0 for those that grow.</summary>
+    public int Always { get; init; }
+
     public GroundResource Sheet => new(Kind.Id, Place.X, Place.Y, Place.Altitude, Step);
 }
 
@@ -39,6 +42,9 @@ public sealed class ResourceFields : IAsyncDisposable
 
     /// <summary>How far they are from each other and from other things, where there is this many times more room than they need.</summary>
     private const int Apart = 2, Wide = 25;
+
+    /// <summary>What our stories put in the ground.</summary>
+    public IReadOnlyList<Growth> OfQuests { get; init; } = [];
 
     /// <summary>What to do when monsters come out of the ground.</summary>
     public Func<int, Place, Task> Hatched { get; init; } = (_, _) => Task.CompletedTask;
@@ -244,6 +250,9 @@ public sealed class ResourceFields : IAsyncDisposable
                 field[(resource.Place.X, resource.Place.Y)] = resource;
             return field;
         }
+        foreach (Growth growth in OfQuests.Where(each => each.World == world && _all.ContainsKey(each.Resource)))
+            foreach (IReadOnlyList<int> cell in growth.Cells)
+                field[(cell[0], cell[1])] = new GrowingResource(_all[growth.Resource], new Place(world, cell[0], cell[1], (short)cell[2]), growth.Step) { Always = growth.Step };
         if (!_territories.Worlds.Contains(world))
             return field;
         HashSet<(int, int)> kept = [.. _elements.Of(world).Values.Select(element => (element.X, element.Y))];
@@ -251,14 +260,14 @@ public sealed class ResourceFields : IAsyncDisposable
         {
             Territory land = _territories.LandOf(protector);
             var luck = new Random(protector.Id);         // the same places every time
-            ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell);
+            ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell), waters = WatersOf(land).ToLookup(each => each.Soil, each => each.Cell);
             foreach (IGrouping<ResourceKind, Resource> sort in land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(each => each.Family == 0).GroupBy(each => each.Kind))
             {
                 Resource[] kinds = [.. sort];
                 Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
                 int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
-                    Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
+                    Plant(field, kept, [.. (kind.Kind == ResourceKind.Fish ? cells.Concat(waters) : cells).Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
             }
         }
 
@@ -275,6 +284,19 @@ public sealed class ResourceFields : IAsyncDisposable
                 for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
                     if (_elements.SoilAt(land.World, x, y) is not 0 and var soil && _maps.At(land.World, x, y).Select(ground => (short?)ground.Altitude).FirstOrDefault() is { } altitude)
                         yield return (soil, new Place(land.World, x, y, altitude));
+    }
+
+    /// <summary>The water of a territory where there are fish, as far from the shore as somebody gets them from.</summary>
+    private IEnumerable<(int Soil, Place Cell)> WatersOf(Territory land)
+    {
+        const int fromTheShore = 2;
+        HashSet<int> wet = [.. _soils.Where(soil => land.Resources.Any(id => _all.GetValueOrDefault(id) is { Kind: ResourceKind.Fish } fish && soil.Value.For(fish) > 0)).Select(soil => soil.Key)];
+        foreach (var (column, row) in land.Squares.Where(_ => wet.Count > 0))
+            if (_maps.BlocksOf(land.World).TryGetValue((column, row), out MapBlock? block))
+                for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
+                    for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
+                        if (_elements.SoilAt(land.World, x, y) is var soil && wet.Contains(soil) && !_maps.At(land.World, x, y).Any() && _maps.Nearest(land.World, x, y, fromTheShore) is not null)
+                            yield return (soil, new Place(land.World, x, y, block.HeightAt(x, y)));
     }
 
     private void Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
@@ -337,6 +359,8 @@ public sealed class ResourceFields : IAsyncDisposable
 
     private static int? NextOf(GrowingResource resource)
     {
+        if (resource.Always > 0)
+            return resource.Step == resource.Always ? null : resource.Always;
         if (resource.Step == Resource.Taken)
             return 1;
         int next = resource.Step + 1;

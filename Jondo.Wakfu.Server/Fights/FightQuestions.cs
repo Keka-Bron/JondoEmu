@@ -13,7 +13,7 @@ internal sealed class FightQuestions(
 
     public double Answer(string name, IReadOnlyList<CriterionValue> given)
     {
-        Fighter? who = Who(given);
+        Fighter? who = Who(given), holder = given.Any(each => each.Text is not null) ? who : caster; // states, when nobody is named, are those of the caster
         double first = Number(given, 0), second = Number(given, 1);
         return name switch
         {
@@ -35,15 +35,17 @@ internal sealed class FightQuestions(
             "haslineofsight" => Yes(fight.Sees(fight.CastFrom ?? caster.Cell, target?.Cell ?? cell)),
             "isinplay" => Yes((who ?? target) is { Alive: true, Gone: false }),
             "isoffplay" => Yes(who?.Alive == false),
-            "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(who?.InState((int)first) is { } state
-                && (name != "hasstate" || second <= 0 || state.Level == second)
+            "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(holder?.InState((int)first) is { } state
                 && (name != "hasstatefromuser" || state.Caster == caster)
-                && (name != "hasstatefromlevel" || state.Level >= second)),
-            "getstatelevel" => who?.InState((int)first)?.Level ?? 0,
+                && (name == "hasstatefromlevel" ? state.Level >= second : given.Count(each => each.Text is null) < 2 || state.Level == (int)second)),
+            "getstatelevel" => holder?.InState((int)first)?.Level ?? 0,
             "getstatecountinrange" or "getownteamstatecountinrange" => Near(who, first).Count(each =>
                 each.InState((int)second) is { } state && (given.Count(one => one.Text is not null) < 2 || state.Caster == caster) && (name[3] != 'o' || each.Team == who!.Team)),
             "haseffectwithspecificid" => Yes(who?.Lasting.Exists(each => each.Effect.Id == (int)first) == true),
             "haseffectwithactionid" => Yes(who?.Lasting.Exists(each => each.Effect.Action == (int)first) == true),
+            "hasworldproperty" when who?.Who.Kind == ActorKind.Monster => Yes(who.Who.WorldProperties.Contains((int)first)),
+            "getfighterswithworldpropertyinrange" => Near(who, first).Count(each => each.Who.WorldProperties.Contains((int)second)),
+            "iscellbehindtargetfree" => Yes(target is not null && fight.Arena.At(target.Cell.X + Math.Sign(target.Cell.X - caster.Cell.X), target.Cell.Y + Math.Sign(target.Cell.Y - caster.Cell.Y)) is { } behind && fight.IsFree(behind)),
             "hasfightproperty" => Yes(who?.Has((int)first) == true),
             "isspellindeck" => Yes(Deck(given).Who is var owner && owner.Spells.Concat(owner.Passives).Any(each => each.Id == (int)first)),
             "getspaceinsymbiot" => caster.Who.Gobgob?.Room ?? -1,
@@ -82,7 +84,7 @@ internal sealed class FightQuestions(
             "istriggeredbyzoneeffect" => Yes(cause?.Effect?.Has(EffectMark.Area) == true),
             "istriggeredbyeffectwithrep" => Yes(cause?.Effect?.Marks.Contains((int)first) == true),
             "isspecificarea" or "isownspecificarea" => Yes(ZoneOf(target) is { } zone && zone.Row.Id == (int)first && (name[2] != 'o' || zone.Caster == caster)),
-            "cellcontainsspecificeffectarea" => Yes(Ground(cell, 0, 0, (int)first, second != 0).Any()),
+            "cellcontainsspecificeffectarea" => Yes(fight.Zones.Any(each => each.Row.Id == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isonspecificeffectarea" => Yes(who is not null && fight.Zones.Any(each =>
                 each.Row.Id == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
             "getspecificeffectareacountinrange" => Origin(who, given) is { } middle
@@ -91,7 +93,7 @@ internal sealed class FightQuestions(
                 ? OfType(centre, second, Number(given, 2), first).Count(each => each.Caster.Team == (who ?? caster).Team) : 0,
             "geteffectareacountinrange" => Origin(who, given) is { } origin
                 ? OfType(origin, second, Number(given, 2), first).Count(each => Number(given, 3) == 0 || each.Caster == caster) : 0,
-            "cellcontainseffectareatype" => Yes(OfType(cell, 0, 0, first).Any(each => second == 0 || each.Caster == caster)),
+            "cellcontainseffectareatype" => Yes(fight.Zones.Any(each => each.Type == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isoneffectareatype" => Yes(who is not null && fight.Zones.Any(each => each.Type == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
             "isareatype" => Yes(ZoneOf(target)?.Type == (int)first),
             "isowndeposit" => Yes(ZoneOf(target)?.Caster == caster),
@@ -141,7 +143,7 @@ internal sealed class FightQuestions(
             "nballareas" => fight.Zones.Count,
             "iscontrolledbyai" => Yes(who is null || (who.ActsAlone ?? who.Who.Client is null)),
             "getstatemaxlevelcountinrange" => Near(who, second < 0 ? -1 : second).Select(each => each.InState((int)Number(given, 2))?.Level ?? 0).DefaultIfEmpty(0).Max(),
-            "getfightersmaxlevel" => Players().DefaultIfEmpty(0).Max(),
+            "getfightersmaxlevel" or "getplayermaxlevel" => Players().DefaultIfEmpty(0).Max(),
             "getfightersminlevel" => Players().DefaultIfEmpty(0).Min(),
             "gettriggeringeffecttargetbreedid" => cause?.Target?.Who.Breed ?? 0,
             "gettriggeringapplystatestateid" => cause?.AppliedState ?? 0,
@@ -151,7 +153,8 @@ internal sealed class FightQuestions(
             "hassummon" => Yes(fight.Fighters.Any(each => each.Alive && !each.Gone && each.Summoner == (who ?? caster))),
             "isoutofplay" => Yes(who is not null && fight.IsOutOfPlay(who)),
             "ishero" => Yes(who?.Who.Hero is not null),
-            "isabandonning" or "isfleeing" or "ischallenger" => 0,
+            "ischallenger" => Yes((who ?? target)?.Who.Kind is ActorKind.Player or ActorKind.Companion),
+            "isabandonning" or "isfleeing" => 0,
             _ => Player(who ?? caster).Who.Client is { } client ? fight.Elsewhere(client, name, given) : 0,
         };
     }

@@ -9,6 +9,7 @@
     {"name": "Karlin, at the gate of the Ouginak Village", "kind": 4551, "world": 1157, "x": -31, "y": -29, "altitude": 38, "direction": 3, "dialog": 0, "acts": {"926": {"travel": [792, -117, -121, -80]}}}
   ],
   "replies": {
+    "10206": 0,
     "10218": 4070,
     "10219": 4070,
     "13538": 5926
@@ -29,5 +30,9 @@
     "8274": {},
     "8268": {},
     "8232": {"dungeon": 89, "stasis": 2, "atLevel": 35}
+  },
+  "ends": {
+    "9143": 0,
+    "10206": 8260
   }
 }

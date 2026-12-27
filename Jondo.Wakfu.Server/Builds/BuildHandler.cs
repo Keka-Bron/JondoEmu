@@ -15,6 +15,12 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     private const int LongestName = 64;
 
     public SpellBook? Spells { get; set; }
+
+    /// <summary>Whether a player is taking its place in a fight, the last moment to change how it is played; and has the fight hear of it.</summary>
+    public Func<WakfuConnection, bool> IsTakingPlace { get; set; } = _ => false;
+    public Func<WakfuConnection, long, Task> RearmAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    private bool IsTooLate(WakfuConnection client) => items.IsBusy(client) && !IsTakingPlace(client);
     public AbilityBook? Abilities { get; set; }
     public Challengers? Challengers { get; set; }
 
@@ -49,8 +55,9 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             return;
         int level = Experience.LevelAt(character.Experience);
         Build? known = builds.Find(asked.Sheet.Index);
-        BuildSaved result = items.IsBusy(client) || asked.Sheet.Index is < 0 or >= CharacterBuilds.Most || (known is null && level < MoreFrom)
-            ? BuildSaved.NotAllowed : BuildSaved.Ok;
+        BuildSaved result = IsTooLate(client) ? BuildSaved.InFight
+            : asked.Sheet.Index is < 0 or >= CharacterBuilds.Most || (known is null && level < MoreFrom) ? BuildSaved.TooSoon : BuildSaved.Ok;
+        Task RefuseAsync(BuildSaved why) => client.SendAsync(NowOf(character, level, known ?? builds.Current, why)); // with how it still is, or the client goes on showing the other
         if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, level, deck))
             result = BuildSaved.WrongSpells;
         if (result == BuildSaved.Ok && asked.Points is { } points && !abilities.Allows(points, level))
@@ -60,7 +67,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         if (result != BuildSaved.Ok)
         {
             log($"character {character.Id} cannot save build {asked.Sheet.Index}: {result}");
-            await client.SendAsync(new BuildNow(character.Id, asked.Sheet.Index, result));
+            await RefuseAsync(result);
             return;
         }
 
@@ -77,12 +84,13 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         if (!RoomFor(owner.Belongings, builds, build))
         {
             log($"character {character.Id} has no room for what build {build.Index} takes off");
-            await client.SendAsync(new BuildNow(character.Id, build.Index, BuildSaved.WrongItems));
+            await RefuseAsync(BuildSaved.WrongItems);
             return;
         }
 
         IReadOnlyList<ItemChange> news = builds.Save(build);
         await TellAsync(client, owner, news, async () => await client.SendAsync(NowOf(character, level, build, result)));
+        await RearmAsync(client, character.Id);
         log($"character {character.Id} saves build {build.Index}: {build.Worn.Count} items, {build.Points.Values.Sum()} points");
     }
 
@@ -129,9 +137,10 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
 
     private async Task UseAsync(WakfuConnection client, BuildRequest asked)
     {
-        if (Of(client, asked.CharacterId) is not { } owner || items.IsBusy(client) || !owner.Builds.Use(asked.Index))
+        if (Of(client, asked.CharacterId) is not { } owner || IsTooLate(client) || !owner.Builds.Use(asked.Index))
             return;
         await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(owner.Character.Id, asked.Index)));
+        await RearmAsync(client, owner.Character.Id);
     }
 
     private async Task DeleteAsync(WakfuConnection client, BuildRequest asked)

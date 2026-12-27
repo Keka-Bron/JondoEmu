@@ -110,7 +110,11 @@ public sealed class ItemTests : IDisposable
         foreach (int kind in kinds)
             mine.Add(kind, 1, out _);
         mine.Move(mine.In(pockets.Uid).Last().Uid, pockets.Uid, 20);
-        Assert.NotEmpty(mine.Sort(pockets, item => item.Kind, fromTheMost: true));
+        IReadOnlyList<ItemChange> news = mine.Sort(pockets, item => item.Kind, fromTheMost: true);
+        Assert.NotEmpty(news);
+        Assert.Collection(ItemHandler.InTurns(news),
+            going => Assert.All(going, change => Assert.IsType<ItemGone>(change)),
+            coming => Assert.All(coming, change => Assert.IsType<ItemPut>(change)));
         Assert.Equal(kinds.OrderDescending().Select((kind, place) => (kind, place)), mine.In(pockets.Uid).Select(item => (item.Kind, item.Place)));
         Assert.Empty(mine.Sort(pockets, item => item.Kind, fromTheMost: true));
 

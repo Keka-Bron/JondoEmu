@@ -26,6 +26,14 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     /// <summary>The states of the client the player is in, with their levels: what gives it the spells of the game instead of its own, or its air.</summary>
     public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
 
+    /// <summary>The same for whoever is in the way. When there is nowhere to push it and nothing to fetch, the game is to get rid of it.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> CrateStates { get; init; } = [];
+
+    /// <summary>Whether it runs away from the player, after doing whatever it can to it.</summary>
+    public bool Flees { get; init; }
+
+    internal bool IsCatching => Targets.Count + Fetch.Count == 0;
+
     /// <summary>What marks the cells, among the areas of the client; 0 is nothing.</summary>
     public int Mark { get; init; }
 

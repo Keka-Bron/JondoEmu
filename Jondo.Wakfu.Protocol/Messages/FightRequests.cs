@@ -2,6 +2,17 @@ using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Protocol.Messages;
 
+/// <summary>Somebody shows a cell to those of its side, for a moment.</summary>
+public sealed record CellShown(int FightId, Cell Cell, long ById) : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        Cell.Write(writer);
+        writer.Long(ById);
+    }
+}
+
 /// <summary>The player attacks somebody it sees.</summary>
 public sealed record FightAttackRequest(long TargetId, Cell Cell)
 {

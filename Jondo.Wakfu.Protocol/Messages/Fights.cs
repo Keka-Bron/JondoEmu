@@ -168,15 +168,12 @@ public enum FightStage
 }
 
 /// <summary>The whole of a fight for somebody who only watches it.</summary>
-public sealed record FightWatched(FightCreation Fight, FightStage Stage) : IToClient
+public sealed record FightWatched(FightCreation Fight, FightStage Stage, SpeedGauge Speed) : IToClient
 {
-    /// <summary>What has been won for playing fast: the bonus that comes next, the seconds of each one, and two lists of bonuses.</summary>
-    private static readonly byte[] NothingWon = new WireWriter().Int(0).Byte(0).Byte(0).Byte(0).ToArray();
-
     public void Write(WireWriter writer)
     {
         Fight.Write(writer);
-        writer.Byte((int)Stage).Block(NothingWon);
+        writer.Byte((int)Stage).Block(Speed.Pack());
     }
 }
 
@@ -382,10 +379,14 @@ public sealed record FighterTurnStart(int FightId, int Number, long FighterId, l
 
 public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
+    /// <summary>What it has won for its gauge by playing fast, and the seconds it has taken.</summary>
+    public int Points { get; init; }
+    public int Seconds { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Int(0).Int(0);            // time kept for later, and time points
+        writer.Long(FighterId).Int(Points).Int(Seconds);
     }
 }
 
@@ -401,7 +402,7 @@ public sealed record FighterMove(int FightId, int Number, long FighterId, int Di
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(ByGate ? ThroughGate : Walking).Byte(Direction);
+        writer.Long(FighterId).Byte(Direction).Byte(ByGate ? ThroughGate : Walking); // the way first: in the place of the other, half of them are a jump
         foreach (Cell cell in Path)
             cell.Write(writer);
     }
@@ -442,8 +443,11 @@ public sealed record FightItemUse(int FightId, int Number, long FighterId, int I
 public sealed record EffectExecution(int FightId, int Number, int Kind, long EffectUid, long CasterId, long TargetId, int Value)
     : FightAction(FightId, Number)
 {
-    /// <summary>What is spent has no row of its own, and the client takes no effect without one: any does.</summary>
-    private const long AnyRow = 223;
+    /// <summary>What has no row of its own, such as what is spent, or a state itself: with another's row the client shows its amount as if it were that effect.</summary>
+    public const long NoRow = -1;
+
+    /// <summary>For what falls on a cell and on nobody.</summary>
+    public const long Nobody = 0;
 
     /// <summary>The cells somebody is moved through, the last one where it stays: what pushes and pulls need.</summary>
     public IReadOnlyList<Cell> Path { get; init; } = [];
@@ -497,7 +501,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
 
     /// <summary>What a cast or a walk costs to whoever does it.</summary>
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
-        new(fight, number, EffectKind.Spending, AnyRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
+        new(fight, number, EffectKind.Spending, NoRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
 
     public override void Write(WireWriter writer)
     {
@@ -514,7 +518,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
         if (At is { } at)
             effect.Message(5, Point(at));
         effect.Number(6, CasterId);
-        if (Summon is null)                              // it is not there yet for the client
+        if (Summon is null && TargetId != Nobody)        // whoever is called is not there yet for the client
             effect.Number(7, TargetId);
         if (Path.Count > 0)
             effect.Message(8, new ProtoWriter().Message(70, Path.Aggregate(new ProtoWriter(), (path, cell) => path.Message(1, Point(cell)))));
@@ -639,8 +643,8 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
 /// <summary>Somebody has died. Until it is told, the client goes on waiting for its turns.</summary>
 public sealed record FighterDeath(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
-    /// <summary>Of the four states of a fighter: playing, knocked out, dead and fled.</summary>
-    private const int KnockedOut = 1, Dead = 2;
+    /// <summary>Of the four states of a fighter: knocked out, playing, dead and fled.</summary>
+    private const int KnockedOut = 0, Dead = 2;
 
     /// <summary>Whether somebody could still bring it back.</summary>
     public bool CanBeRaised { get; init; }
@@ -655,7 +659,7 @@ public sealed record FighterDeath(int FightId, int Number, long FighterId) : Fig
 /// <summary>Somebody who was knocked out plays again.</summary>
 public sealed record FighterBack(int FightId, int Number, long FighterId) : FightAction(FightId, Number)
 {
-    private const int Playing = 0;
+    private const int Playing = 1;
 
     public override void Write(WireWriter writer)
     {

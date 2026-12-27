@@ -1,0 +1,99 @@
+using System.Collections.Concurrent;
+using Jondo.Wakfu.Protocol.Messages;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>Players whose link is gone: the fight goes on without them and they can come back to it.</summary>
+public sealed partial class Fight
+{
+    /// <summary>Ours: how long the others wait in the turn of somebody who is not there.</summary>
+    internal static readonly TimeSpan AbsentTurn = TimeSpan.FromSeconds(3);
+
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _absent = new();
+
+    /// <summary>Whether somebody has seen it begun already, and was shown those who were called to it.</summary>
+    private bool _seenLate;
+
+    public bool IsAbsent(WakfuConnection client) => _absent.ContainsKey(client);
+
+    private TimeSpan TimeOf(Fighter fighter) => PlayerOf(fighter) is { } player && _absent.ContainsKey(player) ? AbsentTurn : OneTurn + Slack;
+
+    /// <summary>A player is not there any more, and keeps its place.</summary>
+    public Task DropAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (_phase == FightPhase.Over || FighterOf(client) is null || !_absent.TryAdd(client, 0))
+            return;
+        if (_phase == FightPhase.Going)
+        {
+            if (PlayerOf(Current!) == client)
+                AfterAsync(AbsentTurn, EndTurn);
+            return;
+        }
+
+        foreach (Fighter each in _fighters.Where(each => each.Who.Client == client && !each.Ready))
+        {
+            each.Ready = true;
+            Tell(new FighterReady(Id, each.Id, true));
+        }
+
+        if (_fighters.All(each => each.Ready))
+            Begin();
+    });
+
+    public bool IsPlacing => _phase == FightPhase.Placement;
+
+    /// <summary>A player comes with other spells than those it had.</summary>
+    public Task RearmAsync(WakfuConnection client, Challenger who) => DoAsync(() =>
+    {
+        if (IsPlacing && _fighters.FindIndex(each => each.Id == who.Id && each.Who.Client == client) is >= 0 and var at)
+            _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
+    });
+
+    /// <summary>A state somebody has brought from the world is taken away before the fight begins.</summary>
+    public Task CureAsync(WakfuConnection client, int state) => DoAsync(() =>
+    {
+        if (_phase == FightPhase.Placement)
+            foreach (Fighter each in _fighters.Where(each => each.Who.Client == client))
+                each.Who = each.Who with { Passives = [.. each.Who.Passives.Where(passive => passive.Id != -state)] };
+    });
+
+    /// <summary>The same player has come in by another link; it is still not there until its world has loaded.</summary>
+    public Task HandAsync(WakfuConnection before, WakfuConnection now) => DoAsync(() =>
+    {
+        _absent.TryAdd(now, 0);
+        foreach (Fighter each in _fighters.Where(each => each.Who.Client == before))
+            each.Who = each.Who with { Client = now };
+        _absent.TryRemove(before, out _);
+    });
+
+    /// <summary>Shows it to a player who is back in its world, and gives it a whole turn if it is its own.</summary>
+    public Task ReturnAsync(WakfuConnection client) => DoAsync(() =>
+    {
+        if (!_absent.TryRemove(client, out _) || _phase == FightPhase.Over)
+            return;
+        _seenLate = true;
+        Bring(only: client);
+        if (_phase == FightPhase.Placement)
+        {
+            ShowPlacement(client);
+            return;
+        }
+
+        bool own = PlayerOf(Current!) == client;
+        if (own)
+        {
+            _turnBegan = _clock.GetTimestamp();
+            AfterAsync(OneTurn + Slack, EndTurn);
+        }
+
+        TimeSpan left = OneTurn - _clock.GetElapsedTime(_turnBegan);
+        Tell(Creation() with { Timeline = Now() }, only: client);
+        Tell(new FightCreationEnd(Id), only: client);
+        Tell(new FightReturn(Id, FightStage.Going, Math.Max(0, (int)left.TotalSeconds), _clock.GetUtcNow(), Speed(), Now())
+        {
+            Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
+        }, only: client);
+        if (own)
+            OfferBonus(Current!);
+    });
+}

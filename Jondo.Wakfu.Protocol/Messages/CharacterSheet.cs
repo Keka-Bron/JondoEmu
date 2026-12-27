@@ -39,6 +39,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>The creatures of an Osamodas; null for the other breeds.</summary>
     public GobgobSheet? Gobgob { get; init; }
 
+    /// <summary>The dragons of a Bellaphone; null for the other breeds.</summary>
+    public LineageSheet? Lineage { get; init; }
+
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
 
@@ -48,7 +51,14 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>True until the character has entered the world for the first time.</summary>
     public bool IsNew { get; init; }
 
-    private const int NoPhoenix = -1;
+    /// <summary>What it has in its bars, by <see cref="Shortcut.PlaceOf"/>.</summary>
+    public IReadOnlyDictionary<int, Shortcut> Shortcuts { get; init; } = new Dictionary<int, Shortcut>();
+
+    /// <summary>Whether it wants to learn faster for there being others of its account that know more.</summary>
+    public bool LearnsFaster { get; init; } = true;
+
+    /// <summary>The statue it comes back to life at; -1 is none.</summary>
+    public int Phoenix { get; init; } = -1;
 
     /// <summary>The level of an account that has paid: with a lower one the client does not let it fight nor go far.</summary>
     private const int FullSubscription = 107;
@@ -85,9 +95,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(Health);
         Position(writer);
         Look(writer);
-        writer.Short(0);                                 // shortcut bars
+        Shortcut.WriteAll(writer, Shortcuts);
         writer.Short(0);                                 // landmarks
-        writer.Int(NoPhoenix);
+        writer.Int(Phoenix);
         Spells.WriteAll(writer);
         writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
         writer.Short(Bags.Count);
@@ -96,7 +106,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // items about to be lost
         writer.Bool(Gobgob is not null);
         Gobgob?.Write(writer);
-        writer.Bool(false);                              // what only another breed has
+        writer.Bool(Lineage is not null);
+        Lineage?.Write(writer);
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
         if (HavenBag is { } bag)
             bag.Write(writer);
@@ -104,7 +115,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
             writer.Raw(new byte[NoBagSize]);
         writer.Bool(false).Bool(false).Short(0);         // challenges: going on, offered and past
         writer.Long(Experience);
-        writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
+        writer.Int(0).Bool(LearnsFaster);                // wakfu gauge
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Bool(false);                              // passport
@@ -136,7 +147,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(Guild.Blazon).Long(Guild.Id);
         Position(writer);
         Look(writer);
-        writer.Bool(false).Bool(false);                  // what only two breeds have
+        writer.Bool(false).Bool(Lineage is not null);    // the others need nothing of a Gobgob
+        Lineage?.Write(writer);
         writer.Short(0);                                 // characteristics anybody may know
         writer.Bool(false);                              // properties in a fight
         writer.Int(NoFight).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false);

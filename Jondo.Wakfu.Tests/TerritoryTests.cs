@@ -324,8 +324,6 @@ public sealed class TerritoryTests : IAsyncLifetime
         using (client)
         {
             await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
-            WireReader setting = await client.WaitForAsync("ServerSetting");
-            Assert.Equal(("nation.tax.player.managed.enabled", "true"), (setting.LongText(), setting.LongText()));
             WireReader enter = await client.WaitForAsync("EnterWorld");
             enter.Raw((ushort)enter.Short());
             var list = new WireReader(enter.Raw((ushort)enter.Short()));

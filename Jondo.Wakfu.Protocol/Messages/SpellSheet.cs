@@ -35,6 +35,18 @@ public sealed record DeckSheet(int Build, int Level, IReadOnlyList<int> Active, 
     }
 }
 
+/// <summary>How far a Bellaphone has gone with each dragon, and the one it follows; 0 leaves it to the client.</summary>
+public sealed record LineageSheet(IReadOnlyDictionary<int, int> Levels, int Active)
+{
+    internal void Write(WireWriter writer)
+    {
+        writer.Byte(Levels.Count);
+        foreach (var (lineage, level) in Levels)
+            writer.Byte(lineage).Int(level);
+        writer.Byte(Active);
+    }
+}
+
 /// <summary>The spells a character has, all at one level, and which of them are ready to be used in each build.</summary>
 /// <param name="All">Every one it has; each goes by its own number, which is also what the client says to cast it.</param>
 public sealed record SpellSheet(int Level, IReadOnlyList<int> All)

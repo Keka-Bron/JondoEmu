@@ -58,6 +58,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         handlers["MeritSearchRequest"] = (client, body) => SearchAsync(client, body.LongText());
         handlers["MeritPapersRequest"] = (client, body) => PapersAsync(client, body.Long());
         handlers["PactRecycleRequest"] = (client, _) => ThrowAwayAsync(client);
+        handlers["PactTakeRequest"] = (client, body) => TakeAsync(client, body.Int(), body.Int());
     }
 
     private PactLedger LedgerOf(long account) => _ledgers.GetOrAdd(account, store.Of);
@@ -209,6 +210,24 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         }
 
         return true;
+    }
+
+    /// <summary>Takes some of one thing out of the pact, beside an altar that is awake.</summary>
+    private async Task TakeAsync(WakfuConnection client, int item, int quantity)
+    {
+        const int reach = 6;
+        if (client is not { Account: { } account, Character.Place: var here } || IsFighting(client) || quantity <= 0 || LedgerOf(account.Id).Items.GetValueOrDefault(item) is var there && there < quantity
+            || !_altars.Any(each => each.Value.State == AltarState.Active && _places[each.Key] is var (world, altar) && world == here.World && Math.Max(Math.Abs(altar.X - here.X), Math.Abs(altar.Y - here.Y)) <= reach))
+        {
+            log($"character {client.Character?.Id} cannot take {quantity} of {item} out of its pact");
+            return;
+        }
+
+        Dictionary<int, int> all = Empty(account.Id);
+        int got = await items.GiveAsync(client, item, quantity, waits: false);
+        all[item] = there - got;
+        Add(account.Id, all.Where(each => each.Value > 0).ToDictionary());
+        await client.SendAsync(new PactBag(LedgerOf(account.Id).Items));
     }
 
     /// <summary>An altar goes through all its states, which everybody hears of, and is quiet again.</summary>

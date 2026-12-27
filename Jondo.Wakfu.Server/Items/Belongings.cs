@@ -298,6 +298,19 @@ public sealed class Belongings
         return bag;
     }
 
+    /// <summary>Takes a bag that is carried to another place, and changes it for the one that is there; never the pockets.</summary>
+    /// <returns>The two of them as they are now, the second one if there was any; null when it cannot be.</returns>
+    public (OwnedItem Bag, OwnedItem? Other)? Shift(long uid, int place)
+    {
+        bool Fits(OwnedItem bag, int at) => _book.Bags.GetValueOrDefault(bag.Kind) is { } kind && (kind.Types.Count > 0 ? SlotsForSome : SlotsForAll).Contains(at);
+        if (Bags.FirstOrDefault(each => each.Uid == uid) is not { Place: not 0 } bag || bag.Place == place || !Fits(bag, place)
+            || Bags.FirstOrDefault(each => each.Place == place) is var other && other is not null && !Fits(other, bag.Place))
+            return null;
+        (OwnedItem, OwnedItem?) moved = (Put(bag with { Place = place }), other is null ? null : Put(other with { Place = bag.Place }));
+        Keep();
+        return moved;
+    }
+
     /// <summary>Puts an empty bag inside another; never the pockets.</summary>
     public ItemPut? PutAway(long uid, long into, int place)
     {

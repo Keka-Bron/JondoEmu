@@ -76,7 +76,7 @@ public sealed class PartyHandler : IAsyncDisposable
         int health = HealthOf(client);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Sex = character.Sex, Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }
@@ -137,7 +137,7 @@ public sealed class PartyHandler : IAsyncDisposable
 
         _log($"character {client.Character!.Id} joins party {party!.Id & uint.MaxValue}");
         if (left != 0)
-            await client.SendAsync(new PartyOver(left));
+            await client.SendAsync(new PartyMembersLeft(left, [client.Character?.Id ?? 0]));
         await TellAllAsync(party);
     }
 
@@ -168,6 +168,23 @@ public sealed class PartyHandler : IAsyncDisposable
         return FollowerAnswer.Ok;
     }
 
+    /// <summary>A player is one of its followers now, and the one it was goes along instead.</summary>
+    public async Task ChangeAsync(WakfuConnection client, long follower, long id, byte[] sheet)
+    {
+        Party? party;
+        lock (_gate)
+        {
+            if (!_parties.TryGetValue(client, out party))
+                return;
+            int at = party.Followers.FindIndex(each => each.Owner == client && each.Id == follower);
+            if (at < 0)
+                return;
+            party.Followers[at] = (client, id, sheet);
+        }
+
+        await TellAllAsync(party);
+    }
+
     /// <summary>A companion no longer goes with its player.</summary>
     public async Task StayAsync(WakfuConnection client, long id)
     {
@@ -180,7 +197,7 @@ public sealed class PartyHandler : IAsyncDisposable
             if (party.Count == 1)
             {
                 _parties.Remove(party.Members[0]);
-                news.Add((party.Members[0], new PartyOver(party.Id)));
+                news.Add((party.Members[0], new PartyMembersLeft(party.Id, [party.Members[0].Character?.Id ?? 0])));
             }
         }
 
@@ -241,12 +258,12 @@ public sealed class PartyHandler : IAsyncDisposable
             party.Members.Remove(client);
             long[] gone = [client.Character?.Id ?? 0, .. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)];
             party.Followers.RemoveAll(each => each.Owner == client);
-            news.Add((client, new PartyOver(party.Id)));
+            news.Add((client, new PartyMembersLeft(party.Id, [gone[0]]))); // its client only puts the party away when it hears of itself
             news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, gone))));
             if (party.Count == 1)
             {
                 _parties.Remove(party.Members[0]);
-                news.Add((party.Members[0], new PartyOver(party.Id)));
+                news.Add((party.Members[0], new PartyMembersLeft(party.Id, [party.Members[0].Character?.Id ?? 0])));
                 party.Members.Clear();
             }
             else if (party.Leader == client && party.Members.Count > 0)
@@ -261,17 +278,21 @@ public sealed class PartyHandler : IAsyncDisposable
 
     private async Task LeadAsync(WakfuConnection client, long member)
     {
+        Party? led = null;
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
             if (_parties.TryGetValue(client, out Party? party) && party.Leader == client && party.Members.FirstOrDefault(each => each.Character?.Id == member) is { } next)
             {
+                led = party;
                 party.Leader = next;
                 news.AddRange(party.Members.Select(each => (each, (IToClient)new PartyLeader(member, client.Character!.Id))));
             }
         }
 
         await (news.Count > 0 ? Population.TellAsync(news) : client.SendAsync(new PartyError(PartyError.NoRights)));
+        if (led is not null)
+            await TellAllAsync(led);                     // the crown is only drawn again with the whole of it
     }
 
     /// <summary>Tells each party where its members are.</summary>

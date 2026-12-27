@@ -12,9 +12,10 @@ public sealed class ChoiceEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
 
     [Theory]
-    [InlineData(false, 4)]
-    [InlineData(true, 6)]
-    public void A_blocked_pull_is_useful_only_if_its_secondary_mark_can_land(bool immune, int remaining)
+    [InlineData(false, -1, 4)]
+    [InlineData(true, -1, 6)]
+    [InlineData(false, 0, 6)]
+    public void A_blocked_pull_is_useful_only_if_its_secondary_mark_can_land(bool immune, int turns, int remaining)
     {
         var group = Does(EffectAction.Group, Enemy);
         var pull = Does(EffectAction.Pull, EffectTargets.InArea, 2);
@@ -22,7 +23,7 @@ public sealed class ChoiceEncounterTests
         var spell = Spell(group) with
         {
             Inside = e => e == group ? [pull, mark] : [],
-            StateOf = id => new SpellState(id, 1) { Replaceable = true },
+            StateOf = id => new SpellState(id, 1) { Turns = new(turns, 0), Replaceable = true },
         };
         var (fight, me, _, enemy) = Party(spell);
         enemy.Cell = new Cell(1, 0, 0);
@@ -30,7 +31,7 @@ public sealed class ChoiceEncounterTests
             enemy.Lasting.Add(new Lasting(1, mark, enemy, enemy, -1) { State = new SpellState(1, 1) { Immunities = [14] } });
         MonsterMind.Play(fight, me);
         Assert.Equal(remaining, me.ActionPoints);
-        Assert.Equal(!immune, enemy.InState(14) != null);
+        Assert.Equal(!immune && turns != 0, enemy.InState(14) != null);
         Assert.Equal(1, enemy.Cell.X);
     }
 
@@ -78,7 +79,7 @@ public sealed class ChoiceEncounterTests
     {
         var update = Does(change, EffectTargets.Caster, 11, 1, -1);
         var check = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 11, 1, 1, 0);
-        var state = new SpellState(11, 3) { Cumulative = true };
+        var state = new SpellState(11, 3) { Turns = new(-1, 0), Cumulative = true };
         var spell = Spell(update, check) with
         {
             StateOf = _ => state, Inside = _ => [Hit with { MinLevel = (short)need, MaxLevel = (short)need }],

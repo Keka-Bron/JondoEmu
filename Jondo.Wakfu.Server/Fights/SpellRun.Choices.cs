@@ -46,7 +46,7 @@ internal sealed partial class SpellRun
                     return Within(effect, scene.Level).FirstOrDefault() is { } first && Useful(first, next, depth - 1);
                 case EffectAction.PutState:
                     if (Says(2, -1) is not (-1 or 100) || Says(1, 1) <= 0 || spell.StateOf(Says(0)) is not { } state
-                        || target.Lasting.Any(each => each.State?.Immunities.Contains(state.Id) == true))
+                        || state.IsInstant || target.Lasting.Any(each => each.State?.Immunities.Contains(state.Id) == true))
                         return false;
                     int old = target == caster && granted.TryGetValue(state.Id, out int seen) ? seen : target.InState(state.Id)?.Level ?? 0;
                     int wanted = Says(1, 1);

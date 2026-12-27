@@ -1,5 +1,5 @@
 {
-  "about": "Ours: the Dragoturkey quest of Astrub: Melmac, the three books and the saddle. Training the dragoturkey is not playable yet.",
+  "about": "Ours: the Dragoturkey quest of Astrub: Melmac, the three books and the saddle. The training is a game of the client: tire it, put the harness on it and catch it before it panics.",
   "npcs": [
     {"name": "Melmac, by the enclosure", "kind": 2622, "world": 527, "x": -89, "y": -59, "altitude": 0, "direction": 3, "dialog": 2166}
   ],
@@ -37,6 +37,7 @@
     "6533": 2048
   },
   "deeds": {
+    "6483": {"goals": [4073, 11547]},
     "6504": {"takes": {"18782": 5}, "goals": [4078]},
     "6534": {"takes": {"18689": 1}, "goals": [4076]}
   },
@@ -56,6 +57,7 @@
     "6534": 4136
   },
   "snares": [
+    {"world": 879, "x": 0, "y": 0, "reach": 6, "arriving": true, "when": "IsAchievementRunning(2014) and IsAchievementObjectiveComplete(4103) and not IsAchievementObjectiveComplete(4074)", "deed": {"puzzle": {"start": [0, 0, 0], "crate": 3173, "crates": [[4, 0, 0]], "states": [[2998, 1]], "crateStates": [[3001, 1]], "flees": true}, "won": {"goals": [4074], "travel": [527, -87, -55, 0]}, "lost": {"travel": [527, -87, -55, 0]}}},
     {"world": 527, "x": 20, "y": -34, "reach": 4, "when": "IsAchievementRunning(2016) and not IsAchievementObjectiveComplete(4084)", "deed": {"fight": 3233, "with": [3233, 3233], "won": {"goals": [4084]}}}
   ]
 }

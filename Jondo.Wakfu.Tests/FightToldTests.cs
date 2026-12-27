@@ -1,0 +1,174 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using Xunit;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What the clients are told of a fight, in which order and with which numbers: they show just that.</summary>
+public sealed class FightToldTests
+{
+    private const int Header = 4 + 4 + 4, State = 5, Inner = 21;
+
+    /// <summary>Two against two on flat ground, with all that is told from then on.</summary>
+    private static (Fight Fight, Fighter Me, Fighter Friend, Fighter Foe, List<IToClient> Told) Heard(params FightSpell[] spells)
+    {
+        List<IToClient> told = [];
+        Challenger Who(long id, int x) => new(id, ActorKind.Player, 1, 10, new Place(1, x, 0, 0)) { Health = 100, ActionPoints = 6, MovementPoints = 5, WakfuPoints = 6, Spells = spells };
+        var fight = new Fight(1, new Arena(new Place(1, 0, 0, 0), null), [Who(1, 0), Who(2, 1)], [Who(3, 5)], new HandClock(), _ => Task.CompletedTask)
+        {
+            Lots = new Random(1), Overheard = told.Add,
+        };
+        (Fighter me, Fighter friend, Fighter foe) = (fight.Fighters[0], fight.Fighters[1], fight.Fighters[2]);
+        (me.Cell, friend.Cell, foe.Cell) = (new Cell(0, 0, 0), new Cell(0, 5, 0), new Cell(2, 0, 0));
+        return (fight, me, friend, foe, told);
+    }
+
+    private static byte[] Written(IToClient what)
+    {
+        var writer = new WireWriter();
+        what.Write(writer);
+        return writer.ToArray();
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1)]
+    [InlineData(0, 1, 3)]
+    [InlineData(-1, 0, 5)]
+    [InlineData(0, -1, 7)]
+    public void A_walk_says_the_way_first_and_then_that_it_is_on_foot(int x, int y, int way)
+    {
+        const int onFoot = 0, cell = 4 + 4 + 2;
+        var (fight, me, _, _, told) = Heard();
+        Assert.True(fight.Walk(me, [me.Cell, new Cell(x, y, 0), new Cell(2 * x, 2 * y, 0)]));
+        FighterMove walk = told.OfType<FighterMove>().Single();
+        byte[] body = Written(walk);
+        Assert.Equal((way, onFoot), (body[Header + 8], body[Header + 9]));
+        Assert.Equal(Header + 10 + cell * walk.Path.Count, body.Length);         // every cell of it, the one it was on too
+        Assert.Equal(new Cell(0, 0, 0), walk.Path[0]);
+    }
+
+    [Fact]
+    public void What_a_walk_and_a_cast_cost_is_told_once_and_as_nothing_else()
+    {
+        FightSpell spell = Spell(Does(EffectKind.FireDamage, Enemy, 10)) with { WakfuCost = 1 };
+        var (fight, me, _, foe, told) = Heard(spell);
+        fight.Walk(me, [me.Cell, new Cell(0, 1, 0), new Cell(1, 1, 0)]);
+        fight.Cast(me, spell, foe.Cell);
+        Assert.Equal(
+            [(EffectKind.Spending, EffectExecution.NoRow, 2 << 8), (EffectKind.Spending, EffectExecution.NoRow, 1 << 16 | 2)],
+            told.OfType<EffectExecution>().Where(each => each.TargetId == me.Id).Select(each => (each.Kind, each.EffectUid, each.Value)));
+        Assert.Equal((4, 3, 5), (me.ActionPoints, me.MovementPoints, me.WakfuPoints));
+    }
+
+    [Fact]
+    public void A_state_is_told_without_the_row_that_puts_it()
+    {
+        var state = new SpellState(State, MaxLevel: 60) { Turns = new PerLevel(-1, 0) };
+        FightSpell spell = Spell(Does(EffectAction.PutState, Enemy, State, 23, -1) with { Id = 409333 }) with { StateOf = _ => state };
+        var (fight, me, _, foe, told) = Heard(spell);
+        fight.Cast(me, spell, foe.Cell);
+        EffectExecution put = told.OfType<EffectExecution>().Single(each => each.Kind == EffectAction.State);
+        Assert.Equal((EffectExecution.NoRow, 0, EffectExecution.StateOf(State, 23)), (put.EffectUid, put.Value, put.State));
+        fight.TakeAway(foe.InState(State)!);
+        Assert.Equal(EffectExecution.NoRow, told.OfType<EffectRemoval>().Single().Effect.EffectUid);
+    }
+
+    [Fact]
+    public void What_is_only_there_to_be_seen_is_told_in_its_place_and_on_its_cell()
+    {
+        SpellEffect comesBack = Does(EffectAction.Nothing, EffectTargets.Caster) with { Id = 7, Script = 1020101 }, unseen = comesBack with { Id = 8, Script = 0 };
+        SpellEffect raven = Does(EffectAction.NothingOnCell, EffectTargets.InArea) with { Id = 9, Script = 1020200 };
+        FightSpell spell = Spell(Does(EffectAction.TeleportCaster, EffectTargets.InArea), comesBack, unseen, raven, Does(EffectKind.FireDamage, Enemy, 10) with { Area = AreaShape.Cross, AreaSize = [1] });
+        var (fight, me, _, foe, told) = Heard(spell);
+        fight.Cast(me, spell, new Cell(1, 0, 0));
+        List<EffectExecution> all = [.. told.OfType<EffectExecution>()];
+        Assert.Equal([EffectKind.Spending, EffectAction.TeleportCaster, EffectAction.Nothing, EffectAction.NothingOnCell, EffectKind.FireDamage], all.Select(each => each.Kind));
+        Assert.Equal((7L, me.Id, new Cell(1, 0, 0)), (all[2].EffectUid, all[2].TargetId, all[2].At!.Value));
+        Assert.Equal((9L, EffectExecution.Nobody, new Cell(1, 0, 0)), (all[3].EffectUid, all[3].TargetId, all[3].At!.Value));
+        Assert.Equal(Written(all[2]).Length - 2, Written(all[2] with { TargetId = EffectExecution.Nobody }).Length); // nobody is not said at all
+        Assert.Equal(foe.Id, all[4].TargetId);
+    }
+
+    [Fact]
+    public void Who_falls_is_told_to_be_down_and_who_comes_back_to_play_again()
+    {
+        const byte down = 0, playing = 1, dead = 2;
+        Assert.Equal(down, Written(new FighterDeath(1, 1, 5) { CanBeRaised = true })[^1]);
+        Assert.Equal(dead, Written(new FighterDeath(1, 1, 5))[^1]);
+        Assert.Equal(playing, Written(new FighterBack(1, 1, 5))[^1]);
+    }
+
+    [Fact]
+    public void A_blow_falls_on_who_has_just_been_pushed()
+    {
+        SpellEffect group = Does(EffectAction.Group, EffectTargets.InArea) with { Id = 20 }, push = Does(EffectAction.Push, EffectTargets.InArea, 1), blow = Does(EffectKind.EarthDamage, Enemy, 10);
+        FightSpell spell = Spell(group) with { Inside = effect => effect.Id == 20 ? [push, blow] : [] };
+        var (fight, me, _, foe, told) = Heard(spell);
+        foe.Direction = 5;
+        fight.Cast(me, spell, foe.Cell);
+        Assert.Equal((new Cell(3, 0, 0), 90), (foe.Cell, foe.Health));
+        Assert.Equal([EffectAction.Push, EffectKind.EarthDamage], told.OfType<EffectExecution>().Skip(1).Select(each => each.Kind));
+    }
+
+    [Fact]
+    public void A_state_nobody_is_named_for_is_the_casters_and_a_level_is_that_very_one()
+    {
+        var state = new SpellState(State, MaxLevel: 9) { Turns = new PerLevel(-1, 0) };
+        SpellEffect Blow(string when) => Does(EffectKind.FireDamage, Enemy, 10) with { Criterion = when };
+        FightSpell puts = Spell(Does(EffectAction.PutState, EffectTargets.Caster, State, 2, -1)) with { StateOf = _ => state, Cost = 0 };
+        foreach (var (when, holds) in new[]
+                 {
+                     ("HasState(5)", true), ("HasState(5, \"caster\")", true), ("HasState(5, \"target\")", false), ("HasState(5, 2)", true), ("HasState(5, 1)", false),
+                     ("HasStateFromLevel(5, 1)", true), ("HasStateFromLevel(5, 3)", false), ("GetStateLevel(5) == 2", true),
+                 })
+        {
+            FightSpell spell = Spell(Blow(when));
+            var (fight, me, _, foe, _) = Heard(puts, spell);
+            fight.Cast(me, puts, me.Cell);
+            fight.Cast(me, spell, foe.Cell);
+            Assert.True(holds == foe.Health < 100, when);
+        }
+    }
+
+    [Fact]
+    public void A_state_without_turns_does_what_it_does_and_can_do_it_again()
+    {
+        var state = new SpellState(State, MaxLevel: 1) { Effects = [Inner] };
+        SpellEffect heals = Does(EffectKind.NeutralHeal, EffectTargets.Anybody, 5) with { Id = Inner };
+        FightSpell spell = Spell(Does(EffectAction.PutState, EffectTargets.Caster, State, 1, -1)) with { StateOf = _ => state, EffectOf = _ => heals };
+        var (fight, me, _, _, _) = Heard(spell);
+        me.Hurt(50);
+        fight.Cast(me, spell, me.Cell);
+        int once = me.Health;
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal((true, 2 * (once - 50)), (once > 50, me.Health - 50));
+        Assert.Null(me.InState(State));
+    }
+
+    [Fact]
+    public async Task Ones_own_change_places_and_nobody_elses()
+    {
+        var (fight, me, friend, foe, told) = Heard();
+        await fight.ReadyAsync(null!, false);
+        (me.Cell, friend.Cell) = (fight.Arena.Nearest(me.Cell).First(cell => fight.Arena.SideOf(cell) == 0), fight.Arena.Nearest(me.Cell).Where(cell => fight.Arena.SideOf(cell) == 0).ElementAt(1));
+        (Cell mine, Cell other) = (me.Cell, friend.Cell);
+        told.Clear();
+        await fight.PlaceAsync(null!, me.Id, other);
+        Assert.Equal((other, mine), (me.Cell, friend.Cell));
+        Assert.Equal([(me.Id, other), (friend.Id, mine)], told.OfType<FighterPlaced>().Select(each => (each.FighterId, each.Cell)));
+
+        friend.Who = friend.Who with { Client = (WakfuConnection)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WakfuConnection)) };
+        told.Clear();
+        await fight.PlaceAsync(null!, me.Id, mine);
+        await fight.PlaceAsync(null!, me.Id, foe.Cell);
+        Assert.Equal((other, mine), (me.Cell, friend.Cell));
+        Assert.Empty(told);
+    }
+}

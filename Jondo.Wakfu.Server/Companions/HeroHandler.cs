@@ -26,16 +26,22 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         {
             hero = characters.Of(character.AccountId).First(each => each.Id == id);
             await world.ShowHeroAsync(client, hero);
-            int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
-            error = await parties.FollowAsync(client, hero.Id, new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
-            {
-                IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
-                World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
-            }.Pack());
+            error = await parties.FollowAsync(client, hero.Id, SheetOf(hero with { Place = character.Place }));
             log($"character {character.Id} is with its hero {hero.Id} now: {error}");
         }
 
         await client.SendAsync(new FollowerAnswer(error));
+    }
+
+    /// <summary>What a party sees of a hero.</summary>
+    public byte[] SheetOf(WakfuCharacter hero)
+    {
+        int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
+        return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
+        {
+            IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
+            World = hero.Place.World, X = hero.Place.X, Y = hero.Place.Y, Altitude = hero.Place.Altitude, Health = health, MostHealth = health,
+        }.Pack();
     }
 
     /// <summary>The heroes that are with a player, where it is.</summary>

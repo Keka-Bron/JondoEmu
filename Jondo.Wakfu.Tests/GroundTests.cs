@@ -117,7 +117,7 @@ public sealed class GroundTests
     [Fact]
     public void A_state_can_be_put_on_the_ground_and_asked_for()
     {
-        var state = new SpellState(8, MaxLevel: 50);
+        var state = new SpellState(8, MaxLevel: 50) { Turns = new PerLevel(-1, 0) };
         SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row) with { Turns = new PerLevel(2, 0) };
         SpellEffect marks = Does(EffectAction.PutState, EffectTargets.InArea | EffectTargets.EffectArea, 8, 40, -1) with { Criterion = "IsOwnSpecificArea(5)" };
         FightSpell spell = Spell(left, marks) with { AreaOf = _ => Glyph(), StateOf = _ => state };
@@ -134,7 +134,7 @@ public sealed class GroundTests
         fight.Cast(me, Spell(takes), new Cell(2, 0, 0));
         Assert.Empty(fight.Zones);
         fight.Cast(me, spell, new Cell(2, 0, 0));
-        fight.Cast(me, Spell(other with { Values = [new PerLevel(-1, 0)], Criterion = "IsOwnSpecificArea(5) and HasState(8)" }), new Cell(2, 0, 0));
+        fight.Cast(me, Spell(other with { Values = [new PerLevel(-1, 0)], Criterion = "IsOwnSpecificArea(5) and HasState(8, \"target\")" }), new Cell(2, 0, 0));
         Assert.Empty(fight.Zones);
     }
 }

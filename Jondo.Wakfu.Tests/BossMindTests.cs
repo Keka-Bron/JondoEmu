@@ -75,7 +75,7 @@ public sealed class BossMindTests
         var push = Does(EffectAction.Push, EffectTargets.InArea, 2);
         var spell = Spell(group) with
         {
-            PerTarget = 1, StateOf = id => new SpellState(id, 1),
+            PerTarget = 1, StateOf = id => new SpellState(id, 1) { Turns = new(-1, 0) },
             Inside = e => e.Id switch { 10 => [grant, line], 11 => [scale], 12 => [push], _ => [] },
         };
         var (fight, me, target) = Face(spell);

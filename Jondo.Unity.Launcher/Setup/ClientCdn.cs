@@ -162,10 +162,18 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>Whether a fragment of the manifest is part of a playable client: all but the texture packs.</summary>
         public static bool IsPartOfTheClient(string fragment)
-            => fragment != WakfuHd && !TexturePack.All.Any(p => p.Fragment.Equals(fragment, StringComparison.Ordinal));
+            => IsPartOfTheClient(fragment, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
 
-        /// <summary>Wakfu's finer textures, which go in place of the usual ones: the client needs one of the two.</summary>
-        private const string WakfuHd = "texturesHD";
+        /// <param name="memory">Of the machine, in bytes.</param>
+        internal static bool IsPartOfTheClient(string fragment, long memory)
+            => fragment != (memory >= WakfuHdMemory ? "texturesSD" : "texturesHD")
+               && !TexturePack.All.Any(p => p.Fragment.Equals(fragment, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Wakfu's textures come in two sizes, one in place of the other. Its own <c>zaap.yml</c> takes the
+        /// finer ones on a machine of 4 GB, counted to the nearest one; the others look blurred.
+        /// </summary>
+        private const long WakfuHdMemory = 7L << 29;
 
         public static IReadOnlyList<CytrusFragment> Fragments(CytrusManifest manifest)
             => manifest.Fragments().Where(f => IsPartOfTheClient(f.Name)).ToList();

@@ -112,6 +112,9 @@ public sealed class GuildTests : IAsyncLifetime
             await second.SayAsync("GuildMessageRequest", SocialChannel, new WireWriter().LongText("mine now").ToArray());       // it may not
             await first.SayAsync("GuildMessageRequest", SocialChannel, new WireWriter().LongText("Be kind").ToArray());
             Assert.Equal("Be kind", (await ChangeAsync(second, 13)).LongText());
+            await first.SayAsync("GuildMoodRequest", SocialChannel, [3]);
+            Assert.Equal(firstId, new ProtoReader((await ChangeAsync(second, 2)).Rest()).Number(1));
+            Assert.Equal(3, _store.Storage.Guilds.All().Single().Members.Single(member => member.Id == firstId).Mood);
 
             await first.SayAsync("GuildAddRankRequest", SocialChannel, new WireWriter().ShortText("Officer").Long(1L << (int)GuildRight.ChangeMessage).ToArray());
             var rank = new ProtoReader((await ChangeAsync(second, 6)).Rest());

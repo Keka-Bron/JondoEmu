@@ -9,6 +9,29 @@ public static class MonsterMind
     // A hard limit even if two different spells keep paying for each other.
     private const int MostCasts = 20;
 
+    /// <summary>Does once each thing it can to whoever is after it, and goes as far from it as it gets.</summary>
+    private static void Flee(Fight fight, Fighter self, Fighter enemy)
+    {
+        foreach (FightSpell spell in self.Castable.ToList())
+            if (!fight.Over && self.Alive && !self.Gone && enemy.Alive && fight.CanCast(self, spell, self.Cell, enemy.Cell))
+                fight.Cast(self, spell, enemy.Cell);
+        if (fight.Over || !self.Alive || self.Gone || !enemy.Alive || self.Has(FightProperty.DoesNotMove))
+            return;
+        Dictionary<Cell, List<Cell>> ways = new() { [self.Cell] = [] };
+        Queue<Cell> open = new([self.Cell]);
+        while (open.TryDequeue(out Cell at))
+            if (ways[at].Count < self.MovementPoints)
+                foreach (Cell next in fight.Arena.Around(at).Where(next => fight.IsFree(next) && !ways.ContainsKey(next)))
+                {
+                    ways[next] = [.. ways[at], next];
+                    open.Enqueue(next);
+                }
+
+        List<Cell> away = ways.MaxBy(way => Arena.Distance(way.Key, enemy.Cell)).Value;
+        if (away.Count > 0)
+            fight.Walk(self, [self.Cell, .. away]);
+    }
+
     public static void Play(Fight fight, Fighter self)
     {
         bool moved = false;
@@ -20,6 +43,11 @@ public static class MonsterMind
                 && other.CarriedBy is null && other.Visible).OrderBy(other => Arena.Distance(self.Cell, other.Cell))];
             if (enemies.Length == 0)
                 return;
+            if (fight.Game is { Flees: true })
+            {
+                Flee(fight, self, enemies[0]);
+                return;
+            }
             List<(Cell Target, FightSpell Spell)> options = [];
             if (Choose(fight, self, enemies, options) is { } shot)
             {

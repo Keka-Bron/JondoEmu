@@ -75,7 +75,7 @@ public sealed class CompanionTests : IAsyncLifetime
             await client.SayAsync("TakeOffAllRequest", WorldChannel, new WireWriter().Long(hero).Long(1).ToArray());         // its builds, and not the other's
             Assert.Equal(hero, (await client.WaitForAsync("WornInNone")).Long());
             await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(hero).ToArray());
-            Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(partyId, (await client.WaitForAsync("PartyMembersLeft")).Long());
         }
     }
 
@@ -117,7 +117,7 @@ public sealed class CompanionTests : IAsyncLifetime
             long partyId = party.Long();
             Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
             await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(partyId).Long(-uid).ToArray());
-            Assert.Equal(partyId, (await client.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(partyId, (await client.WaitForAsync("PartyMembersLeft")).Long());
 
             await client.SayAsync("CompanionItemRequest", WorldChannel, new WireWriter().Long(uid).ToArray());   // not while it wears something
             await client.SayAsync("CompanionUndressRequest", WorldChannel, new WireWriter().Long(uid).ToArray());

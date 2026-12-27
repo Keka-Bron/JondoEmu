@@ -31,7 +31,7 @@ public sealed class LifecycleTests
     {
         int visits = 0;
         var enter = Does(EffectAction.PutState, Enemy, 17, 1, -1);
-        var state = new SpellState(17, 1) { Replaceable = true, Effects = [1, 2] };
+        var state = new SpellState(17, 1) { Turns = new(-1, 0), Replaceable = true, Effects = [1, 2] };
         var spell = Spell(enter) with
         {
             StateOf = _ => state, EffectOf = id => id == 2 ? Hit : ++visits < 20 ? enter : null,
@@ -50,7 +50,7 @@ public sealed class LifecycleTests
         int visits = 0;
         var enter = Does(EffectAction.PutState, Enemy, 17, 1, -1);
         var invoke = Does(EffectAction.CastSpell, Enemy, 7, 0, 0);
-        var state = new SpellState(17, 1) { Replaceable = true, Effects = [1, 2] };
+        var state = new SpellState(17, 1) { Turns = new(-1, 0), Replaceable = true, Effects = [1, 2] };
         FightSpell Next() => Spell(enter) with
         {
             StateOf = _ => state, EffectOf = id => id == 1 ? invoke : Hit,
@@ -67,7 +67,7 @@ public sealed class LifecycleTests
     public void A_self_incrementing_state_has_a_finite_stack_even_with_a_high_level_cap()
     {
         var enter = Does(EffectAction.PutState, Enemy, 19, 1, -1);
-        var state = new SpellState(19, 20) { Cumulative = true, Effects = [1] };
+        var state = new SpellState(19, 20) { Turns = new(-1, 0), Cumulative = true, Effects = [1] };
         var spell = Spell(enter) with { StateOf = _ => state, EffectOf = _ => enter };
         var (fight, me, _, enemy) = Party();
         new SpellRun(fight, spell).Go(me, enemy.Cell);

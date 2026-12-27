@@ -99,8 +99,8 @@ public sealed class SocialTests : IAsyncLifetime
             Assert.Equal((secondId, firstId), (leader.Long(), leader.Long()));
 
             await first.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(party).Long(firstId).ToArray());
-            Assert.Equal(party, (await first.WaitForAsync("PartyOver")).Long());
-            Assert.Equal(party, (await second.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(party, (await first.WaitForAsync("PartyMembersLeft")).Long());
+            Assert.Equal(party, (await second.WaitForAsync("PartyMembersLeft")).Long());
         }
     }
 
@@ -263,7 +263,7 @@ public sealed class SocialTests : IAsyncLifetime
             Assert.Equal((fight, true, secondId, (byte)1), (locked.Int(), locked.Bool(), locked.Long(), locked.Byte()));
             await fourth.SayAsync("FightWithActorRequest", WorldChannel, Beside(secondId));
             Assert.Equal(fourthId, (await second.WaitForAsync("FightJoinQuestion")).Long());
-            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(fourthId).Bool(true).Bool(false).ToArray());
+            await second.SayAsync("FightJoinAnswer", WorldChannel, new WireWriter().Long(fourthId).Bool(true).ToArray());
             await fourth.WaitForAsync("FightCreation");
 
             // it goes on without who leaves it, and ends with the last of a side

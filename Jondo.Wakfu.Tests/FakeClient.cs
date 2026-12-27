@@ -52,6 +52,13 @@ internal sealed class FakeClient : IDisposable
     /// <summary>Goes through the login and the ticket, up to the screen with the characters.</summary>
     public static async Task<(FakeClient Client, WireReader Characters)> ArriveAsync(int port, string login)
     {
+        FakeClient client = await EnterAsync(port, login);
+        return (client, await client.WaitForAsync("CharacterList"));
+    }
+
+    /// <summary>The same, with all that the server says before its characters still to be heard.</summary>
+    public static async Task<FakeClient> EnterAsync(int port, string login)
+    {
         string ticket;
         using (FakeClient door = await ConnectAsync(port))
         {
@@ -64,7 +71,7 @@ internal sealed class FakeClient : IDisposable
         FakeClient client = await ConnectAsync(port);
         await client.AskKeyAsync(world: true);
         await client.EnterWorldAsync(ticket);
-        return (client, await client.WaitForAsync("CharacterList"));
+        return client;
     }
 
     public async Task<(long Salt, RSA Key)> AskKeyAsync(bool world = false)

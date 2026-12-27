@@ -61,6 +61,7 @@ internal sealed class StoryBook
         foreach (long world in Elements.Worlds())
             all.AddRange(Elements.Of(world).Values.Select(element => (world, element)));
         Where = all.DistinctBy(each => each.Element.Id).ToDictionary(each => each.Element.Id);
+        Rifts = Rift.All(client).Values.Select(rift => rift.World).ToHashSet();
         ActivableElements = [.. all.Where(each => each.Element.Kind == ElementKind.Activable && Activables.ContainsKey(NumberOf(each.Element)))];
         ILookup<int, (int, ActivableStep Step, ActivableGroup Group)> steps = Activables.Values.SelectMany(each => each.Actions.SelectMany(action => action.Groups)
             .SelectMany(group => group.Steps.Select(step => (each.Id, step, group)))).ToLookup(each => each.Id);
@@ -105,6 +106,9 @@ internal sealed class StoryBook
     /// <summary>Every element by its number, and the things to use for a goal, a board, a quest or an item.</summary>
     public IReadOnlyDictionary<long, (long World, WorldElement Element)> Where { get; }
     public IReadOnlyList<(long World, WorldElement Element)> ActivableElements { get; }
+
+    /// <summary>The worlds of the rifts, where the fight is begun by what is in them.</summary>
+    public IReadOnlySet<long> Rifts { get; }
     public ILookup<int, (WorldElement Element, string When)> ByScript { get; }
     public ILookup<int, (WorldElement Element, string When)> Boards { get; }
     public ILookup<int, (WorldElement Element, string When)> QuestThings { get; }

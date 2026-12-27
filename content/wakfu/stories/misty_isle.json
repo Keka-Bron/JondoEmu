@@ -1,6 +1,9 @@
 {
   "about": "Ours: the Misty Isle. The client's own films close what its scripts close; the laboratory is searched through its own consoles.",
   "npcs": [
+    {"name": "Laura Craft, at the northern dig site", "kind": 3814, "world": 1421, "x": 1, "y": -17, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6792]},
+    {"name": "The Heart, in the laboratory", "kind": 5735, "world": 1407, "x": 141, "y": -121, "altitude": 0, "direction": 3, "dialog": 7091},
+    {"name": "Jenry Hones Jr., inside the hut", "kind": 5729, "world": 1420, "x": 3, "y": -3, "altitude": 25, "direction": 3, "dialog": 6481},
     {"name": "Amelia, at the bottom of the pit", "kind": 5731, "world": 1427, "x": 303, "y": 239, "altitude": 0, "direction": 3, "dialog": 6743},
     {"name": "Chief Meccanox, at the dig site", "kind": 5618, "world": 1401, "x": 18, "y": -283, "altitude": 16, "direction": 3, "dialog": 6678, "dialogs": [6681, 6680, 6679, 6682]},
     {"name": "Helmatoot, by the trapdoor of the Egg Cavern", "kind": 5619, "world": 1401, "x": -23, "y": -195, "altitude": 0, "direction": 3, "dialog": 6700},
@@ -9,7 +12,7 @@
     {"name": "Bworkana, the matriarch", "kind": 5622, "world": 1401, "x": 56, "y": -110, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6314, 6318, 6326], "says": [{"dialog": 6326, "when": "IsAchievementRunning(5346) and IsAchievementObjectiveComplete(11186) and not IsAchievementObjectiveComplete(11187)"}]},
     {"name": "Brossar, the Zurikat", "kind": 5621, "world": 1401, "x": -17, "y": -70, "altitude": 4, "direction": 3, "dialog": 6615, "dialogs": [6526, 6527, 6528]},
     {"name": "Jenry Hones Jr., at the hut of the Zurikat", "kind": 5729, "world": 1401, "x": -16, "y": -67, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6808, 6481]},
-    {"name": "Laura Craft, by the scaffolding", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 0, "dialogs": [6531, 6529, 6530, 6803]},
+    {"name": "Laura Craft, by the scaffolding", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 0, "dialogs": [6804, 6531, 6529, 6530, 6803]},
     {"name": "Julpi, in front of the headquarters", "kind": 5617, "world": 1401, "x": 39, "y": -174, "altitude": -12, "direction": 3, "dialog": 6486, "dialogs": [6507, 6524]},
     {"name": "Julpi, at the workers headquarters", "kind": 5617, "world": 1423, "x": 16, "y": -2, "altitude": -19, "direction": 3, "dialog": 6486},
     {"name": "Laura Craft, at the workers headquarters", "kind": 5620, "world": 1423, "x": 15, "y": 8, "altitude": -19, "direction": 3, "dialog": 0, "dialogs": [6532]},
@@ -21,6 +24,8 @@
     {"name": "Nox, in his timeless theatre", "kind": 5718, "world": 1448, "x": 165, "y": -154, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7038]}
   ],
   "replies": {
+    "14296": 6443,
+    "14294": 6436,
     "14601": 6683,
     "14674": 6730,
     "14673": 6724,
@@ -107,7 +112,7 @@
     "14379": {"takes": {"21654": 5, "5409": 30}, "goals": [11246]},
     "14380": {"takes": {"21048": 5, "20659": 10}},
     "14381": {"takes": {"29030": 20}},
-    "14685": {"goals": [11353], "fight": 5732, "won": {"goals": [11348]}},
+    "14685": {"fight": 5732, "won": {"goals": [11353, 11348]}},
     "14811": {"goals": [11351]},
     "15111": {"goals": [11466]},
     "15110": {"goals": [11466]},
@@ -131,11 +136,14 @@
     {"world": 1407, "until": 11210, "deed": {"when": "IsAchievementRunning(5334) and not IsAchievementObjectiveComplete(11210)", "scene": [2602, 23358], "cast": [5727, 5681, 5681, 5681], "then": {"fight": 5681, "with": [5681, 5681], "won": {"scene": [2602, 23360], "cast": [5727], "then": {"goals": [11210]}}}}}
   ],
   "snares": [
+    {"world": 1415, "x": -1, "y": -31, "reach": 8, "when": "IsAchievementRunning(5344) and IsAchievementObjectiveComplete(11310) and not IsAchievementObjectiveComplete(11311)", "deed": {"goals": [11311]}},
+    {"world": 1420, "x": 90, "y": 76, "reach": 6, "arriving": true, "when": "IsAchievementRunning(5335) and IsAchievementObjectiveComplete(11278) and not IsAchievementObjectiveComplete(11279)", "deed": {"fight": 5638, "won": {"goals": [11279], "travel": [1401, -3, 3, 16]}, "lost": {"travel": [1401, -3, 3, 16]}}},
     {"world": 1401, "x": -39, "y": -153, "reach": 4, "when": "IsAchievementRunning(5333) and not IsAchievementObjectiveComplete(11267)", "deed": {"scene": [2588, 23335], "cast": [5727], "then": {"goals": [11267]}}},
     {"world": 1423, "x": 20, "y": 6, "reach": 4, "when": "IsAchievementRunning(5555) and IsAchievementObjectiveComplete(11481) and not IsAchievementObjectiveComplete(11482)", "deed": {"travel": [1448, 163, -152, 0]}},
     {"world": 1448, "x": 165, "y": -154, "reach": 8, "when": "IsAchievementRunning(5555) and IsAchievementObjectiveComplete(11481) and not IsAchievementObjectiveComplete(11482)", "deed": {"fight": 5718, "damage": 5000000, "won": {"goals": [11482]}, "lost": {"travel": [1423, 0, 0, 0]}}, "arriving": true}
   ],
   "goals": {
+    "11272": {"collect": [843]},
     "11030": {"world": 1401},
     "11210": {},
     "11212": {"quest": 5462},
@@ -152,6 +160,7 @@
     "11466": {}
   },
   "touches": [
+    {"element": 35154, "when": "IsAchievementRunning(5343) and not IsAchievementObjectiveComplete(11304)", "deed": {"goals": [11304], "gives": {"10611": 1}}},
     {"element": 35130, "when": "IsAchievementRunning(5347) and IsAchievementObjectiveComplete(11285) and not IsAchievementObjectiveComplete(11286)", "deed": {"takes": {"31793": 5}, "goals": [11286]}},
     {"element": 35130, "when": "IsAchievementRunning(5347) and IsAchievementObjectiveComplete(11284) and not IsAchievementObjectiveComplete(11285)", "deed": {"goals": [11285]}},
     {"element": 35062, "when": "IsAchievementRunning(5336) and IsAchievementObjectiveComplete(11262) and not IsAchievementObjectiveComplete(11265)", "deed": {"goals": [11265]}},
@@ -160,6 +169,8 @@
     {"element": 35165, "when": "IsAchievementActive(5334) and IsAchievementObjectiveComplete(11213) and not IsAchievementObjectiveComplete(11214)", "deed": {"quests": [5463], "dialog": 6452}}
   ],
   "ends": {
+    "14296": 0,
+    "14294": 11182,
     "14139": 0,
     "14643": 11284,
     "14642": 11284,

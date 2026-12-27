@@ -80,8 +80,8 @@ public sealed class MachineTests : IAsyncLifetime
             long uid = await GiveAsync(breaks.Id);
             await client.SayAsync("RecycleRequest", WorldChannel, new WireWriter().Short(1).Long(uid).ToArray());
             WireReader broken = await client.WaitForAsync("ItemsRecycled");
-            Assert.Equal(1, broken.Int());
             Assert.InRange(broken.Int(), (int)breaks.Worth, (int)breaks.Worth + 1);
+            Assert.Equal(1, broken.Int());
         }
 
         async Task<long> GiveAsync(int item)

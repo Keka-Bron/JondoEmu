@@ -39,7 +39,7 @@ public sealed class ReactionEncounterTests
         SpellEffect Put(int id) => Does(EffectAction.PutState, EffectTargets.Caster, id, 1, -1);
         var apply = Spell(Put(30)) with
         {
-            StateOf = id => new SpellState(id, 1) { Effects = id == 30 ? [4] : [] },
+            StateOf = id => new SpellState(id, 1) { Turns = new(-1, 0), Effects = id == 30 ? [4] : [] },
             EffectOf = _ => Put(31),
         };
         new SpellRun(fight, apply).Go(me, me.Cell);

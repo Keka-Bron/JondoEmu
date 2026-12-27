@@ -11,6 +11,10 @@ public enum Lesson
     Emote = 100,
     Recipe = 101,
     Furniture = 102,
+
+    /// <summary>A guide that has come up on the screen: from then on it is in the list, and does not come up again.</summary>
+    GuideShown = 103,
+    GuideRead = 104,
 }
 
 /// <summary>The cosmetics, emotes and recipes of each account, and the looks it has put together.</summary>
@@ -20,6 +24,11 @@ public interface IWakfuLooks
 
     /// <returns>False when it knew it already.</returns>
     bool Learn(long accountId, Lesson lesson, int id);
+
+    /// <summary>What of it the player has not looked at yet.</summary>
+    IReadOnlyList<(Lesson Lesson, int Id)> Unseen(long accountId);
+    void MarkUnseen(long accountId, Lesson lesson, int id);
+    void MarkSeen(long accountId, Lesson lesson, int id);
 
     IReadOnlyList<CosmeticPreset> Presets(long accountId);
     void Save(long accountId, CosmeticPreset preset);
@@ -41,6 +50,7 @@ public sealed class SqliteLooks : IWakfuLooks
         _connection = connectionString;
         Run("""
             CREATE TABLE IF NOT EXISTS WakfuLessons (Account INTEGER NOT NULL, Lesson INTEGER NOT NULL, Id INTEGER NOT NULL, PRIMARY KEY (Account, Lesson, Id));
+            CREATE TABLE IF NOT EXISTS WakfuUnseen (Account INTEGER NOT NULL, Lesson INTEGER NOT NULL, Id INTEGER NOT NULL, PRIMARY KEY (Account, Lesson, Id));
             CREATE TABLE IF NOT EXISTS WakfuPresets (Account INTEGER NOT NULL, Id INTEGER NOT NULL, Preset BLOB NOT NULL, PRIMARY KEY (Account, Id));
             CREATE TABLE IF NOT EXISTS WakfuPresetsInUse (Character INTEGER PRIMARY KEY, Account INTEGER NOT NULL, Preset INTEGER NOT NULL)
             """);
@@ -51,6 +61,13 @@ public sealed class SqliteLooks : IWakfuLooks
 
     public bool Learn(long accountId, Lesson lesson, int id) =>
         Run("INSERT OR IGNORE INTO WakfuLessons VALUES ($0, $1, $2)", accountId, (int)lesson, id) > 0;
+
+    public IReadOnlyList<(Lesson Lesson, int Id)> Unseen(long accountId) =>
+        All("SELECT Lesson, Id FROM WakfuUnseen WHERE Account = $0", row => ((Lesson)row.GetInt32(0), row.GetInt32(1)), accountId);
+
+    public void MarkUnseen(long accountId, Lesson lesson, int id) => Run("INSERT OR IGNORE INTO WakfuUnseen VALUES ($0, $1, $2)", accountId, (int)lesson, id);
+
+    public void MarkSeen(long accountId, Lesson lesson, int id) => Run("DELETE FROM WakfuUnseen WHERE Account = $0 AND Lesson = $1 AND Id = $2", accountId, (int)lesson, id);
 
     public IReadOnlyList<CosmeticPreset> Presets(long accountId) =>
         All("SELECT Preset FROM WakfuPresets WHERE Account = $0 ORDER BY Id", row => CosmeticPreset.Read((byte[])row[0]), accountId);
