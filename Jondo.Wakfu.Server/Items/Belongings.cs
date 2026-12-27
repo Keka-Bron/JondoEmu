@@ -69,11 +69,14 @@ public sealed class Belongings
         .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
 
     /// <summary>Puts some more of something for quests with the others, or takes some away.</summary>
-    private ItemChange PutForQuests(int kind, int by)
+    /// <returns>What has changed; null when there already was all that a character can have of it, which is one pile.</returns>
+    private ItemChange? PutForQuests(int kind, int by)
     {
         bool shared = ForQuests(kind) == true;
         OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
-        int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, short.MaxValue);
+        int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
+        if (now == (there?.Quantity ?? 0))
+            return null;
         OwnedItem item = (there ?? new OwnedItem(_store.NextUid(), shared ? _shared : Owner, kind) { Bag = OwnedItem.ForQuests }) with { Quantity = now };
         if (shared)
             _store.Save(now > 0 ? [item] : [], now > 0 ? [] : [item.Uid]);
@@ -114,9 +117,9 @@ public sealed class Belongings
         if (ForQuests(kind) is not null)
         {
             left = 0;
-            ItemChange change = PutForQuests(kind, quantity);
+            ItemChange? change = PutForQuests(kind, quantity);
             Keep();
-            return [change];
+            return change is null ? [] : [change];
         }
 
         OwnedItem made = like ?? new OwnedItem(0, Owner, kind) { Pet = _book.Pets.GetValueOrDefault(kind)?.Born };
@@ -209,8 +212,8 @@ public sealed class Belongings
         List<ItemChange> news = [];
         if (ForQuests(kind) is not null)
         {
-            if (quantity > 0)
-                news.Add(PutForQuests(kind, -quantity));
+            if (PutForQuests(kind, -quantity) is { } change)
+                news.Add(change);
             Keep();
             return news;
         }

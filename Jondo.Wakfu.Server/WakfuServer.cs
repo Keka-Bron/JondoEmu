@@ -266,6 +266,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _gobgobs.RestAsync(client);
             await deaths.RestAsync(client);
         };
+        _fights.IsDead = deaths.IsDead;
         var consumables = new Consumables(_items, _quests, _states, log) { IsDead = deaths.IsDead };
         consumables.AddTo(_handlers);
         _handlers["AutoHealRequest"] = async (client, body) =>

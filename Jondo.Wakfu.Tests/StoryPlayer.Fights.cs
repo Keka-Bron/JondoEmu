@@ -94,6 +94,12 @@ internal sealed partial class StoryPlayer
             }, Here.Copy);
             await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
             {
+                if (_server.Server.Parts.Fights.IsDead(_me))
+                {
+                    await SayAsync("RespawnRequest", new WireWriter());     // nobody goes to a fight before coming back
+                    await SettleAsync();
+                }
+
                 WorldMonster first = group.Monsters[0];
                 await GoAsync(area.World, first.Place.X, first.Place.Y);
                 int wins = _wins;

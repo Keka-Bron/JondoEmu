@@ -890,7 +890,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             if (before is not null)
                 fight.TakeAway(before);
             Lasting put = fight.PutOn(caster, target, effect, state, level, from);
-            foreach (SpellEffect inner in state.Effects.Select(spell.EffectOf).OfType<SpellEffect>())
+            // Some have each effect twice, for when they are put on with a critical hit and for when they are not.
+            List<SpellEffect> all = [.. state.Effects.Select(spell.EffectOf).OfType<SpellEffect>()];
+            if (all.Exists(each => each.Critical))
+                all.RemoveAll(each => each.Critical != effect.Critical);
+            foreach (SpellEffect inner in all)
                 if (target.Lasting.Contains(put))
                     Run(inner, new Scene(caster, target.Cell, target, level, State: put), Deepest);
             if (state.IsInstant)

@@ -250,4 +250,20 @@ public sealed class EffectNumbersTests
         FightSpell curve = Spell(powers) with { Inside = effect => effect == powers ? [blow with { Values = [new PerLevel(0, 1)] }] : [] };
         Assert.Equal(16, 100 - Cast(curve, (2, 0), (8, 8)).One.Health);
     }
+
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 15)]
+    public void A_state_does_what_goes_with_the_hit_that_put_it_on(bool critical, int lost)
+    {
+        SpellEffect put = Does(EffectAction.PutState, Enemy, InState, 1, -1) with { Critical = critical };
+        SpellEffect blow = Does(EffectKind.FireDamage, Enemy, 10) with { Id = 20 }, other = Does(EffectKind.FireDamage, Enemy, 15) with { Id = 21, Critical = true };
+        FightSpell spell = Spell(put) with
+        {
+            StateOf = id => new SpellState(id, 1) { Effects = [20, 21] }, EffectOf = id => id == 20 ? blow : id == 21 ? other : null, CriticalEffects = [put],
+        };
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));
+        new SpellRun(fight, spell, critical).Go(me, one.Cell);
+        Assert.Equal(lost, 100 - one.Health);
+    }
 }

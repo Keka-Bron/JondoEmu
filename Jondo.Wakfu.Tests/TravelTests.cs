@@ -138,7 +138,7 @@ public sealed class TravelTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } folder)
             return;
-        const int compass = 18722, mist = 1905, forItself = 8244;
+        const int compass = 18722, mist = 1905, forItself = 9614, pile = 10;
         var book = new ItemBook(folder);
         WorldElement gate = new WorldElements(folder).Of(527).Values.First(element => element.Kind == ElementKind.Teleporter && element.Parameter == $"{mist}");
         // In the bags, where all of it went once, the client does not look for it.
@@ -160,7 +160,10 @@ public sealed class TravelTests : IAsyncLifetime
         Assert.Equal(0, new Belongings(id + 1, _store.Storage.Items, book, 4).Count(compass));
         Assert.Equal([new QuestItemChange(forItself, 3, IsNew: true)], mine.Add(forItself, 3, out int left));
         Assert.Equal(0, left);
-        Assert.Equal([new QuestItemChange(forItself, 1)], mine.Take(forItself, 2)!);
+        Assert.Equal([new QuestItemChange(forItself, pile)], mine.Add(forItself, 20, out _));          // no more than a pile
+        Assert.Empty(mine.Add(forItself, 1, out left));
+        Assert.Equal(0, left);
+        Assert.Equal([new QuestItemChange(forItself, 1)], mine.Take(forItself, pile - 1)!);
         Assert.Equal([new QuestItemChange(forItself, 0)], mine.Take(forItself, 1)!);
         Assert.Null(mine.Take(forItself, 1));
 
