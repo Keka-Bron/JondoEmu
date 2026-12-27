@@ -840,6 +840,8 @@ internal sealed partial class StoryPlayer : IDisposable
 
         if (how is not null && await FulfilAsync(goal, how, depth, done))
             return true;
+        if (how is null && await HuntCountersAsync(goal, done))
+            return true;
         if (goal.Names.Select(name => _book.Quests.Content.Counters.GetValueOrDefault(name)).OfType<CounterContent>().Any())
             return await SkipAsync(goal, "counted");
         if (how is null && !_book.ToGoal[goal.Id].Any() && !_book.ByScript[goal.Id].Any() && !_book.Quests.Content.Ends.Values.Contains(goal.Id))
