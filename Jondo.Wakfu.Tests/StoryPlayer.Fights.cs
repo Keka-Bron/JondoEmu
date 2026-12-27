@@ -29,6 +29,35 @@ internal sealed partial class StoryPlayer
 
     private static WireWriter At(WireWriter body, Cell cell) => body.Int(cell.X).Int(cell.Y).Short(cell.Altitude);
 
+    /// <summary>Try each distinct kill counter once, or repeat a simple one while the server reports progress.</summary>
+    private async Task<bool> HuntCountersAsync(QuestGoal goal, Func<bool> done)
+    {
+        const int maxHunts = 10;
+        int budget = maxHunts;
+        var counters = from name in goal.Names
+                       let kills = _book.Quests.Content.Counters.GetValueOrDefault(name)?.Kill
+                       where kills is { Count: > 0 }
+                       orderby Log.Variables.GetValueOrDefault(name),
+                           _book.Areas.Any(area => area.Monsters.Any(kills.Contains)) descending,
+                           kills.Min(kind => _book.Monsters.GetValueOrDefault(kind)?.MinLevel ?? int.MaxValue)
+                       select (name, kills);
+        foreach (var (name, kills) in counters)
+        {
+            for (int left = Math.Max(1, goal.Wanted); left > 0; left--)
+            {
+                if (budget-- == 0 || _time.Elapsed > MostTime)
+                    return false;
+                long before = Log.Variables.GetValueOrDefault(name);
+                bool won = await HuntAsync(kills, goal.Places.FirstOrDefault().World, $"counter of goal {goal.Id}");
+                if (done())
+                    return true;
+                if (!won || Log.Variables.GetValueOrDefault(name) <= before)
+                    break;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Fights a group of monsters that lives somewhere.</summary>
     /// <param name="kinds">One of these has to be in it; null is whoever.</param>
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
@@ -57,13 +86,14 @@ internal sealed partial class StoryPlayer
             }
 
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).Take(4)];
-            for (int tries = 0; tries < groups.Count + 3; tries++)
+            Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
-                if (tries >= groups.Count)               // chance had none of those today, or all of them where nobody can fight
-                    groups.AddRange(await monsters.BringAsync(area with { Groups = 1, Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)], Passing = true }, Here.Copy));
-                if (tries >= groups.Count)
-                    break;
-                MonsterGroup group = groups[tries];
+                Groups = 1,
+                Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)],
+                Passing = true
+            }, Here.Copy);
+            await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
+            {
                 WorldMonster first = group.Monsters[0];
                 await GoAsync(area.World, first.Place.X, first.Place.Y);
                 int wins = _wins;
@@ -77,6 +107,21 @@ internal sealed partial class StoryPlayer
         }
 
         return false;
+    }
+
+    /// <summary>Try the groups already there, then at most three draws, even when each brings another group.</summary>
+    internal static async IAsyncEnumerable<MonsterGroup> CandidatesAsync(List<MonsterGroup> groups,
+        Func<Task<IReadOnlyList<MonsterGroup>>> bring, Func<MonsterGroup, bool> wanted)
+    {
+        foreach (MonsterGroup group in groups)
+            yield return group;
+        for (int left = 3; left > 0; left--)
+            foreach (MonsterGroup group in await bring())
+                if (wanted(group))
+                {
+                    groups.Add(group);
+                    yield return group;
+                }
     }
 
     /// <summary>Fights to the end the fight it is in.</summary>

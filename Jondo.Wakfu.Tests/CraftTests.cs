@@ -15,11 +15,12 @@ public sealed class CraftTests : IAsyncLifetime
     private const int Farmer = 64;
 
     private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
     private WakfuServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();
@@ -75,7 +76,9 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(menu, Teaching.Offer(dialogs.Values, any, [chef, baker]));
         Assert.Equal(0, Teaching.Offer(dialogs.Values, any, [baker, 1]));
 
-        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false }).Id;
+        var character = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false });
+        Assert.NotNull(character);
+        long id = character.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
         using (client)
         {
@@ -90,8 +93,11 @@ public sealed class CraftTests : IAsyncLifetime
         }
     }
 
-    [Fact]
-    public async Task A_plant_of_wheat_is_cut_and_grows_again()
+    [Theory]
+    [InlineData(Occupation.Making, OccupationEndRequest.Done)]
+    [InlineData(Occupation.Planting, OccupationEndRequest.Left)]
+    [InlineData(Occupation.Trapping, OccupationEndRequest.Done)]
+    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state)
     {
         if (MapTests.Client is not { } client)
             return;
@@ -115,7 +121,12 @@ public sealed class CraftTests : IAsyncLifetime
         await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, straw.Id).Number(2, wheat.Place.X).Number(3, wheat.Place.Y).ToArray());
         WireReader begins = await me.WaitForAsync("CollectStarts");
         Assert.Equal((Occupation.Begins, Occupation.Collecting, id, (long)straw.Milliseconds), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
-        await Task.Delay(straw.Milliseconds);
+        _clock.Ahead += TimeSpan.FromMilliseconds(straw.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(state).Short(previous).ToArray());
+        await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+        await me.WaitForAsync("PingResult");
+        Assert.False(_store.Storage.Crafts.Of(3).ContainsKey(Farmer));
+
         await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting).ToArray());
         WireReader grows;
         do                                               // the others grow meanwhile

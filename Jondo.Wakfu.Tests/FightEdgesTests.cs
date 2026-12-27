@@ -5,6 +5,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
 using Xunit;
 
@@ -34,9 +35,9 @@ public sealed class FightEdgesTests : IAsyncLifetime
         _store.Dispose();
     }
 
-    private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(long account, string login, string name)
+    private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(long account, string login, string name, int breed = 8)
     {
-        long id = _store.Add(new WakfuCharacter(0, account, name, 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(40) })!.Id;
+        long id = _store.Add(new WakfuCharacter(0, account, name, breed, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(40) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
         await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
         await client.WaitForAsync("EnterWorld");
@@ -68,13 +69,73 @@ public sealed class FightEdgesTests : IAsyncLifetime
         throw new EndOfStreamException($"the server hung up before {last}");
     }
 
-    private async Task<MonsterGroup> AttackAsync(FakeClient client, WakfuConnection side)
+    private async Task<MonsterGroup> AttackAsync(FakeClient client, WakfuConnection side, int? opponent = null)
     {
-        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 6, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+        int breed = opponent ?? Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id;
+        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 6, 1, [breed]);
         MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
         await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
         await client.WaitForAsync("FightCreationEnd");
         return group;
+    }
+
+    [Fact]
+    public async Task Each_breed_can_enter_the_world_and_cast_from_its_own_deck_over_the_wire()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new SpellBook(folder);
+        int opponent = Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id;
+        foreach (int breed in Breed.All(folder).Keys.Order())
+        {
+            // FakeAccounts uses the login length as the account ID.
+            string login = new('a', breed + 3);
+            (FakeClient client, WakfuConnection side) = await EnterAsync(login.Length, login, "Neri" + (char)('a' + breed), breed);
+            using (client)
+            {
+                await AttackAsync(client, side, opponent);
+                await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                while (true)                             // whoever is quicker plays first
+                {
+                    WireReader turn = await client.WaitForAsync("FighterTurnStart");
+                    turn.Int();
+                    turn.Long();
+                    if (turn.Long() == side.Character!.Id)
+                        break;
+                }
+
+                await SettleAsync(client);
+                Fight fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+                Fighter me = Assert.IsType<Fighter>(fight.FighterOf(side));
+                Assert.Same(me, fight.Current);
+                DeckSheet deck = SpellDeck.Of(book, breed, 40, side.Builds!.Current);
+                Assert.NotEmpty(deck.Passive);
+                Assert.All(deck.Passive.Where(id => id != 0), id => Assert.Contains(me.Who.Passives, p => p.Id == id));
+                var options = from cell in fight.Fighters.Where(f => f.Team != me.Team).Select(f => f.Cell).Concat(fight.Arena.Nearest(me.Cell))
+                              from spell in me.Castable
+                              where deck.Active.Contains(spell.Id) && fight.CanCast(me, fight.ResolveCast(me, spell, cell), me.Cell, cell)
+                              select (spell, cell);
+                var (move, at) = options.First();
+                var request = new WireWriter().Long(me.Id).Long(move.Uid);
+                at.Write(request);
+                await client.SayAsync("FightSpellCastRequest", WorldChannel, request.ToArray());
+                WireReader cast = await client.WaitForAsync("SpellCast");
+                Assert.Equal(fight.Id, cast.Int());
+                cast.Raw(8);
+                Assert.Equal((me.Id, move.Uid, move.Id), (cast.Long(), cast.Long(), cast.Int()));
+                Assert.Equal(move.Level, cast.Short());
+                cast.Raw(6); // action number, miss and critical flags
+                Assert.Equal(at, Cell.Read(cast));
+                await client.WaitForAsync("EffectExecution");
+                await client.WaitForAsync("FightActionsEnd");
+                if (!fight.Over)
+                    await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+                await client.WaitForAsync("FightReport");
+                await client.SayAsync("FightLeft", WorldChannel, []);
+                await SettleAsync(client);
+                Assert.Null(_server.Parts.Fights.Of(side));
+            }
+        }
     }
 
     /// <summary>The spells of a build as the client sends them, with nothing else changed.</summary>

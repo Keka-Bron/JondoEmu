@@ -20,6 +20,55 @@ public sealed class GroundTests
     private static GroundArea Glyph(params int[] on) => new(Row, "GLYPH") { Shape = AreaShape.Cross, Size = [1], Times = -1, SetOffBy = on, UndoneBy = [GoesOut], Effects = [9] };
 
     [Fact]
+    public void A_random_free_cell_is_chosen_among_the_eligible_neighbours_of_an_occupied_centre()
+    {
+        var group = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 2, 0, 1) with
+            { Criterion = "IsTargetCellFree()", Area = AreaShape.Cross, AreaSize = [1] };
+        var leave = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row);
+        var spell = Spell(group) with { AreaOf = _ => Glyph(), Inside = _ => [leave] };
+        var (fight, me, _, _) = Met(spell, (1, 0), (-1, 0));
+        Assert.True(fight.Cast(me, spell, me.Cell));
+        Assert.Equal([new Cell(0, -1, 0), new Cell(0, 1, 0)], fight.Zones.Select(zone => zone.Cell).OrderBy(cell => cell.Y).ToArray());
+    }
+
+    [Fact]
+    public void A_waiting_group_keeps_its_charge_until_a_cell_becomes_free()
+    {
+        var group = Does(EffectAction.GroupOnCells, EffectTargets.Caster, 1, 0, 1) with
+        {
+            Criterion = "IsTargetCellFree()", Area = AreaShape.FreeCells, AreaSize = [1, 0],
+            Triggers = [[], [], [], [], [], [FightEvent.TurnStart], []],
+            Turns = new PerLevel(-1, 0), Times = new PerLevel(1, 0), Listens = TriggerListener.Target,
+            HitsWhenSetOff = TriggerRole.Holder, CastsWhenSetOff = TriggerRole.Same,
+        };
+        var leave = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row);
+        var spell = Spell(group) with { AreaOf = _ => Glyph(), Inside = _ => [leave] };
+        var (fight, me, one, _) = Met(spell, (1, 0), (4, 0));
+        Assert.True(fight.Cast(me, spell, me.Cell));
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Empty(fight.Zones);
+        Assert.Single(me.Lasting);
+        one.Cell = new Cell(2, 0, 0);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal(new Cell(1, 0, 0), Assert.Single(fight.Zones).Cell);
+        Assert.DoesNotContain(me.Lasting, each => each.Effect == group);
+    }
+
+    [Fact]
+    public void A_group_over_existing_zones_checks_the_condition_at_each_zone()
+    {
+        var initial = Leaves(Glyph(), 3, Does(EffectKind.FireDamage, Enemy, 1));
+        var (fight, me, one, other) = Met(initial, (2, 0), (4, 0));
+        Assert.True(fight.Cast(me, initial, one.Cell));
+        Assert.True(fight.Cast(me, initial with { AreaOf = _ => new GroundArea(9, "GLYPH") }, other.Cell));
+        var group = Does(EffectAction.GroupOnCells, EffectTargets.EffectArea | EffectTargets.AreasToo, 1, 0, 1) with
+            { Criterion = "CellContainsSpecificEffectArea(5)", Area = AreaShape.Nothing };
+        var spell = Spell(group) with { Inside = _ => [Does(EffectKind.FireDamage, Enemy, 5)] };
+        Assert.True(fight.Cast(me, spell, me.Cell));
+        Assert.Equal((95, 100), (one.Health, other.Health));
+    }
+
+    [Fact]
     public void It_goes_with_the_turns_of_who_left_it()
     {
         FightSpell spell = Leaves(Glyph(TurnStart), 1, Does(EffectKind.FireDamage, Enemy, 10));

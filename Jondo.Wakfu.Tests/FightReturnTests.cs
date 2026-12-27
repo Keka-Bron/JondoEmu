@@ -71,12 +71,15 @@ public sealed class FightReturnTests : IAsyncLifetime
         return (first, firstId, second, secondId);
     }
 
-    private static async Task<long> TurnAsync(FakeClient client)
+    private static async Task<long> TurnAsync(FakeClient client, TimeSpan? duration = null)
     {
         WireReader turn = await client.WaitForAsync("FighterTurnStart");
         turn.Int();
         turn.Long();
-        return turn.Long();
+        long who = turn.Long();
+        if (duration is { } expected)
+            Assert.Equal((long)expected.TotalMilliseconds, turn.Long());
+        return who;
     }
 
     private static async Task<(long Who, int Points)> TurnEndAsync(FakeClient client)
@@ -85,6 +88,47 @@ public sealed class FightReturnTests : IAsyncLifetime
         end.Int();
         end.Long();
         return (end.Long(), end.Int());
+    }
+
+    [Theory]
+    [InlineData(false, false, 23)]
+    [InlineData(true, false, 2)]
+    [InlineData(true, true, 30)]
+    [InlineData(false, false, 0)]
+    public async Task The_return_clock_and_timeline_agree_on_time_left(bool dropActive, bool returnActive, int seconds)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId, FakeClient second, long secondId) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            long turn = await TurnAsync(first);
+            WakfuConnection Side(long id) => _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var active = Side(turn);
+            var other = Side(turn == firstId ? secondId : firstId);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(active));
+            await fight.DropAsync(other);
+            _clock.Advance(TimeSpan.FromSeconds(seconds == 0 ? 31 : 6));
+            if (dropActive)
+                await fight.DropAsync(active);
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            var returning = returnActive ? active : other;
+            FakeClient reader = returning == Side(firstId) ? first : second;
+            await fight.ReturnAsync(returning);
+            WireReader back = await reader.WaitForAsync("FightReturn");
+            back.Int();
+            Assert.Equal((byte)FightStage.Going, back.Byte());
+            Assert.Equal(seconds, back.Int());
+            long at = back.Long();
+            back.Raw(back.Int());
+            Assert.Equal(0, back.Byte());
+            var timeline = new WireReader(back.Raw(back.Int()));
+            timeline.Short();
+            timeline.Int();
+            Assert.Equal(1, timeline.Byte());
+            Assert.Equal(at + seconds * 1000L, timeline.Long());
+        }
     }
 
     [Fact]
@@ -150,6 +194,48 @@ public sealed class FightReturnTests : IAsyncLifetime
             if (end.Bool())
                 Assert.Equal(secondId, end.Short() == 1 ? end.Long() : 0);
             Assert.True(_clock.GetElapsedTime(0) >= FightHandler.Keeping);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_skipped_turn_needs_no_player_input_and_earns_no_speed_points(bool reconnect)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId, FakeClient second, long secondId) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            long active = await TurnAsync(first);
+            FakeClient player = active == firstId ? first : second;
+            long next = active == firstId ? secondId : firstId;
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == next);
+            Fight fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            Fighter skipped = Assert.IsType<Fighter>(fight.FighterOf(side));
+            Challenger normal = skipped.Who;
+            skipped.Who = normal with { Properties = [.. normal.Properties, FightProperty.SkipsTurn] };
+            await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            await second.WaitForAsync("FighterTurnEnd");
+            Assert.Equal(next, await TurnAsync(first, Fight.AbsentTurn));
+            if (reconnect)
+            {
+                await fight.DropAsync(side);
+                await fight.ReturnAsync(side);
+            }
+            await fight.PassAsync(side);
+            Assert.Same(skipped, fight.Current);
+            _clock.Advance(Fight.AbsentTurn);
+            Assert.Equal((next, 0), await TurnEndAsync(first));
+            await second.WaitForAsync("FighterTurnEnd");
+            Assert.Equal(active, await TurnAsync(first));
+            skipped.Who = normal;
+            await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            await second.WaitForAsync("FighterTurnEnd");
+            Assert.Equal(next, await TurnAsync(first, Fight.TurnTime));
+            await fight.PassAsync(side);
+            Assert.Equal((next, 2), await TurnEndAsync(first));
         }
     }
 

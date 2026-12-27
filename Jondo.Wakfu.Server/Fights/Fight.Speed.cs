@@ -31,7 +31,7 @@ public sealed partial class Fight
     private FighterTurnEnd TurnEndOf(Fighter fighter)
     {
         var end = new FighterTurnEnd(Id, NextNumber(), fighter.Id);
-        if (IsGame || Bonuses.Count == 0 || fighter.Who is not { Kind: ActorKind.Player, Client: { } player } || _absent.ContainsKey(player))
+        if (_skippingTurn || IsGame || Bonuses.Count == 0 || fighter.Who is not { Kind: ActorKind.Player, Client: { } player } || _absent.ContainsKey(player))
             return end;
         TimeSpan taken = _clock.GetElapsedTime(_turnBegan);
         int before = _speed.GetValueOrDefault(fighter.Id).Points, points = taken < FastTurn ? PointsOfFastTurn : PointsOfTurn;
@@ -61,7 +61,8 @@ public sealed partial class Fight
         _setOff = 0;
         new SpellRun(this, taken).Go(fighter, fighter.Cell);
         Tell(new FightActionsEnd(Id));
-        Finish();
+        if (!Finish() && Current is { Alive: false })
+            EndTurn();
     });
 
     private SpeedGauge Speed()

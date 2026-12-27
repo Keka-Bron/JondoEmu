@@ -45,6 +45,10 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         public long Table { get; init; }
         public int Left { get; set; }
         public DateTimeOffset Over { get; set; }
+        public short Kind => Seed is not null ? Occupation.Planting
+            : Resource is not null ? Occupation.Collecting
+            : Monster is not null ? Occupation.Trapping
+            : Occupation.Making;
     }
 
     private readonly ConditionalWeakTable<WakfuConnection, Work> _works = [];
@@ -212,7 +216,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task EndAsync(WakfuConnection client, OccupationEndRequest ended)
     {
-        if (!_works.TryGetValue(client, out Work? work))
+        // A late completion or cancellation can belong to the previous occupation.
+        if (!_works.TryGetValue(client, out Work? work) || ended.Occupation != work.Kind)
             return;
         if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over)
         {

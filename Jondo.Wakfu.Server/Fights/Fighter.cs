@@ -168,17 +168,31 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private const int ArmorShare = 50;
 
     /// <summary>How much more armour it can have; only a player's has a limit.</summary>
-    public int RoomForArmor => Who.Kind != ActorKind.Player ? int.MaxValue
-        : Math.Max(0, Blow.Round(MostHealth * (ArmorShare + Stat(FighterStat.ArmorLimit)) / 100f) - Armor);
+    private int ArmorCapacity => Who.Kind != ActorKind.Player ? int.MaxValue
+        : Math.Max(0, Blow.Percent(MostHealth, ArmorShare + Stat(FighterStat.ArmorLimit)));
+
+    public int RoomForArmor => Math.Max(0, ArmorCapacity - Armor);
 
     private int _mostHealth = who.Health;
 
-    public int MostHealth => Math.Max(1, Blow.Round((_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower)) * (100 + Boost(EffectAction.HealthShare, 0)) / 100f));
+    public int MostHealth
+    {
+        get
+        {
+            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower);
+            long percent = 100L + Boost(EffectAction.HealthShare, 0);
+            if (basis <= 0 || percent <= 0)
+                return 1;
+            return (int)Math.Clamp((basis * percent + 50) / 100, 1, int.MaxValue);
+        }
+    }
     public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
     public bool Alive => Health > 0;
+    internal bool Present => Alive && !Gone;
+    internal bool Visible => !Has(FightProperty.WellHidden) && (!Has(FightProperty.Invisible) || Has(FightProperty.Revealed));
 
     /// <summary>What has been put on it and stays.</summary>
     public List<Lasting> Lasting { get; } = [];
@@ -272,24 +286,26 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     private readonly Dictionary<long, int> _lastCast = [];
-    private readonly List<(long Spell, Cell Target)> _casts = [];
+    // A cast on a fighter follows it when it moves. Empty ground is still counted by cell.
+    private readonly List<(long Spell, Cell Cell, Fighter? Target)> _casts = [];
     private int _turns;
 
     /// <summary>Whether a spell has not gone as many times as it may.</summary>
-    public bool HasLeft(FightSpell spell, Cell target) =>
+    public bool HasLeft(FightSpell spell, Cell cell, Fighter? target = null) =>
         (spell.PerTurn == 0 || _casts.Count(cast => cast.Spell == spell.Uid) < spell.PerTurn)
-        && (spell.PerTarget == 0 || _casts.Count(cast => cast == (spell.Uid, target)) < spell.PerTarget)
+        && (spell.PerTarget == 0 || _casts.Count(cast => cast.Spell == spell.Uid && cast.Target == target
+            && (target is not null || cast.Cell == cell)) < spell.PerTarget)
         && (spell.Cooldown == 0 || !_lastCast.TryGetValue(spell.Uid, out int last)
             || (spell.Cooldown > 0 && _turns - last >= spell.Cooldown));
 
     /// <summary>Pays for a spell and remembers that it went.</summary>
-    public void Spend(FightSpell spell, Cell target)
+    public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
     {
         ActionPoints -= spell.Cost;
         MovementPoints -= spell.MovementCost;
         WakfuPoints -= spell.WakfuCost;
         _lastCast[spell.Uid] = _turns;
-        _casts.Add((spell.Uid, target));
+        _casts.Add((spell.Uid, cell, target));
     }
 
     public void StartTurn()
@@ -305,12 +321,14 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         MovementPoints = MostMovementPoints;
     }
 
-    /// <summary>Takes health away, once armour is gone, and gives back how much really went of both.</summary>
     /// <summary>All it has been hurt in the fight.</summary>
     public long Suffered { get; private set; }
 
+    /// <summary>Takes health away, once armour is gone, and gives back how much really went of both.</summary>
     public int Hurt(int amount, bool throughArmor = false)
     {
+        if (!Alive || amount <= 0)
+            return 0;
         int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
         int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));
         Armor -= stopped;
@@ -329,7 +347,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public void SetHealth(int amount, bool most)
     {
         if (most)
+        {
             _mostHealth = amount;
+            Armor = Math.Min(Armor, ArmorCapacity);
+        }
         Health = Math.Clamp(amount, 1, MostHealth);
     }
 
@@ -339,7 +360,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         switch (what)
         {
             case FighterStat.Health:
-                Health = Math.Max(1, Health + amount);
+                if (Alive)
+                    Health = (int)Math.Clamp((long)Health + amount, 1, MostHealth);
                 break;
             case FighterStat.ActionPoints:
                 ActionPoints = Math.Max(0, ActionPoints + amount);
@@ -353,17 +375,28 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         }
     }
 
-    /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
-    public void Fit()
+    internal void FitHealth()
     {
         Health = Math.Min(Health, MostHealth);
-        ActionPoints = Math.Min(ActionPoints, MostActionPoints);
-        MovementPoints = Math.Min(MovementPoints, MostMovementPoints);
+        Armor = Math.Min(Armor, ArmorCapacity);
+    }
+
+    /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
+    public void Fit(int previousAction = int.MaxValue, int previousMovement = int.MaxValue)
+    {
+        FitHealth();
+        // A one-off gain can exceed the normal allowance until the turn ends.
+        if (MostActionPoints < previousAction)
+            ActionPoints = Math.Min(ActionPoints, MostActionPoints);
+        if (MostMovementPoints < previousMovement)
+            MovementPoints = Math.Min(MovementPoints, MostMovementPoints);
         WakfuPoints = Math.Min(WakfuPoints, MostWakfuPoints);
     }
 
     public int Heal(int amount)
     {
+        if (!Alive)
+            return 0;
         int given = Math.Clamp(amount, 0, Math.Max(0, MostHealth - Health));
         Health += given;
         return given;

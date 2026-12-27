@@ -38,7 +38,7 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public Lasting? Source { get; init; }
 
     /// <summary>The side somebody was of before.</summary>
-    public int Before { get; init; }
+    public int Before { get; internal set; }
 
     public FightSpell? Lends { get; init; }
 
@@ -61,6 +61,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>How many times more it can be set off; below zero there is no end.</summary>
     public int Times { get; set; } = -1;
 
+    // A reaction can itself cause another event before we know if it used a charge.
+    internal int Pending { get; set; }
+
     public bool Waits => Run is not null;
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
@@ -73,5 +76,5 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least)
 {
     public int Of(FighterStat stat) =>
-        stat != To || stat == From ? 0 : Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Whose.Stat(From) * Share / 100));
+        stat != To || stat == From ? 0 : Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Blow.TruncatedPercent(Whose.Stat(From), Share)));
 }

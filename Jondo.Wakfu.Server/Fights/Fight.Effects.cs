@@ -37,7 +37,7 @@ public sealed partial class Fight
     /// <summary>Leaves somebody with as much of something as another one has, or a share of it, and room for as much.</summary>
     internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share)
     {
-        int Share(int amount) => Blow.Round(amount * share / 100f);
+        int Share(int amount) => Blow.Percent(amount, share);
         (int now, int most) = caster.Gauge(stat);
         (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints ? Share(most) : int.MaxValue);
         switch (stat)
@@ -62,13 +62,13 @@ public sealed partial class Fight
         return now;
     }
 
-    /// <summary>Whether the last blow was blocked.</summary>
-    internal bool Blocked { get; private set; }
-
-    internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount)
+    internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
-        Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
-        if (Blocked)
+        if (!target.Alive || amount <= 0)
+            return 0;
+        // A death reaction may cause another blow before this one returns.
+        hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
+        if (hit.Blocked)
             amount = Blow.AfterBlock(amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         if (taken > 0)
@@ -80,6 +80,8 @@ public sealed partial class Fight
 
     internal void Kill(Fighter caster, Fighter target, SpellEffect effect)
     {
+        if (!target.Alive)
+            return;
         target.Fall();
         Show(caster, target, effect, 0);
         Dies(caster, target);
@@ -89,21 +91,41 @@ public sealed partial class Fight
     private void Dies(Fighter killer, Fighter dead)
     {
         _fallen.Add(dead);
-        Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = CanBeRaised(dead) });
+        bool canRise = CanBeRaised(dead);
+        if (!canRise)
+            _outOfPlay.Add(dead);
+        Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = canRise });
         Raise(FightEvent.Death, killer, dead);
+        if (dead.Alive)
+            return;
         Raise(FightEvent.KnockedOut, killer, dead);
-        if (!CanBeRaised(dead))
+        if (dead.Alive)
+            return;
+        if (!canRise)
             Raise(FightEvent.OutOfPlay, killer, dead);
         if (dead is { Captive: { } place, Summoner: { } master })
             master.CameBack[place] = _round;
+        // Movement has already been paid for when a reaction kills the
+        // carrier, but the passenger may still be at the preceding cell.
+        Fighter? passenger = dead.Carries;
         PutDown(dead);
+        if (passenger is { Present: true } && passenger.Cell != dead.Cell)
+        {
+            Cell before = passenger.Cell;
+            passenger.Cell = dead.Cell;
+            Moved(passenger, before);
+        }
         PutDown(dead.CarriedBy);
-        foreach (Lasting aura in dead.Lasting.Where(each => each.Zone?.Carrier == dead).ToList())
-            TakeAway(aura);
-        foreach (Lasting side in dead.Lasting.Where(each => each.Effect.Action == EffectAction.ChangeSide))
-            dead.Team = side.Before;
+        foreach (Lasting ground in dead.Lasting.Where(each => each.Zone is not null).ToList())
+            TakeAway(ground);
+        if (dead.Lasting.Find(each => each.Effect.Action == EffectAction.ChangeSide) is { } first)
+            dead.Team = first.Before;
+        // Remove dependent effects even when a state has conferred them on
+        // somebody else. What only counts its turns goes on, a turn for each round (AgeOfTheFallen).
+        foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
+            TakeAway(state);
         dead.Lasting.Clear();
-        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Alive).ToList())
+        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
             summon.Fall();
             Dies(killer, summon);
@@ -111,8 +133,11 @@ public sealed partial class Fight
     }
 
     /// <summary>Only players can be brought back, and not for ever.</summary>
-    private static bool CanBeRaised(Fighter fighter) =>
-        fighter.Who.Kind == ActorKind.Player && fighter.Summoner is null && !fighter.Gone && !fighter.Has(FightProperty.CannotBeRaised);
+    private readonly HashSet<Fighter> _outOfPlay = [];
+    internal bool IsOutOfPlay(Fighter fighter) => fighter.Gone || _outOfPlay.Contains(fighter);
+    private bool CanBeRaised(Fighter fighter) =>
+        fighter.Who.Kind == ActorKind.Player && fighter.Summoner is null
+        && !IsOutOfPlay(fighter) && !fighter.Has(FightProperty.CannotBeRaised);
 
     /// <summary>Somebody knocked out plays again, where it fell; the passive spells it had come with it.</summary>
     internal int Rise(Fighter caster, Fighter target, SpellEffect effect, int health)
@@ -124,8 +149,10 @@ public sealed partial class Fight
         Show(caster, target, effect, target.Health);
         Tell(new FighterBack(Id, NextNumber(), target.Id));
         foreach (FightSpell passive in target.Who.Passives)
-            new SpellRun(this, passive).Stand(target);
-        Moved(target, null);
+            if (target.Present)
+                new SpellRun(this, passive).Stand(target);
+        if (target.Present)
+            Moved(target, null);
         return target.Health;
     }
 
@@ -133,7 +160,7 @@ public sealed partial class Fight
     internal void Carry(Fighter caster, Fighter target, SpellEffect effect)
     {
         if (caster == target || caster.Carries is not null || caster.CarriedBy is not null || target.CarriedBy is not null || target.Carries is not null
-            || target.Has(FightProperty.CannotBeCarried) || target.Has(FightProperty.Stabilized))
+            || target.Has(FightProperty.CannotBeCarried) || ResistsMovement(target))
             return;
         Cell before = target.Cell;
         (caster.Carries, caster.CarriesBy, target.CarriedBy, target.Cell) = (target, effect.Id, caster, caster.Cell);
@@ -182,6 +209,9 @@ public sealed partial class Fight
     internal int Arm(Fighter caster, Fighter target, SpellEffect effect, int amount)
     {
         int room = target.RoomForArmor;
+        amount = Math.Clamp(amount, 0, room);
+        if (amount == 0)
+            return 0;
         target.Armor += amount;
         Tell(Of(caster, target, effect, amount) with { Room = room });
         return amount;
@@ -216,10 +246,21 @@ public sealed partial class Fight
         Slide(who, who, effect, cells, at => (at.X + x, at.Y + y));
     }
 
+    private static bool ResistsMovement(Fighter who) => !who.Alive || who.Gone || who.Has(FightProperty.Stabilized)
+        || who.Has(FightProperty.Rooted) || who.Has(FightProperty.CannotBeMoved);
+
+    internal bool CanShove(Fighter from, Fighter who, int cells)
+    {
+        if (cells == 0 || from.Cell == who.Cell || who.CarriedBy is not null || ResistsMovement(who))
+            return false;
+        (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
+        return Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next && Arena.Around(who.Cell).Contains(next) && IsFree(next);
+    }
+
     /// <summary>Pushes somebody away from another, or pulls it closer with a number below zero, until something is in the way.</summary>
     internal void Shove(Fighter from, Fighter who, int cells, SpellEffect effect)
     {
-        if (from.Cell == who.Cell || who.CarriedBy is not null || who.Has(FightProperty.Stabilized) || who.Has(FightProperty.Rooted) || who.Has(FightProperty.CannotBeMoved))
+        if (!CanShove(from, who, cells))
             return;
         (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
         Slide(from, who, effect, Math.Abs(cells), at => (at.X + x, at.Y + y));
@@ -235,26 +276,50 @@ public sealed partial class Fight
 
     private void Slide(Fighter caster, Fighter who, SpellEffect effect, int most, Func<Cell, (int X, int Y)> next)
     {
-        List<Cell> path = [];
-        for (Cell at = who.Cell; path.Count < most; path.Add(at))
+        // A slide can cross a trap before its destination. Rebuild the remaining
+        // path after each transition in case the field or the traveller changed.
+        while (most > 0 && who.Alive && !who.Gone && !Over)
         {
-            (int x, int y) = next(at);
-            if (Arena.At(x, y) is not { } cell || !Arena.Around(at).Contains(cell) || !IsFree(cell))
-                break;
-            at = cell;
+            List<Cell> path = [];
+            Cell before = who.Cell, at = before;
+            bool crossing = false;
+            Cell? Following(Cell origin)
+            {
+                (int x, int y) = next(origin);
+                return Arena.At(x, y) is { } found && Arena.Around(origin).Contains(found) && IsFree(found) ? found : null;
+            }
+            while (path.Count < most && Following(at) is { } step)
+            {
+                path.Add(step);
+                if (path.Count < most && CrossesGround(who, at, step) && Following(step) is not null)
+                {
+                    crossing = true;
+                    break;
+                }
+                at = step;
+            }
+            if (path.Count == 0)
+                return;
+            // A carried fighter can move itself off its carrier. Only detach
+            // once the first step is known to be possible.
+            PutDown(who.CarriedBy);
+            most -= path.Count;
+            who.Cell = path[^1];
+            Tell(Of(caster, who, effect, path.Count) with { Path = path });
+            Moved(who, before, stops: !crossing);
+            if (!crossing || !who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
+                return;
+            if ((caster != who && ResistsMovement(who)) || Following(who.Cell) is null)
+            {
+                StoppedAtCrossing(who, before);
+                return;
+            }
         }
-
-        if (path.Count == 0)
-            return;
-        Cell before = who.Cell;
-        who.Cell = path[^1];
-        Tell(Of(caster, who, effect, path.Count) with { Path = path });
-        Moved(who, before);
     }
 
     internal void Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect)
     {
-        if (!IsFree(cell))
+        if (!IsFree(cell) || caster != who && ResistsMovement(who))
             return;
         PutDown(who.CarriedBy);
         Cell before = who.Cell;
@@ -265,7 +330,8 @@ public sealed partial class Fight
 
     internal void Swap(Fighter caster, Fighter other, SpellEffect effect)
     {
-        if (caster == other || caster.CarriedBy is not null || other.CarriedBy is not null)
+        if (caster == other || caster.CarriedBy is not null || other.CarriedBy is not null
+            || ResistsMovement(caster) || ResistsMovement(other))
             return;
         (caster.Cell, other.Cell) = (other.Cell, caster.Cell);
         Tell(Of(caster, other, effect, 0) with { Lands = caster.Cell, OtherLands = other.Cell });
@@ -298,6 +364,8 @@ public sealed partial class Fight
             target.MovementPoints = Math.Max(0, target.MovementPoints - value);
         else if (effect.Action == EffectAction.WakfuPointsLower)
             target.WakfuPoints = Math.Min(target.WakfuPoints, target.MostWakfuPoints);
+        if (target.MostHealth < most)
+            target.FitHealth();
         return value;
     }
 
@@ -308,9 +376,13 @@ public sealed partial class Fight
         who.MovementPoints -= spell.MovementCost;
         who.WakfuPoints -= spell.WakfuCost;
         Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        RaisePaid(who, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
     }
 
     private static bool Says(SpellEffect effect, int index) => effect.Values.Count > index && effect.Values[index].Rounded(1) != 0;
+
+    // Applying a state may cast a different spell, with its own SpellRun, in the same call chain.
+    internal HashSet<(Fighter Target, int State, int Level)> ApplyingStates { get; } = [];
 
     internal Lasting PutOn(Fighter caster, Fighter target, SpellEffect effect, SpellState state, int level, Zone? from) => Stay(
         new Lasting(NextNumber(), effect, caster, target, state.Turns.Rounded(level) is > 0 and var turns ? turns : -1)
@@ -334,18 +406,25 @@ public sealed partial class Fight
     internal void TakeAway(Lasting what)
     {
         Fighter holder = what.Holder;
-        int most = holder.MostHealth;
-        if (!holder.Lasting.Remove(what))
+        int index = holder.Lasting.IndexOf(what);
+        if (index < 0)
             return;
+        int most = holder.MostHealth, action = holder.MostActionPoints, movement = holder.MostMovementPoints;
+        holder.Lasting.RemoveAt(index);
         if (what.Effect.Action == EffectAction.ChangeSide)
-            holder.Team = what.Before;
-        foreach (Lasting child in _fighters.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
+        {
+            if (holder.Lasting.FindIndex(index, each => each.Effect.Action == EffectAction.ChangeSide) is >= 0 and var next)
+                holder.Lasting[next].Before = what.Before;
+            else
+                holder.Team = what.Before;
+        }
+        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);
         else if (holder.Alive && what.Effect.Action == EffectAction.HealthShare && Says(what.Effect, 2))
             holder.Give(FighterStat.Health, holder.MostHealth - most);
-        holder.Fit();
+        holder.Fit(action, movement);
         if (what.Shown)
             Tell(new EffectRemoval(Of(what)));
         if (what.Zone is { } zone)
@@ -355,7 +434,7 @@ public sealed partial class Fight
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
     internal void Age(Fighter fighter, bool starting)
     {
-        foreach (Lasting what in _fighters.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
         {
             if (starting == what.EndsWithTurn)
                 continue;                                // it counts the starts of the turns, or their ends
@@ -364,6 +443,14 @@ public sealed partial class Fight
             if (what.Turns == 0)
                 TakeAway(what);
         }
+    }
+
+    /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
+    private void AgeOfTheFallen()
+    {
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
+            if (--what.Turns == 0)
+                TakeAway(what);
     }
 
     private EffectExecution Of(Lasting what) =>

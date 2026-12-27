@@ -61,12 +61,14 @@ internal static class Blow
         int counts = effect.Values.Count > 1 ? effect.Values[1].Rounded(level) : byGiver | byWhoGetsIt;
         int more = ((counts & byGiver) != 0 && caster != target ? caster.Stat(FighterStat.ArmorGiven) : 0)
             + ((counts & byWhoGetsIt) != 0 ? target.Stat(FighterStat.ArmorReceived) : 0);
-        float armor = (int)(amount * Math.Max(0, 1 + more / 100f));
+        // The client works it out in floats too, rounded down after each step: 90 and 30 % more are 116 there, not 117.
+        static int Apply(int value, int modifier) => (int)(value * Math.Max(0, 1 + modifier / 100f));
+        int armor = Apply(amount, more);
         if (effect.Values.Count > 2 && (Element)effect.Values[2].Rounded(level) is not Element.Neutral and var element)
-            armor = (int)(armor * Math.Max(0, 1 + Mastery(caster, target, effect, element, heals: false) / 100f));
+            armor = Apply(armor, Mastery(caster, target, effect, element, heals: false));
         if (counts != 0)
-            armor = (int)(armor * Math.Max(0, 1 + bonus / 100f));
-        return Math.Clamp((int)armor, 0, target.RoomForArmor);
+            armor = Apply(armor, bonus);
+        return Math.Clamp(armor, 0, target.RoomForArmor);
     }
 
     /// <summary>The third number of a blow or a heal: a share of somebody's health in place of an amount.</summary>
@@ -82,10 +84,17 @@ internal static class Blow
             6 => target.MostHealth - target.Health,
             _ => 100,
         };
-        return Round(health * amount / 100f);
+        return Percent(health, amount);
     }
 
-    public static int Round(float number) => (int)MathF.Floor(number + 0.5f);
+    // Keep the product wide until after division, including for large phase thresholds.
+    internal static int Percent(int amount, int percent) =>
+        (int)Math.Clamp(Math.Floor((long)amount * percent / 100d + 0.5), int.MinValue, int.MaxValue);
+
+    internal static int TruncatedPercent(int amount, int percent, int extra = 0) =>
+        (int)Math.Clamp((long)amount * percent / 100 + extra, int.MinValue, int.MaxValue);
+
+    public static int Round(float number) => (int)Math.Clamp(Math.Floor((double)number + 0.5), int.MinValue, int.MaxValue);
 
     public static int AfterBlock(int amount) => (int)Math.Ceiling(amount * Blocked);
 
@@ -116,7 +125,7 @@ internal static class Blow
             all += caster.Stat(FighterStat.SingleTargetMastery);
         if (effect.Has(EffectMark.Area))
             all += caster.Stat(FighterStat.AreaMastery);
-        if (2 * caster.Health < caster.MostHealth)
+        if (2L * caster.Health < caster.MostHealth)
             all += caster.Stat(FighterStat.BerserkMastery);
         return all;
     }

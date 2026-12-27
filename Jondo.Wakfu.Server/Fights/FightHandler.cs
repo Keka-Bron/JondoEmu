@@ -261,9 +261,12 @@ public sealed partial class FightHandler(
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
+        var run = Fight.RunFor(group, client.Run);
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
-            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Against = group });
+            [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
+            { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
+                Against = group, Difficulty = run?.Level ?? 0 });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -436,24 +439,25 @@ public sealed partial class FightHandler(
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
     /// <returns>What it has had room for.</returns>
-    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, AwakeStele? stele)
+    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, bool boss)
     {
         List<(int Item, int Quantity)> loot = [];
+        AwakeStele? stele = boss ? run?.Stele : null;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared,
-                     client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100).Concat(ofThePlace)
+                     run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)).Concat(ofThePlace)
                      .Concat((stele?.Rewards ?? []).Where(_ => Random.Shared.NextDouble() < SteleLuck).Select(reward => (reward.Item, reward.Quantity))))
         {
-            if (client.Run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
+            if (run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
                 continue;
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
                 loot.Add((item, got));
         }
 
-        return loot;
+        return Loot.Report(loot);
     }
 
     /// <summary>Somebody is where the fight has left it, and knows more than before.</summary>
@@ -481,7 +485,7 @@ public sealed partial class FightHandler(
         {
             IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
             Experience = earned, TotalExperience = character.Experience,
-            LevelBefore = Experience.LevelAt(before == 0 ? character.Experience : before), LevelAfter = Experience.LevelAt(character.Experience),
+            LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
         };
 
     /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against when it is through.</summary>
@@ -506,13 +510,11 @@ public sealed partial class FightHandler(
         int winner = result.Winners.FirstOrDefault()?.Team ?? 1;
         List<Fighter> players = [.. fight.Fighters.Where(fighter => fighter.Who.IsPlayer && !fighter.Gone)];
         bool rift = fight.NextWave is not null;
-        List<Fighter> fallen = [.. result.Fallen.Where(each => each.Who.Client is null && each.Summoner is null)];
-        IReadOnlyList<(Monster Kind, int Level)> beaten = rift
-            ? [.. fallen.Where(each => each.Team == 1).Select(each => (Challengers!.KindOf(each.Who.Breed)!, each.Who.Level))]
-            : [.. (group?.Monsters ?? []).Select(monster => (monster.Kind, monster.Level))];
+        var rewards = new FightRewards(result);
+        var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
         log($"fight {fight.Id} ends after {result.Rounds} rounds, {(group is null ? $"won by side {winner}" : won ? "won" : "lost")}{(rift ? $", in wave {fight.Wave}" : "")}");
-        long share = won ? beaten.Sum(monster => monster.Kind.ExperienceAt(monster.Level)) / players.Count : 0;
+        long share = won ? FightRewards.Share(beaten, players.Count) : 0;
         List<FightShare> shares = [];
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
         {
@@ -522,8 +524,8 @@ public sealed partial class FightHandler(
                 continue;
             }
 
-            int gain = client.Run is { } run ? Stasis.Gain(run.Level, run.Competitive) : 100;
-            long earned = fighter.Alive || rift ? share * gain / 100 : 0;
+            var run = rewards.RunOf(client.Run);
+            long earned = FightRewards.Earned(share, run, fighter.Alive, rift);
             if (fighter.Who.Hero is { } hero)
             {
                 earned = (long)(earned * FactorOf(hero));
@@ -532,7 +534,7 @@ public sealed partial class FightHandler(
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
                     Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
-                    Loot = won ? await LootAsync(client, fighter, beaten, group is { Area.Boss: not 0 } ? client.Run?.Stele : null) : [],
+                    Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : [],
                 });
                 continue;
             }
@@ -550,7 +552,7 @@ public sealed partial class FightHandler(
 
             earned = (long)(earned * FactorOf(client.Character));
             long before = Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won ? await LootAsync(client, fighter, beaten, group is { Area.Boss: not 0 } ? client.Run?.Stele : null) : []));
+            shares.Add(ShareOf(fighter, before, earned, won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : []));
         }
 
         var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)
@@ -589,15 +591,14 @@ public sealed partial class FightHandler(
             await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)
                 continue;
-            if (client.Run is { } run)
-                client.Run = run with { Begun = true, Turns = run.Turns + result.Rounds };
-            if (group.Area.Boss != 0)
-                await quests.ClearedAsync(client, group.Area.Dungeon,
-                    fallen.FirstOrDefault()?.Who.Breed == group.Area.Boss, fallen.LastOrDefault()?.Who.Breed == group.Area.Boss, facts);
+            if (rewards.CompletedRoom(client.Run) is { } completed)
+                client.Run = completed;
+            if (result.DungeonBoss != 0)
+                await quests.ClearedAsync(client, group.Area.Dungeon, rewards.BossFirst, rewards.BossLast, facts);
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
-        if (won && group is not null && group.Area.Boss != 0 && winners.All(client => client.Run is { Competitive: true }) && winners[0].Run is { } done)
+        if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
             await DungeonDone(winners, done, result.Rounds);
     }
 }

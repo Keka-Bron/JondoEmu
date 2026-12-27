@@ -66,7 +66,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         FightSpell made = new(spell.Id, spell.Id, level, 0, 0, 0, effects)
         {
             CriticalEffects = [.. book.EffectsOf(spell, level, critical: true)],
-            Power = effects.Sum(effect => PowerOf(effect, level, Deepest)),
+            Power = effects.Sum(effect => PowerOf(effect, level, book.Within)),
             Criterion = spell.Breed > 0 ? "" : spell.Criterion,
         };
         made = With(made);
@@ -80,7 +80,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         return With(new FightSpell(uid, item.Id, item.Level, item.ActionPoints, item.MinRange, item.MaxRange, effects)
         {
             IsItem = true, MovementCost = item.MovementPoints, WakfuCost = item.WakfuPoints, CriticalEffects = [.. uses.Where(effect => effect.Critical && effect.IsAt(item.Level))],
-            NeedsSight = item.InSightOnly, InLineOnly = item.InLineOnly, OnFreeCellOnly = item.OnFreeCellOnly, Power = effects.Sum(effect => PowerOf(effect, item.Level, Deepest)),
+            NeedsSight = item.InSightOnly, InLineOnly = item.InLineOnly, OnFreeCellOnly = item.OnFreeCellOnly, Power = effects.Sum(effect => PowerOf(effect, item.Level, book.Within)),
         });
     }
 
@@ -117,7 +117,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
     };
 
     /// <summary>The blows an enemy next to the caster takes from an effect and from those inside it.</summary>
-    private int PowerOf(SpellEffect effect, int level, int deep)
+    internal static int PowerOf(SpellEffect effect, int level, Func<SpellEffect, IEnumerable<SpellEffect>> within, int deep = Deepest)
     {
         if (deep == 0 || effect.Critical || !effect.IsAt(level) || (effect.Targets & (EffectTargets.Caster | EffectTargets.Allies)) != 0
             || !Criterion.Holds(effect.Criterion, (name, _) => name switch
@@ -127,9 +127,19 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             return 0;
         if (effect.DamageElement is not null)
             return effect.Values.Count is 1 or 2 ? effect.Values[0].Rounded(level) : 0;
+        if (effect.Action == EffectAction.GroupSomeByLot)
+        {
+            // Estimate the draw without consuming the fight's random numbers.
+            var pool = within(effect).Where(child => child.IsAt(level)).ToArray();
+            int draws = effect.Values.Count == 0 ? 1 : effect.Values[0].Rounded(level);
+            if (pool.Length == 0 || draws <= 0)
+                return 0;
+            double mean = pool.Average(child => PowerOf(child, level, within, deep - 1));
+            return (int)Math.Ceiling(mean * Math.Min(draws, pool.Length));
+        }
         return effect.Action is EffectAction.Group or EffectAction.GroupOnTargets or EffectAction.GroupOnCells
             or EffectAction.OneAfterAnother or EffectAction.GroupByLevel
-            ? book.Within(effect).Sum(inner => PowerOf(inner, level, deep - 1))
+            ? within(effect).Sum(inner => PowerOf(inner, level, within, deep - 1))
             : 0;
     }
 }

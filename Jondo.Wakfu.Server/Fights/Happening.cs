@@ -9,6 +9,7 @@ public enum Moment
     BeforeWorkingOut = 0,
     BeforeDoing = 1,
     AfterDoing = 3,
+    AfterAll = 4,
 
     /// <summary>For what is not an effect: a turn that starts, a spell that is cast…</summary>
     Event = 5,
@@ -23,6 +24,10 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
     public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
+
+    // Cast events are delivered to the caster's listeners. Their external
+    // target, however, is the original occupant (possibly nobody).
+    public Fighter? OutsideTarget => Aimed is { } aim ? aim.Standing : Target;
 
     /// <summary>It happens to the whole fight and not to somebody: all those who wait for it hear of it, once each.</summary>
     public bool ToAll { get; init; }
@@ -43,6 +48,7 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>The state it comes from, if it does.</summary>
     public int State { get; init; }
+    public int AppliedState { get; init; }
 
     /// <summary>What was paid: action, movement and wakfu points.</summary>
     public (int Action, int Movement, int Wakfu) Cost { get; init; }
@@ -61,7 +67,7 @@ public static class FightEvent
     /// <summary>A turn of the holder starts; it is about to end, and it ends.</summary>
     public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
 
-    public const int RoundStart = 1003, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+    public const int RoundStart = 1003, RoundEnd = 1004, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
 
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;

@@ -44,7 +44,7 @@ public sealed class Challengers(
     [
         .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
         {
-            Health = Math.Max(1, (int)((long)each.Health * Stasis.Health(run.Dungeon.Rooms, run.Level) / 100)),
+            Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.Rooms, run.Level))),
             Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),
             Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
         }),
@@ -66,7 +66,7 @@ public sealed class Challengers(
             .. Enumerable.Range(0, all.Length == 0 ? 0 : many).Select(_ => spells.Of(all[Random.Shared.Next(all.Length)], Math.Max(level, rift.Level), next(), place)).Select(each => each with
             {
                 FromWave = true,
-                Health = (int)((long)each.Health * (100 + HealthPerWave * (wave - 1)) / 100),
+                Health = Math.Max(1, Blow.TruncatedPercent(each.Health, 100 + HealthPerWave * (wave - 1))),
                 Strength = 100 + DamagePerWave * (wave - 1),
             }),
         ];
@@ -89,13 +89,13 @@ public sealed class Challengers(
         {
             Kind = ActorKind.Companion, Companion = companion.Uid,
             Name = companion.Name,
-            Health = Math.Max(1, Blow.Round((bare.Health + more[FighterStat.Health]) * (100 + more.MoreHealth) / 100f)),
+            Health = Math.Max(1, Blow.Percent(bare.Health + more[FighterStat.Health], 100 + more.MoreHealth)),
             ActionPoints = bare.ActionPoints + more[FighterStat.ActionPoints],
             MovementPoints = bare.MovementPoints + more[FighterStat.MovementPoints],
             WakfuPoints = bare.WakfuPoints + more[FighterStat.WakfuPoints],
             Initiative = bare.Initiative + more[FighterStat.Initiative],
             Stat = stat => bare.Stat(stat) + more[stat],
-            Passives = [.. bare.Passives, .. more.Passives.Select(spells.With), .. client?.States.Values.Select(state => spells.Being(state.Id, state.Level)) ?? []],
+            Passives = [.. bare.Passives, .. more.Passives.Select(spells.With), .. client.States.Values.Select(state => spells.Being(state.Id, state.Level))],
             Weapons = WeaponsOf(worn),
             Strength = client.Strength,
             Client = client,
@@ -118,7 +118,7 @@ public sealed class Challengers(
     {
         Bonuses more = builds?.Bonuses(items, abilities, book) ?? new Bonuses();
         int health = breeds[character.Breed].At(FighterStat.Health, Experience.LevelAt(character.Experience)) + more[FighterStat.Health];
-        return Math.Max(1, Blow.Round(health * (100 + more.MoreHealth) / 100f));
+        return Math.Max(1, Blow.Percent(health, 100 + more.MoreHealth));
     }
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>

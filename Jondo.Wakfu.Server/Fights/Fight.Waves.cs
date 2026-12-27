@@ -20,7 +20,9 @@ public sealed partial class Fight
     {
         if (NextWave is null || _phase != FightPhase.Going)
             return false;
-        List<Fighter> players = [.. _fighters.Where(fighter => fighter is { Alive: true, Team: 0 })], come = [];
+        List<Fighter> players = [.. _fighters.Where(fighter => fighter is { Alive: true, Team: 0, Summoner: null, Gone: false })], come = [];
+        if (players.Count == 0)
+            return false;
         foreach (Challenger who in NextWave(Wave + 1))
         {
             int Away(Cell cell) => players.Min(player => Arena.Distance(player.Cell, cell));
@@ -28,8 +30,8 @@ public sealed partial class Fight
             if (free.Count == 0)
                 break;
             Cell[] good = [.. free.Where(cell => Away(cell) is >= Nearest and <= Farthest)];
-            Cell cell = good.Length > 0 ? good[Random.Shared.Next(good.Length)] : free.MaxBy(Away);
-            var fighter = new Fighter(who, 1, cell) { Direction = Towards(cell, players.MinBy(player => Arena.Distance(player.Cell, cell))!.Cell) };
+            Cell cell = good.Length > 0 ? good[Next(good.Length)] : free.MaxBy(Away);
+            var fighter = new Fighter(who with { FromWave = true }, 1, cell) { Direction = Towards(cell, players.MinBy(player => Arena.Distance(player.Cell, cell))!.Cell) };
             _fighters.Add(fighter);
             come.Add(fighter);
             Tell(new ActorSpawn([fighter.Arrival(Arena.World)!]), outside: true);
@@ -39,13 +41,17 @@ public sealed partial class Fight
         if (come.Count == 0)
             return false;
         Wave++;
-        Mix(come);
+        var active = come.Where(each => !each.Has(FightProperty.HasNoTurns)).ToList();
+        if (active.Count > 0)
+            Mix(active);
         Tell(new MonsterWave(Id, NextNumber(), Wave));
         Tell(new FightActionsEnd(Id));
         foreach (Fighter fighter in come)
             foreach (FightSpell passive in fighter.Who.Passives)
-                new SpellRun(this, passive).Stand(fighter);
-        Tell(new FightTimelineNow(Id, Timeline(_order.Where(fighter => fighter.Alive).ToList().IndexOf(_order[_turn]))));
+                if (fighter.Present)
+                    new SpellRun(this, passive).Stand(fighter);
+        Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew
+        Tell(new FightTimelineNow(Id, Now()));
         Log($"fight {Id}: wave {Wave} comes with {string.Join(", ", come.Select(fighter => $"{fighter.Who.Breed} level {fighter.Who.Level}"))}");
         return true;
     }
@@ -53,15 +59,23 @@ public sealed partial class Fight
     /// <summary>The new ones play in between those who were there, from whoever has the turn on.</summary>
     private void Mix(IReadOnlyList<Fighter> come)
     {
+        // The visible timeline omits knocked-out players, but a revival still needs their slot.
+        bool Keep(Fighter fighter) => fighter.Present || (!fighter.Alive && CanBeRaised(fighter));
+        if (_turn < 0 || _turn >= _order.Count)
+        {
+            _order = TurnOrder.Of(Id, [.. _fighters.Where(Keep)]);
+            _turn = -1;
+            return;
+        }
         Fighter now = _order[_turn];
-        List<Fighter> before = [.. _order.Take(_turn).Where(fighter => fighter.Alive)], after = [.. _order.Skip(_turn + 1).Where(fighter => fighter.Alive)];
+        List<Fighter> before = [.. _order.Take(_turn).Where(Keep)], after = [.. _order.Skip(_turn + 1).Where(Keep)];
         List<Fighter> mixed = [.. before, now];
         var left = new Queue<Fighter>(come);
         mixed.Add(left.Dequeue());
         foreach (Fighter each in after)
         {
             mixed.Add(each);
-            if (left.Count > 0)
+            if (each.Present && left.Count > 0)
                 mixed.Add(left.Dequeue());
         }
 

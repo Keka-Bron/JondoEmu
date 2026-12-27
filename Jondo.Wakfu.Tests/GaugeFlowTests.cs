@@ -1,0 +1,163 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+using static Jondo.Wakfu.Tests.TacticsTests;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class GaugeFlowTests
+{
+    [Theory]
+    [InlineData(101, 75, 0, 0, 75)]
+    [InlineData(100_000_001, 75, 0, 0, 75_000_000)]
+    [InlineData(100_000_001, 75, 60_000_000, 0, 60_000_000)]
+    [InlineData(100_000_001, -75, 0, -80_000_000, -75_000_000)]
+    public void A_continuous_stat_copy_truncates_before_applying_its_limits(int amount, int percent, int most, int least, int expected)
+    {
+        var (_, me, _, _) = Party();
+        me.SetStat(FighterStat.Dodge, amount);
+        var copy = new StatCopy(me, FighterStat.Dodge, FighterStat.Lock, percent, most, least);
+        Assert.Equal(expected, copy.Of(FighterStat.Lock));
+        Assert.Equal(0, copy.Of(FighterStat.Dodge));
+    }
+
+    [Fact]
+    public void A_captive_uses_separate_rounded_shares_for_health_and_initiative()
+    {
+        var (fight, me, ally, _) = Party();
+        using var store = new CharacterStore();
+        var gobgob = store.Storage.Gobgobs.Of(1);
+        gobgob.Add(18);
+        me.Who = me.Who with { Gobgob = gobgob };
+        var pet = ally.Who with { Health = 100_000_001, Initiative = 101, Stat = _ => 40_000_001 };
+        var call = Does(EffectAction.SummonCaptive, EffectTargets.InArea);
+        Assert.True(fight.SummonCaptive(me, call, (_, _) => pet, new Cell(1, 0, 0), 75, 50, 1));
+        var summoned = fight.Fighters[^1];
+        Assert.Equal((75_000_001, 51), (summoned.Health, summoned.Who.Initiative));
+        Assert.Equal(30_000_001, summoned.Stat(FighterStat.FireResistance));
+        Assert.Equal(20_000_001, summoned.Stat(FighterStat.Lock));
+        Assert.Equal(40_000_001, summoned.Stat(FighterStat.Range));
+    }
+
+    [Fact]
+    public void A_scaled_monster_keeps_positive_health_at_the_upper_limit()
+    {
+        var kind = new Monster(17, 1, 30, 30)
+        {
+            Characteristics = new Dictionary<FighterStat, PerLevel> { [FighterStat.Health] = new(200_000_000, 0) }
+        };
+        var monsters = new Dictionary<int, Monster> { [17] = kind };
+        var book = new SpellBook("");
+        var factory = new Challengers(book, new FightSpells(book, monsters), new Dictionary<int, Breed>(), null!, null!, monsters);
+        var start = new Place(1, 0, 0, 0);
+        var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 1, 1, [17]), [new WorldMonster(-1, kind, 30, start)]);
+        var run = new DungeonRun(new Dungeon(7, 30, 0, 1, 0, [17]), Stasis.Highest);
+        Assert.Equal(int.MaxValue, Assert.Single(factory.Of(group, run)).Health);
+        Assert.Equal(200_000_000, Assert.Single(factory.Of(group)).Health);
+        var rift = new Rift(1, 1, 30, 1, [17]) { Ultimate = true };
+        Assert.Equal(220_000_000, Assert.Single(factory.Wave(rift, 2, 1, 30, start, () => -1)).Health);
+        Assert.Equal(int.MaxValue, Assert.Single(factory.Wave(rift, 100, 1, 30, start, () => -1)).Health);
+    }
+
+    [Theory]
+    [InlineData(53, 100, 0)]
+    [InlineData(106, 50, 53)]
+    [InlineData(107, 50, 54)]
+    [InlineData(84, 75, 21)]
+    [InlineData(420, 15, 357)]
+    public void Armour_loss_removes_the_exact_integer_share(int armour, int percentage, int left)
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.SetHealth(2_000, true);
+        enemy.Armor = armour;
+        var remove = Does(EffectAction.ArmorLoss, Enemy, percentage, 1);
+        new SpellRun(fight, Spell(remove)).Go(me, enemy.Cell);
+        Assert.Equal(left, enemy.Armor);
+    }
+
+    [Theory]
+    [InlineData(90, 30, 0, 0, 116)]
+    [InlineData(90, 0, 30, 0, 116)]
+    [InlineData(90, 0, 0, 30, 116)]
+    [InlineData(11, 5, 5, 5, 11)]
+    [InlineData(90, -110, 0, 0, 0)]
+    public void Armour_bonuses_truncate_at_each_step(int amount, int given, int mastery, int bonus, int expected)
+    {
+        var (_, me, _, enemy) = Party();
+        enemy.SetHealth(2_000, true);
+        me.SetStat(FighterStat.ArmorGiven, given);
+        me.SetStat(FighterStat.FireMastery, mastery);
+        var gift = Does(EffectAction.ArmorGift, Enemy, amount, 3, (int)Element.Fire);
+        Assert.Equal(expected, Blow.Armor(me, enemy, gift, 1, amount, bonus));
+    }
+
+    [Fact]
+    public void The_health_floor_still_works_on_a_large_opponent()
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.SetHealth(100_000_000, true);
+        var floor = Does(EffectAction.LeastHealth, Enemy, 35, 1) with { Turns = new(1, 0) };
+        new SpellRun(fight, Spell(floor)).Go(me, enemy.Cell);
+        Assert.Equal(65_000_000, enemy.Hurt(100_000_000));
+        fight.TakeAway(Assert.Single(enemy.Lasting));
+        Assert.Equal(35_000_000, enemy.Hurt(100_000_000));
+    }
+
+    [Fact]
+    public void A_percentage_can_set_health_and_bring_a_player_back()
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.SetHealth(100_000_000, true);
+        new SpellRun(fight, Spell(Does(EffectAction.SetHealth, Enemy, 60, 0, 1))).Go(me, enemy.Cell);
+        Assert.Equal(60_000_000, enemy.Health);
+        fight.Kill(me, enemy, Does(EffectAction.Kill, Enemy));
+        new SpellRun(fight, Spell(Does(EffectAction.Raise, EffectTargets.Anybody, 40))).Go(me, enemy.Cell);
+        Assert.Equal(40_000_000, enemy.Health);
+    }
+
+    [Fact]
+    public void Health_copied_from_an_injured_fighter_keeps_both_amounts()
+    {
+        var (fight, me, _, enemy) = Party();
+        me.SetHealth(100_000_000, true);
+        me.Hurt(20_000_000);
+        fight.CopyOnce(me, enemy, Does(EffectAction.CopyOnce, Enemy), FighterStat.Health, 50);
+        Assert.Equal((40_000_000, 50_000_000), enemy.Gauge(FighterStat.Health));
+        Assert.Equal(37_500_000, Blow.Share(75, 4, me, enemy));
+        Assert.Equal(5_000_000, Blow.Share(50, 6, me, enemy));
+    }
+
+    [Theory]
+    [InlineData(101, 50, 51, 50)]
+    [InlineData(101, -50, -50, -50)]
+    [InlineData(100_000_001, 75, 75_000_001, 75_000_000)]
+    [InlineData(int.MaxValue, 200, int.MaxValue, int.MaxValue)]
+    public void Rounded_and_truncated_shares_keep_their_own_rules(int basis, int share, int rounded, int truncated)
+    {
+        Assert.Equal(rounded, Blow.Percent(basis, share));
+        Assert.Equal(truncated, Blow.TruncatedPercent(basis, share));
+    }
+
+    [Fact]
+    public void Lowering_max_health_also_limits_current_health_and_player_armour()
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.Armor = 50;
+        new SpellRun(fight, Spell(Does(EffectAction.HealthLower, Enemy, 30))).Go(me, enemy.Cell);
+        Assert.Equal((70, 70, 35), (enemy.Health, enemy.MostHealth, enemy.Armor));
+        fight.TakeAway(Assert.Single(enemy.Lasting));
+        Assert.Equal((70, 100, 35), (enemy.Health, enemy.MostHealth, enemy.Armor));
+    }
+
+    [Fact]
+    public void A_heal_or_a_health_bonus_cannot_raise_a_fallen_player()
+    {
+        var (_, _, _, player) = Party();
+        player.Fall();
+        player.Give(FighterStat.Health, 40);
+        Assert.Equal(0, player.Heal(25));
+        Assert.False(player.Alive);
+    }
+}
