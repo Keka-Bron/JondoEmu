@@ -30,6 +30,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>The level of the spell, the state or whatever it is that all of it comes from.</summary>
         public int Container { get; init; } = Level;
 
+        /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
+        public bool IsHanded { get; init; }
+
+        /// <summary>
+        /// Who does it for the client: a trap or a glyph acts by itself and from where it is, until a group hands
+        /// it on to whoever has put it. The one who has put it is still <see cref="Caster"/>, whose strength counts.
+        /// </summary>
+        public Fighter Doer => From is { ActsByItself: true } && !IsHanded ? From.Body : Caster;
+
         /// <summary>Whether it is not the spell itself that does it, but something it has left behind.</summary>
         public bool Indirect => State is not null || From is not null;
     }
@@ -108,7 +117,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     public void Act(Zone zone, Fighter fighter)
     {
         foreach (SpellEffect effect in zone.Row.Effects.Select(spell.EffectOf).OfType<SpellEffect>())
-            Run(effect, new Scene(zone.Caster, fighter.Cell, fighter, zone.Level, From: zone), Deepest);
+            Run(effect, new Scene(zone.Caster, zone.ActsWhereItIs ? zone.Cell : fighter.Cell, fighter, zone.Level, From: zone), Deepest);
     }
 
     private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool screened = false, bool due = false)
@@ -232,8 +241,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         bool ally = fighter.Team == caster.Team, area = fighter.Who.Kind == ActorKind.Ground;
         return !(Has(EffectTargets.EffectArea) && !area)
             && !(Has(EffectTargets.NotArea | EffectTargets.Fighter) && area)
-            && !(Has(EffectTargets.Caster) && fighter != caster)
-            && !(Has(EffectTargets.NotCaster) && fighter == caster)
+            && !(Has(EffectTargets.Caster) && fighter != (Has(EffectTargets.AreasToo) || scene.From?.Row.IsTarget == true ? scene.Doer : caster))
+            && !(Has(EffectTargets.NotCaster) && (fighter == caster || fighter == scene.Doer))
             && !(Has(EffectTargets.Allies) && !ally)
             && !(Has(EffectTargets.OtherAllies) && (!ally || fighter == caster))
             && !(Has(EffectTargets.Enemies) && ally)
@@ -253,7 +262,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     private bool Allows(SpellEffect effect, Scene scene, Fighter? target, IReadOnlyDictionary<Cell, int>? steps = null) =>
         effect.Criterion.Length == 0
-        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause, steps: steps).Answer);
+        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause, steps: steps, doer: scene.Doer).Answer);
 
     // A group can start on an occupied fighter and then draw cells relative to that fighter.
     // Check geometry and the prospective target at each candidate, before the draw.
@@ -804,7 +813,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         const int byTheCaster = -1, asTargetLooks = 4, byTheCell = 5, atRandom = 6, asCasterLooks = 7;
         bool push = effect.Action == EffectAction.Push;
         bool through = effect.Has(EffectMark.MovesStabilized) || effect.Has(EffectMark.MovesAnybody);
-        Fighter caster = scene.Caster;
+        Fighter caster = scene.Doer;
         Cell? stop = null;
         int way;
         switch (ValueOf(effect, 2, scene.Level) ?? byTheCaster)
@@ -1033,7 +1042,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         bool gathers = EffectAction.Gathers(group.Action);
         (int most, bool onlyDone) = gathers ? (Says(0, 0), Says(1, 0) == 1) : (0, false);
         if (gathers && Says(5, 0) is 1 or 2 && scene.Target is { } turned)
-            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Caster, Cell = scene.Caster.Cell } : scene with { Caster = turned };
+            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true } : scene with { Caster = turned, IsHanded = true };
         if (!own && !group.Has(EffectMark.HandsOnLevel))
             scene = scene with { Level = scene.Container };
         IEnumerable<SpellEffect> children = Within(group, scene.Level);

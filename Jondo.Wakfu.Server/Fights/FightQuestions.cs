@@ -7,7 +7,7 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <param name="cause">What set the effect off, when something did.</param>
 internal sealed class FightQuestions(
     Fight fight, Fighter caster, Fighter? target, Cell cell, FightSpell spell, int level, Happening? cause = null, bool viaGate = false,
-    IReadOnlyDictionary<Cell, int>? steps = null)
+    IReadOnlyDictionary<Cell, int>? steps = null, Fighter? doer = null)
 {
     /// <summary>What a spell is among the things that hold effects.</summary>
     private const int SpellContainer = 11, StateContainer = 3;
@@ -17,6 +17,8 @@ internal sealed class FightQuestions(
         bool named = given.Any(each => each.Text is not null);
         Fighter? who = Who(given), holder = named ? who : caster; // states, decks and items default to the caster
         double first = Number(given, 0), second = Number(given, 1);
+        if (holder == caster && doer?.InState((int)first) is not null && name.StartsWith("hasstate", StringComparison.Ordinal))
+            holder = doer;                                                    // what a trap has on it
         return name switch
         {
             "getlevel" => given.Count > 0 ? who?.Who.Level ?? 0 : level,
@@ -29,7 +31,7 @@ internal sealed class FightQuestions(
             "getcurrentfighterid" => fight.Current?.Id ?? 0,
             "isnextfighterwithbreedintimeline" => Yes(fight.NextInTimeline()?.Who.Breed == (int)first),
             "ischaracter" => Yes(who?.Who.Kind == ActorKind.Player),
-            "getdistancebetweencasterandtarget" => Arena.Distance(caster.Cell, target?.Cell ?? cell),
+            "getdistancebetweencasterandtarget" => Arena.Distance((doer ?? caster).Cell, target?.Cell ?? cell),
             "istargetcellfree" => Yes(fight.IsFree(cell)),
             "hasvalidpathtotarget" => Yes(HasPath(given)),
             "usegateeffect" => Yes(viaGate || fight.CastFrom is not null),

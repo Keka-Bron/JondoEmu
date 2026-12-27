@@ -210,7 +210,7 @@ public sealed class TravelEncounterTests
     {
         var (fight, me, _, enemy) = Party();
         enemy.Cell = First;
-        Put(fight, me, Second, Trap(moment), Hit);
+        Put(fight, me, Second, Trap(moment) with { Kind = "GLYPH" }, Hit);  // a trap would act where it is, and not on who has left
         fight.Shove(me, enemy, 2, Does(EffectAction.Push, Enemy, 2));
         Assert.Equal((Last, hp, 3), (enemy.Cell, enemy.Health, enemy.MovementPoints));
     }
@@ -355,7 +355,7 @@ public sealed class TravelEncounterTests
         var (fight, me, _, enemy) = Party();
         enemy.Cell = new Cell(1, 1, 0);
         enemy.Direction = 7;
-        Put(fight, me, Here, Trap(Enter) with { Shape = AreaShape.Cross, Size = [1] }, Hit, me);
+        Put(fight, me, Here, Trap(Enter) with { Kind = "AURA", Shape = AreaShape.Cross, Size = [1] }, Hit, me);
         Assert.True(fight.Walk(me, [Here, First, Second]));
         Assert.Equal(93, enemy.Health);
         Assert.Empty(fight.Zones);
@@ -366,7 +366,7 @@ public sealed class TravelEncounterTests
     {
         var (fight, me, _, enemy) = Party();
         enemy.Cell = First;
-        Put(fight, me, Second, Trap(Enter), Does(EffectAction.Push, Enemy, 1));
+        Put(fight, me, Second, Trap(Enter) with { Kind = "AURA" }, Does(EffectAction.Push, Enemy, 1)); // from whoever has put it
         fight.Shove(me, enemy, 6, Does(EffectAction.Push, Enemy, 6));
         Assert.Equal(Last, enemy.Cell);
         Assert.Empty(fight.Zones);

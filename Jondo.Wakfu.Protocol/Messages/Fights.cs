@@ -646,7 +646,8 @@ public sealed record EffectRemoval(EffectExecution Effect) : FightAction(Effect.
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        byte[] body = (Effect with { Done = true }).Body();
+        // Marked as one that stays, or the client keeps whatever has no turns, such as a trap that has gone off.
+        byte[] body = (Effect with { Done = true, Stays = true }).Body();
         writer.Int(Effect.Kind).Short(body.Length).Raw(body).Long(Effect.TargetId).Long(Effect.Uid);
     }
 }
