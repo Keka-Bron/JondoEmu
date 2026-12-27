@@ -116,11 +116,14 @@ public sealed class Challengers(
     /// <summary>All the health of a character, with what its build adds.</summary>
     public int HealthOf(WakfuCharacter character, CharacterBuilds? builds)
     {
-        Bonuses more = builds?.Bonuses(items, abilities, book) ?? new Bonuses();
         int level = Experience.LevelAt(character.Experience);
-        int health = breeds[character.Breed].At(FighterStat.Health, builds?.Current.LevelAt(level) ?? level) + more[FighterStat.Health];
-        return Math.Max(1, Blow.Percent(health, 100 + more.MoreHealth));
+        level = builds?.Current.LevelAt(level) ?? level;
+        Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
+        return HealthAt(breeds[character.Breed], level, more);
     }
+
+    private static int HealthAt(Breed breed, int level, Bonuses more) =>
+        Math.Max(1, Blow.Percent(breed.At(FighterStat.Health, level) + more[FighterStat.Health], 100 + more.MoreHealth));
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
     public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
@@ -133,15 +136,15 @@ public sealed class Challengers(
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
         Breed breed = breeds[character.Breed];
-        Bonuses more = builds?.Bonuses(items, abilities, book) ?? new Bonuses();
         DeckSheet deck = SpellDeck.Of(book, character.Breed, Experience.LevelAt(character.Experience), builds?.Current ?? new Build(0, character.Name));
         int level = deck.Level;
+        Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat];
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {
             Name = character.Name,
             Female = character.Sex == 1,
-            Health = HealthOf(character, builds),
+            Health = HealthAt(breed, level, more),
             ActionPoints = Has(FighterStat.ActionPoints),
             MovementPoints = Has(FighterStat.MovementPoints),
             WakfuPoints = Has(FighterStat.WakfuPoints),
@@ -149,7 +152,7 @@ public sealed class Challengers(
             Stat = Has,
             Spells = spells.Of(deck.Active, level),
             Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. LineageOf(character, deck.Mechanic), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With), .. client?.States.Values.Select(state => spells.Being(state.Id, state.Level)) ?? []],
-            Weapons = WeaponsOf(builds?.Worn.Select(each => each.Item) ?? []),
+            Weapons = WeaponsOf(builds?.EquipmentAt(items, level) ?? []),
             Gobgob = GobgobOf(character),
             Strength = client?.Strength ?? 100,
             Client = client,

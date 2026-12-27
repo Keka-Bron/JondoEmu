@@ -153,6 +153,55 @@ public sealed class FightEdgesTests : IAsyncLifetime
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Legacy_builds_keep_but_cannot_use_locked_bonuses(bool points)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            var builds = side.Builds!;
+            var bags = side.Belongings!;
+            var book = new ItemBook(folder);
+            var weapon = book.Items.Values.First(item => item.Level is > 1 and <= 40 && item.ActionPoints > 0
+                && item.MostSockets == 0 && book.Types.GetValueOrDefault(item.Type)?.Positions.Contains(WornAt.FirstWeapon) == true);
+            bags.Add(weapon.Id, 1, out _);
+            long uid = bags.In(bags.Bags.Single().Uid).Single(item => item.Kind == weapon.Id).Uid;
+            builds.Save(builds.Current with
+            {
+                Level = 1,
+                Points = points ? new Dictionary<int, int> { [2] = 1 } : builds.Current.Points,
+                Worn = points ? builds.Current.Worn : new Dictionary<int, long> { [(int)WornAt.FirstWeapon] = uid },
+            });
+            await AttackAsync(client, side);
+            var fighter = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
+            Assert.DoesNotContain(fighter.Who.Weapons, spell => spell.Uid == uid);
+            var breed = Breed.All(folder)[8];
+            Assert.Equal(breed.At(FighterStat.ActionPoints, 1), fighter.Who.ActionPoints);
+            Assert.Equal(breed.At(FighterStat.Health, 1), fighter.MostHealth);
+            if (points)
+                Assert.Equal(1, builds.Current.Points[2]);
+            else
+                Assert.Equal(uid, builds.Current.Worn[(int)WornAt.FirstWeapon]);
+
+            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Default").Number(3, BuildSheet.OwnLevel);
+            await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(side.Character!.Id)
+                .Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray());
+            var reply = await client.WaitForAsync("BuildNow");
+            Assert.Equal((side.Character.Id, 0, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+            await SettleAsync(client);
+            var restored = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
+            Assert.Equal(40, restored.Who.Level);
+            if (points)
+                Assert.Equal(breed.At(FighterStat.ActionPoints, 40) + 1, restored.Who.ActionPoints);
+            else
+                Assert.Contains(restored.Who.Weapons, spell => spell.Uid == uid);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task Changing_level_checks_both_sent_and_retained_equipment(bool sendEquipment)
     {
         if (MapTests.Client is not { } folder)
