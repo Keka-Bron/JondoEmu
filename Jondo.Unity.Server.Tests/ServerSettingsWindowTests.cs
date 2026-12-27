@@ -80,6 +80,33 @@ public sealed class ServerSettingsWindowTests
         finally { window.Close(); }
     }
 
+    [AvaloniaTheory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Temporis_switches_are_independent_and_survive_restart(bool seven, bool eight)
+    {
+        var settings = ServerSettings.Read("{}");
+        Assert.False(settings.EnableTemporisVII || settings.EnableTemporisVIII);
+        var view = new ServerSettingsView(Language.Fr, settings, settings, () => { });
+        var window = new Window { Content = view };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Find<ToggleSwitch>(window, "TemporisVII").IsChecked = seven;
+            Find<ToggleSwitch>(window, "TemporisVIII").IsChecked = eight;
+            ServerSettings? saved = null;
+            view.Editor.Save(value => saved = value.Copy());
+            var read = ServerSettings.Read(JsonSerializer.Serialize(saved));
+            Assert.Equal(seven, read.EnableTemporisVII);
+            Assert.Equal(eight, read.EnableTemporisVIII);
+            Assert.False(settings.EnableTemporisVII || settings.EnableTemporisVIII);
+        }
+        finally { window.Close(); }
+    }
+
     [Fact]
     public void Unknown_settings_and_empty_client_mod_order_round_trip()
     {

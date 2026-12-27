@@ -21,6 +21,10 @@ namespace Jondo.Unity.Server
         /// <summary>Server ID used by the world and advertised to the client.</summary>
         public int ServerId { get; set; } = 290;
 
+        /// <summary>Start the isolated Osatopia worlds installed under temporis at the next boot.</summary>
+        public bool EnableTemporisVII { get; set; }
+        public bool EnableTemporisVIII { get; set; }
+
         [JsonIgnore]
         internal int ClientServerId => ServerId > 0
             ? ServerId

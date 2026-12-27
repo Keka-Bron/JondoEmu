@@ -2,6 +2,32 @@
 
 Ces outils reconstruisent deux versions isolées des quêtes Temporis VII et VIII à partir de vos propres fichiers. Ce dossier ne contient pas les ZIP de données, les ressources graphiques, les bases de personnages, les exécutables ou les paramètres du lanceur de test. Utiliser une copie de travail isolée. Les deux saisons sont des configurations séparées.
 
+## Serveurs temporaires
+
+Dans les réglages du serveur, la rubrique Monde propose deux interrupteurs indépendants. Par défaut, les deux sont désactivés. Les mêmes valeurs se règlent dans `config/server_settings.json` du monde classique. Conserver les autres propriétés du fichier.
+
+```json
+{
+  "EnableTemporisVII": false,
+  "EnableTemporisVIII": false
+}
+```
+
+Au prochain démarrage, chaque édition activée est lancée dans un processus sans fenêtre. Elle dispose de son propre répertoire de données, de ses comptes et de ses personnages. À la fermeture du serveur principal, les deux processus reçoivent une demande d’arrêt. Désactiver une édition conserve ses sauvegardes. Une erreur de préparation est signalée dans le journal et laisse le monde classique disponible.
+
+| Profil du lanceur | Répertoire sous la racine Jondo | Jeu | Nœud | Chat | HAAPI | Zaap |
+|---|---|---:|---:|---:|---:|---:|
+| Classique | racine | 5555 | 5556 | 6337 | 8888 | 15881 |
+| Temporis VII | `temporis/vii` | 6555 | 6556 | 7337 | 9888 | 16881 |
+| Temporis VIII | `temporis/viii` | 7555 | 7556 | 8337 | 10888 | 17881 |
+
+1. Côté serveur, préparer chaque répertoire comme une installation Jondo indépendante. Copier le marqueur `.jondo-root`, les dossiers `datos` et `content` d’origine et les modules utilisés. Utiliser une base de départ vierge sans comptes ni personnages personnels. Ne pas relier les bases des éditions entre elles. Le serveur classique conserve les fichiers d’origine.
+2. Appliquer le contenu produit par les commandes de préparation de l’édition correspondante dans ce répertoire uniquement. Installer le catalogue sous `catalogue.json` et la base créée par `osatopia_stage.py` sous `bases/world.db`. Le marqueur de saison enregistré à la création, le catalogue et le PNJ d’accueil doivent correspondre. Pour une base d’essai antérieure, refaire l’import depuis la source vierge dans un autre dossier en gardant la sauvegarde.
+3. Côté lanceur, installer le même `catalogue.json` dans le même répertoire relatif. Placer les dossiers d’icônes, de modèles Unity et d’images Flash préparés ci-dessous sous `icons`, `bones` et `frames` à côté du catalogue. Conserver les ressources localement. Le lanceur détermine l’édition par la réponse de lancement et sélectionne les fichiers locaux pour ce seul processus.
+4. Redémarrer le serveur et créer un profil du lanceur par édition avec les cinq ports correspondants. En local, utiliser un profil de serveur distant avec l’adresse `127.0.0.1` et les ports du tableau. Pour un déploiement avec redirection de ports, donner au lanceur les ports publiés. Les mondes héritent du mode d’écoute réseau du serveur principal. Les modes Dofus 2 et Wakfu restent sur le serveur classique.
+
+Les dix quêtes ne constituent pas une saison complète. La sélection des six Altérés passe par le sac et les sorts. La collection graphique historique, la totalité des espèces, les sorts de classe saisonniers et la seconde difficulté de la Ligue restent hors de cette reconstruction.
+
 ## Contrôle reproductible
 
 Depuis le dossier contenant ce fichier, avec Python 3.12. Remplacer les arguments en majuscules par les chemins locaux. Le premier ZIP est celui d’août 2023, le second celui de la version 2.69.3.9. Le dossier CLIENT doit contenir `Dofus_Data`. BASE_MONDE est une base de jeu Jondo sans import Osatopia.
@@ -36,7 +62,7 @@ dotnet build JondoFix -m:1 -p:SkipModDeploy=true
 dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~TemporisSevenTests"
 ```
 
-Les tests d’arrivée `TemporisArrivalTests` nécessitent la base de jeu et le contenu généré pour VIII, notamment les cinq objectifs d’entrée de carte. L’intégration du mod, les essais du tutoriel et les combats exigent un vrai client de test. Les modèles se reconstruisent séparément. Les icônes utilisent les huit paquets décrits plus bas. Ce paquet sert à la vérification locale.
+Les tests d’arrivée `TemporisArrivalTests` utilisent les cinq objectifs de VIII installés ou, dans le monde classique, les mêmes conditions créées en mémoire le temps du test. L’intégration du mod, les essais du tutoriel et les combats exigent un vrai client de test. Les modèles se reconstruisent séparément. Les icônes utilisent les huit paquets décrits plus bas. Ce paquet sert à la vérification locale.
 
 ## Modèles fournis séparément
 

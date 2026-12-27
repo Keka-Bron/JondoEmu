@@ -635,6 +635,7 @@ namespace Jondo.Unity.Server.Network
                 {
                     bien = true,
                     instancia = lanzamiento.InstanceId,
+                    temporis = TemporisHost.Season,
                     hash = lanzamiento.Hash,
                     cuenta,
                     rol = DatabaseManager.GetAccountRole(cuenta),

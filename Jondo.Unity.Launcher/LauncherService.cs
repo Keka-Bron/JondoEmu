@@ -435,6 +435,19 @@ namespace Jondo.Unity.Launcher
                     var startInfo = ClientStartInfo(clientPath, area.Width, area.Height, instanceId,
                         hash, language, packFlags, UI.LauncherPreferences.ClientConfigDirectory, Paths.LogsDir,
                         preloadNativeMods);
+                    if (cuerpo.Value.TryGetProperty("temporis", out var season) && season.TryGetInt32(out int edition)
+                        && edition is 7 or 8)
+                    {
+                        var folder = Path.Combine(Paths.Root, "temporis", edition == 7 ? "vii" : "viii");
+                        var catalogue = Path.Combine(folder, "catalogue.json");
+                        if (!File.Exists(catalogue)) throw new FileNotFoundException($"Missing local Temporis {edition} catalogue.", catalogue);
+                        startInfo.Environment["JONDO_OSATOPIA_CATALOGUE"] = catalogue;
+                        foreach (var asset in new[] { "icons", "bones", "frames" })
+                        {
+                            var path = Path.Combine(folder, asset);
+                            if (Directory.Exists(path)) startInfo.Environment["JONDO_OSATOPIA_" + asset.ToUpperInvariant()] = path;
+                        }
+                    }
                     if (modPlan != null)
                     {
                         if (!modPlan.UsesManifest) InstallMod(clientPath);

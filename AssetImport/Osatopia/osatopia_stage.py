@@ -129,6 +129,8 @@ def create(source, catalog, target, test_incarnam=False):
             db.close()
         with conn:
             stage(conn,data)
+            conn.execute('CREATE TABLE OsatopiaProfile (Season INTEGER PRIMARY KEY, Revision TEXT NOT NULL)')
+            conn.execute('INSERT INTO OsatopiaProfile VALUES (?,?)', (data.get('season',8),data['revision']))
             if test_incarnam:
                 seed_incarnam(conn)
             if conn.execute('pragma quick_check').fetchone()!=('ok',):
