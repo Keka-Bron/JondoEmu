@@ -57,13 +57,14 @@ internal sealed partial class StoryPlayer
             }
 
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).Take(4)];
-            for (int tries = 0; tries < groups.Count + 3; tries++)
+            Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
-                if (tries >= groups.Count)               // chance had none of those today, or all of them where nobody can fight
-                    groups.AddRange(await monsters.BringAsync(area with { Groups = 1, Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)], Passing = true }, Here.Copy));
-                if (tries >= groups.Count)
-                    break;
-                MonsterGroup group = groups[tries];
+                Groups = 1,
+                Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)],
+                Passing = true
+            }, Here.Copy);
+            await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
+            {
                 WorldMonster first = group.Monsters[0];
                 await GoAsync(area.World, first.Place.X, first.Place.Y);
                 int wins = _wins;
@@ -77,6 +78,21 @@ internal sealed partial class StoryPlayer
         }
 
         return false;
+    }
+
+    /// <summary>Try the groups already there, then at most three draws, even when each brings another group.</summary>
+    internal static async IAsyncEnumerable<MonsterGroup> CandidatesAsync(List<MonsterGroup> groups,
+        Func<Task<IReadOnlyList<MonsterGroup>>> bring, Func<MonsterGroup, bool> wanted)
+    {
+        foreach (MonsterGroup group in groups)
+            yield return group;
+        for (int left = 3; left > 0; left--)
+            foreach (MonsterGroup group in await bring())
+                if (wanted(group))
+                {
+                    groups.Add(group);
+                    yield return group;
+                }
     }
 
     /// <summary>Fights to the end the fight it is in.</summary>
