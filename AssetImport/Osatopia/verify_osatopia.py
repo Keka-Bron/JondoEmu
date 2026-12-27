@@ -115,6 +115,19 @@ def verify(repo, archive_vii, archive, base_db, client):
                 need([r[0] for r in rows] == expected and all(json.loads(r[1]) for r in rows),
                      "Missing effects in SQLite for " + str(spell))
             print("Checked", len(nested), "secondary glyph and trap spells in SQLite")
+            for row in data["levels"]:
+                effects = con.execute(
+                    "SELECT EffectsJson, CriticalEffectsJson FROM SpellLevels WHERE Id=? AND SpellId=?",
+                    (row["id"], row["spellId"])).fetchone()
+                need(effects is not None, "Missing spell level")
+                for key, raw in zip(("effects", "criticalEffect"), effects, strict=True):
+                    applied = json.loads(raw)
+                    expected = [e["effectUid"] for e in row[key] if not e.get("forClientOnly")]
+                    need(not any(e.get("forClientOnly") for e in applied), "Client effect on server")
+                    need([e["effectUid"] for e in applied] == expected, "Missing or reordered server effect")
+                    if row["spellId"] == 27076 and row["grade"] == 3 and key == "effects":
+                        need([e["effectId"] for e in applied].count(1048) == 1, "Duplicate HP cost")
+            print("Verified server effects at", len(data["levels"]), "spell levels")
             fixtures = [m for m, raw in con.execute(
                 "select MapId,MembersJson from MapMobs where mapid in (153878787,153354240,153880835)")
                 if json.loads(raw) == [dict(id=7557, grade=0, level=1)]]

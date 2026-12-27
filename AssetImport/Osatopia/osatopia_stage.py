@@ -22,22 +22,26 @@ def effect(row):
                        maxDamageDecreaseApplyCount=args[3] if len(args)>3 else 0,
                        cellIds=[],includeCarried=1,isStopAtTarget=0,forcedDirection=0,onlyAffectIfInSightLine=0))
 
+def server_effects(row, key):
+    # The Flash tooltip may duplicate a real effect, e.g. 27076 shows its
+    # HP cost to the client and applies a separate invisible cost in combat.
+    return encode([effect(e) for e in row[key] if not e.get('forClientOnly', False)])
+
 def insert_spells(conn,data):
     for s in data['spells']:
         conn.execute('insert into Spells values(?,?,?,?,?)', (s['id'],s['nameId'],s['descriptionId'],s['iconId'],s['typeId']))
         conn.execute('insert into SpellTemplates values(?,?,?)',(s['id'],s['nameId'],encode(dict(s,spellLevels=array(s['spellLevels'])))))
     for r in data['levels']:
-        effects=lambda key:encode([effect(e) for e in r[key]])
         conn.execute('''insert into SpellLevels
             (Id,SpellId,Grade,MinPlayerLevel,APCost,MinRange,MaxRange,CastInLine,MaxCastPerTurn,
              MaxCastPerTarget,EffectsJson,CastInDiagonal,CastTestLos,NeedFreeCell,NeedTakenCell,HideEffects,
              CriticalHitProbability,InitialCooldown,GlobalCooldown,MinCastInterval,MaxStack,SpellBreed,
              StatesCriterion,CriticalEffectsJson) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
             (r['id'],r['spellId'],r['grade'],r['minPlayerLevel'],r['apCost'],r['minRange'],r['range'],
-             r['castInLine'],r['maxCastPerTurn'],r['maxCastPerTarget'],effects('effects'),r['castInDiagonal'],
+             r['castInLine'],r['maxCastPerTurn'],r['maxCastPerTarget'],server_effects(r,'effects'),r['castInDiagonal'],
              r['castTestLos'],r['needFreeCell'],r['needTakenCell'],r['hideEffects'],r['criticalHitProbability'],
              r['initialCooldown'],r['globalCooldown'],r['minCastInterval'],r['maxStack'],r['spellBreed'],
-             r['statesCriterion'],effects('criticalEffect')))
+             r['statesCriterion'],server_effects(r,'criticalEffect')))
 
 def stage(conn, data):
     if data.get("deck"):
