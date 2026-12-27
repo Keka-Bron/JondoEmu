@@ -73,6 +73,7 @@ internal sealed partial class StoryPlayer : IDisposable
 
     /// <summary>The dialog that is open; 0 is none.</summary>
     private int _open;
+    private (long Table, int Recipe)? _making;
 
     private StoryPlayer(StoryBook book, StoryServer server, FakeClient wire, WakfuConnection me, Quest quest) =>
         (_book, _server, _wire, _me, _quest) = (book, server, wire, me, quest);
@@ -224,6 +225,9 @@ internal sealed partial class StoryPlayer : IDisposable
             var body = new WireReader(heard.Body);
             switch (Names.GetValueOrDefault(heard.Opcode))
             {
+                case "MakingBegins":
+                    _making = (body.Long(), body.Int());
+                    break;
                 case "PingResult":
                     body.Byte();
                     if (body.Int() == _pings)
@@ -957,6 +961,9 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"ending quest {other.Id} did not do it");
         }
 
+        if (how.Make.Count > 0 && await CraftAsync(how, depth, done))
+            return true;
+
         if (plain && how.Level is > 0 and <= Experience.MaxLevel)
         {
             // Supply the level as a prerequisite. Only the server can credit the walk or victory.
@@ -977,6 +984,39 @@ internal sealed partial class StoryPlayer : IDisposable
 
         if (how.Collect.Count + how.Make.Count + how.Gather.Count + how.Plant.Count + how.Challenge.Count + how.Merge.Count > 0 || how.Level > 0 || !plain)
             return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : "craft");
+        return false;
+    }
+
+    /// <summary>Try a known recipe at a matching workstation and let the server award the goal.</summary>
+    private async Task<bool> CraftAsync(GoalContent how, int depth, Func<bool> done)
+    {
+        foreach (Recipe recipe in how.Make.SelectMany(item => _book.Recipes[item]).DistinctBy(recipe => recipe.Id)
+            .Where(recipe => recipe.Level <= Quests.CraftLevelOf(_me, recipe.Craft) && Holds(recipe.When)).OrderByDescending(recipe => recipe.Luck).Take(3))
+        {
+            bool Fits(WorldElement element) => element.Kind == ElementKind.CraftTable
+                && _book.Tables.GetValueOrDefault(StoryBook.NumberOf(element)) is { } table && table.Craft == recipe.Craft
+                && (table.Recipes.Count == 0 || table.Recipes.Contains(recipe.Id));
+            foreach (var (world, element) in _book.Where.Values.Where(each => Fits(each.Element)).Take(2))
+            {
+                foreach (var (item, quantity) in recipe.Ingredients)
+                    await ObtainAsync(item, quantity, depth);
+                if (done())
+                    return true;
+                await GoAsync(world, element.X, element.Y);
+                if (Here.World != world)
+                    continue;
+                _making = null;
+                await SayAsync("MakeRequest", new WireWriter().Long(element.Id).Int(recipe.Id).Int(1));
+                await PingAsync();
+                if (_making != (element.Id, recipe.Id))
+                    continue;
+                _server.Clock.Ahead += TimeSpan.FromMilliseconds(recipe.Milliseconds);
+                await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making));
+                await SettleAsync();
+                if (done())
+                    return true;
+            }
+        }
         return false;
     }
 
