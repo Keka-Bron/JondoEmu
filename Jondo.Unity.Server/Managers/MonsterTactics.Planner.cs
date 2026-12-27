@@ -1183,15 +1183,14 @@ namespace Jondo.Unity.Server.Managers
                                 foreach (var trigger in waits) Arm(who, caster, trigger, row);
                         continue;
                     }
-                    if (row.Probabilidad > 0 && row.Probabilidad < 50) continue;
+                    // The three 33% seed rows vary the grade. All of them replace the zombie.
+                    if (row.Probabilidad > 0 && row.Probabilidad < 50 && !IsDremoanSeed(row)) continue;
                     int id = row.EffectId;
 
                     if (id is KillsAndReplaces or KillsAndReplacesBySummon)
                     {
-                        // A creature of its own side turned into another: the tree goes, the doll
-                        // comes out on its cell (EffectEngine, MataYReemplaza).
                         if (summoned || row.DiceNum <= 0) continue;
-                        var replaced = Reached(row, caster, from, aim).FirstOrDefault(w => w.TeamId == caster.TeamId && w.EsInvocado);
+                        var replaced = Reached(row, caster, from, aim).FirstOrDefault(w => CanReplace(caster, row, w));
                         if (replaced == null) continue;
                         int where = replaced.CellId;
                         Set(replaced, f => f.CurrentHP, (f, v) => f.CurrentHP = v, 0);

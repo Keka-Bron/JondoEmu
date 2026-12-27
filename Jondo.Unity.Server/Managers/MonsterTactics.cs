@@ -1997,11 +1997,8 @@ namespace Jondo.Unity.Server.Managers
 
                     if (id is KillsAndReplaces or KillsAndReplacesBySummon)
                     {
-                        // Most replacements transform a friendly summon. The Dark Hornbeam's
-                        // Invocation de Pousse (6383) explicitly needs an enemy summon (J).
-                        bool enemySummon = row.TargetMask == "J";
                         var replaced = ReachOf(board, row, caster, castFrom, castAim)
-                            .FirstOrDefault(w => w.EsInvocado && (w.TeamId != monster.TeamId) == enemySummon);
+                            .FirstOrDefault(w => CanReplace(caster, row, w));
                         if (replaced != null && !summoned && row.DiceNum > 0 && EffectEngine.CasterMeets(caster, row))
                         {
                             value += p * (SummonStanding(monster, caster, row) + 15 * (Nearest(castFrom) - Nearest(replaced.CellId)));
@@ -2724,6 +2721,21 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The life from which a summon counts whole for standing on the board: a turret, a doll.</summary>
         private const double SturdySummonLife = 1500;
+
+        // Graine de Dremoan (2415) replaces a zombie on either side (A,E74,g).
+        // The player's summon bears state 74 after Pourrissement accéléré. The other
+        // route is a monster revived by Dremoan, which may have no summoner.
+        private static bool IsDremoanSeed(SpellEffect row)
+            => row.EffectId == KillsAndReplaces && row.DiceNum == 2971;
+
+        private static bool CanReplace(Fighter caster, SpellEffect row, Fighter target)
+        {
+            if (IsDremoanSeed(row))
+                return target != caster && target.Buffs.TieneEstado(74)
+                    && (target.EsInvocado || (target.IsMonster && target.TeamId == caster.TeamId));
+            // Most replacements target a friendly summon. The Dark Hornbeam needs an enemy summon (J).
+            return target.EsInvocado && (target.TeamId != caster.TeamId) == (row.TargetMask == "J");
+        }
 
         /// <summary>
         /// What a creature put down is worth for standing on the board -- blocking, taking blows,
