@@ -150,7 +150,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);
         _ranches.AddTo(_handlers);
-        _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log);
+        _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log)
+        {
+            GoHome = client => _deaths is { } deaths && client.Character is { } character ? world.TravelAsync(client, deaths.PlaceOf(character)) : Task.CompletedTask,
+            Blast = (client, cells) => _population.Monsters is { } monsters && client.Character is { } character ? monsters.BlastAsync(character.Place, cells) : Task.CompletedTask,
+        };
         _uses.AddTo(_handlers);
         world.Copies.PartyOf = _parties.With;
         world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
