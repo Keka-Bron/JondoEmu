@@ -433,18 +433,21 @@ public sealed partial class Fight
         while (start < way.Count - 1 && !Over && fighter.Alive && !fighter.Gone
             && !fighter.Has(FightProperty.DoesNotMove) && fighter.Cell == way[start])
         {
-            int moved = WalkSegment(fighter, way, start);
+            int moved = WalkSegment(fighter, way, start, out bool interrupted);
             if (moved == 0)
                 break;
             start += moved;
+            if (interrupted)
+                break;
         }
         return start > 0;
     }
 
     // Keep an ordinary walk in one packet. Stop at a ground transition to
     // resolve its effects before committing to the rest of the path.
-    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start)
+    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start, out bool interrupted)
     {
+        interrupted = false;
         List<Cell> done = [fighter.Cell];
         int lostAction = 0, lostMovement = 0;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
@@ -480,7 +483,17 @@ public sealed partial class Fight
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, done.Count - 1 + lostMovement, 0));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
-        Moved(fighter, before, stops: !crossing);
+        // A displacement during payment has already resolved its own landing.
+        if (fighter.Present && fighter.Cell == done[^1])
+            Moved(fighter, before, stops: !crossing);
+        if (crossing && fighter.Present && fighter.Cell == done[^1] && !Over)
+        {
+            var loss = LossAt(fighter, fighter.Cell);
+            interrupted = fighter.Has(FightProperty.DoesNotMove) || fighter.ActionPoints < loss.Action
+                || fighter.MovementPoints <= loss.Movement || !IsFree(way[start + done.Count]);
+            if (interrupted)
+                StoppedAtCrossing(fighter, before);
+        }
         Tell(new FightActionsEnd(Id));
         Finish();
         return done.Count - 1;

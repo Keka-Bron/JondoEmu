@@ -60,14 +60,17 @@ public sealed partial class Fight
             Tell(new GroundCleared(Id, NextNumber(), zone.Uid));
     }
 
-    private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events)
+    private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events) =>
+        ResolveGround(zone, fighter, events, alreadyTriggered: false);
+
+    private void ResolveGround(Zone zone, Fighter fighter, ReadOnlySpan<int> events, bool alreadyTriggered)
     {
         if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone))
             return;
         bool due = false, undo = false, end = false;
         foreach (int id in events)
         {
-            due |= zone.Row.SetOffBy.Contains(id);
+            due |= !alreadyTriggered && zone.Row.SetOffBy.Contains(id);
             undo |= zone.Row.UndoneBy.Contains(id);
             end |= zone.Row.EndedBy.Contains(id);
         }
@@ -158,6 +161,20 @@ public sealed partial class Fight
             Act(zone, fighter, GroundEvent.ComesIn, GroundEvent.StopsIn);
         else if (!stays && stops)
             Act(zone, fighter, GroundEvent.StopsIn);
+    }
+
+    // Entry effects have already fired. Only the stop remains if they
+    // prevented the traveller from continuing on the requested path.
+    private void StoppedAtCrossing(Fighter fighter, Cell before)
+    {
+        Cell at = fighter.Cell;
+        foreach (Zone zone in _zones.Where(each => each.Carrier != fighter && each.Covers(at)).ToList())
+        {
+            if (fighter.Cell != at || !fighter.Present)
+                break;
+            bool entered = !zone.Covers(before) && zone.Row.SetOffBy.Contains(GroundEvent.ComesIn);
+            ResolveGround(zone, fighter, [GroundEvent.StopsIn], entered);
+        }
     }
 
     private void StandsAtTurnStart(Fighter fighter)

@@ -4,6 +4,7 @@ using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 using static Jondo.Wakfu.Tests.TacticsTests;
+using static Jondo.Wakfu.Tests.RoundEncounterTests;
 
 namespace Jondo.Wakfu.Tests;
 
@@ -33,6 +34,53 @@ public sealed class TravelEncounterTests
         Put(fight, me, Second, Trap(moment), Hit);
         fight.Shove(me, enemy, 2, Does(EffectAction.Push, Enemy, 2));
         Assert.Equal((Last, hp, 3), (enemy.Cell, enemy.Health, enemy.MovementPoints));
+    }
+
+    [Theory]
+    [InlineData(Enter)]
+    [InlineData(Stop)]
+    public void A_push_during_movement_payment_resolves_the_new_landing_once(int trigger)
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.Cell = new Cell(2, 3, 0);
+        var landing = new Cell(2, -1, 0);
+        Put(fight, enemy, landing, Trap(trigger) with { Times = 3 }, Hit);
+        var payment = Listen(65, 3) with { HitsWhenSetOff = TriggerRole.OutsideTarget, Times = new(1, 0) };
+        new SpellRun(fight, Watch(payment, Does(EffectAction.Push, Enemy, 1))).Stand(enemy);
+        Assert.True(fight.Walk(me, [Here, First, Second]));
+        Assert.Equal(landing, me.Cell);
+        Assert.Equal(2, Assert.Single(fight.Zones).Times);
+        Assert.Equal(1, me.MovementPoints);
+    }
+
+    [Theory]
+    [InlineData(0, 2, 100)]
+    [InlineData(8, 1, 93)]
+    public void A_trap_that_exhausts_movement_turns_a_crossing_into_a_stop(int loss, int x, int hp)
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.Cell = new Cell(6, 0, 0);
+        Put(fight, enemy, First, Trap(Enter), Does(EffectAction.MovementPointsLoss, Enemy, loss));
+        Put(fight, enemy, First, Trap(Stop), Hit);
+        Assert.True(fight.Walk(me, [Here, First, Second]));
+        Assert.Equal((x, hp), (me.Cell.X, me.Health));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_interrupted_crossing_keeps_stop_cleanup_without_repeating_entry(bool ends)
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.Cell = new Cell(6, 0, 0);
+        var area = Trap(Enter) with { Times = 3, SetOffBy = [Enter, Stop], EndedBy = ends ? [Stop] : [] };
+        Put(fight, enemy, First, area, Does(EffectAction.MovementPointsLoss, Enemy, 8));
+        Assert.True(fight.Walk(me, [Here, First, Second]));
+        Assert.Equal(First, me.Cell);
+        if (ends)
+            Assert.Empty(fight.Zones);
+        else
+            Assert.Equal(2, Assert.Single(fight.Zones).Times);
     }
 
     [Fact]
