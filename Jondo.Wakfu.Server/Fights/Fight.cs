@@ -451,6 +451,7 @@ public sealed partial class Fight
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
+                _someoneFell = true;
                 Dies(each, each);
             }
 
@@ -757,6 +758,33 @@ public sealed partial class Fight
 
     private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
 
+    /// <summary>
+    /// How long a client goes on with somebody who falls after it has said that the turn is shown. Meanwhile it still counts
+    /// the fallen one in, and a turn that is told to it then is not the one it expects: it asks for the whole fight again.
+    /// </summary>
+    internal static TimeSpan BuryingTime { get; set; } = TimeSpan.FromSeconds(1);
+    internal TimeSpan Burying { get; init; } = BuryingTime;
+
+    private bool _someoneFell, _burying;
+
+    private bool IsBurying()
+    {
+        if (_someoneFell && !_burying && Burying > TimeSpan.Zero)
+        {
+            _burying = true;
+            _ = BuryAsync();
+        }
+
+        _someoneFell = false;
+        return _burying;
+    }
+
+    private async Task BuryAsync()
+    {
+        await Task.Delay(Burying, _clock);
+        await DoAsync(() => _burying = false);
+    }
+
     /// <summary>The client of a player has shown the end of a turn.</summary>
     public Task ShownAsync(WakfuConnection client) => DoAsync(() =>
     {
@@ -1019,7 +1047,7 @@ public sealed partial class Fight
         try
         {
             what();
-            while (_between && _phase == FightPhase.Going && HaveAllShown())
+            while (_between && _phase == FightPhase.Going && HaveAllShown() && !IsBurying())
                 NextTurn();
             List<WakfuConnection> inside = [.. PlayersOf(), .. _watchers.Keys];
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];

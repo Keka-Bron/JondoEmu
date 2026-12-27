@@ -84,7 +84,8 @@ internal sealed class FakeClient : IDisposable
 
     /// <summary>Clients of the tests that nobody reads show nothing: they are not waited for as long as real ones.</summary>
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void WaitLess() => Jondo.Wakfu.Server.Fights.Fight.ShowTime = TimeSpan.FromSeconds(0.5);
+    internal static void WaitLess() =>
+        (Jondo.Wakfu.Server.Fights.Fight.ShowTime, Jondo.Wakfu.Server.Fights.Fight.BuryingTime) = (TimeSpan.FromSeconds(0.5), TimeSpan.Zero);
 
     /// <summary>Goes through the login and the ticket, up to the screen with the characters.</summary>
     public static async Task<(FakeClient Client, WireReader Characters)> ArriveAsync(int port, string login)

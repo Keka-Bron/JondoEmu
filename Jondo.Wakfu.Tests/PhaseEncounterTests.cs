@@ -33,6 +33,36 @@ public sealed class PhaseEncounterTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_turn_waits_for_whoever_is_still_falling_in_the_one_before(bool falls)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var foe = monster.Who with { MovementPoints = 0 };
+        var clock = new HandClock();
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [player.Who with { Client = client, Initiative = 100 }],
+            [foe, foe with { Id = foe.Id - 1 }], clock, _ => Task.CompletedTask) { Overheard = told.Add, Burying = TimeSpan.FromSeconds(1) };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        if (falls)
+            fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.Kill, Enemy));
+        told.Clear();
+        await PassAsync(fight, client);
+        Assert.Equal(falls, !told.OfType<FighterTurnReady>().Any());
+        if (falls)
+            await clock.UntilAsync(Task.Run(async () =>
+            {
+                while (!told.ToArray().OfType<FighterTurnReady>().Any())
+                    await Task.Delay(10);
+                return true;
+            }), TimeSpan.FromSeconds(1));
+    }
+
+    [Theory]
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(false, false)]
