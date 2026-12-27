@@ -42,15 +42,22 @@ public sealed partial class Fight
         (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints ? Share(most) : int.MaxValue);
         switch (stat)
         {
+            case FighterStat.Armor:
+                target.SetArmor(now);
+                (now, most) = target.Gauge(stat);
+                break;
             case FighterStat.Health:
-                target.SetHealth(most, most: true);
+                target.SetHealth(Math.Max(1, most), most: true);
                 target.SetHealth(now, most: false);
+                (now, most) = target.Gauge(stat);
                 break;
             case FighterStat.WakfuPoints:
-                target.SetWakfuPoints(most, most: true);
+                target.SetWakfuPoints(Math.Max(0, most), most: true);
                 target.SetWakfuPoints(now, most: false);
+                (now, most) = target.Gauge(stat);
                 break;
             case FighterStat.ActionPoints or FighterStat.MovementPoints:
+                now = Math.Max(0, now);
                 target.SetPoints(stat == FighterStat.ActionPoints, now, everyTurn: true);
                 break;
             default:

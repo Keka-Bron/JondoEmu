@@ -527,15 +527,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.SetHealth when amount > 0:
                 bool most = ValueOf(effect, 1, scene.Level) == 1;
                 target.SetHealth(amount, most);
-                return fight.ShowSet(caster, target, effect, amount, most);
+                return fight.ShowSet(caster, target, effect, most ? amount : target.Health, most);
             case EffectAction.SetActionPoints or EffectAction.SetMovementPoints:
                 bool everyTurn = ValueOf(effect, 1, scene.Level) == 1;
-                target.SetPoints(effect.Action == EffectAction.SetActionPoints, Math.Max(0, amount), everyTurn);
+                amount = Math.Max(0, amount);
+                target.SetPoints(effect.Action == EffectAction.SetActionPoints, amount, everyTurn);
                 return fight.ShowSet(caster, target, effect, amount, everyTurn);
             case EffectAction.SetWakfuPoints:
                 bool room = ValueOf(effect, 1, scene.Level) == 1;
                 target.SetWakfuPoints(Math.Max(0, amount), room);
-                return fight.ShowSet(caster, target, effect, amount, room);
+                return fight.ShowSet(caster, target, effect, target.WakfuPoints, room);
             case EffectAction.CopyOnce:
                 return fight.CopyOnce(caster, target, effect, (FighterStat)amount, ValueOf(effect, 1, scene.Level) ?? 100);
             case EffectAction.Capture:

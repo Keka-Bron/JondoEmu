@@ -175,6 +175,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     public int RoomForArmor => Math.Max(0, ArmorCapacity - Armor);
 
+    internal void SetArmor(int amount) => Armor = Math.Clamp(amount, 0, ArmorCapacity);
+
     private int _mostHealth = who.Health;
 
     public int MostHealth
