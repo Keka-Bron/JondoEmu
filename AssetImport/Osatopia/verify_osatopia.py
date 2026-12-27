@@ -29,6 +29,16 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def check_tempoton(db, name_id):
+    reward = db.execute("SELECT NameId, Type, Data FROM ItemTemplates WHERE Id=20763").fetchall()
+    need(len(reward) == 1 and reward[0][:2] == (name_id, 131), "Missing Tempoton")
+    data = json.loads(reward[0][2])
+    need(data["iconId"] == 148014 and data["exchangeable"] is False, "Wrong token or binding")
+    rid, = data["possibleEffects"]["Array"]
+    effects = db.execute("SELECT EffectId FROM ItemEffects WHERE Rid=?", (rid["rid"],)).fetchall()
+    need(effects == [(981,)], "Missing account binding")
+
+
 def need(ok, what):
     if not ok:
         raise ValueError(what)
@@ -44,7 +54,13 @@ def check_signatures(signatures):
         return "original"
     if signatures == original | restored:
         return "restorations"
-    raise ValueError("Generated data differs from both complete QA references")
+    ivory = {
+        "VII/content/npcs/spawns.json": "61872ab09246f3de409ba39a589880ae5e54ac83bea135dc0e617c30f9fdee55",
+        "VIII/content/npcs/spawns.json": "e374a9b8cb1dc69086293cc4b3f8760fcd6df8831e4b24fc379506fd5e87c8b5",
+    }
+    if signatures == original | restored | ivory:
+        return "ivory"
+    raise ValueError("Generated data differs from every complete QA reference")
 
 
 def verify(repo, archive_vii, archive, base_db, client):
@@ -68,6 +84,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         run("osatopia_stage.py", base_db, vii, early)
         db7 = sqlite3.connect(early.resolve().as_uri() + "?mode=ro", uri=True)
         try:
+            check_tempoton(db7, 100782872)
             need(db7.execute("select Look from NpcTemplates where id=5552").fetchone()[0] ==
                  next(p["look"] for p in first["npcs"] if p["id"]==5552), "Wrong NPC look")
             for row in first["spells"]:
@@ -81,7 +98,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         need(len(data["teams"]) == 19 and len(data["npcs"]) == 71, "Unexpected catalogue")
         run("osatopia_check.py", archive, catalog, client, work / "audit")
         report = read(work / "audit/dependances-osatopia.json")
-        need(len(report["VII"]) == 4 and len(report["VIII"]) == 18, "Unexpected dependencies")
+        need(len(report["VII"]) == 4 and len(report["VIII"]) == 224, "Unexpected dependencies")
         need({(p["spell"],p["monster"]) for p in report["VII"]} ==
              {(p["spell"],p["monster"]) for p in first["deck"]}, "Mismatched VII imports")
         print("All four missing species supplied by the separate VII archive")
@@ -103,7 +120,7 @@ def verify(repo, archive_vii, archive, base_db, client):
                       for a in data["alterations"] if 400 <= a["id"] <= 405}
         need(spiritites == {400+i: [5*(i+1)] for i in range(6)}, "Unexpected Spiritite bonus")
         deck = data["deck"]
-        need(len(deck) == 18 and len(set(f["monster"] for f in deck)) == 11, "Deck size differs")
+        need(len(deck) == 224 and len(set(f["monster"] for f in deck)) == 112, "Deck size differs")
         need({(p["item"], p["spell"], p["monster"]) for p in report["VIII"]} ==
              {(p["item"], p["spell"], p["monster"]) for p in deck}, "Inconsistent deck")
         for form in deck:
@@ -117,6 +134,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         run("osatopia_stage.py", base_db, catalog, db, "--test-incarnam")
         con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
         try:
+            check_tempoton(con, 782872)
             need(con.execute("pragma quick_check").fetchone() == ("ok",), "Bad world database")
             need(con.execute("select count(*) from OsatopiaTeam").fetchone() == (0,),
                  "New team table missing or prepopulated")

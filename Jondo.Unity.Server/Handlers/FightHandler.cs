@@ -261,7 +261,7 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
-                if (member.Monster?.Id == 7557) OsatopiaSeason.Reveal(monster);
+                if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId)) OsatopiaSeason.Reveal(monster);
                 if (OsatopiaSeason.Enabled)
                     PrepareOsatopiaDuel(monster, inFront);
                 if (invulnerableEnemies && fight.SurviveUntilRound > 0)
@@ -15579,7 +15579,7 @@ namespace Jondo.Unity.Server.Handlers
             // Loot and experience must count the same original group after a revival.
             foreach (var monster in PayingMonsters(fight))
             {
-                if (monster.MonsterId == 7557)
+                if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId))
                 {
                     int item = OsatopiaSeason.Capture(fight,monster,session.CharacterId);
                     if (item != 0)
@@ -15617,7 +15617,7 @@ namespace Jondo.Unity.Server.Handlers
                 // The client's loot tables also list it and would otherwise replace the occupied follower slot.
                 int captive = Managers.WantedPosters.ByMonster(monster.MonsterId)?.Follower ?? 0;
                 var table = DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex);
-                if (monster.MonsterId == 7557 && OsatopiaSeason.Enabled)
+                if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId))
                     table.Clear(); // The event uses one roll against the revealed species.
                 foreach (var drop in Enumerable.Repeat(table, passes).SelectMany(t => t))
                 {

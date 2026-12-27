@@ -158,9 +158,86 @@ internal static class OsatopiaDeck
     private static Task SayTeam(GameSession session, Form[] team) => Say(session, "alteres.team", team.Length, Slots,
         string.Join(" · ",team.Select((x,i) => (i+1) + ". " + x.Name)));
 
+    private static readonly Dictionary<int,int> Adoptions = new();
+
+    internal static void LoadAdoptions(JsonElement book)
+    {
+        var recipes = book.EnumerateArray().Where(x => x.GetProperty("skill").GetInt32() == 403)
+            .ToDictionary(x => x.GetProperty("result").GetInt32(), x => x.GetProperty("target").GetInt32());
+        if (recipes.Count != 66 || recipes.Values.Distinct().Count() != 66 ||
+            recipes.Any(p => !(p.Key is >= 29032 and <= 29095 or 29228 or 29229)
+                || !ByItem.ContainsKey(p.Value)))
+            throw new JsonException("Invalid Bestiologist adoptions");
+        foreach (var pair in recipes) Adoptions.Add(pair.Key, pair.Value);
+    }
+
+    // Consume the exact certificate and deliver its form in a single transaction.
+    // A stale request or changed stack leaves the certificate untouched.
+    internal static bool Redeem(SqliteConnection db, long character, Equipment.Item source,
+        int target, string effects, long uid, int previous)
+    {
+        if (source.Position != Equipment.Bag || source.Quantity <= 0 || previous < 0 ||
+            previous == int.MaxValue || source.Uid == uid || uid <= 0 || uid > int.MaxValue) return false;
+        using var tx = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("$c", character);
+        cmd.Parameters.AddWithValue("$bag", Equipment.Bag);
+        cmd.Parameters.AddWithValue("$source", source.Uid);
+        cmd.Parameters.AddWithValue("$cert", source.Template);
+        cmd.Parameters.AddWithValue("$qty", source.Quantity);
+        cmd.CommandText = (source.Quantity == 1 ? "DELETE FROM CharacterItems " :
+            "UPDATE CharacterItems SET Quantity=Quantity-1 ") +
+            "WHERE CharacterId=$c AND Uid=$source AND Gid=$cert AND Position=$bag AND Quantity=$qty";
+        if (cmd.ExecuteNonQuery() != 1) return false;
+        cmd.Parameters.AddWithValue("$uid", uid);
+        cmd.Parameters.AddWithValue("$target", target);
+        cmd.Parameters.AddWithValue("$effects", effects);
+        cmd.Parameters.AddWithValue("$old", previous);
+        cmd.CommandText = previous == 0
+            ? "INSERT INTO CharacterItems (CharacterId,Uid,Gid,Position,Quantity,Effects) VALUES ($c,$uid,$target,$bag,1,$effects)"
+            : "UPDATE CharacterItems SET Quantity=Quantity+1 WHERE CharacterId=$c AND Uid=$uid AND Gid=$target AND Position=$bag AND Quantity=$old";
+        if (cmd.ExecuteNonQuery() != 1) return false;
+        tx.Commit();
+        return true;
+    }
+
+    private static async Task Adopt(GameSession session, Equipment.Item source, int target)
+    {
+        if (session.CharacterId <= 0 || session.State.IsInFight || session.State.FightId != 0 ||
+            Handlers.FightHandler.FightOf(session.CharacterId) != null ||
+            !DatabaseManager.TryGetItemTemplateEffects(target, out string effects)) return;
+        var stack = Equipment.StackFor(session, target, effects);
+        long uid = stack?.Uid ?? DatabaseManager.NextItemUid();
+        using (var db = Open())
+            if (!Redeem(db, session.CharacterId, source, target, effects, uid, stack?.Quantity ?? 0)) return;
+        Equipment.Remove(session, source.Uid, 1);
+        var received = Equipment.Add(session, uid, target, 1, Equipment.Bag, effects);
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+        session.State.ItemsArrived[target] = DateTimeOffset.UtcNow;
+        if (Equipment.ByUid(session, source.Uid) == null)
+            await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)source.Uid)));
+        else
+            await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                new(checked((int)source.Uid), source.Quantity), []));
+        if (stack == null)
+            await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(received, session.State.Language)));
+        else
+            await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                new(checked((int)uid), received.Quantity), []));
+        await Handlers.ItemUseHandler.WeighAsync(session.Stream);
+    }
+
     internal static async Task<bool> Use(GameSession session, Equipment.Item item)
     {
-        if (!Active || item.Position != Equipment.Bag || !ByItem.TryGetValue(item.Template,out var form)) return false;
+        if (!Active || item.Position != Equipment.Bag) return false;
+        if (Adoptions.TryGetValue(item.Template, out var target))
+        {
+            await Adopt(session, item, target);
+            return true;
+        }
+        if (!ByItem.TryGetValue(item.Template,out var form)) return false;
         var team=Team(session);
         await Update(session,team.Contains(form) ? team.Where(f => f != form).ToArray() : [..team,form]);
         return true;
