@@ -25,6 +25,20 @@ public static partial class PreviewCatalog
 
     internal static Offer? Find(string? key) => Offers.FirstOrDefault(x => x.Key == key);
 
+    private static object Reference(Offer offer, int item, string? address)
+    {
+        string id = item.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string name = offer.Name;
+        object[] images = address == null ? [] : [new { key = "GALLERY", uri = $"{address}/pts/art/{offer.Key}.png" }];
+        if (item == 0)
+            return new { discriminator = "ClassicReference", classic_reference = new { id = offer.Key, name, description = name, images } };
+        return new { discriminator = "GameActionReference", game_action_reference = new
+        {
+            id, name, description = name, images,
+            definition = new { id, actions = new[] { new { discriminator = "WakfuItemAction", wakfu_item_action = new { item_id = id } } } },
+        } };
+    }
+
     internal static object Article(Offer offer, string? address, bool chosen = false)
     {
         static object Price(string mode, string currency, decimal amount) => new
@@ -42,7 +56,7 @@ public static partial class PreviewCatalog
         object[] empty = [];
         string label = offer.Item == 0 ? "Aperçu PTS · Achat indisponible" : "PTS · Livraison dans les cadeaux du personnage";
         object[] media = address == null ? [] : [new { discriminator = "MediaImage", media_image = new {
-            type = "image", key = offer.Key, image = new { uri = $"{address}/art/{offer.Key}.png" } } }];
+            type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}.png" } } }];
         if (chosen)
             return new { id = offer.Key, name = offer.Name, media, chosen_references = empty, payment_modes = prices,
                 promotions = empty, max_quantity = 1 };
@@ -50,7 +64,11 @@ public static partial class PreviewCatalog
         {
             id = offer.Key, key = offer.Key, name = offer.Name, type = "CLASSIC",
             description = label, short_description = label, subtitle = label, media,
-            single_references = empty, choosable_references = empty, payment_modes = prices,
+            single_references = offer.Contents.Select((line, i) => new
+            {
+                line_number = i + 1, quantity = line[1], reference = Reference(offer, line[0], address),
+            }),
+            choosable_references = empty, payment_modes = prices,
             promotions = empty, notices = empty, metadata = empty, purchase_alone = true, max_quantity = 1,
         };
     }
@@ -63,11 +81,24 @@ public static partial class PreviewCatalog
             && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : fallback;
         if (resource == "categories")
             return JsonSerializer.Serialize(new { count = Categories.Length, values = Categories.Select(c =>
-                new { id = c.Id, key = c.Name.ToLowerInvariant(), name = c.Name, description = c.Name, level = 1, has_children = false }) });
+                new { id = c.Id, key = c.Name.ToLowerInvariant(), name = c.Name, description = c.Name, level = 1, has_children = false,
+                    parent_category_id = "0", image = new { uri = $"{address}/pts/art/category-{c.Id}.png" } }) });
         if (resource == "promoteGroup")
-            return JsonSerializer.Serialize(new { id = "pts", promote_sections = new[] {
-                new { discriminator = "PromoteSectionArticle", promote_section_article = new { key = "articles", title = "Accueil",
-                    description = "Boutique PTS", targets = Home.Select(k => Article(Find(k)!, address)) } } } });
+        {
+            var sections = new List<object> { new { discriminator = "PromoteSectionArticle", promote_section_article = new {
+                key = "articles", title = "Accueil", description = "Boutique PTS",
+                targets = Home.Select(k => Article(Find(k)!, address)) } } };
+            if (address != null)
+            {
+                var featured = Find(Home[0])!;
+                string uri = $"{address}/pts/art/banner.png";
+                sections.Add(new { discriminator = "PromoteSectionCarousel", promote_section_carousel = new {
+                    promotes = new[] { new { name = featured.Name, description = "Peu importe la taille de la menace...",
+                        thumbnail = uri, device_images = new[] { new { device = "DESKTOP", uri } },
+                        target = new { discriminator = "ARTICLE", article = Article(featured, address) } } } } });
+            }
+            return JsonSerializer.Serialize(new { id = "pts", promote_sections = sections });
+        }
         if (resource == "articles:get-by-key")
             return Find(Value("key")) is { } one ? JsonSerializer.Serialize(Article(one, address)) : null;
         if (resource is not ("articles:search" or "catalog-pages:get"))

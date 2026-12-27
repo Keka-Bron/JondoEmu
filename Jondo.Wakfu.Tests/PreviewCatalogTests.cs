@@ -16,7 +16,7 @@ public sealed class PreviewCatalogTests
             for (int p = 1; category.Count < counts[i]; p++)
             {
                 var query = JsonSerializer.SerializeToElement(new { category_id = (i + 1).ToString(), page = p, limit = 12 });
-                using var result = JsonDocument.Parse(PreviewCatalog.Read("catalog-pages:get", query)!);
+                using var result = JsonDocument.Parse(PreviewCatalog.Read("catalog-pages:get", query, "http://127.0.0.1:8888")!);
                 var articles = result.RootElement.GetProperty("articles");
                 Assert.Equal(counts[i], articles.GetProperty("count").GetInt32());
                 var page = articles.GetProperty("values");
@@ -25,11 +25,55 @@ public sealed class PreviewCatalogTests
                 {
                     Assert.True(category.Add(article.GetProperty("id").GetString()!));
                     Assert.NotEmpty(article.GetProperty("payment_modes").EnumerateArray());
+                    var media = article.GetProperty("media")[0].GetProperty("media_image");
+                    Assert.Equal("GALLERY", media.GetProperty("type").GetString());
+                    Assert.StartsWith("http://127.0.0.1:8888/pts/art/", media.GetProperty("image").GetProperty("uri").GetString());
+                    // The client filters out offers without a reference, even in preview mode.
+                    var lines = article.GetProperty("single_references");
+                    Assert.NotEmpty(lines.EnumerateArray());
+                    foreach (var line in lines.EnumerateArray())
+                    {
+                        Assert.True(line.GetProperty("quantity").GetInt32() > 0);
+                        var reference = line.GetProperty("reference");
+                        if (reference.GetProperty("discriminator").GetString() == "ClassicReference")
+                            Assert.Equal(article.GetProperty("id").GetString(), reference.GetProperty("classic_reference").GetProperty("id").GetString());
+                        else
+                        {
+                            var action = reference.GetProperty("game_action_reference").GetProperty("definition").GetProperty("actions")[0];
+                            Assert.True(int.Parse(action.GetProperty("wakfu_item_action").GetProperty("item_id").GetString()!) > 0);
+                        }
+                    }
                 }
             }
             keys.UnionWith(category);
         }
         Assert.Equal(767, keys.Count);
+    }
+
+    [Fact]
+    public async Task Native_shop_can_resolve_category_icons_and_home_banner()
+    {
+        using var host = new CatalogHost(artwork: file => file.EndsWith(".png", StringComparison.Ordinal) ? [42] : null);
+        using var client = new HttpClient(new HttpClientHandler { UseProxy = false });
+        using var menu = JsonDocument.Parse(PreviewCatalog.Read("categories", default, host.Address)!);
+        var categories = menu.RootElement.GetProperty("values");
+        Assert.Equal(14, categories.GetArrayLength());
+        foreach (var category in categories.EnumerateArray())
+        {
+            Assert.Equal("0", category.GetProperty("parent_category_id").GetString());
+            string url = category.GetProperty("image").GetProperty("uri").GetString()!;
+            Assert.Equal($"{host.Address}/pts/art/category-{category.GetProperty("id").GetString()}.png", url);
+            using var response = await client.GetAsync(url);
+            Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+            Assert.NotNull(response.Headers.ETag);
+            Assert.Equal(new byte[] { 42 }, await response.Content.ReadAsByteArrayAsync());
+        }
+        using var home = JsonDocument.Parse(PreviewCatalog.Read("promoteGroup", default, host.Address)!);
+        var sections = home.RootElement.GetProperty("promote_sections");
+        var banner = sections[1].GetProperty("promote_section_carousel").GetProperty("promotes")[0];
+        Assert.Equal(host.Address + "/pts/art/banner.png", banner.GetProperty("thumbnail").GetString());
+        Assert.Equal(sections[0].GetProperty("promote_section_article").GetProperty("targets")[0].GetProperty("id").GetString(),
+            banner.GetProperty("target").GetProperty("article").GetProperty("id").GetString());
     }
 
     [Fact]

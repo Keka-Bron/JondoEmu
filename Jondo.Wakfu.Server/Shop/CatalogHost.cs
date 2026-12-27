@@ -76,7 +76,7 @@ public sealed class CatalogHost : IDisposable
                 await stream.ReadExactlyAsync(data.AsMemory(count, end + length - count), deadline.Token);
             var route = url.Split('?')[0].Trim('/').Split('/');
             string? art = artwork == null ? null : Address;
-            byte[]? png = route is ["art", var file] ? artwork?.Invoke(file) : null;
+            byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
             using var body = length == 0 ? null : JsonDocument.Parse(data.AsMemory(end, length));
             var request = body?.RootElement ?? default;
@@ -89,7 +89,10 @@ public sealed class CatalogHost : IDisposable
             var json = png ?? Encoding.UTF8.GetBytes(reply ?? "{}");
             var status = reply == null && png == null ? "404 Not Found" : "200 OK";
             string mime = png == null ? "application/json" : "image/png";
-            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {json.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"), deadline.Token);
+            // The client includes two parent segments in the Windows cache filename.
+            // Art paths must keep the host:port out of that name.
+            var tag = png == null ? "" : $"ETag: \"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))}\"\r\n";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\n{tag}Content-Type: {mime}\r\nContent-Length: {json.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"), deadline.Token);
             await stream.WriteAsync(json, deadline.Token);
         }
         catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException or HttpRequestException) { }
