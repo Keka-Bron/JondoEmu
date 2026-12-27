@@ -90,6 +90,71 @@ public sealed class LifecycleTests
         Assert.Equal(health, player.Health);
     }
 
+    [Theory]
+    [InlineData(FightEvent.Death)]
+    [InlineData(FightEvent.KnockedOut)]
+    public void An_immediate_revival_does_not_duplicate_passives_or_restore_its_own_charge(int moment)
+    {
+        var (fight, me, _, player) = Party();
+        var revive = RoundEncounterTests.Listen(moment) with
+        {
+            Action = EffectAction.Raise, Listens = TriggerListener.Target, Times = new(1, 0),
+        };
+        var listen = RoundEncounterTests.Listen(FightEvent.TurnStart) with { Id = 72 };
+        var shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 5);
+        player.Who = player.Who with { Passives = [Spell(revive), RoundEncounterTests.Watch(listen, shield)] };
+        foreach (var passive in player.Who.Passives)
+            new SpellRun(fight, passive).Stand(player);
+        fight.Kill(me, player, Hit);
+        Assert.True(player.Alive);
+        fight.Raise(FightEvent.TurnStart, player);
+        Assert.Equal(5, player.Armor);
+        Assert.DoesNotContain(player.Lasting, item => item.Effect == revive);
+        fight.Kill(me, player, Hit);
+        Assert.False(player.Alive);
+        Assert.Empty(player.Lasting);
+        Assert.Equal(20, fight.Rise(me, player, revive, 20));
+        Assert.Single(player.Lasting, item => item.Effect == listen);
+        Assert.Single(player.Lasting, item => item.Effect == revive);
+    }
+
+    [Fact]
+    public void A_successful_revival_spends_its_charge_even_if_a_passive_kills_the_fighter_again()
+    {
+        var (fight, me, _, player) = Party();
+        var revive = RoundEncounterTests.Listen(FightEvent.TurnStart) with
+        {
+            Action = EffectAction.Raise, Times = new(1, 0), HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        new SpellRun(fight, Spell(revive)).Stand(me);
+        fight.Kill(me, player, Hit);
+        player.Who = player.Who with { Passives = [Spell(Does(EffectAction.Kill, EffectTargets.Caster))] };
+        fight.Raise(FightEvent.TurnStart, me, player);
+        Assert.False(player.Alive);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == revive);
+    }
+
+    [Fact]
+    public void A_blocked_resurrection_keeps_its_charge_until_the_cell_is_free()
+    {
+        var (fight, me, blocker, player) = Party();
+        var revive = RoundEncounterTests.Listen(FightEvent.TurnStart) with
+        {
+            Action = EffectAction.Raise, Times = new(1, 0), HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        new SpellRun(fight, Spell(revive)).Stand(me);
+        fight.Kill(me, player, Hit);
+        var before = blocker.Cell;
+        blocker.Cell = player.Cell;
+        fight.Raise(FightEvent.TurnStart, me, player);
+        Assert.False(player.Alive);
+        Assert.Contains(me.Lasting, item => item.Effect == revive);
+        blocker.Cell = before;
+        fight.Raise(FightEvent.TurnStart, me, player);
+        Assert.True(player.Alive);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == revive);
+    }
+
     [Fact]
     public void A_dead_owner_cannot_leave_an_unexpiring_timed_trap()
     {

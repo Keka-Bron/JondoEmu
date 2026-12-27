@@ -400,7 +400,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             outcome = new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed state change or an empty transfer cannot spend a finite reaction.
         // Check the final amount because an interrupt can change the recipient or its gauge.
-        if (effect.Action is EffectAction.PutState or EffectAction.TakeState && outcome.Value == 0)
+        if (effect.Action is EffectAction.PutState or EffectAction.TakeState or EffectAction.Raise && outcome.Value == 0)
             return default;
         if (moved == false || outcome.Value == 0 && RequiresGaugeChange(effect))
             what.SkipChange(effect);

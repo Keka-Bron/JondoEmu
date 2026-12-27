@@ -94,6 +94,10 @@ public sealed partial class Fight
         Dies(caster, target);
     }
 
+    // A revival during either death notification interrupts cleanup. The fighter
+    // still has its original listeners, including any reaction currently in use.
+    private readonly HashSet<Fighter> _pendingDeaths = [];
+
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead)
     {
@@ -102,11 +106,12 @@ public sealed partial class Fight
         if (!canRise)
             _outOfPlay.Add(dead);
         Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = canRise });
+        _pendingDeaths.Add(dead);
         Raise(FightEvent.Death, killer, dead);
-        if (dead.Alive)
+        if (!_pendingDeaths.Contains(dead))
             return;
         Raise(FightEvent.KnockedOut, killer, dead);
-        if (dead.Alive)
+        if (!_pendingDeaths.Remove(dead))
             return;
         if (!canRise)
             Raise(FightEvent.OutOfPlay, killer, dead);
@@ -152,15 +157,18 @@ public sealed partial class Fight
         if (target.Alive || !CanBeRaised(target) || !IsFree(target.Cell))
             return 0;
         target.Rise(health);
+        bool interrupted = _pendingDeaths.Remove(target);
+        int restored = target.Health;
         _fallen.Remove(target);
-        Show(caster, target, effect, target.Health);
+        Show(caster, target, effect, restored);
         Tell(new FighterBack(Id, NextNumber(), target.Id));
-        foreach (FightSpell passive in target.Who.Passives)
-            if (target.Present)
-                new SpellRun(this, passive).Stand(target);
+        if (!interrupted)
+            foreach (FightSpell passive in target.Who.Passives)
+                if (target.Present)
+                    new SpellRun(this, passive).Stand(target);
         if (target.Present)
             Moved(target, null);
-        return target.Health;
+        return restored;
     }
 
     /// <summary>Takes somebody up: from then on it goes wherever the other one does.</summary>
