@@ -31,6 +31,44 @@ public sealed class ChoiceEncounterTests
     }
 
     [Fact]
+    public void A_distance_draw_keeps_the_guaranteed_target_before_a_tie_at_the_limit()
+    {
+        var (fight, me, near, far) = Party();
+        near.Team = far.Team;
+        near.Cell = new Cell(1, 0, 0);
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, near.Who.Breed);
+        var tied = fight.Summon(far, call, near.Who, new Cell(2, 1, 0), far.Team, null)!;
+        var group = Does(EffectAction.GroupOnTargets, Enemy, 2, 1, 1, 1) with { Area = AreaShape.Circle, AreaSize = [4] };
+        var run = new SpellRun(fight, Spell(group) with { Inside = _ => [Hit] });
+        Assert.True(run.CanAffect(me, near));
+        Assert.False(run.CanAffect(me, far));
+        Assert.False(run.CanAffect(me, tied));
+        run.Go(me, near.Cell);
+        Assert.True(near.Health < 100);
+        Assert.NotEqual(far.Health < 100, tied.Health < 100);
+    }
+
+    [Theory]
+    [InlineData(1, 1, true)]
+    [InlineData(1, 2, false)]
+    [InlineData(0, 1, true)]
+    [InlineData(0, 2, false)]
+    public void A_distance_priority_is_applied_after_the_optional_shuffle(int shuffle, int order, bool nearest)
+    {
+        var (fight, me, first, second) = Party();
+        first.Team = second.Team;
+        first.Cell = new Cell(2, 0, 0);
+        var group = Does(EffectAction.GroupOnTargets, Enemy, 1, 1, shuffle, order) with { Area = AreaShape.Circle, AreaSize = [2] };
+        var run = new SpellRun(fight, Spell(group) with { Inside = _ => [Hit] });
+        Assert.Equal(nearest, run.CanAffect(me, first));
+        Assert.Equal(!nearest, run.CanAffect(me, second));
+        Assert.Equal(Party().Fight.Next(int.MaxValue), fight.Next(int.MaxValue));
+        run.Go(me, second.Cell);
+        Assert.Equal(nearest, first.Health < 100);
+        Assert.Equal(!nearest, second.Health < 100);
+    }
+
+    [Fact]
     public void A_random_subset_guarantees_no_specific_recipient_and_preview_preserves_the_draw()
     {
         var (fight, me, first, second) = Party();

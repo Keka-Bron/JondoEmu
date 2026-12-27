@@ -53,12 +53,18 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (effect.Action == EffectAction.GroupOnTargets && ValueOf(effect, 0, scene.Level) is > 0 and var most)
         {
             int order = ValueOf(effect, 3, scene.Level) ?? 0;
+            var ordered = Drawn(targets, other => other.Cell, scene.Caster, 0, order);
             if (ValueOf(effect, 2, scene.Level) is not (null or 1))
-                return Drawn(targets, other => other.Cell, scene.Caster, 0, order).Take(most);
-            var candidates = targets.ToList();
-            if (candidates.Count > most)
+                return ordered.Take(most);
+            var candidates = ordered.ToList();
+            if (candidates.Count <= most)
+                return candidates;
+            if (order is not (1 or 2))
                 return [];
-            return candidates;
+            // The shuffle breaks distance ties. Only a tie spanning the cutoff
+            // can displace an otherwise selected fighter.
+            int outside = Arena.Distance(candidates[most].Cell, scene.Caster.Cell);
+            return candidates.Take(most).TakeWhile(other => Arena.Distance(other.Cell, scene.Caster.Cell) != outside);
         }
         return effect.MostTargets > 0 ? targets.Take(effect.MostTargets) : targets;
     }
