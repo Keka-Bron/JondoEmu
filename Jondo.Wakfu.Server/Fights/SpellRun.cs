@@ -201,7 +201,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         && (effect.Targets.HasFlag(EffectTargets.EffectArea) || CellTests.Any(test => effect.Criterion.Contains(test, StringComparison.OrdinalIgnoreCase)));
 
     private static readonly string[] CellTests = ["IsTargetCellFree", "IsFreeCell", "CellContains", "HasLineOfSight", "HasValidPathToTarget", "IsObstacle",
-        "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea", "\"target\"", "'target'"];
+        "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea",
+        "GetDistanceBetweenTargetAndNearestAllyBeacon", "\"target\"", "'target'"];
 
     /// <summary>What needs a place more than somebody on it.</summary>
     private Outcome OnCell(SpellEffect effect, Scene scene, int deep)

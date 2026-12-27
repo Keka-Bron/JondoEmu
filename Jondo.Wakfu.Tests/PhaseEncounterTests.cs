@@ -294,11 +294,12 @@ public sealed class PhaseEncounterTests
         var here = Fight.RunFor(group, run);
         var (_, me, _, enemy) = Party();
         var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [enemy.Who], new HandClock(), _ => Task.CompletedTask)
-            { Against = group, Difficulty = here?.Level ?? 0 };
+            { Against = group, DungeonRun = here };
         foreach (var each in fight.Fighters)
         {
             var ask = new FightQuestions(fight, each, null, each.Cell, Spell(), 1);
             Assert.Equal(difficulty, ask.Answer("getdungeondifficulty", []));
+            Assert.Equal(dungeon == 7 ? 30 : 0, ask.Answer("dungeonminlevel", []));
         }
     }
 

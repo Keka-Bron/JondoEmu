@@ -96,7 +96,7 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
-    internal int Difficulty { get; init; }
+    internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this
     // encounter, even when the player still has a run in a different dungeon.

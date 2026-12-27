@@ -67,12 +67,83 @@ public sealed class CellEncounterTests
         Assert.Equal(84, me.Health);
     }
 
-    private static void Leave(Fight fight, Fighter me, int id, Cell cell)
+    private static void Leave(Fight fight, Fighter me, int id, Cell cell, string kind = "GLYPH")
     {
-        var row = new GroundArea(id, "GLYPH") { Shape = AreaShape.Point, Times = -1 };
+        var row = new GroundArea(id, kind) { Shape = AreaShape.Point, Times = -1 };
         var leave = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, id);
         new SpellRun(fight, Spell(leave) with { AreaOf = _ => row }).Go(me, cell);
     }
+
+    [Fact]
+    public void A_global_group_selects_only_the_named_area_even_under_a_fighter()
+    {
+        var (fight, me, _, rival) = Party();
+        Leave(fight, rival, 12, rival.Cell);
+        Leave(fight, me, 13, rival.Cell);
+        Leave(fight, me, 12, new Cell(1, 0, 0));
+        var group = Does(EffectAction.Group, EffectTargets.EffectArea | EffectTargets.AreasToo) with
+            { Area = AreaShape.Nothing, Criterion = "IsSpecific(12)" };
+        var remove = Does(EffectAction.ClearGround, EffectTargets.EffectArea, -1) with
+            { Criterion = "IsSpecific(12)" };
+        var hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 3);
+        new SpellRun(fight, Spell(group) with { Inside = _ => [hit] }).Go(me, me.Cell);
+        Assert.Equal(94, me.Health);
+        var ask = new FightQuestions(fight, me, rival, rival.Cell, Spell(), 1);
+        Assert.False(Criterion.Holds("IsSpecific(12)", ask.Answer));
+        new SpellRun(fight, Spell(remove)).Go(me, me.Cell);
+        Assert.Equal(13, Assert.Single(fight.Zones).Row.Id);
+    }
+
+    [Fact]
+    public void Glyph_and_wall_counts_follow_the_owner_and_update_when_an_area_is_removed()
+    {
+        var (fight, me, friend, rival) = Party();
+        Leave(fight, me, 1, me.Cell);
+        Leave(fight, me, 1, friend.Cell);
+        Leave(fight, friend, 1, friend.Cell);
+        Leave(fight, rival, 2, rival.Cell);
+        Leave(fight, me, 3, new Cell(1, 0, 0), "WALL");
+        Leave(fight, rival, 4, new Cell(2, 0, 0), "WALL");
+        var ask = new FightQuestions(fight, me, rival, rival.Cell, Spell(), 1);
+        Assert.True(Criterion.Holds("NbGlyphs(\"caster\") == 2 and NbGlyphs(\"target\") == 1", ask.Answer));
+        Assert.True(Criterion.Holds("NbWalls() == 1", ask.Answer));
+        fight.Clear(fight.Zones[0]);
+        Assert.True(Criterion.Holds("NbGlyphs(\"caster\") == 1", ask.Answer));
+        Assert.False(Criterion.Holds("NbGlyphs(\"triggeringTarget\") > 0", ask.Answer));
+    }
+
+    [Fact]
+    public void A_beacon_condition_is_evaluated_at_each_candidate_cell()
+    {
+        var (fight, me, friend, _) = Party();
+        Leave(fight, friend, 4, new Cell(1, 0, 0), "BEACON");
+        var draw = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 0, 0, 1) with
+        {
+            Area = AreaShape.Cross, AreaSize = [1],
+            Criterion = "GetDistanceBetweenTargetAndNearestAllyBeacon() == 0",
+        };
+        var hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 3);
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] }).Go(me, me.Cell);
+        Assert.Equal(97, me.Health);
+    }
+
+    [Fact]
+    public void Beacon_distance_uses_the_casters_side_and_the_aimed_cell()
+    {
+        var (fight, me, friend, rival) = Party();
+        var cell = new Cell(2, 0, 0);
+        var ask = new FightQuestions(fight, me, null, cell, Spell(), 1);
+        const string distance = "GetDistanceBetweenTargetAndNearestAllyBeacon()";
+        Leave(fight, rival, 1, cell, "BEACON");
+        Leave(fight, me, 2, cell);
+        Assert.True(Criterion.Holds(distance + " == -1", ask.Answer));
+        Leave(fight, me, 3, me.Cell, "BEACON");
+        Leave(fight, friend, 4, new Cell(2, 1, 0), "BEACON");
+        Assert.True(Criterion.Holds(distance + " == 1", ask.Answer));
+        fight.Clear(fight.Zones[^1]);
+        Assert.True(Criterion.Holds(distance + " == 2", ask.Answer));
+    }
+
 
     [Theory]
     [InlineData("GetEnnemyCountInRange(1, 2, \"target\")", 1)]

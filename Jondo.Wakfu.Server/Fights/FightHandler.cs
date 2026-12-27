@@ -266,7 +266,7 @@ public sealed partial class FightHandler(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
-                Against = group, Difficulty = run?.Level ?? 0 });
+                Against = group, DungeonRun = run });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>

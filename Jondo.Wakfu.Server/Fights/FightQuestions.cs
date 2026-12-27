@@ -87,7 +87,13 @@ internal sealed class FightQuestions(
             "istriggeredbymeleeeffect" => Yes(cause?.Effect?.Has(EffectMark.Close) == true),
             "istriggeredbyzoneeffect" => Yes(cause?.Effect?.Has(EffectMark.Area) == true),
             "istriggeredbyeffectwithrep" => Yes(cause?.Effect?.Marks.Contains((int)first) == true),
-            "isspecificarea" or "isownspecificarea" => Yes(ZoneOf(target) is { } zone && zone.Row.Id == (int)first && (name[2] != 'o' || zone.Caster == caster)),
+            "isspecific" or "isspecificarea" or "isownspecificarea" => Yes(ZoneOf(target) is { } zone
+                && zone.Row.Id == (int)first && (name != "isownspecificarea" || zone.Caster == caster)),
+            "nbglyphs" => fight.Zones.Count(each => each.Row.Kind == "GLYPH" && each.Caster == holder),
+            "nbwalls" => fight.Zones.Count(each => each.Row.Kind == "WALL" && each.Caster == holder),
+            "getdistancebetweentargetandnearestallybeacon" => fight.Zones
+                .Where(each => each.Row.Kind == "BEACON" && each.Caster.Team == caster.Team)
+                .Select(each => Arena.Distance(each.Cell, target?.Cell ?? cell)).DefaultIfEmpty(-1).Min(),
             "cellcontainsspecificeffectarea" => Yes(fight.Zones.Any(each => each.Row.Id == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isonspecificeffectarea" => Yes(who is not null && fight.Zones.Any(each =>
                 each.Row.Id == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
@@ -129,7 +135,8 @@ internal sealed class FightQuestions(
             "rangemax" => spell.MaxRange,
             "cost" => spell.Cost,
             "getfightmodel" => (int)fight.Kind,
-            "getdungeondifficulty" => fight.Difficulty,
+            "getdungeondifficulty" => fight.DungeonRun?.Level ?? 0,
+            "dungeonminlevel" => fight.DungeonRun?.Dungeon.Level ?? 0,
             "isinfight" => 1,
             "ispvp" => Yes(fight.Kind != FightKind.Monsters),
             "getmonstersinfight" => fight.Fighters.Count(each => each.Alive && !each.Gone && each.Who.Kind == ActorKind.Monster && (given.Count == 0 ? each.Summoner is null
