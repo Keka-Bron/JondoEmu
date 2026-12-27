@@ -286,7 +286,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             return InFight;
         }
 
-        if (fight.Current?.Who.Client != _me)
+        if (fight.Current is not { } now || Fight.PlayerOf(now) != _me) // what it has called may be its own to play as well
             return InFight;
         await PauseAsync(all.Pace.Thinking);
         try

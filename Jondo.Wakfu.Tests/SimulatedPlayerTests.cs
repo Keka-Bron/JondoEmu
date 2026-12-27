@@ -215,12 +215,27 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             fight.Fighters.Single(each => each.Id == own).SetHealth(10_000_000, most: true);      // it may be of any level, and beat it at once
             await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
             long its = 0;
-            for (int turns = 0; turns < 6 && !fight.Over; turns++)
+            Fighter? called = null;                      // what obeys whoever has called it: that is its to play too
+            bool obeyed = false;
+            for (int turns = 0; turns < 9 && !fight.Over; turns++)
             {
                 WireReader turn = await client.WaitForAsync("FighterTurnStart");
                 turn.Raw(turn.Left - 2 * sizeof(long));
-                if (turn.Long() == own)
+                long whose = turn.Long();
+                obeyed |= whose == called?.Id;
+                if (whose == own)
+                {
+                    if (called is null)
+                    {
+                        const int blackBowMeow = 7944;
+                        Fighter master = fight.Fighters.Single(each => each.Who.Client == bot);
+                        FightSpell card = new FightSpells(new SpellBook(MapTests.Client!), Monster.All(MapTests.Client!)).Of([blackBowMeow], 40)[0];
+                        new SpellRun(fight, card).Go(master, fight.Arena.Nearest(master.Cell).First(fight.IsFree));
+                        called = fight.Fighters.Single(each => each.Summoner == master && each.ActsAlone == false);
+                    }
+
                     await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());
+                }
                 else
                 {
                     long began = Stopwatch.GetTimestamp();
@@ -230,7 +245,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
                 }
             }
 
-            Assert.True(its > 0);
+            Assert.True(its > 0 && (obeyed || fight.Over));
             await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
             await UntilAsync(() => !_server.Parts.Fights.IsFighting(bot), "the duel over");
             await UntilAsync(() => bot.Walk.Count > 0, "it walks again");
