@@ -3,8 +3,11 @@ namespace Jondo.Wakfu.Server;
 /// <summary>What the server itself says, in the languages of the client; English for any other.</summary>
 internal static class Texts
 {
+    public static string NoPlayer(string language) => In(language,
+        "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
+
     public static string StaffUsage(string language) => In(language,
-        "Commands: .goto WORLD [X Y]", "Comandos: .goto MUNDO [X Y]", "Commandes : .goto MONDE [X Y]", "Comandos: .goto MUNDO [X Y]");
+        "Commands: .goto WORLD [X Y] · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle", "Commandes : .goto MONDE [X Y] · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle");
 
     public static string NoGround(string language) => In(language,
         "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.");

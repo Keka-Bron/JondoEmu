@@ -233,12 +233,13 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
 /// <param name="Characters">How many an account may have: its choice screen has no more places.</param>
 public sealed record SystemConfiguration(int Characters) : IToClient
 {
+    public bool PreviewShop { get; init; }
     private const int CharacterSlots = 16;
     public const int OgrestTarget = 150_000_000;
 
     private static readonly (int Option, string Value)[] Own =
     [
-        (15, "false"),      // there is no shop
+        (15, "false"),
         (613, OgrestTarget.ToString(System.Globalization.CultureInfo.InvariantCulture)), // ogrest.total.score
         (2006, "true"),     // a character keeps its name
         (2901, "true"),     // those who govern set the taxes; without it the client takes them all to be the same
@@ -248,7 +249,7 @@ public sealed record SystemConfiguration(int Characters) : IToClient
     {
         WireWriter options = new WireWriter().Int(Own.Length + 1);
         foreach (var (option, value) in Own.Append((CharacterSlots, Characters.ToString(System.Globalization.CultureInfo.InvariantCulture))))
-            options.Short(option).LongText(value);
+            options.Short(option).LongText(option == 15 && PreviewShop ? "true" : value);
         writer.Block(options.ToArray());
     }
 }
