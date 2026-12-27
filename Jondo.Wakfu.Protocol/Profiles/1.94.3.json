@@ -82,6 +82,7 @@
     "ElementsAppear": { "opcode": 12503, "class": "czF" },
     "ElementsPut": { "opcode": 13380, "class": "czC" },
     "ElementsGone": { "opcode": 12091, "class": "czD" },
+    "LootOfTheServer": { "opcode": 23913, "class": "cHv" },
     "KnownTravels": { "opcode": 13237, "class": "czb" },
     "ActorSpawn": { "opcode": 12081, "class": "cwA" },
     "ActorDespawn": { "opcode": 12638, "class": "cww" },

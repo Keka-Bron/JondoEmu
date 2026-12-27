@@ -73,6 +73,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         if (client.IsWelcome || client.Character is null)
             return;
         client.IsWelcome = true;
+        await client.SendAsync(new LootOfTheServer(1 + Rules().DropBonusPercent / 100f));
         if (Rules().WelcomeMessage is { Length: > 0 } words)
             await StaffCommands.SayAsync(client, words);
     }

@@ -15,7 +15,7 @@ namespace Jondo.Wakfu.Server.World;
 /// </summary>
 public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, Nations.IWakfuLands lands) : IAsyncDisposable
 {
-    private static readonly TimeSpan First = TimeSpan.FromSeconds(30), Between = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan First = TimeSpan.FromSeconds(5), Between = TimeSpan.FromMinutes(1);
 
     // Natural spawns in client 1.94.3, cross-checked against the timer column
     // at https://methodwakfu.com/pvm/les-archimonstres/ (see docs/qa/wakfu-environment-fr.md).
@@ -187,7 +187,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private async Task MindAsync(Zone zone)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (zone.Now is not null && (now >= zone.Until || zone.Inside.Count == 0))
+        if (zone.Now is not null && now >= zone.Until)        // it goes on while nobody is there, for whoever comes back
             await EndAsync(zone);
         else if (zone.Now is null && now >= zone.Until && zone.Inside.Count > 0)
             await BeginAsync(zone);
@@ -242,8 +242,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     internal static MonsterArea Pack(long world, Protector protector, IReadOnlyList<Place> ground, Challenge challenge, IReadOnlyList<int> kinds)
     {
-        bool alone = challenge.Kind is ChallengeKind.Touch or ChallengeKind.Archmonster;
-        bool horde = challenge.Kind == ChallengeKind.Hordes;
+        bool alone = challenge.Kind == ChallengeKind.Touch;
+        bool horde = challenge.Kind is ChallengeKind.Hordes or ChallengeKind.Archmonster;       // an archmonster has some of its own around it
         int leader = horde ? kinds[0] : 0;
         int[] followers = [.. kinds.Where(kind => kind != leader)];
         // Gather already places the leader in the first position.
@@ -277,7 +277,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             zone.Resources.UnionWith(await fields.ScatterAsync(resource, challenge.Of("ressourceStep"), ground, challenge.Of("ressourceQuantityToSpawn"), _dice));
         else
         {
-            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, KindsOf(challenge)), rare: challenge.Kind == ChallengeKind.Archmonster);
+            bool rare = challenge.Kind == ChallengeKind.Archmonster;
+            IReadOnlyList<int> kinds = KindsOf(challenge);
+            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, rare ? [kinds[0], .. territories.With(kinds[0])] : kinds), rare: rare);
             zone.Left.UnionWith(zone.Groups);
         }
 
@@ -288,9 +290,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         {
             // An archmonster stays on the map independently of subsequent quests.
             // Neither killing it nor leaving the zone changes its spawn clock.
-            if (zone.Groups.FirstOrDefault() is { } rare)
+            if (zone.Groups.FirstOrDefault() is { } come)
             {
-                int breed = rare.Monsters[0].Kind.Id;
+                int breed = come.Monsters[0].Kind.Id;
                 lands.RecordRare(zone.Protector.Id, breed, zone.Timers[breed] = zone.Began + RareDelay(breed));
             }
             zone.Now = null;

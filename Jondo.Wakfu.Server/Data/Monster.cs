@@ -22,7 +22,20 @@ public enum DropPlace
 /// <summary>What a monster may leave and how often, from 0 to 1.</summary>
 /// <param name="Stasis">The least it takes, as with the score.</param>
 /// <param name="Stele">Only as one of the winnings of a stele.</param>
-public readonly record struct MonsterDrop(int Item, double Rate, int Fewest = 1, int Most = 1, int Stasis = 0, bool Stele = false, DropPlace Only = DropPlace.Anywhere, int Score = 0);
+public readonly record struct MonsterDrop(int Item, double Rate, int Fewest = 1, int Most = 1, int Stasis = 0, bool Stele = false, DropPlace Only = DropPlace.Anywhere, int Score = 0)
+{
+    /// <summary>How many times it is tried in a fight, among all who win it; 0 is once for each of them.</summary>
+    public int Tries { get; init; }
+
+    /// <summary>The most that come of all the tries of a fight; 0 is no end.</summary>
+    public int Limit { get; init; }
+
+    /// <summary>Whether the item is a list to draw from.</summary>
+    public bool IsList { get; init; }
+
+    /// <summary>The prospecting it asks for.</summary>
+    public int Prospecting { get; init; }
+}
 
 /// <summary>What one can get of a monster that is about in the world.</summary>
 /// <param name="Craft">The craft it is for, and at which level of it.</param>
@@ -229,15 +242,16 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     private static MonsterDrop Drop(RowReader row)
     {
         int item = row.Int();
-        row.Byte();
-        int min = row.Short(), max = row.Short();
-        row.Short();
-        row.Bool();
-        row.Short();
+        int tries = row.Byte(), min = row.Short(), max = row.Short(), limit = row.Short();
+        bool list = row.Bool();
+        int prospecting = row.Short();
         double rate = row.Double();
         var conditions = row.Ints();
         row.Bool();
-        var drop = new MonsterDrop(item, rate, Math.Max(1, min), Math.Max(1, Math.Max(min, max)));
+        var drop = new MonsterDrop(item, rate, Math.Max(1, min), Math.Max(1, Math.Max(min, max)))
+        {
+            Tries = tries, Limit = limit, IsList = list, Prospecting = prospecting,
+        };
         for (int i = 0; i + 1 < conditions.Length; i += 2)
             drop = conditions[i] switch                  // 6, not known yet, and 8, of the Neo servers, are in no row
             {

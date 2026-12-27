@@ -36,6 +36,25 @@ public sealed class RewardTests
     }
 
     [Fact]
+    public void Some_things_are_tried_so_many_times_among_all_the_winners()
+    {
+        Monster rich = new(17, 1, 20, 20) { Drops = [new(10, 1) { Tries = 100 }, new(20, 1) { Tries = 1 }, new(30, 1) { Tries = -1, Limit = 1 }, new(40, 1, 10, 10) { Tries = -1 }] };
+        var (luck, shared) = (new Random(5), new SharedTries(3));
+        Dictionary<int, int>[] all = [.. Enumerable.Range(0, 3).Select(_ => Loot.Of([rich, rich], 0, luck, shared: shared).ToDictionary(each => each.Item, each => each.Quantity))];
+        Assert.Equal(200, all.Sum(each => each[10]));
+        Assert.All(all, each => Assert.InRange(each[10], 40, 95));
+        Assert.Equal(2, all.Sum(each => each.GetValueOrDefault(20)));
+        Assert.All(all, each => Assert.Equal((1, 20), (each[30], each[40])));
+    }
+
+    [Fact]
+    public void Outside_it_is_as_in_the_second_level_of_stasis()
+    {
+        Monster rare = new(17, 1, 20, 20) { Drops = [new(10, 1, Stasis: 2), new(20, 1, Stasis: 3)] };
+        Assert.Equal([(10, 1)], Loot.Of([rare], 0, new Random(1)));
+    }
+
+    [Fact]
     public void Some_things_are_only_left_in_some_places()
     {
         MonsterDrop[] drops =
