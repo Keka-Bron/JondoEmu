@@ -218,7 +218,9 @@ namespace Jondo.Unity.Server.Managers
             var log = new QuestLog(_book,
                 () => SessionContext.State.CharacterLevel,
                 () => SessionContext.State.MapId,
-                op => Almanax.Scalar(op) ?? facts.Scalar(op),
+                op => OsatopiaSeason.Enabled && op == "SC" ? 5 :
+                      OsatopiaSeason.Enabled && op == "ST" ? 7 :
+                      Almanax.Scalar(op) ?? facts.Scalar(op),
                 achievement => SessionContext.State.Achievements?.Has(achievement) ?? false,
                 (op, key, flag) => facts.Count(op, key, flag));
 
@@ -2138,10 +2140,18 @@ namespace Jondo.Unity.Server.Managers
                 if (objective.Id != objectiveId) continue;
                 if (!Revealed(step, objective, run)) return false;
                 if (!MapClearForReply(Bindings.Of(objectiveId), session.MapId, MobSpawnManager.HasGroups)) return false;
+                int reward = 0;
+                if (OsatopiaSeason.Enabled && questId == OsatopiaSeason.DailyQuest)
+                {
+                    reward = OsatopiaSeason.DailyReward();
+                    if (reward == 0 || session.MapId != objective.MapId ||
+                        session.State.OpenDialogueNpcId != objective.NpcId) return false;
+                }
                 if (objective.ItemId != 0 && !await HandOverAsync(session, objective)) return false;
                 if (objective.SoulMonster != 0 && !await HandOverSoulsAsync(session, objective)) return false;
                 if (!await UsedWithWhatItTakesAsync(session, objectiveId)) return false;
                 await TickAsync(session, questId, objectiveId);
+                if (reward != 0 && run.Finished) await OsatopiaSeason.GrantAsync(session, reward);
                 // Whoever the use brings out: the spirit the holy water calls up.
                 var used = Bindings.Of(objectiveId);
                 if (used != null && used.Kind == QuestBindingKind.Use && used.ShowsNpc != 0)
@@ -3078,7 +3088,8 @@ namespace Jondo.Unity.Server.Managers
         /// the same one be taken again the moment it was handed in.
         /// </summary>
         private static bool OfferedAlreadyToday(int questId)
-            => QuestLog.IsShellHunt(questId) ? VulkaniaShells.TicketCoolingDown(SessionContext.Current)
+            => OsatopiaSeason.Enabled && questId == OsatopiaSeason.DailyQuest ? OsatopiaSeason.DailyReward() == 0
+                : QuestLog.IsShellHunt(questId) ? VulkaniaShells.TicketCoolingDown(SessionContext.Current)
                 : Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
 
         /// <summary>Whether this character may take that quest now: not in hand, allowed, and not an offering already made today.</summary>

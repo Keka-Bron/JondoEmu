@@ -1,0 +1,272 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Runtime.CompilerServices;
+using System.Linq;
+using Jondo.Unity.World.Fights;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Quests;
+
+namespace Jondo.Unity.Server.Managers;
+
+internal static class OsatopiaSeason
+{
+    internal const int DailyQuest = 2456;
+    internal sealed record Specimen(int Weight, int Item, int[] States, string Look, int[] Spells, int[] Capture);
+    internal sealed record Variant(int Weight, Specimen[] Outcomes);
+    internal sealed record Summon(int Monster, int Grade, int[] States);
+    internal sealed record Team(int Trainer, Summon[] Summons);
+    internal static readonly System.Collections.Generic.Dictionary<int, Team> Teams = new();
+    internal const int Wild = 7557;
+    private static int[] wildAreas = [];
+    // MapManager maps the historic Champs (444) to the current client
+    // subarea 20663. Only the event roster uses the historical identifier.
+    internal static int Habitat(int subArea) => subArea == 20663 ? 444 : subArea;
+    internal static bool WildArea(int subArea) => Array.IndexOf(wildAreas, Habitat(subArea)) >= 0;
+    private static Variant[] variants = Array.Empty<Variant>();
+    private static readonly ConditionalWeakTable<Fighter, Specimen> revealed = new();
+    internal static readonly bool Enabled;
+
+    // Run after all static collection initializers, including the consumable
+    // table, so none of them can overwrite what the catalogue just supplied.
+    static OsatopiaSeason() => Enabled = HasCatalogue();
+
+    private static bool HasCatalogue()
+    {
+        var path = Environment.GetEnvironmentVariable("JONDO_OSATOPIA_CATALOGUE");
+        if (string.IsNullOrEmpty(path)) return false;
+        using var data = JsonDocument.Parse(File.ReadAllBytes(path));
+        var revision = data.RootElement.GetProperty("revision").GetString();
+        if (revision == "9217317bf5f5320d2cb33336f29e9298cb661544" &&
+            data.RootElement.GetProperty("season").GetInt32() == 7)
+        {
+            OsatopiaDeck.Load(data.RootElement.GetProperty("deck"), starters: true);
+            return true;
+        }
+        if (revision != "086f8d6372a84511006e31d569b79f15efa2b7de")
+            return false;
+        var parsed = data.RootElement.GetProperty("variants").Deserialize<Variant[]>(
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        if (parsed is not { Length: 2 } || parsed.Sum(x => x.Weight) != 100 ||
+            parsed.Any(x => x.Weight <= 0 || x.Outcomes.Length != 7 || x.Outcomes.Sum(o => o.Weight) != 100 ||
+                x.Outcomes.Any(o => o.Weight <= 0 || o.Spells.Length != 3 || o.Capture.Length != 7 ||
+                    o.Capture[0] != 50 || o.Item <= 0 || o.States.Length == 0)))
+            throw new InvalidDataException("Invalid Incarnam capture table");
+        var teams = data.RootElement.GetProperty("teams").Deserialize<Team[]>(
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        foreach (var team in teams ?? throw new InvalidDataException("Missing Osatopia teams"))
+            Teams.Add(team.Trainer,team);
+        if (data.RootElement.TryGetProperty("deck", out var deck)) OsatopiaDeck.Load(deck);
+        var wild = data.RootElement.GetProperty("monsters").EnumerateArray()
+            .Single(m => m.GetProperty("id").GetInt32() == Wild);
+        var areas = wild.GetProperty("subareas").EnumerateArray().Select(a => a.GetInt32()).ToArray();
+        if (!areas.Order().SequenceEqual(new[] {442,443,444,445,449,450,778}))
+            throw new InvalidDataException("Invalid Incarnam habitats");
+        wildAreas = areas;
+        if (data.RootElement.TryGetProperty("treats",out var foods))
+        {
+            var entries = foods.Deserialize<Treat[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (entries is not {Length:7} || entries.Any(row => !ValidTreat(row)) ||
+                entries.Select(row => row.Item).Distinct().Count()!=7 ||
+                parsed.SelectMany(v => v.Outcomes).Any(o => !o.Capture.SequenceEqual(new[]{50,60,70,80,90,100,100})) ||
+                parsed.SelectMany(v => v.Outcomes).GroupBy(o => o.States[0]).Any(g =>
+                    g.Count()!=2 || g.Count(o => o.States.Contains(4958))!=1))
+                throw new InvalidDataException("Invalid capture bonuses");
+            treats = entries;
+        }
+        variants = parsed;
+        return true;
+    }
+
+    internal static T Draw<T>(T[] choices, Func<T,int> weight, int roll)
+    {
+        if ((uint)roll >= 100) throw new ArgumentOutOfRangeException(nameof(roll));
+        foreach (var choice in choices)
+            if ((roll -= weight(choice)) < 0) return choice;
+        throw new InvalidDataException("Incomplete Osatopia roll");
+    }
+
+    // Reveal once per fight, never separately for each receiving player.
+    internal static void Reveal(Fighter wild)
+    {
+        if (!Enabled || variants.Length == 0 || wild.MonsterId != 7557) return;
+        var variant = Draw(variants, v => v.Weight, Random.Shared.Next(100));
+        var form = Draw(variant.Outcomes, v => v.Weight, Random.Shared.Next(100));
+        wild.Look = form.Look;
+        wild.LookBoneId = int.Parse(form.Look.Trim('{','}').Split('|')[0]);
+        wild.SpellIds = form.Spells.ToList();
+        foreach (var state in form.States) wild.Buffs.PonerEstado(state);
+        revealed.Add(wild, form);
+    }
+
+    internal sealed record Treat(int Item, int Spell, int Tier, bool Kroma);
+    private static Treat[] treats = [];
+    // The effect belongs to a fighter in this fight. Kroma changes the living
+    // specimen for the whole party, while the capture bonus belongs to the caster.
+    private static readonly ConditionalWeakTable<FightInstance,
+        System.Collections.Concurrent.ConcurrentDictionary<long, int>> used = new();
+
+    internal static bool ValidTreat(Treat row) => (row.Item,row.Spell,row.Tier,row.Kroma) is
+        (29338,28342,1,false) or (29339,28343,2,false) or (29340,28344,3,false) or
+        (29341,28345,4,false) or (29109,27991,5,false) or (29377,28482,5,false) or
+        (29337,28323,6,true);
+
+    internal static long? ItemSeason(string op, bool eighth) => eighth ? op switch
+    {
+        "SC" => 5,
+        "ST" => 7,
+        _ => null
+    } : null;
+    internal static long? ItemSeason(string op) => ItemSeason(op, variants.Length != 0);
+
+    internal static Treat? TreatSpell(int spell)
+        => treats.Length == 0 ? null : Array.Find(treats, r => r.Spell == spell);
+
+    internal static Treat? WornTreat(GameSession session)
+    {
+        if (treats.Length == 0 || session == null) return null;
+        var item = Equipment.All(session).FirstOrDefault(i =>
+            i.Position == RideCapture.ConsumableSlot && i.Quantity > 0);
+        return item == null ? null : Array.Find(treats, r => r.Item == item.Template);
+    }
+
+    internal static bool ValidTarget(Treat treat, bool alive, bool kroma)
+        => !treat.Kroma || (alive && !kroma);
+
+    internal static bool CanFeed(FightInstance fight, Fighter caster, Treat treat)
+    {
+        if (caster.EsInvocado || caster.IsPlayedAlly || caster.IsMonster || caster.IncarnatedMonster != 0 ||
+            caster.Id != SessionContext.State.CharacterId || WornTreat(SessionContext.Current) != treat ||
+            (used.TryGetValue(fight, out var record) && record.ContainsKey(caster.Id))) return false;
+        return fight.Todos.Any(w => revealed.TryGetValue(w, out var wild) &&
+            ValidTarget(treat, w.IsAlive, wild.States.Contains(4958)));
+    }
+
+    internal static async System.Threading.Tasks.Task<bool> FeedAsync(
+        FightInstance fight, Fighter caster, Treat treat)
+    {
+        if (!CanFeed(fight,caster,treat)) return false;
+        var owner = SessionContext.Current;
+        var item = Equipment.All(owner).FirstOrDefault(i => i.Position == RideCapture.ConsumableSlot &&
+            i.Template == treat.Item && i.Quantity > 0);
+        if (item == null) return false;
+        var record = used.GetOrCreateValue(fight);
+        if (!record.TryAdd(caster.Id,treat.Tier)) return false;
+        int left = item.Quantity - 1;
+        if (!DatabaseManager.DestroyCharacterItem(owner.CharacterId,item.Uid,1))
+        {
+            record.TryRemove(caster.Id,out _);
+            return false;
+        }
+        Equipment.Remove(owner,item.Uid,1);
+        if (treat.Kroma)
+        {
+            foreach (var target in fight.Todos)
+            {
+                if (!target.IsAlive || !revealed.TryGetValue(target,out var old) || old.States.Contains(4958)) continue;
+                var replacement = variants.SelectMany(v=>v.Outcomes).Single(o =>
+                    o.States.Contains(4958) && o.States[0] == old.States[0]);
+                target.Buffs.PonerEstado(4958);
+                revealed.Remove(target);
+                revealed.Add(target,replacement);
+            }
+        }
+        await owner.SendAsync(InventoryMessages.StackRemaining(item.Uid,left));
+        await InventoryMessages.WeighAsync(owner);
+        Console.WriteLine($"[Osatopia] Treat {treat.Item} grade {treat.Tier} stack {left}.");
+        return true;
+    }
+
+    internal static int RollCapture(Specimen form, int tier, int roll)
+    {
+        if ((uint)tier >= (uint)form.Capture.Length || (uint)roll >= 100)
+            throw new ArgumentOutOfRangeException();
+        // Kroma must be used before the kill. Already dead ordinary
+        // specimens do not turn into guaranteed rewards retroactively.
+        if (tier == 6 && !form.States.Contains(4958)) tier = 0;
+        return roll < form.Capture[tier] ? form.Item : 0;
+    }
+
+    internal static int Capture(FightInstance fight, Fighter wild, long owner)
+    {
+        if (wild.MonsterId != Wild || !revealed.TryGetValue(wild, out var form)) return 0;
+        int tier = 0;
+        if (used.TryGetValue(fight,out var record)) record.TryGetValue(owner,out tier);
+        return RollCapture(form,tier,Random.Shared.Next(100));
+    }
+    // Each successive Spiritite replaces the previous alteration with the
+    // cumulative percentage. Never add two tiers, even on a migrated save.
+    internal static int SpirititeTier(System.Collections.Generic.IEnumerable<int> active)
+        => active.Where(id => id is >= 400 and <= 405).DefaultIfEmpty(0).Max();
+
+    internal static int SpellBonus(long owner)
+    {
+        if (!Enabled || variants.Length == 0 || owner <= 0) return 0;
+        int tier = SpirititeTier(Alterations.Of(owner).Select(a => a.Id));
+        if (tier == 0 || AlterationCatalogue.Of(tier) is not { } entry) return 0;
+        foreach (var effect in entry.Effects)
+            if (effect.Effect == 2812 && effect.Sheet is > 0 and <= 30)
+                return (int)effect.Sheet;
+        return 0;
+    }
+
+    internal static bool RequiresDailyReward(int starts, int quest, int objective)
+        => starts == DailyQuest || quest == DailyQuest && objective == 18595;
+
+    internal static int DailyReward()
+    {
+        if (!Enabled || variants.Length == 0) return 0;
+        var calendar = Environment.GetEnvironmentVariable("JONDO_OSATOPIA_CALENDAR");
+        if (string.IsNullOrEmpty(calendar)) return 0;
+        string day = QuestResets.Daily(QuestLog.Clock()).ToString("yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture);
+        return ScheduledReward(calendar, day, AlterationCatalogue.Of);
+    }
+
+    internal static int ScheduledReward(string calendar, string day,
+        Func<int, AlterationCatalogue.Definition?> lookup)
+    {
+        foreach (var entry in calendar.Split(','))
+        {
+            var pair = entry.Split('=');
+            if (pair.Length != 2 || pair[0] != day || !int.TryParse(pair[1], out int id)) continue;
+            if (id is not (29 or 30 or 31)) return 0;
+            var bonus = lookup(id);
+            if (bonus == null || bonus.Id != id || bonus.Category != 9) return 0;
+            // Do not debit five Osatons for a stale catalogue or an unsupported effect.
+            var (criterion, value) = id switch { 30 => ("Mt=0", 150), 31 => ("Mt=1", 200), _ => ("", 125) };
+            return bonus.Criterion == criterion && bonus.Effects.Count == 2 &&
+                   bonus.Effects.Any(e => e.Effect == 176 && e.Sheet == value) &&
+                   bonus.Effects.Any(e => e.Effect == AlterationCatalogue.Expiry && Alterations.CountOf(e) == 1440)
+                ? id : 0;
+        }
+        return 0;
+    }
+
+    // Mt checks the owner's roleplay map, even while a fight uses a separate arena.
+    internal static bool MatchesArea(int bonus, bool? dungeon) => bonus switch
+    {
+        30 => dungeon == false,
+        31 => dungeon == true,
+        _ => true
+    };
+
+    internal static bool AppliesToOwner(long characterId, int bonus)
+    {
+        if (bonus is not (30 or 31) || !Enabled || variants.Length == 0) return true;
+        var owner = SessionContext.Current;
+        if (owner.CharacterId != characterId) owner = SessionRegistry.FindByCharacter(characterId);
+        long map = owner?.State is { IsInFight: true, RoleplayMapId: > 0 } state ? state.RoleplayMapId : owner?.MapId ?? 0;
+        return MatchesArea(bonus, map > 0 && DungeonManager.IsLoaded ? DungeonManager.OfRoom(map) != null : null);
+    }
+
+    internal static bool RefreshOnArrival(long characterId)
+        => Enabled && variants.Length != 0 && (Alterations.Has(characterId, 30) || Alterations.Has(characterId, 31));
+
+    internal static async System.Threading.Tasks.Task GrantAsync(GameSession session, int id)
+    {
+        long end = DateTimeOffset.UtcNow.AddHours(24).ToUnixTimeMilliseconds();
+        await Handlers.AlterationHandler.GainAsync(session, id, end);
+        await CharacteristicsMessages.Live.SendAsync(session);
+    }
+}

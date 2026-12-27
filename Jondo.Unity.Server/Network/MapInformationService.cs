@@ -165,6 +165,8 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
             // then sees the character as he arrives.
             using (SessionContext.Push(session))
                 await Managers.FightWinAlterations.OnSubAreaEnteredAsync(session, subAreaId);
+            if (Managers.OsatopiaSeason.RefreshOnArrival(session.CharacterId))
+                await CharacteristicsMessages.Live.SendAsync(session);
             await Managers.Quests.OnMapEnteredAsync(session, enteredMap, subAreaId);
             if (!conditional || session.MapId != enteredMap || session.State.IsInFight)
                 return false;

@@ -47,6 +47,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var (text, channel, links) = request;
             if (string.IsNullOrWhiteSpace(text) || !Enum.IsDefined(channel) ||
+                await Managers.OsatopiaDeck.Command(speaker, text) ||
                 await CommandHandler.TryHandleAsync(speaker, text)) return;
 
             long me = speaker.CharacterId;

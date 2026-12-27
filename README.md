@@ -649,9 +649,9 @@ Full list in **`docs/alliances.md`**.
 **1,976 quests**, with their 2,225 steps and 15,547 objectives.
 
 <!-- quest-status:start -->
-Quests played end to end in the game client — each step, conversation, NPC, item, interactive and
-reward checked against the guides and the client's own data. The rest are in the game but not yet
-played through.
+The table counts quests completed in the game client, grouped by the 3.6 catalogue.
+Some runs use isolated test fixtures, including travel shortcuts and boosted characters.
+The reports below describe the checks, references and remaining limits for each area.
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -697,10 +697,13 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| Temporis (temporary servers only) | `░░░░░░░░░░` **0%** | 0/10 |
-| **All quests** | **99.5%** | **1966/1976** |
+| Temporis (temporary servers only) | `██████████` **100%** | 10/10 |
+| **All quests** | **100%** | **1976/1976** |
 
-The ten Temporis quests can only be taken on a Temporis server. The 20 quests that client 3.8.2.5 adds have been played in that client too.
+[Temporis validation](docs/temporis-quest-validation.md) covers one quest in Osatopia and nine in Osatopia 2.
+These require [separate temporary worlds](AssetImport/Osatopia/README.md), disabled by default.
+The percentage measures quest completions. Seasonal content and balance still have gaps.
+The 20 additional quests played on client 3.8.2.5 are counted separately.
 
 [Bonta alignment](docs/bonta-alignment-quest-validation.md) covers missions 8–9 and 27–100, the fifteen order quests, final rewards and the limits of assisted client testing.
 

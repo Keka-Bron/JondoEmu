@@ -237,7 +237,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var active in Of(characterId))
             {
                 var definition = AlterationCatalogue.Of(active.Id);
-                if (definition == null) continue;
+                if (definition == null || !OsatopiaSeason.AppliesToOwner(characterId, active.Id)) continue;
                 foreach (var effect in definition.Effects)
                 {
                     if (!EffectTable.TryGet(effect.Effect, out var what) || what.Characteristic == 0) continue;

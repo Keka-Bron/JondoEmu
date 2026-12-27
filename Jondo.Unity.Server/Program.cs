@@ -22,7 +22,8 @@ namespace Jondo.Unity.Server
             // Started again by the one before it, to apply its settings: it waits for that one to be gone.
             WaitForThePreviousRun(args);
 
-            if (!Contract.CogerElSitio("JondoEmuServidor"))
+            TemporisHost.Identify(args);
+            if (!Contract.CogerElSitio(TemporisHost.InstanceName))
             {
                 Console.WriteLine("[!] There is already a Jondo server running in this session. This one closes.");
                 Thread.Sleep(2500);
@@ -30,11 +31,12 @@ namespace Jondo.Unity.Server
             }
 
             // The launcher's updater asks it to close this way before replacing its files.
-            using var stopSignal = Contract.ListenForStop("JondoEmuServidor", () => RequestShutdown("the updater asked"));
+            using var stopSignal = Contract.ListenForStop(TemporisHost.InstanceName, () => RequestShutdown("the updater asked"));
 
             try
             {
-                _headless = UI.ServerLaunch.Headless(args);
+                TemporisHost.WatchParent();
+                _headless = TemporisHost.Season != 0 || UI.ServerLaunch.Headless(args);
                 // A last stop when the process ends another way (a closed console window, a kill).
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => StopServices();
                 Console.CancelKeyPress += (_, e) =>
@@ -303,13 +305,17 @@ namespace Jondo.Unity.Server
                     Console.WriteLine("[!] Public binding does not encrypt traffic. Use it only on " +
                                       "a trusted network or behind a VPN/tunnel.");
                 }
-                HaapiServer.Start(Launcher.ServerPorts.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
-                ZaapServer.Start(Launcher.ServerPorts.Zaap);
-                GameServerProxy.Start(Launcher.ServerPorts.Game);
-                GameNodeProxy.Start(Launcher.ServerPorts.GameNode);
-                ChatServer.Start(Launcher.ServerPorts.Chat);
-                Dofus2.Dofus2Frontend.Start();
-                Wakfu.WakfuFrontend.Start();
+                var ports = TemporisHost.PortsFor(TemporisHost.Season);
+                HaapiServer.Start(ports.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
+                ZaapServer.Start(ports.Zaap);
+                GameServerProxy.Start(ports.Game);
+                GameNodeProxy.Start(ports.GameNode);
+                ChatServer.Start(ports.Chat);
+                if (TemporisHost.Season == 0)
+                {
+                    Dofus2.Dofus2Frontend.Start();
+                    Wakfu.WakfuFrontend.Start();
+                }
             }
             catch (Exception ex)
             {
@@ -389,6 +395,7 @@ namespace Jondo.Unity.Server
                 Console.ResetColor();
             }
 
+            await using var seasons = IsShuttingDown ? null : TemporisHost.Start(ServerSettings.Current, Paths.Root);
             await ShutdownRequested;
         }
 

@@ -89,6 +89,8 @@ internal sealed class ServerSettingsView : SettingsForm
             lobbyMax);
         lobbyMax.IsEnabled = s.EnableLobbyBots;
         var world = Card("World",
+            Toggle("TemporisVII", "TemporisVIIHint", s.EnableTemporisVII, v => s.EnableTemporisVII = v),
+            Toggle("TemporisVIII", "TemporisVIIIHint", s.EnableTemporisVIII, v => s.EnableTemporisVIII = v),
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
