@@ -2,6 +2,7 @@ using Jondo.Unity.Launcher;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Quests;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
@@ -49,6 +50,20 @@ public sealed class TemporisArrivalTests
         }
         try
         {
+            // The classic world has the quest steps but no event bindings. Supply
+            // the missing row in memory only. A staged world uses its real row.
+            if (QuestEngine.Bindings.Of(objective) == null)
+                QuestEngine.Bindings.Add(new QuestBinding
+                {
+                    QuestId = quest, ObjectiveId = objective, Kind = QuestBindingKind.Enter,
+                    MapId = target,
+                    AfterObjectives = objective switch
+                    {
+                        18996 => new[] { 18995 },
+                        19016 => new[] { 19015 },
+                        _ => Array.Empty<int>()
+                    }
+                });
             QuestEngine.LoadFrom(character);
             var log = QuestEngine.Log!;
             if (prior.Length > 0)
@@ -71,6 +86,7 @@ public sealed class TemporisArrivalTests
         }
         finally
         {
+            QuestEngine.ReloadContent();
             ClearFixture();
         }
     }
