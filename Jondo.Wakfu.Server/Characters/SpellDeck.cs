@@ -50,6 +50,6 @@ public static class SpellDeck
     private static bool Fits(Dictionary<int, Spell> own, bool passive, int open, HashSet<int> seen, int id, int slot) =>
         id == 0 || slot < open && own.TryGetValue(id, out Spell? known) && known.IsPassive == passive && seen.Add(id);
 
-    private static int PlacesFor(int breed, int level, bool passive) => passive ? PassivePlaces.Count(from => from <= level)
+    internal static int PlacesFor(int breed, int level, bool passive) => passive ? PassivePlaces.Count(from => from <= level)
         : breed == Bellaphone ? BellaphonePlaces : ActivePlaces.Count(from => from <= level);
 }

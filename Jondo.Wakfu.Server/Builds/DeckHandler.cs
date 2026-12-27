@@ -20,17 +20,26 @@ public sealed class DeckHandler(FightHandler fights, Action<string> log)
             return;
         int level = Experience.LevelAt(character.Experience);
         Build build = builds.Current;
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, level, build);
         bool passive = book.Spell(spell)?.IsPassive == true;
-        deck = passive ? deck with { Passive = With(deck.Passive, spell, place) } : deck with { Active = With(deck.Active, spell, place) };
-        if (index != build.Index || place < 0 || !SpellDeck.Allows(book, character.Breed, level, deck) || !fights.IsTakingPlace(client))
+        if (index != build.Index || place < 0 || place >= SpellDeck.PlacesFor(character.Breed, level, passive)
+            || !fights.IsTakingPlace(client) || spell != 0 && !book.Of(character.Breed, level).Any(known => known.Id == spell))
         {
             log($"character {character.Id} cannot put spell {spell} at {place} now");
             await client.SendAsync(new DeckRefused());
             return;
         }
 
-        builds.Save(build with { Active = deck.Active, Passive = deck.Passive });
+        // Only the edited list becomes explicit. Its hidden slots still belong to the saved build.
+        var saved = passive ? build.Passive : build.Active;
+        if (saved is null)
+        {
+            DeckSheet defaults = SpellDeck.Of(book, character.Breed, level, build);
+            saved = passive ? defaults.Passive : defaults.Active;
+        }
+        var changed = With(saved, spell, place);
+        Build updated = passive ? build with { Passive = changed } : build with { Active = changed };
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, level, updated);
+        builds.Save(updated);
         await fights.RearmAsync(client, character.Id);
         await client.SendAsync(new DeckNow(character.Id, deck));
     }
@@ -38,11 +47,10 @@ public sealed class DeckHandler(FightHandler fights, Action<string> log)
     /// <summary>A deck with a spell in a place; it leaves the one it had, and whatever was there leaves the deck.</summary>
     private static IReadOnlyList<int> With(IReadOnlyList<int> deck, int spell, int place)
     {
-        const int most = 32;
-        int[] all = new int[Math.Max(deck.Count, Math.Clamp(place, 0, most) + 1)];
+        int[] all = new int[Math.Max(deck.Count, place + 1)];
         for (int at = 0; at < deck.Count; at++)
             all[at] = deck[at] == spell ? 0 : deck[at];
-        all[Math.Clamp(place, 0, most)] = spell;
+        all[place] = spell;
         return all;
     }
 }
