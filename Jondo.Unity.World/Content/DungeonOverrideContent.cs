@@ -25,7 +25,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> Fields = new(StringComparer.Ordinal)
         {
             "name", "minLevel", "optimalLevel", "difficulty", "entrance", "exit", "rooms",
-            "bosses", "keyring", "required", "autoGroup", "quarry", "roster", "empty", "sizes",
+            "bosses", "keyring", "required", "autoGroup", "quarry", "roster", "empty", "sizes", "lineups",
         };
         private static readonly HashSet<string> AuthoredOnly = new(StringComparer.Ordinal)
         {
@@ -75,6 +75,19 @@ namespace Jondo.Unity.World.Content
             return true;
         }
 
+        /// <summary>Ordered groups of [monster, grade] pairs. The sixth grade is used by Skeunk's sisters.</summary>
+        private static bool RoomLineups(JsonNode node)
+        {
+            if (node is not JsonObject rooms) return false;
+            foreach (var room in rooms)
+                if (!long.TryParse(room.Key, NumberStyles.None, CultureInfo.InvariantCulture, out long map) ||
+                    map <= 0 || room.Value is not JsonArray group || group.Count is < 1 or > MaxRoomSize ||
+                    group.Any(pair => pair is not JsonArray member || member.Count != 2 || !Int(member[0], 1)
+                        || !Int(member[1], 1) || !member[1]!.AsValue().TryGetValue<int>(out int grade) || grade > 6))
+                    return false;
+            return true;
+        }
+
         /// <summary>Room → monsters beside its bosses by fighters (1, 2, ..., the last repeating), each 1 to <see cref="MaxRoomSize"/>.</summary>
         private static bool RoomSizes(JsonNode node)
         {
@@ -105,6 +118,7 @@ namespace Jondo.Unity.World.Content
                     "entrance" or "exit" => Long(field.Value, 0),
                     "rooms" or "empty" => field.Value is JsonArray rooms && rooms.All(room => Long(room, 1)),
                     "sizes" => RoomSizes(field.Value),
+                    "lineups" => RoomLineups(field.Value),
                     "bosses" => field.Value is JsonArray bosses && bosses.All(boss => Int(boss, 1)),
                     "required" => Requirements(field.Value),
                     "quarry" or "roster" => MonsterRooms(field.Value),

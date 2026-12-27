@@ -63,6 +63,18 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 760, "map": 107486208, "opening": 3143, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html",
+      "lines": [
+        {"message": 3143, "choices": [{"reply": 2766, "next": 3144, "criterion": "EM>780,0,d&PO=7935&PO=7936&PO=7937&PO=7938"}, {"reply": 24655, "criterion": "EM<780,1,d|PO!7935|PO!7936|PO!7937|PO!7938", "teleport": 63310595, "cell": 328}]},
+        {"message": 3144, "choices": [{"reply": 6628, "criterion": "EM>780,0,d&PO=7935&PO=7936&PO=7937&PO=7938", "takesAll": [7935, 7936, 7937, 7938], "gives": 8072, "marks": 99009056, "teleport": 63310595, "cell": 328}]}
+      ]},
+    {"npc": 763, "map": 107486208, "opening": 3147, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html",
+      "lines": [
+        {"message": 3147, "choices": [{"reply": 2768, "next": 3148, "criterion": "EM>780,0,d&PT!364&PT!24007"}, {"reply": 78069}]},
+        {"message": 3148, "choices": [{"reply": 2769, "next": 3149, "criterion": "EM>780,0,d&PT!364&PT!24007"}, {"reply": 78072}]},
+        {"message": 3149, "choices": [{"reply": 2770, "next": 57339, "criterion": "EM>780,0,d&PT!364&PT!24007&PO>8064,9&PO>8075,9&PO>8076,9&PO>8077,9"}, {"reply": 78071}]},
+        {"message": 57339, "choices": [{"reply": 78070, "criterion": "EM>780,0,d&PT!364&PT!24007&PO>8064,9&PO>8075,9&PO>8076,9&PO>8077,9", "takesAll": [8064, 8075, 8076, 8077], "takesCount": 10, "teaches": 364}]}
+      ]},
     {"npc": 2450, "map": 134220800, "opening": 18933, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html",
       "lines": [
         {"message": 18933, "choices": [{"reply": 22597, "next": 18935, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107"}, {"reply": 22600, "next": 18934, "criterion": "OA!1107&(OA!1103|OA!1104|OA!1105|OA!1106)"}, {"reply": 22596}]},

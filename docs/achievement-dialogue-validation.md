@@ -38,3 +38,23 @@ On a second set of visits with one missing achievement per dimension, none of th
 The five payments increased the balance by 500,000 kamas before claiming the achievement rewards. The five consumables were used through the test driver's item-use request. Each use put its effect in slot 21, replacing the previous one. Direct blessings occupied slot 22. With Enutrof's blessing active, Sram offered the two other choices. Winning an Incarnam fight reduced the remaining count from 30 to 29. We checked the recorded durations without playing all 15 or 30 fights. Atroskulda gave emote 141 and returned the character to Ecaflipus. Repeating the audience did not pay again.
 
 `DivineAudienceTests` checks each missing prerequisite separately, the invitation, the three choices, the single grant, the title and the final conversation with Atroskulda.
+
+## Skeunk's Hideout
+
+The [Dofus pour les noobs walkthrough](https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html) and the [JeuxOnline guide](https://dofus.jeuxonline.info/article/13860/repaire-skeunk) describe the brooches, the Famished Doll and both exchanges. [Guide Dofus](https://guidedofus.com/v2/repaire-de-skeunk) gives the party sizes and sister levels. For five to seven players, the order in which the extra Koalaks join the team is inferred. The [Kaliptus Dofus guide](https://www.dofuspourlesnoobs.com/dofus-kaliptus.html) and [Dofuserie](https://www.dofuserie.com/dofus/dofus-kaliptus/) give the prospecting range. [Teckium](https://teckium.fr/succes-dofus-3/succes/9056-haleine-fraiche/) identifies the achievement.
+
+A solo Crâ used a key at Kakolak. A first loss to a lethal doll produced no brooch. Kakolak allowed the character to resume. The five subsequent fights ended in victory and moved the character to the next room.
+
+| Room | Opponents seen in the solo fight | Brooch added |
+|---|---|---|
+| 107481088 | Diamantine, level 480 | 7938 |
+| 107482112 | Émeraude, level 240, with two dolls | 7936 |
+| 107483136 | Rubise, level 480 | 7937 |
+| 107484160 | Saphira, level 360, with a Famished Doll | 7935 |
+| 107485184 | Skeunk and the Famished Doll, level 120, with all four sisters at level 60 | None |
+
+The character had extra vitality and elemental characteristics. Movement and spells were driven through the client and the local test driver. The Famished Doll ate summons (710) and burst (711) in both rooms. This run checked opponents, drops and progression. It did not measure combat balance. Automated tests cover the eight party sizes.
+
+In room 107486208 the character held 11 of each type of boomerang and kept one of each. Diamantine taught spell 364. Skeunk took all four brooches, granted item 8072, unlocked 9056 and sent the character back to 63310595. Claiming the achievement gave XP. Returning without brooches offered only the exit. The two NPCs' positions, exact links between the native replies and the check of the character's dungeon victory counter are inferred.
+
+The first run gave the standard maximum roll for NPC gifts. After switching this exchange to the normal item roll, four exchanges on a prepared save with four sets of brooches yielded **26, 10, 16 and 14** prospecting, with one achievement claim. The already learnt spell could not be bought again, even with 11 boomerangs of each type. Separate saves covered no dungeon victory, a missing brooch and one stack of nine boomerangs. These invalid trades took nothing.

@@ -57,6 +57,8 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"map": 107486208, "npc": 760, "cell": 286, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
+    {"map": 107486208, "npc": 763, "cell": 273, "orientation": 1, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html"},
     {"npc": 2450, "map": 134220800, "cell": 228, "orientation": 1, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
     {"npc": 2448, "map": 137103360, "cell": 409, "orientation": 1, "criterion": "Ue=99101107", "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html"},
     {"npc": 3110, "map": 162532097, "cell": 352, "orientation": 1, "criterion": "Ue=99101427", "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html"},

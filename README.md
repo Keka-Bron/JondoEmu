@@ -753,6 +753,7 @@ Full workings in **`docs/quests.md`**.
 - ✅ Players nearby read in their chat the achievements one unlocks
 - ✅ Incarnam's maps, the Infinite Dreams' fragments, monsters and guardians, and the dream trials
 - ✅ Alignment achievements: the level and rank come from quests. [Renew the oath](docs/achievement-dialogue-validation.md) with the ruler of your city for each of the five order achievements.
+- ✅ [Skeunk’s Hideout](docs/achievement-dialogue-validation.md#skeunks-hideout) has the four brooches, the Kaliptus Dofus exchange and Diamantine’s spell.
 - ✅ [Divine audiences](docs/achievement-dialogue-validation.md#divine-audiences) in Enutrosor, Srambad, Xélorium, Ecaflipus and Osavora, with the three gifts and the titles.
 
 Full workings in **`docs/achievements.md`**.

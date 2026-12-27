@@ -234,6 +234,9 @@ namespace Jondo.Unity.Server.Managers
             /// it had not been seen.
             /// </remarks>
             public const int MaxWrittenGrades = 6;
+
+            /// <summary>A room explicitly sets this grade even when the same monster scales in the boss fight.</summary>
+            public bool FixedGrade { get; set; }
             public int Level { get; set; }
         }
 
@@ -820,6 +823,29 @@ namespace Jondo.Unity.Server.Managers
             if (cell is int seeded && !MapManager.IsCellWalkable(room, seeded)) cell = null;
             // An adventure room (AdventureMode): its monsters and its boss at their adventure grade.
             bool adventure = AdventureMode.IsAdventureMap(room);
+            if (dungeon.Lineups.TryGetValue(room, out var lineup))
+            {
+                var ordered = new List<MobMember>();
+                foreach (var (monster, grade) in lineup)
+                {
+                    if (!_monsters.TryGetValue(monster, out var data) || grade < 1 || grade > data.Grades.Count)
+                    {
+                        Console.WriteLine($"[Dungeon] Room {room} needs monster {monster} at grade {grade}.");
+                        return null;
+                    }
+                    ordered.Add(new MobMember { Monster = data, GradeIndex = grade - 1,
+                        Level = data.Grades[grade - 1].Level, FixedGrade = true });
+                }
+                if (ordered.Count == 0) return null;
+                return new MobGroup
+                {
+                    MobId = id,
+                    CellId = cell ?? MiddleOfTheFloor(room),
+                    Members = ordered,
+                    Modular = true,
+                    Sizes = dungeon.Sizes.TryGetValue(room, out var count) ? count : new[] { ordered.Count },
+                };
+            }
             if (dungeon.AloneRooms.TryGetValue(room, out var alone))
             {
                 var them = alone.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0)
@@ -1305,7 +1331,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static MobMember ForParty(MobMember member, int fighters)
         {
-            if (member.Monster == null
+            if (member.FixedGrade || member.Monster == null
                 || AdventureMode.AdventureGradeIndex(member.Monster) == member.GradeIndex
                 || MonsterPartyGrades.GradeFor(member.Monster.Id, fighters, AdventureMode.PartyGrades(member.Monster)) is not int grade
                 || grade == member.GradeIndex)
@@ -1914,7 +1940,7 @@ namespace Jondo.Unity.Server.Managers
             Criterion = group.Criterion,
             WinItems = group.WinItems,
             Allies = group.Allies,
-            Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
+            Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level, FixedGrade = m.FixedGrade }).ToList(),
         };
 
         /// <summary>
