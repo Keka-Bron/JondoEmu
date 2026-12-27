@@ -137,6 +137,8 @@ public sealed partial class Fight
 
     private bool CrossesGround(Fighter moving, Cell from, Cell to) => _zones.Exists(zone =>
     {
+        if (_offers.ContainsKey(zone))
+            return moving.Team == 0 && moving.Summoner == null && zone.Cell == to;
         bool Listens(int id) => zone.Row.SetOffBy.Contains(id) || zone.Row.UndoneBy.Contains(id) || zone.Row.EndedBy.Contains(id);
         if (zone.Carrier == moving || zone.Carrier is not null && zone.Carrier == moving.Carries)
             return _fighters.Any(other => other != moving && other.Alive && !other.Gone
@@ -150,6 +152,12 @@ public sealed partial class Fight
     /// <param name="stays">Whether it is the ground that moves, and not who is on it.</param>
     private void Reach(Zone zone, Fighter fighter, bool wasIn, bool stays, bool stops = true)
     {
+        if (_offers.ContainsKey(zone))
+        {
+            if (!wasIn && fighter.Team == 0 && fighter.Summoner == null && zone.Cell == fighter.Cell)
+                PickArtifact(zone);
+            return;
+        }
         if (!zone.Covers(fighter.Cell))
         {
             if (wasIn)

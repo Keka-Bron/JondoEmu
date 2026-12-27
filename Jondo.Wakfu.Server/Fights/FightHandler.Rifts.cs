@@ -57,7 +57,7 @@ public sealed partial class FightHandler
         if (first.Count == 0 || !await pay())
             return false;
         log($"character {character.Id} begins the rift {rift.Id} with {side.Count - 1} more");
-        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, team, first, clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, NextWave = Next, RiftBattle = rift });
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, team, first, clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, NextWave = Next, RiftBattle = rift, Artifacts = challengers.Artifacts });
         return true;
     }
 }

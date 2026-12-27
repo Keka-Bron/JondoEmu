@@ -11,6 +11,14 @@
 
 [MethodWakfu, brèches](https://methodwakfu.com/pvm/les-breches-dimensionnelles/) décrit les effectifs fixes, le bonus démoniaque, le placement, le gain rétroactif et les statistiques des vagues classiques. Le [wiki des brèches ultimes](https://wakfu.wiki.gg/wiki/Shustuft_Crust_Ultimate_Dimensional_Rift) et les actions des bornes du client complètent le contrôle.
 
-- Les paliers classiques restent à la dernière valeur publiée entre deux mesures. La première vague vaut 100 %. Pour la suite, les valeurs classiques suivent le tableau publié. La formule ultime extrapole le taux de 18 % selon la même convention. Les anciens coefficients de PV et de dégâts de Jondo restent des approximations. Les artefacts ne font pas partie de cette modification.
+- Les paliers classiques restent à la dernière valeur publiée entre deux mesures. La première vague vaut 100 %. Pour la suite, les valeurs classiques suivent le tableau publié. La formule ultime extrapole le taux de 18 % selon la même convention. Les anciens coefficients de PV et de dégâts de Jondo restent des approximations. Les artefacts sont détaillés ci-dessous.
 - [MethodWakfu, expérience](https://methodwakfu.com/bien-debuter/avant-propos-comment-xp/) et le [wiki XP](https://wakfu.wiki.gg/wiki/XP) documentent la taille du groupe. Les héros comptent, les invocations ne comptent pas. Le calcul des monstres en surnombre utilise leur valeur moyenne pour ne pas dépendre de l'ordre des éliminations. Le calcul des brèches reste séparé.
-- Le serveur utilise les identifiants des actions et le coût donnés par la table locale des objets interactifs. Il n'y a pas de prix codé en dur.
+- Le serveur utilise les identifiants des actions et le coût donnés par la table locale des objets interactifs. Il n'y a pas de prix code en dur.
+
+## Artefacts
+
+Les [règles de MethodWakfu](https://methodwakfu.com/pvm/les-breches-dimensionnelles/) et les [notes 1.73 archivées](https://wakfu.wiki.gg/wiki/Update_1.73) indiquent les choix par paire et les légendaires. Le client fournit les zones, les états et les effets. Un premier choix arrive après la première vague battue, puis un choix légendaire après chaque cinquième vague battue. Le tirage des emplacements libres et les probabilités des variantes sont des approximations. La sélection est uniforme parmi les zones retenues et ne propose pas deux fois le même état en même temps.
+
+La validation couvre les 33 variantes standards et 25 zones légendaires retenues, leur attribution, les trois variantes de l'amulette, les deux choix en ultime, la distribution automatique et la transmission aux vagues suivantes. Elle ne prouve pas tous les déclenchements conditionnels de chaque légendaire. Le test de 40 tours vérifie la continuité du combat. La présence visuelle des marqueurs dans le client graphique reste à contrôler.
+
+Un personnage autonome peut viser une case sans coût pour son équipe quand aucun humain ne participe à ses côtés. La recherche d'un détour écarte les trajets passant par une autre zone et ceux qui réduisent ses PA.
