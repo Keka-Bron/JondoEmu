@@ -58,21 +58,23 @@ public sealed partial class Fight
     /// <summary>The new ones play in between those who were there, from whoever has the turn on.</summary>
     private void Mix(IReadOnlyList<Fighter> come)
     {
+        // The visible timeline omits knocked-out players, but a revival still needs their slot.
+        bool Keep(Fighter fighter) => fighter.Present || (!fighter.Alive && CanBeRaised(fighter));
         if (_turn < 0 || _turn >= _order.Count)
         {
-            _order = TurnOrder.Of(Id, [.. _fighters.Where(each => each.Present)]);
+            _order = TurnOrder.Of(Id, [.. _fighters.Where(Keep)]);
             _turn = -1;
             return;
         }
         Fighter now = _order[_turn];
-        List<Fighter> before = [.. _order.Take(_turn).Where(fighter => fighter.Present)], after = [.. _order.Skip(_turn + 1).Where(fighter => fighter.Present)];
+        List<Fighter> before = [.. _order.Take(_turn).Where(Keep)], after = [.. _order.Skip(_turn + 1).Where(Keep)];
         List<Fighter> mixed = [.. before, now];
         var left = new Queue<Fighter>(come);
         mixed.Add(left.Dequeue());
         foreach (Fighter each in after)
         {
             mixed.Add(each);
-            if (left.Count > 0)
+            if (each.Present && left.Count > 0)
                 mixed.Add(left.Dequeue());
         }
 

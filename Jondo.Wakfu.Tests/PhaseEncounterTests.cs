@@ -15,17 +15,58 @@ public sealed class PhaseEncounterTests
 {
     private static readonly SpellEffect Call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
 
+    private static async Task<TcpClient> ConnectAsync(TcpClient peer)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        return await listener.AcceptTcpClientAsync();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_player_knocked_out_during_a_wave_change_can_take_turns_after_reviving(bool played)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var second = first with { Id = 2, Initiative = 50 };
+        var enemy = monster.Who with { MovementPoints = 0 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first, second], [enemy],
+            new HandClock(), _ => Task.CompletedTask)
+        {
+            NextWave = wave => wave == 2 ? [enemy with { Id = -3 }] : [],
+            Lots = new Random(1),
+        };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        if (played)
+            await fight.PassAsync(client);
+        Fighter survivor = fight.Fighters[played ? 1 : 0], down = fight.Fighters[played ? 0 : 1], foe = fight.Fighters[2];
+        Assert.Same(survivor, fight.Current);
+        down.Cell = fight.Arena.Around(survivor.Cell).First(cell => fight.IsFree(cell));
+        fight.Kill(foe, down, Does(EffectAction.Kill, Enemy));
+        fight.Kill(survivor, foe, Does(EffectAction.Kill, Enemy));
+        await fight.PassAsync(client);
+        Assert.Equal(2, fight.Wave);
+        Assert.Same(survivor, fight.Current);
+        Assert.Equal(20, fight.Rise(survivor, down, Does(EffectAction.Raise, Enemy), 20));
+        await fight.PassAsync(client);
+        Assert.Same(down, fight.Current);
+        Assert.Single(fight.Order, fighter => fighter == down);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]
     public async Task A_speed_bonus_closes_only_a_lost_turn_in_an_ongoing_fight(bool lethal, bool ally)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
         using var peer = new TcpClient();
-        await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
-        using var socket = await listener.AcceptTcpClientAsync();
+        using var socket = await ConnectAsync(peer);
         var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
         var (_, monster, _, player) = Party();
         var first = player.Who with { Client = client, Initiative = 100 };
@@ -67,11 +108,8 @@ public sealed class PhaseEncounterTests
     [InlineData("ground")]
     public async Task Item_requirements_follow_the_controller_placing_the_spell(string aim)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
         using var peer = new TcpClient();
-        await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
-        using var socket = await listener.AcceptTcpClientAsync();
+        using var socket = await ConnectAsync(peer);
         var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
         var (_, monster, _, player) = Party();
         var spell = Spell() with { Criterion = "GetItemQuantity(71) >= 2" };
