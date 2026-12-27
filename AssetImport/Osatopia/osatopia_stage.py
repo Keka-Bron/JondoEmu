@@ -79,6 +79,10 @@ def stage(conn, data):
                 clean['m_flags']=sum(1 << i for i,key in enumerate(flags) if row.get(key))
                 # Flash lists each species once for every mutually exclusive
                 # HS/HA combination. They must never become ordinary loot rolls.
+                if any(m['opponent'] == row['id'] for m in data.get('milestones', [])):
+                    drop, = row['drops']
+                    clean['drops'] = array([dict(drop, hasCriterions=1, criterions=drop['criteria'],
+                                                 disableDropModificator=1)])
                 if row['id']==7557 or str(row['id']) in data.get('regions', {}):
                     clean['drops']=array([])
                 conn.execute('insert into Monsters(Id,NameId,Look,Grades,Spells) values(?,?,?,?,?)',

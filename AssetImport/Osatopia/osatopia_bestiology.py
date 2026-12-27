@@ -60,3 +60,39 @@ def extend(data, items, recipes, french):
             row['tooltipExpirationDate'] = None
     data['items'].extend(items[i] for i in sorted((set(forms.values()) |
                           {row['result'] for row in book}) - existing))
+
+
+def milestones(data, items, monsters, achievements, objectives, rewards):
+    """The five track species have no ordinary capture or adoption recipe."""
+    pairs = []
+    remaining = set(data.pop('unplacedForms'))
+    race = next(r for r in data['races'] if r['id'] == 286)
+    for n, (badge, score) in enumerate([(2906, 40), (2914, 190), (2928, 610),
+                                         (2942, 1170), (2956, 1850)]):
+        proof, opponent, special = 29356 + n, 7718 - n, 7777 + n
+        def award(key, conditions):
+            entry = achievements[key]
+            if [objectives[j]['criterion'] for j in entry['objectiveIds']] != conditions:
+                raise ValueError(f'Unexpected Tempoton conditions for {key}')
+            reward, = entry['rewardIds']
+            if rewards[reward]['itemsQuantityReward'] != [1]:
+                raise ValueError(f'Unexpected Tempoton quantity for {key}')
+            item, = rewards[reward]['itemsReward']
+            remaining.remove(item)
+            return item
+        normal = award(badge, [f'PO>20763,{score-1}&SC=5'])
+        kroma = award(special, [f'PO={proof}', f'OA={badge}'])
+        mob = monsters[opponent]
+        drop, = mob['drops']
+        if (drop['objectId'] != proof or drop['criteria'] != f'PO!{proof}' or
+                mob['race'] != 286 or not mob['subareas'] or
+                any(drop[f'percentDropForGrade{i}'] != 100 for i in range(1,6))):
+            raise ValueError(f'Unexpected Kroma proof for {opponent}')
+        pairs.append(dict(badge=badge, score=score, item=normal, special=special,
+                          kroma=kroma, proof=proof, opponent=opponent, areas=mob['subareas']))
+        data['items'].append(items[proof])
+        data['monsters'].append(mob)
+        race['monsters'].append(opponent)
+    if remaining:
+        raise ValueError('Unresolved Tempoton forms')
+    data['milestones'] = pairs

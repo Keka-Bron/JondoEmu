@@ -1681,6 +1681,17 @@ namespace Jondo.Unity.Server.Managers
             var map = MapManager.GetMapInfo(mapId);
             if (map == null || !_monsters.TryGetValue(OsatopiaSeason.WildFor(map.SubAreaId), out var wild)
                 || !_subareaRosters.TryGetValue(OsatopiaSeason.Habitat(map.SubAreaId), out var regular)) return;
+            // These five opponents have their own combat grades and proof drops.
+            // One ticket alongside the regular residents for a lone, non-quest spawn.
+            if (!group.QuestSpawn && group.Members.Count == 1 &&
+                OsatopiaTrack.Opponent(map.SubAreaId) is > 0 and var opponent &&
+                regular.Contains(group.Members[0].Monster.Id) &&
+                _monsters.TryGetValue(opponent, out var unique) && unique.Grades.Count > 0 &&
+                _rand.Next(regular.Count + 2) == 0)
+            {
+                group.Members[0] = MemberAt(unique, group.Members[0].GradeIndex);
+                return;
+            }
             RollOsatopiaWild(group, regular, wild, _rand.Next);
         }
 

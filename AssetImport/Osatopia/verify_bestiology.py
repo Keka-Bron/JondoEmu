@@ -40,7 +40,7 @@ def verify(archive, world):
         if db.execute('pragma quick_check').fetchall() != [('ok',)]:
             raise ValueError('World integrity check failed')
         print(len(data['deck']), 'forms,', len(data['levels']), 'spell levels,',
-              len(data['bestiology']), 'recipes,', len(data['unplacedForms']), 'forms with no documented source')
+              len(data['bestiology']), 'recipes,', len(data['milestones']), 'Tempoton milestones')
     finally:
         db.close()
 

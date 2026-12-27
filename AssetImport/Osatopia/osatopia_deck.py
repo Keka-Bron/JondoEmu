@@ -11,8 +11,10 @@ def build(source, include_glyphs=True, *, bestiology=False):
     items, monsters = read(source,'Items'), read(source,'Monsters')
     fr = json.loads(source.read(BASE.replace('/B/entities_json/', '/C/translations_json/') + 'i18n_fr.json'))
     if bestiology:
-        from osatopia_bestiology import extend
+        from osatopia_bestiology import extend, milestones
         extend(data, items, read(source, 'Recipes', 'resultId'), fr)
+        milestones(data, items, monsters, read(source, 'Achievements'),
+                   read(source, 'AchievementObjectives'), read(source, 'AchievementRewards'))
     forms = []
     imported = {s['id'] for s in data['spells']}
     participants = {m['id'] for m in data['monsters']}

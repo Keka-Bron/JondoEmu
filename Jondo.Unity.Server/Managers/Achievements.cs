@@ -270,6 +270,7 @@ namespace Jondo.Unity.Server.Managers
             if (book == null || Log == null) return;
 
             var candidates = ArrivedOn(book, mapId, subAreaId);
+            await OsatopiaTrack.CheckAsync(session);
 
             if (state.AchievementLevelChecked != state.CharacterLevel)
             {
@@ -815,6 +816,7 @@ namespace Jondo.Unity.Server.Managers
                                       : "."));
             }
 
+            await OsatopiaTrack.CheckAsync(session);
             if (levelled) await AfterLevelAsync(session);
         }
 

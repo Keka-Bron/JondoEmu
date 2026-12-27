@@ -61,6 +61,7 @@ internal static class OsatopiaSeason
             Teams.Add(team.Trainer,team);
         if (data.RootElement.TryGetProperty("deck", out var deck)) OsatopiaDeck.Load(deck);
         if (data.RootElement.TryGetProperty("bestiology", out var book)) OsatopiaDeck.LoadAdoptions(book);
+        if (data.RootElement.TryGetProperty("milestones", out var milestones)) OsatopiaTrack.Load(milestones);
         var wild = data.RootElement.GetProperty("monsters").EnumerateArray()
             .Single(m => m.GetProperty("id").GetInt32() == Wild);
         var areas = wild.GetProperty("subareas").EnumerateArray().Select(a => a.GetInt32()).ToArray();
