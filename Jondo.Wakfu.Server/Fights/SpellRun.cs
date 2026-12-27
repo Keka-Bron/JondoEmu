@@ -82,9 +82,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Outcome result = OnCell(effect, scene, Deepest);
             return !TestsEachCell(effect) || result.Done;
         }
-        if (target is not null)
-            OnTarget(effect, scene, target, Deepest);
-        return true;
+        return target is not null && OnTarget(effect, scene, target, Deepest).Done;
     }
 
     /// <summary>Something left on the ground acts on somebody.</summary>
@@ -360,6 +358,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)
             : new Outcome(true, Do(effect, scene, target, what, deep));
+        // A vetoed application or missing state cannot advance a phase, end a
+        // different state or spend a finite reaction to a successful change.
+        if (effect.Action is EffectAction.PutState or EffectAction.TakeState && outcome.Value == 0)
+            return default;
         what.Value = outcome.Value;
         fight.Raise(what, Moment.AfterDoing);
         if (batch is null)
@@ -504,8 +506,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.PutState:
                 return PutState(effect, scene, target, amount);
             case EffectAction.TakeState:
-                TakeState(target, amount, ValueOf(effect, 1, scene.Level) ?? 0);
-                return 0;
+                return TakeState(target, amount, ValueOf(effect, 1, scene.Level) ?? 0);
             case EffectAction.ClearGround when fight.Zones.FirstOrDefault(zone => zone.Body == target) is { } zone && (amount < 0 || zone.Row.Id == amount):
                 fight.Clear(zone);
                 return 0;
@@ -670,8 +671,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         int has = (int)Says(at + 2) switch
         {
             1 => most,
-            2 => most > 0 ? 100 * now / most : 0,
-            3 => most > 0 ? 100 * (most - now) / most : 0,
+            2 => most > 0 ? (int)(100L * now / most) : 0,
+            3 => most > 0 ? (int)(100L * (most - (long)now) / most) : 0,
             4 => most - now,
             _ => now,
         };
@@ -682,14 +683,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     }
 
     /// <summary>Takes a state away, or only some of its levels.</summary>
-    private void TakeState(Fighter target, int id, int levels)
+    private int TakeState(Fighter target, int id, int levels)
     {
         if (target.InState(id) is not { State: { } state } before)
-            return;
+            return 0;
         if (levels > 0 && levels < before.Level)
-            Enter(state, before.Effect, before.Caster, target, before.Level - levels, before.From, before);
-        else
-            fight.TakeAway(before);
+            return Enter(state, before.Effect, before.Caster, target, before.Level - levels, before.From, before) ? levels : 0;
+        fight.TakeAway(before);
+        return before.Level;
     }
 
     /// <summary>A state is put on with its level; some add up, and some give way to one that is not lower.</summary>
@@ -708,7 +709,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return 0;
         }
 
-        return Enter(state, effect, scene.Caster, target, Math.Min(level, Math.Max(1, state.MaxLevel)), scene.From, before) ? level : 0;
+        level = Math.Min(level, Math.Max(1, state.MaxLevel));
+        return Enter(state, effect, scene.Caster, target, level, scene.From, before) ? level : 0;
     }
 
     private bool Enter(SpellState state, SpellEffect effect, Fighter caster, Fighter target, int level, Zone? from, Lasting? before)

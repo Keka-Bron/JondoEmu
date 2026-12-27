@@ -175,7 +175,17 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _mostHealth = who.Health;
 
-    public int MostHealth => Math.Max(1, Blow.Round((_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower)) * (100 + Boost(EffectAction.HealthShare, 0)) / 100f));
+    public int MostHealth
+    {
+        get
+        {
+            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower);
+            long percent = 100L + Boost(EffectAction.HealthShare, 0);
+            if (basis <= 0 || percent <= 0)
+                return 1;
+            return (int)Math.Clamp((basis * percent + 50) / 100, 1, int.MaxValue);
+        }
+    }
     public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
