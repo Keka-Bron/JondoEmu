@@ -46,7 +46,8 @@
     {"objective": 18215, "achievement": 9043, "criterion": "Ue=99018215", "measured": "Read page 2 (item 34305) of the Sanctuary manuscript. https://www.dofuspourlesnoobs.com/sanctuaire-des-jardins-eternels.html"},
     {"objective": 18216, "achievement": 9043, "criterion": "Ue=99018216", "measured": "Read page 3 (item 34306) of the Sanctuary manuscript. https://www.dofuspourlesnoobs.com/sanctuaire-des-jardins-eternels.html"},
     {"objective": 18217, "achievement": 9043, "criterion": "Ue=99018217", "measured": "Read page 4 (item 34307) of the Sanctuary manuscript. https://www.dofuspourlesnoobs.com/sanctuaire-des-jardins-eternels.html"},
-    {"objective": 18218, "achievement": 9043, "criterion": "Ue=99018218", "measured": "Read page 5 (item 34308) of the Sanctuary manuscript. https://www.dofuspourlesnoobs.com/sanctuaire-des-jardins-eternels.html"}
+    {"objective": 18218, "achievement": 9043, "criterion": "Ue=99018218", "measured": "Read page 5 (item 34308) of the Sanctuary manuscript. https://www.dofuspourlesnoobs.com/sanctuaire-des-jardins-eternels.html"},
+    {"objective": 18300, "achievement": 9054, "criterion": "Ue=99018300", "measured": "Be in the Gigalodon raid when the panel shows at least 100 salt remaining in its shared pool. https://www.dofuspourlesnoobs.com/gouffre-du-gigalodon.html"}
   ],
   "eachCharacter": [
     { "achievement": 8518, "measured": "«Primer tiempo», whose experience makes the character level 2. The client's step of 2502 for objective 19250 («Consigue las recompensas del logro y reparte los puntos de característica», tutorial step 15) waits for level 2, the characteristics sheet opened, points spent and the sheet closed, and only then validates it (idw 19250, as the capture does after mga, mfs and kum). A second character of an account that already had it stayed at level 1 with no points, and the tutorial could not go on." }

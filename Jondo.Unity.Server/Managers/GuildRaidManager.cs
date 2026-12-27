@@ -330,6 +330,10 @@ namespace Jondo.Unity.Server.Managers
                 if (monster.EsInvocado || monster.MonsterId <= 0) continue;
                 beaten[monster.MonsterId] = (beaten.TryGetValue(monster.MonsterId, out int n) ? n : 0) + 1;
             }
+            // Salt from the reward plan changes the panel even when the defeated
+            // monsters do not advance a raid goal.
+            if (raid.RaidId == Raids.Gigalodon && raid.Get(RaidInstance.SaltVariable) > 0)
+                await GuildRaidHandler.TellRunningStateAsync(raid);
             await AdvanceByFightAsync(raid, floor, beaten, fight.DefenderLeaderId, fight.RoleplayMapId);
 
             var fighters = fight.Azul.Concat(fight.Rojo).Where(f => !f.IsMonster && !f.EsInvocado && !f.EsIlusion)

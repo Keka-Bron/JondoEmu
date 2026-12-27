@@ -753,6 +753,7 @@ Full workings in **`docs/quests.md`**.
 - ✅ Players nearby read in their chat the achievements one unlocks
 - ✅ Incarnam's maps, the Infinite Dreams' fragments, monsters and guardians, and the dream trials
 - ✅ Alignment achievements: the level and rank come from quests. [Renew the oath](docs/achievement-dialogue-validation.md) with the ruler of your city for each of the five order achievements.
+- ✅ The [Gigalodon Salt achievement](docs/achievement-dialogue-validation.md#gigalodon-salt) uses the balance shown to raid members after spending on light.
 - ✅ The five pages of the Eternal Gardens Sanctuary count towards Exploration when read and unlock the bound manuscript.
 - ✅ Prospecting for loot and group details includes the Chance from gear and temporary bonuses shown on the sheet.
 - ✅ Rivet restores the printed amount of HP when a character ends a turn on the Hyperscampe’s blue glyph.
