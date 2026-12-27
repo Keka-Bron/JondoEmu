@@ -362,6 +362,7 @@
     "FightItemUseRequest": { "opcode": 12773, "class": "crZ" },
     "FightSkilledItemUseRequest": { "opcode": 12516, "class": "csg" },
     "QuestTakeRequest": { "opcode": 12115, "class": "cqB" },
+    "QuestStartRequest": { "opcode": 13418, "class": "cqE" },
     "QuestFollowRequest": { "opcode": 12466, "class": "cqC" },
     "CompanionFollowRequest": { "opcode": 13162, "class": "cqS" },
     "CompanionItemRequest": { "opcode": 13681, "class": "cqV" },

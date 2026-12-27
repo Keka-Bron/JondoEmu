@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.World;
 
@@ -98,6 +99,17 @@ public sealed class GuildTests : IAsyncLifetime
             Assert.Equal(0, _store.Storage.Items.Kamas(staff));
             WireReader seen = await second.WaitForAsync("GuildSeen");
             Assert.Equal(firstId, seen.Long());
+
+            // one of the quests of the day, that only members can take, gives it points
+            const int dungeon = 1391, other = 1;
+            await second.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(dungeon).ToArray());
+            await first.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(other).ToArray());
+            await first.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(dungeon).ToArray());
+            WireReader begun = await first.WaitForAsync("QuestStarted");
+            Assert.Equal((firstId, dungeon), (begun.Long(), begun.Int()));
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == firstId);
+            await _server.Parts.Quests.ClearedAsync(side, 5, first: false, last: false, new FightFacts());
+            Assert.True(_store.Storage.Guilds.All().Single().Points > 0);
 
             await first.SayAsync("GuildInviteRequest", SocialChannel, new WireWriter().ShortText("Selmaris").ToArray());
             WireReader invitation = await second.WaitForAsync("GuildInvitation");
