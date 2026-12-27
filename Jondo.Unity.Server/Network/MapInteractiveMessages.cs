@@ -198,6 +198,7 @@ internal static class MapInteractiveMessages
         }
         ScriptedElementHarvests.ApplyDeclarations(mapId, elements, states);
         VulkaniaShells.Declare(mapId, elements, states);
+        AerafalAuspices.Declare(mapId, elements, states);
         return (elements.ToArray(), states.ToArray());
     }
 

@@ -1167,6 +1167,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task SendPreparationAsync(GameSession session, FightInstance fight)
         {
+            // The six dragon potions expire on entering combat, before the first turn.
+            int dragon = Managers.DragonTransformations.Current(session.CharacterId);
+            if (dragon != 0) await AlterationHandler.LoseAsync(session, dragon);
 
             // Before anything else, where each one is. In the capture eight kmk come one after another
             // -- one per fighter -- right after loading the map and BEFORE the fight is announced. They

@@ -22,6 +22,18 @@
     "which only walks each room once."
   ],
   "arrivals": [
+    {"map": 156500737, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99070724&Ue!99070725&Ue!99017884", "why": "Native Enigme2_ON shows the clue for notebook page 724."},
+    {"map": 167379461, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99070727&Ue!99070728&Ue!99018018", "why": "Native origami_ON shows the clue for notebook page 727."},
+    {"map": 173409283, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99070728&Ue!99070729&Ue!99018018", "why": "Native origami_ON shows the clue for notebook page 728."},
+    {"map": 73533443, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99070729&Ue!99070730&Ue!99018018", "why": "Native origami_ON shows the clue for notebook page 729."},
+    {"map": 54160681, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99070730&Ue!99070731&Ue!99018018", "why": "Native origami_ON shows the clue for notebook page 730."},
+    {"map": 185863170, "stagings": [1], "criterion": "Sc=705&Ue!99017935", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 180879875, "stagings": [10], "criterion": "Sc=705&Ue!99017884&PO=33640&Ue=99017935", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 207619088, "stagings": [1], "criterion": "Sc=705&Ue!99018018&PO=33640&Ue=99017884&Qf=2149", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 224923910, "stagings": [1], "criterion": "Sc=705&Ue!99017890&PO=33640&Ue=99018018", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 158860803, "stagings": [1], "criterion": "Sc=705&Ue!99018019&PO=33640&Ue=99017890", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 121637890, "stagings": [1], "criterion": "Sc=705&PO=33640&Ue=99018019&Ue!99018168", "why": "Native Plume_ON next to Hubert Lingot."},
+    {"map": 224790532, "stagings": [1], "criterion": "Sc=705&Ue=99018018&Ue!99017890", "why": "Aerafal at the hidden entrance to Ephedrya."},
     {
       "map": 243139844,
       "stagings": [

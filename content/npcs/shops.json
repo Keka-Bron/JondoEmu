@@ -63,6 +63,11 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+    {
+      "npc": 7913,
+      "items": [{"gid": 33665}, {"gid": 33614}, {"gid": 33670}, {"gid": 33671}],
+      "why": "Champion of the Dragons, Village Zaap [-2,0]. Only the two appearances and two emotes with confirmed prices. See docs/emerald-replay.md."
+    },
     {"npc": 314, "currency": 0, "source": "https://matrix-hub.app/dofus/quetes/au-service-de-danathor", "items": [{"gid": 1732, "price": 6}]},
     {"npc": 6571, "currency": 0, "source": "https://www.dofuspourlesnoobs.com/la-danse-de-la-dissonance.html", "items": [{"gid": 26059, "price": 2000}]},
     {"npc": 6572, "currency": 0, "source": "https://www.dofuspourlesnoobs.com/la-danse-de-la-dissonance.html", "items": [{"gid": 26061, "price": 2000}]},

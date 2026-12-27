@@ -291,6 +291,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The fight this reply to this NPC starts here, or null.</summary>
         public static Fight? For(int npcId, long mapId, long reply)
         {
+            if (mapId == SkaleTraining.Room && SkaleTraining.IsRecruit(npcId))
+                return SkaleTraining.Match(Load(), npcId, reply);
             foreach (var fight in Load())
             {
                 if (fight.ElementId != 0 || fight.OnEnter || fight.Reach > 0) continue;

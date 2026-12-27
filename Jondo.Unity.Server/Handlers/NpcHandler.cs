@@ -1524,7 +1524,12 @@ namespace Jondo.Unity.Server.Handlers
             }
             foreach (var (item, count) in items)
             {
-                if (!await Managers.QuestFollowers.GiveAsync(session.Stream, item, count))
+                // Each exchange of the four brooches rolls 6 to 30 prospecting anew.
+                // https://www.dofuspourlesnoobs.com/dofus-kaliptus.html
+                bool given = choice.Reply == 6628 && item == 8072 && count == 1
+                    ? await Managers.Equipment.GiveRolledAsync(session, item)
+                    : await Managers.QuestFollowers.GiveAsync(session.Stream, item, count);
+                if (!given)
                 {
                     Console.WriteLine($"[NPC] Reply {choice.Reply} could not hand over {count}x{item}.");
                     continue;
@@ -2123,6 +2128,8 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
+                if (elegidaAhora.Marks == Managers.AerafalAuspices.LastAudience)
+                    await Managers.AerafalAuspices.RewardAsync(session);
                 await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 

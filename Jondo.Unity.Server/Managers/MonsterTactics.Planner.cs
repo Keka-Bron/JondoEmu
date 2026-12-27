@@ -1183,15 +1183,14 @@ namespace Jondo.Unity.Server.Managers
                                 foreach (var trigger in waits) Arm(who, caster, trigger, row);
                         continue;
                     }
-                    if (row.Probabilidad > 0 && row.Probabilidad < 50) continue;
+                    // The three 33% seed rows vary the grade. All of them replace the zombie.
+                    if (row.Probabilidad > 0 && row.Probabilidad < 50 && !IsDremoanSeed(row)) continue;
                     int id = row.EffectId;
 
                     if (id is KillsAndReplaces or KillsAndReplacesBySummon)
                     {
-                        // A creature of its own side turned into another: the tree goes, the doll
-                        // comes out on its cell (EffectEngine, MataYReemplaza).
                         if (summoned || row.DiceNum <= 0) continue;
-                        var replaced = Reached(row, caster, from, aim).FirstOrDefault(w => w.TeamId == caster.TeamId && w.EsInvocado);
+                        var replaced = Reached(row, caster, from, aim).FirstOrDefault(w => CanReplace(caster, row, w));
                         if (replaced == null) continue;
                         int where = replaced.CellId;
                         Set(replaced, f => f.CurrentHP, (f, v) => f.CurrentHP = v, 0);
@@ -1366,11 +1365,18 @@ namespace Jondo.Unity.Server.Managers
                         continue;
                     }
 
-                    if (id == EffectSupport.FireHeal || id == EffectSupport.HealPercent)
+                    if (id is EffectSupport.FireHeal or EffectSupport.HealPercent or EffectSupport.FlatHeal)
                     {
                         foreach (var who in reached)
-                            Heal(who, _boost * (id == EffectSupport.HealPercent ? who.MaxHP * Average(row) / 100.0
-                                                                              : Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0));
+                        {
+                            double healed = id switch
+                            {
+                                EffectSupport.HealPercent => who.MaxHP * Average(row) / 100.0,
+                                EffectSupport.FlatHeal => Average(row),
+                                _ => Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0,
+                            };
+                            Heal(who, _boost * healed);
+                        }
                         continue;
                     }
 

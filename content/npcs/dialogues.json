@@ -63,6 +63,129 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 7872, "map": 185863170, "opening": 60021, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60021, "choices": [{"reply": 82358, "next": 60023, "criterion": "Sc=705&PO=33640&Ue!99017935&PO=33553", "marks": 99017935}, {"reply": 82357, "next": 60024, "criterion": "Sc=705&PO!33640"}]},
+        {"message": 60024, "choices": [{"reply": 82362, "next": 60025}]},
+        {"message": 60025, "choices": [{"reply": 82360, "criterion": "Sc=705&PO!33640", "gives": 33640, "document": 710}, {"reply": 82401}]},
+        {"message": 60023, "choices": [{"reply": 82359}]}
+      ]},
+    {"npc": 7872, "map": 180879875, "opening": 60022, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60022, "choices": [{"reply": 82366, "next": 60031, "criterion": "Sc=705&PO=33640&Ue!99017884&PO=33554&Ue=99017935&Ue=99070722&PO=2622", "marks": 99017884}, {"reply": 82364, "next": 60030, "criterion": "Sc=705&Ue!99017884&PO=33640&Ue=99017935&Ue!99070722"}]},
+        {"message": 60030, "choices": [{"reply": 82363, "criterion": "Sc=705&Ue!99017884&PO=33640&Ue=99017935&Ue!99070722", "marks": 99070722}]},
+        {"message": 60031, "choices": [{"reply": 82365}]}
+      ]},
+    {"npc": 7872, "map": 207619088, "opening": 60026, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60026, "choices": [{"reply": 82371, "next": 60034, "criterion": "Sc=705&PO=33640&Ue!99018018&PO=33555&Ue=99017884&Ue=99070726&Qf=2149", "marks": 99018018}, {"reply": 82369, "next": 60032, "criterion": "Sc=705&Ue!99018018&PO=33640&Ue=99017884&Qf=2149&Ue!99070726"}]},
+        {"message": 60032, "choices": [{"reply": 82368, "next": 60033}]},
+        {"message": 60033, "choices": [{"reply": 82367, "criterion": "Sc=705&Ue!99018018&PO=33640&Ue=99017884&Qf=2149&Ue!99070726", "marks": 99070726}]},
+        {"message": 60034, "choices": [{"reply": 82370}]}
+      ]},
+    {"npc": 7872, "map": 224923910, "opening": 60027, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60027, "choices": [{"reply": 82376, "next": 60037, "criterion": "Sc=705&PO=33640&Ue!99017890&PO=33556&Ue=99018018&Ue=99070733", "marks": 99017890}, {"reply": 82374, "next": 60035, "criterion": "Sc=705&Ue!99017890&PO=33640&Ue=99018018&Ue!99070733"}]},
+        {"message": 60035, "choices": [{"reply": 82373, "next": 60036}]},
+        {"message": 60036, "choices": [{"reply": 82375, "criterion": "Sc=705&Ue!99017890&PO=33640&Ue=99018018&Ue!99070733", "marks": 99070733}]},
+        {"message": 60037, "choices": [{"reply": 82377}]}
+      ]},
+    {"npc": 7872, "map": 158860803, "opening": 60028, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60028, "choices": [{"reply": 82381, "next": 60040, "criterion": "Sc=705&PO=33640&Ue!99018019&PO=33557&Ue=99017890&Ue=99070734", "marks": 99018019}, {"reply": 82379, "next": 60038, "criterion": "Sc=705&Ue!99018019&PO=33640&Ue=99017890&Ue!99070734"}]},
+        {"message": 60038, "choices": [{"reply": 82378, "next": 60039}]},
+        {"message": 60039, "choices": [{"reply": 82382, "criterion": "Sc=705&Ue!99018019&PO=33640&Ue=99017890&Ue!99070734", "marks": 99070734}]},
+        {"message": 60040, "choices": [{"reply": 82380}]}
+      ]},
+    {"npc": 7872, "map": 121637890, "opening": 60029, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60029, "choices": [{"reply": 82384, "next": 60042, "criterion": "Sc=705&PO=33640&Ue!99017896&PO=33558&Ue=99018019&Ue=99070736", "marks": 99017896}, {"reply": 82383, "next": 60041, "criterion": "Sc=705&PO=33640&Ue=99018019&Ue!99018168&Ue!99070736&Ue!99017896"}, {"reply": 82426, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168", "teleport": 240125952, "cell": 521}]},
+        {"message": 60041, "choices": [{"reply": 82363, "criterion": "Sc=705&PO=33640&Ue=99018019&Ue!99018168&Ue!99070736&Ue!99017896", "marks": 99070736}]},
+        {"message": 60042, "choices": [{"reply": 82386, "next": 60043}]},
+        {"message": 60043, "choices": [{"reply": 82385, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168", "teleport": 240125952, "cell": 521}]}
+      ]},
+    {"npc": 7893, "map": 240125952, "opening": 60046, "openings": [{"message": 60044, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070740"}], "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60046, "names": true, "choices": [{"reply": 82391, "next": 60047, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168"}, {"reply": 82393, "teleport": 121637890, "cell": 284}]},
+        {"message": 60047, "choices": [{"reply": 82388, "next": 60048, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&OA=1705"}, {"reply": 82390, "next": 60049, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&OA!1705"}]},
+        {"message": 60048, "choices": [{"reply": 82389, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168", "marks": 99070739, "thenNpc": 7912, "thenLine": 60055}]},
+        {"message": 60049, "choices": [{"reply": 82392, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168", "marks": 99070739, "thenNpc": 7912, "thenLine": 60055}]},
+        {"message": 60044, "choices": [{"reply": 82388, "next": 60045, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070740"}]},
+        {"message": 60045, "choices": [{"reply": 82387, "next": 60050, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070740"}]},
+        {"message": 60050, "choices": [{"reply": 82397, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070740", "teleport": 121637890, "cell": 284, "marks": 99018168}, {"reply": 82393, "criterion": "Sc!705|Ue=99018168", "teleport": 121637890, "cell": 284}]}
+      ]},
+    {"npc": 7912, "map": 240125952, "opening": 60055, "why": "Emerald season. The dialogue tree and cells are inferred from the native messages, replies and feather stagings. https://www.dofuspourlesnoobs.com/saison-emeraude-les-auspices-d-aerafal.html",
+      "lines": [
+        {"message": 60055, "names": true, "choices": [{"reply": 82399, "next": 60053, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070739"}]},
+        {"message": 60053, "choices": [{"reply": 82398, "next": 60054, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070739"}]},
+        {"message": 60054, "choices": [{"reply": 82400, "criterion": "Sc=705&PO=33640&Ue=99017896&Ue!99018168&Ue=99070739", "marks": 99070740, "thenNpc": 7893, "thenLine": 60044}]}
+      ]},
+    {"npc": 2854, "map": 224921604, "opening": 54189, "why": "Silvosse at the Grand Arbre in the clearing reached with Ofsi (quest 2479). INFERRED cells, links and return to the forest. https://www.dofuspourlesnoobs.com/qui-nous-protege-du-protecteur-p2.html",
+      "lines": [
+        {"message": 54189, "choices": [{"reply": 72656, "next": 54190, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761"}]},
+        {"message": 54190, "choices": [{"reply": 72655, "next": 54191, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761"}]},
+        {"message": 54191, "choices": [{"reply": 72654, "next": 54192, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761"}]},
+        {"message": 54192, "choices": [{"reply": 72653, "criterion": "Ue=99107761&OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761", "marks": 99007761, "unmarks": [99107761], "teleport": 147850754, "cell": 299}]}
+      ]},
+    {"npc": 760, "map": 107486208, "opening": 3143, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html",
+      "lines": [
+        {"message": 3143, "choices": [{"reply": 2766, "next": 3144, "criterion": "EM>780,0,d&PO=7935&PO=7936&PO=7937&PO=7938"}, {"reply": 24655, "criterion": "EM<780,1,d|PO!7935|PO!7936|PO!7937|PO!7938", "teleport": 63310595, "cell": 328}]},
+        {"message": 3144, "choices": [{"reply": 6628, "criterion": "EM>780,0,d&PO=7935&PO=7936&PO=7937&PO=7938", "takesAll": [7935, 7936, 7937, 7938], "gives": 8072, "marks": 99009056, "teleport": 63310595, "cell": 328}]}
+      ]},
+    {"npc": 763, "map": 107486208, "opening": 3147, "why": "After Skeunk, before leaving. Native lines and replies. INFERRED links, cells and dungeon-victory gate. https://www.dofuspourlesnoobs.com/repaire-de-skeunk.html",
+      "lines": [
+        {"message": 3147, "choices": [{"reply": 2768, "next": 3148, "criterion": "EM>780,0,d&PT!364&PT!24007"}, {"reply": 78069}]},
+        {"message": 3148, "choices": [{"reply": 2769, "next": 3149, "criterion": "EM>780,0,d&PT!364&PT!24007"}, {"reply": 78072}]},
+        {"message": 3149, "choices": [{"reply": 2770, "next": 57339, "criterion": "EM>780,0,d&PT!364&PT!24007&PO>8064,9&PO>8075,9&PO>8076,9&PO>8077,9"}, {"reply": 78071}]},
+        {"message": 57339, "choices": [{"reply": 78070, "criterion": "EM>780,0,d&PT!364&PT!24007&PO>8064,9&PO>8075,9&PO>8076,9&PO>8077,9", "takesAll": [8064, 8075, 8076, 8077], "takesCount": 10, "teaches": 364}]}
+      ]},
+    {"npc": 2450, "map": 134220800, "opening": 18933, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html",
+      "lines": [
+        {"message": 18933, "choices": [{"reply": 22597, "next": 18935, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107"}, {"reply": 22600, "next": 18934, "criterion": "OA!1107&(OA!1103|OA!1104|OA!1105|OA!1106)"}, {"reply": 22596}]},
+        {"message": 18934, "choices": [{"reply": 22596}]},
+        {"message": 18935, "names": true, "choices": [{"reply": 22598, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107", "marks": 99101107, "teleport": 137103360, "cell": 464}, {"reply": 22599}]}
+      ]},
+    {"npc": 2448, "map": 137103360, "opening": 18936, "why": "Divine audience for 1107. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/srambad.html",
+      "lines": [
+        {"message": 18936, "choices": [{"reply": 22604, "next": 18937, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107"}]},
+        {"message": 18937, "choices": [{"reply": 22603, "next": 18938, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107&Pn!22&Pn!23"}, {"reply": 22606, "next": 18939, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107"}, {"reply": 22608, "next": 18940, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107"}]},
+        {"message": 18938, "choices": [{"reply": 22602, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107&Pn!22&Pn!23", "marks": 99001107, "unmarks": [99101107], "teleport": 134220800, "gives": 15579}]},
+        {"message": 18939, "choices": [{"reply": 22605, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107", "marks": 99001107, "unmarks": [99101107], "teleport": 134220800, "givesKamas": 100000}]},
+        {"message": 18940, "choices": [{"reply": 22607, "criterion": "OA=1103&OA=1104&OA=1105&OA=1106&OA!1107&Ue!99001107&Ue=99101107", "marks": 99001107, "unmarks": [99101107], "teleport": 134220800, "gives": 15580}]}
+      ]},
+    {"npc": 3098, "map": 161351684, "opening": 22709, "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html",
+      "lines": [
+        {"message": 22709, "choices": [{"reply": 27309, "next": 22711, "criterion": "(OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427)|(Ue=99001427&Ue!99201427)"}, {"reply": 27312, "next": 22710, "criterion": "OA!1427&(OA!1423|OA!1424|OA!1425|OA!1426)"}, {"reply": 27308}]},
+        {"message": 22710, "choices": [{"reply": 27308}]},
+        {"message": 22711, "names": true, "choices": [{"reply": 27310, "criterion": "(OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427)|(Ue=99001427&Ue!99201427)", "marks": 99101427, "teleport": 162532097, "cell": 478}, {"reply": 27311}]}
+      ]},
+    {"npc": 3110, "map": 162532097, "opening": 23128, "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html",
+      "openings": [{"criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "message": 23127}],
+      "lines": [
+        {"message": 23128, "choices": [{"reply": 27836, "next": 23129, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427"}]},
+        {"message": 23129, "choices": [{"reply": 27835, "next": 23130, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427&Pn!22&Pn!23"}, {"reply": 27839, "next": 23132, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427"}, {"reply": 27842, "next": 23134, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427"}]},
+        {"message": 23130, "choices": [{"reply": 27834, "next": 23131, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427&Pn!22&Pn!23", "marks": 99001427, "gives": 17665}]},
+        {"message": 23131, "choices": [{"reply": 27833, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "thenNpc": 2020}]},
+        {"message": 23132, "choices": [{"reply": 27838, "next": 23133, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427", "marks": 99001427, "givesKamas": 100000}]},
+        {"message": 23133, "choices": [{"reply": 27837, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "thenNpc": 2020}]},
+        {"message": 23134, "choices": [{"reply": 27841, "next": 23135, "criterion": "OA=1423&OA=1424&OA=1425&OA=1426&OA!1427&Ue!99001427&Ue=99101427", "marks": 99001427, "gives": 17667}]},
+        {"message": 23135, "choices": [{"reply": 27840, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "thenNpc": 2020}]},
+        {"message": 23127, "choices": [{"reply": 27832, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "thenNpc": 2020}]}
+      ]},
+    {"npc": 2020, "map": 162532097, "opening": 23150, "why": "Divine audience for 1427. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/ecaflipus.html",
+      "lines": [
+        {"message": 23150, "choices": [{"reply": 27865, "next": 23151, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427"}]},
+        {"message": 23151, "names": true, "choices": [{"reply": 27864, "next": 23153, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427"}]},
+        {"message": 23153, "names": true, "choices": [{"reply": 27863, "criterion": "Ue=99101427&Ue=99001427&Ue!99201427", "teachesEmote": 141, "marks": 99201427, "unmarks": [99101427], "teleport": 161351684}]}
+      ]},
+    {"npc": 7815, "map": 235537669, "opening": 59152, "why": "Divine audience for 8860. Native messages and replies. INFERRED links, landing and NPC cells. https://www.dofuspourlesnoobs.com/quetes-d-osavora.html",
+      "lines": [
+        {"message": 59152, "choices": [{"reply": 80961, "next": 59154, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860"}]},
+        {"message": 59154, "choices": [{"reply": 80966, "next": 59155, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860&Pn!22&Pn!23"}, {"reply": 80968, "next": 59156, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860"}, {"reply": 80970, "next": 59157, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860"}]},
+        {"message": 59155, "choices": [{"reply": 80965, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860&Pn!22&Pn!23", "marks": 99008860, "unmarks": [99108860], "teleport": 234750978, "gives": 31992}]},
+        {"message": 59156, "choices": [{"reply": 80967, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860", "marks": 99008860, "unmarks": [99108860], "teleport": 234750978, "givesKamas": 100000}]},
+        {"message": 59157, "choices": [{"reply": 80969, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860&Ue=99108860", "marks": 99008860, "unmarks": [99108860], "teleport": 234750978, "gives": 31994}]}
+      ]},
     {"npc": 1049, "map": 217058304, "opening": 5612, "lines": [{"message": 5612, "choices": [{"reply": 6600, "next": 5680, "quest": 423, "beforeObjective": 1681, "completes": 1681, "params": [[30, 1681]]}, {"reply": 6601, "next": 5685, "quest": 423, "beforeObjective": 1689, "completes": 1689, "params": [[30, 1689]], "afterObjective": 3117, "criterion": "PO=9538"}]}, {"message": 5680, "choices": []}, {"message": 5685, "choices": []}], "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room."},
     {"npc": 1052, "map": 182193153, "opening": 5688, "openings": [{"message": 5707, "criterion": "Qa=424"}], "lines": [{"message": 5688, "choices": [{"reply": 4845, "quest": 423, "beforeObjective": 1691, "completes": 1691, "params": [[30, 1691]], "afterObjective": 1690, "criterion": "PO=17486", "gives": 9532, "takes": 17486}]},
         {"message": 5707, "choices": [{"reply": 4869, "quest": 424, "criterion": "PO=17486", "completes": 1698, "params": [[30, 1698]], "afterObjective": 3135, "beforeObjective": 1698, "gives": 9532, "takes": 17486, "holds": 17486}]}], "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. Both alignments: the Bonta greeting opens by default, the Brakmar one (5707) while Qa=424."},
@@ -459,7 +582,7 @@
             {"reply": 28069, "quest": 1716, "completes": 10769, "params": [[30, 10769]], "afterObjective": 10768, "beforeObjective": 10769, "holds": 17760},
             {"reply": 28023, "next": 23309, "beforeQuest": 474, "criterion": "Ps=2&Pa=81&PL>179&Qf=352"},
             {"reply": 28041, "quest": 474, "completes": 10742, "params": [[30, 10742]], "afterObjective": 3291, "beforeObjective": 10742, "next": 23335},{"reply": 28009, "next": 23294, "quest": 352, "afterObjective": 10732, "beforeObjective": 1369}, {"reply": 28021, "quest": 352, "completes": 3395, "params": [[30, 3395]], "afterObjective": 10737, "next": 23308, "gives": 17766}]}, {"message": 23294, "choices": [{"reply": 28008, "next": 23295}]}, {"message": 23295, "choices": [{"reply": 28007, "next": 23296}]}, {"message": 23296, "choices": [{"reply": 28020, "next": 23297}]}, {"message": 23297, "choices": [{"reply": 28006, "quest": 352, "completes": 1369, "params": [[30, 1369]], "afterObjective": 10732, "beforeObjective": 1369, "gives": 17765, "alsoGives": [17766]}]}, {"message": 23308, "choices": []}], "why": "DPLN La vengeance est un plat qui se mange froid. INFERRED routes, markers and lab encounter. Show five items; use the fragment on the robot. Native Perkü drop 34223. Require the lockpick and equip 17809 to free Uk. DPLN Chaud devant ! and JOL. INFERRED links, cells and Rafnif encounter. Use Gisgoul's adjacent chamber. Require rope and mask on the native descent. Jacques charges 150000, Lako takes both resources. The lockpick is shown only. DPLN Les clefs du malheur. INFERRED links, Rob gate and skiff. Read book 12789. The audience requires Ça sent le gaz (1960). Tek charges 40 for the beer. Recipe 17792 is hunter 188. DPLN L'habit ne fait pas le moine. INFERRED links. Divad returns the same book to show Oz, Prim and Henri before Uk keeps it. Blok at the guild replaces the Bonta route through Musa. DPLN L'essor de Qu'Tan and JeuxOnline 61–100. INFERRED links, cells and consumption time. The three previous stones and Uk's two other stones unlock the hunt. Chest 17857 yields the manual. The five stones pay once for dungeon 96. DPLN Marqué d'une pierre blanche and JeuxOnline. INFERRED links, cells and grades. Seug ambush, Korriandre native drop 17780 and alchemy for 17781. Rammola guards the stone. DPLN L'arakne de Leng and JOL. INFERRED links, cells, stele and escape layouts. Stefo charges 5000. Djamal key 17777 opens the crypt once. Native elixir 17774 grants mutation 17811. Each escape requires a separate victory. DPLN Gemme les joyaux and JeuxOnline 61–100. INFERRED placements, dialogue and encounter distribution. Both Astrub exits collect miniatures. The palace requires the Rikiki wand or reducer. Ramoga gives the key. Recover the glove before claiming documents. DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895. DPLN Le trou d'Uk. INFERRED investigators, skull tile, dialogue links, contracts and their answers. Class and sex determine Sacri Zo's terms. Current Ledrob placement. Native drops from 106, 301, 150 and 1156."},
-    {"npc": 1160, "map": 172228619, "opening": 7019, "lines": [{"message": 7019, "choices": [{"reply": 6483, "quest": 332, "afterObjective": 10371, "beforeObjective": 10372, "next": 7024}, {"reply": 6487, "quest": 332, "afterObjective": 10373, "holds": 10272, "teleport": 180880384, "cell": 280}]}, {"message": 7024, "choices": [{"reply": 6484, "next": 7025}]}, {"message": 7025, "choices": [{"reply": 6485, "next": 7026}]}, {"message": 7026, "choices": [{"reply": 6486, "quest": 332, "completes": 10372, "params": [[30, 10372]], "afterObjective": 10371, "beforeObjective": 10372, "next": 7027}]}, {"message": 7027, "choices": []}], "why": "DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
+    {"npc": 1160, "map": 172228619, "opening": 7019, "lines": [{"message": 7019, "choices": [{"reply": 82336, "criterion": "Sc=705&OA=8925&Ue!99017884", "teleport": 180880384, "cell": 282}, {"reply": 6483, "quest": 332, "afterObjective": 10371, "beforeObjective": 10372, "next": 7024}, {"reply": 6487, "quest": 332, "afterObjective": 10373, "holds": 10272, "teleport": 180880384, "cell": 280}]}, {"message": 7024, "choices": [{"reply": 6484, "next": 7025}]}, {"message": 7025, "choices": [{"reply": 6485, "next": 7026}]}, {"message": 7026, "choices": [{"reply": 6486, "quest": 332, "completes": 10372, "params": [[30, 10372]], "afterObjective": 10371, "beforeObjective": 10372, "next": 7027}]}, {"message": 7027, "choices": []}], "why": "DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
     {"npc": 1184, "map": 180880388, "opening": 7264, "lines": [{"message": 7264, "choices": [{"reply": 6950, "quest": 332, "afterObjective": 10373, "beforeObjective": 10374, "holds": 10272}]}], "why": "DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
     {"npc": 1185, "map": 180880388, "opening": 22432, "lines": [{"message": 22432, "choices": [{"reply": 27008, "quest": 332, "afterObjective": 10374, "holds": 10424, "teleport": 172228619, "cell": 379}]}], "why": "DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424."},
     {"npc": 3191, "map": 0, "opening": 23237, "lines": [{"message": 23237, "choices": [{"reply": 27953, "quest": 343, "beforeObjective": 10706, "completes": 10706, "params": [[30, 10706]], "afterObjective": 10705, "criterion": "Ue!-34301"}, {"reply": 27953, "quest": 343, "afterObjective": 10706, "criterion": "Ue!-34301"}]}], "why": "INFERRED links from DPLN Petites faveurs entre amis and 3.6 objective pairs. Rimaraf determines the speaker throughout. Interviews and errands can be interleaved. The lumberjack's defeat is mandatory."},
@@ -23427,6 +23550,7 @@
     "map": 0,
     "opening": 20550,
     "openings": [
+      {"criterion": "OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761", "message": 54221},
       {
         "message": 54214,
         "criterion": "Qa=2488&Qo>18975&Qo<18976"
@@ -23761,6 +23885,7 @@
           }
         ]
       },
+      {"message": 54221, "names": true, "choices": [{"reply": 72681, "criterion": "OA=5222&OA=7760&Qf=2489&(PO=27803|Qo>18983)&OA!7761&Ue!99007761", "marks": 99107761, "teleport": 224921604, "cell": 299}]},
       {
         "message": 54214,
         "choices": [
@@ -29640,9 +29765,27 @@
             { "reply": 64896, "startsQuest": 375, "params": [[34, 375]] }
           ]
         },
+        { "message": 48904, "names": true, "choices": [{ "reply": 65177 }] },
+        { "message": 48905, "names": true, "choices": [{ "reply": 65179 }] },
+        { "message": 48906, "names": true, "choices": [{ "reply": 65182 }] },
         {
           "message": 48039,
           "choices": [
+            { "reply": 65178, "next": 48904, "criterion": "Ps=2&(Pr=19|Pr=20|Pr=21|Pr=22|Pr=23)&PL>49&OA!1392", "marks": 99001392 },
+            { "reply": 65178, "next": 48904, "criterion": "Ps=2&(Pr=20|Pr=21|Pr=22|Pr=23)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+            { "reply": 65178, "next": 48904, "criterion": "Ps=2&(Pr=21|Pr=22|Pr=23)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+            { "reply": 65178, "next": 48904, "criterion": "Ps=2&(Pr=22|Pr=23)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+            { "reply": 65178, "next": 48904, "criterion": "Ps=2&(Pr=23)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
+            { "reply": 65180, "next": 48905, "criterion": "Ps=2&(Pr=24|Pr=25|Pr=26|Pr=27|Pr=28)&PL>49&OA!1392", "marks": 99001392 },
+            { "reply": 65180, "next": 48905, "criterion": "Ps=2&(Pr=25|Pr=26|Pr=27|Pr=28)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+            { "reply": 65180, "next": 48905, "criterion": "Ps=2&(Pr=26|Pr=27|Pr=28)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+            { "reply": 65180, "next": 48905, "criterion": "Ps=2&(Pr=27|Pr=28)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+            { "reply": 65180, "next": 48905, "criterion": "Ps=2&(Pr=28)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
+            { "reply": 65181, "next": 48906, "criterion": "Ps=2&(Pr=29|Pr=30|Pr=31|Pr=32|Pr=33)&PL>49&OA!1392", "marks": 99001392 },
+            { "reply": 65181, "next": 48906, "criterion": "Ps=2&(Pr=30|Pr=31|Pr=32|Pr=33)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+            { "reply": 65181, "next": 48906, "criterion": "Ps=2&(Pr=31|Pr=32|Pr=33)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+            { "reply": 65181, "next": 48906, "criterion": "Ps=2&(Pr=32|Pr=33)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+            { "reply": 65181, "next": 48906, "criterion": "Ps=2&(Pr=33)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
             {"reply": 65038, "quest": 474, "completes": 10739, "params": [[30, 10739]], "afterObjective": 3285, "beforeObjective": 10739, "next": 48810},
             { "reply": 65176, "next": 48900, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7909 },
             { "reply": 63952, "next": 48040, "beforeQuest": 375, "criterion": "Ps=2" },
@@ -39096,13 +39239,10 @@
       "lines": [
         {
           "message": 16656,
-          "choices": [
-            { "reply": 19857, "quest": 1448, "afterObjective": 8016, "beforeObjective": 8017 },
-            { "reply": 19857, "quest": 1454, "afterObjective": 8040, "beforeObjective": 8041 }
-          ]
+          "choices": [ {"reply": 19857, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2209,
@@ -39111,12 +39251,10 @@
       "lines": [
         {
           "message": 16670,
-          "choices": [
-            { "reply": 19869, "quest": 1450, "afterObjective": 8024, "beforeObjective": 8025 }
-          ]
+          "choices": [ {"reply": 19869, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2210,
@@ -39125,13 +39263,10 @@
       "lines": [
         {
           "message": 16682,
-          "choices": [
-            { "reply": 19880, "quest": 1447, "afterObjective": 8012, "beforeObjective": 8013 },
-            { "reply": 19880, "quest": 1453, "afterObjective": 8036, "beforeObjective": 8037 }
-          ]
+          "choices": [ {"reply": 19880, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2211,
@@ -39140,13 +39275,10 @@
       "lines": [
         {
           "message": 16701,
-          "choices": [
-            { "reply": 19899, "quest": 1449, "afterObjective": 8020, "beforeObjective": 8021 },
-            { "reply": 19899, "quest": 1455, "afterObjective": 8044, "beforeObjective": 8045 }
-          ]
+          "choices": [ {"reply": 19899, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2212,
@@ -39155,12 +39287,10 @@
       "lines": [
         {
           "message": 16717,
-          "choices": [
-            { "reply": 19915, "quest": 1451, "afterObjective": 8028, "beforeObjective": 8029 }
-          ]
+          "choices": [ {"reply": 19915, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2213,
@@ -39169,13 +39299,10 @@
       "lines": [
         {
           "message": 16732,
-          "choices": [
-            { "reply": 19929, "quest": 1446, "afterObjective": 8008, "beforeObjective": 8009 },
-            { "reply": 19929, "quest": 1452, "afterObjective": 8032, "beforeObjective": 8033 }
-          ]
+          "choices": [ {"reply": 19929, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 6778,
@@ -63988,9 +64115,27 @@
       }
     ],
     "lines": [
+      { "message": 21457, "names": true, "choices": [] },
+      { "message": 21458, "names": true, "choices": [] },
+      { "message": 21459, "names": true, "choices": [] },
       {
         "message": 21452,
         "choices": [
+          { "reply": 25750, "next": 21457, "criterion": "Ps=1&(Pr=2|Pr=3|Pr=4|Pr=5|Pr=6)&PL>49&OA!1392", "marks": 99001392 },
+          { "reply": 25750, "next": 21457, "criterion": "Ps=1&(Pr=3|Pr=4|Pr=5|Pr=6)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+          { "reply": 25750, "next": 21457, "criterion": "Ps=1&(Pr=4|Pr=5|Pr=6)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+          { "reply": 25750, "next": 21457, "criterion": "Ps=1&(Pr=5|Pr=6)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+          { "reply": 25750, "next": 21457, "criterion": "Ps=1&(Pr=6)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
+          { "reply": 25751, "next": 21458, "criterion": "Ps=1&(Pr=7|Pr=8|Pr=9|Pr=10|Pr=11)&PL>49&OA!1392", "marks": 99001392 },
+          { "reply": 25751, "next": 21458, "criterion": "Ps=1&(Pr=8|Pr=9|Pr=10|Pr=11)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+          { "reply": 25751, "next": 21458, "criterion": "Ps=1&(Pr=9|Pr=10|Pr=11)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+          { "reply": 25751, "next": 21458, "criterion": "Ps=1&(Pr=10|Pr=11)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+          { "reply": 25751, "next": 21458, "criterion": "Ps=1&(Pr=11)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
+          { "reply": 25752, "next": 21459, "criterion": "Ps=1&(Pr=13|Pr=14|Pr=15|Pr=16|Pr=17)&PL>49&OA!1392", "marks": 99001392 },
+          { "reply": 25752, "next": 21459, "criterion": "Ps=1&(Pr=14|Pr=15|Pr=16|Pr=17)&PL>89&OA=1392&OA!1393", "marks": 99001393 },
+          { "reply": 25752, "next": 21459, "criterion": "Ps=1&(Pr=15|Pr=16|Pr=17)&PL>129&OA=1393&OA!1394", "marks": 99001394 },
+          { "reply": 25752, "next": 21459, "criterion": "Ps=1&(Pr=16|Pr=17)&PL>169&OA=1394&OA!1395", "marks": 99001395 },
+          { "reply": 25752, "next": 21459, "criterion": "Ps=1&(Pr=17)&PL>189&OA=1395&OA!1396", "marks": 99001396 },
           { "reply": 26413, "next": 21947, "quest": 122, "beforeObjective": 10178, "completes": 10178, "params": [[30, 10178]], "afterObjective": 10177 },
           { "reply": 28471, "next": 23711, "quest": 1730, "beforeObjective": 10964, "afterObjective": 10963 },
           { "reply": 28485, "next": 23722, "quest": 1730, "afterObjective": 10968, "beforeObjective": 10969 },
@@ -100535,7 +100680,7 @@
       ],
       "why": "«La voix des morts» (1868, Dofus pour les noobs («La voix des morts»)): Imaguni in the sanctuary [-12,22]. «Entregar el mensaje.» (33366) -> she sees through the messenger (27809) and «Me parece que es el momento propicio para utilizar el silbato encantado.» (33365) closes; after the fight «¡Ve al templo de Uginak y comparece ante Chalcas!» (33371) -> 27810 -> «¡Exijo una explicación!» (33369) -> 27811 (she admits Azrim's murder) -> «Se te acusa de haber atentado...» (33370). INFERRED reply order. 1937: Imaguni in the temple's prison (13454, «Interroga a Imaguni»); both answers end the interrogation. Dofus pour les noobs («Le piège se referme»)."
     },
-  {"npc": 3923, "map": 173015560, "opening": 27640, "lines": [{"message": 38907, "choices": [{"reply": 50651, "next": 38908}]}, {"message": 38908, "choices": [{"reply": 50650, "next": 38909}]}, {"message": 38909, "choices": [{"reply": 50649, "quest": 2113, "completes": 15763, "params": [[30, 15763]]}]}, {"message": 38910, "choices": []}, {"message": 38911, "choices": [{"reply": 50655, "next": 38912}]}, {"message": 38912, "choices": [{"reply": 50654, "quest": 2113, "completesAll": [15764, 15765, 15766, 15767, 15768], "gives": 22146, "criterion": "PO=1460&PO>1334,9&PO>16460,1&PO>22026,9&PO=147"}]}, {"message": 31890, "choices": [{"beforeObjective": 14275, "next": 31891, "quest": 2011, "reply": 38592}]}, {"message": 31891, "choices": [{"beforeObjective": 14275, "next": 31892, "quest": 2011, "reply": 38591}]}, {"message": 31892, "choices": [{"beforeObjective": 14275, "next": 31893, "quest": 2011, "reply": 38590}]}, {"message": 31893, "choices": [{"beforeObjective": 14275, "next": 31894, "quest": 2011, "reply": 38589}]}, {"message": 31894, "choices": [{"beforeObjective": 14275, "next": 31895, "quest": 2011, "reply": 38588}]}, {"message": 31895, "choices": [{"beforeObjective": 14275, "next": 31896, "quest": 2011, "reply": 38587}]}, {"message": 31896, "choices": [{"beforeObjective": 14275, "next": 31897, "quest": 2011, "reply": 38586}, {"beforeObjective": 14275, "next": 31898, "quest": 2011, "reply": 38595}]}, {"message": 31897, "choices": [{"beforeObjective": 14275, "completes": 14275, "params": [[30, 14275]], "quest": 2011, "reply": 38585}]}, {"message": 31898, "choices": [{"beforeObjective": 14275, "completes": 14275, "params": [[30, 14275]], "quest": 2011, "reply": 38594}]}, {"message": 27640, "choices": [{"reply": 50652, "next": 38907, "criterion": "Qa=2113&Qo>15762&Qo<15763&Qf=1869"}, {"reply": 50653, "next": 38911, "criterion": "Qa=2113&Qo>15763&Qo<15768&PO=1460&PO>1334,9&PO>16460,1&PO>22026,9&PO=147"}, {"reply": 50656, "next": 38910, "criterion": "Qa=2113&Qo>15763&Qo<15768&(PO!1460|PO<1334,10|PO<16460,2|PO<22026,10|PO!147)"}, {"afterObjective": 14274, "beforeObjective": 14275, "criterion": "Qf=1869|Qo>12487", "next": 31890, "quest": 2011, "reply": 38593}, {"reply": 39449, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32499}, {"reply": 33180, "passage": 3923001}, {"reply": 39459, "quest": 2036, "next": 32511, "completes": 14600, "params": [[30, 14600]], "criterion": "Qo>14597&Qo>14598&Qo>14599&Qo<14600"}, {"reply": 39463, "quest": 2036, "afterObjective": 14604, "beforeObjective": 14605, "next": 32512, "completes": 14605, "params": [[30, 14605]]}, {"reply": 39470, "quest": 2036, "afterObjective": 14703, "beforeObjective": 14704, "next": 32519, "completes": 14704, "params": [[30, 14704]]}, {"reply": 39473, "quest": 2036, "afterObjective": 14695, "beforeObjective": 14696, "next": 32521, "completes": 14696, "params": [[30, 14696]]}, {"reply": 39476, "quest": 2036, "afterObjective": 14609, "beforeObjective": 14610, "next": 32523, "completes": 14610, "params": [[30, 14610]]}, {"reply": 33422, "next": 27846, "quest": 1869, "afterObjective": 12487, "beforeObjective": 12489}, {"reply": 35973, "next": 29927, "quest": 1937, "afterObjective": 13453, "beforeObjective": 13455}, {"reply": 39478, "next": 32528, "criterion": "Qf=2036&PL>99", "beforeQuest": 2037}, {"reply": 39479, "quest": 2037, "afterObjective": 14707, "beforeObjective": 14622, "next": 32569, "completes": 14622, "params": [[30, 14622]]}, {"reply": 40930, "next": 33641, "criterion": "Qa=2044&Qo<14562&PO=20213"}, {"reply": 40933, "next": 33644, "criterion": "Qa=2044&Qo>14574&Qo<14575"}, {"reply": 40935, "next": 33646, "criterion": "Qa=2044&Qo>14569&Qo<14570&PO=20213&PO=20681"}]}, {"message": 32499, "choices": [{"reply": 39450, "next": 32500}]}, {"message": 32500, "choices": [{"reply": 39448, "next": 32501}]}, {"message": 32501, "choices": [{"reply": 39447, "next": 32502}]}, {"message": 32502, "choices": [{"reply": 39446, "next": 32503}]}, {"message": 32503, "choices": [{"reply": 39445, "next": 32504}]}, {"message": 32504, "choices": [{"reply": 39443, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32505, "completes": 14697, "params": [[30, 14697]]}, {"reply": 39454, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32508, "completes": 14697, "params": [[30, 14697]]}, {"reply": 39444}]}, {"message": 32505, "choices": [{"reply": 39453, "next": 32506}]}, {"message": 32506, "choices": [{"reply": 39452, "next": 32507}]}, {"message": 32507, "choices": [{"reply": 39451}]}, {"message": 32508, "choices": [{"reply": 39457, "next": 32509}]}, {"message": 32509, "choices": [{"reply": 39456, "next": 32510}]}, {"message": 32510, "choices": [{"reply": 39455}]}, {"message": 32511, "choices": [{"reply": 39458}]}, {"message": 32512, "choices": [{"reply": 39462, "next": 32513}]}, {"message": 32513, "choices": [{"reply": 39461, "next": 32514}]}, {"message": 32514, "choices": [{"reply": 39460, "next": 32515}]}, {"message": 32515, "choices": [{"reply": 39467, "next": 32516}]}, {"message": 32516, "choices": [{"reply": 39466, "next": 32517}]}, {"message": 32517, "choices": [{"reply": 39465, "next": 32518}]}, {"message": 32518, "choices": [{"reply": 39464}]}, {"message": 32519, "choices": [{"reply": 39469, "next": 32520}]}, {"message": 32520, "choices": [{"reply": 39468}]}, {"message": 32521, "choices": [{"reply": 39472, "next": 32522}]}, {"message": 32522, "choices": [{"reply": 39471}]}, {"message": 32523, "choices": [{"reply": 39475, "next": 32524}]}, {"message": 32524, "choices": [{"reply": 39474, "next": 32525}]}, {"message": 32525, "choices": [{"reply": 39481, "next": 32526}]}, {"message": 27846, "choices": [{"reply": 33421, "next": 27847}]}, {"message": 27847, "choices": [{"reply": 33418, "next": 27849}, {"reply": 33423, "next": 27848}]}, {"message": 27848, "choices": [{"reply": 33420, "next": 27849}]}, {"message": 27849, "choices": [{"reply": 33419, "next": 27850}]}, {"message": 27850, "choices": [{"reply": 33417, "next": 27851}]}, {"message": 27851, "choices": [{"reply": 33416, "next": 27852}]}, {"message": 27852, "choices": [{"reply": 33415, "next": 27853}]}, {"message": 27853, "choices": [{"reply": 33414}]}, {"message": 29927, "choices": [{"reply": 35972, "next": 29928, "quest": 1937}]}, {"message": 29928, "choices": [{"reply": 35971, "next": 29929, "quest": 1937}]}, {"message": 29929, "choices": [{"reply": 35970, "quest": 1937, "completes": 13455, "params": [[30, 13455]]}]}, {"message": 32526, "choices": [{"reply": 39480, "startsQuest": 2037, "params": [[34, 2037]]}]}, {"message": 32528, "choices": [{"reply": 39477, "startsQuest": 2037, "params": [[34, 2037]]}]}, {"message": 32569, "choices": []}, {"message": 33641, "choices": [{"reply": 40929, "next": 33642}]}, {"message": 33642, "choices": [{"reply": 40928, "next": 33643}]}, {"message": 33643, "choices": [{"reply": 40927, "quest": 2044, "completes": 14562, "params": [[30, 14562]]}]}, {"message": 33644, "choices": [{"reply": 40932, "next": 33645}]}, {"message": 33645, "choices": [{"reply": 40931, "quest": 2044, "completes": 14575, "params": [[30, 14575]]}]}, {"message": 33646, "choices": [{"reply": 40934, "quest": 2044, "completes": 14570, "params": [[30, 14570]], "takes": 20213}]}], "why": "DPLN «Briser ses chaînes». INFERRED cells and links from native step 2768. Volkaragnar after Le fléau de Burin. The four consumables are handed over together. Show the wooden hammer. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): Volkaragnar the dragon smith at his forge (173015560, reached through the anvil of the mine [-28,24]). His greeting (27640) holds: Partir hacia el puente de piedra (33180), the way back to the mine; and for the quest, in order: Me han dicho que fuiste tu el que creo la espada (39449) and Evocar a Cocobur (39450), the account of the sword (32500-32504) and the condition Aceptar esta condicion (39443, or 39454: its twin lines 32505-32507 / 32508-32510 end with the three places to temper it); Mostrarle la Cocobur al dragon herrero (39459) once the blade is tempered in the lake, the furnace and the crater, then Acercarte al yunque (39458); Darle el agua magificadora (39463) hands over the flask (32512-32518, the jade); Ensenarle la empunadura de Cocobur con el jade engastado (39470, 32519-32520: Cocabulia's blood); Mostrarle a Cocobur (39473, 32521-32522: the guardians' skulls); No habia terminado el interrogatorio (39476, 32523-32525) ends the quest. The other quests of this NPC (1869, 1937, 2044, 2113) have no lines written yet. INFERRED which reply leads where, from the order of the reply ids; the lines are the NPC's own. «Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): the dragon in the crater (greeting him ticks 12488). «No me impresionas. ¿Para quién fabricaste el puñal?» (33422) -> 27846, he will not name his clients -> «Esta arma se usó para asesinar a un chamán...» (33421) -> 27847 -> «Acusar a Volkaragnar...» (33423) -> 27848; his monologue goes on to 27853 (the friend of Brumen). The client lists no reply for 27848-27852: «Seguir escuchando.» (38591) of his other trees stands in. INFERRED reply order. 1869 redo: the stand-in continue reply 38591 is gone; 27847-27853 use the dragon's own replies of the client template (33418 show disappointment -> 27849 -> 33419 pretend you may help -> 27850 -> 33417, 33416, 33415 -> 27853 -> 33414 shrug and go to Brumen's friend; 33423 accuse him -> 27848 -> 33420 reprisals joins at 27849). INFERRED: the template gives the replies, not which line each follows. 1937: Volkaragnar in the volcano forge (13455). Dofus pour les noobs («Le piège se referme»). «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): after 2036 ends (32525), «¿Cómo puedo conseguir algo así?» (39481) -> 32526 (the step line) -> «Emprender esta nueva misión» (39480) starts 2037; the same through the greeting reply 39478 -> 32528 -> 39477 for a later return. Once the eleven dreams and the guardians' wave are done, «Estoy en condiciones para despertar el poder de Cocobur» (39479) -> 32569 shows him the awake sword (14622). INFERRED which template reply leads where, from the id order and the texts; 32527 unused. De Brikke et de Brokke (2011), objective 14275. The client identifies Volkaragnar and his replies 38585 to 38595. DPLN confirms the interview, the earlier Burin encounter and the lead to Rathrosk. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. Advice, report after Solar and return of the sword use three different stages of the same tree."},
+  {"npc": 3923, "map": 173015560, "opening": 27640, "lines": [{"message": 38907, "choices": [{"reply": 50651, "next": 38908}]}, {"message": 38908, "choices": [{"reply": 50650, "next": 38909}]}, {"message": 38909, "choices": [{"reply": 50649, "quest": 2113, "completes": 15763, "params": [[30, 15763]]}]}, {"message": 38910, "choices": []}, {"message": 38911, "choices": [{"reply": 50655, "next": 38912}]}, {"message": 38912, "choices": [{"reply": 50654, "quest": 2113, "completesAll": [15764, 15765, 15766, 15767, 15768], "gives": 22146, "criterion": "PO=1460&PO>1334,9&PO>16460,1&PO>22026,9&PO=147"}]}, {"message": 31890, "choices": [{"beforeObjective": 14275, "next": 31891, "quest": 2011, "reply": 38592}]}, {"message": 31891, "choices": [{"beforeObjective": 14275, "next": 31892, "quest": 2011, "reply": 38591}]}, {"message": 31892, "choices": [{"beforeObjective": 14275, "next": 31893, "quest": 2011, "reply": 38590}]}, {"message": 31893, "choices": [{"beforeObjective": 14275, "next": 31894, "quest": 2011, "reply": 38589}]}, {"message": 31894, "choices": [{"beforeObjective": 14275, "next": 31895, "quest": 2011, "reply": 38588}]}, {"message": 31895, "choices": [{"beforeObjective": 14275, "next": 31896, "quest": 2011, "reply": 38587}]}, {"message": 31896, "choices": [{"beforeObjective": 14275, "next": 31897, "quest": 2011, "reply": 38586}, {"beforeObjective": 14275, "next": 31898, "quest": 2011, "reply": 38595}]}, {"message": 31897, "choices": [{"beforeObjective": 14275, "completes": 14275, "params": [[30, 14275]], "quest": 2011, "reply": 38585}]}, {"message": 31898, "choices": [{"beforeObjective": 14275, "completes": 14275, "params": [[30, 14275]], "quest": 2011, "reply": 38594}]}, {"message": 30289, "choices": [{"reply": 36473, "next": 30290, "criterion": "OA=1654&OA=1650&OA!1656&Ue!99001656"}]}, {"message": 30290, "choices": [{"reply": 36472, "next": 30291, "criterion": "OA=1654&OA=1650&OA!1656&Ue!99001656"}]}, {"message": 30291, "choices": [{"reply": 36471, "criterion": "OA=1654&OA=1650&OA!1656&Ue!99001656", "marks": 99001656}]}, {"message": 27640, "choices": [{"reply": 36474, "next": 30289, "criterion": "OA=1654&OA=1650&OA!1656&Ue!99001656"}, {"reply": 50652, "next": 38907, "criterion": "Qa=2113&Qo>15762&Qo<15763&Qf=1869"}, {"reply": 50653, "next": 38911, "criterion": "Qa=2113&Qo>15763&Qo<15768&PO=1460&PO>1334,9&PO>16460,1&PO>22026,9&PO=147"}, {"reply": 50656, "next": 38910, "criterion": "Qa=2113&Qo>15763&Qo<15768&(PO!1460|PO<1334,10|PO<16460,2|PO<22026,10|PO!147)"}, {"afterObjective": 14274, "beforeObjective": 14275, "criterion": "Qf=1869|Qo>12487", "next": 31890, "quest": 2011, "reply": 38593}, {"reply": 39449, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32499}, {"reply": 33180, "passage": 3923001}, {"reply": 39459, "quest": 2036, "next": 32511, "completes": 14600, "params": [[30, 14600]], "criterion": "Qo>14597&Qo>14598&Qo>14599&Qo<14600"}, {"reply": 39463, "quest": 2036, "afterObjective": 14604, "beforeObjective": 14605, "next": 32512, "completes": 14605, "params": [[30, 14605]]}, {"reply": 39470, "quest": 2036, "afterObjective": 14703, "beforeObjective": 14704, "next": 32519, "completes": 14704, "params": [[30, 14704]]}, {"reply": 39473, "quest": 2036, "afterObjective": 14695, "beforeObjective": 14696, "next": 32521, "completes": 14696, "params": [[30, 14696]]}, {"reply": 39476, "quest": 2036, "afterObjective": 14609, "beforeObjective": 14610, "next": 32523, "completes": 14610, "params": [[30, 14610]]}, {"reply": 33422, "next": 27846, "quest": 1869, "afterObjective": 12487, "beforeObjective": 12489}, {"reply": 35973, "next": 29927, "quest": 1937, "afterObjective": 13453, "beforeObjective": 13455}, {"reply": 39478, "next": 32528, "criterion": "Qf=2036&PL>99", "beforeQuest": 2037}, {"reply": 39479, "quest": 2037, "afterObjective": 14707, "beforeObjective": 14622, "next": 32569, "completes": 14622, "params": [[30, 14622]]}, {"reply": 40930, "next": 33641, "criterion": "Qa=2044&Qo<14562&PO=20213"}, {"reply": 40933, "next": 33644, "criterion": "Qa=2044&Qo>14574&Qo<14575"}, {"reply": 40935, "next": 33646, "criterion": "Qa=2044&Qo>14569&Qo<14570&PO=20213&PO=20681"}]}, {"message": 32499, "choices": [{"reply": 39450, "next": 32500}]}, {"message": 32500, "choices": [{"reply": 39448, "next": 32501}]}, {"message": 32501, "choices": [{"reply": 39447, "next": 32502}]}, {"message": 32502, "choices": [{"reply": 39446, "next": 32503}]}, {"message": 32503, "choices": [{"reply": 39445, "next": 32504}]}, {"message": 32504, "choices": [{"reply": 39443, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32505, "completes": 14697, "params": [[30, 14697]]}, {"reply": 39454, "quest": 2036, "afterObjective": 14594, "beforeObjective": 14697, "next": 32508, "completes": 14697, "params": [[30, 14697]]}, {"reply": 39444}]}, {"message": 32505, "choices": [{"reply": 39453, "next": 32506}]}, {"message": 32506, "choices": [{"reply": 39452, "next": 32507}]}, {"message": 32507, "choices": [{"reply": 39451}]}, {"message": 32508, "choices": [{"reply": 39457, "next": 32509}]}, {"message": 32509, "choices": [{"reply": 39456, "next": 32510}]}, {"message": 32510, "choices": [{"reply": 39455}]}, {"message": 32511, "choices": [{"reply": 39458}]}, {"message": 32512, "choices": [{"reply": 39462, "next": 32513}]}, {"message": 32513, "choices": [{"reply": 39461, "next": 32514}]}, {"message": 32514, "choices": [{"reply": 39460, "next": 32515}]}, {"message": 32515, "choices": [{"reply": 39467, "next": 32516}]}, {"message": 32516, "choices": [{"reply": 39466, "next": 32517}]}, {"message": 32517, "choices": [{"reply": 39465, "next": 32518}]}, {"message": 32518, "choices": [{"reply": 39464}]}, {"message": 32519, "choices": [{"reply": 39469, "next": 32520}]}, {"message": 32520, "choices": [{"reply": 39468}]}, {"message": 32521, "choices": [{"reply": 39472, "next": 32522}]}, {"message": 32522, "choices": [{"reply": 39471}]}, {"message": 32523, "choices": [{"reply": 39475, "next": 32524}]}, {"message": 32524, "choices": [{"reply": 39474, "next": 32525}]}, {"message": 32525, "choices": [{"reply": 39481, "next": 32526}]}, {"message": 27846, "choices": [{"reply": 33421, "next": 27847}]}, {"message": 27847, "choices": [{"reply": 33418, "next": 27849}, {"reply": 33423, "next": 27848}]}, {"message": 27848, "choices": [{"reply": 33420, "next": 27849}]}, {"message": 27849, "choices": [{"reply": 33419, "next": 27850}]}, {"message": 27850, "choices": [{"reply": 33417, "next": 27851}]}, {"message": 27851, "choices": [{"reply": 33416, "next": 27852}]}, {"message": 27852, "choices": [{"reply": 33415, "next": 27853}]}, {"message": 27853, "choices": [{"reply": 33414}]}, {"message": 29927, "choices": [{"reply": 35972, "next": 29928, "quest": 1937}]}, {"message": 29928, "choices": [{"reply": 35971, "next": 29929, "quest": 1937}]}, {"message": 29929, "choices": [{"reply": 35970, "quest": 1937, "completes": 13455, "params": [[30, 13455]]}]}, {"message": 32526, "choices": [{"reply": 39480, "startsQuest": 2037, "params": [[34, 2037]]}]}, {"message": 32528, "choices": [{"reply": 39477, "startsQuest": 2037, "params": [[34, 2037]]}]}, {"message": 32569, "choices": []}, {"message": 33641, "choices": [{"reply": 40929, "next": 33642}]}, {"message": 33642, "choices": [{"reply": 40928, "next": 33643}]}, {"message": 33643, "choices": [{"reply": 40927, "quest": 2044, "completes": 14562, "params": [[30, 14562]]}]}, {"message": 33644, "choices": [{"reply": 40932, "next": 33645}]}, {"message": 33645, "choices": [{"reply": 40931, "quest": 2044, "completes": 14575, "params": [[30, 14575]]}]}, {"message": 33646, "choices": [{"reply": 40934, "quest": 2044, "completes": 14570, "params": [[30, 14570]], "takes": 20213}]}], "why": "DPLN «Briser ses chaînes». INFERRED cells and links from native step 2768. Volkaragnar after Le fléau de Burin. The four consumables are handed over together. Show the wooden hammer. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): Volkaragnar the dragon smith at his forge (173015560, reached through the anvil of the mine [-28,24]). His greeting (27640) holds: Partir hacia el puente de piedra (33180), the way back to the mine; and for the quest, in order: Me han dicho que fuiste tu el que creo la espada (39449) and Evocar a Cocobur (39450), the account of the sword (32500-32504) and the condition Aceptar esta condicion (39443, or 39454: its twin lines 32505-32507 / 32508-32510 end with the three places to temper it); Mostrarle la Cocobur al dragon herrero (39459) once the blade is tempered in the lake, the furnace and the crater, then Acercarte al yunque (39458); Darle el agua magificadora (39463) hands over the flask (32512-32518, the jade); Ensenarle la empunadura de Cocobur con el jade engastado (39470, 32519-32520: Cocabulia's blood); Mostrarle a Cocobur (39473, 32521-32522: the guardians' skulls); No habia terminado el interrogatorio (39476, 32523-32525) ends the quest. The other quests of this NPC (1869, 1937, 2044, 2113) have no lines written yet. INFERRED which reply leads where, from the order of the reply ids; the lines are the NPC's own. «Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): the dragon in the crater (greeting him ticks 12488). «No me impresionas. ¿Para quién fabricaste el puñal?» (33422) -> 27846, he will not name his clients -> «Esta arma se usó para asesinar a un chamán...» (33421) -> 27847 -> «Acusar a Volkaragnar...» (33423) -> 27848; his monologue goes on to 27853 (the friend of Brumen). The client lists no reply for 27848-27852: «Seguir escuchando.» (38591) of his other trees stands in. INFERRED reply order. 1869 redo: the stand-in continue reply 38591 is gone; 27847-27853 use the dragon's own replies of the client template (33418 show disappointment -> 27849 -> 33419 pretend you may help -> 27850 -> 33417, 33416, 33415 -> 27853 -> 33414 shrug and go to Brumen's friend; 33423 accuse him -> 27848 -> 33420 reprisals joins at 27849). INFERRED: the template gives the replies, not which line each follows. 1937: Volkaragnar in the volcano forge (13455). Dofus pour les noobs («Le piège se referme»). «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): after 2036 ends (32525), «¿Cómo puedo conseguir algo así?» (39481) -> 32526 (the step line) -> «Emprender esta nueva misión» (39480) starts 2037; the same through the greeting reply 39478 -> 32528 -> 39477 for a later return. Once the eleven dreams and the guardians' wave are done, «Estoy en condiciones para despertar el poder de Cocobur» (39479) -> 32569 shows him the awake sword (14622). INFERRED which template reply leads where, from the id order and the texts; 32527 unused. De Brikke et de Brokke (2011), objective 14275. The client identifies Volkaragnar and his replies 38585 to 38595. DPLN confirms the interview, the earlier Burin encounter and the lead to Rathrosk. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. Advice, report after Solar and return of the sword use three different stages of the same tree."},
   {
       "npc": 3922,
       "map": 173015560,
@@ -106001,6 +106146,7 @@
       "map": 234750978,
       "opening": 57904,
       "openings": [
+        {"criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860", "message": 59150},
         {"criterion": "PL>179&Qf=2518&Qa!2519&Qf!2519", "message": 59050},
         {"criterion": "Qa=2519&Qo<19284", "message": 59062},
         {"criterion": "Qa=2519&Qo>19284&Qo<19460", "message": 59061},
@@ -106231,7 +106377,8 @@
         {"message": 59068, "choices": [{"reply": 80839, "quest": 2519, "completes": 19284, "params": [[30, 19284]]}]},
         {"message": 59061, "choices": []},
         {"message": 59060, "choices": [{"reply": 80837}]},
-        {"message": 59150, "choices": [{"reply": 80957, "next": 59151}]},
+        {"message": 59150, "choices": [{"reply": 80974, "next": 59158, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860"}, {"reply": 80957, "next": 59151, "criterion": "Qa=2519&Qo>19457&Qo<19458"}]},
+        {"message": 59158, "choices": [{"reply": 80972, "criterion": "OA=8857&OA=8859&OA=8856&OA=8858&OA=8855&OA!8860&Ue!99008860", "marks": 99108860, "teleport": 235537669, "cell": 396}, {"reply": 80973}]},
         {"message": 59151, "choices": [{"reply": 80958, "quest": 2519, "completes": 19458, "params": [[30, 19458]]}]}
       ],
       "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) closes «El Cielo sobre nosotros»-line quest 2516: the player reports the idol destroyed (79166), she says the travellers are warned and order is restored a little (57914), and asks what Osamodas expects next (79167) (57915, the first message of 2517) (Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the last reply of her briefing (79168, «Ir al puesto avanzado a ver a la viajera») starts «Presa de las verdades» (2517), whose first objective is the traveller Marletta Cataloghini at the outpost (Dofus pour les noobs, «Presa de las verdades»). Wiring INFERRED from the client's message order. Priestess of Osamodas (7641) closing «Presa de las verdades» (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): the player sums up the ordeal won against Kroketh (80172), she says Osamodas valued it and may be magnanimous with Erenid, and asking what Erenid did (80166) ends the quest. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): after the tablet (58609, closing 2517) the hypothesis replies 80165 / 80169 («Émettre l'hypothèse qu'une autre divinité est responsable du désordre», Dofus pour les noobs, «Trois cœurs, un roi») start «Tres corazones, un rey» (2518); she warns about the Rhoarims (58611/58613) and the step dialog 58605 repeats the advice. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) (Dofus pour les noobs, «Trois cœurs, un roi»): the Rhoarims' offering (80828), the spiritual mark handed over (80827, taken), closing 2518. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"
@@ -113655,6 +113802,7 @@
         {
           "message": 17780,
           "choices": [
+            {"reply": 21309, "next": 17782, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&(Qa!2051|Qo<14726|Qo>14727)"},
             { "reply": 21575, "next": 17981, "quest": 1508, "afterObjective": 8510, "beforeObjective": 8511, "criterion": "PO=15313", "completes": 8511, "params": [[30, 8511]] },
             { "reply": 21305 },
             { "reply": 21306, "next": 17782, "quest": 2051, "criterion": "Qa=2051&Qo>14726&Qo<14727" }
@@ -113668,6 +113816,7 @@
           "message": 17782,
           "names": true,
           "choices": [
+            {"reply": 21307, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&(Qa!2051|Qo<14726|Qo>14727)", "marks": 99101077, "teleport": 132382720, "cell": 451},
             { "reply": 21307, "quest": 2051, "criterion": "Qa=2051&Qo>14726&Qo<14727", "teleport": 132382720 },
             { "reply": 21308 }
           ]
@@ -128434,7 +128583,13 @@
       "npc": 2657,
       "map": 143396353,
       "opening": 19573,
+      "openings": [{"criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147", "message": 19583}],
       "lines": [
+        {"message": 19583, "choices": [{"reply": 23416, "next": 19584, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147"}]},
+        {"message": 19584, "choices": [{"reply": 23415, "next": 19585, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147&Pn!22&Pn!23"}, {"reply": 23419, "next": 19586, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147"}, {"reply": 23422, "next": 19587, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147"}]},
+        {"message": 19585, "choices": [{"reply": 23414, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147&Pn!22&Pn!23", "marks": 99001147, "unmarks": [99101147], "teleport": 144703488, "gives": 15963}]},
+        {"message": 19586, "choices": [{"reply": 23418, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147", "marks": 99001147, "unmarks": [99101147], "teleport": 144703488, "givesKamas": 100000}]},
+        {"message": 19587, "choices": [{"reply": 23421, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Ue=99101147", "marks": 99001147, "unmarks": [99101147], "teleport": 144703488, "gives": 15965}]},
         {
           "message": 19573,
           "choices": [
@@ -164452,9 +164607,14 @@
       "map": 132382720,
       "opening": 17783,
       "lines": [
+        {"message": 17784, "choices": [{"reply": 21312, "next": 17785, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077&Pn!22&Pn!23"}, {"reply": 21314, "next": 17786, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077"}, {"reply": 21316, "next": 17787, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077"}]},
+        {"message": 17785, "choices": [{"reply": 21311, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077&Pn!22&Pn!23", "marks": 99001077, "unmarks": [99101077], "teleport": 129236992, "gives": 15353}]},
+        {"message": 17786, "choices": [{"reply": 21313, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077", "marks": 99001077, "unmarks": [99101077], "teleport": 129236992, "givesKamas": 100000}]},
+        {"message": 17787, "choices": [{"reply": 21315, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077", "marks": 99001077, "unmarks": [99101077], "teleport": 129236992, "gives": 15355}]},
         {
           "message": 17783,
           "choices": [
+            {"reply": 21317, "next": 17784, "criterion": "OA=1073&OA=1074&OA=1075&OA=1076&OA!1077&Ue!99001077&Ue=99101077"},
             { "reply": 21500, "next": 18013, "quest": 2051, "criterion": "Qa=2051&Qo>14726&Qo<14727" }
           ]
         },
@@ -198171,6 +198331,7 @@
         {
           "message": 19595,
           "choices": [
+            {"reply": 23445, "next": 19597, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Qa!1614"},
             {
               "reply": 23448,
               "next": 19597,
@@ -198183,7 +198344,9 @@
         },
         {
           "message": 19597,
+          "names": true,
           "choices": [
+            {"reply": 23446, "criterion": "OA=1143&OA=1144&OA=1145&OA=1146&OA!1147&Ue!99001147&Qa!1614", "marks": 99101147, "teleport": 143396353, "cell": 479},
             {
               "reply": 23446,
               "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",

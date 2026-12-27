@@ -752,7 +752,17 @@ Full workings in **`docs/quests.md`**.
   tallies and the guild hall's achievements
 - ✅ Players nearby read in their chat the achievements one unlocks
 - ✅ Incarnam's maps, the Infinite Dreams' fragments, monsters and guardians, and the dream trials
-- 🟡 Alignment achievements: the level and the order are earned
+- ✅ Alignment achievements: the level and rank come from quests. [Renew the oath](docs/achievement-dialogue-validation.md) with the ruler of your city for each of the five order achievements.
+- [Replay Aerafal’s six auspices](docs/emerald-replay.md) with local gifts and a configured closing date. The replay is off by default.
+- ✅ The [Gigalodon Salt achievement](docs/achievement-dialogue-validation.md#gigalodon-salt) uses the balance shown to raid members after spending on light.
+- ✅ The five pages of the Eternal Gardens Sanctuary count towards Exploration when read and unlock the bound manuscript.
+- ✅ Prospecting for loot and group details includes the Chance from gear and temporary bonuses shown on the sheet.
+- ✅ Rivet restores the printed amount of HP when a character ends a turn on the Hyperscampe’s blue glyph.
+- ✅ [Skale’s training](docs/achievement-dialogue-validation.md#bizutage-and-skales-training) now awards recruit cards for Bizutage across the ten years.
+- ✅ Dremoan can plant his Germ in a zombified summon from the opposing team.
+- **Dofus rewards:** Volkaragnar and Silvosse now complete the final conversations for the Forgelave and Sylvestre achievements.
+- ✅ [Skeunk’s Hideout](docs/achievement-dialogue-validation.md#skeunks-hideout) has the four brooches, the Kaliptus Dofus exchange and Diamantine’s spell.
+- ✅ [Divine audiences](docs/achievement-dialogue-validation.md#divine-audiences) in Enutrosor, Srambad, Xélorium, Ecaflipus and Osavora, with the three gifts and the titles.
 
 Full workings in **`docs/achievements.md`**.
 

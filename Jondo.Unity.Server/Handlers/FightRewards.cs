@@ -83,11 +83,20 @@ namespace Jondo.Unity.Server.Handlers
             return (long)Math.Floor((double)total * Math.Max(1, prospecting) / sum);
         }
 
-        /// <summary>Prospecting: a hundred, a tenth of chance, and what the gear gives.</summary>
+        /// <summary>Use the same chance and temporary bonuses as the character sheet.
+        /// Round once after adding all sources of chance, including scrolled points.</summary>
         internal static int ProspectingOf(GameSession session)
+            => ProspectingFrom(session.State.TotalChance, Equipment.Bonuses(session),
+                               Alterations.Bonuses(session.CharacterId));
+
+        internal static int ProspectingFrom(int chance, IReadOnlyDictionary<int, long> gear,
+                                              IReadOnlyDictionary<int, long> temporary)
         {
-            Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long fromGear);
-            return (int)Math.Clamp(100L + session.State.TotalChance / 10 + fromGear, int.MinValue, int.MaxValue);
+            long Bonus(int id) => gear.GetValueOrDefault(id) + temporary.GetValueOrDefault(id);
+            long Total(int id) => Bonus(id) + (id == Stat.Chance ? chance : 0);
+            long prospecting = CharacteristicCatalogue.Default.BaseValueOf(Stat.Prospecting)
+                + CharacteristicRules.GivenByCharacteristics(Stat.Prospecting, Total) + Bonus(Stat.Prospecting);
+            return (int)Math.Clamp(prospecting, int.MinValue, int.MaxValue);
         }
 
         /// <summary>

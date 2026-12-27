@@ -736,7 +736,21 @@ namespace Jondo.Unity.Server.Managers
 
             // A pet comes into the world at level 0, and grows (Pets).
             if (Pets.IsPet(gid)) effects = Forgemagic.Serialize(Pets.Fresh(gid));
+            return await GrantWithEffectsAsync(session, gid, quantity, effects);
+        }
 
+        /// <summary>One piece at a fresh roll, using the same storage, cache and inventory events as other gifts.</summary>
+        internal static async Task<bool> GiveRolledAsync(GameSession session, int gid)
+        {
+            var template = Forgemagic.TemplateOf(gid);
+            if (template == null) return false;
+            string effects = Forgemagic.Serialize(Forgemagic.Roll(template, Random.Shared));
+            return await GrantWithEffectsAsync(session, gid, 1, effects) != null;
+        }
+
+        private static async Task<HavenBagStore.StoredItem?> GrantWithEffectsAsync(GameSession session,
+            int gid, int quantity, string effects)
+        {
             // Onto the bag's stack of the same thing, as the loot goes (DatabaseManager.AddItemsToInventory):
             // six Tamiter larvae caught one by one are one stack of six, told to the client as its
             // new total (ivj, the client adds an iua's quantity to a stack it already shows). Not a

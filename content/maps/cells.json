@@ -5,6 +5,7 @@
     "  { \"map\": 191106562, \"cell\": 250, \"walk\": true }        can be walked on"
   ],
   "cells": [
+    { "map": 240125952, "cells": [492, 493, 507, 508, 520, 521, 522, 535, 536, 537, 548, 549, 550, 551], "walk": true, "why": "Aerafal and the Oracle. Only 479 survived the edge trim. The 3.6.10.11 map admits all fifteen cells along the bottom of the council chamber in roleplay." },
     { "map": 64229376, "cell": 281, "walk": true, "why": "The native slab numbered 1 sits beside the other seven." },
     { "map": 64230400, "cells": [211, 238, 267], "walk": true, "why": "A marked artisan plate on the native cave floor." },
     { "map": 185861123, "cells": [9, "11-13", "22-27", "37-41", "53-55", 68, 69, 83], "walk": true, "why": "Crackler Mountain [-4,-6]: the upper-right plateau, generated as non-walkable" },
@@ -22,6 +23,11 @@
     { "map": 209456128, "cell": 532, "walk": true, "why": "Same starting island of the Lenald maze (see cell 505); INFERRED to be where the door lands: it is the island beside slab 1 in the guide's picture." },
     { "map": 212599811, "cells": [496, 511, 524, 539], "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street." },
     { "map": 223346956, "cell": 362, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (362)" },
-    { "map": 223346956, "cell": 376, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (376)" }
+    { "map": 223346956, "cell": 376, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (376)" },
+    { "map": 239080718, "cells": [512, 525, 540, 554], "walk": true, "why": "Gigalodon, salt deposit 541662. The client (3.6.10.11) allows these cells on the edge in roleplay (mov=1, nonWalkableDuringRP=0). The map import trims the edges." },
+    { "map": 239080200, "cells": [462, 463], "walk": true, "why": "Gigalodon, salt deposit 541656. The client (3.6.10.11) allows these cells on the edge in roleplay (mov=1, nonWalkableDuringRP=0). The map import trims the edges." },
+    { "map": 239080706, "cells": [508, 521, 535, 549], "walk": true, "why": "Gigalodon, salt deposit 541666. The client (3.6.10.11) allows these cells on the edge in roleplay (mov=1, nonWalkableDuringRP=0). The map import trims the edges." },
+    { "map": 239080453, "cells": [322, 336, 350, 365], "walk": true, "why": "Gigalodon, salt deposit 541669. The client (3.6.10.11) allows these cells on the edge in roleplay (mov=1, nonWalkableDuringRP=0). The map import trims the edges." },
+    { "map": 239080458, "cells": [514, 528, 543], "walk": true, "why": "Gigalodon, salt deposit 541672. The client (3.6.10.11) allows these cells on the edge in roleplay (mov=1, nonWalkableDuringRP=0). The map import trims the edges." }
   ]
 }

@@ -109,6 +109,44 @@ namespace Jondo.Unity.Tests.Combat
             Assert.DoesNotContain(options, action => action.Target != zombie);
         }
 
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void Dremoan_can_replace_a_zombie_on_either_side(bool enemy, bool summoned)
+        {
+            const int seed = 2415;
+            if (SpellEffects.De(seed, 1).Count == 0) return;
+            var caster = Monster(mp: 0);
+            caster.MonsterId = 2908;
+            caster.Buffs.PonerEstado(56);
+            var player = Player(1, CellAt(Centre, 4));
+            var zombie = new Fighter
+            {
+                Id = -3, TeamId = enemy ? player.TeamId : caster.TeamId, CellId = CellAt(Centre, 2),
+                MaxHP = 1000, CurrentHP = 1000, IsMonster = true,
+                Invocador = summoned ? (enemy ? player.Id : caster.Id) : 0,
+            };
+            var fight = new FightInstance(1, 1);
+            fight.AddPlayer(player);
+            fight.AddMonster(caster);
+            if (enemy) fight.AddPlayer(zombie);
+            else fight.AddMonster(zombie);
+            var board = new MonsterTactics.Board
+            {
+                Fighters = new[] { caster, zombie, player },
+                Reach = (row, source, from, aim) => EffectEngine.ReachOf(fight, source, row, from, aim),
+            };
+            var spells = Jondo.Unity.Server.Handlers.FightHandler.TacticsFor(caster, new[] { (seed, 1) });
+            Assert.Empty(MonsterTactics.Options(board, caster, spells));
+            zombie.Buffs.PonerEstado(74);
+            var options = MonsterTactics.Options(board, caster, spells);
+            Assert.Contains(options, action => action.Target == zombie && action.Score > 0);
+            Assert.DoesNotContain(options, action => action.Target != zombie);
+            Assert.True(caster.Buffs.TieneEstado(56));
+            Assert.True(zombie.IsAlive);
+        }
+
         [Fact]
         public void A_refunded_shield_release_goes_before_normal_attacks()
         {
