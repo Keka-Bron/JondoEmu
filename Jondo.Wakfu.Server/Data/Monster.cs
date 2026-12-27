@@ -7,7 +7,7 @@ public readonly record struct MonsterSpell(int Spell, int Level)
 }
 
 /// <summary>What a monster may leave and how often, from 0 to 1.</summary>
-public readonly record struct MonsterDrop(int Item, double Rate);
+public readonly record struct MonsterDrop(int Item, double Rate, int Fewest = 1, int Most = 1, int Stasis = 0, bool Stele = false);
 
 /// <summary>What one can get of a monster that is about in the world.</summary>
 /// <param name="Craft">The craft it is for, and at which level of it.</param>
@@ -208,14 +208,22 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     {
         int item = row.Int();
         row.Byte();
-        row.Short();
-        row.Short();
+        int min = row.Short(), max = row.Short();
         row.Short();
         row.Bool();
         row.Short();
         double rate = row.Double();
-        row.Ints();
+        var conditions = row.Ints();
         row.Bool();
-        return new MonsterDrop(item, rate);
+        int stasis = 0;
+        bool stele = false;
+        for (int i = 0; i + 1 < conditions.Length; i += 2)
+        {
+            if (conditions[i] == 3)
+                stasis = conditions[i + 1];
+            if (conditions[i] == 5)
+                stele = true;
+        }
+        return new MonsterDrop(item, rate, Math.Max(1, min), Math.Max(1, Math.Max(min, max)), stasis, stele);
     }
 }

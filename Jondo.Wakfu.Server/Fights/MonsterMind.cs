@@ -29,6 +29,27 @@ public static class MonsterMind
 
     public static void Play(Fight fight, Fighter self)
     {
+        if (fight.MayChooseArtifact(self))
+        {
+            // Search in movement order, keeping the attack budget and avoiding
+            // paths that would walk over a different choice on the way.
+            foreach (var step in Reachable(fight, self))
+            {
+                if (step.Previous == null || step.Action != self.ActionPoints || !fight.SafeArtifact(step.Cell))
+                    continue;
+                bool clear = true;
+                for (Step? via = step.Previous; via?.Previous != null; via = via.Previous)
+                    if (fight.Zones.Any(z => z.Covers(via.Cell)))
+                    {
+                        clear = false;
+                        break;
+                    }
+                if (!clear)
+                    continue;
+                WalkTo(fight, self, step);
+                break;
+            }
+        }
         bool moved = false;
         int left = MostCasts;
         while (left > 0 && !fight.Over && self.Alive && !self.Gone)

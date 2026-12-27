@@ -54,6 +54,8 @@ public sealed class Dungeons
             return [];
         List<Place> spots = SpotsOf(dungeon);
         int boss = BossOf(dungeon);
+        if (spots.Count == 0 || boss == 0)
+            return [];
         int[] others = [.. dungeon.Monsters.Where(kind => kind != boss && _kinds.ContainsKey(kind))];
         if (others.Length == 0)
             spots.RemoveRange(0, spots.Count - 1);

@@ -223,7 +223,8 @@ public sealed partial class Fight
 
     private int Join(Challenger who, long beside, Func<IEnumerable<WakfuConnection>, bool> mayEnter)
     {
-        if (_phase != FightPhase.Placement)
+        // Rift parties enter together. Their bonuses already reflect the admitted roster.
+        if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;
         if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
@@ -691,7 +692,7 @@ public sealed partial class Fight
         return now;
     }
 
-    private bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
+    internal bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
 
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 

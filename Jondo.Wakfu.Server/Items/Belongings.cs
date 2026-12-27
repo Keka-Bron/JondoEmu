@@ -7,7 +7,7 @@ namespace Jondo.Wakfu.Server.Items;
 /// What a character has: its bags with what there is in them and its equipment. Every change is kept at once and given
 /// back as the news of it for the client.
 /// </summary>
-public sealed class Belongings
+public sealed partial class Belongings
 {
     /// <summary>The bag everybody has from the start; the others have places of their own, apart those made for some things only.</summary>
     public const int Pockets = 2175;
@@ -17,13 +17,21 @@ public sealed class Belongings
     private readonly ItemBook _book;
     private readonly Dictionary<long, OwnedItem> _items;
     private readonly long _shared;
+    private Dictionary<long, OwnedItem>? _sharedPreview;
     private readonly HashSet<long> _changed = [], _gone = [];
 
     /// <param name="account">Whose it is, for what all its characters share; without it, it is as if it were its own.</param>
     public Belongings(long owner, IWakfuItems store, ItemBook book, long account = 0)
     {
         (Owner, _store, _book, _shared) = (owner, store, book, account == 0 ? 0 : OwnedItem.OwnerOfShared(account));
-        _items = store.Of(owner).Select(item => item.Pet is null && book.Pets.GetValueOrDefault(item.Kind) is { } pet ? item with { Pet = pet.Born } : item).ToDictionary(item => item.Uid);
+        _items = store.Of(owner).ToDictionary(item => item.Uid);
+        // Older characters may own pets created before the pet column existed.
+        foreach (var item in _items.Values.Where(item => item.Pet == null && book.Pets.ContainsKey(item.Kind)).ToArray())
+        {
+            var born = item with { Pet = book.Pets[item.Kind].Born };
+            if (store.Replace([item], [born]))
+                _items[item.Uid] = born;
+        }
         // There were things for quests in the bags once, where the client does not look for them.
         foreach (OwnedItem item in _items.Values.Where(item => item.Bag > 0 && ForQuests(item.Kind) is not null).ToList())
         {
@@ -65,7 +73,7 @@ public sealed class Belongings
     /// <summary>Those for quests, by their kind: of the character, and of its account. Those may have changed with another character.</summary>
     public IReadOnlyDictionary<int, int> QuestItems =>
         _items.Values.Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
-    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _store.Of(_shared))
+    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _sharedPreview?.Values.ToList() ?? _store.Of(_shared))
         .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
 
     /// <summary>Puts some more of something for quests with the others, or takes some away.</summary>
@@ -73,12 +81,19 @@ public sealed class Belongings
     private ItemChange? PutForQuests(int kind, int by)
     {
         bool shared = ForQuests(kind) == true;
-        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
+        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _sharedPreview?.Values.ToList() ?? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
         int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
         if (now == (there?.Quantity ?? 0))
             return null;
         OwnedItem item = (there ?? new OwnedItem(_store.NextUid(), shared ? _shared : Owner, kind) { Bag = OwnedItem.ForQuests }) with { Quantity = now };
-        if (shared)
+        if (shared && _sharedPreview != null)
+        {
+            if (now == 0)
+                _sharedPreview.Remove(item.Uid);
+            else
+                _sharedPreview[item.Uid] = item;
+        }
+        else if (shared)
             _store.Save(now > 0 ? [item] : [], now > 0 ? [] : [item.Uid]);
         else if (now > 0)
             Put(item);
@@ -353,6 +368,29 @@ public sealed class Belongings
     /// <summary>Room left in the bags for things that do not go with others.</summary>
     public int FreePlaces => Bags.Where(bag => _book.Bags[bag.Kind].Types.Count == 0).Sum(bag => SizeOf(bag) - In(bag.Uid).Count());
 
+    /// <summary>Save the pet and consume its supply in one transaction.</summary>
+    internal bool Care(OwnedItem pet, PetSheet next, OwnedItem? supply, int count, out List<ItemChange> news)
+    {
+        news = [];
+        if (pet.Pet == null || pet.Pet.Kind != next.Kind || Find(pet.Uid) != pet || pet.Pet == next
+            || count < 0 || (supply == null) != (count == 0))
+            return false;
+        var preview = new Belongings(this);
+        if (supply != null)
+        {
+            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Locked || supply.Quantity < count || Find(supply.Uid) != supply)
+                return false;
+            news.AddRange(preview.Remove(supply.Uid, count));
+        }
+        preview.Change(pet.Uid, item => item with { Pet = next });
+        List<OwnedItem> before = [], after = [];
+        preview.ChangesSince(this, before, after);
+        if (!_store.Replace(before, after))
+            return false;
+        preview.ApplyTo(this);
+        return true;
+    }
+
     /// <summary>Changes something an item has of its own, such as its elements or its sockets.</summary>
     public OwnedItem? Change(long uid, Func<OwnedItem, OwnedItem> how)
     {
@@ -439,6 +477,8 @@ public sealed class Belongings
 
     private void Keep()
     {
+        if (_preview)
+            return;
         if (_changed.Count + _gone.Count > 0)
             _store.Save(_changed.Where(_items.ContainsKey).Select(uid => _items[uid]), _gone);
         _changed.Clear();

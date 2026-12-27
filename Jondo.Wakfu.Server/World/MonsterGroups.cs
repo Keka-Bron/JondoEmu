@@ -228,6 +228,13 @@ public sealed class MonsterGroups : IAsyncDisposable
             return Living.Where(group => group.Middle.World == world && group.Middle.Copy == 0).Sum(group => group.Monsters.Count(monster => kinds.Contains(monster.Kind.Id)));
     }
 
+    internal int CountIn(Territory land, int breed)
+    {
+        lock (_gate)
+            return _groups.Where(group => group.Middle.Copy == 0 && land.Has(group.Middle))
+                .Sum(group => group.Monsters.Count(monster => monster.Kind.Id == breed));
+    }
+
     /// <summary>How many monsters of each family there are in a territory.</summary>
     public IReadOnlyDictionary<int, int> CountIn(Territory land)
     {

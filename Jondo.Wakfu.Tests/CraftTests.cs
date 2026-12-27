@@ -216,10 +216,11 @@ public sealed class CraftTests : IAsyncLifetime
             Assert.False(await EndsAsync());             // there is wheat there
             Place free = (from x in Enumerable.Range(-3, 7) from y in Enumerable.Range(-3, 7) select wheat.Place with { X = wheat.Place.X + x, Y = wheat.Place.Y + y })
                 .First(cell => fields.FloorAt(cell) is { } floor && fields.WouldGrow(wheat.Kind.Id, floor));
+            _server.Crafts.PlantRoll = () => 0;
             await PlantAsync(free.X, free.Y);
             WireReader begins = await me.WaitForAsync("PlantStarts");
             Assert.Equal(Occupation.Begins, begins.Byte());
-            await Task.Delay(2500);
+            _clock.Ahead += TimeSpan.FromSeconds(3);
             await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting).ToArray());
             Assert.True(await EndsAsync());
         }

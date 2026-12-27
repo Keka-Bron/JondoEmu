@@ -10,6 +10,43 @@ public sealed class RewardTests
     private static readonly Dungeon Dungeon = new(7, 30, 0, 1, 3, [17, 18]) { HasStasis = true };
     private static readonly DungeonRun Run = new(Dungeon, 4, Competitive: true) { Turns = 9 };
 
+    [Theory]
+    [InlineData(1, 10)]
+    [InlineData(79, 10)]
+    [InlineData(80, 20)]
+    [InlineData(119, 20)]
+    [InlineData(120, 30)]
+    [InlineData(245, 30)]
+    public void Natural_wisdom_and_prospecting_use_the_effective_level(int level, int expected) =>
+        Assert.Equal(expected, Challengers.NaturalBonus(level));
+
+    [Fact]
+    public void Stele_and_stasis_conditions_are_independent_and_quantities_are_preserved()
+    {
+        Monster boss = new(17, 1, 20, 20)
+        {
+            Drops = [new(10, 1, 4, 4), new(10, 1, 20, 20, 0, true), new(10, 1, 20, 20, 0, true),
+                new(20, 1, 1, 1, 3), new(30, 1, 2, 2, 3, true)],
+        };
+        var active = Run with { Stele = new(8, [], [new(1, 10, 20, false), new(2, 30, 2, true)]) };
+        Assert.Equal([(10, 4)], Loot.Of([boss], 0, new Random(1)));
+        Assert.Equal([(10, 4), (20, 1)], Loot.Of([boss], 0, new Random(1), run: active, boss: 99));
+        Assert.Equal([(10, 24)], Loot.Of([boss], 0, new Random(1), run: active with { Level = 2 }, boss: 17));
+        Assert.Equal([(10, 24), (20, 1), (30, 2)], Loot.Of([boss], 0, new Random(1), run: active, boss: 17));
+    }
+
+    [Fact]
+    public void The_noirespore_boss_has_distinct_token_and_stele_rows()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var kinds = Monster.All(folder);
+        var boss = Dungeon.All(folder)[84].Monsters.Where(kinds.ContainsKey).Select(id => kinds[id]).MaxBy(kind => kind.MinLevel)!;
+        Assert.Contains(boss.Drops, d => d.Item == 21006 && d.Fewest == 4 && !d.Stele);
+        Assert.Contains(boss.Drops, d => d.Item == 21006 && d.Fewest == 20 && d.Stele);
+        Assert.Contains(boss.Drops, d => d.Item == 31626 && d.Stasis == 3 && d.Stele && d.Rate == 0.005);
+    }
+
     private static Fighter Fallen(long id, int breed, int team = 1, Fighter? owner = null)
     {
         var who = new Challenger(id, ActorKind.Monster, breed, 30, new Place(1, 0, 0, 0)) { Health = 10 };
@@ -96,6 +133,9 @@ public sealed class RewardTests
         Assert.Same(Run, boss.Ranked([Run, Run]));
         Assert.Null(boss.Ranked([]));
         Assert.Null(boss.Ranked([Run, null]));
+        Assert.Null(boss.Ranked([Run, Run with { Turns = 2 }]));
+        Assert.Null(boss.Ranked([Run, Run with { Unranked = true }]));
+        Assert.Null(boss.Ranked([Run, Run.Register([7, 9])]));
         Assert.Null(boss.Ranked([Run, Run with { Competitive = false }]));
         Assert.Null(boss.Ranked([Run, Run with { Level = 3 }]));
         Assert.Null(boss.Ranked([Run, Run with { Dungeon = Dungeon with { Id = 9 } }]));

@@ -11,14 +11,14 @@ namespace Jondo.Wakfu.Server.World;
 /// <summary>The machines, chests, lamps and seats of the worlds, and the breaking of items.</summary>
 public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Travels travels, Scenery scenery, Population population, TimeProvider clock, Action<string> log)
 {
-    private const int MostTimes = 999, MostSockets = 4, Off = 0, On = 1, Opened = 0;
+    private const int MostTimes = 999, Off = 0, On = 1, Opened = 0;
 
     /// <summary>Ours: how long a chest stays open when its row does not say, or says for ever; and from how many groups of monsters what is in it may come.</summary>
     private static readonly TimeSpan _shortest = TimeSpan.FromSeconds(30), _forEver = TimeSpan.FromMinutes(30);
     private const int Draws = 6, FewestKamas = 5, MostKamas = 25;
 
-    /// <summary>An item with all its sockets gives a fifth more.</summary>
-    private const double WithAllSockets = 1.2;
+    internal static double RecycledValue(Item kind, OwnedItem item) =>
+        (double)kind.Worth * item.Quantity * (kind.BreaksInto == Item.Shard && kind.MostSockets > 0 && item.Sockets.Count == 0 ? 1.2 : 1);
 
     private readonly ConcurrentDictionary<WakfuConnection, (long World, WorldElement Seat)> _seated = [];
     private IReadOnlyDictionary<int, ExchangeMachine> _machines = new Dictionary<int, ExchangeMachine>();
@@ -58,15 +58,27 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         }
 
         int times = asked.Times;
-        if (exchange.Wants.Any(each => belongings.Count(each.Item) < each.Quantity * times) || belongings.FreePlaces < exchange.Gives.Count
-            || (exchange.Kamas > 0 && !await items.PayAsync(client, -(long)exchange.Kamas * times)))
+        if (client.Account is not { } account || asked.CharacterId != character.Id || asked.Machine != id)
             return;
-        foreach (var (item, quantity) in exchange.Wants)
-            await items.TakeAsync(client, item, quantity * times);
-        foreach (var (item, quantity) in exchange.Gives)
-            await items.GiveAsync(client, item, quantity * times);
-        if (exchange.GivesKamas > 0)
-            await items.PayAsync(client, (long)exchange.GivesKamas * times);
+        var inputs = new Dictionary<int, int>();
+        foreach (var (kind, quantity) in exchange.Wants)
+        {
+            long sum = inputs.GetValueOrDefault(kind) + (long)quantity * times;
+            if (quantity <= 0 || sum > int.MaxValue)
+                return;
+            inputs[kind] = (int)sum;
+        }
+        if (exchange.Gives.Any(g => g.Quantity <= 0 || (long)g.Quantity * times > int.MaxValue))
+            return;
+        var output = exchange.Gives.Select(g => (g.Item, g.Quantity * times)).ToArray();
+        long debit = (long)Math.Max(exchange.Kamas, 0) * times, credit = (long)Math.Max(exchange.GivesKamas, 0) * times;
+        if (!belongings.Manufacture(inputs, output, out var changes, out var waiting, account.Id, debit, credit))
+            return;
+        if (debit != 0 || credit != 0)
+            await client.SendAsync(new PurseChanged(items.Kamas(account.Id)));
+        foreach (var change in changes)
+            await client.SendAsync(new InventoryChanges([change], Announced: true));
+        await WaitingItems.ShowAsync(client, waiting);
         log($"character {character.Id} makes exchange {exchange.Id} of machine {id}, {times} times");
     }
 
@@ -76,32 +88,33 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         if (client.Belongings is not { } belongings || items.IsBusy(client))
             return;
         Dictionary<int, double> pieces = [];
-        int broken = 0;
+        List<OwnedItem> inputs = [];
         foreach (long uid in uids.Distinct())
         {
-            if ((belongings.Find(uid) ?? client.Waiting.Find(each => each.Uid == uid)) is not { Locked: false } item || (item.Bag <= 0 && !client.Waiting.Contains(item)))
+            if ((belongings.Find(uid) ?? client.Waiting.Find(each => each.Uid == uid)) is not { Locked: false } item
+                || (item.Bag <= 0 && item.Bag != OwnedItem.Pending) || belongings.KindOf(item) is not { BreaksInto: > 0 } kind)
                 continue;
-            if (belongings.KindOf(item) is { BreaksInto: > 0 } kind)
-            {
-                pieces[kind.BreaksInto] = pieces.GetValueOrDefault(kind.BreaksInto) + kind.Worth * item.Quantity * (item.Sockets.Count == MostSockets ? WithAllSockets : 1);
-                broken += item.Quantity;
-            }
-
-            if (client.Waiting.Contains(item))
-                await WaitingItems.TakenAsync(client, [(item, 0)]);
-            else
-                await client.SendAsync(new InventoryChanges(belongings.Remove(uid), Announced: false));
+            inputs.Add(item);
+            pieces[kind.BreaksInto] = pieces.GetValueOrDefault(kind.BreaksInto) + RecycledValue(kind, item);
         }
-
-        int got = 0;
+        if (inputs.Count == 0 || inputs.Sum(i => (long)i.Quantity) > int.MaxValue || pieces.Values.Sum() >= int.MaxValue - pieces.Count)
+            return;
+        List<(int Item, int Quantity)> output = [];
         foreach (var (piece, worth) in pieces)
         {
             int whole = (int)worth + (Random.Shared.NextDouble() < worth % 1 ? 1 : 0);
-            got += await items.GiveAsync(client, piece, whole, announced: false);
+            if (whole > 0)
+                output.Add((piece, whole));
         }
-
-        if (broken > 0)
-            await client.SendAsync(new ItemsRecycled(broken, got));
+        if (!belongings.Manufacture(new Dictionary<int, int>(), output, out var news, out var pending, recycled: inputs))
+            return;
+        var taken = inputs.Where(i => i.Bag == OwnedItem.Pending).Select(i => (i, 0)).ToList();
+        if (taken.Count > 0)
+            await WaitingItems.TakenAsync(client, taken);
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, Announced: false));
+        await WaitingItems.ShowAsync(client, pending);
+        await client.SendAsync(new ItemsRecycled(inputs.Sum(i => i.Quantity), output.Sum(p => p.Quantity)));
     }
 
     /// <summary>Somebody does something with one of them.</summary>

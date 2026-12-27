@@ -14,6 +14,8 @@ public sealed class SqliteFeats : IWakfuFeats
         using SqliteCommand command = Command(db, """
             CREATE TABLE IF NOT EXISTS WakfuFeats (Id INTEGER PRIMARY KEY AUTOINCREMENT, Dungeon INTEGER NOT NULL, Stasis INTEGER NOT NULL, At INTEGER NOT NULL,
                 Turns INTEGER NOT NULL, BossTurns INTEGER NOT NULL, Members TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS WakfuSeasonAwards (Character INTEGER NOT NULL, Dungeon INTEGER NOT NULL, Month INTEGER NOT NULL,
+                PRIMARY KEY (Character, Dungeon, Month)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS WakfuFeatsByDungeon ON WakfuFeats (Dungeon, At);
             CREATE TABLE IF NOT EXISTS WakfuFeatMembers (Feat INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Character, Feat)) WITHOUT ROWID;
             """);
@@ -25,7 +27,7 @@ public sealed class SqliteFeats : IWakfuFeats
         using SqliteConnection db = Open();
         using SqliteCommand command = Command(db, """
             SELECT Id, Stasis, At, Turns, BossTurns, Members FROM WakfuFeats WHERE Dungeon = $0 AND At >= $1 AND At < $2
-            ORDER BY Stasis DESC, Turns, BossTurns, At
+            ORDER BY Stasis DESC, Turns, BossTurns, At, Id
             """, dungeon, from.ToUnixTimeMilliseconds(), until.ToUnixTimeMilliseconds());
         using SqliteDataReader row = command.ExecuteReader();
         List<DungeonFeat> all = [];
@@ -62,6 +64,24 @@ public sealed class SqliteFeats : IWakfuFeats
         while (row.Read())
             all.Add(row.GetInt32(0));
         return all;
+    }
+
+    public IReadOnlyList<(int Dungeon, DateTimeOffset Month)> Unpaid(long character, DateTimeOffset before)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = Command(db, """
+            SELECT DISTINCT f.Dungeon, unixepoch(f.At / 1000, 'unixepoch', 'start of month') AS Season
+            FROM WakfuFeatMembers m JOIN WakfuFeats f ON f.Id = m.Feat
+            WHERE m.Character = $0 AND f.At < $1 AND NOT EXISTS (
+                SELECT 1 FROM WakfuSeasonAwards a WHERE a.Character = m.Character AND a.Dungeon = f.Dungeon
+                AND a.Month = unixepoch(f.At / 1000, 'unixepoch', 'start of month'))
+            ORDER BY Season, f.Dungeon
+            """, character, before.ToUnixTimeMilliseconds());
+        using var rows = command.ExecuteReader();
+        List<(int, DateTimeOffset)> pending = [];
+        while (rows.Read())
+            pending.Add((rows.GetInt32(0), DateTimeOffset.FromUnixTimeSeconds(rows.GetInt64(1))));
+        return pending;
     }
 
     private SqliteConnection Open()

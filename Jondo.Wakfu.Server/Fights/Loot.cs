@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
@@ -13,13 +14,30 @@ public static class Loot
 
     /// <summary>Each thing by its own luck, better by a hundredth for each point of prospecting.</summary>
     /// <param name="gain">What the place makes of the luck, in hundredths.</param>
-    public static IReadOnlyList<(int Item, int Quantity)> Of(IEnumerable<Monster> beaten, int prospecting, Random luck, int gain = 100)
+    public static IReadOnlyList<(int Item, int Quantity)> Of(IEnumerable<Monster> beaten, int prospecting, Random luck,
+        int gain = 100, DungeonRun? run = null, int boss = 0)
     {
-        double helped = (1 + Math.Max(0, prospecting) / 100.0) * gain / 100;
-        return
-        [
-            .. beaten.SelectMany(monster => monster.Drops).Where(drop => luck.NextDouble() < drop.Rate * helped)
-                .GroupBy(drop => drop.Item).Select(same => (same.Key, same.Count())),
-        ];
+        double helped = (1 + Math.Clamp(prospecting, 0, 200) / 100.0) * gain / 100;
+        var choices = run?.Stele?.Drops.GroupBy(reward => (reward.Item, reward.Quantity))
+            .ToDictionary(g => g.Key, g => g.Count());
+        List<(int, int)> drops = [];
+        foreach (var monster in beaten)
+            foreach (var drop in monster.Drops)
+            {
+                if (drop.Stasis > (run?.Level ?? 0))
+                    continue;
+                if (drop.Stele)
+                {
+                    if (boss == 0 || monster.Id != boss || choices == null)
+                        continue;
+                    var key = (drop.Item, drop.Fewest);
+                    if (choices.GetValueOrDefault(key) <= 0)
+                        continue;
+                    choices[key]--;
+                }
+                if (luck.NextDouble() < drop.Rate * helped)
+                    drops.Add((drop.Item, drop.Most == drop.Fewest ? drop.Fewest : luck.Next(drop.Fewest, drop.Most + 1)));
+            }
+        return Report(drops);
     }
 }

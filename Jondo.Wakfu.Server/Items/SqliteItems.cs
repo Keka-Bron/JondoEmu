@@ -50,11 +50,17 @@ public sealed class SqliteItems : IWakfuItems
 
     public long NextUid() => Interlocked.Increment(ref _last);
 
-    public IReadOnlyList<OwnedItem> Of(long characterId)
+    public IReadOnlyList<OwnedItem> Of(long characterId) => Read(characterId, false);
+
+    public IReadOnlyList<OwnedItem> Waiting(long characterId) => Read(characterId, true);
+
+    private IReadOnlyList<OwnedItem> Read(long characterId, bool pending)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet, Companion FROM WakfuItems WHERE Owner = $owner ORDER BY Bag, Place";
+        command.CommandText = "SELECT Uid, Kind, Quantity, Bag, Place, Damage, Resistance, Sockets, Locked, Pet, Companion FROM WakfuItems WHERE Owner = $owner AND (Bag = $waiting) = $pending ORDER BY Bag, Place, Uid";
+        command.Parameters.AddWithValue("$waiting", OwnedItem.Pending);
+        command.Parameters.AddWithValue("$pending", pending);
         command.Parameters.AddWithValue("$owner", characterId);
         using SqliteDataReader row = command.ExecuteReader();
         List<OwnedItem> items = [];
@@ -73,6 +79,12 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteTransaction all = db.BeginTransaction();
+        Save(db, all, changed, gone);
+        all.Commit();
+    }
+
+    private static void Save(SqliteConnection db, SqliteTransaction all, IEnumerable<OwnedItem> changed, IEnumerable<long> gone)
+    {
         foreach (long uid in gone)
             Run(db, all, "DELETE FROM WakfuItems WHERE Uid = $uid", ("$uid", uid));
         foreach (OwnedItem item in changed)
@@ -82,7 +94,74 @@ public sealed class SqliteItems : IWakfuItems
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
                 ("$sockets", TextOf(item)), ("$locked", item.Locked),
                 ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)), ("$companion", item.Companion is { } experience ? experience : DBNull.Value));
-        all.Commit();
+    }
+
+    public bool Exchange(long first, long second, long offered, long returned,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    {
+        if (first == second || offered < 0 || returned < 0)
+            return false;
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        if (!Move(db, transaction, first, offered, returned) || !Move(db, transaction, second, returned, offered)
+            || !Replace(db, transaction, before, after))
+            return false;
+        transaction.Commit();
+        return true;
+    }
+
+    internal static bool Move(SqliteConnection db, SqliteTransaction transaction, long account, long debit, long credit)
+    {
+        if (debit < 0 || credit < 0)
+            return false;
+        if (debit == 0 && credit == 0)
+            return true;
+        Run(db, transaction, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", account));
+        return Run(db, transaction, """
+            UPDATE WakfuPurses SET Kamas = Kamas - $debit + $credit
+            WHERE AccountId = $account AND Kamas >= $debit AND Kamas - $debit <= $limit
+            """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
+    }
+
+    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        if ((account == 0 && (debit != 0 || credit != 0)) || !Move(db, transaction, account, debit, credit) || !Replace(db, transaction, before, after))
+            return false;
+        transaction.Commit();
+        return true;
+    }
+
+    internal static bool Replace(SqliteConnection db, SqliteTransaction transaction,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    {
+        // Compare the entire offered item, including changes made without moving a stack.
+        foreach (var old in before)
+            if (Run(db, transaction, """
+                DELETE FROM WakfuItems WHERE Uid = $uid AND Owner = $owner AND Kind = $kind
+                    AND Quantity = $quantity AND Bag = $bag AND Place = $place AND Locked = $locked
+                    AND Damage = $damage AND Resistance = $resistance AND Sockets = $sockets
+                    AND Pet IS $pet AND Companion IS $companion
+                """, ("$uid", old.Uid), ("$owner", old.Owner), ("$kind", old.Kind), ("$quantity", old.Quantity),
+                ("$bag", old.Bag), ("$place", old.Place), ("$locked", old.Locked), ("$damage", old.Damage),
+                ("$resistance", old.Resistance), ("$sockets", TextOf(old)),
+                ("$pet", old.Pet is null ? DBNull.Value : JsonSerializer.Serialize(old.Pet)),
+                ("$companion", old.Companion is { } xp ? xp : DBNull.Value)) != 1)
+                return false;
+        using var exists = db.CreateCommand();
+        exists.Transaction = transaction;
+        exists.CommandText = "SELECT 1 FROM WakfuItems WHERE Uid = $uid";
+        var key = exists.Parameters.Add("$uid", SqliteType.Integer);
+        HashSet<long> ids = [];
+        foreach (var item in after)
+        {
+            key.Value = item.Uid;
+            if (item.Quantity <= 0 || !ids.Add(item.Uid) || exists.ExecuteScalar() != null)
+                return false;
+        }
+        Save(db, transaction, after, []);
+        return true;
     }
 
     public long Kamas(long accountId)
@@ -98,9 +177,7 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteTransaction all = db.BeginTransaction();
-        Run(db, all, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", accountId));
-        if (Run(db, all, "UPDATE WakfuPurses SET Kamas = Kamas + $amount WHERE AccountId = $account AND Kamas + $amount >= 0",
-                ("$account", accountId), ("$amount", amount)) == 0)
+        if (amount == long.MinValue || !Move(db, all, accountId, Math.Max(0, -amount), Math.Max(0, amount)))
             return null;
         all.Commit();
         return Kamas(accountId);

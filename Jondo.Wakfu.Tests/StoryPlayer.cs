@@ -184,10 +184,34 @@ internal sealed partial class StoryPlayer : IDisposable
             return Finished ? "" : $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
 
+        await CollectOverflowAsync();
         foreach (QuestReward reward in _quest.Rewards.Where(reward => reward is { Kind: QuestReward.Item, Values.Count: > 0 }))
             if (_me.Belongings!.Count(reward.Values[0]) == 0)
                 return $"the reward {reward.Values[0]} did not arrive: {string.Join("; ", Heard().TakeLast(2))}";
         return "";
+    }
+
+    // A long scenario can fill the test character's pockets with random drops.
+    // Use the ordinary client messages to collect pending quest items and keep
+    // the final assertion on the actual inventory, not on the pending list.
+    private async Task CollectOverflowAsync()
+    {
+        var rewards = _quest.Rewards.Where(r => r is { Kind: QuestReward.Item, Values.Count: > 0 })
+            .Select(r => r.Values[0]).ToHashSet();
+        var pending = _me.Waiting.Where(item => rewards.Contains(item.Kind)).ToArray();
+        if (pending.Length == 0)
+            return;
+        var bags = _me.Belongings!;
+        var discard = bags.Bags.SelectMany(bag => bags.In(bag.Uid)).Where(item => !item.Locked && !rewards.Contains(item.Kind))
+            .Take(Math.Max(0, pending.Length - bags.FreePlaces)).ToArray();
+        foreach (var item in discard)
+            await SayAsync("DeleteItemRequest", new WireWriter().Long(item.Uid));
+        long character = _me.Character!.Id;
+        var body = new WireWriter().Long(character).Long(character).Short((short)pending.Length);
+        foreach (var item in pending)
+            body.Long(item.Uid);
+        await SayAsync("WaitingTakeAllRequest", body);
+        await SettleAsync();
     }
 
     /// <summary>The same quest under another number, which came instead: the client has some of them twice, and each asks for the other not to be there.</summary>

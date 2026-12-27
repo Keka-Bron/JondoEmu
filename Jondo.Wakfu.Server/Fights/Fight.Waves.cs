@@ -14,12 +14,18 @@ public sealed partial class Fight
     /// <summary>Who comes in each wave, the first one being 1; null in every other fight.</summary>
     public Func<int, IReadOnlyList<Challenger>>? NextWave { get; init; }
 
+    internal Data.Rift? RiftBattle { get; init; }
+
+    internal static int RiftGain(int wave, bool ultimate) => wave <= 1 ? 100 : 100 + (ultimate ? 18 : 8) * wave;
+    internal int RewardPercent => RiftBattle is { } rift ? RiftGain(Wave, rift.Ultimate) : 100;
+
     public int Wave { get; private set; } = 1;
 
     private bool ComesAnotherWave()
     {
         if (NextWave is null || _phase != FightPhase.Going)
             return false;
+        FinishArtifacts();
         List<Fighter> players = [.. _fighters.Where(fighter => fighter is { Alive: true, Team: 0, Summoner: null, Gone: false })], come = [];
         if (players.Count == 0)
             return false;
@@ -29,7 +35,9 @@ public sealed partial class Fight
             List<Cell> free = [.. Arena.Nearest(players[0].Cell).Where(IsFree)];
             if (free.Count == 0)
                 break;
-            Cell[] good = [.. free.Where(cell => Away(cell) is >= Nearest and <= Farthest)];
+            Cell[] good = [.. free.Where(cell => Arena.SideOf(cell) == 1)];
+            if (good.Length == 0)
+                good = [.. free.Where(cell => Away(cell) is >= Nearest and <= Farthest)];
             Cell cell = good.Length > 0 ? good[Next(good.Length)] : free.MaxBy(Away);
             var fighter = new Fighter(who with { FromWave = true }, 1, cell) { Direction = Towards(cell, players.MinBy(player => Arena.Distance(player.Cell, cell))!.Cell) };
             _fighters.Add(fighter);
@@ -50,6 +58,9 @@ public sealed partial class Fight
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present)
                     new SpellRun(this, passive).Stand(fighter);
+        foreach (var enemy in come.Where(f => f.Present))
+            InheritArtifacts(enemy);
+        OfferArtifacts(Wave - 1);
         Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew
         Tell(new FightTimelineNow(Id, Now()));
         Log($"fight {Id}: wave {Wave} comes with {string.Join(", ", come.Select(fighter => $"{fighter.Who.Breed} level {fighter.Who.Level}"))}");

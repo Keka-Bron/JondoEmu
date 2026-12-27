@@ -3,8 +3,15 @@ namespace Jondo.Wakfu.Server.Data;
 /// <summary>What a law of a nation is about; those that somebody looks after here.</summary>
 public enum LawKind
 {
+    Disobedience = 3,
+    Devotion = 4,
     FightProtected = 18,
     CollectProtected = 20,
+    DomesticTrade = 21,
+    ForeignTrade = 22,
+    Opposition = 25,
+    OneParty = 24,
+    Activism = 26,
 }
 
 /// <summary>One of the laws a nation may have, and what it costs to break it, or gives to follow it.</summary>

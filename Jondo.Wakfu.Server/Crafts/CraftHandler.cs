@@ -29,7 +29,15 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     private const int MostTimes = 1000;
 
     /// <summary>Ours: how long a seed takes to be put in the ground, and how far from the player.</summary>
-    private const int PlantingTime = 2500, PlantingReach = 4;
+    private const int PlantingReach = 4;
+
+    internal Func<Place, ResourceKind, HarvestConditions> Conditions { get; set; } = (_, _) => default;
+    internal Func<WakfuConnection, int, LawKind, Task> Citizenship { get; set; } = (_, _, _) => Task.CompletedTask;
+    internal Func<int> PlantRoll { get; set; } = () => Random.Shared.Next(100);
+    internal static int SeedTime(int level, int required) => 3000 - 50 * Math.Clamp(level - required, 0, 30);
+
+    private static bool Within(Place here, Place there, int reach) => here.IsWith(there)
+        && Math.Max(Math.Abs((long)here.X - there.X), Math.Abs((long)here.Y - there.Y)) <= reach;
 
     /// <summary>What somebody is doing.</summary>
     private sealed class Work
@@ -129,8 +137,11 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         }
 
-        _works.AddOrUpdate(client, new Work { Resource = resource, Collect = collect, Over = clock.GetUtcNow().AddMilliseconds(collect.Milliseconds - Hurry) });
-        var begins = new CollectStarts(character.Id, asked.X, asked.Y, collect.Craft, collect.Id, collect.Milliseconds);
+        int duration = collect.Craft != 0 && resource.Kind.Kind is (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant)
+            && collect.Next is not (0 or Resource.Taken) && resource.Kind.Steps.ContainsKey(collect.Next)
+            ? SeedTime(LevelOf(client, collect.Craft), collect.Level) : collect.Milliseconds;
+        _works.AddOrUpdate(client, new Work { Resource = resource, Collect = collect, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
+        var begins = new CollectStarts(character.Id, asked.X, asked.Y, collect.Craft, collect.Id, duration);
         await client.SendAsync(begins);
         await population.TellAroundAsync(client, begins);
     }
@@ -158,12 +169,16 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     private async Task TrappedAsync(WakfuConnection client, MonsterGroup group, WorldMonster monster, MonsterCollect trap)
     {
         await population.TellAroundAsync(client, new MonsterCollectStarts(client.Character!.Id, monster.Id, trap.Id, 0) { State = Occupation.Ends });
-        if (group.Fighting || monster.Trapped)
-            return;
-        monster.Trapped = true;
+        lock (monster)
+        {
+            if (group.Fighting || monster.Trapped || !Within(client.Character.Place, monster.Place, MonsterReach)
+                || population.Monsters?.OfActor(monster.Id) != group)
+                return;
+            monster.Trapped = true;
+        }
         await population.Monsters!.TellTrappedAsync(group, monster);
         foreach (var (item, quantity) in _loot.GetValueOrDefault(trap.LootList)?.Draw(Random.Shared) ?? [])
-            await items.GiveAsync(client, item, quantity);
+            await items.GiveAsync(client, item, (await ShareAsync(client, item, quantity)).Own);
         await LearnAsync(client, trap.Craft, CraftExperience.Gain(LevelOf(client, trap.Craft), trap.Level, trap.Ratio));
         await quests.GatheredAsync(client, trap.Id);
     }
@@ -197,16 +212,35 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         (long at, int wanted, byte how) = (body.Long(), body.Int(), body.Byte());
         Dictionary<int, int> put = [];
         while (body.Left >= 6)
-            put[body.Int()] = body.Short();
+        {
+            int item = body.Int(), quantity = body.Short();
+            if (quantity <= 0 || !put.TryAdd(item, quantity))
+                return client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, 0, 0));
+        }
+        if (body.Left != 0)
+            return client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, 0, 0));
         if (how == unknown)
             wanted = travels.AtHand(client, at) is { Kind: ElementKind.CraftTable } element && int.TryParse(element.Parameter, out int id) && _tables.GetValueOrDefault(id) is { } table
-                && _recipes.Values.Where(recipe => recipe.Craft == table.Craft && recipe.Ingredients.Count == put.Count && (table.Recipes.Count == 0 || table.Recipes.Contains(recipe.Id)))
-                    .FirstOrDefault(recipe => recipe.Ingredients.All(each => put.GetValueOrDefault(each.Item) == each.Quantity)) is { } found ? found.Id : 0;
+                && _recipes.Values.Where(recipe => recipe.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(recipe.Id)))
+                    .FirstOrDefault(recipe => Ingredients(recipe) is { } parts && parts.Count == put.Count && parts.All(each => put.GetValueOrDefault(each.Key) == each.Value)) is { } found ? found.Id : 0;
         return wanted == 0 ? client.SendAsync(new MakingAnswer(MakingAnswer.UnknownRecipe, 0, 0)) : MakeAsync(client, new MakeRequest(at, wanted, 1));
     }
 
+    internal static Dictionary<int, int>? Ingredients(Recipe recipe)
+    {
+        Dictionary<int, int> parts = [];
+        foreach (var (item, quantity) in recipe.Ingredients)
+        {
+            int prior = parts.GetValueOrDefault(item);
+            if (quantity <= 0 || prior > int.MaxValue - quantity)
+                return null;
+            parts[item] = prior + quantity;
+        }
+        return parts;
+    }
+
     private static bool HasAll(WakfuConnection client, Recipe recipe) =>
-        client.Belongings is { } belongings && recipe.Ingredients.All(each => belongings.Count(each.Item) >= each.Quantity);
+        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Available(each.Key) >= each.Value);
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
@@ -220,7 +254,14 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         // A late completion or cancellation can belong to the previous occupation.
         if (!_works.TryGetValue(client, out Work? work) || ended.Occupation != work.Kind)
             return;
-        if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over)
+        if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over || items.IsBusy(client)
+            || client.Character is not { Place: var here }
+            || (work.Seed != null && !Within(here, work.Cell, PlantingReach))
+            || (work.Resource is { } held && (held.Taker != client || !Within(here, held.Place, Reach)
+                || Fields?.At(held.Place) != held || !held.Kind.Steps[held.Step].Contains(work.Collect!)
+                || quests.QuestionsOf(client)?.Holds(work.Collect!.When) == false))
+            || (work.Recipe is { } current && (travels.AtHand(client, work.Table) is not { Kind: ElementKind.CraftTable }
+                || LevelOf(client, current.Craft) < current.Level || quests.QuestionsOf(client)?.Holds(current.When) == false)))
         {
             await LeaveAsync(client);
             return;
@@ -274,13 +315,29 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await LeaveAsync(client);
-        _works.AddOrUpdate(client, new Work { Seed = seed, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(PlantingTime - Hurry) });
-        await TellAsync(client, new PlantStarts(character.Id, x, y, seed.Craft, seed.Gesture, PlantingTime));
+        int duration = SeedTime(LevelOf(client, seed.Craft), seed.Level);
+        _works.AddOrUpdate(client, new Work { Seed = seed, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
+        await TellAsync(client, new PlantStarts(character.Id, x, y, seed.Craft, seed.Gesture, duration));
     }
 
     private async Task PlantedAsync(WakfuConnection client, Seed seed, Place cell)
     {
-        if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 } || await Fields!.PlantAsync(seed.Kind, cell) is not { } planted)
+        if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 }
+            || !Fields!.WouldGrow(seed.Kind, cell))
+        {
+            await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
+            return;
+        }
+
+        if (PlantRoll() >= Fields.ChanceAt(seed.Kind, cell))
+        {
+            await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
+            await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+            await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
+            return;
+        }
+        var local = Conditions(cell, Fields.KindOf(seed.Kind));
+        if (await Fields.PlantAsync(seed.Kind, cell, character.Id) is not { } planted)
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
             return;
@@ -290,7 +347,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
-        await LearnAsync(client, seed.Craft, CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio));
+        await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)));
+        if (local.Effect(planting: true) is { } law)
+            await Citizenship(client, local.Nation, law);
         await quests.PlantedAsync(client, seed.Kind);
     }
 
@@ -299,11 +358,23 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task GetAsync(WakfuConnection client, GrowingResource resource, Collect collect)
     {
+        var local = resource.Always == 0 ? Conditions(resource.Place, resource.Kind.Kind) : default;
         await Fields!.LetGoAsync(resource, taken: true, collect.Next == 0 ? Resource.Taken : collect.Next);
         await TellEndAsync(client, resource, collect);
-        foreach (var (item, quantity) in _loot.GetValueOrDefault(collect.LootList)?.Draw(Random.Shared) ?? [])
-            await items.GiveAsync(client, item, (await ShareAsync(client, item, quantity)).Own);
-        await LearnAsync(client, collect.Craft, CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio));
+        bool cut = resource.Step == Resource.Taken;
+        int extra = local.ExtraRange(cut);
+        if (_loot.GetValueOrDefault(collect.LootList) is { } list)
+        {
+            foreach (var (item, quantity) in list.Draw(Random.Shared))
+            {
+                int count = extra > 0 && list.Entries.Any(entry => entry.Item == item && entry.List is null && entry.Fewest == 1 && entry.Most == 3)
+                    ? Random.Shared.Next(1, 4 + extra) : quantity;
+                await items.GiveAsync(client, item, (await ShareAsync(client, item, count)).Own);
+            }
+        }
+        await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));
+        if (cut && local.Effect(planting: false) is { } law)
+            await Citizenship(client, local.Nation, law);
         await quests.CollectedAsync(client, resource.Kind);
         await quests.GatheredAsync(client, collect.Id);
         await Collected(client, resource);
@@ -311,21 +382,27 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task<bool> MadeAsync(WakfuConnection client, Recipe recipe)
     {
-        if (!HasAll(client, recipe))
+        if (client.Belongings is not { } bags || Ingredients(recipe) is not { } ingredients)
             return false;
-        foreach (var (item, quantity) in recipe.Ingredients)
-            await items.TakeAsync(client, item, quantity);
         int level = LevelOf(client, recipe.Craft);
-        if (Random.Shared.Next(100) >= recipe.Luck)
+        bool success = Random.Shared.Next(100) < recipe.Luck;
+        if (!bags.Manufacture(ingredients, success ? recipe.Products : [], out var news, out var pending))
+        {
+            await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, level));
+            return false;
+        }
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, Announced: true));
+        if (pending.Count > 0)
+            await WaitingItems.ShowAsync(client, pending);
+        if (!success)
         {
             await client.SendAsync(new MakingAnswer(MakingAnswer.Failed, recipe.Craft, level));
             return true;
         }
 
-        foreach (var (item, quantity) in recipe.Products)
-            await items.GiveAsync(client, item, quantity);
         await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each));
-        await quests.MadeAsync(client, recipe);
+        await quests.MadeAsync(client, recipe, level);
         return true;
     }
 

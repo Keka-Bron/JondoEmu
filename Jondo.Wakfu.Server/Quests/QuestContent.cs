@@ -3,7 +3,12 @@ using System.Text.Json;
 namespace Jondo.Wakfu.Server.Quests;
 
 /// <summary>How a fight has gone, for the goals that ask for more than winning it.</summary>
-public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive);
+public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive)
+{
+    internal int? GuildKills { get; init; }
+    internal bool? GuildDungeon { get; init; }
+    internal static bool Within(int level, int target, int gap) => target > 0 && Math.Abs((long)level - target) <= gap;
+}
 
 /// <summary>How a goal is reached: any of what it has, and all of what it asks for.</summary>
 public sealed record GoalContent

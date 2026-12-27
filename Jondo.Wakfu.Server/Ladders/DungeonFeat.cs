@@ -15,6 +15,8 @@ public interface IWakfuFeats
 
     DungeonFeat Add(DungeonFeat feat);
 
+    IReadOnlyList<(int Dungeon, DateTimeOffset Month)> Unpaid(long character, DateTimeOffset before);
+
     /// <summary>The dungeons a character has done since some moment.</summary>
     IReadOnlyCollection<int> DoneBy(long character, DateTimeOffset from);
 }

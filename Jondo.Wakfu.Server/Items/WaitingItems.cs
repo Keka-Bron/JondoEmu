@@ -12,6 +12,8 @@ public sealed class WaitingItems(Action<string> log)
         handlers["WaitingTakeAllRequest"] = TakeAllAsync;
         handlers["WaitingCloseRequest"] = (client, _) =>
         {
+            if (client.Waiting.Count > 0 && client.Belongings?.Discard(client.Waiting) != true)
+                return Task.CompletedTask;
             if (client.Waiting.Count > 0)
                 log($"character {client.Character?.Id} gives up {client.Waiting.Count} items");
             client.Waiting.Clear();                      // its client has told its player so
@@ -21,10 +23,20 @@ public sealed class WaitingItems(Action<string> log)
 
     public static async Task KeepAsync(WakfuConnection client, IReadOnlyList<OwnedItem> items)
     {
-        if (client.Character is not { Id: var id })
+        if (client.Belongings is not { } bags || client.Character?.Id != bags.Owner)
+            return;
+        var pending = items.Select(item => item with { Bag = OwnedItem.Pending }).ToArray();
+        if (bags.Queue(pending))
+            await ShowAsync(client, pending);
+    }
+
+    internal static async Task ShowAsync(WakfuConnection client, IReadOnlyList<OwnedItem> items)
+    {
+        if (items.Count == 0 || client.Character is not { Id: var id } || items.Any(i => i.Owner != id))
             return;
         client.Waiting.AddRange(items);
-        await client.SendAsync(new ItemsWait(id, [.. items.Select(item => item.Sheet)]));
+        foreach (var batch in items.Chunk(1024))
+            await client.SendAsync(new ItemsWait(id, [.. batch.Select(item => item.Sheet)]));
     }
 
     private static async Task MoveAsync(WakfuConnection client, WaitingMoveRequest asked)
@@ -32,11 +44,10 @@ public sealed class WaitingItems(Action<string> log)
         if (client is not { Belongings: { } belongings } || client.Waiting.Find(item => item.Uid == asked.Uid) is not { } item || asked.Quantity <= 0)
             return;
         int quantity = Math.Min(asked.Quantity, item.Quantity);
-        OwnedItem part = quantity == item.Quantity ? item : item with { Uid = belongings.NextUid(), Quantity = quantity };
-        if (belongings.PutAt(part, asked.Bag, asked.Place) is not { } put)
+        if (!belongings.Claim(item, quantity, (asked.Bag, asked.Place), out int left, out var changes))
             return;
-        await TakenAsync(client, [(item, item.Quantity - quantity)]);
-        await client.SendAsync(new InventoryChanges([put], Announced: false));
+        await TakenAsync(client, [(item, left)]);
+        await client.SendAsync(new InventoryChanges(changes, Announced: false));
     }
 
     private static async Task TakeAllAsync(WakfuConnection client, WireReader body)
@@ -50,9 +61,11 @@ public sealed class WaitingItems(Action<string> log)
         List<(OwnedItem Item, int Left)> taken = [];
         foreach (OwnedItem item in client.Waiting.Where(item => wanted.Contains(item.Uid)).ToList())
         {
-            news.AddRange(belongings.Add(item.Kind, item.Quantity, out int left, item));
-            if (left < item.Quantity)
+            if (belongings.Claim(item, item.Quantity, null, out int left, out var changes))
+            {
+                news.AddRange(changes);
                 taken.Add((item, left));
+            }
         }
 
         if (taken.Count == 0)
@@ -67,6 +80,8 @@ public sealed class WaitingItems(Action<string> log)
         foreach (var (item, left) in taken)
         {
             int place = client.Waiting.IndexOf(item);
+            if (place < 0)
+                continue;
             if (left > 0)
                 client.Waiting[place] = item with { Quantity = left };
             else

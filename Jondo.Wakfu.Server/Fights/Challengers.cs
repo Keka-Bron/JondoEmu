@@ -12,6 +12,9 @@ namespace Jondo.Wakfu.Server.Fights;
 public sealed class Challengers(
     SpellBook book, FightSpells spells, IReadOnlyDictionary<int, Breed> breeds, ItemEffects items, AbilityBook abilities, IReadOnlyDictionary<int, Monster> monsters)
 {
+    private readonly Lazy<RiftArtifact[]> _artifacts = new(() => RiftArtifact.Read(book, spells));
+    internal IReadOnlyList<RiftArtifact> Artifacts => _artifacts.Value;
+
     /// <summary>The Gobgob of a character, if its breed has one.</summary>
     public Func<WakfuCharacter, Gobgobs.Gobgob?> GobgobOf { get; set; } = _ => null;
 
@@ -56,17 +59,47 @@ public sealed class Challengers(
     private Challenger Hardened(Challenger monster) =>
         TimesStronger() is > 1 and var times ? monster with { Health = (int)Math.Min(int.MaxValue, (long)monster.Health * times), Strength = monster.Strength * times } : monster;
 
+    internal static int NaturalBonus(int effectiveLevel) => effectiveLevel < 80 ? 10 : effectiveLevel < 120 ? 20 : 30;
+
     public Monster? KindOf(int kind) => monsters.GetValueOrDefault(kind);
 
     /// <summary>Ours: how much stronger each wave of a rift is than the one before, in hundredths.</summary>
     private const int HealthPerWave = 10, DamagePerWave = 5;
 
-    /// <summary>Those who come in a wave of a rift: the more players there are the more, and always at least as good as the players.</summary>
+    // Only the published checkpoints for normal rifts are known. Keep the
+    // last measured values between checkpoints, without extrapolating them.
+    internal static Challenger AtWave(Challenger monster, int wave, bool ultimate)
+    {
+        if (ultimate || wave < 15)
+            return monster;
+        var (ap, mp, range, resistance) = wave switch
+        {
+            >= 95 => (3, 3, 3, 260),
+            >= 85 => (3, 3, 2, 220),
+            >= 61 => (3, 3, 2, 180),
+            >= 47 => (2, 3, 2, 150),
+            >= 30 => (2, 2, 2, 120),
+            _ => (0, 0, 1, 50)
+        };
+        return monster with
+        {
+            ActionPoints = monster.ActionPoints + ap,
+            MovementPoints = monster.MovementPoints + mp,
+            Stat = stat => monster.Stat(stat) + (stat switch
+            {
+                FighterStat.ElementalResistance => resistance,
+                FighterStat.Range => range,
+                _ => 0
+            })
+        };
+    }
+
+    /// <summary>The enemy count is fixed. A smaller party receives a bonus instead.</summary>
     /// <param name="next">Gives out numbers for them.</param>
     public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
     {
         Monster[] all = [.. rift.Monsters.Select(KindOf).OfType<Monster>()];
-        int many = rift.Ultimate ? (players + 1) / 2 : players + 1;
+        int many = rift.Ultimate ? 2 : 4;
         return
         [
             .. Enumerable.Range(0, all.Length == 0 ? 0 : many).Select(_ => spells.Of(all[Random.Shared.Next(all.Length)], Math.Max(level, rift.Level), next(), place)).Select(each => each with
@@ -74,7 +107,7 @@ public sealed class Challengers(
                 FromWave = true,
                 Health = Math.Max(1, Blow.TruncatedPercent(each.Health, 100 + HealthPerWave * (wave - 1))),
                 Strength = 100 + DamagePerWave * (wave - 1),
-            }).Select(Hardened),
+            }).Select(each => AtWave(each, wave, rift.Ultimate)).Select(Hardened),
         ];
     }
 
@@ -146,7 +179,8 @@ public sealed class Challengers(
         DeckSheet deck = SpellDeck.Of(book, character.Breed, ownLevel, builds?.Current ?? new Build(0, character.Name));
         int level = builds?.Current.LevelAt(ownLevel) ?? ownLevel;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
-        int Has(FighterStat stat) => breed.At(stat, level) + more[stat];
+        int Has(FighterStat stat) => breed.At(stat, level) + more[stat]
+            + (stat is FighterStat.Prospecting or FighterStat.Wisdom ? NaturalBonus(level) : 0);
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {
             Name = character.Name,

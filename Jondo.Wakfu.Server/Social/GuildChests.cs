@@ -165,17 +165,9 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
         if (amount == 0 || !_open.ContainsKey(client) || client.Character is not { } character || guilds.Of(client) is not { } guild
             || (amount < 0 && !guild.May(character.Id, GuildRight.TakeMoney)))
             return;
-        bool enough = true;
         var move = new GuildMoneyMove(character.Name, clock.GetUtcNow().ToUnixTimeMilliseconds(), amount);
-        if (amount > 0 && !await bags.PayAsync(client, -amount))
-            return;
-        await guilds.KeepAsync(guild.Id, each =>
-        {
-            enough = each.Kamas + amount >= 0;
-            return enough ? each with { Kamas = each.Kamas + amount, MoneyMoves = [move, .. each.MoneyMoves.Take(Remembered - 1)] } : each;
-        });
-        if (amount < 0 && enough)
-            await bags.PayAsync(client, -amount);
+        if (client.Account is { } account && guilds.Transfer(guild.Id, character.Id, account.Id, move, Remembered))
+            await client.SendAsync(new PurseChanged(bags.Kamas(account.Id)));
         if (guilds.Of(client) is { } now)
             await Population.TellAsync(_open.Keys.Where(each => guilds.Of(each)?.Id == guild.Id).Select(each => (each, (IToClient)new GuildChestMoney(now.Kamas, HistoryOf(now)))));
     }
