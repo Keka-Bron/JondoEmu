@@ -42,6 +42,17 @@ Le contrôle copie les données de référence du dépôt dans un répertoire te
 
 Les quatorze fichiers générés pour les deux mondes doivent correspondre ensemble à une version vérifiée. Le contrôle reconnaît les données de base de Jondo et celles qui incluent les restaurations des succès, des dialogues et des salles du Skeunk. Pour cette seconde version, cinq empreintes remplacent celles de la référence initiale dans `overlays-restorations.json`. Les neuf autres restent obligatoires. Un assemblage partiel échoue. Si les données du monde classique évoluent, comparer les différences de chaque saison avec son monde de départ avant de valider une nouvelle référence.
 
+## Contrôle des quêtes sauvegardées
+
+Pour contrôler deux parties déjà jouées, utiliser des sauvegardes hors ligne cohérentes. Si SQLite a conservé des journaux, garder les fichiers associés à chaque base. Depuis ce répertoire, exécuter les commandes suivantes.
+
+```text
+python -B test_osatopia_saves.py
+python -B verify_quest_saves.py DEPOT_JONDO BASE_MONDE_VII BASE_MONDE_VIII
+```
+
+Le contrôle ouvre les bases en lecture seule et vérifie leur édition. Il compare les listes de quêtes au catalogue 3.6 et au bilan publié. Pour VIII, un même personnage doit avoir terminé les neuf quêtes. Les doublons et les quêtes en cours ne comptent pas. La commande ne publie aucun identifiant de compte ou de personnage. Elle ne prouve ni le déroulement des combats, ni les conditions de jeu, ni les résultats des autres catégories.
+
 ## Préparation de deux copies de test
 
 Les chemins de sortie ne doivent pas déjà exister. Renseigner pour APPARENCES le fichier `datos/breed_looks.json` de la révision indiquée.
@@ -124,4 +135,14 @@ Depuis le dépôt Jondo, exécuter les tests ci-dessous. Relancer ensuite Tempor
 dotnet test Jondo.Unity.Tests -m:1 -p:SkipModDeploy=true --filter "FullyQualifiedName~TemporisDeckTests|FullyQualifiedName~TemporisTreatTests"
 ```
 
-Le test du bonus journalier s’appuie sur la variable de processus `JONDO_OSATOPIA_CALENDAR` avec une entrée `AAAA-MM-JJ=29` pour la journée de jeu considérée. Seule l’altération 29 est prise en charge. La rotation annuelle reste à documenter. Sans entrée pour le jour du serveur, la remise doit rester bloquée sans prélèvement. Le troc couvre les sept espèces d’Incarnam en version normale et Kroma. Le choix de la cellule de Joëlle est une estimation sur la carte de Sophrie.
+Dans la Dimension Éphémère, [Sophrie Louth](https://www.dofuspourlesnoobs.com/l-opportunite-d-un-jour.html) demande cinq Osatons pour une altération de 24 heures. Le monde VIII lit la variable d’environnement `JONDO_OSATOPIA_CALENDAR` au format `AAAA-MM-JJ=identifiant`. Séparer les jours par des virgules. Le jour change à 7 h, heure du serveur. L’opérateur choisit les dates, car la rotation historique complète n’a pas été retrouvée. Sans entrée valide pour le jour du serveur, la remise est bloquée avant tout prélèvement.
+
+| Identifiant | Bonus sur la fiche et au calcul du butin | Condition de l’archive 2.69 |
+|---|---|---|
+| 29 | +125 de prospection | Aucune |
+| 30 | +150 de prospection | Hors donjon (`Mt=0`) |
+| 31 | +200 de prospection | En donjon (`Mt=1`) |
+
+[Le relevé de Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2) indique une restriction hors donjon pour le bonus 29. Le nom, la description et le champ de condition de l’archive fournie n’indiquent cette restriction que pour le 30. L’implémentation suit les données du client. L’effet reste acquis pendant les changements de zone, même quand son bonus est temporairement inactif. Les autres récompenses du calendrier restent à documenter.
+
+Le troc couvre les sept espèces d’Incarnam en version normale et Kroma. Le choix de la cellule de Joëlle est une estimation sur la carte de Sophrie.

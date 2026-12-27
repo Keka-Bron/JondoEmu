@@ -19,10 +19,22 @@ The Unity 3.6.10.11 client ran on isolated Windows test worlds. The last save in
 | VIII | [2493 · Rien n’est tout noir, ni tout blanc](https://www.dofuspourlesnoobs.com/rien-n-est-tout-noir-ni-tout-blanc.html) | 3150 | Completed the Pandala encounters, took Ehne’s route and deferred entry to the League. |
 | VIII | [2494 · En ligue et contre tous](https://www.dofuspourlesnoobs.com/en-ligue-et-contre-tous.html) | 3151 | Checked access after three and four guardians, retried the champion, then verified the three titles independently. |
 
+## Repeatable Osaton exchange
+
+The three prospecting days were replayed on separate copies of the same VIII character. The previous day's completion was present. Each copy started with ten Osatons and no active prospecting reward. The operator supplied the day for the test. The tests used the actual NPC replies, collected a day-long alteration, and spoke to Sophrie again with enough currency to check a second payment was impossible. These extra runs still count as one quest.
+
+| Configured alteration | Incarnam | Kardorim's Crypt |
+|---|---:|---:|
+| 29 | 333 | 333 |
+| 30 | 358 | 208 |
+| 31 | 208 | 408 |
+
+The starting value was 208. The client sheet on arrival and a temporary local trace during loot distribution agreed at each of the six victories. Only the roleplay map determines eligibility, even if a fight takes place on a separate map. The trace is absent from the source. An unsupported calendar entry left all ten Osatons available. The [operator notes](../AssetImport/Osatopia/README.md) explain the difference between the guide and the archive for alteration 29.
+
 ## Assistance and limits
 
 The test driver interacted with the client, accelerated travel and turn changes, and sent combat actions through the server’s test handler. The introduction had earlier progress. A separate prerequisite (2149) was staged. The character received gear, levels and healing between encounters. The last fights needed boosted stats, reaching 42,100 HP in the champion rematch. Encounter retries after fixes reopened the relevant objective. The four VII adoptions used repeated runs on the same test character.
 
 The League finale was first completed with Spiritia. Separate copies restored the last decision with no final title to try Osamodas and both Draconiros replies. Each run awarded exactly one expected title and returned the character to the dimension. The initial route and its alternatives count once.
 
-The completion count does not establish historical difficulty, exact XP or parity of the entire event. Some NPC positions and routes are inferred. The bonus calendar currently requires an explicit day for reward 29. The playable roster, the class spells, the team interface and the harder repeat League are incomplete. See the [installation notes and boundaries](../AssetImport/Osatopia/README.md).
+The completion count does not establish historical difficulty, exact XP or parity of the entire event. Some NPC positions and routes are inferred. The operator must configure the game days for rewards 29–31. The complete historical calendar is unknown. The playable roster, the class spells, the team interface and the harder repeat League are incomplete. See the [installation notes and boundaries](../AssetImport/Osatopia/README.md).

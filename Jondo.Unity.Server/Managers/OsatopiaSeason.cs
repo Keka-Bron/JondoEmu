@@ -210,6 +210,9 @@ internal static class OsatopiaSeason
         return 0;
     }
 
+    internal static bool RequiresDailyReward(int starts, int quest, int objective)
+        => starts == DailyQuest || quest == DailyQuest && objective == 18595;
+
     internal static int DailyReward()
     {
         if (!Enabled || variants.Length == 0) return 0;
@@ -217,15 +220,48 @@ internal static class OsatopiaSeason
         if (string.IsNullOrEmpty(calendar)) return 0;
         string day = QuestResets.Daily(QuestLog.Clock()).ToString("yyyy-MM-dd",
             System.Globalization.CultureInfo.InvariantCulture);
+        return ScheduledReward(calendar, day, AlterationCatalogue.Of);
+    }
+
+    internal static int ScheduledReward(string calendar, string day,
+        Func<int, AlterationCatalogue.Definition?> lookup)
+    {
         foreach (var entry in calendar.Split(','))
         {
             var pair = entry.Split('=');
             if (pair.Length != 2 || pair[0] != day || !int.TryParse(pair[1], out int id)) continue;
-            // Only the unconditional prospection bonus is currently implemented.
-            if (id == 29 && AlterationCatalogue.Of(id) != null) return id;
+            if (id is not (29 or 30 or 31)) return 0;
+            var bonus = lookup(id);
+            if (bonus == null || bonus.Id != id || bonus.Category != 9) return 0;
+            // Do not debit five Osatons for a stale catalogue or an unsupported effect.
+            var (criterion, value) = id switch { 30 => ("Mt=0", 150), 31 => ("Mt=1", 200), _ => ("", 125) };
+            return bonus.Criterion == criterion && bonus.Effects.Count == 2 &&
+                   bonus.Effects.Any(e => e.Effect == 176 && e.Sheet == value) &&
+                   bonus.Effects.Any(e => e.Effect == AlterationCatalogue.Expiry && Alterations.CountOf(e) == 1440)
+                ? id : 0;
         }
         return 0;
     }
+
+    // Mt checks the owner's roleplay map, even while a fight uses a separate arena.
+    internal static bool MatchesArea(int bonus, bool? dungeon) => bonus switch
+    {
+        30 => dungeon == false,
+        31 => dungeon == true,
+        _ => true
+    };
+
+    internal static bool AppliesToOwner(long characterId, int bonus)
+    {
+        if (bonus is not (30 or 31) || !Enabled || variants.Length == 0) return true;
+        var owner = SessionContext.Current;
+        if (owner.CharacterId != characterId) owner = SessionRegistry.FindByCharacter(characterId);
+        long map = owner?.State is { IsInFight: true, RoleplayMapId: > 0 } state ? state.RoleplayMapId : owner?.MapId ?? 0;
+        return MatchesArea(bonus, map > 0 && DungeonManager.IsLoaded ? DungeonManager.OfRoom(map) != null : null);
+    }
+
+    internal static bool RefreshOnArrival(long characterId)
+        => Enabled && variants.Length != 0 && (Alterations.Has(characterId, 30) || Alterations.Has(characterId, 31));
 
     internal static async System.Threading.Tasks.Task GrantAsync(GameSession session, int id)
     {

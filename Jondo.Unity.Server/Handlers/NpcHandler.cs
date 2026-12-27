@@ -1245,6 +1245,9 @@ namespace Jondo.Unity.Server.Handlers
                 .Any(other => other.State.CharacterId != session.State.CharacterId &&
                     !other.State.IsInFight && other.State.CellId == choice.OtherPlayerCell))
                 return "another player must stand on cell " + choice.OtherPlayerCell;
+            if (Managers.OsatopiaSeason.RequiresDailyReward(choice.StartsQuest, choice.Quest, choice.Completes)
+                && Managers.OsatopiaSeason.Enabled && Managers.OsatopiaSeason.DailyReward() == 0)
+                return "no scheduled Osatopia reward";
             if (!VulkaniaWager.Available(session, choice)) return "Vulkania wager";
             if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(session, choice))
                 return "shell collection unavailable";
