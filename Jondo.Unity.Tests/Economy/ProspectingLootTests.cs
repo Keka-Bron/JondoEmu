@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Economy
@@ -14,6 +16,35 @@ namespace Jondo.Unity.Tests.Economy
     /// </summary>
     public class ProspectingLootTests
     {
+        [Theory]
+        [InlineData(0, 0, 0, 0, 0, 100)]
+        [InlineData(9, 1, 0, 0, 0, 101)]
+        [InlineData(9, 0, 1, 0, 0, 101)]
+        [InlineData(52, 28, 0, 14, 125, 247)]
+        [InlineData(52, 28, 0, 14, 0, 122)]
+        public void Gear_and_temporary_bonuses_combine_before_rounding(
+            int chance, int extra, int buff, int direct, int temporary, int expected)
+        {
+            var gear = new Dictionary<int, long> { [Stat.Chance] = extra, [Stat.Prospecting] = direct };
+            var effects = new Dictionary<int, long> { [Stat.Chance] = buff, [Stat.Prospecting] = temporary };
+            Assert.Equal(expected, FightHandler.ProspectingFrom(chance, gear, effects));
+        }
+
+        [Fact]
+        public void Prospecting_belongs_to_the_player_who_rolls_the_loot()
+        {
+            var player = GameSession.SinSocket();
+            player.State.StatChance = 9;
+            player.State.ScrolledChance = 43;
+            Equipment.Add(player, 9_460_300_111, 638, 1, 0, "[[123,28,0,0]]");
+            Equipment.Add(player, 9_460_300_112, 8072, 1, 9, "[[176,14,0,0]]");
+            var other = GameSession.SinSocket();
+            using var context = SessionContext.Push(other);
+            Assert.Equal(122, FightHandler.ProspectingOf(player));
+            Assert.Equal(100, FightHandler.ProspectingOf(other));
+            Assert.Same(other, SessionContext.Current);
+        }
+
         [Theory]
         [InlineData(100, 1.0)]
         [InlineData(0, 1.0)]
