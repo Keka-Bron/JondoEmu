@@ -331,6 +331,69 @@ public sealed class FightReturnTests : IAsyncLifetime
         }
     }
 
+    private const int InTurn = 1, Between = 2;
+
+    private static async Task<(int State, int Current)> TimelineAsync(FakeClient reader)
+    {
+        await reader.SayAsync("FightRecoveryRequest", WorldChannel, []);
+        WireReader now = await reader.WaitForAsync("FightTimelineNow");
+        now.Int();
+        now.Short();
+        var turns = new WireReader(SerialParts.Unpack(now.Rest())[0]);
+        turns.Short();
+        (_, _, int state) = (turns.Short(), turns.Int(), turns.Byte());
+        turns.Long();
+        foreach (int _ in Enumerable.Range(0, 2))
+            turns.Raw(8 * turns.Byte());
+        turns.Raw(10 * turns.Byte());
+        return (state, turns.Byte());
+    }
+
+    [Fact]
+    public async Task Returning_between_turns_does_not_restart_the_finished_turn()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId, FakeClient second, long secondId) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            long turn = await TurnAsync(first);
+            Assert.Equal(turn, await TurnAsync(second));
+            var (played, waiting, next) = turn == firstId ? (first, second, secondId) : (second, first, firstId);
+            WakfuConnection Side(long id) => _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var active = Side(turn);
+            var other = Side(next);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(active));
+
+            async Task<int> ReturnTimeAsync(WakfuConnection side, FakeClient reader)
+            {
+                await fight.ReturnAsync(side);
+                await reader.WaitForAsync("FightCreationEnd");
+                var back = await reader.WaitForAsync("FightReturn");
+                back.Int();
+                Assert.Equal((byte)FightStage.Going, back.Byte());
+                return back.Int();
+            }
+
+            await played.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            await played.WaitForAsync("FighterTurnEnd");
+            // Only the player who just acted has acknowledged the end of the turn.
+            await fight.DropAsync(active);
+            Assert.Equal(0, await ReturnTimeAsync(active, played));
+            Assert.Equal((Between, 0), await TimelineAsync(played));
+
+            // Losing the last outstanding acknowledgement releases the next turn immediately.
+            await fight.DropAsync(other);
+            Assert.Equal(next, await TurnAsync(played, Fight.AbsentTurn));
+            Assert.Equal((int)Fight.TurnTime.TotalSeconds, await ReturnTimeAsync(other, waiting));
+            _clock.Advance(Fight.AbsentTurn + TimeSpan.FromSeconds(1));
+            Assert.Equal((InTurn, 1), await TimelineAsync(waiting));
+            await waiting.SayAsync("FighterTurnEndRequest", WorldChannel, []);
+            Assert.Equal(next, (await TurnEndAsync(played)).Who);
+        }
+    }
+
     [Fact]
     public async Task A_turn_begins_once_everybody_has_seen_the_end_of_the_last()
     {
@@ -340,34 +403,17 @@ public sealed class FightReturnTests : IAsyncLifetime
         using (first)
         using (second)
         {
-            async Task<(int State, int Current)> StandAsync()
-            {
-                await first.SayAsync("FightRecoveryRequest", WorldChannel, []);
-                WireReader now = await first.WaitForAsync("FightTimelineNow");
-                now.Int();
-                now.Short();
-                var turns = new WireReader(SerialParts.Unpack(now.Rest())[0]);
-                turns.Short();
-                (_, _, int state) = (turns.Short(), turns.Int(), turns.Byte());
-                turns.Long();
-                foreach (int _ in Enumerable.Range(0, 2))
-                    turns.Raw(8 * turns.Byte());
-                turns.Raw(10 * turns.Byte());
-                return (state, turns.Byte());
-            }
-
-            const int inTurn = 1, between = 2;
             long turn = await TurnAsync(first);
             WakfuConnection side = _server.Parts.Population.Everybody().First(each => each.Character?.Id == turn);
             FightSpell fist = Assert.Single(_server.Parts.Fights.Of(side)!.FighterOf(side)!.Who.Weapons); // whoever has no weapon has its hands
             Assert.Equal((-1, 3, 1, 1), (fist.Uid, fist.Cost, fist.MaxRange, fist.Effects.Count));
-            Assert.Equal((inTurn, 0), await StandAsync());
+            Assert.Equal((InTurn, 0), await TimelineAsync(first));
             await (turn == firstId ? first : second).SayAsync("FighterTurnEndRequest", WorldChannel, []);
             await first.WaitForAsync("FighterTurnEnd");
-            Assert.Equal((between, 0), await StandAsync());
+            Assert.Equal((Between, 0), await TimelineAsync(first));
             await second.SayShownAsync();
             Assert.Equal(turn == firstId ? secondId : firstId, await TurnAsync(first));
-            Assert.Equal((inTurn, 1), await StandAsync());
+            Assert.Equal((InTurn, 1), await TimelineAsync(first));
         }
     }
 
