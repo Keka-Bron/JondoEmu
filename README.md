@@ -752,7 +752,7 @@ Full workings in **`docs/quests.md`**.
   tallies and the guild hall's achievements
 - ✅ Players nearby read in their chat the achievements one unlocks
 - ✅ Incarnam's maps, the Infinite Dreams' fragments, monsters and guardians, and the dream trials
-- 🟡 Alignment achievements: the level and the order are earned
+- ✅ Alignment achievements: the level and rank come from quests. [Renew the oath](docs/achievement-dialogue-validation.md) with the ruler of your city for each of the five order achievements.
 
 Full workings in **`docs/achievements.md`**.
 
