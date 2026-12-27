@@ -15,6 +15,9 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
     public Place Place { get; internal set; } = place;
     public int Direction { get; internal set; }
 
+    /// <summary>Whether it is what is left of one that was beaten: it lies there for whoever wants something of it.</summary>
+    public bool Fallen { get; init; }
+
     /// <summary>Whether somebody has got something of it already.</summary>
     public bool Trapped { get; set; }
 
@@ -33,6 +36,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
 
     /// <summary>What it is all worth to those who beat it.</summary>
     public long Experience => Monsters.Sum(monster => monster.Kind.ExperienceAt(monster.Level));
+
+    /// <summary>The group whose bodies these are; null when they are alive.</summary>
+    public MonsterGroup? BodiesOf { get; init; }
 
     /// <summary>It goes as soon as nobody fights it.</summary>
     internal bool Leaves { get; set; }

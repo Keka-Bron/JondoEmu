@@ -203,9 +203,10 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             {
                 Add(account.Id, left);
                 await client.SendAsync(new PactGives(left));
+                _used.TryRemove((element.Id, account.Id), out _); // the rest can be taken once there is room for it
             }
-
-            await client.SendAsync(new AltarUsed(element.Id));
+            else
+                await client.SendAsync(new AltarUsed(element.Id));
             log($"character {character.Id} takes {taken.Count - left.Count} kinds of things out of its pact");
         }
 

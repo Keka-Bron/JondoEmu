@@ -113,6 +113,19 @@ public sealed class BellaphoneTests
         Assert.Equal(4, stage.Told.OfType<EffectExecution>().Count(each => each.EffectUid == appears));
     }
 
+    /// <summary>The client shows, in its chat and over the heads, each time that a blessing is given: it is once for each one a turn.</summary>
+    [Fact]
+    public void The_Bellaura_gives_its_blessing_once_to_each()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int ivory = 5, twoActionPoints = 420054;
+        var stage = new Stage(folder, ivory, level: 0);
+        stage.Told.Clear();
+        stage.End(() => Assert.Equal([stage.Me.Id, stage.Near.Id],
+            stage.Told.OfType<EffectApplication>().Where(each => each.Effect.EffectUid == twoActionPoints).Select(each => each.Effect.TargetId).OrderDescending()));
+    }
+
     [Fact]
     public void A_dragon_gives_as_many_charges_as_its_level_and_so_does_what_is_paid_for_a_spell_in_the_Bellaura()
     {

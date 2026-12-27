@@ -135,14 +135,15 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await population.TellAroundAsync(client, begins);
     }
 
-    /// <summary>Gets something of a monster that is about: nobody else can until another one comes.</summary>
+    /// <summary>Gets something of a monster that is about, or of the body of one: nobody else can until another one comes.</summary>
     private async Task TrapAsync(WakfuConnection client, MonsterCollectRequest asked)
     {
         await LeaveAsync(client);
-        if (client is not { Character: { Place: var place } character, Account: not null } || population.Monsters?.OfActor(asked.Monster) is not { } group)
+        if (client is not { Character: { Place: var place } character, Account: not null } 
+            || (population.Monsters?.OfActor(asked.Monster) ?? population.Monsters?.OfActor(asked.Monster, fallen: true)) is not { } group)
             return;
         WorldMonster monster = group.Monsters.First(each => each.Id == asked.Monster);
-        MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && !each.Dead);
+        MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && each.Dead == monster.Fallen);
         if (trap.Id == 0 || group.Fighting || monster.Trapped || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
             || Math.Max(Math.Abs(place.X - monster.Place.X), Math.Abs(place.Y - monster.Place.Y)) > MonsterReach)
         {

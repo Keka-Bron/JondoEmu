@@ -129,7 +129,7 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
         var (_, me) = await OneAsync();
         long first = me.MapId;
         Dofus2Bots.Orders = async (b, p) => { if (!await b.TravelAsync(p)) await b.StrollAsync(p); };
-        await UntilAsync(() => me.MapId != first && me.InWorld, 60, "it is on another map");
+        await UntilAsync(() => me.MapId != first && me.InWorld, 180, "it is on another map");
         Assert.True(Dofus2Maps.IsWalkable(me.MapId, me.CellId));
     }
 

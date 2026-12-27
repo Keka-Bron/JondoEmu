@@ -93,6 +93,7 @@
     "SceneMoment": { "opcode": 12201, "class": "cDO" },
     "QuestCount": { "opcode": 13321, "class": "cwu" },
     "MonsterOffers": { "opcode": 13227, "class": "cBc" },
+    "MonsterProperty": { "opcode": 12639, "class": "cBg" },
     "Ecosystem": { "opcode": 13033, "class": "cxA" },
     "KnownRanches": { "opcode": 13237, "class": "czb" },
     "RanchComing": { "opcode": 13545, "class": "cCU" },

@@ -621,7 +621,12 @@ public sealed partial class FightHandler(
         }
 
         if (group is not null)
+        {
             await (won || group.After is not null ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+            if (won)
+                await population.Monsters!.LeaveBodiesAsync(group);
+        }
+
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {

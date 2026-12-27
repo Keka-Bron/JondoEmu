@@ -1,4 +1,5 @@
 using System.Net;
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
@@ -61,7 +62,7 @@ public sealed class TarotTests : IAsyncLifetime
             HashSet<int> before = await HandAsync(fight, me);
             Assert.Equal(3, before.Count);
 
-            int card = before.First();
+            int card = before.First(each => me.Castable.First(spell => spell.Id == each - FirstCard + FirstSpell).MinRange == 0); // one for itself
             await client.SayAsync("FightSpellCastRequest", WorldChannel, new WireWriter().Long(id).Long(card - FirstCard + FirstSpell)
                 .Int(me.Cell.X).Int(me.Cell.Y).Short(me.Cell.Altitude).ToArray());
             for (int i = 0; i < 200 && me.InState(Hand)?.Level != 3; i++)
@@ -77,6 +78,25 @@ public sealed class TarotTests : IAsyncLifetime
             Assert.Equal(refilled ? 4 : 3, me.InState(Hand)?.Level);
             Assert.Equal(refilled ? 1 : 0, after.Except(before).Count());
         }
+    }
+
+    /// <summary>The Hairy Hermit calls a cat tree: under the Ecaflip that plays it on itself, who climbs on it, or on a free cell.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_cat_tree_comes_under_its_ecaflip(bool onItself)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int hermit = 7941, catTree = 3789;
+        var (fight, me, _, _) = TacticsTests.Party();
+        FightSpell card = new FightSpells(new SpellBook(folder), Monster.All(folder)).Of([hermit], 40)[0];
+        Cell aim = onItself ? me.Cell : new Cell(1, 1, 0);
+        new SpellRun(fight, card).Go(me, aim);
+        Fighter tree = Assert.Single(fight.Fighters, each => each.Summoner == me);
+        Assert.Equal((catTree, aim), (tree.Who.Breed, tree.Cell));
+        Assert.Equal(onItself ? tree : null, me.CarriedBy);
+        Assert.Equal(aim, tree.Cell);
     }
 
     /// <summary>The cards that have come to its hand, once it is its turn.</summary>

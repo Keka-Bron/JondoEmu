@@ -168,6 +168,18 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         await population.TellAroundAsync(client, up);
     }
 
+    /// <summary>
+    /// Those that the client calls by the name of what they give: the wells, fountains and pumps have water in them, and so on.
+    /// It says how long each takes to have some more; what has always some stays as it is.
+    /// </summary>
+    private static readonly Dictionary<int, int> _named = new()
+    {
+        [51] = Water, [52] = Water, [54] = Water, [55] = Water, [56] = Water, [67] = Water, [102] = Water,
+        [53] = 8202, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
+    };
+
+    private const int Water = 2340;
+
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
         if (client is not { Character: { } character, Belongings: { } belongings } || !int.TryParse(element.Parameter, out int id) || _chests.GetValueOrDefault(id) is not { } chest
@@ -180,6 +192,18 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
 
         if (chest.Item != 0 && chest.TakesIt)
             await items.TakeAsync(client, chest.Item, chest.Quantity);
+        if (_named.TryGetValue(id, out int own))
+        {
+            if (chest.Rest != 0)
+            {
+                await ChangeAsync(character.Place.World, element, Opened);
+                CloseAsync(character.Place.World, element, TimeSpan.FromSeconds(chest.Rest));
+            }
+
+            await items.GiveAsync(client, own, 1);
+            return;
+        }
+
         await ChangeAsync(character.Place.World, element, Opened);
         TimeSpan rest = chest.Rest < 0 ? _forEver : TimeSpan.FromSeconds(Math.Max(chest.Rest, _shortest.TotalSeconds));
         CloseAsync(character.Place.World, element, rest);

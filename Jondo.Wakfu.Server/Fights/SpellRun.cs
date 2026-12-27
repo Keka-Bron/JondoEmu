@@ -30,6 +30,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>The level of the spell, the state or whatever it is that all of it comes from.</summary>
         public int Container { get; init; } = Level;
 
+        /// <summary>Whether what is called may come to the cell of its caster, to take it up.</summary>
+        public bool Beneath { get; init; }
+
         /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
         public bool IsHanded { get; init; }
 
@@ -209,10 +212,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // A state on an object (and its listeners) belongs to that object alone,
         // even if someone can stand on its cell. Ordinary area hits still reach occupants.
         if (scene.Target is { Who.Kind: ActorKind.Ground } body && who == EffectTargets.InArea
-            && effect.Area == AreaShape.Point && (effect.Action == EffectAction.PutState || effect.Waits && scene.State?.Holder == body))
+            && effect.Area == AreaShape.Point && (effect.Action == EffectAction.PutState || effect.Waits && scene.State?.Holder == body
+                // An aura is always where its bearer is: what is grouped for the aura is not done once more for the bearer.
+                || EffectAction.Gathers(effect.Action) && fight.Zones.Any(zone => zone.Body == body && zone.Carrier is not null)))
             return !body.Gone && CanGo(body) ? [body] : [];
         if (who == EffectTargets.Anybody && scene.Target is { } given)
             return CanGo(given) ? [given] : [];
+        // What has come beneath its caster shares the cell with it until it takes it up: each has only what is its own.
+        if (scene.Target is { Who.Kind: not ActorKind.Ground, CarriedBy: null } sharing && who == EffectTargets.InArea && effect.Area == AreaShape.Point
+            && sharing.Cell == scene.Cell && fight.Fighters.Any(other => other != sharing && other.Alive && !other.Gone && other.CarriedBy is null && other.Cell == sharing.Cell))
+            return CanGo(sharing) ? [sharing] : [];
         // Without a mark for the area it goes for whoever fits, wherever it is: such as the caster, or everybody who meets its condition.
         HashSet<(int, int)>? area = !who.HasFlag(EffectTargets.InArea) && (who != EffectTargets.Anybody || effect.Area == AreaShape.Nothing)
             ? null
@@ -397,6 +406,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     private bool Summon(SpellEffect effect, Scene scene) =>
         SummonedBy(scene.Caster, effect, scene.Level) is { } who
+            && (fight.IsFree(scene.Cell) || scene.Beneath && fight.StandingAt(scene.Cell) == scene.Caster)
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? team : scene.Caster.Team,
                 ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
             ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster), arrival: Arrival(effect, scene)) is not null;
@@ -1078,6 +1088,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         int count = 0;
         Outcome sum = default;
         Fighter? created = null;
+        // What takes its caster up at once comes to the very cell where the caster stands.
+        bool Lifts(SpellEffect effect, int within) => effect.Action == EffectAction.Carry
+            || within > 0 && EffectAction.Gathers(effect.Action) && Within(effect, scene.Level).Any(inner => Lifts(inner, within - 1));
+        if (group.Action == EffectAction.Group && !byLot && children.Any(child => child.Action == EffectAction.Summon) && children.Any(child => child.Action != EffectAction.Summon && Lifts(child, 1)))
+            scene = scene with { Beneath = true };
         foreach (var (child, at) in children.SelectMany(child => cells is null ? [(child, (Cell?)null)] : cells.Select(cell => (child, (Cell?)cell))))
         {
             if (at is { } spot)

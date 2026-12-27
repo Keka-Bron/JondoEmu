@@ -174,7 +174,7 @@ public sealed class CraftTests : IAsyncLifetime
         do                                               // the others grow meanwhile
             grows = await me.WaitForAsync("ResourceGrows");
         while ((grows.Int(), grows.Int()) != (wheat.Place.X, wheat.Place.Y));
-        Assert.Equal((wheat.Place.Altitude, (short)Resource.Taken), (grows.Short(), grows.Short()));
+        Assert.Equal((wheat.Place.Altitude, (short)ResourceGrows.Gone), (grows.Short(), grows.Short()));
         WireReader learnt = await me.WaitForAsync("CraftExperienceGain");
         Assert.Equal((Farmer, 210L), (learnt.Int(), learnt.Long()));            // 150, and what the operator adds
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
