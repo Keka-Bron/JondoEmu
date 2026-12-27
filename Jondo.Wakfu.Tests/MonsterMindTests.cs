@@ -338,6 +338,27 @@ public sealed class MonsterMindTests
         Assert.Equal(available == 0 ? 6 : 0, me.ActionPoints);
     }
 
+    [Theory]
+    [InlineData(1, 0, 95)]
+    [InlineData(2, 1, 100)]
+    public void A_healer_rolls_a_random_variant_only_if_a_version_can_reach(int reach, int count, int health)
+    {
+        var rolls = new Rolls();
+        var heal = Spell(Does(EffectAction.FireHeal, EffectTargets.InArea | EffectTargets.OtherAllies, 5)) with { MaxRange = 1 };
+        var known = heal with { Others = [("GetRandomNumber(17) = 0", heal with { MaxRange = reach })] };
+        var place = new Place(1, 0, 0, 0);
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, place) { Health = 100, ActionPoints = 6, Spells = [known] };
+        var ally = caster with { Id = -2, Place = new Place(1, 2, 0, 0) };
+        var foe = caster with { Id = -3, Place = new Place(1, 3, 0, 0) };
+        var fight = new Fight(1, new Arena(place, null), [caster, ally], [foe], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        fight.Fighters[0].Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(2, 0, 0);
+        fight.Fighters[1].Hurt(5);
+        MonsterMind.Play(fight, fight.Fighters[0]);
+        Assert.Equal(count, rolls.Count);
+        Assert.Equal(health, fight.Fighters[1].Health);
+    }
+
     [Fact]
     public void A_heal_does_not_roll_its_cost_for_an_ineligible_target()
     {

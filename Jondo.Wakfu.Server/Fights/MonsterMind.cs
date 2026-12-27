@@ -90,8 +90,7 @@ public static class MonsterMind
             SpellEffect[] blows = [.. known.Effects.Where(e => e.DamageElement is not null && e.Targets.HasFlag(EffectTargets.InArea)
                 && !e.Waits && e.Criterion.Length == 0 && e.IsAt(known.Level))];
             bool area = blows.Any(e => e.Area != AreaShape.Point);
-            bool deterministic = !known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
-                && !known.Others.Any(other => other.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase));
+            bool deterministic = Predictable(known);
             bool ground = area && deterministic && (known.OnFreeCellOnly || known.Criterion.Contains("IsTargetCellFree", StringComparison.OrdinalIgnoreCase));
             bool point = !area && blows.Length > 0 && blows.Length == known.Effects.Count;
             IEnumerable<Fighter> ordered = area || burst > 0 ? enemies.Append(self) : enemies;
@@ -181,21 +180,23 @@ public static class MonsterMind
                 .Where(ally => ally.Team == self.Team && ally.Alive && !ally.Gone && ally.CarriedBy is null)
                 .OrderBy(ally => (double)ally.Health / ally.MostHealth);
             var run = new SpellRun(fight, known);
+            bool predictable = Predictable(known);
             bool selfOnly = (effect.Targets & ~EffectTargets.EvenHidden) == EffectTargets.Caster;
             if (!selfOnly && effect.Area != AreaShape.Point)
             {
                 if (effect.Area is not (AreaShape.Circle or AreaShape.Ring or AreaShape.Cross or AreaShape.CrossRing)
                     || effect.Area == AreaShape.Cross && effect.AreaSize.Count != 1
-                    || known.Others.Count != 0 || !Limited(known) || known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase))
+                    || !predictable)
                     continue;
                 var centres = targets.Select(target => target.Cell).Append(self.Cell);
-                if (known.MaxRange > 0 || known.RangeCanGrow)
+                if (known.MaxRange > 0 || known.RangeCanGrow || known.Others.Any(other => other.Cast.MaxRange > 0 || other.Cast.RangeCanGrow))
                     centres = centres.Concat(targets.SelectMany(target => fight.Arena.Around(target.Cell)).Where(fight.IsFree));
-                Cell? best = null;
+                (Cell, FightSpell)? best = null;
                 int helped = 0;
                 foreach (var cell in centres.Distinct())
                 {
-                    if (!fight.CanCast(self, known, self.Cell, cell))
+                    var resolved = fight.ResolveCast(self, known, cell);
+                    if (!Limited(resolved) || !fight.CanCast(self, resolved, self.Cell, cell))
                         continue;
                     var affected = run.ProjectedTargets(self, cell, effect).ToList();
                     // The centre need not benefit from the cast. Check the actual
@@ -204,15 +205,21 @@ public static class MonsterMind
                         continue;
                     int count = affected.Count(target => target.Present && (!drain || target.Visible) && run.NeedsSupport(self, target, effect));
                     if (count > helped)
-                        (helped, best) = (count, cell);
+                        (helped, best) = (count, (cell, resolved));
                 }
                 if (best is { } aim)
-                    return (aim, known);
+                    return aim;
                 continue;
             }
             foreach (var target in targets)
             {
                 if (!run.NeedsSupport(self, target, effect) || !run.CanSelect(self, target, effect))
+                    continue;
+                // Do not sample variants while planning a walk. A random choice
+                // only matters when some version is usable from this position.
+                bool Usable(FightSpell candidate) => Limited(candidate) && fight.CanPay(self, candidate, target.Cell)
+                    && fight.InReach(self, candidate, self.Cell, target.Cell);
+                if (!predictable && !Usable(known) && !known.Others.Any(other => Usable(other.Cast)))
                     continue;
                 var spell = fight.ResolveCast(self, known, target.Cell);
                 if (!Limited(spell) || !fight.CanPay(self, spell, target.Cell))
@@ -220,7 +227,7 @@ public static class MonsterMind
                 if (!fight.InReach(self, spell, self.Cell, target.Cell))
                 {
                     if (!drain && target != self && spell.MovementCost < self.MovementPoints
-                        && known.Others.Count == 0 && !spell.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
+                        && predictable
                         && fight.MeetsCondition(self, spell, target.Cell))
                         options.Support.Add((target.Cell, spell));
                     continue;
@@ -262,6 +269,10 @@ public static class MonsterMind
         }
         return power;
     }
+
+    private static bool Predictable(FightSpell spell) =>
+        !spell.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
+        && !spell.Others.Any(other => other.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase));
 
     private static bool Limited(FightSpell spell) =>
         spell.Cost > 0 || spell.MovementCost > 0 || spell.WakfuCost > 0 || spell.PerTurn > 0 || spell.PerTarget > 0 || spell.Cooldown != 0;

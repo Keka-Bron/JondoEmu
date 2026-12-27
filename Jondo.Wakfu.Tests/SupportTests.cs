@@ -12,6 +12,34 @@ public sealed class SupportTests
     private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
 
     [Theory]
+    [InlineData(true, 60, 6)]
+    [InlineData(false, 80, 0)]
+    public void A_healer_rechecks_the_resolved_cost_after_approaching(bool expires, int health, int ap)
+    {
+        var cheap = Spell(Does(EffectAction.WaterHeal, Friend, 20)) with { Cost = 6, MaxRange = 1 };
+        var rule = expires ? "GetCharac(\"MP\", \"caster\") >= 3" : "not IsSummonedFromSymbiot(\"caster\")";
+        var known = cheap with { Cost = 7, Others = [(rule, cheap)] };
+        var (fight, me, ally, _) = Party(known);
+        ally.Hurt(40);
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(0, 1, 0), me.Cell);
+        Assert.Equal((health, ap), (ally.Health, me.ActionPoints));
+    }
+
+    [Fact]
+    public void An_area_healer_resolves_the_variant_at_the_selected_centre()
+    {
+        var heal = Does(EffectAction.FireHeal, Friend, 20) with { Area = AreaShape.Circle, AreaSize = [1] };
+        var cheap = Spell(heal) with { Cost = 4, MinRange = 1, MaxRange = 1 };
+        var known = cheap with { Cost = 7, MinRange = 0, MaxRange = 0, Others = [("IsTargetCellFree()", cheap)] };
+        var (fight, me, ally, _) = Party(known);
+        ally.Hurt(40);
+        me.Hurt(40);
+        MonsterMind.Play(fight, me);
+        Assert.Equal((80, 80, 2), (me.Health, ally.Health, me.ActionPoints));
+    }
+
+    [Theory]
     [InlineData(EffectAction.WaterHeal, 80, 0, 6)]
     [InlineData(EffectAction.ArmorGift, 60, 20, 6)]
     [InlineData(EffectAction.WakfuPointsGain, 60, 0, 6)]
