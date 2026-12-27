@@ -127,14 +127,15 @@ public sealed record LookUnmerged(long Uid) : IToClient
 }
 
 /// <summary>What an item has turned out to be: its elements and its sockets.</summary>
-public sealed record ItemRevealed(ItemSheet Item) : IToClient
+/// <param name="NoRoom">It stays as it was, for the others of its pile have nowhere to go.</param>
+public sealed record ItemRevealed(ItemSheet Item, bool NoRoom = false) : IToClient
 {
-    private const int NoError = 0;
+    private const int NoError = 0, NotEnoughSpace = 1;
 
     public void Write(WireWriter writer)
     {
         byte[] sockets = Item.PackSockets().ToArray();
-        writer.Int(NoError).Long(Item.Uid).Bool(false);
+        writer.Int(NoRoom ? NotEnoughSpace : NoError).Long(Item.Uid).Bool(false);
         if ((Item.Damage | Item.Resistance) != 0)
             writer.Int(2).Byte(Item.Damage).Byte(Item.Resistance);
         else

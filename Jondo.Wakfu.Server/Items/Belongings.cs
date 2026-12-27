@@ -124,6 +124,24 @@ public sealed class Belongings
         return [.. Enumerable.Range(0, quantity).Chunk(StackOf(kind)).Select(some => made with { Uid = _store.NextUid(), Quantity = some.Length })];
     }
 
+    /// <summary>Leaves an item by itself, with the others of its pile somewhere else in the bags.</summary>
+    /// <returns>What has changed; null when the others have no room.</returns>
+    public IReadOnlyList<ItemChange>? LeaveOne(long uid)
+    {
+        if (Find(uid) is not { Quantity: > 1 } item)
+            return [];
+        foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, item.Kind)).OrderBy(bag => bag.Uid != item.Bag).ToList())
+            if (FreePlace(bag) is { } place)
+            {
+                OwnedItem others = Put(item with { Uid = _store.NextUid(), Quantity = item.Quantity - 1, Bag = bag.Uid, Place = place });
+                Put(item with { Quantity = 1 });
+                Keep();
+                return [new ItemCount(uid, 1), new ItemPut(others.Sheet, bag.Uid, place, Quiet: true)];
+            }
+
+        return null;
+    }
+
     /// <summary>Whether so many of something would all find a place.</summary>
     public bool HasRoom(OwnedItem like, int quantity)
     {

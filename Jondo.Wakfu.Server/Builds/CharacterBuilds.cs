@@ -29,6 +29,11 @@ public sealed class CharacterBuilds
     /// <summary>The effects it has from others, whatever its build.</summary>
     public Func<IReadOnlyList<int>> Shared { get; init; } = () => [];
 
+    /// <summary>The level of what the territories of its nation give it, which its client adds by itself.</summary>
+    public Func<int> FromLands { get; init; } = () => 0;
+
+    private const int LandsState = 5355;
+
     public IReadOnlyList<Build> All => [.. _all.Values];
     public int InUse { get; private set; }
     public Build Current => _all[InUse];
@@ -118,6 +123,9 @@ public sealed class CharacterBuilds
 
         foreach (SpellEffect effect in Shared().Select(effects.Effect).OfType<SpellEffect>())
             all.Add(effect, 1, effects.Within);
+        if (FromLands() is > 0 and var lands)
+            foreach (SpellEffect effect in (effects.State(LandsState)?.Effects ?? []).Select(effects.Effect).OfType<SpellEffect>().Where(effect => effect.IsAt(lands)))
+                all.Add(effect, lands, effects.Within);
         return all;
     }
 }

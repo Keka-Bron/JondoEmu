@@ -20,6 +20,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>The effects a character has from its guild.</summary>
     public Func<long, IReadOnlyList<int>> FromGuild { get; set; } = _ => [];
 
+    /// <summary>The level of what the territories of a nation give to its people.</summary>
+    public Func<int, int> FromLands { get; set; } = _ => 0;
+
     /// <summary>What it wears with the looks its player has chosen.</summary>
     public Func<WakfuCharacter, IReadOnlyList<WornPiece>, IReadOnlyList<WornPiece>> Dress { get; set; } = (_, worn) => worn;
 
@@ -56,7 +59,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
     public long Kamas(long account) => store.Kamas(account);
 
-    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), Dressed = worn => Dress(character, worn) };
+    public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), FromLands = () => FromLands(character.Nation), Dressed = worn => Dress(character, worn) };
 
     /// <summary>What a character is seen to wear.</summary>
     public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
@@ -112,9 +115,17 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>Finds out how many sockets an item has, and of which colours.</summary>
     private async Task RevealAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Quantity: 1, Sockets.Count: 0 } item
+        if (client.Belongings is not { } belongings || belongings.Find(uid) is not { Sockets.Count: 0 } item
             || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
             return;
+        if (belongings.LeaveOne(uid) is not { } apart)
+        {
+            await client.SendAsync(new ItemRevealed(item.Sheet, NoRoom: true));
+            return;
+        }
+
+        if (apart.Count > 0)
+            await client.SendAsync(new InventoryChanges(apart, Announced: false));
         Socket[] sockets = [.. Enumerable.Range(0, SocketRolls.Count(kind, Random.Shared)).Select(_ => new Socket(SocketRolls.Colour(Random.Shared)))];
         await client.SendAsync(new ItemRevealed(belongings.Change(uid, each => each with { Sockets = sockets })!.Sheet));
     }

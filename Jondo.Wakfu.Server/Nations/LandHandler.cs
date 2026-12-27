@@ -324,6 +324,19 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             await nations.BreakAsync(client, protector.Nation, LawKind.CollectProtected);
     }
 
+    /// <summary>What all the territories of a nation give to its people, by how each of them is found, as the client counts it.</summary>
+    public int BonusOf(int nation)
+    {
+        const int most = 124;
+        return nation == 0 ? 0 : Math.Clamp(nations.ProtectorsOf(nation).Sum(each => MoodOf(each, Of(each.Id)) switch
+        {
+            Satisfaction.All => 2,
+            Satisfaction.Some => 1,
+            Satisfaction.None => -2,
+            _ => 0,
+        }), 0, most);
+    }
+
     private static Satisfaction MoodOf(Protector protector, Land land)
     {
         int wishes = protector.Monsters.Count + protector.Resources.Count;
