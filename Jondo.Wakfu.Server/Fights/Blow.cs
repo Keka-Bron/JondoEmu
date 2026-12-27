@@ -24,7 +24,7 @@ internal static class Blow
         Both = Caster | Target,
     }
 
-    private static Counts CountsOf(SpellEffect effect, int level) => effect.Values.Count > 1 ? (Counts)effect.Values[1].Rounded(level) : Counts.Both;
+    private static Counts CountsOf(SpellEffect effect, int level) => effect.Values.Count > 1 && !EffectAction.IsBetween(effect.Action) ? (Counts)effect.Values[1].Rounded(level) : Counts.Both;
 
     public static int Damage(Fighter caster, Fighter target, SpellEffect effect, Element element, int level, int amount, int bonus, bool indirect)
     {

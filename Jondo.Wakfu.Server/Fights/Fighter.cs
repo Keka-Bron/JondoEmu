@@ -179,7 +179,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     {
         get
         {
-            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower);
+            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower) + Boost(EffectAction.HealthBoostByCaster, 0);
             long percent = 100L + Boost(EffectAction.HealthShare, 0);
             if (basis <= 0 || percent <= 0)
                 return 1;
@@ -200,7 +200,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
     public int Stat(FighterStat stat) => Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat)
         + (stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery) ? by.Stat(stat) : 0) + Lasting.Sum(each =>
-        each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
+        each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value
+            : each.Adds?.GetValueOrDefault(stat) ?? 0);
 
     /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
     public IEnumerable<FightSpell> Castable => Lasting.FindLast(each => each.Instead is not null)?.Instead ?? Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());

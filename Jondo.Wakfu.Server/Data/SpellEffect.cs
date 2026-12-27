@@ -214,10 +214,10 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     public Element? DamageElement => Action switch
     {
         1 => Element.Neutral,
-        2 => Element.Fire,
-        3 => Element.Earth,
-        4 => Element.Water,
-        5 => Element.Air,
+        2 or 637 => Element.Fire,
+        3 or 636 => Element.Earth,
+        4 or 638 => Element.Water,
+        5 or 635 => Element.Air,
         917 => Element.Stasis,
         1083 => Element.Light,
         _ => null,

@@ -397,7 +397,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (!Eligible(target))
             return default;
         Outcome outcome = EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets
-                or EffectAction.GroupSomeByLot or EffectAction.OneAfterAnother
+                or EffectAction.GroupSomeByLot or EffectAction.OneAfterAnother or EffectAction.GroupForEachAlly or EffectAction.GroupByPowers
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)
             : new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed application or missing state cannot advance a phase, end a
@@ -423,12 +423,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 : amount == TheSame && scene.Cause is { } cause ? cause.Value
                 : effect.Action == EffectAction.LifeStealHeal ? Blow.Stolen(caster, target, amount)
                 : Blow.Heal(caster, target, effect, heals, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus);
+        if (EffectAction.IsBetween(effect.Action) && scene.Forced is null)
+            amount += fight.Next(Math.Max(0, (ValueOf(effect, 1, level) ?? amount) - amount) + 1);
         if (effect.DamageElement is { } element)
             return Blow.Damage(caster, target, effect, element, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus, what.Indirect);
         if (Percent(effect, level) && PartOf(effect, target) is { } has)
             amount = Blow.TruncatedPercent(has, amount);
         if (effect.Action is EffectAction.SetHealth or EffectAction.LeastHealth && ValueOf(effect, effect.Values.Count - 1, level) == 1 && effect.Values.Count == (effect.Action == EffectAction.SetHealth ? 3 : 2))
             amount = effect.Action == EffectAction.LeastHealth ? (int)Math.Ceiling((double)target.MostHealth * amount / 100) : Blow.Percent(target.MostHealth, amount);
+        if (effect.Action == EffectAction.HealthBoostByCaster)
+            return Blow.TruncatedPercent(caster.MostHealth, amount);
         if (effect.Action is EffectAction.HealthBoost or EffectAction.WakfuPointsBoost && amount < 0)
             amount = -amount * (scene.Cause?.Value ?? 0);    // as much as what set it off, or twice
         if (effect.Values.Count == 0 && What(effect.Action) is { } copied)
@@ -525,6 +529,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 (int part, int atMost, int atLeast) = (ValueOf(effect, 3, scene.Level) ?? 100, ValueOf(effect, 4, scene.Level) ?? 0, ValueOf(effect, 5, scene.Level) ?? int.MinValue);
                 Keep(effect, scene, targets ? target : caster, amount, turns, null, [(17, targets ? 1 : 0), (19, part), (12, to), (10, atMost), (20, atLeast)],
                     new StatCopy(targets ? caster : target, (FighterStat)amount, (FighterStat)to, part, atMost, atLeast));
+                return 0;
+            case EffectAction.Exchange:
+                (FighterStat one, FighterStat other) = ((FighterStat)amount, (FighterStat)(ValueOf(effect, 1, scene.Level) ?? amount));
+                (int has, int hasOther) = (target.Stat(one), target.Stat(other));
+                if (one != other)
+                    fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns == 0 && !effect.EndsWithTurn ? -1 : turns)
+                    {
+                        Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level, Shown = !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
+                        Adds = new Dictionary<FighterStat, int> { [one] = hasOther - has, [other] = has - hasOther },
+                        Detail = [(10, has), (12, (int)one), (19, (int)other), (20, hasOther)],
+                    });
                 return 0;
             case EffectAction.HealthShare:
                 return fight.PutOn(caster, target, effect, amount, turns, scene.State, scene.From, shown: !scene.IsOwn);
@@ -661,7 +676,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         }
 
         return effect.Action is EffectAction.ActionPointsBoost or EffectAction.MovementPointsBoost or EffectAction.ActionPointsLower
-                or EffectAction.MovementPointsLower or EffectAction.HealthBoost or EffectAction.HealthLower or EffectAction.WakfuPointsBoost or EffectAction.WakfuPointsLower
+                or EffectAction.MovementPointsLower or EffectAction.HealthBoost or EffectAction.HealthBoostByCaster or EffectAction.HealthLower or EffectAction.WakfuPointsBoost or EffectAction.WakfuPointsLower
                 || EffectAction.Sets(effect.Action) is not null || StatChange.Of(effect) is not null
             ? fight.PutOn(caster, target, effect, amount, turns, scene.State, scene.From, shown: !scene.IsOwn) : 0;
     }
@@ -753,6 +768,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.GroupByLot:
                 int from = Says(0, 1), to = Math.Max(from, Says(1, from));
                 return Children(effect, scene with { Level = from + fight.Next(to - from + 1) }, deep, own: true);
+            case EffectAction.GroupForEachAlly:
+                return Together(fight.Fighters.Where(other => other.Present && other.Team == scene.Caster.Team).Skip(1).Take(12), _ => Children(effect, scene, deep));
             case EffectAction.GroupTimes:
                 Outcome all = default;
                 for (int time = Math.Clamp(Says(0, 1), 0, 12); time > 0; time--)
@@ -799,6 +816,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 FightSpell? paid = scene.Cause?.Spell ?? fight.Casting;
                 (int action, int movement, int wakfu) = effect.Action == EffectAction.GroupByCost ? scene.Cause?.Cost ?? default : (paid?.Cost ?? 0, paid?.MovementCost ?? 0, paid?.WakfuCost ?? 0);
                 return Blow.Round(action * Exact(6, 0) + movement * Exact(7, 0) + wakfu * Exact(8, 0));
+            case EffectAction.GroupByPowers:
+                double sum = 0;
+                for (int power = 0; power < effect.Values.Count; power++)
+                    sum += effect.Values[power].At(scene.Level) * Math.Pow(scene.Level, power);
+                return (int)Math.Floor(sum + 0.5);
             case EffectAction.GroupByDistance:
                 return (int)MathF.Floor(Arena.Distance(scene.Caster.Cell, scene.Cell) * Exact(0, 1));
             default:

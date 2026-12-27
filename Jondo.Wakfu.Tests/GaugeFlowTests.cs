@@ -148,7 +148,7 @@ public sealed class GaugeFlowTests
         new SpellRun(fight, Spell(Does(EffectAction.HealthLower, Enemy, 30))).Go(me, enemy.Cell);
         Assert.Equal((70, 70, 35), (enemy.Health, enemy.MostHealth, enemy.Armor));
         fight.TakeAway(Assert.Single(enemy.Lasting));
-        Assert.Equal((70, 100, 35), (enemy.Health, enemy.MostHealth, enemy.Armor));
+        Assert.Equal((100, 100, 35), (enemy.Health, enemy.MostHealth, enemy.Armor)); // health comes back with the room, armour does not
     }
 
     [Fact]

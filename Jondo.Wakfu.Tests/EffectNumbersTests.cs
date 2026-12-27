@@ -203,4 +203,51 @@ public sealed class EffectNumbersTests
         fight.TakeAway(one.Lasting.Single(each => each.Effect.Action == EffectAction.HealthLower));
         Assert.Equal((later, 100), (one.Health, one.MostHealth));
     }
+
+    [Fact]
+    public void A_blow_between_two_amounts_is_one_of_them()
+    {
+        HashSet<int> seen = [];
+        FightSpell spell = Spell(Does(637, Enemy, 5, 7) with { ByFacing = false });
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));
+        for (int time = 0; time < 60; time++)
+        {
+            one.SetHealth(100, false);
+            new SpellRun(fight, spell).Go(me, one.Cell);
+            seen.Add(100 - one.Health);
+        }
+        Assert.Equal([5, 6, 7], seen.Order());
+    }
+
+    [Fact]
+    public void Two_masteries_change_over_and_back()
+    {
+        FightSpell spell = Spell(Does(EffectAction.Exchange, Enemy, (int)FighterStat.FireMastery, (int)FighterStat.AirMastery) with { Turns = new PerLevel(3, 0) });
+        var (fight, me, one, _) = Met(spell, (2, 0), (8, 8), stat => stat switch { FighterStat.FireMastery => 40, FighterStat.AirMastery => 7, _ => 0 });
+        new SpellRun(fight, spell).Go(me, one.Cell);
+        Assert.Equal((7, 40), (one.Stat(FighterStat.FireMastery), one.Stat(FighterStat.AirMastery)));
+        fight.TakeAway(one.Lasting.Single());
+        Assert.Equal((40, 7), (one.Stat(FighterStat.FireMastery), one.Stat(FighterStat.AirMastery)));
+    }
+
+    [Fact]
+    public void Somebody_has_more_health_by_what_the_caster_has()
+    {
+        var one = Cast(Spell(Does(EffectAction.HealthBoostByCaster, Enemy, 300, 1, 0) with { Turns = new PerLevel(-1, 0) }), (2, 0), (8, 8)).One;
+        Assert.Equal((400, 400), (one.Health, one.MostHealth));
+    }
+
+    [Fact]
+    public void A_group_goes_once_for_each_of_the_others_and_another_has_a_level_by_powers()
+    {
+        SpellEffect each = Does(EffectAction.GroupForEachAlly, Enemy), blow = Does(EffectKind.FireDamage, Enemy, 10);
+        FightSpell spell = Spell(each) with { Inside = effect => effect == each ? [blow] : [] };
+        var (fight, me, one, other) = Met(spell, (2, 0), (3, 0));
+        new SpellRun(fight, spell).Go(one, me.Cell);
+        Assert.Equal((90, 100), (me.Health, other.Health));
+
+        SpellEffect powers = Does(EffectAction.GroupByPowers, Enemy, 1, 0.5f, 0.1f);     // 1 + 5 + 10 at level 10
+        FightSpell curve = Spell(powers) with { Inside = effect => effect == powers ? [blow with { Values = [new PerLevel(0, 1)] }] : [] };
+        Assert.Equal(16, 100 - Cast(curve, (2, 0), (8, 8)).One.Health);
+    }
 }
