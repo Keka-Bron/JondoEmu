@@ -153,8 +153,17 @@ public sealed class SocialTests : IAsyncLifetime
             await first.SayAsync("WhoIsRequest", WorldChannel, new WireWriter().ShortText("Nobody").ToArray());
             await first.WaitForAsync("WhoIsResult");
             Assert.True(_store.Storage.Contacts.Of(3).Single() is { Ignored: true, Note: "shouts" });
+            async Task WhisperAsync(string text)
+            {
+                await second.SayAsync("PrivateChatRequest", WorldChannel, new WireWriter().ShortText("Belnador").Text(text).ToArray());
+                await second.WaitForAsync("PrivateChat");
+            }
+
+            await WhisperAsync("unheard");
             await first.SayAsync("RemoveIgnoredRequest", WorldChannel, new WireWriter().Long(5).ToArray());
             await first.WaitForAsync("IgnoredRemoved");
+            await WhisperAsync("heard again");
+            Assert.EndsWith("heard again", System.Text.Encoding.UTF8.GetString((await first.WaitForAsync("PrivateChat")).Rest()));
             Assert.Empty(_store.Storage.Contacts.Of(3));
         }
 

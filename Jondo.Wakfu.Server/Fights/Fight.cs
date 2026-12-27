@@ -51,6 +51,9 @@ public sealed partial class Fight
     private readonly ConcurrentDictionary<WakfuConnection, byte> _onlookers = new(), _watchers = new();
     private readonly bool[] _locked = new bool[2], _calling = new bool[2];
     private readonly long _started;
+
+    /// <summary>How long it has been going on, the placement included.</summary>
+    public TimeSpan Lasted => _clock.GetElapsedTime(_started);
     private List<Fighter> _order = [];
     internal IReadOnlyList<Fighter> Order => _order;
     private int _turn = -1;
@@ -868,7 +871,7 @@ public sealed partial class Fight
                 Tell(gone, only: onlooker);
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
         {
-            Lasted = _clock.GetElapsedTime(_started), Rounds = _round, Fallen = [.. _fallen],
+            Lasted = Lasted, Rounds = _round, Fallen = [.. _fallen],
         };
     }
 

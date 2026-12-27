@@ -75,6 +75,6 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
             return Task.CompletedTask;
         var from = new Speaker(character.AccountId, character.Name, client.Spoken.Languages, client.Spoken.Community);
         IToClient what = line(from, text);
-        return Population.TellAsync(listeners.Select(listener => (listener, what)));
+        return Population.TellAsync(listeners.Where(listener => !listener.Ignored.Contains(character.AccountId)).Select(listener => (listener, what)));
     }
 }

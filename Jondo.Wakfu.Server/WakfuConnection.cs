@@ -85,6 +85,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What it speaks, for the others to see beside its words.</summary>
     public SpokenLanguages Spoken { get; set; } = new(0, 2);
 
+    /// <summary>The accounts whose words it does not want: its client only keeps the list, and shows all that reaches it.</summary>
+    public IReadOnlySet<long> Ignored { get; set; } = new HashSet<long>();
+
     public string Language { get; set; } = "en";
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
