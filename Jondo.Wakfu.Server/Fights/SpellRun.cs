@@ -560,6 +560,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return 0;
         }
 
+        // A BeforeDoing reaction may have spent the same resource or
+        // redirected the effect to someone with a different allowance.
+        amount = effect.Action switch
+        {
+            EffectAction.ArmorLoss => Math.Min(amount, target.Armor),
+            EffectAction.ActionPointsLoss => Math.Min(amount, target.ActionPoints),
+            EffectAction.MovementPointsLoss => Math.Min(amount, target.MovementPoints),
+            EffectAction.WakfuPointsLoss => Math.Min(amount, target.WakfuPoints),
+            EffectAction.WakfuPointsGain => Math.Min(amount, target.MostWakfuPoints - target.WakfuPoints),
+            _ => amount,
+        };
         if (amount <= 0)
             return 0;
         switch (effect.Action)

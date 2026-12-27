@@ -14,6 +14,23 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
+    [Theory]
+    [InlineData(EffectAction.ActionPointsLoss, 77, FighterStat.ActionPoints, 4)]
+    [InlineData(EffectAction.MovementPointsLoss, 79, FighterStat.MovementPoints, 4)]
+    [InlineData(EffectAction.WakfuPointsLoss, 68, FighterStat.WakfuPoints, 2)]
+    [InlineData(EffectAction.ArmorLoss, 2236, FighterStat.Armor, 2)]
+    [InlineData(EffectAction.WakfuPointsGain, 67, FighterStat.WakfuPoints, 2)]
+    public void A_reaction_can_change_the_amount_left_for_the_original_effect(int action, int eventId, FighterStat stat, int amount)
+    {
+        var (fight, me, _, rival) = Party();
+        rival.Armor = rival.ActionPoints = rival.MovementPoints = rival.WakfuPoints = 3;
+        var listener = Listen(eventId, (int)Moment.BeforeDoing) with { Listens = TriggerListener.Target, Times = new(1, 0) };
+        var reaction = Does(action, EffectTargets.Caster, amount);
+        new SpellRun(fight, Watch(listener, reaction)).Stand(rival);
+        new SpellRun(fight, Spell(Does(action, Enemy, amount))).Go(me, rival.Cell);
+        Assert.Equal(action == EffectAction.WakfuPointsGain ? 6 : 0, rival.Gauge(stat).Now);
+    }
+
     [Fact]
     public void The_last_moment_sees_all_targets_after_an_area_strike()
     {
