@@ -147,9 +147,13 @@ internal sealed partial class StoryPlayer
 
         await SayAsync("FightReadyRequest", new WireWriter().Bool(true));
         await PingAsync();
+        _inFight = true;
         if (_loses)
         {
             await SayAsync("FightGiveUpRequest", new WireWriter());
+            await PingAsync();
+            _inFight = false;
+            await SayAsync("FightLeft", new WireWriter());
             await PingAsync();
             return;
         }
@@ -214,10 +218,12 @@ internal sealed partial class StoryPlayer
             }
         }
 
-
+        _inFight = false;
         await SayAsync("FightLeft", new WireWriter());
         await PingAsync();
     }
+
+    private bool _inFight;
 
     /// <summary>How many blows in a row have done nothing to each.</summary>
     private readonly Dictionary<(int Fight, long Foe), int> _inVain = [];

@@ -224,7 +224,8 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         bool Eligible() => client.Pact != Pact.None && client.Character?.Id == character.Id && client.Account?.Id == account.Id
             && client.Character.Place == character.Place && character.Place.World == altar.World
             && Math.Max(Math.Abs(element.X - character.Place.X), Math.Abs(element.Y - character.Place.Y)) <= 6
-            && !IsFighting(client) && !items.IsBusy(client) && LedgerOf(account.Id).Items.Count > 0;
+            && !IsFighting(client) && !items.IsBusy(client) && LedgerOf(account.Id) is var ledger
+            && (ledger.Items.Count > 0 || action == takesOut && ledger.Secured.Count > 0);
         object token = new();
         if (ready && Eligible() && _channels.TryAdd(client, token))
             _ = FinishAsync();
@@ -259,7 +260,14 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
                     if (client.Character?.Id == character.Id)
                         await WithdrawAsync(client, account.Id, item, quantity);
                 await client.SendAsync(BagOf(account.Id));
-                await client.SendAsync(new AltarUsed(element.Id));
+                var left = LedgerOf(account.Id).Secured;
+                if (left.Count > 0)
+                {
+                    _used.TryRemove((element.Id, account.Id), out _);
+                    await client.SendAsync(new PactGives(left));
+                }
+                else
+                    await client.SendAsync(new AltarUsed(element.Id));
             }
             catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
             {

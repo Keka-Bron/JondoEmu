@@ -33,7 +33,7 @@ public sealed partial class FightHandler(
 
     /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
     private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
-    private readonly ConcurrentDictionary<WakfuConnection, ExperienceGain> _gains = new();
+    private readonly ConcurrentDictionary<WakfuConnection, (WakfuCharacter Character, long Earned)> _gains = new();
 
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
     private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
@@ -41,6 +41,9 @@ public sealed partial class FightHandler(
 
     /// <summary>Who fights and with what; without a client's folder there are no fights.</summary>
     public Challengers? Challengers { get; set; }
+
+    /// <summary>Tells of what is learned.</summary>
+    public Learning Learning { get; set; } = new();
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -210,11 +213,15 @@ public sealed partial class FightHandler(
             await client.SendAsync(partings);
         if (population.Monsters is { } monsters)
             await monsters.LetGoAsync(client);
-        if (_gains.TryRemove(client, out ExperienceGain? gain))
-            await client.SendAsync(gain);
+        if (_gains.TryRemove(client, out var gain))
+            await Learning.TellAsync(client, gain.Character, gain.Earned);
         await Rests(client);
         await HealAsync(client);
+        await Back(client);
     }
+
+    /// <summary>The client of somebody has closed a fight, and shows the world again.</summary>
+    public Func<WakfuConnection, Task> Back { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Somebody is in the world again, and those around see it where the fight has left it.</summary>
     private Task ComeBackAsync(WakfuConnection client) => client.Character is not { Place: var place } character ? Task.CompletedTask
@@ -510,7 +517,7 @@ public sealed partial class FightHandler(
         };
         characters.Save(character);
         if (earned > 0)
-            _gains[client] = new ExperienceGain(character.Id, earned, Experience.LevelAt(character.Experience) - Experience.LevelAt(before));
+            _gains[client] = (character, earned);
         return before;
     }
 
@@ -616,7 +623,12 @@ public sealed partial class FightHandler(
         }
 
         if (group is not null)
+        {
             await (won || group.After is not null ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
+            if (won)
+                await population.Monsters!.LeaveBodiesAsync(group);
+        }
+
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {

@@ -45,6 +45,20 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.False(updates.MoveNext());
     }
 
+    [Fact]
+    public void A_ripe_plant_does_not_become_rare_by_being_looked_at_again_and_again()
+    {
+        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, _ => (IReadOnlyList<Collect>)[]) };
+        GrowingResource[] ripe = [.. Enumerable.Range(0, 1000).Select(x => new GrowingResource(kind, new Place(527, x, 0, 0), 3))];
+        int rare = ripe.Count(each => Enumerable.Range(0, 100).Any(_ => ResourceFields.NextOf(each) is not null));
+        Assert.InRange(rare, 1, 150);
+        Assert.All(ripe, each =>
+        {
+            each.Step = 2;
+            Assert.Equal(3, ResourceFields.NextOf(each));
+        });
+    }
+
     public Task InitializeAsync()
     {
         _server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
@@ -160,7 +174,7 @@ public sealed class CraftTests : IAsyncLifetime
         do                                               // the others grow meanwhile
             grows = await me.WaitForAsync("ResourceGrows");
         while ((grows.Int(), grows.Int()) != (wheat.Place.X, wheat.Place.Y));
-        Assert.Equal((wheat.Place.Altitude, (short)Resource.Taken), (grows.Short(), grows.Short()));
+        Assert.Equal((wheat.Place.Altitude, (short)ResourceGrows.Gone), (grows.Short(), grows.Short()));
         WireReader learnt = await me.WaitForAsync("CraftExperienceGain");
         Assert.Equal((Farmer, 210L), (learnt.Int(), learnt.Long()));            // 150, and what the operator adds
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);

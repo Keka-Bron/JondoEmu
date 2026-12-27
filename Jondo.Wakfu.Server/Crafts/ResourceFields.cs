@@ -10,7 +10,15 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
 {
     public Resource Kind { get; } = kind;
     public Place Place { get; } = place;
-    public int Step { get; set; } = step;
+    public int Step
+    {
+        get;
+        set
+        {
+            field = value;
+            Rolled = false;
+        }
+    } = step;
     internal bool Rolled { get; set; }
     internal long Keeper { get; private set; }
     internal DateTimeOffset ProtectedUntil { get; private set; }
@@ -37,6 +45,12 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     public int Always { get; init; }
 
     public GroundResource Sheet => new(Kind.Id, Place.X, Place.Y, Place.Altitude, Step);
+
+    /// <summary>
+    /// What tells of its step to who sees it already. There, one that is taken falls and goes away at step 0;
+    /// the other number is for those who come later, and changes nothing of what is seen.
+    /// </summary>
+    public ResourceGrows Growth => new(Place.X, Place.Y, Place.Altitude, Step == Resource.Taken ? ResourceGrows.Gone : Step);
 }
 
 /// <summary>
@@ -178,7 +192,7 @@ public sealed class ResourceFields : IAsyncDisposable
         .Where(client => client.Character is { } character && Population.InSight(character.Place, made.Place))
         .SelectMany(client => new (WakfuConnection, IToClient)[]
         {
-            (client, new ResourceAppears(made.Sheet)), (client, new ResourceGrows(made.Place.X, made.Place.Y, made.Place.Altitude, made.Step)),
+            (client, new ResourceAppears(made.Sheet)), (client, made.Growth),
         }));
 
     /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
@@ -408,6 +422,8 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
+    internal static int? NextOf(GrowingResource resource) => NextOf(resource, _ => false, Random.Shared.NextDouble);
+
     internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll)
     {
         if (resource.Always > 0)
@@ -443,7 +459,7 @@ public sealed class ResourceFields : IAsyncDisposable
     private Task TellAsync(IReadOnlyList<GrowingResource> changed) => changed.Count == 0 ? Task.CompletedTask
         : Population.TellAsync(_population.Everybody().SelectMany(client =>
             VisibleTo(client, changed)
-                .Select(each => (client, (IToClient)new ResourceGrows(each.Place.X, each.Place.Y, each.Place.Altitude, each.Step)))));
+                .Select(each => (client, (IToClient)each.Growth))));
 
     public async ValueTask DisposeAsync()
     {

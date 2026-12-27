@@ -267,6 +267,7 @@ internal sealed partial class StoryPlayer : IDisposable
                     asks = true;
                     break;
                 case "SceneMoment":
+                    Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
                     await SayAsync("SceneMomentRequest", new WireWriter().Int(body.Int()));
                     asks = true;

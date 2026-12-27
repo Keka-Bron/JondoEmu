@@ -1,7 +1,7 @@
 {
   "about": "Ours: whoever has a quest out of many for the player: Ruel and his archmonsters, Goultard and his pupil, and the Mod'Ule of every haven bag.",
   "npcs": [
-    {"name": "Mod'Ule, in the haven bags", "kind": 4399, "world": 9, "x": -4, "y": 1, "altitude": 0, "direction": 3, "dialog": 3972}
+    {"name": "Mod'Ule, in the haven bags", "kind": 4399, "world": 9, "x": 0, "y": -5, "altitude": 4, "direction": 3, "dialog": 3972}
   ],
   "replies": {
     "10346": 4147,

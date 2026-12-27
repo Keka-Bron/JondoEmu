@@ -77,6 +77,10 @@ public sealed class Territories
         if (kinds.Length > 0)
             return [.. kinds.Where(kind => kind.MinLevel <= kinds.Min(each => each.MinLevel) + SameKindOfLevel)];
         Monster[] able = [.. _families[family].Where(kind => kind.CanBeAttacked && kind.Spells.Count > 0 && kind.MaxLevel > kind.MinLevel)];
+        if (able.Length == 0) // some families have a single level each
+            able = [.. _families[family].Where(kind => kind.CanBeAttacked && kind.Spells.Count > 0)];
+        if (able.Length == 0)
+            return [];
         return [.. able.Where(kind => kind.MinLevel <= able.Min(each => each.MaxLevel))];
     }
 

@@ -177,7 +177,7 @@ public sealed class Challengers(
         Breed breed = breeds[character.Breed];
         int ownLevel = Experience.LevelAt(character.Experience);
         DeckSheet deck = SpellDeck.Of(book, character.Breed, ownLevel, builds?.Current ?? new Build(0, character.Name));
-        int level = deck.Level;
+        int level = builds?.Current.LevelAt(ownLevel) ?? ownLevel;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat]
             + (stat is FighterStat.Prospecting or FighterStat.Wisdom ? NaturalBonus(level) : 0);

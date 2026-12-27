@@ -275,7 +275,11 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <summary>What it was playing is over, wherever it was.</summary>
-    public void Forget(WakfuConnection client) => _playing.Remove(client);
+    public void Forget(WakfuConnection client)
+    {
+        _playing.Remove(client);
+        _waiting.Remove(client);
+    }
 
     /// <summary>What waits for somebody who has just come.</summary>
     public async Task WelcomeAsync(WakfuConnection client)
@@ -302,6 +306,22 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     /// <summary>What each client is playing, and what comes after it.</summary>
     private readonly ConditionalWeakTable<WakfuConnection, Deed> _playing = [];
+
+    /// <summary>What each client is to be shown once it has closed the fight it is in.</summary>
+    private readonly ConditionalWeakTable<WakfuConnection, List<Deed>> _waiting = [];
+
+    /// <summary>
+    /// A client has closed a fight and is in the world again. Only now is it shown what follows: a scene that begins before
+    /// loses what it holds of the fight, and never says that it has ended.
+    /// </summary>
+    public async Task OutOfFightAsync(WakfuConnection client)
+    {
+        if (!_waiting.TryGetValue(client, out List<Deed>? deeds))
+            return;
+        _waiting.Remove(client);
+        foreach (Deed deed in deeds)
+            await ShowAsync(client, deed);
+    }
 
     public bool IsPlaying(WakfuConnection client) => _playing.TryGetValue(client, out _);
 
@@ -380,12 +400,13 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         return true;
     }
 
-    private async Task DoAsync(WakfuConnection client, Deed deed)
+    /// <param name="afterFight">Whether its client has still to close a fight, and sees nothing of the world until then.</param>
+    private async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
     {
         if (deed.When.Length > 0 && quests.QuestionsOf(client)?.Holds(deed.When) != true || deed.Takes.Count + deed.Pays > 0 && !await TakeAsync(client, deed.Takes, deed.Pays))
         {
             if (deed.Instead is { } instead)
-                await DoAsync(client, instead);
+                await DoAsync(client, instead, afterFight);
             return;
         }
 
@@ -398,6 +419,15 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await quests.StartOneAsync(client, deed.OneOf);
         foreach (var (name, value) in deed.Notes)
             quests.Note(client, name, value);
+        if (afterFight)
+            _waiting.GetOrCreateValue(client).Add(deed);
+        else
+            await ShowAsync(client, deed);
+    }
+
+    /// <summary>What a player sees of a deed, and where it takes it.</summary>
+    private async Task ShowAsync(WakfuConnection client, Deed deed)
+    {
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
@@ -418,11 +448,11 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         async Task AfterAsync(WakfuConnection fighter, bool won)
         {
             if (won && deed.Won is { } prize)
-                await DoAsync(fighter, prize);
+                await DoAsync(fighter, prize, afterFight: true);
             if (!won && deed.Lost is { } loss)
-                await DoAsync(fighter, loss);
+                await DoAsync(fighter, loss, afterFight: true);
             if (deed.Over is { } over)
-                await DoAsync(fighter, over);
+                await DoAsync(fighter, over, afterFight: true);
         }
     }
 

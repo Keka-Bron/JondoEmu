@@ -23,6 +23,9 @@ public sealed record ResourcesAppear(int SquareX, int SquareY, IReadOnlyList<Gro
 /// <summary>A resource goes to another of its steps.</summary>
 public sealed record ResourceGrows(int X, int Y, int Altitude, int Step) : IToClient
 {
+    /// <summary>It falls, and there is nothing left of it.</summary>
+    public const int Gone = 0;
+
     public void Write(WireWriter writer) => writer.Int(X).Int(Y).Short(Altitude).Short(Step).Long(0).Int(0);
 }
 
@@ -97,6 +100,15 @@ public sealed record MonsterCollectStarts(long CharacterId, long Monster, int Co
 public sealed record MonsterOffers(long Monster, int What, bool Still) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(Monster).Int(What).Bool(Still);
+}
+
+/// <summary>A monster of the world gets one of its properties.</summary>
+public sealed record MonsterProperty(long Monster, byte Property) : IToClient
+{
+    /// <summary>It is a body on the ground.</summary>
+    public const byte Dead = 19;
+
+    public void Write(WireWriter writer) => writer.Long(Monster).Byte(Property);
 }
 
 /// <summary>The player has done, or left, what it was busy with.</summary>

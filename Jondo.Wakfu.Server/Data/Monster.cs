@@ -48,6 +48,9 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     public IReadOnlyList<MonsterDrop> Drops { get; init; } = [];
 
 
+    /// <summary>Whether its body stays on the ground.</summary>
+    public bool LeavesBody { get; init; }
+
     /// <summary>What trappers get of it.</summary>
     public IReadOnlyList<MonsterCollect> Collects { get; init; } = [];
 
@@ -112,7 +115,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         Keep(all, Early, early, earlySteps);
         Keep(all, Late, late, lateSteps);
 
-        row.Bool();                                      // whether it hunts players
+        bool body = row.Bool();
         row.Short();
         row.Short();
         row.Short();
@@ -147,7 +150,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         {
             Health = early[0], WakfuPoints = early[1], ActionPoints = early[2], MovementPoints = early[3],
             Characteristics = all, Spells = spells, Drops = drops, Collects = collects, Actions = actions, FightProperties = fight, WorldProperties = world,
-            States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height,
+            LeavesBody = body, States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height,
         };
     }
 

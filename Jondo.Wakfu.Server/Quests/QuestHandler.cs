@@ -425,7 +425,9 @@ public sealed partial class QuestHandler(
         }
     }
 
-    /// <summary>Gives a player some experience out of a fight.</summary>
+    /// <summary>Tells of what is learned.</summary>
+    public Learning Learning { get; set; } = new();
+
     /// <summary>How many times over somebody learns, for there being others of its account that know more.</summary>
     public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
 
@@ -433,16 +435,15 @@ public sealed partial class QuestHandler(
     public Task RewardAsync(WakfuConnection client, double amount) =>
         EarnAsync(client, amount * Experience.OfRewards * FactorOf(client.Character!));
 
+    /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)
     {
-        long before = client.Character!.Experience, earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
+        long earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
         if (earned <= 0)
             return;
-        client.Character = client.Character with { Experience = before + earned };
+        client.Character = client.Character! with { Experience = client.Character.Experience + earned };
         characters.Save(client.Character);
-        int levels = Experience.LevelAt(before + earned) - Experience.LevelAt(before);
-        await client.SendAsync(new ExperienceGain(client.Character.Id, earned, levels));
-        if (levels > 0)
+        if (await Learning.TellAsync(client, client.Character, earned) > 0)
             await HealAsync(client);
     }
 }
