@@ -33,6 +33,63 @@ public sealed class PhaseEncounterTests
     }
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task A_carrier_can_revive_on_death_but_cannot_reverse_surrender(bool alone, bool surrender)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var owner = new WakfuConnection(socket, profile);
+        var other = new WakfuConnection(otherSocket, profile);
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = owner, Initiative = 100 };
+        var second = first with { Id = 2, Client = other, Initiative = 50 };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), alone ? [first] : [first, second],
+            [monster.Who with { MovementPoints = 0 }], new HandClock(), _ => Task.CompletedTask) { Overheard = told.Add };
+        await fight.StartAsync();
+        await fight.ReadyAsync(owner, true);
+        if (!alone)
+            await fight.ReadyAsync(other, true);
+        var carrier = fight.Fighters[0];
+        var passenger = fight.Fighters[1];
+        Assert.Same(carrier, fight.Current);
+        var revive = RoundEncounterTests.Listen(FightEvent.Death) with
+        {
+            Action = EffectAction.Raise, Listens = TriggerListener.Target, Times = new(1, 0),
+        };
+        new SpellRun(fight, Spell(revive)).Stand(carrier);
+        Assert.True(fight.Carry(carrier, passenger, Does(EffectAction.Carry, EffectTargets.InArea)));
+        if (!surrender)
+        {
+            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.Kill, Enemy));
+            Assert.True(carrier.Alive);
+            Assert.False(fight.IsOutOfPlay(carrier));
+            Assert.Single(told.OfType<FighterBack>());
+            return;
+        }
+        await fight.LeaveAsync(owner);
+        Assert.False(carrier.Alive);
+        Assert.True(fight.IsOutOfPlay(carrier));
+        Assert.Null(passenger.CarriedBy);
+        Assert.Same(passenger, fight.StandingAt(carrier.Cell));
+        Assert.False(Assert.Single(told.OfType<FighterDeath>(), entry => entry.FighterId == carrier.Id).CanBeRaised);
+        Assert.Empty(told.OfType<FighterBack>());
+        Assert.Equal(alone, fight.Over);
+        if (!alone)
+        {
+            Assert.True(carrier.Gone);
+            for (int i = 0; i < 4; i++)
+                await fight.ShownAsync(other);
+            Assert.Same(passenger, fight.Current);
+        }
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]

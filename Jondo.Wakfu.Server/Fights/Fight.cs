@@ -425,6 +425,9 @@ public sealed partial class Fight
             if (_phase == FightPhase.Over || FighterOf(client) is not { } fighter)
                 return;
             List<Fighter> all = [.. _fighters.Where(each => each.Who.Client == client && !each.Gone)];
+            // Surrender is final for the whole party, even if a death reaction
+            // tries to revive the player or a hero before the fight is resolved.
+            _outOfPlay.UnionWith(all);
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
