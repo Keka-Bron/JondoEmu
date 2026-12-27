@@ -174,3 +174,13 @@ L’archive fournie pour la 2.69.3.9 relie 104 groupes supplémentaires à 191 s
 Les poids archivés sont tirés proportionnellement à leur somme, qui peut être inférieure à 100. Le taux de présence de Jondo décrit ci-dessus reste une estimation. Les croquettes Kroma utilisent le groupe de la cible. Régénérer ensemble le catalogue, les tables du monde VIII et les icônes avec les scripts ci-dessus. Conserver les sauvegardes des personnages existants. La table de troc de Joëlle reste limitée aux espèces d’Incarnam.
 
 Contrôle en jeu sur une copie isolée avec caractéristiques renforcées et déplacements de test. Capture de Minicorne Kroma et Grapince aux Champs d’Astrub, ajout au groupe de six depuis le sac, invocation et contrôle des deux au Coin des Bouftous, capture de Tarentruc. Les autres combinaisons ne sont pas toutes jouées individuellement.
+
+### Optional VIII Bestiologist catalogue
+
+Use `--bestiology` with `osatopia_deck.py` when creating a **new isolated VIII profile**. Keep the matching client and server catalogue together. The original importer remains available for reproducing the regional capture tests. Check a local archive and an unmodified 3.6 world without writing to that database with `python verify_bestiology.py ARCHIVE WORLD_DB`.
+
+The archive stores 29 recipes on skill 402 and 66 certificates on skill 403. The latter are 33 evolutions in two variants. Each certificate maps by its exact French name to an inventory form, including the Kroma suffix. There are four alternative evolutions of Évoki, so the input form alone cannot identify the output. Double-click a certificate in the bag to redeem it, then use the resulting form to add it to the team. The shop and workshop should never give a direct summon in place of a certificate.
+
+The full catalogue includes 300 form records and 2,301 spell levels. Ten form records have neither a recipe nor a mapped wild drop in this archive. They are listed in `unplacedForms`. This does not assign them to arbitrary areas. A template for a discontinued ingredient does not restore its harvest or drop. Workshop interaction, the ingredient supply chain and complete icon coverage still require validation. In particular the 3.6 test client showed missing inventory icons. The isolated test used prepared Batravage certificates, verified stacking, Kroma, duplicate species rejection and a controlled summon in battle.
+
+References include [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/temporis-osatopia2.html), [Millenium](https://www.millenium.org/guide/392235.html) and [Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-comment-faire-evoluer-ses-alteres). The recipe quantities and control levels come from the supplied 2.69.3.9 data.

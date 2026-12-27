@@ -5,11 +5,14 @@ from zipfile import ZipFile
 from osatopia_catalogue import BASE, pack, read
 from osatopia_check import summon_rows
 
-def build(source, include_glyphs=True):
+def build(source, include_glyphs=True, *, bestiology=False):
     data = pack(source)
     spells, levels = read(source,'Spells'), read(source,'SpellLevels')
     items, monsters = read(source,'Items'), read(source,'Monsters')
     fr = json.loads(source.read(BASE.replace('/B/entities_json/', '/C/translations_json/') + 'i18n_fr.json'))
+    if bestiology:
+        from osatopia_bestiology import extend
+        extend(data, items, read(source, 'Recipes', 'resultId'), fr)
     forms = []
     imported = {s['id'] for s in data['spells']}
     participants = {m['id'] for m in data['monsters']}
@@ -49,7 +52,8 @@ def build(source, include_glyphs=True):
                 grades.append(dict(min=rank['minPlayerLevel'],rank=rank['grade'],lock=blocked,choices=candidates))
             forms.append(dict(item=item['id'], name=fr[str(item['nameId'])], spell=spell, monster=species, grades=grades))
     checked = summon_rows(items,spells,levels,monsters,links)
-    if len(checked)!=1005 or len(forms)!=224 or len({p['monster'] for p in forms})!=112:
+    expected = (1347, 300, 150) if bestiology else (1005, 224, 112)
+    if (len(checked), len(forms), len({p['monster'] for p in forms})) != expected:
         raise ValueError('Unexpected set of regional forms')
     if include_glyphs:
         # A trap or glyph has a separate on-entry spell. Import the ranks it
@@ -104,9 +108,11 @@ if __name__=='__main__':
     parser.add_argument('--initial-run', action='store_true',
                         help='Reproduce the first QA run without secondary glyph spells')
     parser.add_argument('--breed-looks',type=Path,required=True,help='Jondo datos/breed_looks.json')
+    parser.add_argument('--bestiology', action='store_true',
+                        help='Include adoption recipes and all summon records for isolated staging')
     args=parser.parse_args()
     with ZipFile(args.archive) as source:
-        data=build(source, include_glyphs=not args.initial_run)
+        data=build(source, include_glyphs=not args.initial_run, bestiology=args.bestiology)
         from osatopia_sizes import adapt
         adapt(data,read(source,'Breeds'),args.breed_looks)
     with args.output.open('x',encoding='utf8') as out:

@@ -12,7 +12,7 @@ def encode(x):
 
 def effect(row):
     zone = row['rawZone']
-    if not zone or zone[0] not in '*+ACFGLQRTUVXalPOW#-' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
+    if not zone or zone[0] not in '*+ACFGLQRTUVXalPOW#-/' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
         raise ValueError(f'Unsupported spell area {zone}')
     args = [int(x) for x in zone[1:].split(',')]
     return dict(row, m_flags=sum(1 << i for i,k in enumerate(
@@ -88,6 +88,9 @@ def stage(conn, data):
     insert_items(conn, data['items'])
     if data.get('season')==7:
         return
+    if 'bestiology' in data:
+        stage_bestiology(conn, data)
+        return
     r=data['recipe']
     conn.execute('insert into Recipes(ResultId,ResultNameId,ResultTypeId,ResultLevel,JobId,SkillId) values(?,?,?,?,?,?)',
                  (r['resultId'],r['resultNameId'],r['resultTypeId'],r['resultLevel'],r['jobId'],r['skillId']))
@@ -96,6 +99,36 @@ def stage(conn, data):
     conn.execute('insert into SkillCraftableItems(SkillId,ItemId,Position) select ?,?,coalesce(max(Position)+1,0) from SkillCraftableItems where SkillId=?',
                  (r['skillId'],r['resultId'],r['skillId']))
     # Keep Jondo's moved.json mapping to 241441793. The legacy Temple does not render in Unity.
+
+def stage_bestiology(conn, data):
+    if data.get('season', 8) != 8:
+        raise ValueError('Bestiology recipes belong to VIII')
+    book = data['bestiology']
+    if len(book) != 95 or len({row['result'] for row in book}) != 95:
+        raise ValueError('Incomplete Bestiologist book')
+    def item(i):
+        return conn.execute('select NameId, Type from ItemTemplates where Id=?', (i,)).fetchone()
+    insert_items(conn, [x for x in data['legacyIngredients'] if not item(x['id'])])
+    for row in book:
+        result, skill = row['result'], row['skill']
+        if skill not in (402, 403) or not conn.execute(
+                'select 1 from Skills where Id=? and ParentJobId=78', (skill,)).fetchone():
+            raise ValueError('Missing Bestiologist skill')
+        name, kind = item(result)
+        if skill == 403 and (kind != 226 or item(row['target'])[1] != 293):
+            raise ValueError('Invalid adoption certificate')
+        conn.execute('insert into Recipes(ResultId,ResultNameId,ResultTypeId,ResultLevel,JobId,SkillId) values(?,?,?,?,78,?)',
+                     (result, name, kind, row['level'], skill))
+        for pos, part in enumerate(row['ingredients']):
+            if not item(part['item']) or part['count'] <= 0:
+                raise ValueError(f'Invalid ingredient for {result}')
+            conn.execute('insert into RecipeIngredients values(?,?,?,?)',
+                         (result, pos, part['item'], part['count']))
+        # Unity retained the original craftable IDs, even when the recipes disappeared.
+        if not conn.execute('select 1 from SkillCraftableItems where SkillId=? and ItemId=?',
+                            (skill, result)).fetchone():
+            conn.execute('insert into SkillCraftableItems(SkillId,ItemId,Position) select ?,?,coalesce(max(Position)+1,0) from SkillCraftableItems where SkillId=?',
+                         (skill, result, skill))
 
 def seed_incarnam(conn):
     """Reproduce the local capture test, with no assumption about official spawn rates."""
