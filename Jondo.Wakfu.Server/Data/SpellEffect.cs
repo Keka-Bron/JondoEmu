@@ -81,6 +81,25 @@ public enum EffectMark
     Far = 24,
     ThroughArmor = 28,
     IgnoresWillpower = 30,
+
+    /// <summary>What a group gathers takes the level of the group, though it has not worked out one of its own.</summary>
+    HandsOnLevel = 16,
+
+    /// <summary>Whom it takes first when it does not take them all.</summary>
+    LeastHealthFirst = 8,
+    MostHealthFirst = 25,
+    NearestFirst = 14,
+    FarthestFirst = 26,
+
+    /// <summary>It moves even who is held on its place.</summary>
+    MovesStabilized = 13,
+    MovesAnybody = 36,
+
+    /// <summary>Points it takes do not make it harder to take more.</summary>
+    GivesNoWill = 19,
+
+    /// <summary>It is never indirect, though a state or something on the ground does it.</summary>
+    AlwaysDirect = 34,
 }
 
 /// <summary>By the client's numbers.</summary>
@@ -126,6 +145,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
 
     /// <summary>True for what happens only on a critical hit; the others, only without one.</summary>
     public bool Critical { get; init; }
+
+    /// <summary>Whether a blow hurts more from the side and from behind.</summary>
+    public bool ByFacing { get; init; }
 
     /// <summary>What the action needs, each growing with the level.</summary>
     public IReadOnlyList<PerLevel> Values { get; init; } = [];
@@ -213,7 +235,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         int[][] triggers = [.. Enumerable.Range(0, 7).Select(_ => row.Ints())]; // what sets it off, what ends it, and what it sets off
         bool critical = row.Text().StartsWith("CRITICAL", StringComparison.Ordinal);
         long[] targets = row.Longs();
-        row.Bool();
+        bool byFacing = row.Bool();
         var turns = new PerLevel(row.Int(), row.Float());
         bool endsWithTurn = row.Bool(), notThisTurn = row.Bool();
         row.Short();                                     // turns before it starts, base and step
@@ -248,6 +270,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             AreaSize = size,
             Targets = targets.Length == 1 ? (EffectTargets)targets[0] : EffectTargets.Anybody,
             Critical = critical,
+            ByFacing = byFacing,
             Values = [.. values.Chunk(2).Where(pair => pair.Length == 2).Select(pair => new PerLevel(pair[0], pair[1]))],
             Turns = turns,
             EndsWithTurn = endsWithTurn,

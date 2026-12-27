@@ -178,7 +178,7 @@ public static class EffectAction
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
         TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive
-            or ClearKindOnGround or ClearCell or GroupInSymmetry => true,
+            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,
         ClearGround => !effect.Targets.HasFlag(EffectTargets.EffectArea),

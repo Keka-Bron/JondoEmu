@@ -94,6 +94,23 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         log($"character {character.Id} saves build {build.Index}: {build.Worn.Count} items, {build.Points.Values.Sum()} points");
     }
 
+    /// <summary>What takes the points of all the builds of a character back; null when there are none, or it is too late.</summary>
+    public Func<Task>? PointsBack(WakfuConnection client)
+    {
+        if (client is not { Character: { } character, Builds: { } builds } || items.IsBusy(client) || Spells is null || builds.All.All(build => build.Points.Count == 0))
+            return null;
+        return async () =>
+        {
+            int level = Experience.LevelAt(character.Experience);
+            foreach (Build build in builds.All.Where(build => build.Points.Count > 0).ToList())
+            {
+                Build clear = build with { Points = new Dictionary<int, int>() };
+                await TellAsync(client, new Owner(character, builds, client.Belongings, false), builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
+            }
+            log($"character {character.Id} has all its points back");
+        };
+    }
+
     /// <summary>Whether the bags can take what no build would have any more.</summary>
     private static bool RoomFor(Belongings? carried, CharacterBuilds builds, Build build)
     {

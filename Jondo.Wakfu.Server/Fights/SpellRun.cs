@@ -27,6 +27,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private readonly record struct Scene(
         Fighter Caster, Cell Cell, Fighter? Target, int Level, int? Forced = null, Lasting? State = null, Happening? Cause = null, Zone? From = null, bool IsOwn = false, int? Facing = null)
     {
+        /// <summary>The level of the spell, the state or whatever it is that all of it comes from.</summary>
+        public int Container { get; init; } = Level;
+
         /// <summary>Whether it is not the spell itself that does it, but something it has left behind.</summary>
         public bool Indirect => State is not null || From is not null;
     }
@@ -74,7 +77,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     public bool SetOff(Lasting waiting, Fighter caster, Fighter? target, Happening cause)
     {
         SpellEffect effect = waiting.Effect;
-        var scene = new Scene(caster, target?.Cell ?? cause.Aimed!.Value.Cell, target, waiting.Level, null, waiting.Source, cause, waiting.From);
+        var scene = new Scene(caster, target?.Cell ?? cause.Aimed!.Value.Cell, target, waiting.Level, null, waiting.Source, cause, waiting.From)
+            { Container = waiting.Container };
         if ((!TestsEachCell(effect) && !Allows(effect, scene, target)) || !fight.Luck(effect.Chance.At(waiting.Level)))
             return false;
         if (EffectAction.IsOnCells(effect))
@@ -101,9 +105,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
             return TestsEachCell(effect) || Allows(effect, scene, scene.Target ?? fight.StandingAt(scene.Cell)) ? OnCell(effect, scene, deep) : default;
 
-        List<Fighter> targets = [.. TargetsOf(effect, scene)];
-        if (effect.Action == EffectAction.GroupOnTargets && ValueOf(effect, 0, scene.Level) is > 0 and var most && targets.Count > most)
-            targets = [.. targets.OrderBy(_ => fight.Next(int.MaxValue)).Take(most)];
+        List<Fighter> targets = [.. InOrder(effect, scene, TargetsOf(effect, scene))];
+        if (effect.Action == EffectAction.GroupOnTargets && ValueOf(effect, 0, scene.Level) is > 0 and var most)
+            targets = [.. Drawn(targets, other => other.Cell, scene.Caster, ValueOf(effect, 2, scene.Level) ?? 1, ValueOf(effect, 3, scene.Level) ?? 0).Take(most)];
         else if (effect.MostTargets > 0)
             targets = [.. targets.Take(effect.MostTargets)];
         if (effect.Waits)
@@ -117,19 +121,47 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return result;
     }
 
+    /// <summary>Those who come first, for what does not take them all.</summary>
+    private static IEnumerable<Fighter> InOrder(SpellEffect effect, Scene scene, IEnumerable<Fighter> all)
+    {
+        static float Health(Fighter fighter) => fighter.MostHealth > 0 ? (float)fighter.Health / fighter.MostHealth : 0;
+        return effect.Has(EffectMark.LeastHealthFirst) ? all.OrderBy(Health)
+            : effect.Has(EffectMark.MostHealthFirst) ? all.OrderByDescending(Health)
+            : effect.Has(EffectMark.NearestFirst) ? all.OrderBy(other => Arena.Distance(other.Cell, scene.Cell))
+            : effect.Has(EffectMark.FarthestFirst) ? all.OrderByDescending(other => Arena.Distance(other.Cell, scene.Cell))
+            : all;
+    }
+
+    /// <summary>By lot, or from the nearest to the caster on, or from the farthest; the lot settles those that are as far.</summary>
+    private IEnumerable<T> Drawn<T>(IEnumerable<T> all, Func<T, Cell> at, Fighter caster, int byLot, int order)
+    {
+        const int nearestFirst = 1, farthestFirst = 2;
+        if (byLot == 1)
+            all = [.. all.OrderBy(_ => fight.Next(int.MaxValue))];
+        return order switch
+        {
+            nearestFirst => all.OrderBy(each => Arena.Distance(at(each), caster.Cell)),
+            farthestFirst => all.OrderByDescending(each => Arena.Distance(at(each), caster.Cell)),
+            _ => all,
+        };
+    }
+
+    /// <summary>What is not whole is one more now and then: a half, every other time.</summary>
+    private int ByLot(double number) => (int)Math.Floor(number) + (fight.Luck((float)(100 * (number - Math.Floor(number)))) ? 1 : 0);
+
     private static Outcome Together<T>(IEnumerable<T> all, Func<T, Outcome> each) =>
         all.ToList().Aggregate(default(Outcome), (sum, one) => sum + each(one));
 
     /// <summary>What waits stays on the target, or on the caster if it says so, until it is time.</summary>
     private Outcome Wait(SpellEffect effect, Scene scene, Fighter target)
     {
-        int turns = effect.Turns.Rounded(scene.Level);
+        int turns = effect.Turns.Whole(scene.Level);
         if (turns == 0)
             return default;
         fight.Stay(new Lasting(fight.NextNumber(), effect, scene.Caster, effect.StaysOnCaster ? scene.Caster : target, turns)
         {
-            Target = target, Level = scene.Level, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Run = this,
-            Times = effect.Times.Rounded(scene.Level), Shown = false,
+            Target = target, Level = scene.Level, Container = scene.Container, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Run = this,
+            Times = effect.Times.Whole(scene.Level), Shown = false,
         });
         return new Outcome(true);
     }
@@ -198,7 +230,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     // A group can start on an occupied fighter and then draw cells relative to that fighter.
     // Check geometry and the prospective target at each candidate, before the draw.
     private static bool TestsEachCell(SpellEffect effect) => effect.Action == EffectAction.GroupOnCells
-        && (effect.Targets.HasFlag(EffectTargets.EffectArea) || CellTests.Any(test => effect.Criterion.Contains(test, StringComparison.OrdinalIgnoreCase)));
+        && (effect.Values.Count > 2 ? effect.Values[2].Rounded(1) == 1
+            : effect.Targets.HasFlag(EffectTargets.EffectArea) || CellTests.Any(test => effect.Criterion.Contains(test, StringComparison.OrdinalIgnoreCase)));
 
     private static readonly string[] CellTests = ["IsTargetCellFree", "IsFreeCell", "CellContains", "HasLineOfSight", "IsObstacle",
         "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea", "\"target\"", "'target'"];
@@ -209,11 +242,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         switch (effect.Action)
         {
             case EffectAction.TeleportCaster:
-                fight.Teleport(scene.Caster, scene.Caster, scene.Cell, effect);
+                if (ValueOf(effect, 2, scene.Level) != 1 && !effect.Has(EffectMark.MovesAnybody)
+                    && (scene.Caster.Has(FightProperty.Stabilized) || scene.Caster.Has(FightProperty.CannotTeleport)))
+                    return default;
+                fight.Teleport(scene.Caster, scene.Caster, scene.Cell, effect, taken: ValueOf(effect, 3, scene.Level) == 0);
                 break;
             case EffectAction.Approach:
-                fight.Approach(scene.Caster, scene.Cell, ValueOf(effect, 0, scene.Level) ?? 0, effect);
+                fight.Approach(scene.Caster, scene.Cell, ValueOf(effect, 0, scene.Level), effect);
                 break;
+            case EffectAction.GroupByDistance or EffectAction.GroupByLot or EffectAction.GroupTimes:
+                return Gather(effect, scene, scene.Target, deep);
             case EffectAction.GoAway:
                 fight.GoAway(scene.Caster, scene.Cell, ValueOf(effect, 0, scene.Level) ?? 1, effect);
                 break;
@@ -224,7 +262,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 bool zones = effect.Targets.HasFlag(EffectTargets.EffectArea);
                 IEnumerable<Cell> cells = effect.Area == AreaShape.Nothing && (zones || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase))
                     ? fight.Zones.Select(zone => zone.Cell).Distinct()
-                    : AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>();
+                    : effect.Area == AreaShape.Nothing ? fight.Arena.All
+                    : AreaOf(effect, ValueOf(effect, 4, scene.Level) == 1 ? scene with { Cell = scene.Caster.Cell } : scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>();
                 // Several zones can share a cell. Pick one that satisfies the condition, once per cell.
                 IEnumerable<Scene> Eligible()
                 {
@@ -244,7 +283,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                         }
                     }
                 }
-                var eligible = Eligible().OrderBy(_ => fight.Next(int.MaxValue));
+                var eligible = Drawn(Eligible(), candidate => candidate.Cell, scene.Caster, ValueOf(effect, 6, scene.Level) ?? 1, ValueOf(effect, 7, scene.Level) ?? 0);
                 return Together(most > 0 ? eligible.Take(most) : eligible,
                     candidate => Children(effect, candidate, deep));
             case EffectAction.Summon:
@@ -256,7 +295,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 break;
             case EffectAction.LeaveOnGround or EffectAction.LeaveThing or EffectAction.LeaveTrap when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
                 Zone placed = fight.Leave(this, effect, row, scene.Caster, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
-                    effect.Turns.Rounded(scene.Level), ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, scene.State);
+                    effect.Turns.Whole(scene.Level), ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, scene.State);
                 return new Outcome(true, Created: effect.Action == EffectAction.LeaveThing ? placed.Body : null);
             case EffectAction.ClearGround:
                 int kind = ValueOf(effect, 0, scene.Level) ?? -1;
@@ -279,8 +318,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return new Outcome(true);
             default:                                     // a group told to go by cells and not by targets
                 if (EffectAction.Gathers(effect.Action))
-                    return Together(AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(),
-                        cell => Children(effect, scene with { Cell = cell, Target = null }, deep));
+                    return Together(AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), cell =>
+                    {
+                        Scene there = scene with { Cell = cell, Target = null };
+                        return LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true) : Children(effect, there, deep);
+                    });
                 break;
         }
 
@@ -320,7 +362,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (deep <= 1 || spell.SpellOf(ValueOf(effect, 0, scene.Level) ?? 0, scene.Level) is not { } other)
             return false;
-        return fight.CastWithin(scene.Caster, other, cell, deep - 1, ValueOf(effect, 2, scene.Level) != 0);
+        return fight.CastWithin(scene.Caster, other, cell, deep - 1, ValueOf(effect, 2, scene.Level) is null or 1);
     }
 
     /// <summary>
@@ -337,12 +379,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (!Eligible(target))
             return default;
         Fighter caster = scene.Caster;
-        bool indirect = scene.Indirect, fromBehind = Blow.IsFromBehind(caster, target);
+        bool indirect = scene.Indirect && !effect.Has(EffectMark.AlwaysDirect), fromBehind = Blow.IsFromBehind(caster, target);
         var what = new Happening(FightEvent.Of(effect, indirect, fromBehind), caster, target) 
         {
             Effect = effect, Spell = spell, Indirect = indirect, Critical = effect.Critical, State = scene.State?.State?.Id ?? 0,
             AppliedState = effect.Action == EffectAction.PutState ? ValueOf(effect, 0, scene.Level) ?? 0 : 0,
         };
+        what.WorkOut = other => Amount(effect, scene, other, what);
         fight.Raise(what, Moment.BeforeWorkingOut);
         target = what.Target ?? target;
         if (!Eligible(target))
@@ -352,8 +395,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         target = what.Target ?? target;                  // somebody may have come in between
         if (!Eligible(target))
             return default;
-        Outcome outcome = EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
-                or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
+        Outcome outcome = EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets
+                or EffectAction.GroupSomeByLot or EffectAction.OneAfterAnother
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)
             : new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed application or missing state cannot advance a phase, end a
@@ -377,6 +420,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.HealElement(effect.Action) is { } heals)
             return scene.Forced is not null ? amount
                 : amount == TheSame && scene.Cause is { } cause ? cause.Value
+                : effect.Action == EffectAction.LifeStealHeal ? Blow.Stolen(caster, target, amount)
                 : Blow.Heal(caster, target, effect, heals, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus);
         if (effect.DamageElement is { } element)
             return Blow.Damage(caster, target, effect, element, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus, what.Indirect);
@@ -397,6 +441,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             EffectAction.MovementPointsLoss => Math.Min(ByWill(caster, target, effect, amount, scene), target.MovementPoints),
             EffectAction.WakfuPointsLoss => Math.Min(amount, target.WakfuPoints),
             EffectAction.WakfuPointsGain => Math.Clamp(target.MostWakfuPoints - target.WakfuPoints, 0, Math.Max(0, amount)),
+            // What all of the same kind take of a resistance stops there; those from 96 on have no end.
+            90 or 92 or 93 or 94 or 95 => Math.Clamp(amount, 0, Math.Max(0, 200 - target.Lasting.Where(each => each.Effect.Action == effect.Action).Sum(each => each.Value))),
             _ => amount,
         };
     }
@@ -424,20 +470,20 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     };
 
     /// <summary>Half of what would be taken, more or less by the difference between the wills of both.</summary>
-    private static int ByWill(Fighter caster, Fighter target, SpellEffect effect, int amount, Scene scene)
+    private int ByWill(Fighter caster, Fighter target, SpellEffect effect, int amount, Scene scene)
     {
         if (amount == TheSame)
             amount = scene.Cause?.Value ?? 0;
         int difference = caster == target || effect.Has(EffectMark.IgnoresWillpower)
             ? 0 : caster.Stat(FighterStat.Willpower) - target.Stat(FighterStat.Willpower);
-        return Math.Clamp(Blow.Round(amount * 0.5f * (1 + difference / 100f)), 0, Math.Max(0, amount));
+        return Math.Clamp(ByLot(amount * 0.5f * (1 + difference / 100f)), 0, Math.Max(0, amount));
     }
 
     /// <summary>Does it, and says how much of it there really was.</summary>
     private int Do(SpellEffect effect, Scene scene, Fighter target, Happening what, int deep)
     {
         Fighter caster = scene.Caster;
-        int amount = what.Value, turns = effect.Turns.Rounded(scene.Level);
+        int amount = what.Value, turns = effect.Turns.Whole(scene.Level);
         if (EffectAction.HealElement(effect.Action) is not null)
             return fight.Heal(caster, target, effect, amount);
         if (effect.DamageElement is not null)
@@ -484,22 +530,22 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.MostGain or EffectAction.MostLoss when effect.Values.Count > 1:
                 return fight.PutOn(caster, target, effect, ValueOf(effect, 1, scene.Level) ?? 0, turns, scene.State, scene.From, shown: !scene.IsOwn);
             case EffectAction.Push or EffectAction.Pull:
-                fight.Shove(caster, target, effect.Action == EffectAction.Push ? amount : -amount, effect);
+                Shove(effect, scene, target, amount, deep);
                 return 0;
             case EffectAction.Swap:
-                fight.Swap(caster, target, effect);
+                fight.Swap(caster, target, effect, through: ValueOf(effect, 0, scene.Level) == 1);
                 return 0;
             case EffectAction.TeleportTarget:
-                fight.Teleport(caster, target, scene.Cell, effect);
+                fight.Teleport(caster, target, scene.Cell, effect, taken: ValueOf(effect, 3, scene.Level) == 0, through: ValueOf(effect, 2, scene.Level) == 1);
                 return 0;
             case EffectAction.Turn:
-                fight.Turn(caster, target, effect, amount);
+                fight.Turn(caster, target, effect, amount, scene.Cell);
                 return 0;
             case EffectAction.NoProperty:
                 target.Lose(amount);
                 return 0;
             case EffectAction.Kill or EffectAction.KnockOut or EffectAction.SendAway or EffectAction.Overrun:
-                fight.Kill(caster, target, effect);
+                fight.Kill(caster, target, effect, quiet: effect.Action == EffectAction.Kill && ValueOf(effect, 0, scene.Level) == 1);
                 return 0;
             case EffectAction.PutState:
                 return PutState(effect, scene, target, amount);
@@ -521,6 +567,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 if (!instead.Alive)
                     return 0;
                 cause.Target = instead;
+                if (ValueOf(effect, 0, scene.Level) == -2 && cause.WorkOut is { } again)
+                    cause.Value = again(instead);        // as if it had been for them from the start
                 if (ValueOf(effect, 0, scene.Level) is >= 0 and var share)
                     cause.Value = Blow.TruncatedPercent(cause.Value, share);
                 return 0;
@@ -579,8 +627,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             EffectAction.WakfuPointsGain => Math.Min(amount, target.MostWakfuPoints - target.WakfuPoints),
             _ => amount,
         };
-        if (amount <= 0)
-            return 0;
+        if (amount == 0 || (amount < 0 && StatChange.Of(effect) is null
+                && effect.Action is not (EffectAction.ActionPointsBoost or EffectAction.MovementPointsBoost)))
+            return 0;                                    // a gain below zero is a loss, for what stays
         switch (effect.Action)
         {
             case EffectAction.ArmorGift or EffectAction.ArmorGain:
@@ -590,10 +639,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return fight.Show(caster, target, effect, amount);
             case EffectAction.ActionPointsLoss:
                 target.ActionPoints -= amount;
-                return fight.Show(caster, target, effect, amount);
+                fight.Show(caster, target, effect, amount);
+                return Hardens(effect, scene, target, amount);
             case EffectAction.MovementPointsLoss:
                 target.MovementPoints -= amount;
-                return fight.Show(caster, target, effect, amount);
+                fight.Show(caster, target, effect, amount);
+                return Hardens(effect, scene, target, amount);
             case EffectAction.WakfuPointsLoss:
                 target.WakfuPoints -= amount;
                 return fight.Show(caster, target, effect, amount);
@@ -623,46 +674,134 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Shown = !scene.IsOwn && holder.Who.Kind != ActorKind.Ground,
         });
 
+    /// <summary>Each point that somebody loses gives it will for a turn, so that the next is harder to take.</summary>
+    private int Hardens(SpellEffect effect, Scene scene, Fighter target, int lost)
+    {
+        const int forceOfWill = 5227, forEach = 10;
+        if (!effect.Has(EffectMark.GivesNoWill))
+            PutState(new SpellEffect((int)EffectExecution.NoRow, EffectAction.PutState, 0) { Values = [new(forceOfWill, 0), new(forEach * lost, 0)] }, scene, target, forceOfWill);
+        return lost;
+    }
+
+    /// <summary>What whoever is stopped on its way loses, and whoever stops it.</summary>
+    private static readonly SpellEffect Stopped = new((int)EffectExecution.NoRow, EffectAction.ActionPointsLoss, 0)
+    {
+        Values = [new(1, 0)], Triggers = [[], [], [], [], [], [], [FightEvent.LossByCollision]],
+    };
+
+    /// <summary>Pushes or pulls: by where the caster stands, or one of the other ways the third number tells.</summary>
+    private void Shove(SpellEffect effect, Scene scene, Fighter target, int cells, int deep)
+    {
+        const int byTheCaster = -1, asTargetLooks = 4, byTheCell = 5, atRandom = 6, asCasterLooks = 7;
+        bool push = effect.Action == EffectAction.Push;
+        Fighter caster = scene.Caster;
+        Cell? stop = null;
+        int way;
+        switch (ValueOf(effect, 2, scene.Level) ?? byTheCaster)
+        {
+            case >= 0 and <= 3 and var given:
+                way = Ways[given];
+                break;
+            case asTargetLooks:
+                way = push ? (target.Direction + 4) % 8 : target.Direction;
+                break;
+            case byTheCell:
+                if (scene.Cell == target.Cell)
+                    return;
+                (way, stop) = (push ? Fight.Towards(scene.Cell, target.Cell) : Fight.Towards(target.Cell, scene.Cell), push ? null : scene.Cell);
+                break;
+            case atRandom when push:
+                way = Ways[fight.Next(Ways.Length)];
+                break;
+            case asCasterLooks when push:
+                way = caster.Direction;
+                break;
+            default:
+                if (caster.Cell == target.Cell)
+                    return;
+                way = push ? Fight.Towards(caster.Cell, target.Cell) : Fight.Towards(target.Cell, caster.Cell);
+                (int x, int y) = EffectArea.Step(way);
+                stop = push ? null : fight.Arena.At(caster.Cell.X - x, caster.Cell.Y - y);
+                break;
+        }
+
+        bool through = effect.Has(EffectMark.MovesStabilized) || effect.Has(EffectMark.MovesAnybody);
+        if (!fight.Shove(caster, target, way, cells, effect, stop, through, out Fighter? inTheWay))
+            return;
+        Fighter[] both = inTheWay is null ? [target] : [target, inTheWay];
+        if (ValueOf(effect, 1, scene.Level) is null or > 0)
+            foreach (Fighter each in both)
+                OnTarget(Stopped, scene, each, deep);
+        foreach (Fighter each in both)
+            fight.Raise(new Happening(new HashSet<int> { FightEvent.Collision }, caster, each) { Effect = effect, Spell = spell }, Moment.AfterDoing);
+    }
+
+    /// <summary>The four ways, in the order of the client's numbers.</summary>
+    private static readonly int[] Ways = [7, 1, 5, 3];
+
     /// <summary>What only gathers others: each kind gives them a level, or an amount, of its own.</summary>
-    private Outcome Gather(SpellEffect effect, Scene scene, Fighter target, int deep)
+    private Outcome Gather(SpellEffect effect, Scene scene, Fighter? target, int deep)
     {
         int Says(int index, int otherwise) => ValueOf(effect, index, scene.Level) ?? otherwise;
-        Fighter who = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByHealth or EffectAction.GroupByState ? 7 : 6, 0) == 1 ? scene.Caster : target;
+        if (LevelOf(effect, scene, target) is { } own)
+            return Children(effect, scene with { Level = own }, deep, own: true);
         switch (effect.Action)
         {
-            case EffectAction.GroupByLevel:              // the level of whoever it is, or a share of it, in place of the spell's
-                return Children(effect, scene with { Level = who.Who.Level * Says(7, 100) / 100 }, deep);
-            case EffectAction.GroupByState:              // the level of a state in place of the spell's
-                return who.InState(Says(6, 0)) is { } counted
-                    ? Children(effect, scene with { Level = Says(9, 0) + Says(8, 1) * counted.Level }, deep) : default;
-            case EffectAction.GroupByStat:
-                (int now, int most) = who.Gauge((FighterStat)Says(6, 0));
-                return Children(effect, scene with { Level = LevelBy(effect, scene.Level, now, most, 8) }, deep);
-            case EffectAction.GroupByHealth:
-                int more = who.Stat(FighterStat.VirtualHealth);   // it names a stat as the one above does, but always means health
-                return Children(effect, scene with { Level = LevelBy(effect, scene.Level, who.Health + more, who.MostHealth + more, 8) }, deep);
-            case EffectAction.GroupByCause:
-                float ratio = effect.Values.Count > 6 ? effect.Values[6].At(scene.Level) : 1;
-                return Children(effect, scene with { Level = (int)((scene.Cause?.Value ?? 0) * ratio) }, deep);
-            case EffectAction.GroupByCost or EffectAction.GroupBySpellCost:
-                FightSpell? paid = scene.Cause?.Spell ?? fight.Casting;
-                (int action, int movement, int wakfu) = effect.Action == EffectAction.GroupByCost ? scene.Cause?.Cost ?? default : (paid?.Cost ?? 0, paid?.MovementCost ?? 0, paid?.WakfuCost ?? 0);
-                float For(int index) => index < effect.Values.Count ? effect.Values[index].At(scene.Level) : 0;
-                return Children(effect, scene with { Level = Blow.Round(action * For(6) + movement * For(7) + wakfu * For(8)) }, deep);
             case EffectAction.GroupWithValue:
                 return Children(effect, scene with { Forced = Blow.TruncatedPercent(scene.Cause?.Value ?? 0, Says(6, 100), Says(7, 0)) }, deep);
             case EffectAction.GroupByLot:
                 int from = Says(0, 1), to = Math.Max(from, Says(1, from));
-                return Children(effect, scene with { Level = from + fight.Next(to - from + 1) }, deep);
-            case EffectAction.GroupByDistance:
-                float each = effect.Values.Count > 0 ? effect.Values[0].At(scene.Level) : 1;
-                return Children(effect, scene with { Level = (int)MathF.Floor(Arena.Distance(scene.Caster.Cell, scene.Cell) * each) }, deep);
+                return Children(effect, scene with { Level = from + fight.Next(to - from + 1) }, deep, own: true);
             case EffectAction.GroupTimes:
-                return Together(Enumerable.Range(0, Math.Clamp(Says(0, 1), 0, 100)), _ => Children(effect, scene, deep));
-            case EffectAction.OneAfterAnother:
+                Outcome all = default;
+                for (int time = Math.Clamp(Says(0, 1), 0, 12); time > 0; time--)
+                {
+                    Outcome once = Children(effect, scene, deep);
+                    all += once;
+                    if (!once.Done && Says(1, 0) == 1)
+                        break;
+                }
+                return all;
+            case EffectAction.OneAfterAnother when target is not null:
                 return OneAfterAnother(effect, scene, target, deep);
             default:
                 return Children(effect, scene, deep);
+        }
+    }
+
+    /// <summary>The level that a group works out for what it gathers; null when it has none of its own.</summary>
+    /// <param name="target">Nobody, for one that goes by cells: most look at the caster or at what set it off.</param>
+    /// <param name="granted">What the states there are to be come to, for who only thinks it over.</param>
+    private int? LevelOf(SpellEffect effect, Scene scene, Fighter? target, Func<Fighter, int, int?>? granted = null)
+    {
+        int Says(int index, int otherwise) => ValueOf(effect, index, scene.Level) ?? otherwise;
+        float Exact(int index, float otherwise) => index < effect.Values.Count ? effect.Values[index].At(scene.Level) : otherwise;
+        Fighter? Who(int index) => Says(index, 0) == 1 ? scene.Caster : target;
+        switch (effect.Action)
+        {
+            case EffectAction.GroupByLevel when Who(6) is { } leveled:   // the level of whoever it is, or a share of it
+                (float first, float each) = effect.Values.Count >= 10 ? (Exact(8, 0), Exact(9, 1)) : (0, 1);
+                return (int)MathF.Floor(first + each * (leveled.Who.Level * Says(7, 100) / 100));
+            case EffectAction.GroupByState:              // without the state only what it begins with is left, when there is such a number
+                return Who(7) is { } holder && (granted?.Invoke(holder, Says(6, 0)) ?? holder.InState(Says(6, 0))?.Level) is > 0 and var level
+                    ? (int)MathF.Floor(Says(9, 0) + Exact(8, 1) * level)
+                    : effect.Values.Count >= 10 ? Says(9, 0) : null;
+            case EffectAction.GroupByStat when Who(7) is { } able:
+                (int now, int most) = able.Gauge((FighterStat)Says(6, 0));
+                return LevelBy(effect, scene.Level, now, most, 8);
+            case EffectAction.GroupByHealth when Who(7) is { } healthy:
+                int more = healthy.Stat(FighterStat.VirtualHealth);   // it names a stat as the one above does, but always means health
+                return LevelBy(effect, scene.Level, healthy.Health + more, healthy.MostHealth + more, 8);
+            case EffectAction.GroupByCause:
+                return (int)((scene.Cause?.Value ?? 0) * Exact(6, 1));
+            case EffectAction.GroupByCost or EffectAction.GroupBySpellCost:
+                FightSpell? paid = scene.Cause?.Spell ?? fight.Casting;
+                (int action, int movement, int wakfu) = effect.Action == EffectAction.GroupByCost ? scene.Cause?.Cost ?? default : (paid?.Cost ?? 0, paid?.MovementCost ?? 0, paid?.WakfuCost ?? 0);
+                return Blow.Round(action * Exact(6, 0) + movement * Exact(7, 0) + wakfu * Exact(8, 0));
+            case EffectAction.GroupByDistance:
+                return (int)MathF.Floor(Arena.Distance(scene.Caster.Cell, scene.Cell) * Exact(0, 1));
+            default:
+                return null;
         }
     }
 
@@ -708,7 +847,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         var before = target.InState(id);
         if (before is not null)
         {
-            if (state.Cumulative && before.Level < state.MaxLevel)
+            if (state.Cumulative && (before.Level < state.MaxLevel || state.RenewedAtMost))
                 level += before.Level;
             else if (!state.Replaceable || level < before.Level)
                 return 0;
@@ -747,8 +886,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         List<SpellEffect> both = [.. Within(effect, scene.Level).Take(2)];
         Scene here = scene with { Cell = target.Cell };
         Outcome done = both.Count > 0 ? Run(both[0], here, deep - 1) : default;
-        int share = Math.Max(Blow.TruncatedPercent(done.Value, ValueOf(effect, 0, scene.Level) ?? 100), ValueOf(effect, 1, scene.Level) ?? 0);
-        if (both.Count < 2 || share <= 0)
+        double part = done.Value * (double)(ValueOf(effect, 0, scene.Level) ?? 100) / 100;
+        int share = Math.Max(ValueOf(effect, 3, scene.Level) switch { -1 => (int)Math.Floor(part), 1 => (int)Math.Ceiling(part), _ => ByLot(part) },
+            ValueOf(effect, 1, scene.Level) ?? 0);
+        if (both.Count < 2 || done.Value == 0 || share <= 0)
             return done;
         Fighter other = ValueOf(effect, 2, scene.Level) == 1 ? target : scene.Caster;
         Run(both[1], here with { Forced = share, Target = other, Cell = other.Cell }, deep - 1);
@@ -756,13 +897,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     }
 
     /// <summary>What a group does: all of it, only so many, or some by lot; and now and then with its two people changed over.</summary>
-    private Outcome Children(SpellEffect group, Scene scene, int deep)
+    /// <param name="own">Whether it has worked out a level for them; if not, theirs is that of what all of it comes from.</param>
+    private Outcome Children(SpellEffect group, Scene scene, int deep, bool own = false)
     {
-        int Says(int index, int otherwise) => ValueOf(group, index, scene.Level) ?? otherwise;
+        int outer = scene.Level;
+        int Says(int index, int otherwise) => ValueOf(group, index, outer) ?? otherwise;
         bool gathers = EffectAction.Gathers(group.Action);
         (int most, bool onlyDone) = gathers ? (Says(0, 0), Says(1, 0) == 1) : (0, false);
         if (gathers && Says(5, 0) is 1 or 2 && scene.Target is { } turned)
             scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Caster, Cell = scene.Caster.Cell } : scene with { Caster = turned };
+        if (!own && !group.Has(EffectMark.HandsOnLevel))
+            scene = scene with { Level = scene.Container };
         IEnumerable<SpellEffect> children = Within(group, scene.Level);
         bool byLot = gathers && Says(3, 0) == 1;
         if (byLot)
@@ -773,7 +918,18 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         }
 
         if (group.Action == EffectAction.GroupSomeByLot)
-            children = [.. children.Where(child => Allows(child, scene, scene.Target)).OrderBy(_ => fight.Next(int.MaxValue)).Take(Says(0, 1))];
+        {
+            byLot = true;                                // they have had their chance here
+            List<SpellEffect> left = [.. children.Where(child => Allows(child, scene, scene.Target))], drawn = [];
+            for (int more = Says(0, 1); more > 0 && left.Sum(child => child.Chance.At(scene.Level)) is > 0 and var weight; more--)
+            {
+                float at = weight * fight.Next(1_000_000) / 1_000_000;
+                SpellEffect found = left.First(child => (at -= child.Chance.At(scene.Level)) < 0 || child == left[^1]);
+                left.Remove(found);
+                drawn.Add(found);
+            }
+            children = drawn;
+        }
 
         int count = 0;
         Outcome sum = default;

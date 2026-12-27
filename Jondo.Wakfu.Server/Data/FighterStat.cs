@@ -35,6 +35,7 @@ public enum FighterStat
     DamageReduction = 49,
     Charge = 50,
     CriticalMastery = 52,
+    LifeStolen = 53,
 
     /// <summary>What each breed gathers in a fight, one after another up to the Foggernaut's.</summary>
     FecaResource = 54,

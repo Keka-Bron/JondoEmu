@@ -34,6 +34,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public SpellState? State { get; init; }
     public int Level { get; init; }
 
+    /// <summary>The level of the spell or the state it comes from, for what it gathers.</summary>
+    internal int Container { get; init; }
+
     /// <summary>The state that brought it: they go together.</summary>
     public Lasting? Source { get; init; }
 

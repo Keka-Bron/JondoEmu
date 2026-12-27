@@ -153,6 +153,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log)
         {
             GoHome = client => _deaths is { } deaths && client.Character is { } character ? world.TravelAsync(client, deaths.PlaceOf(character)) : Task.CompletedTask,
+            GivePointsBack = _builds.PointsBack,
             Blast = (client, cells) => _population.Monsters is { } monsters && client.Character is { } character ? monsters.BlastAsync(character.Place, cells) : Task.CompletedTask,
         };
         _uses.AddTo(_handlers);

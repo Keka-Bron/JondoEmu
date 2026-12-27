@@ -19,7 +19,8 @@ internal sealed partial class SpellRun
         bool Useful(SpellEffect effect, Scene scene, int depth, bool hostileControl = false)
         {
             if (depth == 0 || !effect.IsAt(scene.Level) || effect.Critical || effect.Waits
-                || effect.Chance.At(scene.Level) < 100 || EffectAction.IsOnCells(effect)
+                || effect.Chance.At(scene.Level) < 100
+                || (EffectAction.IsOnCells(effect) && effect.Action is not (EffectAction.GroupByDistance or EffectAction.GroupByLot or EffectAction.GroupTimes))
                 || effect.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase))
                 return false;
             Fighter target = effect.Targets.HasFlag(EffectTargets.Caster) ? caster : enemy;
@@ -27,7 +28,6 @@ internal sealed partial class SpellRun
                 return false;
             int Says(int index, int otherwise = 0) => ValueOf(effect, index, scene.Level) ?? otherwise;
             var next = scene with { Cell = target.Cell, Target = target };
-            Fighter source = Says(effect.Action is EffectAction.GroupByStat or EffectAction.GroupByHealth or EffectAction.GroupByState ? 7 : 6) == 1 ? caster : target;
             if (EffectAction.Gathers(effect.Action) && (Says(0) != 0 || Says(3) != 0 || Says(5) != 0))
                 return false;
             switch (effect.Action)
@@ -52,7 +52,7 @@ internal sealed partial class SpellRun
                     int wanted = Says(1, 1);
                     if (old > 0)
                     {
-                        if (state.Cumulative && old < state.MaxLevel)
+                        if (state.Cumulative && (old < state.MaxLevel || state.RenewedAtMost))
                             wanted += old;
                         else if (!state.Replaceable || wanted < old)
                             return false;
@@ -66,26 +66,7 @@ internal sealed partial class SpellRun
                     int remaining = granted.GetValueOrDefault(Says(0), caster.InState(Says(0))?.Level ?? 0);
                     granted[Says(0)] = Says(1) > 0 ? Math.Max(0, remaining - Says(1)) : 0;
                     return false;
-                case EffectAction.GroupByState:
-                    int level = source == caster && granted.TryGetValue(Says(6), out int put) ? put : source.InState(Says(6))?.Level ?? 0;
-                    if (level <= 0)
-                        return false;
-                    next = next with { Level = Says(9) + Says(8, 1) * level };
-                    break;
-                case EffectAction.GroupByHealth:
-                    int more = source.Stat(FighterStat.VirtualHealth);
-                    next = next with { Level = LevelBy(effect, scene.Level, source.Health + more, source.MostHealth + more, 8) };
-                    break;
-                case EffectAction.GroupByStat:
-                    var gauge = source.Gauge((FighterStat)Says(6));
-                    next = next with { Level = LevelBy(effect, scene.Level, gauge.Now, gauge.Most, 8) };
-                    break;
-                case EffectAction.GroupByLevel:
-                    next = next with { Level = source.Who.Level * Says(7, 100) / 100 };
-                    break;
-                case EffectAction.GroupByDistance:
-                    float each = effect.Values.Count > 0 ? effect.Values[0].At(scene.Level) : 1;
-                    next = next with { Level = (int)MathF.Floor(Arena.Distance(caster.Cell, target.Cell) * each) };
+                case EffectAction.GroupByState or EffectAction.GroupByHealth or EffectAction.GroupByStat or EffectAction.GroupByLevel or EffectAction.GroupByDistance:
                     break;
                 case EffectAction.GroupTimes when Says(0, 1) > 0:
                     break;
@@ -96,6 +77,8 @@ internal sealed partial class SpellRun
                 default:
                     return target == enemy && effect.DamageElement is not null && effect.Area == AreaShape.Point && Says(0) > 0;
             }
+            next = LevelOf(effect, next, target, (holder, state) => holder == caster && granted.TryGetValue(state, out int put) ? put : null) is { } own
+                ? next with { Level = own } : effect.Has(EffectMark.HandsOnLevel) ? next : next with { Level = next.Container };
             return Within(effect, next.Level).Any(child => Useful(child, next, depth - 1, hostileControl));
         }
     }

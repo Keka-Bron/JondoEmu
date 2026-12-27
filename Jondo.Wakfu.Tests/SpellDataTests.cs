@@ -45,7 +45,7 @@ public sealed class SpellDataTests
         Assert.Equal(Element.Earth, blow.DamageElement);
         Assert.Equal((2, 30), (blow.Values[0].Rounded(1), blow.Values[0].Rounded(100)));
         SpellEffect critical = book.EffectsOf(shaker, 1, critical: true).First(effect => effect.DamageElement is not null);
-        Assert.Equal(3, critical.Values[0].Rounded(1));
+        Assert.Equal(2, critical.Values[0].Rounded(1));  // rounded down, as the client does
         SpellEffect gathers = book.EffectsOf(book.Spell(Rocknoceros)!, 5, critical: false).First();
         Assert.NotEmpty(book.Within(gathers));
     }
