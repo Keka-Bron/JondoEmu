@@ -162,7 +162,11 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
         else
         {
-            client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            DungeonRun? own = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            // Whoever comes after its party plays the dungeon as they have it.
+            client.Run = own is not null && Copies.PartyOf(client).Where(each => each != client && each.Character?.Place.IsWith(place) == true)
+                .Select(each => each.Run).FirstOrDefault(run => run?.Dungeon.Id == own.Dungeon.Id) is { } theirs
+                ? theirs with { Competitive = theirs.Competitive && LevelOf(character) <= own.Dungeon.HighestLevel } : own;
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }

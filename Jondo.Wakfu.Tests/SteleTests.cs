@@ -58,6 +58,46 @@ public sealed class SteleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_party_hears_of_the_dungeon_one_of_them_is_in_and_the_others_go_into_the_same()
+    {
+        if (MapTests.Client is null)
+            return;
+        async Task<(FakeClient, long)> EnterAsync(string login, string name)
+        {
+            long id = _store.Add(new WakfuCharacter(0, login.Length, name, 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(130) })!.Id;
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            return (client, id);
+        }
+
+        (FakeClient first, long firstId) = await EnterAsync("one", "Belnador");
+        (FakeClient second, _) = await EnterAsync("other", "Selmaris");
+        using (first)
+        using (second)
+        {
+            await first.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("selmaris").ToArray());
+            await second.WaitForAsync("PartyInvitation");
+            await second.SayAsync("PartyAnswerRequest", WorldChannel, new WireWriter().Byte(1).Bool(true).ShortText("Belnador").ShortText("Selmaris").Long(firstId).ToArray());
+            await second.WaitForAsync("PartyUpdate");
+            const int harder = 5;
+            WakfuConnection[] both = [.. _server.Parts.Population.Everybody()];
+            await first.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(false).Int(harder).ToArray());
+            await first.WaitForAsync("EnterWorld");
+            WireReader told = await second.WaitForAsync("PartyDungeon");
+            Assert.Equal(806, told.Long());
+            Assert.Equal(new PlaceDifficulty(Level: harder) { Available = true, CanBeRaised = true }.Pack(), told.Block());
+            // Whatever the second one asks for, it is the dungeon of the first.
+            await second.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(false).Int(Normal).ToArray());
+            await second.WaitForAsync("EnterWorld");
+            Assert.Equal([harder, harder], both.Select(each => each.Run!.Level));
+            Assert.Single(both.Select(each => each.Character!.Place.Copy).Distinct());
+        }
+    }
+
+    [Fact]
     public async Task A_stele_wakes_for_who_pays_in_the_competition()
     {
         if (MapTests.Client is not { } folder)

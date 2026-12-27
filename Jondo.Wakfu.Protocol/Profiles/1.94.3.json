@@ -200,6 +200,8 @@
     "GuildLadder": { "opcode": 15466, "class": "cFC" },
     "PlayerLadder": { "opcode": 14834, "class": "cFD" },
     "LadderEntered": { "opcode": 14502, "class": "cFE" },
+    "PartyDungeon": { "opcode": 15376, "class": "cGu" },
+    "PartyDungeonOver": { "opcode": 15925, "class": "cGw" },
     "DungeonsDone": { "opcode": 14689, "class": "cFF" },
     "NationOffers": { "opcode": 14515, "class": "cBx" },
     "NationJoined": { "opcode": 13610, "class": "cBo" },

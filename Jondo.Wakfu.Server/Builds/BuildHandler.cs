@@ -107,6 +107,8 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
                 Build clear = build with { Points = new Dictionary<int, int>() };
                 await TellAsync(client, new Owner(character, builds, client.Belongings, false), builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
             }
+            // Its client only works its health out again when it is told which build it plays.
+            await TellAsync(client, new Owner(character, builds, client.Belongings, false), [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)));
             log($"character {character.Id} has all its points back");
         };
     }
