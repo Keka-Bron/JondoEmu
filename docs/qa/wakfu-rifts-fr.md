@@ -1,0 +1,16 @@
+# Brèches, groupes et tours des invocations
+
+## Contrôles sur le serveur local
+
+- Le scénario réseau Starting_a_rift_from_its_activator_uses_the_real_roster utilise la carte et la borne déclarées par le client 1.94.3. Il vérifie une brèche classique et une ultime, le refus sans clé, la consommation d'une seule clé et la réactivation pendant le combat.
+- RiftBalanceTests contrôle les bonus de groupe et les paliers, la composition des vagues avec les monstres du client et les récompenses. GaugeFlowTests suit les vagues et la fin au quarantième tour.
+- GobgobTests contrôle le tour d'une invocation dirigée. Le bot vérifie maintenant le même propriétaire de tour que le serveur. Une créature autonome garde son propre tour.
+- Le client graphique muet sur bureau privé confirme seulement la connexion et la liste des mondes. Ces vérifications du combat utilisent des clients de test sur la boucle locale.
+
+## Sources et hypothèses
+
+[MethodWakfu, brèches](https://methodwakfu.com/pvm/les-breches-dimensionnelles/) décrit les effectifs fixes, le bonus démoniaque, le placement, le gain rétroactif et les statistiques des vagues classiques. Le [wiki des brèches ultimes](https://wakfu.wiki.gg/wiki/Shustuft_Crust_Ultimate_Dimensional_Rift) et les actions des bornes du client complètent le contrôle.
+
+- Les paliers classiques restent à la dernière valeur publiée entre deux mesures. La première vague vaut 100 %. Pour la suite, les valeurs classiques suivent le tableau publié. La formule ultime extrapole le taux de 18 % selon la même convention. Les anciens coefficients de PV et de dégâts de Jondo restent des approximations. Les artefacts ne font pas partie de cette modification.
+- [MethodWakfu, expérience](https://methodwakfu.com/bien-debuter/avant-propos-comment-xp/) et le [wiki XP](https://wakfu.wiki.gg/wiki/XP) documentent la taille du groupe. Les héros comptent, les invocations ne comptent pas. Le calcul des monstres en surnombre utilise leur valeur moyenne pour ne pas dépendre de l'ordre des éliminations. Le calcul des brèches reste séparé.
+- Le serveur utilise les identifiants des actions et le coût donnés par la table locale des objets interactifs. Il n'y a pas de prix codé en dur.

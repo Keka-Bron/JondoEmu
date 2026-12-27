@@ -63,12 +63,40 @@ public sealed class Challengers(
     /// <summary>Ours: how much stronger each wave of a rift is than the one before, in hundredths.</summary>
     private const int HealthPerWave = 10, DamagePerWave = 5;
 
-    /// <summary>Those who come in a wave of a rift: the more players there are the more, and always at least as good as the players.</summary>
+    // Only the published checkpoints for normal rifts are known. Keep the
+    // last measured values between checkpoints, without extrapolating them.
+    internal static Challenger AtWave(Challenger monster, int wave, bool ultimate)
+    {
+        if (ultimate || wave < 15)
+            return monster;
+        var (ap, mp, range, resistance) = wave switch
+        {
+            >= 95 => (3, 3, 3, 260),
+            >= 85 => (3, 3, 2, 220),
+            >= 61 => (3, 3, 2, 180),
+            >= 47 => (2, 3, 2, 150),
+            >= 30 => (2, 2, 2, 120),
+            _ => (0, 0, 1, 50)
+        };
+        return monster with
+        {
+            ActionPoints = monster.ActionPoints + ap,
+            MovementPoints = monster.MovementPoints + mp,
+            Stat = stat => monster.Stat(stat) + (stat switch
+            {
+                FighterStat.ElementalResistance => resistance,
+                FighterStat.Range => range,
+                _ => 0
+            })
+        };
+    }
+
+    /// <summary>The enemy count is fixed. A smaller party receives a bonus instead.</summary>
     /// <param name="next">Gives out numbers for them.</param>
     public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
     {
         Monster[] all = [.. rift.Monsters.Select(KindOf).OfType<Monster>()];
-        int many = rift.Ultimate ? (players + 1) / 2 : players + 1;
+        int many = rift.Ultimate ? 2 : 4;
         return
         [
             .. Enumerable.Range(0, all.Length == 0 ? 0 : many).Select(_ => spells.Of(all[Random.Shared.Next(all.Length)], Math.Max(level, rift.Level), next(), place)).Select(each => each with
@@ -76,7 +104,7 @@ public sealed class Challengers(
                 FromWave = true,
                 Health = Math.Max(1, Blow.TruncatedPercent(each.Health, 100 + HealthPerWave * (wave - 1))),
                 Strength = 100 + DamagePerWave * (wave - 1),
-            }).Select(Hardened),
+            }).Select(each => AtWave(each, wave, rift.Ultimate)).Select(Hardened),
         ];
     }
 

@@ -474,7 +474,7 @@ public sealed partial class FightHandler(
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
     /// <returns>What it has had room for.</returns>
-    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, int boss)
+    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, int boss, int waveGain)
     {
         List<(int Item, int Quantity)> loot = [];
         AwakeStele? stele = boss != 0 ? run?.Stele : null;
@@ -483,7 +483,7 @@ public sealed partial class FightHandler(
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + (stele?.Bonus ?? 0), Random.Shared,
-                     (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss).Concat(ofThePlace))
+                     (run is null ? waveGain : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
@@ -549,7 +549,11 @@ public sealed partial class FightHandler(
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
         log($"fight {fight.Id} ends after {result.Rounds} rounds, {(group is null ? $"won by side {winner}" : won ? "won" : "lost")}{(rift ? $", in wave {fight.Wave}" : "")}");
-        long share = won ? FightRewards.Share(beaten, players.Count) : 0;
+        int[] levels = [.. fight.Fighters.Where(f => f.Team == 0 && !f.Gone && f.Summoner == null
+            && (f.Who.IsPlayer || f.Who.Hero != null)).Select(f => f.Who.Level)];
+        long share = !won ? 0 : rift
+            ? WakfuRules.More(FightRewards.Share(beaten, Math.Max(1, levels.Length)), fight.RewardPercent - 100)
+            : FightRewards.GroupShare(beaten, levels, result.DungeonBoss != 0);
         List<FightShare> shares = [];
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
         {
@@ -571,7 +575,7 @@ public sealed partial class FightHandler(
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
                     Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
-                    Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss) : [],
+                    Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight.RewardPercent) : [],
                 });
                 continue;
             }
@@ -589,7 +593,7 @@ public sealed partial class FightHandler(
 
             earned = (long)(earned * FactorOf(client.Character));
             long before = Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss) : []));
+            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight.RewardPercent) : []));
         }
 
         var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)

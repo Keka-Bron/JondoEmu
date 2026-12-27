@@ -41,6 +41,20 @@ internal sealed class FightRewards(FightResult result)
     internal static long Share(IReadOnlyList<(Monster Kind, int Level)> beaten, int players) =>
         players <= 0 ? 0 : beaten.Sum(monster => monster.Kind.ExperienceAt(monster.Level)) / players;
 
+    internal static long GroupShare(IReadOnlyList<(Monster Kind, int Level)> beaten, int[] levels, bool boss)
+    {
+        if (beaten.Count == 0 || levels.Length == 0)
+            return 0;
+        int highest = levels.Max();
+        int eligible = levels.Count(level => 3 * level >= highest);
+        int percent = eligible switch { 2 => 150, 3 => 200, 4 => 275, 5 => 310, >= 6 => 350, _ => 100 };
+        decimal total = beaten.Sum(enemy => (decimal)enemy.Kind.ExperienceAt(enemy.Level));
+        // Use the mean value of the enemies so initiative and kill order never change the payout.
+        if (!boss && beaten.Count > levels.Length)
+            total = total * (beaten.Count + levels.Length) / (2 * beaten.Count);
+        return (long)(total * percent / (100 * levels.Length));
+    }
+
     internal static long Earned(long share, DungeonRun? run, bool standing, bool rift) =>
         standing || rift ? share * (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) / 100 : 0;
 }
