@@ -247,7 +247,7 @@ public sealed partial class Fight
             return 0;
         }
 
-        _onlookers.TryRemove(who.Client!, out _);
+        Forget(who.Client!);
         Bring(only: who.Client);
         Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
         ShowPlacement(who.Client!);

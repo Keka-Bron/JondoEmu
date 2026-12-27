@@ -82,7 +82,7 @@ public sealed partial class FightHandler(
         handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) =>
             _going.Values.Any(fight => fight.StopWatching(client)) ? Task.CompletedTask : LeaveAsync(client);
         handlers["FightWatchRequest"] = (client, body) =>
-            IsFighting(client) || !_going.TryGetValue(body.Int(), out Fight? fight) ? Task.CompletedTask : fight.WatchAsync(client);
+            IsFighting(client) || IsWatching(client) || !_going.TryGetValue(body.Int(), out Fight? fight) ? Task.CompletedTask : fight.WatchAsync(client);
         handlers["FightLeft"] = (client, _) => LeftAsync(client);
         handlers["DuelRequest"] = (client, body) => ChallengeAsync(client, DuelRequest.Read(body));
         handlers["FightRequestAnswer"] = handlers["FightJoinAnswer"] = (client, body) => AnswerAsync(client, FightRequestAnswer.Read(body));
@@ -325,6 +325,15 @@ public sealed partial class FightHandler(
 
     private double Ask(WakfuConnection client, string name, IReadOnlyList<CriterionValue> given) => quests.QuestionsOf(client)?.Answer(name, given) ?? 0;
 
+    private Task EnterFightAsync(WakfuConnection client)
+    {
+        // A spectator can join a fight or start a different one. Leave the
+        // previous view only after admission succeeds, keeping nearby updates.
+        foreach (Fight seen in _going.Values)
+            seen.StopWatching(client);
+        return Begins(client);
+    }
+
     private async Task BeginAsync(Fight fight)
     {
         foreach (Fighter fighter in fight.Fighters)
@@ -335,7 +344,7 @@ public sealed partial class FightHandler(
         }
 
         foreach (WakfuConnection client in fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct().ToList())
-            await Begins(client);
+            await EnterFightAsync(client);
         List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
         _going[fight.Id] = fight;
@@ -356,7 +365,7 @@ public sealed partial class FightHandler(
             if (error == 0)
             {
                 client.Walk = [];
-                await Begins(client);
+                await EnterFightAsync(client);
                 _byFighter[character.Id] = fight;
                 log($"character {character.Id} joins fight {fight.Id}");
                 foreach (Challenger follower in FollowersOf(client))
