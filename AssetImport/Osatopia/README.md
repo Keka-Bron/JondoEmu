@@ -34,10 +34,13 @@ Depuis le dossier contenant ce fichier, avec Python 3.12. Remplacer les argument
 
 ```text
 python -B test_osatopia_sizes.py -v
+python -B test_osatopia_overlays.py -v
 python -B verify_osatopia.py DEPOT_JONDO ZIP_9217317b ZIP_086f8d63 BASE_MONDE CLIENT
 ```
 
 Le contrôle copie les données de référence du dépôt dans un répertoire temporaire, reconstruit deux catalogues et deux copies de base, contrôle les liens de sorts et compare les quatorze fichiers de contenu générés aux signatures attendues. Il ne lance pas le jeu.
+
+Les quatorze fichiers générés pour les deux mondes doivent correspondre ensemble à une version vérifiée. Le contrôle reconnaît les données de base de Jondo et celles qui incluent les restaurations des succès, des dialogues et des salles du Skeunk. Pour cette seconde version, cinq empreintes remplacent celles de la référence initiale dans `overlays-restorations.json`. Les neuf autres restent obligatoires. Un assemblage partiel échoue. Si les données du monde classique évoluent, comparer les différences de chaque saison avec son monde de départ avant de valider une nouvelle référence.
 
 ## Préparation de deux copies de test
 

@@ -34,6 +34,19 @@ def need(ok, what):
         raise ValueError(what)
 
 
+def check_signatures(signatures):
+    original = read(HERE / "overlays.json")
+    restored = read(HERE / "overlays-restorations.json")
+    need(len(original) == 14 and len(restored) == 5 and restored.keys() < original.keys(),
+         "Invalid overlay reference set")
+    # Match the entire pair of worlds. Per-file alternatives could hide a partial upgrade.
+    if signatures == original:
+        return "original"
+    if signatures == original | restored:
+        return "restorations"
+    raise ValueError("Generated data differs from both complete QA references")
+
+
 def verify(repo, archive_vii, archive, base_db, client):
     with tempfile.TemporaryDirectory(prefix="osatopia-check-") as directory:
         work = Path(directory)
@@ -156,8 +169,8 @@ def verify(repo, archive_vii, archive, base_db, client):
                       for line in d["lines"] for x in line["choices"] if x.get("completes")==18601}
             need(grants == {6786:(27206,26830),6787:(27208,26824),6788:(27209,26828),
                             6789:(27207,26826)}, "Starter rewards")
-        need(signatures == read(HERE / "overlays.json"), "Generated data differs from QA reference")
-        print("OK: 14 generated JSON files and 2 SQLite worlds.")
+        reference = check_signatures(signatures)
+        print(f"OK: 14 generated JSON files and 2 SQLite worlds ({reference}).")
         print("This checks reconstruction only. It does not start the client or verify gameplay.")
 
 
