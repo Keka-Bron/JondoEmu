@@ -156,6 +156,8 @@ namespace Jondo.Unity.Server.Handlers
                         continue;
                     if (run.QuestId == 2471 && objective.Id == 18704 && !NascheriteOrdealEarned(session, fight))
                         continue;
+                    if (run.QuestId == 2495 && objective.Id == 19065 && !fight.ErdnasylEndingStarted)
+                        continue;
 
                     if (binding.LoseMarks != 0 && SessionContext.State.ElementsUsed.Add(binding.LoseMarks))
                         DatabaseManager.RememberElement(SessionContext.State.CharacterId, binding.LoseMarks);

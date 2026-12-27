@@ -215,6 +215,8 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var ally in allies ?? Array.Empty<MobSpawnManager.MobMember>())
             {
                 var beside = BuildMonsterFighter(ally, monsterSeqId--, 0);
+                if (OsatopiaSeason.Enabled)
+                    PrepareOsatopiaDuel(beside, besideHim);
                 besideHim.Add(beside);
                 if (alliesPlayedBy != 0)
                 {
@@ -257,6 +259,9 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
+                if (member.Monster?.Id == 7557) OsatopiaSeason.Reveal(monster);
+                if (OsatopiaSeason.Enabled)
+                    PrepareOsatopiaDuel(monster, inFront);
                 if (invulnerableEnemies && fight.SurviveUntilRound > 0)
                     monster.Buffs.PonerEstado(InvulnerableState);
                 inFront.Add(monster);
@@ -3497,7 +3502,7 @@ namespace Jondo.Unity.Server.Handlers
             await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.CharacterDeath));
             foreach (var loser in losers)
             {
-                loser.CurrentHP = 0;
+                RecordGroupDeath(fight, loser);
                 await ATodosAsync(fight, CombatActions.Death(loser.Id, loser.Id));
             }
             await ReenviarLaListaAsync(stream, fight);
@@ -3507,6 +3512,14 @@ namespace Jondo.Unity.Server.Handlers
             await ATodosAsync(fight, new Game.FightIsTurnReadyEvent());
             Program.LogDebug($"[Fight] Fight #{fight.FightId}: the {which} side falls at once.");
             await CheckFightOverAsync(stream, fight, closure, alreadyAsked: true);
+        }
+
+        // The group sequence already includes summons. Record each death as in
+        // CaenSusInvocadosAsync without sending a second death for those summons.
+        internal static void RecordGroupDeath(FightInstance fight, Fighter fighter)
+        {
+            fighter.CurrentHP = 0;
+            if (!fight.Muertos.Contains(fighter)) fight.Muertos.Add(fighter);
         }
 
         private const int FirstRound = 1;
@@ -5687,6 +5700,11 @@ namespace Jondo.Unity.Server.Handlers
             if (caster == null || !caster.ControlledBy(GameState.CharacterId)) return;
 
             if (cell == 0) return;
+            if (!OsatopiaDeck.Allowed(fight, caster, spell, out var form, out var variant))
+            {
+                Program.LogDebug($"[Osatopia] Refused spell {spell} before paying AP.");
+                return;
+            }
 
             // A summon casts at the grade its template opens, which the level lookup cannot
             // give: monster spells have no player level and would all resolve to the top grade.
@@ -5748,7 +5766,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var limites = dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
+            var limites = form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
+                dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
 
             // RANGE, which was not checked anywhere along the live path: anything could be cast at
@@ -5849,9 +5868,13 @@ namespace Jondo.Unity.Server.Handlers
             // being worn is what lets him cast it (RideCapture.MayCast: once a fight). Only those
             // net states are taken as held: the rest of the condition, and a state that keeps him
             // from casting at all, still count.
+            var treat = OsatopiaSeason.TreatSpell(spell);
+            if (treat != null && (cell != caster.CellId || cost != 1)) return;
             bool netCast = !caster.IsMonster && Managers.RideCapture.IsDomestication(spell)
                            && Managers.RideCapture.SpellOfEquippedNet() == spell;
-            Func<int, bool>? netStates = netCast
+            Func<int, bool>? netStates = treat != null
+                ? state => state == (treat.Kroma ? 5161 : 5118)
+                : netCast
                 ? state => Managers.SpellCriteria.Requires(Managers.SpellCriteria.Of(spell, grade), state)
                 : null;
             if (spell != 0 && !Managers.SpellCriteria.Allows(caster, spell, grade, netStates))
@@ -5966,7 +5989,9 @@ namespace Jondo.Unity.Server.Handlers
             // that element's characteristic, out of the same throw of the dice. Drawn before the
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
-            var tirada = spell != 0 ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
+            if (form != null && (!MapGeometry.IsValid(cell) || !PisableEnCombate(fight,cell) ||
+                TodosLosCombatientes(fight).Any(f => f != null && f.IsAlive && f.Occupies(cell)))) return;
+            var tirada = spell != 0 && form == null && treat == null ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
 
             // The capacity refusal and AP mutation stay in one tested operation. Previously the
             // capacity guard ran much later, when the effect was applied and AP was already gone.
@@ -5978,6 +6003,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (treat != null && !await OsatopiaSeason.FeedAsync(fight,caster,treat))
+            {
+                caster.CurrentAP += cost;
+                return;
+            }
             caster.LanzadosEsteTurno[spell] = esteTurno + 1;
             // He spent AP (CAP): Rey del Silencio's "792 on A" waits on its bearer doing so.
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
@@ -6048,7 +6078,22 @@ namespace Jondo.Unity.Server.Handlers
             fight.CastLanded = spell != 0 ? new FightInstance.CastSnapshot(caster.Id, spell, CellsOfEverybody(fight)) : null;
             try
             {
-                if (await DebugSpellAsync(stream, fight, caster, spell, victim, cell))
+                if (treat != null)
+                {
+                    caster.CurrentAP += cost;
+                    await ATodosAsync(fight, CombatActions.Points(caster.Id,111,caster.Id,cost));
+                    Console.WriteLine($"[Osatopia] Treat refund {cost} AP, now {caster.CurrentAP}.");
+                }
+                else if (form != null && variant != null)
+                {
+                    var summoned = await InvocarAsync(stream, fight, caster, form.Monster, variant.Grade, cell, altered: variant);
+                    if (summoned != null)
+                    {
+                        caster.Buffs.PonerEstado(form.At(caster.Level).Lock);
+                        Console.WriteLine($"[Osatopia] Spell {spell} grade {grade} creature {form.Monster} form {variant.Grade} controlled {summoned.ControlledBy(caster.Id)} abilities {summoned.HechizosDeInvocado.Count} AP left {caster.CurrentAP}.");
+                    }
+                }
+                else if (await DebugSpellAsync(stream, fight, caster, spell, victim, cell))
                 {
                     // The arena resolved the spell. Still settle the cast, turn and rewards below.
                 }
@@ -6228,7 +6273,8 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter quienInvoca, int plantilla, int grado,
                                                int celdaApuntada,
                                                int efectoQueInvoca = Network.FightProtocol.Invoca,
-                                               int windFragmentLife = 0)
+                                               int windFragmentLife = 0,
+                                               OsatopiaDeck.Choice? altered = null)
         {
             // The Ritual has five fixed arm positions. A player on the rune
             // controls the arms and an existing arm is boosted there. Neither
@@ -6344,6 +6390,8 @@ namespace Jondo.Unity.Server.Handlers
             // that is why in the captures the first plays and the second does not appear even once
             // in the carousel.
             Managers.Summons.Characteristics(invocado, receta, quienInvoca);
+            if (altered != null)
+                PreparePlayerAltered(invocado, quienInvoca, altered, OsatopiaSeason.SpellBonus(quienInvoca.Id));
             if (windFragmentLife > 0)
             {
                 // These fragments become independent monsters, not summons. The
@@ -14282,6 +14330,11 @@ namespace Jondo.Unity.Server.Handlers
                                                              int esperarAcuse = 0, bool alreadyAsked = false,
                                                              bool skipWaves = false)
         {
+            if (OsatopiaSeason.Enabled && BeginErdnasylEnding(fight))
+            {
+                await LoseAtOnceAsync(stream, fight);
+                return true;
+            }
             if (await TryEndSourceSistersAsync(stream, fight))
             {
                 // The native ending adds its own sequences after the player's last
@@ -15514,6 +15567,15 @@ namespace Jondo.Unity.Server.Handlers
             // Loot and experience must count the same original group after a revival.
             foreach (var monster in PayingMonsters(fight))
             {
+                if (monster.MonsterId == 7557)
+                {
+                    int item = OsatopiaSeason.Capture(fight,monster,session.CharacterId);
+                    if (item != 0)
+                    {
+                        loot.TryGetValue(item, out var held);
+                        loot[item] = held + 1;
+                    }
+                }
                 // The server's coin. It ALWAYS drops, without rolling the die: it is not an item of
                 // the monster's table, it is what the fight pays. The quantity comes from the level, in
                 // steps of 25 (see Managers.JondoCoin).
@@ -15543,6 +15605,8 @@ namespace Jondo.Unity.Server.Handlers
                 // The client's loot tables also list it and would otherwise replace the occupied follower slot.
                 int captive = Managers.WantedPosters.ByMonster(monster.MonsterId)?.Follower ?? 0;
                 var table = DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex);
+                if (monster.MonsterId == 7557 && OsatopiaSeason.Enabled)
+                    table.Clear(); // The event uses one roll against the revealed species.
                 foreach (var drop in Enumerable.Repeat(table, passes).SelectMany(t => t))
                 {
                     // A quest's item to whoever is on it.

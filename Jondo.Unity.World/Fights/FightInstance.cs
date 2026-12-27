@@ -1401,6 +1401,7 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>Guards the single native ending of Tiama's sisters memory.</summary>
         public bool SourceSistersEndingStarted { get; set; }
+        public bool ErdnasylEndingStarted { get; set; }
 
         /// <summary>
         /// Whether every enemy still standing, summons apart, is one of <see cref="EndsWhenOnly"/>:

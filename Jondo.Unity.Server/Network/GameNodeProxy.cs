@@ -827,6 +827,9 @@ namespace Jondo.Unity.Server.Network
                 case Game.ShortcutBarClearRequest clear:
                     if (GameEntryDispatch.IsAllowed(session, clear)) await ItemBarHandler.ClearAsync(session, clear);
                     break;
+                case Game.ForgettableSpellActionRequest choose when Managers.OsatopiaDeck.Active:
+                    if (GameEntryDispatch.IsAllowed(session, choose)) await Managers.OsatopiaDeck.Request(session, choose);
+                    break;
                 case Game.SpellVariantActivationRequest variant:
                     if (GameEntryDispatch.IsAllowed(session, variant)) await SpellHandler.HandleVariantAsync(session, variant);
                     break;

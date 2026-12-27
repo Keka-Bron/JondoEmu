@@ -600,6 +600,7 @@ namespace Jondo.Unity.Server.Managers
                                 group.Members.RemoveRange(size, group.Members.Count - size);
                                 incarnamTrimmed++;
                             }
+                            TryOsatopiaWild(mapId, group);
                         }
 
                         if (!_mapMobs.ContainsKey(mapId))
@@ -1553,6 +1554,11 @@ namespace Jondo.Unity.Server.Managers
             var map = MapManager.GetMapInfo(mapId);
             if (map == null) return new List<int>();
 
+            // The temporary wild slot must not be sampled twice, or become the only
+            // permanent resident of a small area. Draw its regular residents first.
+            if (_incarnam.Contains(mapId) && OsatopiaSeason.WildArea(map.SubAreaId)
+                && !DungeonManager.IsRoom(mapId) && _subareaRosters.TryGetValue(OsatopiaSeason.Habitat(map.SubAreaId), out var regular))
+                return regular.Where(id => id != OsatopiaSeason.Wild && _monsters.ContainsKey(id)).ToList();
             if (_bySubArea.TryGetValue(map.SubAreaId, out var vecinos)) return vecinos;
 
             var salida = new List<int>();
@@ -1663,7 +1669,35 @@ namespace Jondo.Unity.Server.Managers
                 });
             }
 
+            if (_incarnam.Contains(mapId)) TryOsatopiaWild(mapId, group);
             return group.Members.Count == 0 ? null : group;
+        }
+
+        // Applied only to ordinary groups, after sizing and before any written
+        // or quest-specific groups. No mutation of MapMobs or of a spawned group.
+        private static void TryOsatopiaWild(long mapId, MobGroup group)
+        {
+            if (!OsatopiaSeason.Enabled || DungeonManager.IsRoom(mapId)
+                || !_monsters.TryGetValue(OsatopiaSeason.Wild, out var wild)) return;
+            var map = MapManager.GetMapInfo(mapId);
+            if (map == null || !OsatopiaSeason.WildArea(map.SubAreaId)
+                || !_subareaRosters.TryGetValue(OsatopiaSeason.Habitat(map.SubAreaId), out var regular)) return;
+            RollOsatopiaWild(group, regular, wild, _rand.Next);
+        }
+
+        // Jondo gives every species one ticket per normal slot. This is a local
+        // spawn policy, independent of the historical 50% capture roll on victory.
+        internal static void RollOsatopiaWild(MobGroup group, IReadOnlyList<int> regular,
+                                              MonsterData wild, Func<int,int> next)
+        {
+            if (group.QuestSpawn || regular.Count == 0 || wild.Id != OsatopiaSeason.Wild
+                || wild.Grades.Count == 0 || group.Members.Any(m => m.Monster.Id == wild.Id)) return;
+            for (int i = 0; i < group.Members.Count; i++)
+            {
+                var member = group.Members[i];
+                if (!regular.Contains(member.Monster.Id) || next(regular.Count + 1) != 0) continue;
+                group.Members[i] = MemberAt(wild, member.GradeIndex);
+            }
         }
 
         private static List<MobGroup> GenerateDynamicMobsForMap(long mapId)

@@ -167,7 +167,7 @@ namespace Jondo.Unity.Server.Managers
                     // A quest item may only work on a particular cell of its map.
                     "PC" => S.CellId,
 
-                    _ => Character.Scalar(op),
+                    _ => OsatopiaSeason.ItemSeason(op) ?? Character.Scalar(op),
                 };
             }
 

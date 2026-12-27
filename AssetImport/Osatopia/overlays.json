@@ -1,0 +1,16 @@
+{
+  "VII/content/npcs/dialogues.json": "e4ec838fe70f22ef3c3ecd0844469a3787a3a76e5db723f84763029a99ced327",
+  "VII/content/npcs/spawns.json": "3b60e6abd5de988074d58c1fc1caa73fcbcf5aaa22e61aeefd373669bb556a03",
+  "VII/content/quests/objectives.json": "bfd6bfbec22dbbdc9676f6eea3e66aecce34b33ad0af04a1d6bb2cd16ea3a32f",
+  "VII/datos/quests_3.6.10.10.json": "b66a0bfcdfc9ee904beeaa705353c3bdc0ac9f50ad3d813b05c50302af3d44ed",
+  "VIII/content/fights/npc_fights.json": "1a615815ce2c5501dd119235eb4b63d12233b5f65b17ec30352f0fe08b71a798",
+  "VIII/content/interactives/teleports.json": "e1a389b199c6b9669ca9b368525218b07420ad7568910cd8f5ae6517eaca6c61",
+  "VIII/content/interactives/workshops.json": "e808727b92e43c6b2ebc36fddd6f04be2a31ca82eb66c93da6cadac3211c663d",
+  "VIII/content/npcs/barters.json": "9538b6602cab15092172b5b127688b1ce4525bee099984a11dfc205ae45ab8aa",
+  "VIII/content/npcs/dialogues.json": "3fbe5bbd00efa48d46bba3fac2d498252482c1697a656f49ac07b725fa731a10",
+  "VIII/content/npcs/spawns.json": "a2e0fa4e54d68372bdd70aefb4ed707dde6847e07b13eb4249df11e0b59e712d",
+  "VIII/content/quests/criteria.json": "8094b614baf973dd6be7f10a44c9df42dd1fcaa738352d2f6119f1407ac115d1",
+  "VIII/content/quests/objectives.json": "3f730a558444738e54fda3584611aabd3f2f226ea9c7372b227c7b9028c0c318",
+  "VIII/datos/alterations_3.6.10.11.json": "520ddb2007f5264582c35dd7eb7dd9e4c03144adb3cfe8a64f63b218428c710d",
+  "VIII/datos/quests_3.6.10.10.json": "b33a9512c180c05822212c24fcb95774692b3387bbaf74adbbba111836eead64"
+}
