@@ -32,6 +32,7 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
 public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldMonster> monsters)
 {
     public long Id { get; } = id;
+    internal long LivingId { get; set; }
     public IReadOnlyList<WorldMonster> Monsters { get; } = monsters;
 
     /// <summary>What it is all worth to those who beat it.</summary>

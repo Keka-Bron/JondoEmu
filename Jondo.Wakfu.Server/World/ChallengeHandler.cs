@@ -13,7 +13,7 @@ namespace Jondo.Wakfu.Server.World;
 /// The challenges of the territories: while there is somebody in one, a challenge of its own list comes up every few
 /// minutes, for each on its own, for the first, for the best or for all together.
 /// </summary>
-public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log) : IAsyncDisposable
+public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, Nations.IWakfuLands lands) : IAsyncDisposable
 {
     private static readonly TimeSpan First = TimeSpan.FromSeconds(30), Between = TimeSpan.FromMinutes(1);
 
@@ -73,7 +73,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public int SpawnedResources { get; set; }
 
         /// <summary>When each archmonster may come again. It lasts as long as they do: a server that begins anew has neither.</summary>
-        public Dictionary<int, DateTimeOffset> Timers { get; } = [];
+        public Dictionary<int, DateTimeOffset> Timers { get; init; } = [];
     }
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -180,7 +180,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))
-            _zones[protector.Id] = zone = new Zone(protector);
+            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id) };
         return zone;
     }
 
@@ -277,7 +277,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             zone.Resources.UnionWith(await fields.ScatterAsync(resource, challenge.Of("ressourceStep"), ground, challenge.Of("ressourceQuantityToSpawn"), _dice));
         else
         {
-            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, KindsOf(challenge)));
+            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, KindsOf(challenge)), rare: challenge.Kind == ChallengeKind.Archmonster);
             zone.Left.UnionWith(zone.Groups);
         }
 
@@ -291,7 +291,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             if (zone.Groups.FirstOrDefault() is { } rare)
             {
                 int breed = rare.Monsters[0].Kind.Id;
-                zone.Timers[breed] = zone.Began + RareDelay(breed);
+                lands.RecordRare(zone.Protector.Id, breed, zone.Timers[breed] = zone.Began + RareDelay(breed));
             }
             zone.Now = null;
             zone.Left.Clear();

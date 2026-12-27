@@ -305,7 +305,7 @@ public sealed class TerritoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Minibuliette_waits_four_hours_but_not_on_a_server_that_begins_without_it()
+    public async Task Minibuliette_waits_four_hours_and_is_still_there_on_a_server_that_begins_again()
     {
         if (MapTests.Client is null)
             return;
@@ -329,14 +329,16 @@ public sealed class TerritoryTests : IAsyncLifetime
             Assert.Equal((byte)ChallengeState.WaitingForNext, (await client.WaitForAsync("TerritoryChallenge")).Byte());
             clock.Later += TimeSpan.FromSeconds(35);
             var update = await client.WaitForAsync("TerritoryChallenge");
-            Assert.Equal((byte)(!anew ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
+            Assert.Equal((byte)(hours > 0 ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
+            MonsterGroups monsters = _server.Parts.Population.Monsters!;
+            Assert.Equal(2, monsters.CountIn(_territories.LandOf(_territories.Of(1124).Single(x => x.Protector.Id == area).Protector), breed));
             return _server.Challenges.RareTimersOf(area)[breed];
         }
 
         var first = await VisitAsync(0, anew: true);
         Assert.InRange(first - clock.GetUtcNow(), TimeSpan.FromHours(4) - TimeSpan.FromSeconds(10), TimeSpan.FromHours(4));
         Assert.Equal(first, await VisitAsync(1, anew: false));
-        Assert.True(await VisitAsync(2, anew: true) > first);
+        Assert.Equal(first, await VisitAsync(2, anew: true));
     }
 
     [Fact]

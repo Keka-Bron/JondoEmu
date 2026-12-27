@@ -17,6 +17,7 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
+        handlers["ModeratorRequest"] = staff.PanelAsync;
         handlers["SpokenLanguagesRequest"] = LanguagesAsync;
         handlers["VicinityChatRequest"] = NearAsync;
         handlers["TradeChatRequest"] = (client, body) =>

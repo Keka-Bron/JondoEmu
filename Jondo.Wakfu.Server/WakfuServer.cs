@@ -66,6 +66,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly SteleHandler _steles;
     private readonly ConcurrentDictionary<WakfuConnection, byte> _open = new();
     private readonly LooksHandler _looks;
+    private readonly Nations.IWakfuLands _living;
     private readonly QuestHandler _quests;
     private readonly ChallengeHandler _challenges;
     private readonly EcosystemHandler _ecosystems;
@@ -120,9 +121,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         looks.AddTo(_handlers);
         _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
+        if (storage.Feats is SqliteFeats ladder) _quests.Calm = ladder.Calm;
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
-        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log);
+        _living = storage.Lands;
+        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
         _challenges.AddTo(_handlers);
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
@@ -209,6 +212,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             && _seasons.Settle(character.Id, month) ? client.SendAsync(new Protocol.Messages.PrizesWaiting(storage.Prizes.Of(character.Id))) : Task.CompletedTask;
         ladders.AddTo(_handlers);
         _fights.DungeonDone = ladders.DoneAsync;
+        _fights.OgrestVictory = ladders.OgrestAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
@@ -420,7 +424,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
         };
-        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin })
+        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log, _population, looks) { Battle = battles.Begin, Fighting = _fights.IsFighting })
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
         }.AddTo(_handlers);
@@ -463,7 +467,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;

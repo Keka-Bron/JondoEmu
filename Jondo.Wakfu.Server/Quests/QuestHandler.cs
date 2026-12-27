@@ -65,7 +65,8 @@ public sealed partial class QuestHandler(
                 continue;
             DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given);
             bool done = quests.Finished.TryGetValue(id, out long end);
-            if (done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
+            if (id is 3874 or 5259 ? World.GameCalendar.Day(done ? DateTimeOffset.FromUnixTimeMilliseconds(end) : at) == World.GameCalendar.Day(now)
+                : done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
                 continue;
             quests.Forget(quest);
             old.Add((id, done));
@@ -75,7 +76,7 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Tells a player which of its quests are new again.</summary>
-    private async Task RenewAsync(WakfuConnection client)
+    internal async Task RenewAsync(WakfuConnection client)
     {
         if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || Renew(book, quests) is not { Count: > 0 } old)
             return;
@@ -120,6 +121,7 @@ public sealed partial class QuestHandler(
             ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
             {
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
+                OgrestDown = () => Calm(clock.GetUtcNow()),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
@@ -179,7 +181,28 @@ public sealed partial class QuestHandler(
     public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals) => DoAsync(client, _ => goals.Select(goal => (goal, 1)));
 
     /// <summary>Something of the world has been used, which may be all a goal wants.</summary>
-    public Task UsedAsync(WakfuConnection client, long element) => DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+    public async Task UsedAsync(WakfuConnection client, long element)
+    {
+        if (element != 26910)
+        {
+            await DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+            return;
+        }
+        // The daily Almaton and the fifty-day achievement share the same prayer.
+        await RenewAsync(client);
+        if (client.Quests is not { } journal) return;
+        if (!journal.Started.ContainsKey(5259))
+            await StartAsync(client, 5259);
+        if (QuestionsOf(client)?.IsRunning(5259) == true)
+        {
+            if (!journal.Started.ContainsKey(4249))
+                await StartAsync(client, 4249);
+            await DoAsync(client, _ => [(10934, 1)]);
+            if (journal.Finished.ContainsKey(5259))
+                await DoAsync(client, _ => [(8764, 1)]);
+        }
+        await DoAsync(client, book => book.ByUse[element].Where(id => id is not (8764 or 10934)).Select(goal => (goal, 1)));
+    }
 
     /// <summary>Somebody has been talked to.</summary>
     public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));
@@ -212,6 +235,19 @@ public sealed partial class QuestHandler(
     /// <param name="last">Whether it fell after them.</param>
     public async Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight)
     {
+        if (client.Run is { Competitive: true } run && run.Dungeon.Id == dungeon
+            && client.Quests is { } logbook && logbook.Started.ContainsKey(3874)
+            && !logbook.Finished.ContainsKey(3874) && Calm(clock.GetUtcNow()) && !client.IsSimulated)
+        {
+            await RenewAsync(client);
+            int quantity = Tears(run.Dungeon.Level, run.Level);
+            if (quantity > 0 && QuestionsOf(client)?.IsRunning(3874) == true)
+            {
+                await DoAsync(client, _ => [(8194, 1)]);
+                if (logbook.Finished.ContainsKey(3874))
+                    await items.GiveAsync(client, 24029, quantity);
+            }
+        }
         await CountAsync(client, how => how.AnyBoss || (how.LevelledBoss && client.Run is { Competitive: true }) ? 1 : 0);
         await DoAsync(client, book => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
             .Where(goal => (goal != 2575 || fight.GuildDungeon != false) && content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
@@ -260,9 +296,26 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
+    // MethodWakfu, Quete Modulox, table 1.86. Some cells are estimates.
+    private static readonly int[,] TearAmounts =
+    {
+        {5,9,14,18,23,28,32,37,42,46}, {6,13,19,25,32,38,44,51,57,64},
+        {6,13,19,26,32,39,45,52,58,65}, {7,15,22,29,36,44,51,58,66,73},
+        {8,16,25,33,41,49,57,66,74,82}, {9,18,27,36,46,55,64,73,82,91},
+        {10,20,30,40,50,60,70,80,89,100}, {11,22,33,43,54,65,76,87,98,108},
+        {12,23,35,47,59,70,82,94,105,117}, {13,25,38,51,63,76,89,102,114,127},
+        {13,27,41,54,68,81,95,108,122,135}, {14,29,43,57,72,86,100,115,129,144},
+        {15,31,46,61,76,92,107,122,137,153}
+    };
+    internal static int Tears(int level, int stasis) => level is >= 51 and <= 245 && stasis is >= 1 and <= 10
+        ? TearAmounts[(level - 51) / 15, stasis - 1] : 0;
+
+    internal Func<DateTimeOffset, bool> Calm { get; set; } = _ => false;
+
     public async Task<bool> StartAsync(WakfuConnection client, int quest)
     {
-        if (Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
+        if (quest == 3874 && (!Calm(clock.GetUtcNow()) || client.IsSimulated)) return false;
+        if (quest == 3874 || Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
             await RenewAsync(client);
         if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.GetValueOrDefault(quest) is not { } what
             || QuestionsOf(client) is not { } questions || questions.Has(quest) || !questions.Holds(what.When))

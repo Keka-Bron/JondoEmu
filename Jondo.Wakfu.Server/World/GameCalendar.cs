@@ -3,7 +3,7 @@ namespace Jondo.Wakfu.Server.World;
 /// <summary>Calendar boundaries for the French server. Elapsed durations still use UTC.</summary>
 internal static class GameCalendar
 {
-    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+    internal static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
     public static DateOnly Day(DateTimeOffset now) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Paris).DateTime);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
@@ -7,20 +8,106 @@ namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
 /// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>.</summary>
-public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log)
+public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
+
+    internal Func<WakfuConnection, bool> Fighting { get; init; } = _ => false;
+
+    // The moderation menu requests a panel operation, never a line of executable chat.
+    internal async Task PanelAsync(WakfuConnection client, WireReader body)
+    {
+        if (client.Account is not { Staff: true, IsSimulated: false } || client.Character is not { } actor || body.Left < 4)
+            return;
+        short command = body.Short();
+        if (body.Short() != body.Left)
+            return;
+        WireWriter result = new();
+        if (command == 303 && body.Left == 16 && !client.Changes && !Fighting(client))
+        {
+            int x = body.Int(), y = body.Int();
+            long world = body.Long();
+            // The panel sends a coordinate, not a character id. Only join an occupied public tile.
+            var destination = population.Everybody().FirstOrDefault(other => other != client &&
+                other.Character?.Place is { Copy: 0 } at && at.World == world && at.X == x && at.Y == y);
+            if (destination?.Character is { } selected && selected.Place.Copy == 0)
+            {
+                log($"staff: {actor.Id} joined {selected.Id}");
+                await worlds.TravelAsync(client, selected.Place);
+            }
+            return;
+        }
+        if (command == 393 && body.Left >= 4 && body.Byte() is var scope && scope <= 1 && body.Byte() == 0)
+        {
+            int length = body.Short();
+            if (length != body.Left || length is < 1 or > 128)
+                return;
+            string name = System.Text.Encoding.UTF8.GetString(body.Rest());
+            var target = population.Named(name);
+            if (target?.Character is { } player && target.Account is { } account)
+            {
+                log($"staff: {actor.Id} inspected {player.Id}");
+                Place at = player.Place;
+                byte[] info = new ProtoWriter().Text(1, player.Name).Number(2, account.Id).Number(3, player.Id)
+                    .Flag(4, true).Text(5, account.Nickname).Number(7, player.Breed)
+                    .Number(8, Data.Experience.LevelAt(player.Experience)).Number(10, at.X).Number(11, at.Y)
+                    .Number(12, at.Altitude).Number(13, at.World).Text(14, ServerName).ToArray();
+                result.Short(1).Short(0).Byte(scope).Short(info.Length).Raw(info);
+            }
+            else
+                result.Short(0);
+        }
+        else if (command == 1 && body.Left == 0)
+            result.Text($"{actor.Place.World} ({actor.Place.X}, {actor.Place.Y})");
+        else if (command == 274 && body.Left == 0)
+        {
+            var moderators = population.Everybody().Where(c => c.Account is { Staff: true, IsSimulated: false })
+                .Select(c => c.Character?.Name).OfType<string>().ToArray();
+            result.Int(moderators.Length);
+            foreach (var moderator in moderators)
+                result.Text(moderator);
+        }
+        else
+            return;
+        await client.SendAsync(new ModeratorResult(command, result.ToArray()));
+    }
 
     private const string ServerName = "Jondo";
 
     /// <summary>False when it is not a command, or not of somebody who may give them: then it is said as any other text.</summary>
     public async Task<bool> RunAsync(WakfuConnection client, string text)
     {
-        if (client.Account is not { Staff: true } || client.Character is not { } character || !text.StartsWith('.'))
+        if (client.Account is not { Staff: true, IsSimulated: false } || client.Character is not { } character || !text.StartsWith('.'))
             return false;
 
         string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words is [".lion"])
+        {
+            await looks.SetModeratorAsync(client, client.ModeratorId != character.Id);
+            return true;
+        }
+
+        if (words is [".whois" or ".join" or ".kick", var name])
+        {
+            var target = population.Named(name);
+            if (target?.Character is not { } other || target.Account is not { } account)
+            {
+                await SayAsync(client, Texts.NoPlayer(client.Language));
+                return true;
+            }
+            log($"staff: {character.Id} {words[0]} {other.Id}");
+            if (words[0] == ".whois")
+                await SayAsync(client, $"{other.Name} #{other.Id} · {Data.Experience.LevelAt(other.Experience)} · {other.Place.World} ({other.Place.X}, {other.Place.Y})");
+            else if (words[0] == ".kick" && !account.Staff && !account.IsSimulated && target != client)
+                target.HangUp();
+            else if (words[0] == ".join" && target != client && other.Place.Copy == 0 && !client.Changes && !Fighting(client))
+                await worlds.TravelAsync(client, other.Place);
+            else
+                await SayAsync(client, Texts.StaffUsage(client.Language));
+            return true;
+        }
+
         int[] numbers = [.. words.Skip(1).Select(word => int.TryParse(word, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) ? number : 0)];
         if (words[0] == ".item" && numbers.Length is 1 or 2)
         {
