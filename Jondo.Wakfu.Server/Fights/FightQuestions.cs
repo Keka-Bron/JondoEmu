@@ -14,7 +14,7 @@ internal sealed class FightQuestions(
     public double Answer(string name, IReadOnlyList<CriterionValue> given)
     {
         bool named = given.Any(each => each.Text is not null);
-        Fighter? who = Who(given), holder = named ? who : caster; // states and decks default to the caster
+        Fighter? who = Who(given), holder = named ? who : caster; // states, decks and items default to the caster
         double first = Number(given, 0), second = Number(given, 1);
         return name switch
         {
@@ -158,8 +158,12 @@ internal sealed class FightQuestions(
             "ishero" => Yes(who?.Who.Hero is not null),
             "ischallenger" => Yes((who ?? target)?.Who.Kind is ActorKind.Player or ActorKind.Companion),
             "isabandonning" or "isfleeing" => 0,
-            _ => Player(who ?? caster).Who.Client is { } client ? fight.Elsewhere(client, name, given) : 0,
+            "getitemquantity" => AskPlayer(holder),
+            _ => AskPlayer(who ?? caster),
         };
+
+        double AskPlayer(Fighter? actor) => actor is not null && Player(actor).Who.Client is { } client
+            ? fight.Elsewhere(client, name, given) : 0;
     }
 
     private IEnumerable<int> Players() => fight.Fighters

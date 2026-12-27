@@ -1,4 +1,8 @@
+using System.Net;
+using System.Net.Sockets;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -10,6 +14,39 @@ namespace Jondo.Wakfu.Tests;
 public sealed class PhaseEncounterTests
 {
     private static readonly SpellEffect Call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
+
+    [Theory]
+    [InlineData("enemy")]
+    [InlineData("summon")]
+    [InlineData("ground")]
+    public async Task Item_requirements_follow_the_controller_placing_the_spell(string aim)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var peer = new TcpClient();
+        await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var socket = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var spell = Spell() with { Criterion = "GetItemQuantity(71) >= 2" };
+        int carried = 2;
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [player.Who with { Client = client, Spells = [spell] }],
+            [monster.Who], new HandClock(), _ => Task.CompletedTask)
+        {
+            Elsewhere = (who, name, args) => who == client && name == "getitemquantity" && args[0].Number == 71 ? carried : 0
+        };
+        var (me, enemy) = (fight.Fighters[0], fight.Fighters[1]);
+        (me.Cell, enemy.Cell) = (player.Cell, monster.Cell);
+        var caster = aim == "summon" ? new Fighter(monster.Who with { Id = -3 }, me.Team, new Cell(1, 0, 0)) { Summoner = me } : me;
+        var cell = aim == "ground" ? new Cell(2, 0, 0) : enemy.Cell;
+        Assert.True(fight.CanCast(caster, spell, caster.Cell, cell));
+        Assert.False(fight.CanCast(enemy, spell, enemy.Cell, me.Cell));
+        var targeted = spell with { Criterion = "GetItemQuantity(71, \"target\") >= 2" };
+        Assert.False(fight.CanCast(caster, targeted, caster.Cell, cell));
+        Assert.True(fight.CanCast(enemy, targeted, enemy.Cell, me.Cell));
+        carried = 1;
+        Assert.False(fight.CanCast(caster, spell, caster.Cell, cell));
+    }
 
     [Theory]
     [InlineData(0, 0)]
