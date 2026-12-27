@@ -42,6 +42,8 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
         Dofus2Bots.Refresh();
     }
 
+    private const long GiftForPeople = 777_777;
+
     private static void TurnOff() => Set(new Dofus2Rules());
 
     private static async Task UntilAsync(Func<bool> so, int seconds, string what)
@@ -57,7 +59,7 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
     private static async Task<(Dofus2Bot Bot, Dofus2Player Me)> OneAsync()
     {
         DatabaseManager.EnsureAuthDatabase(); // A fresh base, as the CI's, has no auth.db yet.
-        Set(new Dofus2Rules { SimulatedPlayers = true, SimulatedPlayersMax = 1 });
+        Set(new Dofus2Rules { SimulatedPlayers = true, SimulatedPlayersMax = 1, StartingKamas = GiftForPeople, StartingLevel = 60 });
         await UntilAsync(() => Dofus2Bots.All is [{ Me.InWorld: true }], 40, "one is in the world");
         var bot = Dofus2Bots.All[0];
         return (bot, bot.Me!);
@@ -94,6 +96,7 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
         var (bot, me) = await OneAsync();
         Assert.True(me.Connection.Simulated);
         Assert.StartsWith(Dofus2Bots.NamePrefix, me.Character.Name);
+        Assert.NotEqual(GiftForPeople, me.Progress.Kamas);                         // what a new character is given is for people
         Assert.DoesNotContain(me, Dofus2World.People);
 
         using var seat = await MsgsSeat.ComeAsync(me.MapId, enter: false);

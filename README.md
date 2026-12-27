@@ -272,6 +272,10 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 - ✅ One session per socket: eight clients on one machine never see each other's state
 - ✅ Its own window, four pages (Ctrl+1..4): *Console* with the live log and counters, *Players* with the connected clients, *Events* and *Settings*
 - ✅ Seasonal events switched from the *Events* page — Kwismas Island, Al Howin, Vulkania, St. Ballotwine's Day, Fleaster and Me Hearty Party — each *Calendar*, *Open* or *Closed*: their NPCs, boat passages and event monsters in the groups follow it
+- ✅ **Each game has its own settings and events**: a button for each version over both pages (Dofus 3.6, Dofus 3.8, Dofus 2.07, Wakfu)
+  - Dofus 2.07: experience, job, drop and kamas bonus, random loot, characters per account, starting level and kamas, most AP and MP, hardcore, energy, welcome message, Kwismas and Vulkania, simulated players
+  - Wakfu: experience, craft, drop and kamas bonus, characters per account, starting level and kamas, hardcore, welcome message, the date of the world (each season, or Kwismas all year), simulated players
+  - Those two count as soon as they are saved, with no restart; those of the other Dofus 3 version are kept in its own folder
 - ✅ Startup checks that refuse to boot when the shipped data is inconsistent — see [Tests](#-tests)
 - ✅ Runs on another machine with `JONDO_PUBLIC_BIND=1`; the launcher relays the client to it
 - ✅ A **Settings** window (the *SETTINGS* button) for what the game itself does not decide, stored in

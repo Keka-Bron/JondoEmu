@@ -173,7 +173,7 @@ internal static partial class Dofus2Game
                                                       message.Breed, message.Sex ? 1 : 0, 0, colors, start.MapId, 1, 0, 0,
                                                       [], start.CellId);
             if (id == 0) result = CharacterCreationResultEnum.ERR_NO_REASON;
-            else Endow(connection, id);
+            else if (!connection.Simulated) Endow(connection, id);
         }
         await connection.SendAsync(new CharacterCreationResultMessage { Result = result });
         if (result == CharacterCreationResultEnum.OK) await SendCharacterListAsync(connection);
