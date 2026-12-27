@@ -162,9 +162,12 @@ public sealed partial class Fight
             Tell(new ActorSpawn(arrivals), only: only, outside: outside);
     }
 
-    /// <summary>The companions, for those who will not see them any more.</summary>
+    /// <summary>The companions, and the players who are cut off, for those who will not see them any more.</summary>
     public ActorDespawn? Partings =>
-        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null).Select(fighter => (ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null || IsCutOff(fighter))
+            .Select(fighter => (IsCutOff(fighter) ? ActorKind.Player : ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+
+    private bool IsCutOff(Fighter fighter) => fighter.Who.Kind == ActorKind.Player && IsAbsent(fighter.Who.Client);
 
     public Task StartAsync() => DoAsync(() =>
     {

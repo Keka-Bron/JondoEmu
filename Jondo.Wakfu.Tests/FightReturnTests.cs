@@ -232,6 +232,7 @@ public sealed class FightReturnTests : IAsyncLifetime
         using (second)
         {
             long turn = await TurnAsync(second);
+            second.Heard.Clear();
             first.Dispose();
             await _clock.UntilAsync(Task.Run(async () =>
             {
@@ -258,6 +259,10 @@ public sealed class FightReturnTests : IAsyncLifetime
             Assert.Equal(firstId, await TurnAsync(again));
             await again.SayAsync("FighterTurnEndRequest", WorldChannel, []);
             Assert.Equal((firstId, 2), await TurnEndAsync(again) is var end && end.Who == secondId ? await TurnEndAsync(again) : end);
+
+            // For the other it has been there all along: a client that is told otherwise takes the fighter off its ground.
+            while (await TurnAsync(second) != secondId) { }
+            Assert.False(second.HasHeard("ActorDespawn", firstId) || second.HasHeard("ActorSpawn", firstId));
         }
     }
 

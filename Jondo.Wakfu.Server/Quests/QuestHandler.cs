@@ -412,10 +412,10 @@ public sealed partial class QuestHandler(
                 await items.PayAsync(client, WakfuRules.More(first, Rules().KamasBonusPercent));
                 break;
             case QuestReward.Experience:
-                await EarnAsync(client, first * Experience.OfRewards);
+                await RewardAsync(client, first);
                 break;
             case QuestReward.ExperienceByLevel:
-                await EarnAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths * Experience.OfRewards);
+                await RewardAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
                 break;
             default:
                 log($"character {character.Id}: reward {reward.Id} is of kind {reward.Kind}, which is not given yet");
@@ -424,6 +424,13 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Gives a player some experience out of a fight.</summary>
+    /// <summary>How many times over somebody learns, for there being others of its account that know more.</summary>
+    public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
+
+    /// <summary>The experience of a quest or a challenge, as much as the journal of its player promises.</summary>
+    public Task RewardAsync(WakfuConnection client, double amount) =>
+        EarnAsync(client, amount * Experience.OfRewards * FactorOf(client.Character!));
+
     public async Task EarnAsync(WakfuConnection client, double amount)
     {
         long before = client.Character!.Experience, earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);

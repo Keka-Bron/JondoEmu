@@ -59,6 +59,9 @@ public sealed partial class Fight
             Begin();
     });
 
+    /// <summary>Somebody who was cut off has lost its place too: nobody sees it any more.</summary>
+    public Task PartAsync(WakfuConnection client) => DoAsync(() => Tell(new ActorDespawn([(ActorKind.Player, client.Character!.Id)])));
+
     public bool IsPlacing => _phase == FightPhase.Placement;
 
     internal bool CanPlace(WakfuConnection client) => IsPlacing && !IsAbsent(client);

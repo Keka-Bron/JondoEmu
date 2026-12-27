@@ -120,6 +120,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.AddTo(_handlers);
         _items.IsBusy = looks.IsBusy = _fights.IsFighting;
         _population.IsFightingWithout = _fights.IsFightingWithout;
+        _population.AreFighting = _fights.AreTogether;
         (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
@@ -259,7 +260,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);
-        (world.ShortcutsOf, world.LearnsFaster, _fights.FactorOf) = (storage.Shortcuts.Of, faster.IsWanted, faster.Of);
+        (world.ShortcutsOf, world.LearnsFaster, _fights.FactorOf, _quests.FactorOf) = (storage.Shortcuts.Of, faster.IsWanted, faster.Of, faster.Of);
         _decks = new DeckHandler(_fights, _builds, log);
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);

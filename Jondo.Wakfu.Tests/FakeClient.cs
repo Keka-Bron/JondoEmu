@@ -25,6 +25,13 @@ internal sealed class FakeClient : IDisposable
 
     public Stream Stream => _socket.GetStream();
 
+    /// <summary>All it has been told since the test last cleared it.</summary>
+    public List<(string Name, byte[] Body)> Heard { get; } = [];
+
+    /// <summary>Whether it has been told something with somebody in it.</summary>
+    public bool HasHeard(string name, long who) =>
+        Heard.Any(each => each.Name == name && each.Body.AsSpan().IndexOf(new WireWriter().Long(who).ToArray()) >= 0);
+
     public Task SayAsync(string name, byte channel, byte[] body) =>
         Stream.WriteAsync(Frames.ToServer(Profile.ToServer[name], channel, body)).AsTask();
 
@@ -63,6 +70,7 @@ internal sealed class FakeClient : IDisposable
     /// <summary>Says that it has shown the end of a turn, as the client does by itself.</summary>
     private async Task ShowAsync(Frame heard)
     {
+        Heard.Add((Profile.ToClient.First(pair => pair.Value == heard.Opcode).Key, heard.Body));
         if (heard.Opcode == Profile.ToClient["FighterTurnEnd"])
             await SayShownAsync();
     }

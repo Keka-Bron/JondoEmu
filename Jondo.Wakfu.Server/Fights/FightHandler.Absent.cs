@@ -35,6 +35,8 @@ public sealed partial class FightHandler
 
     public bool IsFightingWithout(WakfuConnection client, long who) => _fights.TryGetValue(client, out Fight? fight) && fight.Fighters.All(each => each.Id != who);
 
+    public bool AreTogether(WakfuConnection one, WakfuConnection other) => _fights.TryGetValue(one, out Fight? fight) && _fights.TryGetValue(other, out Fight? same) && fight == same;
+
     /// <summary>Whether the fight of somebody has not begun: until then it can change what it comes with.</summary>
     public bool IsTakingPlace(WakfuConnection client) => _fights.TryGetValue(client, out Fight? fight) && fight.CanPlace(client);
 
@@ -48,8 +50,10 @@ public sealed partial class FightHandler
         try
         {
             await Task.Delay(Keeping, clock);
-            if (_fights.ContainsKey(client))
-                await LeaveAsync(client);
+            if (!_fights.TryGetValue(client, out Fight? fight))
+                return;
+            await LeaveAsync(client);
+            await fight.PartAsync(client);
         }
         catch (Exception e)
         {

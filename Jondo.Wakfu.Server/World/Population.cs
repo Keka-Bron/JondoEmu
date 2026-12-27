@@ -51,6 +51,9 @@ public sealed class Population
     /// <summary>Whether somebody is in a fight the other is not of: its client takes every jump as one of the fight, and leaves out those of anybody else.</summary>
     public Func<WakfuConnection, long, bool> IsFightingWithout { get; set; } = (_, _) => false;
 
+    /// <summary>Whether two are of one fight: there each sees the other as a fighter, link or no link, and not as somebody of the world.</summary>
+    public Func<WakfuConnection, WakfuConnection, bool> AreFighting { get; set; } = (_, _) => false;
+
     /// <summary>Somebody has moved, its place already the new one; those who saw it leave are told how.</summary>
     public async Task MoveAsync(WakfuConnection client, IToClient? how)
     {
@@ -74,6 +77,8 @@ public sealed class Population
                     other.Seen.Add(mover);
                     news.Add((client, Spawn(other)));
                     news.AddRange(WorldStates.Of(other.Client).Select(each => (client, each)));
+                    if (AreFighting(client, other.Client))
+                        continue;                               // back in the fight, where the other still has it
                     news.Add((other.Client, Spawn(mover)));
                     news.AddRange(WorldStates.Of(client).Select(each => (other.Client, each)));
                 }
@@ -145,7 +150,8 @@ public sealed class Population
                 Part(gone, other, news);
         }
 
-        await TellAsync(news.Where(item => stays || item.To != client));
+        // Whoever is cut off in a fight keeps its place there, and its companions go on seeing it.
+        await TellAsync(news.Where(item => stays || item.To != client && !AreFighting(client, item.To)));
     }
 
     private static void Part(Member one, Member other, List<(WakfuConnection, IToClient)> news)
