@@ -957,6 +957,24 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"ending quest {other.Id} did not do it");
         }
 
+        if (plain && how.Level is > 0 and <= Experience.MaxLevel)
+        {
+            // Supply the level as a prerequisite. Only the server can credit the walk or victory.
+            if (Experience.LevelAt(_me.Character!.Experience) < how.Level)
+            {
+                _me.Character = _me.Character with { Experience = Experience.Of(how.Level) };
+                _server.Store.Save(_me.Character);
+                _notes.Add($"level {how.Level} supplied for goal {goal.Id}");
+            }
+
+            if (!how.Win)
+                await StepAsync(Here.World, Here.X, Here.Y, 1);
+            else if (_book.Areas.FirstOrDefault(area => area.Groups > 0 && area.Monsters.Count > 0) is { } area)
+                await HuntAsync(null, area.World, $"level goal {goal.Id}");
+            if (done())
+                return true;
+        }
+
         if (how.Collect.Count + how.Make.Count + how.Gather.Count + how.Plant.Count + how.Challenge.Count + how.Merge.Count > 0 || how.Level > 0 || !plain)
             return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : "craft");
         return false;
