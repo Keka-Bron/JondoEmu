@@ -33,7 +33,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     }
 
     /// <summary>Whose builds a player changes: those of the character it plays, or of a hero that goes along with it.</summary>
-    private sealed record Owner(WakfuCharacter Character, CharacterBuilds Builds, Belongings? Belongings, bool IsHero);
+    internal sealed record Owner(WakfuCharacter Character, CharacterBuilds Builds, Belongings? Belongings, bool IsHero);
 
     /// <summary>The heroes with a player.</summary>
     public Func<WakfuConnection, IEnumerable<WakfuCharacter>> HeroesOf { get; set; } = _ => [];
@@ -41,7 +41,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
     public Belongings? BagsOf(WakfuConnection client, long character) => Of(client, character)?.Belongings;
 
-    private Owner? Of(WakfuConnection client, long character)
+    internal Owner? Of(WakfuConnection client, long character)
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)
             return new Owner(own, builds, client.Belongings, false);

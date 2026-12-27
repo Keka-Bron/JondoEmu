@@ -7,7 +7,7 @@ using Jondo.Wakfu.Server.Fights;
 namespace Jondo.Wakfu.Server.Builds;
 
 /// <summary>Changes the spells at hand while everybody takes place in a fight, which is the last moment for it.</summary>
-public sealed class DeckHandler(FightHandler fights, Action<string> log)
+public sealed class DeckHandler(FightHandler fights, BuildHandler owners, Action<string> log)
 {
     public SpellBook? Spells { get; set; }
 
@@ -16,13 +16,15 @@ public sealed class DeckHandler(FightHandler fights, Action<string> log)
     private async Task PutAsync(WakfuConnection client, WireReader body)
     {
         (int spell, long who, int index, int place) = (body.Int(), body.Long(), body.Int(), body.Int());
-        if (client is not { Character: { } character, Builds: { } builds } || who != character.Id || Spells is not { } book)
+        if (Spells is not { } book || owners.Of(client, who) is not { Character: var character, Builds: var builds } owner)
             return;
         int level = Experience.LevelAt(character.Experience);
         Build build = builds.Current;
         bool passive = book.Spell(spell)?.IsPassive == true;
         if (index != build.Index || place < 0 || place >= SpellDeck.PlacesFor(character.Breed, level, passive)
-            || !fights.IsTakingPlace(client) || spell != 0 && !book.Of(character.Breed, level).Any(known => known.Id == spell))
+            || fights.Of(client) is not { IsPlacing: true } fight
+            || owner.IsHero && !fight.Fighters.Any(each => each.Present && each.Who.Client == client && each.Who.Hero?.Id == who)
+            || spell != 0 && !book.Of(character.Breed, level).Any(known => known.Id == spell))
         {
             log($"character {character.Id} cannot put spell {spell} at {place} now");
             await client.SendAsync(new DeckRefused());

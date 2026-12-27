@@ -276,6 +276,54 @@ public sealed class HeroTests : IAsyncLifetime
         await ChangeAsync(client, _first);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Placement_changes_only_the_selected_hero_deck(bool passive, bool participating)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var hero = _store.Of(Player).Single(each => each.Id == _hero) with { Experience = Server.Data.Experience.Of(60) };
+        _store.Save(hero);
+        using FakeClient client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        if (!participating)
+            _server.Parts.Fights.FollowersOf = _ => [];
+        await _server.Parts.Fights.MeetAsync(owner, [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id], new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        var book = new Server.Data.SpellBook(folder);
+        var leader = owner.Builds!.Current;
+        var deck = SpellDeck.Of(book, hero.Breed, 60, new Server.Builds.Build(0, hero.Name));
+        var slots = passive ? deck.Passive : deck.Active;
+        int move = slots[1];
+        byte[] Put(long id) => new WireWriter().Int(move).Long(id).Int(0).Int(0).ToArray();
+        await client.SayAsync("DeckSpellRequest", WorldChannel, Put(_other));
+        await SettleAsync(client);
+        Assert.Empty(_store.Storage.Builds.Of(_other).Builds);
+        await client.SayAsync("DeckSpellRequest", WorldChannel, Put(_hero));
+        if (!participating)
+        {
+            await client.WaitForAsync("DeckRefused");
+            Assert.Empty(_store.Storage.Builds.Of(_hero).Builds);
+            Assert.Same(leader, owner.Builds.Current);
+            return;
+        }
+        WireReader now = await client.WaitForAsync("DeckNow");
+        Assert.Equal((_hero, 0, 60), (now.Long(), now.Int(), now.Short()));
+        var (saved, _) = _store.Storage.Builds.Of(_hero);
+        var updated = saved.Single(build => build.Index == 0);
+        var changed = passive ? updated.Passive : updated.Active;
+        Assert.NotNull(changed);
+        Assert.Equal((move, 0), (changed[0], changed[1]));
+        var fighter = fight.Fighters.Single(each => each.Id == _hero);
+        var spells = passive ? fighter.Who.Passives : fighter.Castable;
+        Assert.Contains(spells, spell => spell.Id == move);
+        Assert.DoesNotContain(spells, spell => spell.Id == slots[0]);
+        Assert.Same(leader, owner.Builds.Current);
+    }
+
     [Fact]
     public async Task The_hero_fights_with_the_other_beside_it_and_nobody_changes_meanwhile()
     {

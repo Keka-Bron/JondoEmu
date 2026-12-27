@@ -248,7 +248,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);
         (world.ShortcutsOf, world.LearnsFaster, _fights.FactorOf) = (storage.Shortcuts.Of, faster.IsWanted, faster.Of);
-        _decks = new DeckHandler(_fights, log);
+        _decks = new DeckHandler(_fights, _builds, log);
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);
         DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };
