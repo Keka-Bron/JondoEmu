@@ -220,6 +220,35 @@ public sealed class HeroTests : IAsyncLifetime
         return writer.ToArray();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Nearby_players_see_the_lower_level_of_the_current_leader_only(bool lowerHero)
+    {
+        _store.Storage.Builds.Save(lowerHero ? _hero : _first, new Build(0, "Lower") { Level = 1 });
+        long otherId = lowerHero ? _first : _hero;
+        int ownLevel = Server.Data.Experience.LevelAt(Kept(otherId).Experience);
+        _store.Storage.Builds.Save(otherId, new Build(0, "Other") { Level = lowerHero ? ownLevel : ownLevel + 1 });
+        using FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task CheckAsync(long expectedId, bool lowered)
+        {
+            WireReader spawn = await near.WaitForAsync("ActorSpawn");
+            spawn.Bool();
+            Assert.Equal((1, ActorKind.Player, expectedId), (spawn.Byte(), spawn.Byte(), spawn.Long()));
+            byte[] data = spawn.Raw(spawn.Short());
+            var tail = new WireReader(data[^3..]);
+            Assert.Equal(lowered ? 1 : 0, tail.Short());
+            Assert.False(tail.Bool());
+        }
+
+        await CheckAsync(_first, !lowerHero);
+        await ChangeAsync(client, _hero);
+        await CheckAsync(_hero, lowerHero);
+        await ChangeAsync(client, _first);
+        await CheckAsync(_first, !lowerHero);
+    }
+
     [Fact]
     public async Task A_hero_takes_the_place_of_the_one_played_and_gives_it_back_many_times()
     {
