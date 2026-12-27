@@ -245,12 +245,12 @@ public sealed partial class Fight
     }
 
     /// <summary>Goes the other way from a cell, as far as it can.</summary>
-    internal void GoAway(Fighter who, Cell cell, int cells, SpellEffect effect)
+    internal bool GoAway(Fighter who, Cell cell, int cells, SpellEffect effect)
     {
         if (who.Cell == cell)
-            return;
+            return false;
         (int x, int y) = EffectArea.Step(Towards(cell, who.Cell));
-        Slide(who, who, effect, cells, at => (at.X + x, at.Y + y));
+        return Slide(who, who, effect, cells, at => (at.X + x, at.Y + y));
     }
 
     private static bool ResistsMovement(Fighter who) => !who.Alive || who.Gone || who.Has(FightProperty.Stabilized)
@@ -274,15 +274,16 @@ public sealed partial class Fight
     }
 
     /// <summary>Brings somebody near a cell, as far as it can and leaving some cells between.</summary>
-    internal void Approach(Fighter who, Cell cell, int left, SpellEffect effect) =>
+    internal bool Approach(Fighter who, Cell cell, int left, SpellEffect effect) =>
         Slide(who, who, effect, Math.Max(0, Arena.Distance(who.Cell, cell) - left), at =>
         {
             (int x, int y) = EffectArea.Step(Towards(at, cell));
             return (at.X + x, at.Y + y);
         });
 
-    private void Slide(Fighter caster, Fighter who, SpellEffect effect, int most, Func<Cell, (int X, int Y)> next)
+    private bool Slide(Fighter caster, Fighter who, SpellEffect effect, int most, Func<Cell, (int X, int Y)> next)
     {
+        bool moved = false;
         // A slide can cross a trap before its destination. Rebuild the remaining
         // path after each transition in case the field or the traveller changed.
         while (most > 0 && who.Alive && !who.Gone && !Over)
@@ -306,33 +307,36 @@ public sealed partial class Fight
                 at = step;
             }
             if (path.Count == 0)
-                return;
+                break;
             // A carried fighter can move itself off its carrier. Only detach
             // once the first step is known to be possible.
             PutDown(who.CarriedBy);
             most -= path.Count;
             who.Cell = path[^1];
+            moved = true;
             Tell(Of(caster, who, effect, path.Count) with { Path = path });
             Moved(who, before, stops: !crossing);
             if (!crossing || !who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
-                return;
+                break;
             if ((caster != who && ResistsMovement(who)) || Following(who.Cell) is null)
             {
                 StoppedAtCrossing(who, before);
-                return;
+                break;
             }
         }
+        return moved;
     }
 
-    internal void Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect)
+    internal bool Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect)
     {
         if (!IsFree(cell) || caster != who && ResistsMovement(who))
-            return;
+            return false;
         PutDown(who.CarriedBy);
         Cell before = who.Cell;
         who.Cell = cell;
         Tell(Of(caster, who, effect, 0) with { Lands = cell });
         Moved(who, before);
+        return true;
     }
 
     internal void Swap(Fighter caster, Fighter other, SpellEffect effect)
