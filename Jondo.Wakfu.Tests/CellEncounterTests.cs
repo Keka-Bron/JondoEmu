@@ -10,6 +10,56 @@ namespace Jondo.Wakfu.Tests;
 public sealed class CellEncounterTests
 {
     [Fact]
+    public void A_bounded_draw_without_a_shape_can_summon_on_distinct_free_cells()
+    {
+        var (fight, me, _, _) = Party();
+        var draw = Does(EffectAction.GroupOnCells, EffectTargets.Anybody, 2, 0) with
+        {
+            Area = AreaShape.Nothing, Criterion = "GetDistanceBetweenCasterAndTarget() <= 1",
+        };
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
+        var spell = Spell(draw) with
+        {
+            Inside = _ => [call],
+            SummonOf = (id, level) => new Challenger(0, ActorKind.Monster, id, level, default) { Health = 10 },
+        };
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        var called = fight.Fighters.Where(f => f.Summoner == me).Select(f => f.Cell).ToArray();
+        Assert.Equal(2, called.Distinct().Count());
+        Assert.All(called, cell => Assert.Equal(1, Arena.Distance(me.Cell, cell)));
+    }
+
+    [Fact]
+    public void A_global_draw_can_exclude_a_zone_and_pick_the_remaining_free_cells()
+    {
+        var (fight, me, _, _) = Party();
+        var taken = new Cell(1, 0, 0);
+        Leave(fight, me, 11, taken);
+        var draw = Does(EffectAction.GroupOnCells, EffectTargets.Anybody, 5, 0, 1) with
+        {
+            Area = AreaShape.Nothing,
+            Criterion = "IsTargetCellFree() and not CellContainsSpecificEffectArea(11) and GetDistanceBetweenCasterAndTarget() <= 1",
+        };
+        var put = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 12);
+        var row = new GroundArea(12, "GLYPH") { Shape = AreaShape.Point, Times = -1 };
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [put], AreaOf = _ => row }).Go(me, me.Cell);
+        var cells = fight.Zones.Where(z => z.Row.Id == 12).Select(z => z.Cell).ToHashSet();
+        Assert.True(cells.SetEquals(fight.Arena.Around(me.Cell).Except([taken])));
+    }
+
+    [Theory]
+    [InlineData(0, EffectTargets.Anybody)]
+    [InlineData(2, EffectTargets.InArea)]
+    public void A_missing_shape_does_not_expand_an_unbounded_or_local_draw(int count, EffectTargets targets)
+    {
+        var (fight, me, _, _) = Party();
+        var draw = Does(EffectAction.GroupOnCells, targets, count, 0) with { Area = AreaShape.Nothing };
+        var hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 2);
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] }).Go(me, me.Cell);
+        Assert.Equal(100, me.Health);
+    }
+
+    [Fact]
     public void The_border_test_filters_empty_candidates_but_requires_a_real_cell()
     {
         var (fight, me, _, _) = Party();

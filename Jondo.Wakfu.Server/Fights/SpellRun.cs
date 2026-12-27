@@ -225,9 +225,20 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 var steps = effect.Criterion.Contains("HasValidPathToTarget", StringComparison.OrdinalIgnoreCase)
                     ? FightQuestions.StepsFrom(fight, scene.Caster.Cell) : null;
                 bool zones = effect.Targets.HasFlag(EffectTargets.EffectArea);
-                IEnumerable<Cell> cells = effect.Area == AreaShape.Nothing && (zones || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase))
-                    ? fight.Zones.Select(zone => zone.Cell).Distinct()
-                    : AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>();
+                // A bounded draw with no local shape can target the whole arena. In particular,
+                // excluding a glyph must still leave cells with no glyph eligible.
+                bool global = most > 0 && effect.Area == AreaShape.Nothing && effect.Targets == EffectTargets.Anybody;
+                IEnumerable<Cell> cells;
+                if (global)
+                {
+                    cells = fight.Arena.Nearest(scene.Cell);
+                    if (Within(effect, scene.Level).FirstOrDefault()?.Action is EffectAction.Summon or EffectAction.TeleportCaster)
+                        cells = cells.Where(fight.IsFree);
+                }
+                else if (effect.Area == AreaShape.Nothing && (zones || effect.Criterion.Contains("CellContainsSpecificEffectArea", StringComparison.OrdinalIgnoreCase)))
+                    cells = fight.Zones.Select(zone => zone.Cell).Distinct();
+                else
+                    cells = AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>();
                 // Several zones can share a cell. Pick one that satisfies the condition, once per cell.
                 IEnumerable<Scene> Eligible()
                 {
