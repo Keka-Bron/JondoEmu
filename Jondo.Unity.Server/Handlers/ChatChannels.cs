@@ -47,6 +47,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var (text, channel, links) = request;
             if (string.IsNullOrWhiteSpace(text) || !Enum.IsDefined(channel) ||
+                await IvoryExchange.Confirm(speaker, text) ||
                 await CommandHandler.TryHandleAsync(speaker, text)) return;
 
             long me = speaker.CharacterId;
