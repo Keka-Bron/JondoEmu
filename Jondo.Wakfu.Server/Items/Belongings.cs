@@ -7,7 +7,7 @@ namespace Jondo.Wakfu.Server.Items;
 /// What a character has: its bags with what there is in them and its equipment. Every change is kept at once and given
 /// back as the news of it for the client.
 /// </summary>
-public sealed class Belongings
+public sealed partial class Belongings
 {
     /// <summary>The bag everybody has from the start; the others have places of their own, apart those made for some things only.</summary>
     public const int Pockets = 2175;
@@ -439,6 +439,8 @@ public sealed class Belongings
 
     private void Keep()
     {
+        if (_preview)
+            return;
         if (_changed.Count + _gone.Count > 0)
             _store.Save(_changed.Where(_items.ContainsKey).Select(uid => _items[uid]), _gone);
         _changed.Clear();

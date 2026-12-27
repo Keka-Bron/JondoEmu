@@ -177,17 +177,6 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         return true;
     }
 
-    /// <summary>Hands an item, or some of it, from one player to another who has room for it.</summary>
-    public async Task HandAsync(WakfuConnection from, WakfuConnection to, long uid, int quantity)
-    {
-        if (from.Belongings is not { } giver || to.Belongings is not { } taker || giver.Find(uid) is not { } item)
-            return;
-        quantity = Math.Min(quantity, item.Quantity);
-        await from.SendAsync(new InventoryChanges(giver.Remove(uid, quantity), Announced: true));
-        OwnedItem given = item with { Uid = quantity == item.Quantity ? uid : store.NextUid(), Owner = taker.Owner, Quantity = quantity, Locked = false };
-        await to.SendAsync(new InventoryChanges(taker.Add(item.Kind, quantity, out _, given), Announced: true));
-    }
-
     /// <summary>Takes an item out of the bags of a player to keep it somewhere else.</summary>
     public async Task<OwnedItem?> TakeOutAsync(WakfuConnection client, long uid)
     {

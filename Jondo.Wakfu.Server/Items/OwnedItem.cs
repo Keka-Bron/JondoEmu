@@ -62,6 +62,10 @@ public interface IWakfuItems
     /// <summary>Keeps some items as they are now and forgets others, all or none.</summary>
     void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone);
 
+    /// <summary>Move both purses and the affected stacks in a single transaction.</summary>
+    bool Exchange(long first, long second, long offered, long returned,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after);
+
     /// <summary>The purse is of the account, whichever its character.</summary>
     long Kamas(long accountId);
 

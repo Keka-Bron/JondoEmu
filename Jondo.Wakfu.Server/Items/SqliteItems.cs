@@ -73,6 +73,12 @@ public sealed class SqliteItems : IWakfuItems
     {
         using SqliteConnection db = Open();
         using SqliteTransaction all = db.BeginTransaction();
+        Save(db, all, changed, gone);
+        all.Commit();
+    }
+
+    private static void Save(SqliteConnection db, SqliteTransaction all, IEnumerable<OwnedItem> changed, IEnumerable<long> gone)
+    {
         foreach (long uid in gone)
             Run(db, all, "DELETE FROM WakfuItems WHERE Uid = $uid", ("$uid", uid));
         foreach (OwnedItem item in changed)
@@ -82,7 +88,37 @@ public sealed class SqliteItems : IWakfuItems
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
                 ("$sockets", TextOf(item)), ("$locked", item.Locked),
                 ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)), ("$companion", item.Companion is { } experience ? experience : DBNull.Value));
-        all.Commit();
+    }
+
+    public bool Exchange(long first, long second, long offered, long returned,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    {
+        if (first == second || offered < 0 || returned < 0)
+            return false;
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        bool Move(long account, long debit, long credit)
+        {
+            if (debit == 0 && credit == 0)
+                return true;
+            Run(db, transaction, "INSERT OR IGNORE INTO WakfuPurses VALUES ($account, 0)", ("$account", account));
+            return Run(db, transaction, """
+                UPDATE WakfuPurses SET Kamas = Kamas - $debit + $credit
+                WHERE AccountId = $account AND Kamas >= $debit AND Kamas - $debit <= $limit
+                """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
+        }
+        if (!Move(first, offered, returned) || !Move(second, returned, offered))
+            return false;
+        foreach (var old in before)
+            if (Run(db, transaction, """
+                DELETE FROM WakfuItems WHERE Uid = $uid AND Owner = $owner AND Kind = $kind
+                    AND Quantity = $quantity AND Bag = $bag AND Place = $place
+                """, ("$uid", old.Uid), ("$owner", old.Owner), ("$kind", old.Kind), ("$quantity", old.Quantity),
+                ("$bag", old.Bag), ("$place", old.Place)) != 1)
+                return false;
+        Save(db, transaction, after, []);
+        transaction.Commit();
+        return true;
     }
 
     public long Kamas(long accountId)
