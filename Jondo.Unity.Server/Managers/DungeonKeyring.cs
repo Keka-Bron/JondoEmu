@@ -102,6 +102,30 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // A single indexed lookup for the whole tooltip, not one query per key.
+        internal static HashSet<int> SpentDungeons(long characterId, DateTime now)
+        {
+            var spent = new HashSet<int>();
+            if (characterId <= 0) return spent;
+            try
+            {
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT DungeonId FROM CharacterKeyring WHERE CharacterId = $c AND Week = $w;";
+                command.Parameters.AddWithValue("$c", characterId);
+                command.Parameters.AddWithValue("$w", WeekKey(now));
+                using var reader = command.ExecuteReader();
+                while (reader.Read()) spent.Add(reader.GetInt32(0));
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Dungeon] Could not read the keyring inventory: {ex.Message}");
+                spent.Clear();
+            }
+            return spent;
+        }
+
         // A fresh order from Félix restores only the assigned dungeon's spent entry.
         internal static void RestoreFreeEntry(long characterId, int dungeonId)
         {

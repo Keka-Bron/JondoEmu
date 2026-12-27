@@ -10,7 +10,48 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
     internal InventoryContentEvent Snapshot(SessionState state)
         // The invisible items (type 203) are in the bag but not in the list: the client would show them.
         => new(state.Kamas, state.EquipmentItems.Values.Where(item => !InvisibleItems.Conceal(item.Template, item.Uid))
-            .Select(item => InventoryItem(item, state.Language)).ToArray());
+            .Select(item => item.Template == Handlers.DungeonHandler.Keyring
+                ? KeyringItem(state, item, DateTime.Now)
+                : InventoryItem(item, state.Language)).ToArray());
+
+    // Effect 814 on item 10207 names a key by its template id. Keep the saved list
+    // intact so Tuesday and a renewed Kwismas order can bring those lines back.
+    internal static IEnumerable<Equipment.ItemEffect> AvailableKeys(IEnumerable<Equipment.ItemEffect> stored,
+        IReadOnlySet<int> spent, IReadOnlyDictionary<int, DungeonManager.Dungeon> catalogue)
+    {
+        if (spent.Count == 0) return stored;
+        var hidden = new HashSet<long>();
+        foreach (int id in spent)
+        {
+            if (!catalogue.TryGetValue(id, out var dungeon) || !dungeon.OnKeyring) continue;
+            foreach (var (key, _) in dungeon.Required)
+            {
+                // A deeper room may require another dungeon's key as well (Blops,
+                // Minotoror). Its own entry must not hide the outer door's key.
+                if (dungeon.Required[0].Item != key && catalogue.Values.Any(other =>
+                    other.OnKeyring && other.Required.Count > 0 && other.Required[0].Item == key)) continue;
+                hidden.Add(key);
+            }
+        }
+        return stored.Where(effect => effect.Effect != 814 || !hidden.Contains(effect.Value));
+    }
+
+    private ObjectItemInventory KeyringItem(SessionState state, Equipment.Item item, DateTime now)
+    {
+        var spent = DungeonKeyring.SpentDungeons(state.CharacterId, now);
+        state.KeyringRefreshAt = spent.Count == 0 ? null : DungeonKeyring.NextReset(now);
+        var visible = AvailableKeys(item.Effects, spent, DungeonManager.All);
+        return new(item.Position, false, Item(item.Template, visible, item.Quantity, item.Uid, state.Language));
+    }
+
+    internal static async Task RefreshKeyringAsync(GameSession session)
+    {
+        var state = session.State;
+        state.KeyringRefreshAt = null;
+        var now = DateTime.Now;
+        foreach (var item in state.EquipmentItems.Values.Where(i => i.Template == Handlers.DungeonHandler.Keyring).ToArray())
+            await session.SendAsync(new ObjectModifiedEvent(FromCatalogue.KeyringItem(state, item, now)));
+    }
 
     internal ObjectItemInventory InventoryItem(Equipment.Item item, string? language = null)
         => new(item.Position, false, Item(item.Template, item.Effects, item.Quantity, item.Uid, language));
