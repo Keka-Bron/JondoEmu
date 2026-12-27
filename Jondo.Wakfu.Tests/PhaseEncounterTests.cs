@@ -16,6 +16,52 @@ public sealed class PhaseEncounterTests
     private static readonly SpellEffect Call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_speed_bonus_closes_only_a_lost_turn_in_an_ongoing_fight(bool lethal, bool ally)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var peer = new TcpClient();
+        await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var socket = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var second = first with { Id = 2, Initiative = 50 };
+        var enemy = monster.Who with { Properties = [FightProperty.HasNoTurns] };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), ally ? [first, second] : [first], [enemy],
+            new HandClock(), _ => Task.CompletedTask)
+        {
+            Overheard = told.Add, Bonuses = [7],
+            BonusOf = (_, _) => Spell(Does(EffectKind.FireDamage, EffectTargets.Caster, lethal ? 500 : 1)),
+        };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        for (int i = 0; i < (ally ? 4 : 2); i++)
+            await fight.PassAsync(client);
+        Assert.Equal(first.Id, fight.Current?.Id);
+        Assert.Contains(told.OfType<SpeedBonusOffer>(), offer => offer.FighterId == first.Id);
+        told.Clear();
+        await fight.TakeBonusAsync(client, first.Id, 7);
+        Assert.Equal(!lethal, fight.Fighters[0].Alive);
+        Assert.Equal(lethal && !ally, fight.Over);
+        if (lethal && ally)
+        {
+            Assert.Equal(first.Id, Assert.Single(told.OfType<FighterTurnEnd>()).FighterId);
+            Assert.Equal(second.Id, fight.Current?.Id);
+        }
+        else
+        {
+            Assert.Empty(told.OfType<FighterTurnEnd>());
+            if (!lethal)
+                Assert.Equal(first.Id, fight.Current?.Id);
+        }
+    }
+
+    [Theory]
     [InlineData("enemy")]
     [InlineData("summon")]
     [InlineData("ground")]

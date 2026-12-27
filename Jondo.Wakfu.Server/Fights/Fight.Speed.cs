@@ -61,7 +61,8 @@ public sealed partial class Fight
         _setOff = 0;
         new SpellRun(this, taken).Go(fighter, fighter.Cell);
         Tell(new FightActionsEnd(Id));
-        Finish();
+        if (!Finish() && Current is { Alive: false })
+            EndTurn();
     });
 
     private SpeedGauge Speed()
