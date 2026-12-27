@@ -6,6 +6,41 @@ namespace Jondo.Unity.Tests.World;
 
 public class IvoryColumnTests
 {
+    [Theory]
+    [InlineData(4, 528, 0)]
+    [InlineData(103, 528, 0)]
+    [InlineData(166, 700, 1)]
+    [InlineData(164, 537, 2)]
+    [InlineData(453, 460, 3)]
+    [InlineData(538, 494, -1)]
+    public void MapEachDungeonToItsColumn(int exterior, int dungeon, int index)
+    {
+        Assert.Equal(index, IvoryColumns.Area(exterior));
+        Assert.Equal(index, IvoryColumns.Area(dungeon));
+    }
+
+    [Theory]
+    [InlineData(252, 118)]
+    [InlineData(2960, 211)]
+    [InlineData(180, 64)]
+    [InlineData(1027, 1022)]
+    public void OneBonusPerVictoryAndNoneForBossAlone(int boss, int monster)
+    {
+        var defeated = new Dictionary<int, int> { [boss] = 1, [0] = 3, [-1] = 2 };
+        int rolls = 0;
+        double Roll() { rolls++; return 0.005; }
+        int Count(double chance) => IvoryColumns.Lights(defeated, id => id == boss, chance, Roll);
+        Assert.Equal(0, Count(100));
+        defeated[monster] = 3;
+        Assert.Equal(3, Count(0));
+        Assert.Equal(3, Count(101));
+        Assert.Equal(0, rolls);
+        Assert.Equal(13, Count(1));
+        Assert.Equal(1, rolls);
+        Assert.Equal(3, Count(0.5));
+        Assert.Equal(2, rolls);
+    }
+
     [Fact]
     public void VisitEachSiteBeforeLightingAndReturnToFinish()
     {

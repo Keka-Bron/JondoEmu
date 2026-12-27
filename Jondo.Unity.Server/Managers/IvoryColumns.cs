@@ -24,7 +24,12 @@ internal static class IvoryColumns
 
     internal static int Area(int subarea) => subarea switch
     {
-        4 or 103 => 0, 166 => 1, 164 => 2, 453 => 3, _ => -1
+        // Each dungeon has its own subarea, distinct from the map at its entrance.
+        4 or 103 or 528 => 0, // Amakna and Blacksmith Dungeon
+        166 or 700 => 1,      // Moon and Kanniball Village
+        164 or 537 => 2,      // Wabbit and Wa Wabbit's Castle
+        453 or 460 => 3,      // Otomai and Grotto Hesque
+        _ => -1
     };
 
     internal static int Stage(long map, IReadOnlySet<int> marks, Func<int,long> balance)
@@ -47,12 +52,22 @@ internal static class IvoryColumns
 
     private static long Balance(int i) => Achievements.Tally("Iv", i + 1);
 
+    internal static int Lights(IReadOnlyDictionary<int,int> defeated, Func<int,bool> boss,
+        double bonusPercent, Func<double> roll)
+    {
+        int amount = defeated.Where(p => p.Key > 0 && p.Value > 0 && !boss(p.Key)).Sum(p => p.Value);
+        if (amount > 0 && bonusPercent is > 0 and <= 100 && roll() * 100 < bonusPercent)
+            amount += 10;
+        return amount;
+    }
+
     internal static void Won(long map, IReadOnlyDictionary<int,int> defeated)
     {
         if (!Active(DateTimeOffset.UtcNow)) return;
         int i = Area(MapManager.GetMapInfo(map)?.SubAreaId ?? 0);
         if (i < 0 || !SessionContext.State.ElementsUsed.Contains(Plan)) return;
-        int amount = defeated.Where(p => p.Key > 0 && p.Value > 0 && !DungeonManager.IsBoss(p.Key)).Sum(p => p.Value);
+        int amount = Lights(defeated, DungeonManager.IsBoss, EventSettings.Current.IvoryBonusPercent,
+            Random.Shared.NextDouble);
         if (amount > 0) Achievements.SetTally("Iv", i + 1, Balance(i) + amount);
     }
 
