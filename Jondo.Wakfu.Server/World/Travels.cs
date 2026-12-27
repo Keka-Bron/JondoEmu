@@ -55,6 +55,15 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         _ => false,
     };
 
+    internal IEnumerable<(WorldElement Door, TeleporterExit Exit)> Doors(long world)
+    {
+        if (scenery.Elements is { } elements)
+            foreach (var element in elements.Of(world).Values)
+                if (element.Kind == ElementKind.Teleporter && int.TryParse(element.Parameter, out int id) && _teleporters.TryGetValue(id, out var teleporter))
+                    foreach (var exit in teleporter.Exits)
+                        yield return (element, exit);
+    }
+
     private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {
         TeleporterUseRequest request = TeleporterUseRequest.Read(body);

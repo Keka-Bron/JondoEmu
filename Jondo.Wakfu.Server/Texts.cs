@@ -25,7 +25,7 @@ internal static class Texts
     public static string Reported(string language, string by, string who) => In(language,
         $"{by} says that {who} is played by a machine.", $"{by} dice que a {who} lo juega una máquina.", $"{by} dit que {who} est joué par une machine.", $"{by} diz que {who} é jogado por uma máquina.");
 
-    private static string In(string language, string en, string es, string fr, string pt) => language switch
+    internal static string In(string language, string en, string es, string fr, string pt) => language switch
     {
         "es" => es,
         "fr" => fr,

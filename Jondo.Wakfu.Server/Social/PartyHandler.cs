@@ -85,7 +85,13 @@ public sealed class PartyHandler : IAsyncDisposable
         };
     }
 
-    private async Task InviteAsync(WakfuConnection client, PartyInviteRequest asked)
+    internal int Seats(WakfuConnection client)
+    {
+        lock (_gate)
+            return Most - (_parties.GetValueOrDefault(client)?.Count ?? 1);
+    }
+
+    internal async Task InviteAsync(WakfuConnection client, PartyInviteRequest asked)
     {
         WakfuConnection? other = asked.Name is { } name ? _population.Named(name) : _population.Everybody().FirstOrDefault(each => each.Character?.Id == asked.CharacterId);
         int error = 0;
