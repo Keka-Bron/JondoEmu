@@ -80,7 +80,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.IsOnCells(effect))
         {
             Outcome result = OnCell(effect, scene, Deepest);
-            return !TestsEachCell(effect) || result.Done;
+            return result.Done || (!TestsEachCell(effect) && !MovesCaster(effect));
         }
         return target is not null && OnTarget(effect, scene, target, Deepest).Done;
     }
@@ -204,14 +204,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         "IsOnBorderCell", "IsInAlignment", "IsInDiagonal", "GetDistanceBetweenCasterAndTarget", "GetDistanceToClosestSpecificArea",
         "GetDistanceBetweenTargetAndNearestAllyBeacon", "\"target\"", "'target'"];
 
+    private static bool MovesCaster(SpellEffect effect) =>
+        effect.Action is EffectAction.TeleportCaster or EffectAction.Approach or EffectAction.GoAway;
+
     /// <summary>What needs a place more than somebody on it.</summary>
     private Outcome OnCell(SpellEffect effect, Scene scene, int deep)
     {
+        // The selected cell is a destination. The fighter affected by the move is the caster.
+        if (MovesCaster(effect))
+            return OnTarget(effect, scene, scene.Caster, deep);
         switch (effect.Action)
         {
-            case EffectAction.TeleportCaster or EffectAction.Approach or EffectAction.GoAway:
-                // The selected cell is a destination. The fighter affected by the move is the caster.
-                return OnTarget(effect, scene, scene.Caster, deep);
             case EffectAction.GroupOnCells:
                 int most = ValueOf(effect, 0, scene.Level) ?? 0;
                 bool needsSomebody = ValueOf(effect, 1, scene.Level) != 0;
@@ -360,21 +363,22 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         target = what.Target ?? target;                  // somebody may have come in between
         if (!Eligible(target))
             return default;
-        Outcome outcome;
-        if (effect.Action is EffectAction.TeleportCaster or EffectAction.Approach or EffectAction.GoAway)
+        if (MovesCaster(effect) && (target != caster || fight.Over))
+            return default;
+        bool? moved = effect.Action switch
         {
-            if (target != caster || fight.Over)
-                return default;
-            bool moved = effect.Action switch
-            {
-                EffectAction.TeleportCaster => fight.Teleport(caster, caster, scene.Cell, effect),
-                EffectAction.Approach => fight.Approach(caster, scene.Cell, what.Value, effect),
-                _ => fight.GoAway(caster, scene.Cell, what.Value, effect),
-            };
-            if (!moved)
-                return default;
-            outcome = new Outcome(true);
-        }
+            EffectAction.TeleportCaster => fight.Teleport(caster, caster, scene.Cell, effect),
+            EffectAction.Approach => fight.Approach(caster, scene.Cell, what.Value, effect),
+            EffectAction.GoAway => fight.GoAway(caster, scene.Cell, what.Value, effect),
+            EffectAction.Push => fight.Shove(caster, target, what.Value, effect),
+            EffectAction.Pull => fight.Shove(caster, target, -what.Value, effect),
+            EffectAction.Swap => fight.Swap(caster, target, effect),
+            EffectAction.TeleportTarget => fight.Teleport(caster, target, scene.Cell, effect),
+            _ => null,
+        };
+        Outcome outcome;
+        if (moved is { } didMove)
+            outcome = new Outcome(didMove);
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother)
             outcome = Gather(effect, scene with { Cell = target.Cell }, target, deep);
@@ -384,8 +388,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // Check the final amount because an interrupt can change the recipient or its gauge.
         if (effect.Action is EffectAction.PutState or EffectAction.TakeState && outcome.Value == 0)
             return default;
-        if (outcome.Value == 0 && RequiresGaugeChange(effect))
-            what.SkipGaugeChange(effect);
+        if (moved == false || outcome.Value == 0 && RequiresGaugeChange(effect))
+            what.SkipChange(effect);
         what.Value = outcome.Value;
         fight.Raise(what, Moment.AfterDoing);
         if (batch is null)
@@ -521,15 +525,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return fight.PutOn(caster, target, effect, amount, turns, scene.State, scene.From, shown: !scene.IsOwn);
             case EffectAction.MostGain or EffectAction.MostLoss when effect.Values.Count > 1:
                 return fight.PutOn(caster, target, effect, ValueOf(effect, 1, scene.Level) ?? 0, turns, scene.State, scene.From, shown: !scene.IsOwn);
-            case EffectAction.Push or EffectAction.Pull:
-                fight.Shove(caster, target, effect.Action == EffectAction.Push ? amount : -amount, effect);
-                return 0;
-            case EffectAction.Swap:
-                fight.Swap(caster, target, effect);
-                return 0;
-            case EffectAction.TeleportTarget:
-                fight.Teleport(caster, target, scene.Cell, effect);
-                return 0;
             case EffectAction.Turn:
                 fight.Turn(caster, target, effect, amount);
                 return 0;

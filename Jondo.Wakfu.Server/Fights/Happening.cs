@@ -20,11 +20,11 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 {
     public IReadOnlySet<int> Ids { get; private set; } = ids;
 
-    /// <summary>An attempted transfer may still signal its own scripted events.</summary>
-    public void SkipGaugeChange(SpellEffect effect)
+    /// <summary>An attempted transfer or move may still signal its own scripted events.</summary>
+    public void SkipChange(SpellEffect effect)
     {
         // A table row can repeat the standard change id alongside an unrelated signal.
-        int change = FightEvent.GaugeChange(effect);
+        int change = FightEvent.ChangeOf(effect);
         if (change > 0)
             Ids = Ids.Where(id => id != change).ToHashSet();
     }
@@ -136,7 +136,7 @@ public static class FightEvent
         return ids;
     }
 
-    internal static int GaugeChange(SpellEffect effect) =>
+    internal static int ChangeOf(SpellEffect effect) =>
         effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss ? StatEvent(effect) : Movement(effect.Action);
 
     private static int StatEvent(SpellEffect effect) =>

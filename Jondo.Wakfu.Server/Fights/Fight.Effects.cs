@@ -265,12 +265,12 @@ public sealed partial class Fight
     }
 
     /// <summary>Pushes somebody away from another, or pulls it closer with a number below zero, until something is in the way.</summary>
-    internal void Shove(Fighter from, Fighter who, int cells, SpellEffect effect)
+    internal bool Shove(Fighter from, Fighter who, int cells, SpellEffect effect)
     {
         if (!CanShove(from, who, cells))
-            return;
+            return false;
         (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
-        Slide(from, who, effect, Math.Abs(cells), at => (at.X + x, at.Y + y));
+        return Slide(from, who, effect, Math.Abs(cells), at => (at.X + x, at.Y + y));
     }
 
     /// <summary>Brings somebody near a cell, as far as it can and leaving some cells between.</summary>
@@ -339,16 +339,17 @@ public sealed partial class Fight
         return true;
     }
 
-    internal void Swap(Fighter caster, Fighter other, SpellEffect effect)
+    internal bool Swap(Fighter caster, Fighter other, SpellEffect effect)
     {
         if (caster == other || caster.CarriedBy is not null || other.CarriedBy is not null
             || ResistsMovement(caster) || ResistsMovement(other))
-            return;
+            return false;
         (caster.Cell, other.Cell) = (other.Cell, caster.Cell);
         Tell(Of(caster, other, effect, 0) with { Lands = caster.Cell, OtherLands = other.Cell });
         (Cell first, Cell second) = (other.Cell, caster.Cell);
         Moved(caster, first);
         Moved(other, second);
+        return true;
     }
 
     /// <summary>Puts on somebody a characteristic that is not its own; without turns to last, or a state behind, it is for good.</summary>
