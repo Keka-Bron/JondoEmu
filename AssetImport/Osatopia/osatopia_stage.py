@@ -43,6 +43,21 @@ def insert_spells(conn,data):
              r['initialCooldown'],r['globalCooldown'],r['minCastInterval'],r['maxStack'],r['spellBreed'],
              r['statesCriterion'],server_effects(r,'criticalEffect')))
 
+def insert_items(conn, rows):
+    for row in rows:
+        clean={k:array(v) if isinstance(v,list) else v for k,v in row.items()}
+        clean['criterions']=row['criteria']
+        clean['criterionsTarget']=row['criteriaTarget']
+        effects=[]
+        for effect in row['possibleEffects']:
+            rid=conn.execute('select coalesce(max(Rid),0)+1 from ItemEffects').fetchone()[0]
+            conn.execute('insert into ItemEffects(Rid,EffectId,DiceNum,DiceSide,Value) values(?,?,?,?,?)',
+                         (rid,effect['effectId'],effect['diceNum'],effect['diceSide'],effect['value']))
+            effects.append({'rid':rid})
+        clean['possibleEffects']=array(effects)
+        conn.execute('insert into ItemTemplates(Id,NameId,Type,Data) values(?,?,?,?)',
+                     (row['id'],row['nameId'],row['typeId'],encode(clean)))
+
 def stage(conn, data):
     if data.get("deck"):
         conn.execute("CREATE TABLE OsatopiaTeam(CharacterId INTEGER NOT NULL, Slot INTEGER NOT NULL CHECK(Slot BETWEEN 0 AND 5), Item INTEGER NOT NULL, PRIMARY KEY(CharacterId,Slot), UNIQUE(CharacterId,Item))")
@@ -70,19 +85,7 @@ def stage(conn, data):
                     (row['id'],row['nameId'],row['look'],encode(clean['grades']),encode(clean['spells'])))
             conn.execute('insert into '+table+'(Id,NameId,Look,Data) values(?,?,?,?)',
                          (row['id'],row['nameId'],row['look'],encode(clean)))
-    for row in data['items']:
-        clean={k:array(v) if isinstance(v,list) else v for k,v in row.items()}
-        clean['criterions']=row['criteria']
-        clean['criterionsTarget']=row['criteriaTarget']
-        effects=[]
-        for effect in row['possibleEffects']:
-            rid=conn.execute('select coalesce(max(Rid),0)+1 from ItemEffects').fetchone()[0]
-            conn.execute('insert into ItemEffects(Rid,EffectId,DiceNum,DiceSide,Value) values(?,?,?,?,?)',
-                         (rid,effect['effectId'],effect['diceNum'],effect['diceSide'],effect['value']))
-            effects.append({'rid':rid})
-        clean['possibleEffects']=array(effects)
-        conn.execute('insert into ItemTemplates(Id,NameId,Type,Data) values(?,?,?,?)',
-                     (row['id'],row['nameId'],row['typeId'],encode(clean)))
+    insert_items(conn, data['items'])
     if data.get('season')==7:
         return
     r=data['recipe']

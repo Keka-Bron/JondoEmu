@@ -29,6 +29,16 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def check_tempoton(db, name_id):
+    reward = db.execute("SELECT NameId, Type, Data FROM ItemTemplates WHERE Id=20763").fetchall()
+    need(len(reward) == 1 and reward[0][:2] == (name_id, 131), "Missing Tempoton")
+    data = json.loads(reward[0][2])
+    need(data["iconId"] == 148014 and data["exchangeable"] is False, "Wrong token or binding")
+    rid, = data["possibleEffects"]["Array"]
+    effects = db.execute("SELECT EffectId FROM ItemEffects WHERE Rid=?", (rid["rid"],)).fetchall()
+    need(effects == [(981,)], "Missing account binding")
+
+
 def need(ok, what):
     if not ok:
         raise ValueError(what)
@@ -68,6 +78,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         run("osatopia_stage.py", base_db, vii, early)
         db7 = sqlite3.connect(early.resolve().as_uri() + "?mode=ro", uri=True)
         try:
+            check_tempoton(db7, 100782872)
             need(db7.execute("select Look from NpcTemplates where id=5552").fetchone()[0] ==
                  next(p["look"] for p in first["npcs"] if p["id"]==5552), "Wrong NPC look")
             for row in first["spells"]:
@@ -117,6 +128,7 @@ def verify(repo, archive_vii, archive, base_db, client):
         run("osatopia_stage.py", base_db, catalog, db, "--test-incarnam")
         con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
         try:
+            check_tempoton(con, 782872)
             need(con.execute("pragma quick_check").fetchone() == ("ok",), "Bad world database")
             need(con.execute("select count(*) from OsatopiaTeam").fetchone() == (0,),
                  "New team table missing or prepopulated")

@@ -72,7 +72,8 @@ def build(z):
     # four monsters. Its label and super-race are inferred from the same ZIP.
     check(fr['959506']=="Monstres d'Osatopia",'Unexpected race label')
     race=dict(id=248, nameId=959506, superRaceId=43, monsters=[m['id'] for m in creatures])
-    data=dict(revision=REVISION, season=7, deck=forms, monsters=creatures, items=inventory,
+    items[20763]["tooltipExpirationDate"] = None
+    data=dict(revision=REVISION, season=7, deck=forms, monsters=creatures, items=inventory + [items[20763]],
               types=[types[225],types[261]], races=[race], superRace=read(z,'MonsterSuperRaces')[43],
               spells=[spells[i] for i in sorted(used)], levels=[rank(i) for i in sorted(used)],
               npcs=[actors[i] for i in (5552,6786,6787,6788,6789)], translations={},
@@ -110,5 +111,5 @@ if __name__=='__main__':
         from osatopia_sizes import adapt
         adapt(data,read(z,'Breeds'),args.breed_looks)
     with args.output.open('x',encoding='utf8') as out:
-        json.dump(data,out,ensure_ascii=False,separators=(',',':'))
+        json.dump(data,out,allow_nan=False,ensure_ascii=False,separators=(',',':'))
     print('VII:', {k:len(v) for k,v in data.items() if isinstance(v,list)})

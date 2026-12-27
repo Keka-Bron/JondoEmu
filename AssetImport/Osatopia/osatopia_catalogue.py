@@ -121,6 +121,9 @@ def pack(z):
         raise ValueError('Incomplete quest dependency set')
     def select(name, keys):
         table = read(z, name)
+        if name == "Items" and 20763 in keys:
+            # The archive uses NaN for the absent expiry date. Unity expects valid JSON.
+            table[20763]["tooltipExpirationDate"] = None
         return [table[k] for k in sorted(keys)]
     # Guard 5960 and the ordinary ingredients are already present in Unity.
     wild_items, fights = encounter_data(z, monsters)
@@ -146,7 +149,7 @@ def pack(z):
         raise ValueError('Missing dialogue translations')
     return dict(revision=REVISION, npcs=actors, translations=texts,
                 **fights,
-                items=select('Items', {27068,29338,28700,28702,28704,28706,29205,*range(27206,27210)} | wild_items),
+                items=select('Items', {20763,27068,29338,28700,28702,28704,28706,29205,*range(27206,27210)} | wild_items),
                 types=select('ItemTypes',{225,291,293}), recipe=read(z, 'Recipes','resultId')[29338],
                 alterations=select('Alterations',{29,30,31,*range(400,406)}),
                 temple=read(z,'MapPositions')[153092354])
@@ -159,5 +162,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
     with ZipFile(args.archive) as source:
         data = pack(source)
-    args.output.write_text(json.dumps(data, ensure_ascii=False, separators=(',',':')),encoding='utf8')
+    args.output.write_text(json.dumps(data, allow_nan=False,ensure_ascii=False, separators=(',',':')),encoding='utf8')
     print({k:len(v) for k,v in data.items() if isinstance(v,list)})

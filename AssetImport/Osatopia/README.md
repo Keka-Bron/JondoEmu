@@ -150,3 +150,19 @@ Dans la Dimension Éphémère, [Sophrie Louth](https://www.dofuspourlesnoobs.com
 [Le relevé de Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2) indique une restriction hors donjon pour le bonus 29. Le nom, la description et le champ de condition de l’archive fournie n’indiquent cette restriction que pour le 30. L’implémentation suit les données du client. L’effet reste acquis pendant les changements de zone, même quand son bonus est temporairement inactif. Les autres récompenses du calendrier restent à documenter.
 
 Le troc couvre les sept espèces d’Incarnam en version normale et Kroma. Le choix de la cellule de Joëlle est une estimation sur la carte de Sophrie.
+
+## Vagues des gardiens de donjon
+
+Les deux éditions utilisent la même table de trois vagues, sans modifier le catalogue du serveur classique. Au premier lancement d'un profil saisonnier, le serveur inscrit son ouverture en UTC dans `bases/temporis-opening.utc`. Conserver cette date avec la sauvegarde. Les vagues suivantes ouvrent après sept et quatorze jours révolus. Ce calcul en temps écoulé est une interprétation de la semaine indiquée dans le client.
+
+Une victoire rapporte au maximum une étape par gardien. Un joueur qui commence à la troisième semaine doit toujours remporter trois victoires. Une victoire pendant la première semaine ne compte jamais pour la deuxième. Les Blops et Gelées se cumulent par couleur. Pour Hanshi et Shihan ou les quatre Tynrils, tout le groupe doit être battu dans le même combat. Les niveaux minimaux viennent du catalogue 3.6.
+
+Les 348 succès correspondent à 366 objectifs de combat. Les libellés courts 7949 et 8420 citent Kardorim alors que le titre et la description désignent Dantinéa. Le serveur suit la description. Le troisième succès de Crocabulia et celui de Guerre réclament deux fois le premier succès dans les données brutes. Le second contrôle porte désormais sur la deuxième victoire.
+
+Le client Unity classique masque le coffre quand il ne reste que des succès Temporis. Pour ces 348 identifiants, le serveur appelle directement la procédure normale de remise de récompense. Les autres récompenses restent à réclamer normalement. Les anciens profils ont besoin de la fiche du Tempoton 20763 dans la base et dans le catalogue. Le générateur utilise les archives fournies, y compris l'effet 981 et l'icône 148014.
+
+Voir [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/temporis-osatopia2.html), [Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-arbre-de-progression-et-tempotons-de-temporis-8), [FAQ Ankama](https://support.ankama.com/hc/fr/articles/18047800581009--DOFUS-Temporis-VIII-Osatopia-2).
+
+Pour migrer un profil déjà utilisé, fermer son serveur et conserver une sauvegarde complète. Régénérer les deux catalogues et les icônes avec les scripts à jour. Pour chaque saison, lancer `python -B add_tempoton.py ANCIENNE_BASE NOUVEAU_CATALOGUE NOUVELLE_BASE`. Le script écrit dans un nouveau fichier, refuse de modifier une base déjà équipée et vérifie la saison. Déployer la copie validée et son catalogue ensemble. Conserver les journaux SQLite appartenant à la base d’origine avec celle-ci.
+
+Les tests automatiques parcourent les 348 succès et leurs paiements. En jeu, un personnage équipé de six Altérés a affronté le Bouftou Royal dans sa salle, avec accès accéléré, caractéristiques de test et dates d’ouverture décalées sur des copies distinctes. Les soldes successifs étaient de 3, 5 puis 6 Tempotons. Une seconde victoire la première semaine et une quatrième victoire après les trois vagues n’ont donné aucun Tempoton. Le premier paiement était manuel avant la correction du coffre. Les deux autres ont vérifié le versement automatique. Les 115 autres séries n’ont pas été rejouées une par une en jeu.

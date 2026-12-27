@@ -46,6 +46,7 @@ namespace Jondo.Unity.Server.Handlers
             // forgets them (the Gelatinous Dimension, DungeonPuddles).
             DungeonPuddles.AfterAWin(SessionContext.State.CharacterId, fight.RoleplayMapId, beaten);
 
+            TemporisWaves.Won(fight.RoleplayMapId, beaten);
             bool atLeastPlayerLevel = Achievements.HighLevelChallengeGroup(
                 ChallengeHandler.GroupLevel(fight), SessionContext.State.CharacterLevel);
             // La Source's adventure mode counts its own monsters beaten (Eb, Ek).
