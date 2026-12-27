@@ -1524,9 +1524,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             foreach (var (item, count) in items)
             {
-                // Each exchange of the four brooches rolls 6 to 30 prospecting anew.
-                // https://www.dofuspourlesnoobs.com/dofus-kaliptus.html
-                bool given = choice.Reply == 6628 && item == 8072 && count == 1
+                bool given = choice.RollsGift && count == 1
                     ? await Managers.Equipment.GiveRolledAsync(session, item)
                     : await Managers.QuestFollowers.GiveAsync(session.Stream, item, count);
                 if (!given)

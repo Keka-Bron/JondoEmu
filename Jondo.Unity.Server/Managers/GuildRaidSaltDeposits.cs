@@ -162,8 +162,8 @@ namespace Jondo.Unity.Server.Managers
                 DatabaseManager.RememberElement(id, SaltMark);
                 return;
             }
-            if (!member.State.ElementsUsed.Add(SaltMark)) return;
-            DatabaseManager.RememberElement(id, SaltMark);
+            // Whoever was away when it was earned has the mark and not the achievement: the next deposit tells them.
+            if (member.State.ElementsUsed.Add(SaltMark)) DatabaseManager.RememberElement(id, SaltMark);
             await Achievements.AfterMarkAsync(member, SaltMark);
         }
 

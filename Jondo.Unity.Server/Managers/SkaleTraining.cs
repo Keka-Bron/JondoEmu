@@ -17,6 +17,9 @@ internal static class SkaleTraining
     private const int FirstCard = 14938;
     private static readonly int[] Replies = { 19857, 19869, 19880, 19899, 19915, 19929 };
 
+    /// <summary>The quests of the ten years at the school.</summary>
+    internal static IEnumerable<int> Years => Enumerable.Range(1446, 10);
+
     internal static bool IsYear(int quest) => quest is >= 1446 and <= 1455;
     internal static bool IsRecruit(int npc) => npc >= FirstNpc && npc < FirstNpc + Replies.Length;
 

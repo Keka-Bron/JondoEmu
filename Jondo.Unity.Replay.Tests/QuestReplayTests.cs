@@ -179,12 +179,15 @@ namespace Jondo.Unity.Replay.Tests
             List<string> now;
             try
             {
+                // The operator opens Aerafal's season, which is shut: whoever is there then has to be there.
+                EventSettings.UseForTests(new EventSettings { AerafalUntil = DateTimeOffset.MaxValue });
                 LoadTheWorld();
                 now = QuestReplay.SaidByNobody().Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
             }
             finally
             {
                 Console.SetOut(console);
+                EventSettings.UseForTests(null);
                 Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
             }
             if (Environment.GetEnvironmentVariable("JONDO_REPLAY_WRITE") == "1") File.WriteAllLines(path, now);

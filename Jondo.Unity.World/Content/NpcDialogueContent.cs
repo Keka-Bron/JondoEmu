@@ -450,6 +450,9 @@ namespace Jondo.Unity.World.Content
         /// <summary>The NPC's offered food restores life outside combat ("restoresLife").</summary>
         public bool RestoresLife { get; init; }
 
+        /// <summary>What the reply gives has its effects rolled anew each time ("rolls"), as a thing just made.</summary>
+        public bool RollsGift { get; init; }
+
         /// <summary>The energy this reply costs ("spendsEnergy"), no more than is left; at none, the character dies.</summary>
         public int SpendsEnergy { get; init; }
 
@@ -1858,6 +1861,7 @@ namespace Jondo.Unity.World.Content
                             PhantomPhoenix = Number(choice, "phantom"),
                             Dies = choice.TryGetProperty("dies", out var dies) && dies.ValueKind == JsonValueKind.True,
                             RestoresLife = choice.TryGetProperty("restoresLife", out var restoresLife) && restoresLife.ValueKind == JsonValueKind.True,
+                            RollsGift = choice.TryGetProperty("rolls", out var rolls) && rolls.ValueKind == JsonValueKind.True,
                             Partial = choice.TryGetProperty("partial", out var partial)
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
@@ -2210,6 +2214,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.PhantomPhoenix != 0) writer.WriteNumber("phantom", choice.PhantomPhoenix);
                             if (choice.Dies) writer.WriteBoolean("dies", true);
                             if (choice.RestoresLife) writer.WriteBoolean("restoresLife", true);
+                            if (choice.RollsGift) writer.WriteBoolean("rolls", true);
                             if (choice.Partial) writer.WriteBoolean("partial", true);
                             if (choice.Forfeits != 0) writer.WriteNumber("forfeits", choice.Forfeits);
                             if (choice.SpendsEnergy != 0) writer.WriteNumber("spendsEnergy", choice.SpendsEnergy);
@@ -2472,7 +2477,7 @@ namespace Jondo.Unity.World.Content
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "sizeOnMap", "spendsEnergy", "stagings", "walksOff",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "rolls", "says", "shop", "showsNpc", "sizeOnMap", "spendsEnergy", "stagings", "walksOff",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "takesStack", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "unmarks", "verdict",
             "waited"
@@ -2519,7 +2524,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial", "restoresLife", "walksOff", "takesStack",
+            "endsMutation", "dies", "partial", "restoresLife", "rolls", "walksOff", "takesStack",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 
