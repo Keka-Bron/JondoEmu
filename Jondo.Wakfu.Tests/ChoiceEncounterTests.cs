@@ -1,0 +1,104 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+using static Jondo.Wakfu.Tests.TacticsTests;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class ChoiceEncounterTests
+{
+    private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
+
+    [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 6)]
+    public void A_blocked_pull_is_useful_only_if_its_secondary_mark_can_land(bool immune, int remaining)
+    {
+        var group = Does(EffectAction.Group, Enemy);
+        var pull = Does(EffectAction.Pull, EffectTargets.InArea, 2);
+        var mark = Does(EffectAction.PutState, EffectTargets.InArea, 14, 1, -1);
+        var spell = Spell(group) with
+        {
+            Inside = e => e == group ? [pull, mark] : [],
+            StateOf = id => new SpellState(id, 1) { Replaceable = true },
+        };
+        var (fight, me, _, enemy) = Party(spell);
+        enemy.Cell = new Cell(1, 0, 0);
+        if (immune)
+            enemy.Lasting.Add(new Lasting(1, mark, enemy, enemy, -1) { State = new SpellState(1, 1) { Immunities = [14] } });
+        MonsterMind.Play(fight, me);
+        Assert.Equal(remaining, me.ActionPoints);
+        Assert.Equal(!immune, enemy.InState(14) != null);
+        Assert.Equal(1, enemy.Cell.X);
+    }
+
+    [Theory]
+    [InlineData(EffectAction.GroupByDistance, 3)]
+    [InlineData(EffectAction.GroupByStat, 6)]
+    [InlineData(EffectAction.GroupByHealth, 5)]
+    [InlineData(EffectAction.GroupByLevel, 10)]
+    public void Preview_and_execution_agree_on_the_eligible_branch(int action, int expected)
+    {
+        SpellEffect conditional = action switch
+        {
+            EffectAction.GroupByStat => Does(action, Enemy, 0, 0, 1, 0, 0, 0, (int)FighterStat.ActionPoints, 0, 1),
+            EffectAction.GroupByHealth => Does(action, Enemy, 0, 0, 1, 0, 0, 0, 0, 20),
+            _ => Does(action, Enemy),
+        };
+        var (fight, me, _, enemy) = Party();
+        foreach (int need in new[] { expected + 1, expected })
+        {
+            var hit = Hit with { MinLevel = (short)need, MaxLevel = (short)need };
+            var spell = Spell(conditional) with { Inside = _ => [hit] };
+            var run = new SpellRun(fight, spell);
+            Assert.Equal(need == expected, run.CanAffect(me, enemy));
+            run.Go(me, enemy.Cell);
+        }
+        Assert.Equal(95, enemy.Health);
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(2, 90)]
+    public void Zero_repeats_are_not_an_attack(int count, int hp)
+    {
+        var group = Does(EffectAction.GroupTimes, Enemy, count);
+        var spell = Spell(group) with { Inside = _ => [Hit], PerTurn = 1 };
+        var (fight, me, _, enemy) = Party(spell);
+        MonsterMind.Play(fight, me);
+        Assert.Equal((hp, count > 0 ? 4 : 6), (enemy.Health, me.ActionPoints));
+    }
+
+    [Theory]
+    [InlineData(EffectAction.PutState, 3)]
+    [InlineData(EffectAction.TakeState, 1)]
+    public void Preview_tracks_cumulative_and_partial_state_changes_without_mutating_the_holder(int change, int need)
+    {
+        var update = Does(change, EffectTargets.Caster, 11, 1, -1);
+        var check = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 11, 1, 1, 0);
+        var state = new SpellState(11, 3) { Cumulative = true };
+        var spell = Spell(update, check) with
+        {
+            StateOf = _ => state, Inside = _ => [Hit with { MinLevel = (short)need, MaxLevel = (short)need }],
+        };
+        var (fight, me, _, enemy) = Party();
+        me.Lasting.Add(new Lasting(1, update, me, me, -1) { State = state, Level = 2 });
+        var run = new SpellRun(fight, spell);
+        Assert.True(run.CanAffect(me, enemy));
+        Assert.Equal(2, me.InState(11)!.Level);
+        run.Go(me, enemy.Cell);
+        Assert.Equal((need, 95), (me.InState(11)!.Level, enemy.Health));
+    }
+
+    [Fact]
+    public void A_boss_can_step_to_a_control_range_instead_of_walking_into_its_dead_zone()
+    {
+        var spell = Spell(Does(EffectAction.ArmorLoss, Enemy, 10)) with { MinRange = 2, MaxRange = 2 };
+        var (fight, me, _, enemy) = Party(spell);
+        enemy.Armor = 10;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((2, 0, 4), (Arena.Distance(me.Cell, enemy.Cell), enemy.Armor, me.ActionPoints));
+    }
+}

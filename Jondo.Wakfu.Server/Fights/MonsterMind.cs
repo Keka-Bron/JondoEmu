@@ -103,8 +103,15 @@ public static class MonsterMind
                 foreach (Fighter enemy in enemies)
                 {
                     var spell = fight.ResolveCast(self, known, enemy.Cell);
-                    if (Limited(spell) && fight.CanPay(self, spell, enemy.Cell) && fight.InReach(self, spell, self.Cell, enemy.Cell)
-                        && new SpellRun(fight, spell).CanAffect(self, enemy) && fight.MeetsCondition(self, spell, enemy.Cell))
+                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell) || !new SpellRun(fight, spell).CanAffect(self, enemy))
+                        continue;
+                    if (!fight.InReach(self, spell, self.Cell, enemy.Cell))
+                    {
+                        if (spell.MovementCost < self.MovementPoints && spell.Criterion.Length == 0 && known.Others.Count == 0)
+                            options.Add((enemy.Cell, spell));
+                        continue;
+                    }
+                    if (fight.MeetsCondition(self, spell, enemy.Cell))
                         return (enemy.Cell, spell);
                 }
         }
