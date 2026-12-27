@@ -375,7 +375,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (Percent(effect, level) && PartOf(effect, target) is { } has)
             amount = (int)(has / 100f * amount);
         if (effect.Action is EffectAction.SetHealth or EffectAction.LeastHealth && ValueOf(effect, effect.Values.Count - 1, level) == 1 && effect.Values.Count == (effect.Action == EffectAction.SetHealth ? 3 : 2))
-            amount = Blow.Round(target.MostHealth * amount / 100f);
+            amount = Blow.Percent(target.MostHealth, amount);
         if (effect.Action is EffectAction.HealthBoost or EffectAction.WakfuPointsBoost && amount < 0)
             amount = -amount * (scene.Cause?.Value ?? 0);    // as much as what set it off, or twice
         if (effect.Values.Count == 0 && What(effect.Action) is { } copied)
@@ -437,7 +437,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         switch (effect.Action)
         {
             case EffectAction.Raise:
-                return fight.Rise(caster, target, effect, effect.Values.Count > 0 ? Math.Max(1, Blow.Round(target.MostHealth * amount / 100f)) : 1);
+                return fight.Rise(caster, target, effect, effect.Values.Count > 0 ? Math.Max(1, Blow.Percent(target.MostHealth, amount)) : 1);
             case EffectAction.Carry:
                 fight.Carry(caster, target, effect);
                 return 0;
@@ -514,7 +514,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     return 0;
                 cause.Target = instead;
                 if (ValueOf(effect, 0, scene.Level) is >= 0 and var share)
-                    cause.Value = cause.Value * share / 100;
+                    cause.Value = Blow.TruncatedPercent(cause.Value, share);
                 return 0;
             case EffectAction.SetHealth when amount > 0:
                 bool most = ValueOf(effect, 1, scene.Level) == 1;
@@ -545,13 +545,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.ChangeValue when scene.Cause is { } cause:
                 int by = ValueOf(effect, 1, scene.Level) ?? 0;
                 bool replaces = ValueOf(effect, 2, scene.Level) is not (null or 0);
-                cause.Value = Math.Max(0, (amount, replaces) switch
-                {
-                    (0, false) => cause.Value + Blow.Round(cause.Value * by / 100f),
-                    (0, true) => Blow.Round(cause.Value * by / 100f),
-                    (_, false) => cause.Value + by,
-                    _ => by,
-                });
+                long change = amount == 0 ? Blow.Percent(cause.Value, by) : by;
+                cause.Value = (int)Math.Clamp((replaces ? 0 : cause.Value) + change, 0, int.MaxValue);
                 return 0;
             case EffectAction.Nothing when turns == 0 && !effect.EndsWithTurn:
                 fight.Play(caster, target, effect, scene.Cell);
@@ -635,7 +630,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 float For(int index) => index < effect.Values.Count ? effect.Values[index].At(scene.Level) : 0;
                 return Children(effect, scene with { Level = Blow.Round(action * For(6) + movement * For(7) + wakfu * For(8)) }, deep);
             case EffectAction.GroupWithValue:
-                return Children(effect, scene with { Forced = (scene.Cause?.Value ?? 0) * Says(6, 100) / 100 + Says(7, 0) }, deep);
+                return Children(effect, scene with { Forced = Blow.TruncatedPercent(scene.Cause?.Value ?? 0, Says(6, 100), Says(7, 0)) }, deep);
             case EffectAction.GroupByLot:
                 int from = Says(0, 1), to = Math.Max(from, Says(1, from));
                 return Children(effect, scene with { Level = from + fight.Next(to - from + 1) }, deep);
@@ -732,7 +727,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         List<SpellEffect> both = [.. Within(effect, scene.Level).Take(2)];
         Scene here = scene with { Cell = target.Cell };
         Outcome done = both.Count > 0 ? Run(both[0], here, deep - 1) : default;
-        int share = Math.Max(done.Value * (ValueOf(effect, 0, scene.Level) ?? 100) / 100, ValueOf(effect, 1, scene.Level) ?? 0);
+        int share = Math.Max(Blow.TruncatedPercent(done.Value, ValueOf(effect, 0, scene.Level) ?? 100), ValueOf(effect, 1, scene.Level) ?? 0);
         if (both.Count < 2 || share <= 0)
             return done;
         Fighter other = ValueOf(effect, 2, scene.Level) == 1 ? target : scene.Caster;

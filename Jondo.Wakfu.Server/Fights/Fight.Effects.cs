@@ -37,7 +37,7 @@ public sealed partial class Fight
     /// <summary>Leaves somebody with as much of something as another one has, or a share of it, and room for as much.</summary>
     internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share)
     {
-        int Share(int amount) => Blow.Round(amount * share / 100f);
+        int Share(int amount) => Blow.Percent(amount, share);
         (int now, int most) = caster.Gauge(stat);
         (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints ? Share(most) : int.MaxValue);
         switch (stat)
@@ -143,8 +143,10 @@ public sealed partial class Fight
         Show(caster, target, effect, target.Health);
         Tell(new FighterBack(Id, NextNumber(), target.Id));
         foreach (FightSpell passive in target.Who.Passives)
-            new SpellRun(this, passive).Stand(target);
-        Moved(target, null);
+            if (target.Present)
+                new SpellRun(this, passive).Stand(target);
+        if (target.Present)
+            Moved(target, null);
         return target.Health;
     }
 
@@ -348,6 +350,8 @@ public sealed partial class Fight
             target.MovementPoints = Math.Max(0, target.MovementPoints - value);
         else if (effect.Action == EffectAction.WakfuPointsLower)
             target.WakfuPoints = Math.Min(target.WakfuPoints, target.MostWakfuPoints);
+        if (target.MostHealth < most)
+            target.FitHealth();
         return value;
     }
 

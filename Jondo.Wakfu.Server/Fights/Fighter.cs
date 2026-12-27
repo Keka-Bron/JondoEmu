@@ -169,7 +169,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     /// <summary>How much more armour it can have; only a player's has a limit.</summary>
     private int ArmorCapacity => Who.Kind != ActorKind.Player ? int.MaxValue
-        : Math.Max(0, Blow.Round(MostHealth * ((ArmorShare + Stat(FighterStat.ArmorLimit)) / 100f)));
+        : Math.Max(0, Blow.Percent(MostHealth, ArmorShare + Stat(FighterStat.ArmorLimit)));
 
     public int RoomForArmor => Math.Max(0, ArmorCapacity - Armor);
 
@@ -360,7 +360,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         switch (what)
         {
             case FighterStat.Health:
-                Health = Math.Max(1, Health + amount);
+                if (Alive)
+                    Health = (int)Math.Clamp((long)Health + amount, 1, MostHealth);
                 break;
             case FighterStat.ActionPoints:
                 ActionPoints = Math.Max(0, ActionPoints + amount);
@@ -374,11 +375,16 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         }
     }
 
-    /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
-    public void Fit(int previousAction = int.MaxValue, int previousMovement = int.MaxValue)
+    internal void FitHealth()
     {
         Health = Math.Min(Health, MostHealth);
         Armor = Math.Min(Armor, ArmorCapacity);
+    }
+
+    /// <summary>Has no more of anything than it can have, once something that gave it room is gone.</summary>
+    public void Fit(int previousAction = int.MaxValue, int previousMovement = int.MaxValue)
+    {
+        FitHealth();
         // A one-off gain can exceed the normal allowance until the turn ends.
         if (MostActionPoints < previousAction)
             ActionPoints = Math.Min(ActionPoints, MostActionPoints);
@@ -389,6 +395,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     public int Heal(int amount)
     {
+        if (!Alive)
+            return 0;
         int given = Math.Clamp(amount, 0, Math.Max(0, MostHealth - Health));
         Health += given;
         return given;

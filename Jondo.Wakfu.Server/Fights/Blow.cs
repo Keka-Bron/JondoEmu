@@ -82,10 +82,17 @@ internal static class Blow
             6 => target.MostHealth - target.Health,
             _ => 100,
         };
-        return Round(health * amount / 100f);
+        return Percent(health, amount);
     }
 
-    public static int Round(float number) => (int)MathF.Floor(number + 0.5f);
+    // Keep the product wide until after division, including for large phase thresholds.
+    internal static int Percent(int amount, int percent) =>
+        (int)Math.Clamp(Math.Floor((long)amount * percent / 100d + 0.5), int.MinValue, int.MaxValue);
+
+    internal static int TruncatedPercent(int amount, int percent, int extra = 0) =>
+        (int)Math.Clamp((long)amount * percent / 100 + extra, int.MinValue, int.MaxValue);
+
+    public static int Round(float number) => (int)Math.Clamp(Math.Floor((double)number + 0.5), int.MinValue, int.MaxValue);
 
     public static int AfterBlock(int amount) => (int)Math.Ceiling(amount * Blocked);
 
@@ -116,7 +123,7 @@ internal static class Blow
             all += caster.Stat(FighterStat.SingleTargetMastery);
         if (effect.Has(EffectMark.Area))
             all += caster.Stat(FighterStat.AreaMastery);
-        if (2 * caster.Health < caster.MostHealth)
+        if (2L * caster.Health < caster.MostHealth)
             all += caster.Stat(FighterStat.BerserkMastery);
         return all;
     }
