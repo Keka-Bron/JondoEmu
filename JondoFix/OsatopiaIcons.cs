@@ -49,6 +49,8 @@ namespace JondoFix
                     expected="D82D73E7A061888F0B5308F02EE51BFB8300890A3387A40E70DEC581B8AC3FA1";
                 if (!seven && data.TryGetProperty("regions",out _))
                     expected="139AFCE3DF185F9E9796759E643CCBAD3A8C1684C9A685CBFD49A46A184F58BC";
+                if (!seven && data.TryGetProperty("bestiology",out _))
+                    expected="60591C05D64CB1CB72A9E5B9544FC784585C3946FB2386178501F807EED95B97";
                 if (Hash(bytes)!=expected) throw new InvalidDataException("Incorrect season or icon list");
                 hashes=JsonSerializer.Deserialize<Dictionary<string,string>>(bytes);
                 var locations = new ResourceLocationMap("OsatopiaIcons",hashes.Count);

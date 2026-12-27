@@ -86,7 +86,13 @@ npc(7123,218103808,344,53253,{
  53254:[intro(71560,53255)],53255:[reply(71559)],53285:[intro(71617,53286)],
  53286:[intro(71616,53287)],53287:[intro(71615,teleport=154010883,cell=356)]
 })
-extra('content/interactives/workshops.json','stations',[dict(map=218104834,element=528738,gfx=43463,type=12,skills=[402],why='Osatopia II. Bestiology workshop on the left. https://www.dofuspourlesnoobs.com/bienvenue-en-osatopia.html')])
+stations = [dict(map=218104834,element=528738,gfx=43463,type=12,skills=[402],
+                 why='Osatopia II. Bestiology workshop on the left. https://www.dofuspourlesnoobs.com/bienvenue-en-osatopia.html')]
+if 'bestiology' in data:
+ # The clickable drum uses element 528800 even though the artwork covers cell 301.
+ stations.append(dict(map=218104834,element=528800,gfx=70975,type=12,skills=[403],
+                      why='Osatopia II. Megalteration workshop at the large drum, cell 314.'))
+extra('content/interactives/workshops.json','stations',stations)
 # A traded specimen also qualifies. The starter and species from other zones do not.
 prof=next(r for r in dialogues if r['npc']==7123 and r['map']==154010883)
 def say(tree,message,*choices):
