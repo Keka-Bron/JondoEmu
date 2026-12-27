@@ -298,11 +298,69 @@ internal static class OsatopiaSeason
     internal static int ExperiencePercent(long character)
     {
         if (!Enabled || variants.Length==0 || character<=0) return 0;
-        for (int id=34;id>=32;id--)
-            if (Alterations.Has(character,id) && AppliesToOwner(character,id) &&
-                ScheduledReward("now="+id,"now",AlterationCatalogue.Of)==id)
-                return 50+25*(id-32);
-        return 0;
+        long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        int result=0;
+        foreach (var active in Alterations.Of(character))
+            if (active.Id is >=32 and <=34 && active.UntilMs>now && AppliesToOwner(character,active.Id)
+                && ActiveDaily(active.Id))
+                result=Math.Max(result,50+25*(active.Id-32));
+        return result;
+    }
+
+    internal static (int Item, int Chance) DailyDrop(int id) => id switch
+    {
+        37 => (27092, 5),
+        38 => (29338, 5),
+        39 => (29339, 5),
+        40 => (29340, 10),
+        41 => (29109, 5),
+        42 => (29341, 5),
+        44 => (27093, 5),
+        47 => (27100, 25),
+        48 => (27094, 5),
+        _ => default
+    };
+
+    internal static int RollItem(int id, int roll)
+    {
+        if ((uint)roll>=100) throw new ArgumentOutOfRangeException(nameof(roll));
+        var (item,chance)=DailyDrop(id);
+        return roll<chance ? item : 0;
+    }
+
+    // An expired entry may still be cached until the next character update.
+    private static bool ActiveDaily(int id) =>
+        ScheduledReward("now="+id, "now", AlterationCatalogue.Of)==id;
+
+    internal static int JobPercent(long character)
+    {
+        if (!Enabled || variants.Length==0 || character<=0) return 0;
+        long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        int result=0;
+        foreach (var active in Alterations.Of(character))
+            if (active.Id is 45 or 46 && active.UntilMs>now && ActiveDaily(active.Id))
+                result=Math.Max(result,active.Id==45 ? 50 : 25);
+        return result;
+    }
+
+    // One roll for this winner, never one per monster. Keep the bonus personal
+    // when the rest of the party pools its drops.
+    internal static void RollDaily(long character, System.Collections.Generic.Dictionary<int,int> loot,
+        System.Collections.Generic.Dictionary<int,int>? own, Random random)
+    {
+        if (!Enabled || variants.Length==0 || character<=0) return;
+        long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        foreach (var active in Alterations.Of(character))
+        {
+            if (active.UntilMs<=now || DailyDrop(active.Id).Item==0 || !ActiveDaily(active.Id)) continue;
+            int item=RollItem(active.Id,random.Next(100));
+            if (item==0) continue;
+            loot.TryGetValue(item,out int n);
+            loot[item]=n+1;
+            if (own==null) continue;
+            own.TryGetValue(item,out int count);
+            own[item]=count+1;
+        }
     }
 
     internal static int ScheduledReward(string calendar, string day,
@@ -312,9 +370,24 @@ internal static class OsatopiaSeason
         {
             var pair = entry.Split('=');
             if (pair.Length != 2 || pair[0] != day || !int.TryParse(pair[1], out int id)) continue;
-            if (id is <29 or >34) return 0;
+            if (id is <29 or >48) return 0;
             var bonus = lookup(id);
             if (bonus == null || bonus.Id != id || bonus.Category != 9) return 0;
+            if (id is 45 or 46)
+                return bonus.Criterion=="" && bonus.Effects.Count==1 &&
+                    bonus.Effects[0].Effect==2869 && bonus.Effects[0].DiceNum==1440 &&
+                    bonus.Effects[0].Value==(id==45 ? 150 : 125) ? id : 0;
+            if (id>34)
+            {
+                var (item,_) = DailyDrop(id);
+                if (item==0 || bonus.Criterion!="" || bonus.Effects.Count!=1 ||
+                    bonus.Effects[0].Effect!=AlterationCatalogue.Expiry ||
+                    Alterations.CountOf(bonus.Effects[0])!=1440) return 0;
+                // The archived client references box groups 233-235, missing in some builds.
+                if (id is 37 or 44 or 47 or 48 && LootBoxes.BoxOf(item)==null) return 0;
+                if (id is >=38 and <=42 && !treats.Any(t=>t.Item==item)) return 0;
+                return id;
+            }
             if (id>=32)
             {
                 string area=id==32?"":id==33?"Mt=0":"Mt=1";

@@ -353,6 +353,9 @@ internal static class OsatopiaDeck
 
     internal static bool IsSpell(int spell) => Active && BySpell.ContainsKey(spell);
     internal static bool IsSpecies(int id) => Active && Species.Contains(id);
+    internal static Fighter? LastFallen(IEnumerable<Fighter> dead, long owner) =>
+        dead.LastOrDefault(f=>!f.IsAlive && f.Invocador==owner && f.IsMonster && IsSpecies(f.MonsterId));
+
     internal static bool HasRoom(IEnumerable<Fighter> fighters,long owner,int species,Func<int,bool> isSpecies)
     {
         var live=fighters.Where(f=>f.IsAlive && f.Invocador==owner && isSpecies(f.MonsterId)).ToArray();

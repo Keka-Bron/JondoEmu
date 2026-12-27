@@ -97,14 +97,19 @@ F8 opens a native Unity collection window on an extended client. It shows the
 bag, missing forms, Kromas where applicable, spell names and a six-place team.
 Select a portrait, use Ajouter or select a team member to remove it, then use
 Enregistrer. The launcher must supply the normal authenticated game session.
-The window uses the supplied species catalogue and portraits. It is an adaptation
-of the collection workflow, not the legacy Flash layout. The current labels
-are in French. Collection counts reflect current inventory.
+The Unity window adapts the 2.69.3.9 Grimoire layout from the locally supplied
+collectionTab.xml and forgettableModstersUi.xml. It uses a left detail panel,
+seven columns of portraits, search by name or number, a normal/Kroma switch,
+achievement counts, habitat names and a team strip. The portraits are the
+supplied spell icons. Paging replaces Flash scrolling. The counts reflect the
+current bag. The interface does not run ActionScript or import Flash themes.
+Saved team presets, map navigation and sharing remain outside this change.
+Keep the UI archive, artwork and generated catalogues local.
 
 ## Daily rewards in VIII
 
 In the VIII world's config/server_settings.json set
-`"OsatopiaDailyRotation": [29, 32, 30, 33, 31, 34]` and restart. An empty
+`"OsatopiaDailyRotation": [29, 32, 38, 45, 30, 33, 39, 40, 31, 34, 41, 46, 42]` and restart. An empty
 array leaves the existing explicit schedule in control. The example is a
 custom cycle anchored on 26 September 2023 using the server quest day (07:00).
 A dated JONDO_OSATOPIA_CALENDAR entry overrides that date, even if disabled.
@@ -120,5 +125,16 @@ definition prevents charging the player.
 The [daily quest](https://www.dofuspourlesnoobs.com/l-opportunite-d-un-jour.html)
 costs five Osatons for a 24-hour effect. [Bonus list](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2)
 and [class guide](https://www.gamosaurus.com/jeux/dofus/dofus-tous-les-passifs-actifs-des-classes-temporis-8-osatopia-2).
-The archive supplies the area criteria and multipliers. This cycle does not
-claim a historical order or implement the remaining profession and loot bonuses.
+The archive supplies the area criteria and multipliers. The published sources
+do not establish the historical sequence. The example above is a custom cycle.
+
+| Day ID | Effect |
+| --- | --- |
+| 45, 46 | +50% or +25% job XP on gathering and crafting |
+| 38, 39, 40, 41, 42 | One personal roll per eligible victory for a treat at 5%, 5%, 10%, 5% or 5% respectively |
+| 37, 44, 47, 48 | Box rolls require working loot groups 233–235. Leave these days off in 3.6 when the groups are missing. |
+
+The archive also lists a Tempofus multiplier, a biscuit substitution, a purse
+and an exclusive shop title (35, 36, 43 and 49). Those entries have no verified
+reward path here and cannot charge a player. A dated override always wins,
+including an explicitly disabled date. The daily cycle only applies to VIII.

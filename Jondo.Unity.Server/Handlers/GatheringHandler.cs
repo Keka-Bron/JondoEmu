@@ -192,9 +192,9 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InteractiveUseMessages.Ended(harvest.Resource.ElementId));
         }
 
-        private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
+        private static long ExperienceFor(Resources.Resource r, long character) => ServerSettings.WithBonus(
             Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.ForGathering(r.LevelMin),
-                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
+                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent + Managers.OsatopiaSeason.JobPercent(character));
 
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
         {
@@ -267,7 +267,7 @@ namespace Jondo.Unity.Server.Handlers
             try
             {
                 if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !session.IsInWorld) return;
-                long awardXp = ExperienceFor(resource);
+                long awardXp = ExperienceFor(resource, session.CharacterId);
                 if (session.State.JobLevel(resource.JobId) < resource.LevelMin)
                 {
                     await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
@@ -363,7 +363,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{(teaches ? ExperienceFor(resource) : 0)} exp, level {nivel}" +
+                                  $"+{(teaches ? ExperienceFor(resource, session.CharacterId) : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)

@@ -435,6 +435,7 @@ namespace Jondo.Unity.Server.Network
             }
             return Bien(new { character=session.CharacterId, owned=Managers.OsatopiaDeck.Inventory(session),
                 team=Managers.OsatopiaDeck.Team(session).Select(f=>f.Item).ToArray(),
+                earned=session.State.Achievements?.Earned.ToArray() ?? Array.Empty<int>(),
                 bonus=Managers.OsatopiaSeason.DailyReward() });
         }
 
