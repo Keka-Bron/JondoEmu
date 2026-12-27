@@ -37,6 +37,8 @@ On a second set of visits with one missing achievement per dimension, none of th
 
 The five payments increased the balance by 500,000 kamas before claiming the achievement rewards. The five consumables were used through the test driver's item-use request. Each use put its effect in slot 21, replacing the previous one. Direct blessings occupied slot 22. With Enutrof's blessing active, Sram offered the two other choices. Winning an Incarnam fight reduced the remaining count from 30 to 29. We checked the recorded durations without playing all 15 or 30 fights. Atroskulda gave emote 141 and returned the character to Ecaflipus. Repeating the audience did not pay again.
 
+In the Queen of Thieves exit room, the Queen keeps her normal dialogue before, during and after the invitation. Sram stands on another cell and disappears after the audience. The client test opened both dialogues separately and collected the kamas and achievement once.
+
 `DivineAudienceTests` checks each missing prerequisite separately, the invitation, the three choices, the single grant, the title and the final conversation with Atroskulda.
 
 ## Skeunk's Hideout
