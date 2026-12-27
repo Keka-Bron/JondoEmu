@@ -83,8 +83,8 @@ public static class MonsterMind
                 continue;
             // A group on the caster can strike its neighbours. Its centre stays on
             // the caster even when the spell requires selecting an enemy in reach.
-            int burst = known.Hurts ? 0 : BurstPower(fight, self, known);
-            if (!known.Hurts && burst <= 0)
+            SpellEffect[] bursts = known.Hurts ? [] : [.. CasterBlows(known)];
+            if (!known.Hurts && bursts.Length == 0)
                 continue;
             // Only project direct, unconditional hits. For scripted attacks, keep the nearest legal target.
             SpellEffect[] blows = [.. known.Effects.Where(e => e.DamageElement is not null && e.Targets.HasFlag(EffectTargets.InArea)
@@ -93,7 +93,7 @@ public static class MonsterMind
             bool deterministic = Predictable(known);
             bool ground = area && deterministic && (known.OnFreeCellOnly || known.Criterion.Contains("IsTargetCellFree", StringComparison.OrdinalIgnoreCase));
             bool point = !area && blows.Length > 0 && blows.Length == known.Effects.Count;
-            IEnumerable<Fighter> ordered = area || burst > 0 ? enemies.Append(self) : enemies;
+            IEnumerable<Fighter> ordered = area || bursts.Length > 0 ? enemies.Append(self) : enemies;
             if (point && deterministic)
                 ordered = enemies.OrderByDescending(other => (long)other.Health + other.Armor <= known.Power);
             IEnumerable<Cell> targets = ordered.Select(enemy => enemy.Cell);
@@ -109,6 +109,17 @@ public static class MonsterMind
                     continue;
                 if (point && new SpellRun(fight, spell).NetTargets(self, cell, blows) <= 0)
                     continue;
+                int burst = 0;
+                if (bursts.Length > 0)
+                {
+                    // CastChecked turns before executing the group, except on a self cast.
+                    int facing = cell == self.Cell ? self.Direction : Fight.Towards(self.Cell, cell);
+                    var run = new SpellRun(fight, known);
+                    burst = bursts.Sum(hit => run.NetTargets(self, self.Cell, [hit], facing)
+                        * FightSpells.PowerOf(hit, known.Level, known.Inside));
+                    if (burst <= 0)
+                        continue;
+                }
                 if (!fight.InReach(self, spell, self.Cell, cell))
                 {
                     if (!ground && cell != self.Cell && spell.MovementCost < self.MovementPoints && fight.StandingAt(cell) is not null)
@@ -121,7 +132,7 @@ public static class MonsterMind
                 double value = hits * (double)(spell.Power + burst) / (spell.Cost + 1.0);
                 if (value > score)
                     (best, score) = ((cell, spell), value);
-                if (!area || hits == enemies.Length && known.Others.Count == 0)
+                if (bursts.Length == 0 && (!area || hits == enemies.Length && known.Others.Count == 0))
                     break;
             }
         }
@@ -254,9 +265,8 @@ public static class MonsterMind
         return null;
     }
 
-    private static int BurstPower(Fight fight, Fighter self, FightSpell spell)
+    private static IEnumerable<SpellEffect> CasterBlows(FightSpell spell)
     {
-        int power = 0;
         foreach (var group in spell.Effects)
         {
             if (group.Action != EffectAction.Group || (group.Targets & ~EffectTargets.EvenHidden) != EffectTargets.Caster
@@ -265,9 +275,8 @@ public static class MonsterMind
             foreach (var hit in spell.Inside(group))
                 if (hit.DamageElement is not null && hit.Area != AreaShape.Point && hit.Targets.HasFlag(EffectTargets.InArea)
                     && !hit.Waits && hit.Criterion.Length == 0 && hit.IsAt(spell.Level))
-                    power += new SpellRun(fight, spell).NetTargets(self, self.Cell, [hit]) * FightSpells.PowerOf(hit, spell.Level, spell.Inside);
+                    yield return hit;
         }
-        return power;
     }
 
     private static bool Predictable(FightSpell spell) =>

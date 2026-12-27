@@ -41,16 +41,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     // Callers exclude random conditions before comparing possible centres.
     // Use the same geometry, target masks and limit as a direct effect in Run.
-    internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect)
+    internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect, int? facing = null)
     {
-        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level));
+        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level, Facing: facing));
         return effect.MostTargets > 0 ? targets.Take(effect.MostTargets) : targets;
     }
 
-    internal int NetTargets(Fighter caster, Cell cell, IEnumerable<SpellEffect> blows)
+    internal int NetTargets(Fighter caster, Cell cell, IEnumerable<SpellEffect> blows, int? facing = null)
     {
         // A single spell can have a central hit and a ring around it.
-        return blows.SelectMany(blow => ProjectedTargets(caster, cell, blow)).Distinct()
+        return blows.SelectMany(blow => ProjectedTargets(caster, cell, blow, facing)).Distinct()
             .Where(other => other.Visible && !other.Gone && other.Who.Kind != ActorKind.Ground)
             .Sum(other => other.Team == caster.Team ? -1 : 1);
     }

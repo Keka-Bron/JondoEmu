@@ -90,6 +90,34 @@ public sealed class MonsterMindTests
     }
 
     [Fact]
+    public void A_caster_group_turns_towards_the_enemy_even_when_initially_facing_away()
+    {
+        var group = Does(EffectAction.Group, EffectTargets.Caster);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Cone, AreaSize = [2] };
+        var spell = Spell(group) with { MinRange = 1, MaxRange = 2, Cost = 6, Inside = _ => [hit] };
+        var (fight, me, near, far) = Met(spell, (0, 1), (4, 0));
+        near.Direction = 7;
+        me.Direction = 1;
+        me.MovementPoints = 0;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((95, 100, 0, 3), (near.Health, far.Health, me.ActionPoints, me.Direction));
+    }
+
+    [Fact]
+    public void A_caster_group_can_cover_both_enemies_by_aiming_at_the_farther_one()
+    {
+        var group = Does(EffectAction.Group, EffectTargets.Caster);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.DirectedRectangle, AreaSize = [1, 3] };
+        var spell = Spell(group) with { MinRange = 1, MaxRange = 2, Cost = 6, Inside = _ => [hit] };
+        var (fight, me, near, far) = Met(spell, (1, 0), (0, 2));
+        far.Direction = 7;
+        me.Direction = 1;
+        me.MovementPoints = 0;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((95, 95, 0, 3), (near.Health, far.Health, me.ActionPoints, me.Direction));
+    }
+
+    [Fact]
     public void A_group_on_the_caster_checks_its_own_neighbours_before_casting()
     {
         var group = Does(EffectAction.Group, EffectTargets.Caster);
