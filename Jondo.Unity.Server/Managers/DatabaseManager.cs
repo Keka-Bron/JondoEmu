@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -356,9 +356,8 @@ namespace Jondo.Unity.Server
                 ";
                 createSpellChoices.ExecuteNonQuery();
 
-                // Each profession's experience. It is what the catalogue's comment had been promising
-                // for a while: the character's profession levels go apart from the catalogue, which is
-                // the client's and does not change.
+                // Legacy per-character profession table kept for migration/rollback; authoritative
+                // progress lives in AccountJobs keyed by (AccountId, ServerId, JobId).
                 var createJobs = worldConnection.CreateCommand();
                 createJobs.CommandText = @"
                     CREATE TABLE IF NOT EXISTS CharacterJobs (
@@ -366,6 +365,13 @@ namespace Jondo.Unity.Server
                         JobId INTEGER NOT NULL,
                         Experience INTEGER NOT NULL DEFAULT 0,
                         PRIMARY KEY (CharacterId, JobId)
+                    );
+                    CREATE TABLE IF NOT EXISTS AccountJobs (
+                        AccountId INTEGER NOT NULL,
+                        ServerId INTEGER NOT NULL,
+                        JobId INTEGER NOT NULL,
+                        Experience INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (AccountId, ServerId, JobId)
                     );
                 ";
                 createJobs.ExecuteNonQuery();
@@ -529,6 +535,9 @@ namespace Jondo.Unity.Server
 
                 if (ColorPalettePalettesMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: Character color palette storage is up to date.");
+
+                if (AccountJobsPerServerMigration.Apply(worldConnection, DefaultServerId))
+                    Console.WriteLine("[SQLite] Migration: profession experience is shared per account and server.");
 
                 // Seed default character if empty
                 var checkChar = worldConnection.CreateCommand();
@@ -2471,7 +2480,7 @@ namespace Jondo.Unity.Server
         {
             "CharacterItems", "CharacterSpellChoices", "CharacterSpellBar",
             "HavenBag", "HavenBagFurniture", "HavenBagChest",
-            "CharacterWardrobe", "CharacterAppearance", "CharacterOutfits", "CharacterJobs", "CharacterCrafterSettings",
+            "CharacterWardrobe", "CharacterAppearance", "CharacterOutfits", "CharacterCrafterSettings",
             "CharacterDreams",
             "CharacterChallenges", "CharacterQuests", "CharacterAchievements",
             "CharacterKeyring", "CharacterDungeonProgress", "CharacterElements",
@@ -2864,11 +2873,13 @@ namespace Jondo.Unity.Server
             var command = connection.CreateCommand();
             command.CommandText = @"
                 SELECT Name, Level, MapId, CellId, RemainingPoints, Vitality, Wisdom, Strength, Intelligence, Chance, Agility, Breed, Sex, Orientation, Kamas, Experience,
-                       ScrolledVitality, ScrolledWisdom, ScrolledStrength, ScrolledIntelligence, ScrolledChance, ScrolledAgility
+                       ScrolledVitality, ScrolledWisdom, ScrolledStrength, ScrolledIntelligence, ScrolledChance, ScrolledAgility,
+                       AccountId, COALESCE(ServerId, $defaultServer)
                 FROM Characters
                 WHERE Id = $charId;
             ";
             command.Parameters.AddWithValue("$charId", characterId);
+            command.Parameters.AddWithValue("$defaultServer", DefaultServerId);
 
             using var reader = command.ExecuteReader();
             if (reader.Read())
@@ -2962,11 +2973,12 @@ namespace Jondo.Unity.Server
                 Jondo.Unity.Server.Network.SessionContext.State.Breed = reader.GetInt32(11);
                 Jondo.Unity.Server.Network.SessionContext.State.Sex = reader.GetInt32(12);
 
-                // The professions, which live in their own table because they belong to the character
-                // and not to the client's catalogue.
+                // Professions are shared per account and server (as in Dofus 3).
+                long jobAccountId = reader.GetInt64(22);
+                int jobServerId = reader.GetInt32(23);
                 var estado = Jondo.Unity.Server.Network.SessionContext.State;
                 estado.Jobs.Clear();
-                foreach (var par in LoadJobExperience(estado.CharacterId))
+                foreach (var par in LoadJobExperience(jobAccountId, jobServerId))
                 {
                     estado.Jobs[par.Key] = new Managers.JobExperience.Progress
                     {
@@ -5332,26 +5344,42 @@ namespace Jondo.Unity.Server
             return drops;
         }
 
-        /// <summary>Stores a profession's experience. It is called on every gathering.</summary>
-        public static void SaveJobExperience(long characterId, int jobId, long experience)
+        /// <summary>
+        /// Stores a profession's experience for an account on a server and returns the
+        /// authoritative stored value. Normal gains pass <paramref name="allowDecrease"/> = false
+        /// so concurrent updates on the same account never regress progress.
+        /// </summary>
+        public static long SaveJobExperience(long accountId, int serverId, int jobId, long experience, bool allowDecrease = false)
         {
+            if (accountId <= 0) return experience;
+            if (serverId <= 0) serverId = DefaultServerId;
             try
             {
+                EnsureProgressionTables();
                 using var connection = new SqliteConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
-                command.CommandText = @"
-                    INSERT INTO CharacterJobs (CharacterId, JobId, Experience)
-                    VALUES ($c, $j, $e)
-                    ON CONFLICT(CharacterId, JobId) DO UPDATE SET Experience = $e;";
-                command.Parameters.AddWithValue("$c", characterId);
+                command.CommandText = allowDecrease
+                    ? @"
+                        INSERT INTO AccountJobs (AccountId, ServerId, JobId, Experience)
+                        VALUES ($a, $s, $j, $e)
+                        ON CONFLICT(AccountId, ServerId, JobId) DO UPDATE SET Experience = $e
+                        RETURNING Experience;"
+                    : @"
+                        INSERT INTO AccountJobs (AccountId, ServerId, JobId, Experience)
+                        VALUES ($a, $s, $j, $e)
+                        ON CONFLICT(AccountId, ServerId, JobId) DO UPDATE SET Experience = MAX(AccountJobs.Experience, $e)
+                        RETURNING Experience;";
+                command.Parameters.AddWithValue("$a", accountId);
+                command.Parameters.AddWithValue("$s", serverId);
                 command.Parameters.AddWithValue("$j", jobId);
                 command.Parameters.AddWithValue("$e", experience);
-                command.ExecuteNonQuery();
+                return command.ExecuteScalar() is long saved ? saved : experience;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[SQLite] Could not save job {jobId}: {ex.Message}");
+                return experience;
             }
         }
 
@@ -5660,6 +5688,13 @@ namespace Jondo.Unity.Server
                         CharacterId INTEGER NOT NULL,
                         EmoteId INTEGER NOT NULL,
                         PRIMARY KEY (CharacterId, EmoteId)
+                    );
+                    CREATE TABLE IF NOT EXISTS AccountJobs (
+                        AccountId INTEGER NOT NULL,
+                        ServerId INTEGER NOT NULL,
+                        JobId INTEGER NOT NULL,
+                        Experience INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (AccountId, ServerId, JobId)
                     );";
                 command.ExecuteNonQuery();
 
@@ -5880,18 +5915,22 @@ namespace Jondo.Unity.Server
             return all;
         }
 
-        /// <summary>A character's professions, to leave them in place on entering.</summary>
-        public static Dictionary<int, long> LoadJobExperience(long characterId)
+        /// <summary>An account's shared professions on a server, to leave them in place on entering.</summary>
+        public static Dictionary<int, long> LoadJobExperience(long accountId, int serverId)
         {
             var salida = new Dictionary<int, long>();
+            if (accountId <= 0) return salida;
+            if (serverId <= 0) serverId = DefaultServerId;
             try
             {
+                EnsureProgressionTables();
                 using var connection = new SqliteConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
-                    "SELECT JobId, Experience FROM CharacterJobs WHERE CharacterId = $c;";
-                command.Parameters.AddWithValue("$c", characterId);
+                    "SELECT JobId, Experience FROM AccountJobs WHERE AccountId = $a AND ServerId = $s;";
+                command.Parameters.AddWithValue("$a", accountId);
+                command.Parameters.AddWithValue("$s", serverId);
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) salida[reader.GetInt32(0)] = reader.GetInt64(1);
             }

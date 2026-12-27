@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Linq;
 using System.Collections.Concurrent;
@@ -604,7 +604,8 @@ namespace Jondo.Unity.Server.Handlers
             int before = state.JobLevel(job);
             long experience = JobExperience.Floor(level);
             state.Jobs[job] = new JobExperience.Progress { JobId = job, Experience = experience };
-            DatabaseManager.SaveJobExperience(state.CharacterId, job, experience);
+            var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
+            DatabaseManager.SaveJobExperience(accountId, serverId, job, experience, allowDecrease: true);
 
             // The client words the level-up window from its own previous level: lowering a job
             // made it announce (new - old) * 5 pods as an unsigned number (2^32 - 360 for 122 -> 50).
@@ -612,6 +613,7 @@ namespace Jondo.Unity.Server.Handlers
             if (level > before) await WorkshopHandler.SendLevelUpAsync(session, job, level);
             await session.SendAsync(new Game.JobExperiencesUpdateEvent([
                 new(job, JobExperience.Next(level), level, experience, experience)]));
+            await WorkshopHandler.SyncJobExperienceAsync(session, [(job, experience)]);
 
             await ReplyAsync(session, "job.result", job, level, before);
         }
@@ -643,14 +645,17 @@ namespace Jondo.Unity.Server.Handlers
             long experience = JobExperience.Floor(level);
             var state = session.State;
             var jobs = ArtisanHandler.Jobs().Where(j => j != WorkshopHandler.BaseJob).ToList();
+            var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
             foreach (int job in jobs)
             {
                 state.Jobs[job] = new JobExperience.Progress { JobId = job, Experience = experience };
-                DatabaseManager.SaveJobExperience(state.CharacterId, job, experience);
+                DatabaseManager.SaveJobExperience(accountId, serverId, job, experience, allowDecrease: true);
             }
 
             await session.SendAsync(new Game.JobExperiencesUpdateEvent(jobs.Select(job =>
                 new Game.JobExperience(job, JobExperience.Next(level), level, experience, experience)).ToArray()));
+            await WorkshopHandler.SyncJobExperienceAsync(session,
+                jobs.Select(job => (job, experience)).ToArray(), notifyLevelUp: false);
 
             await ReplyAsync(session, "jobs.result", jobs.Count, level);
             Console.WriteLine($"[Commands] {jobs.Count} jobs of {state.CharacterName} at level {level}.");

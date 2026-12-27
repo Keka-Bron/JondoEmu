@@ -243,7 +243,7 @@ public sealed class BreedingWindowFlowTests
         db.Open();
         using var delete = db.CreateCommand();
         delete.CommandText = "DELETE FROM CharacterRides WHERE CharacterId=$id; DELETE FROM CharacterPaddocks WHERE CharacterId=$id; " +
-                             "DELETE FROM CharacterItems WHERE CharacterId=$id; DELETE FROM CharacterJobs WHERE CharacterId=$id;";
+                             "DELETE FROM CharacterItems WHERE CharacterId=$id; DELETE FROM AccountJobs WHERE AccountId=$id;";
         delete.Parameters.AddWithValue("$id", id);
         delete.ExecuteNonQuery();
     }

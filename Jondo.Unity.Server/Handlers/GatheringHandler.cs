@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -337,15 +337,32 @@ namespace Jondo.Unity.Server.Handlers
                 if (teaches)
                 {
                     subeNivel = SessionContext.State.AddJobExperience(resource.JobId, awardXp, out total, out nivel);
-                    DatabaseManager.SaveJobExperience(characterId, resource.JobId, total);
+                    var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
+                    long saved = DatabaseManager.SaveJobExperience(accountId, serverId, resource.JobId, total, allowDecrease: false);
+                    if (saved > total)
+                    {
+                        int newLevel = JobExperience.LevelOf(saved);
+                        subeNivel |= newLevel > nivel;
+                        nivel = newLevel;
+                        total = saved;
+                        SessionContext.State.Jobs[resource.JobId] = new JobExperience.Progress
+                        {
+                            JobId = resource.JobId,
+                            Experience = total,
+                        };
+                    }
                 }
 
                 // The new level goes before the experience, as the wheat that took the farmer to
                 // level 2 sends it: isz, then irq.
                 if (subeNivel) await WorkshopHandler.SendLevelUpAsync(session, resource.JobId, nivel);
 
-                if (teaches) await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
-                    nivel, JobExperience.Floor(nivel), total)]));
+                if (teaches)
+                {
+                    await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
+                        nivel, JobExperience.Floor(nivel), total)]));
+                    await WorkshopHandler.SyncJobExperienceAsync(session, [(resource.JobId, total)]);
+                }
 
                 // The job achievements: "Alcanzar el nivel 10 en 1 oficio" and its kind.
                 if (subeNivel) await Managers.Achievements.AfterJobLevelAsync(session);

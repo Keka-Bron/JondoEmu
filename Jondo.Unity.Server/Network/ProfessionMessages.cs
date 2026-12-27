@@ -29,7 +29,7 @@ internal sealed class ProfessionMessages(IEnumerable<int> directoryJobs,
             .Select(id => Description(id, state.JobLevel(id), skillsOf(id))).ToArray());
 
     /// <summary>
-    /// CharacterJobs progress, including untouched jobs. The old SendJobs read its
+    /// AccountJobs progress (shared per account and server), including untouched jobs. The old SendJobs read its
     /// profession IDs from the recording: removing that payload once sent no jobs
     /// at all, with saved progress intact and no count logged. Earlier still, every
     /// relog reset the displayed levels to one. Neither the recording's maxed-out

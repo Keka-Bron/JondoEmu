@@ -63,12 +63,14 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Its trades raised to its level before it comes in, the way its level was drawn.</summary>
         internal static void RaiseTradesOffline(long character, int level)
         {
-            var jobs = DatabaseManager.LoadJobExperience(character);
+            var owner = DatabaseManager.GetCharacterById(character);
+            if (owner == null) return;
+            var jobs = DatabaseManager.LoadJobExperience(owner.AccountId, owner.ServerId);
             long floor = JobExperience.Floor(Math.Clamp(level, 1, JobExperience.MaxLevel));
             foreach (int job in Trades)
             {
                 if (jobs.TryGetValue(job, out long had) && had >= floor) continue;
-                DatabaseManager.SaveJobExperience(character, job, floor);
+                DatabaseManager.SaveJobExperience(owner.AccountId, owner.ServerId, job, floor, allowDecrease: false);
             }
         }
 
