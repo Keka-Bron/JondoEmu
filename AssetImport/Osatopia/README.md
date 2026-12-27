@@ -150,3 +150,9 @@ Dans la Dimension Éphémère, [Sophrie Louth](https://www.dofuspourlesnoobs.com
 [Le relevé de Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-bonus-journalier-ou-aller-aujourdhui-osatopia-2) indique une restriction hors donjon pour le bonus 29. Le nom, la description et le champ de condition de l’archive fournie n’indiquent cette restriction que pour le 30. L’implémentation suit les données du client. L’effet reste acquis pendant les changements de zone, même quand son bonus est temporairement inactif. Les autres récompenses du calendrier restent à documenter.
 
 Le troc couvre les sept espèces d’Incarnam en version normale et Kroma. Le choix de la cellule de Joëlle est une estimation sur la carte de Sophrie.
+
+## Revanche de la Ligue (VIII)
+
+Après la fin de la quête 2494, reparlez au gardien à l'entrée de la Ligue. Les quatre maîtres peuvent être affrontés dans n'importe quel ordre. Seule une victoire au deuxième rang compte. Les quatre victoires donnent accès à la revanche contre Erdnasyl. La sortie de la salle du trône reste disponible après le combat.
+
+Le [guide de la Ligue](https://www.dofuspourlesnoobs.com/en-ligue-et-contre-tous.html) et les données 2.69 servent de référence. Les équipes reprennent les invocations du premier passage avec les caractéristiques de leur entraîneur au rang 2. La résistance critique est interprétée comme 200 points de réduction dans le moteur 3.6. Le serveur enregistre le succès historique 7787 dans le compteur Ot et distribue ses deux récompenses en une transaction par personnage. L'interface 3.6 n'affiche pas la fiche de ce succès. Pour une installation existante, régénérez les apparitions, dialogues et combats de PNJ du profil VIII.

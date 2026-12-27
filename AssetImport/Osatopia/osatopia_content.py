@@ -466,37 +466,52 @@ flow(2493,7193,218103808,315,53622,{
 outside,hall,throne=222568450,218106884,222565384
 def l(r,link=0,**fields):
  return reply(r,link,quest=2494,**fields)
-def league(n,m,c,msg,answers,condition,openings=()):
- flow(2494,n,m,c,msg,answers,'Qa=2494&'+condition,openings)
+# The second circuit is per character. Only victories in rank 2 count.
+rematch='Qf=2494&Ue!-2494105'
+four='&'.join(f'Ue={-2494100-i}' for i in range(1,5))
+def league(n,m,c,msg,answers,condition,openings=(),again='',resume=0):
+ gate='Qa=2494&'+condition
+ if again:
+  gate=f'({gate})|({again})'
+  if resume: openings=[dict(after=2494,message=resume),*openings]
+ flow(2494,n,m,c,msg,answers,gate,openings)
+def challenge(n,m,r,trainer,gate,mark):
+ encounter(n,m,r,gate,[trainer],mark)
+ fights[-1]['monsters'][0]['grade']=1
 league(7173,outside,315,53812,{
  53812:[l(72149,53813)],53813:[l(72148,53814)],53814:[l(72147,53815)],
  53815:[l(72146,53816,completes=19014)],53816:[l(72150,beforeObjective=19015),reply(72151)],
  **chain(2494,53817,[72155,72154,72153,72152],teleport=hall,cell=296),
- 53821:[l(72152,teleport=hall,cell=296)]
-},'Qo>19013',sinceq(2494,[(19016,53821),(19015,53817),(19014,53816)]))
+ 53821:[l(72152,teleport=hall,cell=296),reply(72152,criterion=rematch,teleport=hall,cell=296)]
+},'Qo>19013',sinceq(2494,[(19016,53821),(19015,53817),(19014,53816)]),rematch,53821)
 encounter(7173,outside,72150,'Qa=2494&Qo>19014&Qo=19015',[7706])
 allfour='Qo>19017&Qo>19018&Qo>19019&Qo>19020'
 league(7193,hall,315,53806,{
  53806:[l(72140,53808,criterion=allfour,beforeObjective=19021),l(72137,53807,criterion='Qo=19017|Qo=19018|Qo=19019|Qo=19020')],
  53807:[l(72136)],53808:[l(72139,53809)],53809:[l(72138,completes=19021,teleport=throne,cell=370)],
- 53810:[l(72142,teleport=throne,cell=370)],53811:[l(72144,teleport=throne,cell=370)]
-},'Qo>19016',sinceq(2494,[(19022,53811),(19021,53810)]))
+ 53810:[l(72142,teleport=throne,cell=370),reply(72142,criterion=rematch+'&'+four,teleport=throne,cell=370)],53811:[l(72144,teleport=throne,cell=370)]
+},'Qo>19016',sinceq(2494,[(19022,53811),(19021,53810)]),rematch+'&'+four,53810)
 for m,n,msg,r,leave,trainer,objective in [
  (222565386,7182,53495,71853,71852,7690,19017),
  (222565388,7185,53496,71854,71855,7687,19020),
  (222566410,7184,53498,71859,71858,7688,19019),
  (222566412,7183,53497,71857,71856,7689,19018)]:
  gate=f'Qo>19016&Qo={objective}'
- league(n,m,315,msg,{msg:[l(r,beforeObjective=objective),reply(leave)]},gate)
+ mark=-2494100-(objective-19016)
+ again=f'{rematch}&Ue!{mark}'
+ league(n,m,315,msg,{msg:[l(r,beforeObjective=objective),reply(r,criterion=again),reply(leave)]},gate,again=again)
+ challenge(n,m,r,trainer,again,mark)
  encounter(n,m,r,'Qa=2494&'+gate,[trainer])
+final_gate=rematch+'&'+four
 league(7181,throne,315,53499,{
- 53499:[l(71861,beforeObjective=19022),reply(71860)],
+ 53499:[l(71861,beforeObjective=19022),reply(71861,criterion=final_gate),reply(71860)],
  53642:[l(72160,53822)],**chain(2494,53822,[72159,72158,72157,72156],completes=19072)
-},'Qo>19021&Qo=19072',sinceq(2494,[(19022,53642)]))
+},'Qo>19021&Qo=19072',sinceq(2494,[(19022,53642)]),final_gate,53499)
+challenge(7181,throne,71861,7691,final_gate,-2494105)
 encounter(7181,throne,71861,'Qa=2494&Qo>19021&Qo=19022',[7691])
 league(7193,throne,345,53810,{
- 53810:[l(72143,teleport=hall,cell=296)],53811:[l(72145,teleport=hall,cell=296)]
-},'Qo>19021',sinceq(2494,[(19022,53811)]))
+ 53810:[l(72143,teleport=hall,cell=296),reply(72143,criterion='Qf=2494',teleport=hall,cell=296)],53811:[l(72145,teleport=hall,cell=296)]
+},'Qo>19021',sinceq(2494,[(19022,53811)]),'Qf=2494',53810)
 
 summit,sun,moon,dream=222569484,231,286,304
 extra('content/interactives/teleports.json','passages',[

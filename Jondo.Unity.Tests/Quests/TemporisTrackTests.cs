@@ -6,6 +6,36 @@ namespace Jondo.Unity.Tests.Quests;
 
 public sealed class TemporisTrackTests
 {
+    [Fact]
+    public void LeagueNeedsTheFirstQuestAndFiveWinsAndPaysBothRewardsOnce()
+    {
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "CREATE TABLE CharacterAchievementCounters(CharacterId,Kind,Key,Count,PRIMARY KEY(CharacterId,Kind,Key));" +
+            "CREATE TABLE CharacterItems(CharacterId,Uid INTEGER PRIMARY KEY,Gid,Position,Quantity,Effects);" +
+            "CREATE TABLE CharacterElements(CharacterId,ElementId);" +
+            "CREATE TABLE CharacterQuests(CharacterId,QuestId,Completed);" +
+            "INSERT INTO CharacterElements VALUES(1,-2494101),(1,-2494102),(1,-2494103),(1,-2494105),(2,-2494104)";
+        cmd.ExecuteNonQuery();
+        bool Claim(int b) => OsatopiaTrack.PayLeague(db,1,1,b,"[]","[]");
+        Assert.False(Claim(2));
+        cmd.CommandText = "INSERT INTO CharacterQuests VALUES(1,2494,1)";
+        cmd.ExecuteNonQuery();
+        Assert.False(Claim(2));
+        cmd.CommandText = "INSERT INTO CharacterElements VALUES(1,-2494104);UPDATE CharacterQuests SET Completed=0";
+        cmd.ExecuteNonQuery();
+        Assert.False(Claim(2));
+        cmd.CommandText = "UPDATE CharacterQuests SET Completed=1";
+        cmd.ExecuteNonQuery();
+        Assert.Throws<SqliteException>(() => Claim(1));
+        Assert.True(Claim(2));
+        Assert.False(Claim(3));
+        cmd.CommandText = "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=1 AND " +
+            "((Gid=27068 AND Quantity=500) OR (Gid=20763 AND Quantity=100))";
+        Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
+    }
+
     [Theory]
     [InlineData(0, 40, 2906, 28727)]
     [InlineData(1, 190, 2914, 28761)]

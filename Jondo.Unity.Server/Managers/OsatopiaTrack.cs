@@ -65,9 +65,60 @@ internal static class OsatopiaTrack
         return true;
     }
 
+    // 2.69 achievement 7787, rewards 11720 and 11721. The five marks
+    // are set by victories only. Reconcile at login after a disconnect.
+    internal static bool PayLeague(SqliteConnection db, long character, long osaton, long tempoton,
+                                   string first, string second)
+    {
+        using var tx = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("$c", character);
+        cmd.CommandText = "INSERT INTO CharacterAchievementCounters(CharacterId,Kind,Key,Count) " +
+            "SELECT $c,'Ot',7787,1 WHERE EXISTS (SELECT 1 FROM CharacterQuests " +
+            "WHERE CharacterId=$c AND QuestId=2494 AND Completed=1) AND " +
+            "(SELECT COUNT(DISTINCT ElementId) FROM CharacterElements WHERE CharacterId=$c " +
+            "AND ElementId BETWEEN -2494105 AND -2494101)=5 ON CONFLICT(CharacterId,Kind,Key) DO NOTHING";
+        if (cmd.ExecuteNonQuery() != 1) return false;
+        cmd.Parameters.AddWithValue("$bag", Equipment.Bag);
+        cmd.Parameters.AddWithValue("$a", osaton);
+        cmd.Parameters.AddWithValue("$b", tempoton);
+        cmd.Parameters.AddWithValue("$x", first);
+        cmd.Parameters.AddWithValue("$y", second);
+        cmd.CommandText = "INSERT INTO CharacterItems(CharacterId,Uid,Gid,Position,Quantity,Effects) " +
+            "VALUES($c,$a,27068,$bag,500,$x),($c,$b,20763,$bag,100,$y)";
+        if (cmd.ExecuteNonQuery() != 2) return false;
+        tx.Commit();
+        return true;
+    }
+
+    private static async Task LeagueAsync(GameSession session)
+    {
+        if (!session.State.ElementsUsed.Contains(-2494105) || Achievements.Tally("Ot", 7787) != 0 ||
+            !DatabaseManager.TryGetItemTemplateEffects(27068, out var first) ||
+            !DatabaseManager.TryGetItemTemplateEffects(20763, out var second)) return;
+        long a = DatabaseManager.NextItemUid(), b = DatabaseManager.NextItemUid();
+        using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        {
+            db.Open();
+            if (!PayLeague(db, session.CharacterId, a, b, first, second)) return;
+        }
+        session.State.AchievementTallies[("Ot", 7787)] = 1;
+        foreach (var (uid, gid, count, effects) in new[] { (a, 27068, 500, first), (b, 20763, 100, second) })
+        {
+            var item = Equipment.Add(session, uid, gid, count, Equipment.Bag, effects);
+            session.State.ItemsArrived[gid] = DateTimeOffset.UtcNow;
+            await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, gid));
+        }
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+    }
+
     internal static async Task CheckAsync(GameSession session)
     {
         if (!OsatopiaSeason.Enabled || steps.Length == 0 || session.CharacterId <= 0) return;
+        await LeagueAsync(session);
         int score = Equipment.HowMany(session, 20763);
         foreach (var step in steps)
         {

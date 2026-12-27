@@ -86,6 +86,12 @@ public static partial class FightHandler
         // 28010 rank 6 for the Incarnam duel, 50% inherited for Fallanster.
         member.EarthResPct = member.AirResPct = member.NeutralResPct =
             member.FireResPct = member.WaterResPct = trainer.MonsterId == 7700 ? 10 : trainer.EarthResPct / 2;
+        if (trainer.MonsterId is >= 7687 and <= 7691 && trainer.GradeIndex == 1)
+        {
+            member.EarthResPct = member.AirResPct = member.NeutralResPct =
+                member.FireResPct = member.WaterResPct = 30;
+            member.Otras[ReduccionCritica] = 200;
+        }
         // Elemental resistances from spell 28010, ranks 1 to 5.
         switch (trainer.MonsterId)
         {
