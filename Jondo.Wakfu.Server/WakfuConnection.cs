@@ -133,6 +133,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public string Language { get; set; } = "en";
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
+    internal int Visit { get; set; }
     public bool InWorld { get; set; }
     internal bool AwaitingWorldLoad { get; set; }
 

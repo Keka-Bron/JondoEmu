@@ -96,6 +96,42 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Five_thousand_players_share_a_bounded_pool_of_sessions()
+    {
+        _rules = _rules with { SimulatedPlayersMax = 5000 };
+        _server.Bots.Pace = new BotPace();
+        if (!Start())
+            return;
+        var bots = _server.Bots;
+        await UntilAsync(() => bots.Count == 48 && bots.Walking == 4952 && Bots.Length == 48, "5,000 players", 240);
+        Assert.True(bots.Walks > 1000);
+        var all = Enumerable.Range(0, 4964).Select(index => _store.Of(SimulatedAccounts.First + WorldCrowd.First + index).Single()).ToArray();
+        Assert.Equal(4964, all.Select(each => each.Name).Distinct().Count());
+        Assert.True(all.Select(each => each.Place.World).Distinct().Count() >= 20);
+        Assert.True(all.Select(each => bots.Looks.OutfitOf(each.AccountId, each.Id).Costume).Distinct().Count() > 40);
+        var clothes = all.Select(each => string.Join(",", bots.Seen(each).Select(piece => piece.Kind))).ToHashSet();
+        Assert.True(clothes.Count > 4000, $"{clothes.Count} combinations");
+        var locals = all.Where(each => each.Place.World == 527).ToArray();
+        var ids = locals.Select(each => each.Id).ToHashSet();
+        long id = _store.Add(new WakfuCharacter(0, Person.Length, Person, 8, [1, 2], locals[locals.Length / 2].Place) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, Person);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(Person).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            for (int attempt = 0; attempt < 50; attempt++)
+            {
+                long moving = (await client.WaitForAsync("ActorWalk")).Long();
+                if (ids.Contains(moving) && client.HasHeard("ActorSpawn", moving))
+                    return;
+            }
+            Assert.Fail("No lightweight walker seen by a player");
+        }
+    }
+
+    [Fact]
     public async Task A_recruit_enters_the_leaders_copy_at_the_chosen_difficulty()
     {
         if (!Start())

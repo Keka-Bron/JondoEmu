@@ -2,6 +2,12 @@
 
 Enable `SimulatedPlayers` and set `SimulatedPlayersMax` in the Wakfu rules. The client data directory must be available to the server. The existing ceiling covers both ambient players and party recruits. Disabling the setting disconnects both.
 
+## Large PTS populations
+
+The PTS branch supports up to 5,000 characters. Above 200 the server simulates a crowd on walkable cells and runs 36 regular sessions plus 12 rotating sessions. A promoted walker uses the same saved character, equipment, appearance and position. While walking in lightweight mode it does not accept interactions, start fights or claim quest rewards. Its next full session can use the normal game handlers.
+
+The public world sends at most 48 nearby walkers per viewer, with preference for those already in sight. No lightweight walkers appear inside party copies. New equipment favors matching set pieces and some characters leave the costume off to show their gear. The population grows in batches after startup. Check the PlayerBots lines in the service log for movement and session counts.
+
 ## Recruiting for a dungeon
 
 Stand within six cells of a public dungeon entrance. Use vicinity chat as the party leader, or start solo.

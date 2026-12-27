@@ -100,7 +100,9 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             _me = all.Population.Everybody().First(each => each.Character?.Id == character.Id);
             all.Minding(_me);
             _home = _me.Character!.Place;
-            Volatile.Write(ref _leaveAt, In(Reserved ? TimeSpan.FromHours(2) : SimulatedPlayers.Some(all.Pace.Staying)));
+            var stay = Reserved ? TimeSpan.FromHours(2) : account - SimulatedAccounts.First >= WorldCrowd.First
+                ? TimeSpan.FromMinutes(_dice.Next(2, 6)) : SimulatedPlayers.Some(all.Pace.Staying);
+            Volatile.Write(ref _leaveAt, In(stay));
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights) / 2);
             if (expedition is { } trip)
             {
@@ -144,6 +146,8 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             all.Storage.Characters.Save(recruit);
             return recruit;
         }
+        if (account - SimulatedAccounts.First >= 10000)
+            return all.Storage.Characters.Of(account).FirstOrDefault();
         if (Adventurer && (account - SimulatedAccounts.First) % 5 == 0)
             return maker.Of(account, all.StartPlace, _dice, 6);
         if (ground.InTown(_dice) is not { } town || maker.Of(account, town, _dice) is not { } character)
