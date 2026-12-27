@@ -582,6 +582,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         };
         if (amount <= 0)
             return 0;
+        // Instant resource changes survive removal of the state that triggered them.
+        if (turns == 0 && !effect.EndsWithTurn && StatChange.Of(effect) is { } resource
+            && resource.Stat is FighterStat.OuginakResource or FighterStat.StasisPoints)
+        {
+            int current = target.Stat(resource.Stat);
+            amount = Math.Min(amount, resource.Sign < 0 ? current : int.MaxValue - current);
+            if (amount <= 0)
+                return 0;
+            target.SetStat(resource.Stat, current + resource.Sign * amount);
+            return fight.Show(caster, target, effect, amount);
+        }
         switch (effect.Action)
         {
             case EffectAction.ArmorGift or EffectAction.ArmorGain:

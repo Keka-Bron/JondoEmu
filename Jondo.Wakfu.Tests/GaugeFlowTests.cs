@@ -10,6 +10,39 @@ namespace Jondo.Wakfu.Tests;
 public sealed class GaugeFlowTests
 {
     [Theory]
+    [InlineData(FighterStat.OuginakResource)]
+    [InlineData(FighterStat.StasisPoints)]
+    public void Instant_resource_changes_spend_only_available_points_and_leave_no_modifiers(FighterStat stat)
+    {
+        var (fight, me, _, _) = Party();
+        void Change(int action, int amount, int percent = 0) =>
+            new SpellRun(fight, Spell(Does(action, EffectTargets.Caster, amount, percent, (int)stat))).Go(me, me.Cell);
+        Change(EffectAction.AnyGain, 7);
+        Change(EffectAction.AnyLoss, 50, 1);
+        Assert.Equal(4, me.Gauge(stat).Now);
+        Change(EffectAction.AnyLoss, 12);
+        Assert.Equal(0, me.Gauge(stat).Now);
+        Change(EffectAction.AnyGain, 3);
+        Assert.Equal(3, me.Stat(stat));
+        Assert.Empty(me.Lasting);
+    }
+
+    [Fact]
+    public void A_timed_resource_bonus_and_a_signed_resistance_still_use_modifiers()
+    {
+        var (fight, me, _, _) = Party();
+        var bonus = Does(EffectAction.AnyGain, EffectTargets.Caster, 2, 0, (int)FighterStat.StasisPoints)
+            with { Turns = new PerLevel(2, 0) };
+        new SpellRun(fight, Spell(bonus)).Go(me, me.Cell);
+        Assert.Equal(2, me.Stat(FighterStat.StasisPoints));
+        fight.TakeAway(Assert.Single(me.Lasting));
+        Assert.Equal(0, me.Stat(FighterStat.StasisPoints));
+        new SpellRun(fight, Spell(Does(EffectAction.AnyLoss, EffectTargets.Caster, 8, 0,
+            (int)FighterStat.FireResistance))).Go(me, me.Cell);
+        Assert.Equal(-8, me.Stat(FighterStat.FireResistance));
+    }
+
+    [Theory]
     [InlineData(FighterStat.Health, 100)]
     [InlineData(FighterStat.ActionPoints, 6)]
     [InlineData(FighterStat.MovementPoints, 3)]

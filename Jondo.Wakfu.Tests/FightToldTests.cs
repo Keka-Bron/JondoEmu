@@ -14,6 +14,19 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>What the clients are told of a fight, in which order and with which numbers: they show just that.</summary>
 public sealed class FightToldTests
 {
+    [Fact]
+    public void Spending_a_class_resource_shows_only_the_points_spent()
+    {
+        var (fight, me, _, _, told) = Heard();
+        me.SetStat(FighterStat.StasisPoints, 3);
+        var spend = Spell(Does(EffectAction.AnyLoss, EffectTargets.Caster, 5, 0, (int)FighterStat.StasisPoints));
+        new SpellRun(fight, spend).Go(me, me.Cell);
+        new SpellRun(fight, spend).Go(me, me.Cell);
+        var spent = Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == EffectAction.AnyLoss);
+        Assert.Equal(3, spent.Value);
+        Assert.False(spent.Stays);
+    }
+
     private const int Header = 4 + 4 + 4, State = 5, Inner = 21;
 
     /// <summary>Two against two on flat ground, with all that is told from then on.</summary>

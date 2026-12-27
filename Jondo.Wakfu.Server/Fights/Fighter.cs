@@ -204,8 +204,11 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
     public int Stat(FighterStat stat) => Stat(stat, null);
 
-    private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path) =>
-        Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
+    private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path)
+    {
+        int value = Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
+        return stat is FighterStat.OuginakResource or FighterStat.StasisPoints ? Math.Max(0, value) : value;
+    }
 
     private int Added(FighterStat stat, HashSet<(Fighter, FighterStat)>? path = null)
     {
