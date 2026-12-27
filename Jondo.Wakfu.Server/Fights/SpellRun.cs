@@ -673,8 +673,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.GroupByLevel:              // the level of whoever it is, or a share of it, in place of the spell's
                 return Children(effect, scene with { Level = who.Who.Level * Says(7, 100) / 100 }, deep);
             case EffectAction.GroupByState:              // the level of a state in place of the spell's
-                return who.InState(Says(6, 0)) is { } counted
-                    ? Children(effect, scene with { Level = Says(9, 0) + Says(8, 1) * counted.Level }, deep) : default;
+                int stacks = who.InState(Says(6, 0))?.Level ?? 0;
+                return StateLevel(effect, scene.Level, stacks) is { } scaled
+                    ? Children(effect, scene with { Level = scaled }, deep) : default;
             case EffectAction.GroupByStat:
                 (int now, int most) = who.Gauge((FighterStat)Says(6, 0));
                 return Children(effect, scene with { Level = LevelBy(effect, scene.Level, now, most, 8) }, deep);
@@ -833,6 +834,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         }
 
         return sum;
+    }
+
+    // A positive base level applies even before the first stack. A pure multiplier still needs a state.
+    private static int? StateLevel(SpellEffect effect, int level, int stacks)
+    {
+        int basis = ValueOf(effect, 9, level) ?? 0;
+        if (stacks <= 0 && basis <= 0)
+            return null;
+        return basis + (ValueOf(effect, 8, level) ?? 1) * stacks;
     }
 
     private IEnumerable<SpellEffect> Within(SpellEffect effect, int level) =>

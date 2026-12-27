@@ -125,12 +125,15 @@ public static class MonsterMind
                     break;
             }
         }
-        if (best is null && self.Summoner is null && self.Who.Breed > 0 && fight.Against?.Area.Boss == self.Who.Breed)
+        var leader = self.Summoner ?? self;
+        if (best is null && leader.Summoner is null && leader.Who.Breed > 0 && fight.Against?.Area.Boss == leader.Who.Breed)
         {
             foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts))
                 foreach (Fighter enemy in enemies)
                 {
                     var spell = fight.ResolveCast(self, known, enemy.Cell);
+                    if (self != leader && spell.Effects is not [{ Action: EffectAction.GroupByState }])
+                        continue;
                     if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell) || !new SpellRun(fight, spell).CanAffect(self, enemy))
                         continue;
                     if (!fight.InReach(self, spell, self.Cell, enemy.Cell))

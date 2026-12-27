@@ -68,9 +68,9 @@ internal sealed partial class SpellRun
                     return false;
                 case EffectAction.GroupByState:
                     int level = source == caster && granted.TryGetValue(Says(6), out int put) ? put : source.InState(Says(6))?.Level ?? 0;
-                    if (level <= 0)
+                    if (StateLevel(effect, scene.Level, level) is not { } scaled)
                         return false;
-                    next = next with { Level = Says(9) + Says(8, 1) * level };
+                    next = next with { Level = scaled };
                     break;
                 case EffectAction.GroupByHealth:
                     next = next with { Level = LevelBy(effect, scene.Level, source.Health, source.MostHealth, 7) };
