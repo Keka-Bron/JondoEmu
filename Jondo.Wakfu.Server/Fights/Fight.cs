@@ -729,8 +729,10 @@ public sealed partial class Fight
             _turns++;
             fighter.StartTurn();
             Age(fighter, starting: true);
-            Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
-            Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
+            bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
+            long duration = (long)(shortTurn ? AbsentTurn : OneTurn).TotalMilliseconds;
+            Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, duration));
+            Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, duration));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
             if (fighter.Present)
                 Raise(FightEvent.AnyTurnStart, fighter);
@@ -751,14 +753,13 @@ public sealed partial class Fight
             {
                 // Start-of-turn effects have settled. Keep the decision through expiry and reconnects.
                 // Use the short unattended timer so two skipped players cannot spin through rounds.
-                if (fighter.Has(FightProperty.SkipsTurn))
-                {
-                    _skippingTurn = true;
-                    AfterAsync(AbsentTurn, EndTurn);
-                    return;
-                }
-                OfferBonus(fighter);
-                AfterAsync(TimeOf(fighter), EndTurn);
+                _skippingTurn = fighter.Has(FightProperty.SkipsTurn);
+                bool unattended = Unattended(fighter);
+                if (unattended != shortTurn)
+                    Tell(new FightTimelineNow(Id, Now()));
+                if (!unattended)
+                    OfferBonus(fighter);
+                AfterAsync(unattended ? AbsentTurn : OneTurn + Slack, EndTurn);
                 return;
             }
 
@@ -843,7 +844,13 @@ public sealed partial class Fight
         _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
-    private FightTimeline Now() => Timeline(Current is { } fighter ? _order.Where(each => each.Present).ToList().IndexOf(fighter) : NobodyYet);
+    private FightTimeline Now() => Now(_clock.GetUtcNow() + TurnLeft());
+
+    private FightTimeline Now(DateTimeOffset ends)
+    {
+        int current = Current is { Present: true } fighter ? _order.Where(each => each.Present).ToList().IndexOf(fighter) : NobodyYet;
+        return Timeline(current) with { TurnEnds = current == NobodyYet ? 0 : ends.ToUnixTimeMilliseconds() };
+    }
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,

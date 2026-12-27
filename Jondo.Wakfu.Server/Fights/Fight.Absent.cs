@@ -16,7 +16,16 @@ public sealed partial class Fight
 
     public bool IsAbsent(WakfuConnection client) => _absent.ContainsKey(client);
 
-    private TimeSpan TimeOf(Fighter fighter) => PlayerOf(fighter) is { } player && _absent.ContainsKey(player) ? AbsentTurn : OneTurn + Slack;
+    private bool Unattended(Fighter fighter) => _skippingTurn || PlayerOf(fighter) is { } player && IsAbsent(player);
+
+    // Slack allows for animation and network delay. It is not extra time shown to the player.
+    private TimeSpan TurnLeft()
+    {
+        if (Current is not { Present: true } fighter)
+            return TimeSpan.Zero;
+        TimeSpan left = (Unattended(fighter) ? AbsentTurn : OneTurn) - _clock.GetElapsedTime(_turnBegan);
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
 
     /// <summary>A player is not there any more, and keeps its place.</summary>
     public Task DropAsync(WakfuConnection client) => DoAsync(() =>
@@ -26,7 +35,10 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going)
         {
             if (!_skippingTurn && PlayerOf(Current!) == client)
+            {
+                _turnBegan = _clock.GetTimestamp();
                 AfterAsync(AbsentTurn, EndTurn);
+            }
             return;
         }
 
@@ -86,10 +98,12 @@ public sealed partial class Fight
             AfterAsync(OneTurn + Slack, EndTurn);
         }
 
-        TimeSpan left = (_skippingTurn ? AbsentTurn : OneTurn) - _clock.GetElapsedTime(_turnBegan);
-        Tell(Creation() with { Timeline = Now() }, only: client);
+        DateTimeOffset at = _clock.GetUtcNow();
+        TimeSpan left = TurnLeft();
+        FightTimeline timeline = Now(at + left);
+        Tell(Creation() with { Timeline = timeline }, only: client);
         Tell(new FightCreationEnd(Id), only: client);
-        Tell(new FightReturn(Id, FightStage.Going, Math.Max(0, (int)left.TotalSeconds), _clock.GetUtcNow(), Speed(), Now())
+        Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed(), timeline)
         {
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
