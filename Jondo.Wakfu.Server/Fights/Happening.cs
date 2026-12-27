@@ -57,7 +57,7 @@ public static class FightEvent
     /// <summary>A turn of the holder starts; it is about to end, and it ends.</summary>
     public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
 
-    public const int RoundStart = 1003, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+    public const int RoundStart = 1003, RoundEnd = 1004, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
 
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;

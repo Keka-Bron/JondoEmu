@@ -571,11 +571,12 @@ public sealed partial class Fight
         Tell(new FightStart(Id, 0));
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
-                new SpellRun(this, passive).Stand(fighter);
+                if (fighter.Alive && !fighter.Gone)
+                    new SpellRun(this, passive).Stand(fighter);
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
-        Raise(new Happening(new HashSet<int> { FightEvent.FightStart }, null, null) { ToAll = true }, Moment.Event);
+        Broadcast(FightEvent.FightStart);
         NewRound();
         if (!Finish())
             NextTurn();
@@ -586,8 +587,7 @@ public sealed partial class Fight
         _round++;
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
         Tell(new FightActionsEnd(Id));
-        foreach (Fighter fighter in _fighters.Where(each => each.Alive).ToList())
-            Raise(FightEvent.RoundStart, fighter);
+        Broadcast(FightEvent.RoundStart);
     }
 
     private void EndTurn()
@@ -629,6 +629,9 @@ public sealed partial class Fight
             }
             if (++_turn >= _order.Count)
             {
+                Broadcast(FightEvent.RoundEnd);
+                if (Finish())
+                    return;
                 if (NextWave is not null && _round >= RiftRounds)
                 {
                     End(winner: 0);

@@ -93,7 +93,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
             return default;
-        if (!certain && !fight.Luck(effect.Chance.At(scene.Level)))
+        // A listener checks its chance when the event happens, not also when registered.
+        if (!effect.Waits && !certain && !fight.Luck(effect.Chance.At(scene.Level)))
             return default;
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
             return TestsEachCell(effect) || Allows(effect, scene, scene.Target ?? fight.StandingAt(scene.Cell)) ? OnCell(effect, scene, deep) : default;
@@ -171,10 +172,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && !Has(EffectTargets.OnlySomethingElse);
     }
 
-    /// <summary>What waits for something, and asks who or what does it, stays there: that is only known when it comes.</summary>
+    /// <summary>Install listeners by target mask. Turn, health, position and trigger conditions belong to SetOff.</summary>
     private bool CanGo(SpellEffect effect, Scene scene, Fighter target) =>
-        (effect.Waits && (TestsEachCell(effect) || effect.Criterion.Contains("trigger", StringComparison.OrdinalIgnoreCase) || effect.Criterion.Contains("IsActivatedBy", StringComparison.OrdinalIgnoreCase)))
-        || Allows(effect, scene, target);
+        effect.Waits || Allows(effect, scene, target);
 
     private bool Allows(SpellEffect effect, Scene scene, Fighter? target) =>
         effect.Criterion.Length == 0
