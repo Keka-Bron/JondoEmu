@@ -264,8 +264,11 @@ public sealed partial class Fight
             Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
 
-    private IEnumerable<WakfuConnection> PlayersOf(int team) =>
-        _fighters.Where(fighter => fighter.Team == team && !fighter.Gone).Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct();
+    // A hero can change sides while its player still controls another fighter.
+    // Broadcasts and acknowledgements count connections across the whole fight.
+    private IEnumerable<WakfuConnection> PlayersOf(int? team = null) =>
+        _fighters.Where(fighter => !fighter.Gone && (team is null || fighter.Team == team))
+            .Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct();
 
     /// <summary>Who answers for the side of somebody.</summary>
     public async Task<WakfuConnection?> LeaderAsync(long beside)
@@ -729,7 +732,7 @@ public sealed partial class Fight
             });
     }
 
-    private bool HaveAllShown() => PlayersOf(0).Concat(PlayersOf(1)).All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
+    private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
 
     /// <summary>The client of a player has shown the end of a turn.</summary>
     public Task ShownAsync(WakfuConnection client) => DoAsync(() =>
@@ -751,7 +754,7 @@ public sealed partial class Fight
         Tell(TurnEndOf(fighter));
         _skippingTurn = false;
         Tell(new FightActionsEnd(Id));
-        foreach (WakfuConnection player in PlayersOf(0).Concat(PlayersOf(1)).Where(player => !_absent.ContainsKey(player)))
+        foreach (WakfuConnection player in PlayersOf().Where(player => !_absent.ContainsKey(player)))
             _toShow[player] = _toShow.GetValueOrDefault(player) + 1;
     }
 
@@ -973,7 +976,7 @@ public sealed partial class Fight
             what();
             while (_between && _phase == FightPhase.Going && HaveAllShown())
                 NextTurn();
-            List<WakfuConnection> inside = [.. PlayersOf(0), .. PlayersOf(1), .. _watchers.Keys];
+            List<WakfuConnection> inside = [.. PlayersOf(), .. _watchers.Keys];
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];
             _news.Clear();
             await Population.TellAsync(told.SelectMany(news =>

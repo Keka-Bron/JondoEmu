@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -29,6 +30,52 @@ public sealed class PhaseEncounterTests
         await fight.PassAsync(client);
         for (int i = 0; i < 8; i++)
             await fight.ShownAsync(client);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_connection_with_fighters_on_both_sides_receives_and_acknowledges_each_turn_once(bool split, bool ownerFirst)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        using var spectatorPeer = new TcpClient();
+        using var spectatorSocket = await ConnectAsync(spectatorPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var owner = new WakfuConnection(socket, profile);
+        var rival = new WakfuConnection(otherSocket, profile);
+        var spectator = new WakfuConnection(spectatorSocket, profile);
+        var (_, _, _, player) = Party();
+        var first = player.Who with { Client = owner, Initiative = 100 };
+        var hero = first with { Id = 2, Initiative = 10, Hero = new Server.Characters.WakfuCharacter(2, 1, "Hero", 1, [1, 2], first.Place) };
+        var enemy = first with { Id = 3, Client = rival, Initiative = 50 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first, hero], [enemy], new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.ReadyAsync(owner, true);
+        await fight.ReadyAsync(rival, true);
+        Assert.Equal(first.Id, fight.Current?.Id);
+        await fight.LookAsync(spectator, true);
+        await fight.WatchAsync(spectator);
+        if (split)
+            fight.ChangeSide(fight.Fighters[2], fight.Fighters[1], Does(EffectAction.ChangeSide, Enemy), 1, 2, null);
+        await fight.PassAsync(owner);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        foreach (var (connection, reader) in new[] { (owner, peer), (rival, otherPeer), (spectator, spectatorPeer) })
+        {
+            await connection.SendAsync(new PlayedTime(TimeSpan.Zero));
+            int ends = 0;
+            while (await Frames.ReadFromServerAsync(reader.GetStream(), timeout.Token) is { } frame && frame.Opcode != profile.ToClient["PlayedTime"])
+                if (frame.Opcode == profile.ToClient["FighterTurnEnd"])
+                    ends++;
+            Assert.Equal(1, ends);
+        }
+        await fight.ShownAsync(ownerFirst ? owner : rival);
+        Assert.Equal(first.Id, fight.Current?.Id);
+        await fight.ShownAsync(ownerFirst ? rival : owner);
+        Assert.Equal(enemy.Id, fight.Current?.Id);
     }
 
     [Theory]
