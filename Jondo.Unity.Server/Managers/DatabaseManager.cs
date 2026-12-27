@@ -3916,7 +3916,7 @@ namespace Jondo.Unity.Server
         /// The owner is required on purpose -- it has no default value -- so that a new call that forgets to
         /// pass it does not even compile.
         /// </summary>
-        public static bool SaveItemPosition(long uid, int position, long characterId)
+        public static bool SaveItemPosition(long uid, int position, long characterId, string? wornEffects = null)
         {
             if (characterId <= 0) return false;
 
@@ -3925,7 +3925,9 @@ namespace Jondo.Unity.Server
 
             var command = connection.CreateCommand();
             command.CommandText = "UPDATE CharacterItems SET Position = $pos " +
+                                  (wornEffects == null ? "" : ", Effects = $worn ") +
                                   "WHERE Uid = $uid AND CharacterId = $id;";
+            if (wornEffects != null) command.Parameters.AddWithValue("$worn", wornEffects);
             command.Parameters.AddWithValue("$pos", position);
             command.Parameters.AddWithValue("$uid", uid);
             command.Parameters.AddWithValue("$id", characterId);
