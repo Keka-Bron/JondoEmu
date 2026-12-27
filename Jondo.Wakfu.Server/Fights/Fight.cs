@@ -94,6 +94,12 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
+    internal int Difficulty { get; init; }
+
+    // Both monster scaling and the conditions of their effects belong to this
+    // encounter, even when the player still has a run in a different dungeon.
+    internal static DungeonRun? RunFor(MonsterGroup? group, DungeonRun? run) =>
+        run is not null && group is { Area.Dungeon: > 0 } && group.Area.Dungeon == run.Dungeon.Id ? run : null;
 
     /// <summary>What the conditions ask that is not about the fight, such as the quests of a player.</summary>
     public Func<WakfuConnection, string, IReadOnlyList<CriterionValue>, double> Elsewhere { get; init; } = (_, _, _) => 0;

@@ -22,7 +22,8 @@ internal sealed class FightQuestions(
             "isenemy" or "isennemy" => Yes(target is not null && target.Team != caster.Team),
             "getteamid" => who is null ? -1 : fight.NumberOf(who.Team),
             "geteffectcaster" => caster.Id,
-            "geteffecttarget" or "geteffecttargetoriginalcontroller" => target?.Id ?? 0,
+            "geteffecttarget" => target?.Id ?? 0,
+            "geteffecttargetoriginalcontroller" => target is null ? 0 : Player(target).Id,
             "getcurrentfighterid" => fight.Current?.Id ?? 0,
             "ischaracter" => Yes(who?.Who.Kind == ActorKind.Player),
             "getdistancebetweencasterandtarget" => Arena.Distance(caster.Cell, target?.Cell ?? cell),
@@ -108,25 +109,26 @@ internal sealed class FightQuestions(
             "istriggeringeffectblocked" => Yes(cause?.Blocked == true),
             "gettriggeringcontainerstateid" => cause?.State ?? 0,
             "casterandtargethavesameoriginalcontroller" => Yes(target is not null && Player(caster) == Player(target)),
-            "isoriginalcontroller" => Yes(target is not null && caster.Summoner == target),
+            "isoriginalcontroller" => Yes(caster.Summoner is not null && Player(caster) == target),
             "geteffectcasteroriginalcontroller" => Player(caster).Id,
             "gethumanalliescountinrange" => Around(who, given, includeSelf: true)
                 .Count(each => each.Team == (who ?? caster).Team && each.Who.Kind == ActorKind.Player),
             "hassurroundingcellwithownsummon" => Yes(who is not null && fight.Fighters.Any(each =>
-                each.Alive && each.Summoner == caster && each.Who.Breed == (int)first && Arena.Distance(each.Cell, who.Cell) == 1)),
+                each.Alive && !each.Gone && each.Summoner == caster && each.Who.Breed == (int)first && Arena.Distance(each.Cell, who.Cell) == 1)),
             "isobstacle" => Yes(!fight.IsFree(cell)),
             "issummon" => Yes(who?.Summoner is not null),
             "isownsummon" => Yes(who?.Summoner == caster && (first == 0 || who.Who.Breed == (int)first)),
-            "nbsummons" => fight.Fighters.Count(each => each.Alive && each.Summoner is { } by && by == who && (first == 0 || each.Who.Breed == (int)first)),
-            "hassummonwithbreed" => Yes(fight.Fighters.Any(each => each.Alive && each.Summoner == caster && each.Who.Breed == (int)first)),
+            "nbsummons" => fight.Fighters.Count(each => each.Alive && !each.Gone && each.Summoner is { } by && by == who && (first == 0 || each.Who.Breed == (int)first)),
+            "hassummonwithbreed" => Yes(fight.Fighters.Any(each => each.Alive && !each.Gone && each.Summoner == caster && each.Who.Breed == (int)first)),
             "rangemax" => spell.MaxRange,
             "cost" => spell.Cost,
             "getfightmodel" => (int)fight.Kind,
+            "getdungeondifficulty" => fight.Difficulty,
             "isinfight" => 1,
             "ispvp" => Yes(fight.Kind != FightKind.Monsters),
-            "getmonstersinfight" => fight.Fighters.Count(each => each.Alive && each.Who.Kind == ActorKind.Monster && (given.Count == 0 ? each.Summoner is null
+            "getmonstersinfight" => fight.Fighters.Count(each => each.Alive && !each.Gone && each.Who.Kind == ActorKind.Monster && (given.Count == 0 ? each.Summoner is null
                 : (first < 0 || fight.NumberOf(each.Team) == (int)first) && (given.Count == 1 || each.Who.Breed == (int)second))), // of one side, or of any below zero, and of one kind
-            "getalliescount" => who is null ? 0 : fight.Fighters.Count(each => each.Alive && each.Team == who.Team), // itself too
+            "getalliescount" => who is null ? 0 : fight.Fighters.Count(each => each.Alive && !each.Gone && each.Team == who.Team), // itself too
             "getenemieshumancountinrange" => Around(who, given).Count(each => each.Team != (who ?? caster).Team && each.Who.Kind == ActorKind.Player),
             "issex" => Yes((who ?? caster).Who is { Kind: ActorKind.Player } person && person.Female == given.Any(each => each.Text == "female")),
             "isdead" => Yes(who?.Alive == false),
@@ -134,7 +136,7 @@ internal sealed class FightQuestions(
             "isfreecell" => Yes(Origin(who, given) is { } origin
                 && fight.Arena.At(origin.X + (int)first, origin.Y + (int)second) is { } near && fight.IsFree(near)),
             "isonbordercell" => Yes(who is not null && fight.Arena.Around(who.Cell).Count() < 4),
-            "getspelllevel" => (who ?? caster).Who.Spells.Concat((who ?? caster).Who.Passives).FirstOrDefault(each => each.Id == (int)first)?.Level ?? 0,
+            "getspelllevel" => (who ?? caster).Castable.Concat((who ?? caster).Who.Passives).FirstOrDefault(each => each.Id == (int)first)?.Level ?? 0,
             "nbareaswithbaseid" => fight.Zones.Count(each => each.Row.Id == (int)first),
             "nballareas" => fight.Zones.Count,
             "iscontrolledbyai" => Yes(who is null || (who.ActsAlone ?? who.Who.Client is null)),
@@ -146,14 +148,17 @@ internal sealed class FightQuestions(
             "getfighterid" or "getcharacterid" => who?.Id ?? 0,
             "getz" => who?.Cell.Altitude ?? cell.Altitude,
             "iscompanion" => Yes((who ?? caster).Who.Kind == ActorKind.Companion),
-            "hassummon" => Yes(fight.Fighters.Any(each => each.Alive && each.Summoner == (who ?? caster))),
-            "isoutofplay" => Yes(who?.Gone == true),
-            "ishero" or "isabandonning" or "isfleeing" or "ischallenger" => 0,
+            "hassummon" => Yes(fight.Fighters.Any(each => each.Alive && !each.Gone && each.Summoner == (who ?? caster))),
+            "isoutofplay" => Yes(who is not null && fight.IsOutOfPlay(who)),
+            "ishero" => Yes(who?.Who.Hero is not null),
+            "isabandonning" or "isfleeing" or "ischallenger" => 0,
             _ => Player(who ?? caster).Who.Client is { } client ? fight.Elsewhere(client, name, given) : 0,
         };
     }
 
-    private IEnumerable<int> Players() => fight.Fighters.Where(each => each.Who.IsPlayer).Select(each => each.Who.Level);
+    private IEnumerable<int> Players() => fight.Fighters
+        .Where(each => each.Who.Kind == ActorKind.Player && each.Summoner is null && !each.Gone)
+        .Select(each => each.Who.Level);
 
     // A spell aimed at empty ground still has a target cell. Other missing actors
     // (for instance the source of a trigger) do not have a position.
@@ -166,8 +171,10 @@ internal sealed class FightQuestions(
         foreach (string text in given.Select(each => each.Text).OfType<string>())
             switch (text)
             {
-                case "caster" or "castercontroller": return caster;
-                case "target" or "targetcontroller": return target;
+                case "caster": return caster;
+                case "castercontroller": return Player(caster);
+                case "target": return target;
+                case "targetcontroller": return target is null ? null : Player(target);
                 case "triggeringcaster": return cause?.Caster;
                 case "triggeringtarget": return cause?.Target;
             }

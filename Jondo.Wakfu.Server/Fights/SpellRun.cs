@@ -149,7 +149,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             .Where(zone => zone.Row.IsTarget || (effect.Targets & (EffectTargets.AreasToo | EffectTargets.EffectArea)) != 0
                 || (zone.Body == scene.Target && effect.Targets == EffectTargets.InArea)) // a group within another that went to it
             .Select(zone => zone.Body));
-        bool asksForFallen = effect.Action is EffectAction.Raise or EffectAction.Capture || effect.Targets.HasFlag(EffectTargets.KnockedOut) || effect.Criterion.Contains("IsOffPlay", StringComparison.OrdinalIgnoreCase);
+        bool asksForFallen = effect.Action is EffectAction.Raise or EffectAction.Capture || effect.Targets.HasFlag(EffectTargets.KnockedOut)
+            || effect.Criterion.Contains("IsOffPlay", StringComparison.OrdinalIgnoreCase)
+            || effect.Criterion.Contains("IsOutOfPlay", StringComparison.OrdinalIgnoreCase);
         return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen) && fighter.CarriedBy is null && Fits(effect.Targets, fighter, scene)
             && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(effect, scene, fighter));
     }

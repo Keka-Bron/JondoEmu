@@ -217,9 +217,11 @@ public sealed partial class FightHandler(
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
+        var run = Fight.RunFor(group, client.Run);
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
-            [.. challengers.Of(group, client.Run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync) { Log = log, Elsewhere = Ask, Against = group });
+            [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
+            { Log = log, Elsewhere = Ask, Against = group, Difficulty = run?.Level ?? 0 });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>

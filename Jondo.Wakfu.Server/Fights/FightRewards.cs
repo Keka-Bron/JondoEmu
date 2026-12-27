@@ -7,8 +7,6 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>Which rewards and dungeon objectives belong to the fight that just ended.</summary>
 internal sealed class FightRewards(FightResult result)
 {
-    private int Dungeon => result.Fight.Against?.Area.Dungeon ?? 0;
-
     // Keep the order of the actual opposing monsters. A summon, a player or
     // a duplicate notification cannot add a kill or move the boss to last.
     internal IReadOnlyList<Fighter> Defeated { get; } = [.. result.Fallen.Where(each =>
@@ -27,7 +25,8 @@ internal sealed class FightRewards(FightResult result)
                   select (kind, fighter.Who.Level)];
 
     // A character may still have a run while a different encounter is settled.
-    internal DungeonRun? RunOf(DungeonRun? run) => Dungeon != 0 && run?.Dungeon.Id == Dungeon && result.Fight.NextWave is null ? run : null;
+    internal DungeonRun? RunOf(DungeonRun? run) =>
+        result.Fight.NextWave is null ? Fight.RunFor(result.Fight.Against, run) : null;
 
     internal DungeonRun? CompletedRoom(DungeonRun? run) =>
         RunOf(run) is { } here ? here with { Begun = true, Turns = here.Turns + result.Rounds } : null;

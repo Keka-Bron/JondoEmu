@@ -121,9 +121,10 @@ public sealed partial class Fight
 
     /// <summary>Only players can be brought back, and not for ever.</summary>
     private readonly HashSet<Fighter> _outOfPlay = [];
+    internal bool IsOutOfPlay(Fighter fighter) => fighter.Gone || _outOfPlay.Contains(fighter);
     private bool CanBeRaised(Fighter fighter) =>
-        fighter.Who.Kind == ActorKind.Player && fighter.Summoner is null && !fighter.Gone
-        && !_outOfPlay.Contains(fighter) && !fighter.Has(FightProperty.CannotBeRaised);
+        fighter.Who.Kind == ActorKind.Player && fighter.Summoner is null
+        && !IsOutOfPlay(fighter) && !fighter.Has(FightProperty.CannotBeRaised);
 
     /// <summary>Somebody knocked out plays again, where it fell; the passive spells it had come with it.</summary>
     internal int Rise(Fighter caster, Fighter target, SpellEffect effect, int health)

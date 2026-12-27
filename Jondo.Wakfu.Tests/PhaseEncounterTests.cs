@@ -1,0 +1,102 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+using static Jondo.Wakfu.Tests.TacticsTests;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class PhaseEncounterTests
+{
+    private static readonly SpellEffect Call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(6, 0)]
+    [InlineData(7, 4)]
+    public void Everyone_sees_the_difficulty_of_the_encounter_only(int dungeon, int difficulty)
+    {
+        var run = new DungeonRun(new Dungeon(7, 30, 0, 1, 3, [17, 18]), 4);
+        var group = new MonsterGroup(-3, new MonsterArea(1, 0, 0, 1, 1, [17]) { Dungeon = dungeon }, []);
+        var here = Fight.RunFor(group, run);
+        var (_, me, _, enemy) = Party();
+        var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [enemy.Who], new HandClock(), _ => Task.CompletedTask)
+            { Against = group, Difficulty = here?.Level ?? 0 };
+        foreach (var each in fight.Fighters)
+        {
+            var ask = new FightQuestions(fight, each, null, each.Cell, Spell(), 1);
+            Assert.Equal(difficulty, ask.Answer("getdungeondifficulty", []));
+        }
+    }
+
+    [Fact]
+    public void A_nested_summon_still_has_the_same_original_controller()
+    {
+        var (fight, me, ally, _) = Party();
+        var child = new Fighter(ally.Who, 0, ally.Cell) { Summoner = me };
+        var pet = new Fighter(ally.Who with { Id = -3 }, 0, new Cell(1, 0, 0)) { Summoner = child };
+        var ask = new FightQuestions(fight, me, pet, pet.Cell, Spell(), 1);
+        Assert.Equal(pet.Id, ask.Answer("geteffecttarget", []));
+        Assert.Equal(me.Id, ask.Answer("geteffecttargetoriginalcontroller", []));
+        Assert.True(Criterion.Holds("GetFighterId(\"targetController\") == GetEffectCaster()", ask.Answer));
+        var reverse = new FightQuestions(fight, pet, me, me.Cell, Spell(), 1);
+        Assert.True(Criterion.Holds("IsOriginalController() && GetFighterId(\"casterController\") == GetEffectTarget()", reverse.Answer));
+        Assert.Equal(0, new FightQuestions(fight, pet, child, child.Cell, Spell(), 1).Answer("isoriginalcontroller", []));
+    }
+
+    [Fact]
+    public void A_departed_summon_no_longer_counts_for_reinforcement_conditions()
+    {
+        var (fight, me, ally, _) = Party();
+        var pet = fight.Summon(me, Call, ally.Who with { Id = 0, Breed = 23 }, new Cell(1, 0, 0), me.Team, null)!;
+        var ask = new FightQuestions(fight, me, me, me.Cell, Spell(), 1);
+        string[] tests = ["NbSummons() == 1", "HasSummon()", "HasSummonWithBreed(23)",
+            "HasSurroundingCellWithOwnSummon(23)", "GetAlliesCount() == 3", "GetMonstersInFight(-1,23) == 1"];
+        foreach (var test in tests)
+            Assert.True(Criterion.Holds(test, ask.Answer), test);
+        pet.Gone = true;
+        foreach (var test in tests)
+            Assert.False(Criterion.Holds(test, ask.Answer), test);
+    }
+
+    [Fact]
+    public void Permanent_elimination_differs_from_a_revivable_knockout()
+    {
+        var (fight, me, ally, enemy) = Party();
+        fight.Kill(me, enemy, Call);
+        fight.Kill(me, ally, Call);
+        var player = new FightQuestions(fight, me, enemy, enemy.Cell, Spell(), 1);
+        var monster = new FightQuestions(fight, me, ally, ally.Cell, Spell(), 1);
+        Assert.True(Criterion.Holds("IsOffPlay()", player.Answer));
+        Assert.False(Criterion.Holds("IsOutOfPlay()", player.Answer));
+        Assert.True(Criterion.Holds("IsOutOfPlay()", monster.Answer));
+    }
+
+    [Fact]
+    public void Hero_and_level_conditions_do_not_require_a_connected_client()
+    {
+        var (_, me, _, rival) = Party();
+        var hero = rival.Who with { Id = 2, Level = 44, Hero = new(2, 1, "Hero", 1, [], rival.Who.Place) };
+        var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [rival.Who, hero], new HandClock(), _ => Task.CompletedTask);
+        var other = fight.Fighters.Single(f => f.Id == 2);
+        var ask = new FightQuestions(fight, me, other, other.Cell, Spell(), 1);
+        Assert.True(Criterion.Holds("IsHero()", ask.Answer));
+        Assert.Equal(44, ask.Answer("getfightersmaxlevel", []));
+        Assert.Equal(rival.Who.Level, ask.Answer("getfightersminlevel", []));
+        other.Gone = true;
+        Assert.Equal(rival.Who.Level, ask.Answer("getfightersmaxlevel", []));
+    }
+
+    [Fact]
+    public void Temporary_and_replacement_spells_supply_their_current_level()
+    {
+        var (fight, me, _, _) = Party();
+        var ask = new FightQuestions(fight, me, me, me.Cell, Spell(), 1);
+        var gift = Spell(Call) with { Id = 121, Level = 15 };
+        me.Lasting.Add(new Lasting(1, Call, me, me, 1) { Lends = gift });
+        Assert.True(Criterion.Holds("GetSpellLevel(121) == 15", ask.Answer));
+        me.Lasting.Add(new Lasting(2, Call, me, me, 1) { Instead = [gift with { Level = 24 }] });
+        Assert.True(Criterion.Holds("GetSpellLevel(121) == 24", ask.Answer));
+    }
+}
