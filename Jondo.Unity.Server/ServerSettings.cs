@@ -25,6 +25,9 @@ namespace Jondo.Unity.Server
         public bool EnableTemporisVII { get; set; }
         public bool EnableTemporisVIII { get; set; }
 
+        /// <summary>Optional Sophrie Louth rotation for VIII. Explicit calendar dates take precedence.</summary>
+        public int[] OsatopiaDailyRotation { get; set; } = [];
+
         [JsonIgnore]
         internal int ClientServerId => ServerId > 0
             ? ServerId

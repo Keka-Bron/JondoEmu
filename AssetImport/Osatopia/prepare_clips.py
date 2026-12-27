@@ -59,7 +59,9 @@ if __name__=='__main__':
  import sys
  mode='poses' if '--poses' in sys.argv else 'cycles'
  result=[]
- for ident in (6912,7598,7604,7605,7606,7607,7610,7654,7655,7656,7657,7660,7661,7662,7663,7668):
+ models=(6912,7598,7604,7605,7606,7607,7610,7654,7655,7656,7657,7660,7661,7662,7663,7668)
+ if "--vii" in sys.argv: models=(6915,6916,6932,6933,6934,6935)
+ for ident in models:
   file=w/'flash'/f'{ident}.swf'
   if file.stem in ('6906','7611','7625','7636'): continue
   result.append(make(file,w/mode,mode=='poses'))

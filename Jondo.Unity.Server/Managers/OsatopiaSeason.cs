@@ -43,11 +43,38 @@ internal static class OsatopiaSeason
         if (revision == "9217317bf5f5320d2cb33336f29e9298cb661544" &&
             data.RootElement.GetProperty("season").GetInt32() == 7)
         {
-            OsatopiaDeck.Load(data.RootElement.GetProperty("deck"), starters: true);
+            var root = data.RootElement;
+            OsatopiaDeck.Load(root.GetProperty("deck"), starters: true);
+            OsatopiaTrainers.Load(root,7);
+            if (root.GetProperty("deck").GetArrayLength() == 151)
+            {
+                var maps = root.GetProperty("monsters").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetInt32());
+                OsatopiaDeck.LoadSkins(maps.Keys);
+                var seventhItems = root.GetProperty("deck").EnumerateArray().Select(x => x.GetProperty("item").GetInt32()).ToHashSet();
+                foreach (var row in root.GetProperty("regions").EnumerateObject())
+                {
+                    var id = int.Parse(row.Name, System.Globalization.CultureInfo.InvariantCulture);
+                    var table = row.Value.Deserialize<Variant[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (table is not [{ Weight: 100 }] || table[0].Outcomes.Length is < 6 or > 14 ||
+                        table[0].Outcomes.Sum(o => o.Weight) is < 99990 or > 100010 ||
+                        table[0].Outcomes.Any(o => o.Weight <= 0 || !seventhItems.Contains(o.Item) || o.Spells.Length != 3 ||
+                            o.States.Length != 1 || !o.Capture.SequenceEqual(new[]{50,60,70,80,90,100,100})))
+                        throw new InvalidDataException($"Invalid VII encounter {id}");
+                    Pools.Add(id,table);
+                    foreach (var area in maps[id].GetProperty("subareas").EnumerateArray())
+                        Habitats.Add(area.GetInt32(),id);
+                }
+                if (Pools.Count != 21 || Habitats.Count != 180 ||
+                    Pools.Values.SelectMany(p => p[0].Outcomes).Select(o => o.Item).Distinct().Count() != 115)
+                    throw new InvalidDataException("Incomplete VII encounters");
+                OsatopiaDeck.LoadAdoptions(root.GetProperty("bestiology"), seventh: true);
+                OsatopiaTrack.LoadSeventh(root.GetProperty("tempotons"));
+            }
             return true;
         }
         if (revision != "086f8d6372a84511006e31d569b79f15efa2b7de")
             return false;
+        OsatopiaTrainers.Load(data.RootElement,8);
         var parsed = data.RootElement.GetProperty("variants").Deserialize<Variant[]>(
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         if (parsed is not { Length: 2 } || parsed.Sum(x => x.Weight) != 100 ||
@@ -107,7 +134,12 @@ internal static class OsatopiaSeason
 
     internal static T Draw<T>(T[] choices, Func<T,int> weight, int roll)
     {
-        if ((uint)roll >= 100) throw new ArgumentOutOfRangeException(nameof(roll));
+        return DrawWeighted(choices, weight, roll, 100);
+    }
+
+    internal static T DrawWeighted<T>(T[] choices, Func<T,int> weight, int roll, int total)
+    {
+        if (total <= 0 || (uint)roll >= (uint)total) throw new ArgumentOutOfRangeException(nameof(roll));
         foreach (var choice in choices)
             if ((roll -= weight(choice)) < 0) return choice;
         throw new InvalidDataException("Incomplete Osatopia roll");
@@ -118,7 +150,10 @@ internal static class OsatopiaSeason
     {
         if (!Enabled || !Pools.TryGetValue(wild.MonsterId, out var pool)) return;
         var variant = Draw(pool, v => v.Weight, Random.Shared.Next(pool.Sum(v => v.Weight)));
-        var form = Draw(variant.Outcomes, v => v.Weight, Random.Shared.Next(variant.Outcomes.Sum(o => o.Weight)));
+        // VII stores fractional percentages. Draw over the actual sum to
+        // retain the rounding of the archived table, including its last entry.
+        int total = variant.Outcomes.Sum(o => o.Weight);
+        var form = DrawWeighted(variant.Outcomes, v => v.Weight, Random.Shared.Next(total), total);
         wild.Look = form.Look;
         wild.LookBoneId = int.Parse(form.Look.Trim('{','}').Split('|')[0]);
         wild.SpellIds = form.Spells.ToList();
@@ -244,10 +279,30 @@ internal static class OsatopiaSeason
     {
         if (!Enabled || variants.Length == 0) return 0;
         var calendar = Environment.GetEnvironmentVariable("JONDO_OSATOPIA_CALENDAR");
-        if (string.IsNullOrEmpty(calendar)) return 0;
         string day = QuestResets.Daily(QuestLog.Clock()).ToString("yyyy-MM-dd",
             System.Globalization.CultureInfo.InvariantCulture);
-        return ScheduledReward(calendar, day, AlterationCatalogue.Of);
+        return Calendar(calendar ?? "",day,ServerSettings.Current.OsatopiaDailyRotation,AlterationCatalogue.Of);
+    }
+
+    internal static int Calendar(string dates,string day,int[]? rotation,Func<int,AlterationCatalogue.Definition?> lookup)
+    {
+        if (dates.Split(',').Any(entry=>entry.StartsWith(day+"=",StringComparison.Ordinal)))
+            return ScheduledReward(dates,day,lookup);
+        if (rotation is not { Length: >0 } || !DateOnly.TryParseExact(day,"yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var date)) return 0;
+        int offset=date.DayNumber-new DateOnly(2023,9,26).DayNumber;
+        int id=rotation[(offset%rotation.Length+rotation.Length)%rotation.Length];
+        return ScheduledReward(day+"="+id,day,lookup);
+    }
+
+    internal static int ExperiencePercent(long character)
+    {
+        if (!Enabled || variants.Length==0 || character<=0) return 0;
+        for (int id=34;id>=32;id--)
+            if (Alterations.Has(character,id) && AppliesToOwner(character,id) &&
+                ScheduledReward("now="+id,"now",AlterationCatalogue.Of)==id)
+                return 50+25*(id-32);
+        return 0;
     }
 
     internal static int ScheduledReward(string calendar, string day,
@@ -257,9 +312,16 @@ internal static class OsatopiaSeason
         {
             var pair = entry.Split('=');
             if (pair.Length != 2 || pair[0] != day || !int.TryParse(pair[1], out int id)) continue;
-            if (id is not (29 or 30 or 31)) return 0;
+            if (id is <29 or >34) return 0;
             var bonus = lookup(id);
             if (bonus == null || bonus.Id != id || bonus.Category != 9) return 0;
+            if (id>=32)
+            {
+                string area=id==32?"":id==33?"Mt=0":"Mt=1";
+                return bonus.Criterion==area && bonus.Effects.Count==1 &&
+                    bonus.Effects[0].Effect==2867 && bonus.Effects[0].DiceNum==1440 &&
+                    bonus.Effects[0].Value==150+25*(id-32) ? id : 0;
+            }
             // Do not debit five Osatons for a stale catalogue or an unsupported effect.
             var (criterion, value) = id switch { 30 => ("Mt=0", 150), 31 => ("Mt=1", 200), _ => ("", 125) };
             return bonus.Criterion == criterion && bonus.Effects.Count == 2 &&
@@ -273,14 +335,14 @@ internal static class OsatopiaSeason
     // Mt checks the owner's roleplay map, even while a fight uses a separate arena.
     internal static bool MatchesArea(int bonus, bool? dungeon) => bonus switch
     {
-        30 => dungeon == false,
-        31 => dungeon == true,
+        30 or 33 => dungeon == false,
+        31 or 34 => dungeon == true,
         _ => true
     };
 
     internal static bool AppliesToOwner(long characterId, int bonus)
     {
-        if (bonus is not (30 or 31) || !Enabled || variants.Length == 0) return true;
+        if (bonus is not (30 or 31 or 33 or 34) || !Enabled || variants.Length == 0) return true;
         var owner = SessionContext.Current;
         if (owner.CharacterId != characterId) owner = SessionRegistry.FindByCharacter(characterId);
         long map = owner?.State is { IsInFight: true, RoleplayMapId: > 0 } state ? state.RoleplayMapId : owner?.MapId ?? 0;

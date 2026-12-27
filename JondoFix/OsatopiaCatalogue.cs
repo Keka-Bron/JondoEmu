@@ -63,6 +63,7 @@ namespace JondoFix
         {
             if (string.IsNullOrEmpty(FileName)) return;
             OsatopiaFrames.Tick();
+            try { Mobedex.Tick(); } catch(Exception e) { MelonLoader.MelonLogger.Warning("[Mobedex] "+e.Message); }
             if (++attempts % 60 != 1) return;
             OsatopiaModels.Register();
             try
@@ -89,6 +90,7 @@ namespace JondoFix
                 texts = data.GetProperty("translations").Deserialize<System.Collections.Generic.Dictionary<int,System.Collections.Generic.Dictionary<string,string>>>();
                 OsatopiaIcons.Install(data, starters);
                 AddSpells(data);
+                Mobedex.Load(data);
                 var super = data.GetProperty("superRace");
                 var supers = DataCenterModule.monsterSuperRacesDataRoot.objectsById;
                 if (!supers.ContainsKey(super.I("id")))
@@ -127,7 +129,7 @@ namespace JondoFix
                         rawZone = t.S("rawZone"), craftXpRatio = t.I("craftXpRatio")
                     });
                 }
-                bool bestiology = !starters && data.TryGetProperty("bestiology", out _);
+                bool bestiology = data.TryGetProperty("bestiology", out _);
                 void AddItem(JsonElement i)
                 {
                     int id = i.I("id");
@@ -148,9 +150,9 @@ namespace JondoFix
                     if (i.I("typeId") == (starters ? 261 : 293) && data.TryGetProperty("deck", out _))
                         item.usable = true;
                     if (bestiology && i.I("typeId") == 226 && i.B("usable") &&
-                        (id is >= 29032 and <= 29095 or 29228 or 29229))
+                        (starters ? id is >= 27125 and <= 27154 : id is >= 29032 and <= 29095 or 29228 or 29229))
                     {
-                        // Only the VIII profile loads these historical certificates.
+                        // Each profile has its own adoption certificate range.
                         item.usable = true;
                         item.criterions = "";
                     }

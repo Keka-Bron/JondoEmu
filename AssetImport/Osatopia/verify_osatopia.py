@@ -50,16 +50,33 @@ def check_signatures(signatures):
     need(len(original) == 14 and len(restored) == 5 and restored.keys() < original.keys(),
          "Invalid overlay reference set")
     # Match the entire pair of worlds. Per-file alternatives could hide a partial upgrade.
+    league = read(HERE / "overlays-league.json")
+    if signatures == original | league:
+        return "league"
     if signatures == original:
         return "original"
     if signatures == original | restored:
         return "restorations"
+    # Upstream a1db92e1 includes additional dialogues and NPC placements.
+    hosted = {
+        "VII/content/npcs/dialogues.json": "77913eda74438bb6dcb754f349550f9e84ae147bfbb936cf8c3d8841ddd91278",
+        "VIII/content/npcs/dialogues.json": "70f0eba5794ded44b190660a2b73bf07ae33d382b7265f0ef56dc36bff6b8f6b",
+        "VIII/content/npcs/spawns.json": "4722e723738c46a7c92307d201ebf8c4e537c44526035543a8149d6c8cc1ac38",
+    }
+    if signatures == original | restored | league | hosted:
+        return "hosted-league"
     ivory = {
         "VII/content/npcs/spawns.json": "61872ab09246f3de409ba39a589880ae5e54ac83bea135dc0e617c30f9fdee55",
         "VIII/content/npcs/spawns.json": "e374a9b8cb1dc69086293cc4b3f8760fcd6df8831e4b24fc379506fd5e87c8b5",
     }
     if signatures == original | restored | ivory:
         return "ivory"
+    upgraded = {
+        "VIII/content/npcs/spawns.json": "1105a9743a0c71148cda5a2eeaec65372e9dfaae2292a5982b566a802fddea5b",
+        "VIII/content/npcs/dialogues.json": "c8ad8693852e533c7adb35c248df0dbf4825f0c45c7ad3945c2a1b3bb61039d1",
+    }
+    if signatures == original | restored | ivory | league | upgraded:
+        return "ivory-league"
     raise ValueError("Generated data differs from every complete QA reference")
 
 
