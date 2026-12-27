@@ -83,7 +83,7 @@ internal sealed partial class SpellRun
                 case EffectAction.ArmorLoss:
                     return target == enemy && enemy.Armor > 0 && Says(0) > 0;
                 case EffectAction.Push or EffectAction.Pull:
-                    return target == enemy && Says(0) > 0 && fight.CanShove(caster, enemy, effect.Action == EffectAction.Pull ? -Says(0) : Says(0));
+                    return target == enemy && Says(0) > 0 && Shove(effect, scene, enemy, Says(0), depth, preview: true);
                 default:
                     return target == enemy && effect.DamageElement is not null && effect.Area == AreaShape.Point && Says(0) > 0;
             }

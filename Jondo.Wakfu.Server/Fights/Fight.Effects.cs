@@ -278,18 +278,18 @@ public sealed partial class Fight
     private static bool ResistsMovement(Fighter who, bool through = false) => !who.Alive || who.Gone || (!through && who.Has(FightProperty.Stabilized))
         || who.Has(FightProperty.Rooted) || who.Has(FightProperty.CannotBeMoved);
 
-    internal bool CanShove(Fighter from, Fighter who, int cells)
+    internal bool CanShove(Fighter who, int way, bool through)
     {
-        if (cells == 0 || from.Cell == who.Cell || who.CarriedBy is not null || ResistsMovement(who))
+        if (who.CarriedBy is not null || ResistsMovement(who, through))
             return false;
-        (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
+        (int x, int y) = EffectArea.Step(way);
         return Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next && Arena.Around(who.Cell).Contains(next) && IsFree(next);
     }
 
     /// <summary>Pushes somebody away from another, or pulls it closer with a number below zero, until something is in the way.</summary>
     internal bool Shove(Fighter from, Fighter who, int cells, SpellEffect effect)
     {
-        if (!CanShove(from, who, cells))
+        if (cells == 0 || from.Cell == who.Cell)
             return false;
         Cell before = who.Cell;
         Shove(from, who, cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell), Math.Abs(cells), effect);

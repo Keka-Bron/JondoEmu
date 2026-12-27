@@ -783,10 +783,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     };
 
     /// <summary>Pushes or pulls: by where the caster stands, or one of the other ways the third number tells.</summary>
-    private bool Shove(SpellEffect effect, Scene scene, Fighter target, int cells, int deep)
+    private bool Shove(SpellEffect effect, Scene scene, Fighter target, int cells, int deep, bool preview = false)
     {
         const int byTheCaster = -1, asTargetLooks = 4, byTheCell = 5, atRandom = 6, asCasterLooks = 7;
         bool push = effect.Action == EffectAction.Push;
+        bool through = effect.Has(EffectMark.MovesStabilized) || effect.Has(EffectMark.MovesAnybody);
         Fighter caster = scene.Caster;
         Cell? stop = null;
         int way;
@@ -804,10 +805,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 (way, stop) = (push ? Fight.Towards(scene.Cell, target.Cell) : Fight.Towards(target.Cell, scene.Cell), push ? null : scene.Cell);
                 break;
             case atRandom when push:
+                // Look for a possible move without drawing the direction before the cast.
+                if (preview)
+                    return Ways.Any(direction => fight.CanShove(target, direction, through));
                 way = Ways[fight.Next(Ways.Length)];
                 break;
             case asCasterLooks when push:
-                way = caster.Direction;
+                way = scene.Facing ?? caster.Direction;
                 break;
             default:
                 if (caster.Cell == target.Cell)
@@ -818,7 +822,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 break;
         }
 
-        bool through = effect.Has(EffectMark.MovesStabilized) || effect.Has(EffectMark.MovesAnybody);
+        if (preview)
+            return target.Cell != stop && fight.CanShove(target, way, through);
         Cell before = target.Cell;
         if (!fight.Shove(caster, target, way, cells, effect, stop, through, out Fighter? inTheWay))
             return target.Cell != before;
