@@ -1,0 +1,40 @@
+{
+  "catalogue": "quests_3.6.10.10",
+  "category": 47,
+  "worlds": [
+    {
+      "season": 8,
+      "completed": [
+        2456,
+        2490,
+        2491,
+        2492,
+        2493,
+        2494,
+        2495,
+        2496,
+        2497
+      ]
+    },
+    {
+      "season": 7,
+      "completed": [
+        2462
+      ]
+    }
+  ],
+  "finalTitleIds": {
+    "Spiritia": [
+      375
+    ],
+    "Osamodas": [
+      374
+    ],
+    "Draconiros/continue": [
+      376
+    ],
+    "Draconiros/destroy": [
+      376
+    ]
+  }
+}
