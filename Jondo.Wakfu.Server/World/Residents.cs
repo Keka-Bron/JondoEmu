@@ -542,6 +542,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        if (allowed && request is { DialogId: 4105, ReplyId: 10270 })
+            await quests.StartAsync(client, 3874);
         if (allowed && Teaching.CraftsOf(reply!) is { Count: > 0 } crafts)
         {
             int offer = crafts.Count == 1 ? 0 : Teaching.Offer(_dialogs.Values, request.DialogId, crafts);

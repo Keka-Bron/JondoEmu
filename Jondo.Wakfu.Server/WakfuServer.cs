@@ -66,6 +66,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly SteleHandler _steles;
     private readonly ConcurrentDictionary<WakfuConnection, byte> _open = new();
     private readonly LooksHandler _looks;
+    private readonly Nations.IWakfuLands _living;
     private readonly QuestHandler _quests;
     private readonly ChallengeHandler _challenges;
     private readonly EcosystemHandler _ecosystems;
@@ -120,8 +121,10 @@ public sealed partial class WakfuServer : IAsyncDisposable
         looks.AddTo(_handlers);
         _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
+        if (storage.Feats is SqliteFeats ladder) _quests.Calm = ladder.Calm;
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
+        _living = storage.Lands;
         _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
         _challenges.AddTo(_handlers);
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
@@ -138,6 +141,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
+        if (storage.Feats is SqliteFeats scores) _fights.OgrestVictory = scores.OgrestVictory;
         _travels.UsedAsync = _quests.UsedAsync;
         (_travels.PayAsync, _travels.TakeAsync) = ((client, kamas) => _items.PayAsync(client, -kamas), _items.TakeAsync);
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
@@ -416,6 +420,18 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin })
         {
+            Ogrest = async (client, said) =>
+            {
+                if (storage.Feats is not SqliteFeats board || client.Character == null) return false;
+                string command = said.Trim().ToLowerInvariant();
+                if (command is not (".ogrest" or ".ogrest larmes")) return false;
+                var now = (clock ?? TimeProvider.System).GetUtcNow();
+                long total = board.Progrest(now);
+                await StaffCommands.SayAsync(client, $"Progrest • {total:N0} / {SqliteFeats.Target:N0} • {(total >= SqliteFeats.Target ? "Ogrest est calme" : "Ogrest est en colère")} • Actualisation à minuit (Paris)");
+                if (command == ".ogrest larmes" && total >= SqliteFeats.Target)
+                    await _quests.StartAsync(client, 3874);
+                return true;
+            },
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
         }.AddTo(_handlers);
         new LoginHandler(
@@ -452,7 +468,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;

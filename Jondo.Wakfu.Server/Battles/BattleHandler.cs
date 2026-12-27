@@ -25,8 +25,13 @@ public sealed partial class BattleHandler(
     private const DayOfWeek Day = DayOfWeek.Saturday;
     private const int AtATime = 2;
 
-    /// <summary>Ours: when they begin. The client counts how long the field stays open afterwards.</summary>
-    private static readonly TimeSpan Hour = TimeSpan.FromHours(21), Closing = TimeSpan.FromMinutes(15);
+    internal static DateTimeOffset Slot(DateTime saturday, int index)
+    {
+        var local = DateTime.SpecifyKind(saturday.Date.AddHours(index == 0 ? 11 : 22), DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, GameCalendar.Paris.GetUtcOffset(local));
+    }
+
+    private static readonly TimeSpan Closing = TimeSpan.FromMinutes(15);
 
     /// <summary>How many of each side a field takes, as the client says.</summary>
     private const int Most = 120;
@@ -125,9 +130,9 @@ public sealed partial class BattleHandler(
     /// <summary>The battles of the next day there are some, always the same ones for each day.</summary>
     private void Plan()
     {
-        DateTimeOffset now = clock.GetLocalNow();
-        DateTime day = now.Date;
-        while (day.DayOfWeek != Day || now >= At(day) + Lasts)
+        DateTimeOffset now = clock.GetUtcNow();
+        DateTime day = GameCalendar.Day(now).ToDateTime(TimeOnly.MinValue);
+        while (day.DayOfWeek != Day || now >= Slot(day, 1) + Lasts)
             day = day.AddDays(1);
         int number = DateOnly.FromDateTime(day).DayNumber;
         if (_lands.Count == 0 || _battles.ContainsKey(number * AtATime))
@@ -136,9 +141,12 @@ public sealed partial class BattleHandler(
         var lands = _lands.Where(land => land.Protector.Nation != 0).ToArray();
         luck.Shuffle(lands);
         for (int which = 0; which < Math.Min(AtATime, lands.Length); which++)
-            Add(number * AtATime + which, lands[which], luck.Next(), luck.Next(), At(day));
-
-        DateTimeOffset At(DateTime date) => new(date + Hour, clock.LocalTimeZone.GetUtcOffset(date + Hour));
+        {
+            var start = Slot(day, which);
+            int field = luck.Next(), level = luck.Next();
+            if (start + Lasts > now && !_battles.ContainsKey(number * AtATime + which))
+                Add(number * AtATime + which, lands[which], field, level, start);
+        }
     }
 
     private Battle Add(int id, (BattleTerritory Territory, Protector Protector) land, int field, int level, DateTimeOffset starts)

@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Ladders;
 
-public sealed class SqliteFeats : IWakfuFeats
+public sealed partial class SqliteFeats : IWakfuFeats
 {
     private readonly string _connection;
 
@@ -12,6 +12,8 @@ public sealed class SqliteFeats : IWakfuFeats
         _connection = connectionString;
         using SqliteConnection db = Open();
         using SqliteCommand command = Command(db, """
+            CREATE TABLE IF NOT EXISTS WakfuOgrest (Day INTEGER NOT NULL, Character INTEGER NOT NULL, Score INTEGER NOT NULL,
+                PRIMARY KEY (Day, Character)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS WakfuFeats (Id INTEGER PRIMARY KEY AUTOINCREMENT, Dungeon INTEGER NOT NULL, Stasis INTEGER NOT NULL, At INTEGER NOT NULL,
                 Turns INTEGER NOT NULL, BossTurns INTEGER NOT NULL, Members TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuSeasonAwards (Character INTEGER NOT NULL, Dungeon INTEGER NOT NULL, Month INTEGER NOT NULL,

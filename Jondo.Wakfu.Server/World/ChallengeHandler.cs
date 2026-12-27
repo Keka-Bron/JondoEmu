@@ -273,7 +273,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             zone.Resources.UnionWith(await fields.ScatterAsync(resource, challenge.Of("ressourceStep"), ground, challenge.Of("ressourceQuantityToSpawn"), _dice));
         else
         {
-            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, KindsOf(challenge)));
+            zone.Groups = await monsters.BringAsync(Pack(world, zone.Protector, ground, challenge, KindsOf(challenge)), rare: challenge.Kind == ChallengeKind.Archmonster);
             zone.Left.UnionWith(zone.Groups);
         }
 

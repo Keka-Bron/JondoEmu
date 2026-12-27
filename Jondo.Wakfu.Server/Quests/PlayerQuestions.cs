@@ -6,6 +6,7 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <param name="day">The date that what is of a season goes by; that of now unless it is held somewhere else.</param>
 public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now, DateTime day)
 {
+    internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
     /// <summary>Whether somebody has begun a craft: its client only knows of those.</summary>
@@ -59,6 +60,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "isachievementactive" => Yes(Has(first)),
             "isachievementcomplete" => Yes(log.Finished.ContainsKey(first)),
             "isachievementobjectivecomplete" => Yes(log.Goals.Contains(first)),
+            "getglobalvariable" when first == 2 && text == "ogrest_is_down" => Yes(OgrestDown()),
             "getachievementvariable" => text is null ? 0 : log.Variables.GetValueOrDefault(text),
             "getachievementcategoryrunningcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && !log.Finished.ContainsKey(quest.Id)),
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),
