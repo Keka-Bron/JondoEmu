@@ -80,7 +80,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.IsOnCells(effect))
         {
             Outcome result = OnCell(effect, scene, Deepest);
-            return result.Done || (!TestsEachCell(effect) && !MovesCaster(effect));
+            if (TestsEachCell(effect) || MovesCaster(effect) || effect.Action is EffectAction.Summon or EffectAction.SummonCaptive)
+                return result.Done;
+            return true;
         }
         return target is not null && OnTarget(effect, scene, target, Deepest).Done;
     }
@@ -261,7 +263,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.Summon:
                 return new Outcome(Summon(effect, scene));
             case EffectAction.SummonCaptive:
-                return new Outcome(fight.SummonCaptive(scene.Caster, effect, spell.SummonOf, scene.Cell, ValueOf(effect, 0, scene.Level) ?? 100, ValueOf(effect, 1, scene.Level) ?? 100, ValueOf(effect, 3, scene.Level) ?? 1));
+                return new Outcome(fight.SummonCaptive(scene.Caster, effect, spell.SummonOf, scene.Cell,
+                    ValueOf(effect, 0, scene.Level) ?? 100, ValueOf(effect, 1, scene.Level) ?? 100,
+                    ValueOf(effect, 3, scene.Level) ?? 1, Arrival(effect, scene)));
             case EffectAction.Throw:
                 fight.Throw(scene.Caster, scene.Cell, AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>(), effect, ValueOf(effect, 0, scene.Level) == 1);
                 break;
@@ -314,7 +318,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private bool Summon(SpellEffect effect, Scene scene) =>
         SummonedBy(scene.Caster, effect, scene.Level) is { } who
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? team : scene.Caster.Team,
-                ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null) is not null;
+                ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null, arrival: Arrival(effect, scene)) is not null;
+
+    private Happening Arrival(SpellEffect effect, Scene scene) =>
+        new(FightEvent.Of(effect, scene.Indirect, false), scene.Caster, null)
+        {
+            Effect = effect, Spell = spell, Indirect = scene.Indirect, Critical = effect.Critical, State = scene.State?.State?.Id ?? 0,
+        };
 
     /// <summary>The cell at the same distance on the other side of the caster, or of the cell itself; or a quarter of a turn away.</summary>
     private Cell? Faced(SpellEffect effect, Scene scene)

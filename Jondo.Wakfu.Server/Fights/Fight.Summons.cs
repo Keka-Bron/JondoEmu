@@ -11,7 +11,8 @@ public sealed partial class Fight
     private readonly HashSet<int> _entering = [];
 
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
-    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, (int Place, float Main, float Other)? captive = null)
+    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1,
+        (int Place, float Main, float Other)? captive = null, Happening? arrival = null)
     {
         if (!IsFree(cell) || _entering.Contains(who.Breed))
             return null;
@@ -53,10 +54,12 @@ public sealed partial class Fight
             // Summoning acts on a cell, so there is no OnTarget to notify listeners.
             if (summon.Present)
             {
-                var arrived = new Happening(FightEvent.Of(effect, false, false), caster, summon)
-                    { Effect = effect, Spell = Casting, Value = who.Breed };
-                Raise(arrived, Moment.AfterDoing);
-                Raise(arrived, Moment.AfterAll);
+                arrival ??= new Happening(FightEvent.Of(effect, false, false), caster, summon)
+                    { Effect = effect, Spell = Casting, Critical = effect.Critical };
+                arrival.Target = summon;
+                arrival.Value = who.Breed;
+                Raise(arrival, Moment.AfterDoing);
+                Raise(arrival, Moment.AfterAll);
             }
         }
         finally
