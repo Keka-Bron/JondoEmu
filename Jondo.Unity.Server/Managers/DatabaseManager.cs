@@ -947,7 +947,8 @@ namespace Jondo.Unity.Server
                 // It is made an administrator only when it is created, and no other login is promoted
                 // at start: whoever runs a server for others lowers its role or changes its password by
                 // hand, and that stays (a deleted one comes back at the next start).
-                if (!AccountExists(TestAccountLogin))
+                // Do not provision a demo administrator in either temporary world.
+                if (TemporisHost.Season == 0 && !AccountExists(TestAccountLogin))
                 {
                     if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
                                            id: TestAccountId))
