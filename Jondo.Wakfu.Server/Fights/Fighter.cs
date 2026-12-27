@@ -191,6 +191,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
     public bool Alive => Health > 0;
+    internal bool Present => Alive && !Gone;
     internal bool Visible => !Has(FightProperty.WellHidden) && (!Has(FightProperty.Invisible) || Has(FightProperty.Revealed));
 
     /// <summary>What has been put on it and stays.</summary>

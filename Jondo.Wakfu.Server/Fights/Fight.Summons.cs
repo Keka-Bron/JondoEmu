@@ -25,7 +25,7 @@ public sealed partial class Fight
         {
             int at = _order.IndexOf(caster) + 1;
             for (int others = after - 1; others > 0 && at < _order.Count; at++)
-                if (_order[at].Alive)
+                if (_order[at].Present)
                     others--;
             _order.Insert(at, summon);
             if (at <= _turn)
@@ -46,12 +46,12 @@ public sealed partial class Fight
         try
         {
             foreach (FightSpell passive in who.Passives)
-                if (summon.Alive)
+                if (summon.Present)
                     new SpellRun(this, passive).Stand(summon);
-            if (summon.Alive)
+            if (summon.Present)
                 Moved(summon, null);
             // Summoning acts on a cell, so there is no OnTarget to notify listeners.
-            if (summon.Alive && !summon.Gone)
+            if (summon.Present)
             {
                 var arrived = new Happening(FightEvent.Of(effect, false, false), caster, summon)
                     { Effect = effect, Spell = Casting, Value = who.Breed };

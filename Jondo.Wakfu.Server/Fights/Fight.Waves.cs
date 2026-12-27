@@ -48,7 +48,8 @@ public sealed partial class Fight
         Tell(new FightActionsEnd(Id));
         foreach (Fighter fighter in come)
             foreach (FightSpell passive in fighter.Who.Passives)
-                new SpellRun(this, passive).Stand(fighter);
+                if (fighter.Present)
+                    new SpellRun(this, passive).Stand(fighter);
         Tell(new FightTimelineNow(Id, Now()));
         Log($"fight {Id}: wave {Wave} comes with {string.Join(", ", come.Select(fighter => $"{fighter.Who.Breed} level {fighter.Who.Level}"))}");
         return true;
@@ -59,12 +60,12 @@ public sealed partial class Fight
     {
         if (_turn < 0 || _turn >= _order.Count)
         {
-            _order = TurnOrder.Of(Id, [.. _fighters.Where(each => each.Alive)]);
+            _order = TurnOrder.Of(Id, [.. _fighters.Where(each => each.Present)]);
             _turn = -1;
             return;
         }
         Fighter now = _order[_turn];
-        List<Fighter> before = [.. _order.Take(_turn).Where(fighter => fighter.Alive)], after = [.. _order.Skip(_turn + 1).Where(fighter => fighter.Alive)];
+        List<Fighter> before = [.. _order.Take(_turn).Where(fighter => fighter.Present)], after = [.. _order.Skip(_turn + 1).Where(fighter => fighter.Present)];
         List<Fighter> mixed = [.. before, now];
         var left = new Queue<Fighter>(come);
         mixed.Add(left.Dequeue());

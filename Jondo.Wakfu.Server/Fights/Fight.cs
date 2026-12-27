@@ -634,17 +634,19 @@ public sealed partial class Fight
         if (_phase != FightPhase.Placement)
             return;
         _phase = FightPhase.Going;
-        _order = TurnOrder.Of(Id, _fighters);
+        _order = TurnOrder.Of(Id, [.. _fighters.Where(each => each.Present)]);
         Tell(new FightPlacementEnd(Id), outside: true);
         Tell(new FightStart(Id, 0));
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
-                if (fighter.Alive && !fighter.Gone)
+                if (fighter.Present)
                     new SpellRun(this, passive).Stand(fighter);
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
         Broadcast(FightEvent.FightStart);
+        if (Finish())
+            return;
         NewRound();
         if (!Finish())
             NextTurn();
@@ -668,11 +670,10 @@ public sealed partial class Fight
     private void CloseTurn(Fighter fighter)
     {
         _setOff = 0;
-        if (fighter.Alive)
-        {
+        if (fighter.Present)
             Raise(FightEvent.TurnEnding, fighter);
+        if (fighter.Present)
             Raise(FightEvent.TurnEnd, fighter);
-        }
 
         Age(fighter, starting: false);
         fighter.Rest();
@@ -687,9 +688,9 @@ public sealed partial class Fight
         {
             // Some scenarios include objects that stay alive without turns.
             // With no remaining participant to act, no timer can advance the fight.
-            if (!_order.Exists(each => each.Alive))
+            if (!_order.Exists(each => each.Present))
             {
-                if (!Finish() && !_order.Exists(each => each.Alive))
+                if (!Finish() && !_order.Exists(each => each.Present))
                     End(winner: -1);
                 if (!Over)
                     continue;
@@ -713,7 +714,7 @@ public sealed partial class Fight
             }
 
             Fighter fighter = _order[_turn];
-            if (!fighter.Alive)
+            if (!fighter.Present)
                 continue;
             _turns++;
             fighter.StartTurn();
@@ -721,13 +722,16 @@ public sealed partial class Fight
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, (long)OneTurn.TotalMilliseconds));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
-            Raise(FightEvent.AnyTurnStart, fighter);
-            Raise(FightEvent.TurnStart, fighter);
-            StandsAtTurnStart(fighter);
+            if (fighter.Present)
+                Raise(FightEvent.AnyTurnStart, fighter);
+            if (fighter.Present)
+                Raise(FightEvent.TurnStart, fighter);
+            if (fighter.Present)
+                StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));
             if (Finish())
                 return;
-            if (!fighter.Alive)                          // what waited for its turn has killed it
+            if (!fighter.Present)                        // what waited for its turn has killed it
             {
                 CloseTurn(fighter);
                 continue;
@@ -765,16 +769,16 @@ public sealed partial class Fight
             return true;
         }
 
-        if (_phase == FightPhase.Going && Against?.Ordeal is { } ordeal && _fighters.Exists(each => each.Team == 0 && each.Alive && each.Summoner is null)
+        if (_phase == FightPhase.Going && Against?.Ordeal is { } ordeal && _fighters.Exists(each => each.Team == 0 && each.Present && each.Summoner is null)
             && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage))
         {
             End(winner: 0);
             return true;
         }
 
-        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Alive && each.Summoner is null)))
+        if (_phase == FightPhase.Over || Enumerable.Range(0, 2).All(team => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null)))
             return false;
-        int winner = _fighters.FirstOrDefault(fighter => fighter.Alive && fighter.Summoner is null)?.Team ?? 1;
+        int winner = _fighters.FirstOrDefault(fighter => fighter.Present && fighter.Summoner is null)?.Team ?? 1;
         if (winner == 0 && ComesAnotherWave())
             return false;
         End(winner);
@@ -785,7 +789,7 @@ public sealed partial class Fight
     {
         _phase = FightPhase.Over;
         _step++;
-        ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner);
+        ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner && !fighter.Gone);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection onlooker in _onlookers.Keys.Concat(_watchers.Keys))
@@ -807,11 +811,11 @@ public sealed partial class Fight
         _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
-    private FightTimeline Now() => Timeline(Current is { } fighter ? _order.Where(each => each.Alive).ToList().IndexOf(fighter) : NobodyYet);
+    private FightTimeline Now() => Timeline(Current is { } fighter ? _order.Where(each => each.Present).ToList().IndexOf(fighter) : NobodyYet);
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
-        [.. (_order.Count > 0 ? _order : TurnOrder.Of(Id, _fighters)).Where(each => each.Alive).Select(each => (each.Id, each.Who.Initiative))],
+        [.. (_order.Count > 0 ? _order : TurnOrder.Of(Id, _fighters)).Where(each => each.Present).Select(each => (each.Id, each.Who.Initiative))],
         current);
 
     internal int NextNumber() => ++_number;
