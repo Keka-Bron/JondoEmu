@@ -57,7 +57,7 @@ internal sealed partial class StoryPlayer : IDisposable
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const int Archer = 9, Strong = 10_000, LeastLevel = 30, Unbeaten = 45;
-    private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan MostTime = TimeSpan.FromMinutes(4);
     private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
     private static readonly IReadOnlyDictionary<int, string> Names = Profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(same => same.Key, same => same.First().Key);
 

@@ -92,7 +92,7 @@ public sealed class FightReturnTests : IAsyncLifetime
 
     [Theory]
     [InlineData(false, false, 23)]
-    [InlineData(true, false, 2)]
+    [InlineData(true, false, 29)]                       // nobody is left to wait: the turn is a whole one
     [InlineData(true, true, 30)]
     [InlineData(false, false, 0)]
     public async Task The_return_clock_and_timeline_agree_on_time_left(bool dropActive, bool returnActive, int seconds)

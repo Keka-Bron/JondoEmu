@@ -18,12 +18,18 @@ public sealed partial class Fight
 
     private bool Unattended(Fighter fighter) => _skippingTurn || PlayerOf(fighter) is { } player && IsAbsent(player);
 
+    /// <summary>A turn that nobody plays is cut short for those who wait for it; when there are none it lasts its time, and so does whoever is cut off.</summary>
+    private TimeSpan UnplayedTurn => PlayersOf(0).Concat(PlayersOf(1)).Any(player => !IsAbsent(player)) ? AbsentTurn : OneTurn;
+
+    /// <summary>What the current turn was given, whoever has come or gone since.</summary>
+    private TimeSpan _turnTime;
+
     // Slack allows for animation and network delay. It is not extra time shown to the player.
     private TimeSpan TurnLeft()
     {
-        if (Current is not { Present: true } fighter)
+        if (Current is not { Present: true })
             return TimeSpan.Zero;
-        TimeSpan left = (Unattended(fighter) ? AbsentTurn : OneTurn) - _clock.GetElapsedTime(_turnBegan);
+        TimeSpan left = _turnTime - _clock.GetElapsedTime(_turnBegan);
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
@@ -37,8 +43,8 @@ public sealed partial class Fight
             _toShow.Remove(client);
             if (Mine(client) is not null)
             {
-                _turnBegan = _clock.GetTimestamp();
-                AfterAsync(AbsentTurn, EndTurn);
+                (_turnBegan, _turnTime) = (_clock.GetTimestamp(), UnplayedTurn);
+                AfterAsync(_turnTime, EndTurn);
             }
             return;
         }
@@ -95,7 +101,7 @@ public sealed partial class Fight
         bool own = Mine(client) is not null;
         if (own)
         {
-            _turnBegan = _clock.GetTimestamp();
+            (_turnBegan, _turnTime) = (_clock.GetTimestamp(), OneTurn);
             AfterAsync(OneTurn + Slack, EndTurn);
         }
 
