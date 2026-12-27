@@ -196,7 +196,7 @@ public sealed class TravelEncounterTests
         Put(fight, enemy, First, Trap(Enter), Hit);
         new SpellRun(fight, Watch(Listen(signal, 3), Does(EffectAction.ArmorGain, EffectTargets.Caster, 4))).Stand(me);
         bool approach = action == EffectAction.Approach;
-        var spell = Spell(Does(action, EffectTargets.InArea, approach ? 1 : 2));
+        var spell = Spell(Does(action, EffectTargets.InArea, 2));
         new SpellRun(fight, spell).Go(me, approach ? Last : new Cell(-1, 0, 0));
         Assert.Equal((Second, 4), (me.Cell, me.Armor));
         Assert.True(me.Health < 100);

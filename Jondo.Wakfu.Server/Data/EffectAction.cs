@@ -123,6 +123,15 @@ public static class EffectAction
     /// <summary>All inside, so many times.</summary>
     public const int GroupTimes = 949;
 
+    /// <summary>The same, once for each of the others of the side of the caster; and one with the level that a row of powers of its own gives.</summary>
+    public const int GroupForEachAlly = 1041, GroupByPowers = 1101;
+
+    /// <summary>More room for health, as a share of all that the caster has; and two characteristics that change their values over.</summary>
+    public const int HealthBoostByCaster = 250, Exchange = 1049;
+
+    /// <summary>A blow of air, earth, fire or water between two amounts, by lot.</summary>
+    public static bool IsBetween(int action) => action is >= 635 and <= 638;
+
     /// <summary>Whether it only gathers others, with the six numbers all of those begin with.</summary>
     public static bool Gathers(int action) => action is Group or GroupByLevel or GroupByState or GroupByStat or GroupByHealth or GroupByCause or GroupWithValue
         or GroupByCost or GroupBySpellCost;
@@ -130,7 +139,7 @@ public static class EffectAction
     /// <summary>What there is room for more of; the second number says whether it comes with it, and the third whether it goes too.</summary>
     public static FighterStat? Boosts(int action) => action switch
     {
-        HealthBoost => FighterStat.Health,
+        HealthBoost or HealthBoostByCaster => FighterStat.Health,
         ActionPointsBoost => FighterStat.ActionPoints,
         MovementPointsBoost => FighterStat.MovementPoints,
         WakfuPointsBoost => FighterStat.WakfuPoints,
@@ -172,13 +181,13 @@ public static class EffectAction
 
     /// <summary>What can be done to something on the ground: marks on it, taking it away, and what gathers others.</summary>
     public static bool IsForAreas(int action) =>
-        Gathers(action) || action is PutState or TakeState or ClearGround or Nothing or GroupOnTargets or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
+        Gathers(action) || action is PutState or TakeState or ClearGround or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
 
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
         TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive
-            or ClearKindOnGround or ClearCell or GroupInSymmetry => true,
+            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,
         ClearGround => !effect.Targets.HasFlag(EffectTargets.EffectArea),

@@ -45,7 +45,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)
             return new Owner(own, builds, client.Belongings, false);
-        return HeroesOf(client).FirstOrDefault(hero => hero.Id == character) is { } hero && items.Of(character) is { } belongings
+        return HeroesOf(client).FirstOrDefault(hero => hero.Id == character) is { } hero && items.Of(hero) is { } belongings
             ? new Owner(hero, items.BuildsOf(hero, belongings), belongings, true) : null;
     }
 
@@ -97,6 +97,25 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         await TellAsync(client, owner, news, async () => await client.SendAsync(NowOf(character, level, build, result)));
         await RearmAsync(client, character.Id);
         log($"character {character.Id} saves build {build.Index}: {build.Worn.Count} items, {build.Points.Values.Sum()} points");
+    }
+
+    /// <summary>What takes the points of all the builds of a character back; null when there are none, or it is too late.</summary>
+    public Func<Task>? PointsBack(WakfuConnection client)
+    {
+        if (client is not { Character: { } character, Builds: { } builds } || items.IsBusy(client) || Spells is null || builds.All.All(build => build.Points.Count == 0))
+            return null;
+        return async () =>
+        {
+            int level = Experience.LevelAt(character.Experience);
+            foreach (Build build in builds.All.Where(build => build.Points.Count > 0).ToList())
+            {
+                Build clear = build with { Points = new Dictionary<int, int>() };
+                await TellAsync(client, new Owner(character, builds, client.Belongings, false), builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
+            }
+            // Its client only works its health out again when it is told which build it plays.
+            await TellAsync(client, new Owner(character, builds, client.Belongings, false), [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)));
+            log($"character {character.Id} has all its points back");
+        };
     }
 
     /// <summary>Whether the bags can take what no build would have any more.</summary>

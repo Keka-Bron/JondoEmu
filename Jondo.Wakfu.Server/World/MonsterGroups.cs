@@ -138,6 +138,17 @@ public sealed class MonsterGroups : IAsyncDisposable
         return Population.TellAsync(news);
     }
 
+    /// <summary>All those that are free within so many cells are gone at once, for nothing.</summary>
+    public async Task BlastAsync(Place middle, int cells)
+    {
+        List<MonsterGroup> hit;
+        lock (_gate)
+            hit = [.. _groups.Where(group => group.Middle.World == middle.World && middle.Copy == 0 && !group.Area.Passing && !group.Fighting
+                && Math.Abs(group.Middle.X - middle.X) + Math.Abs(group.Middle.Y - middle.Y) <= cells)];
+        foreach (MonsterGroup group in hit)
+            await BeatenAsync(group);
+    }
+
     /// <summary>It is gone for good; after a while another one comes to the same area, but not in a copy of a world.</summary>
     public Task BeatenAsync(MonsterGroup group)
     {

@@ -24,18 +24,22 @@ internal static class Blow
         Both = Caster | Target,
     }
 
-    private static Counts CountsOf(SpellEffect effect, int level) => effect.Values.Count > 1 ? (Counts)effect.Values[1].Rounded(level) : Counts.Both;
+    private static Counts CountsOf(SpellEffect effect, int level) => effect.Values.Count > 1 && !EffectAction.IsBetween(effect.Action) ? (Counts)effect.Values[1].Rounded(level) : Counts.Both;
 
     public static int Damage(Fighter caster, Fighter target, SpellEffect effect, Element element, int level, int amount, int bonus, bool indirect)
     {
         Counts counts = CountsOf(effect, level);
         bool casters = counts.HasFlag(Counts.Caster), targets = counts.HasFlag(Counts.Target);
         float blow = amount;
+        // Light hits with the best element of the caster, and it is that one that the target resists.
+        Element against = element == Element.Light ? caster.BestElement() : element;
+        bool facing = effect.ByFacing && element != Element.Neutral;
         if (casters)
-            blow *= 1 + Mastery(caster, target, effect, element, heals: false) / 100f;
+            blow *= 1 + Mastery(caster, target, effect, element, heals: false, facing) / 100f;
         if (targets)
-            blow *= Left(target, element, effect.Critical, IsFromBehind(caster, target));
-        blow *= (100 + Facing(caster, target)) / 100f;
+            blow *= Left(target, against, effect.Critical, facing && IsFromBehind(caster, target));
+        if (facing)
+            blow *= (100 + Facing(caster, target)) / 100f;
         int more = casters ? caster.Stat(FighterStat.DamageInflicted) + (indirect ? caster.Stat(FighterStat.IndirectDamage) : 0) + bonus : 0;
         blow *= (100 + Math.Max(-50, more) - (targets ? target.Stat(FighterStat.DamageReduction) : 0)) / 100f;
         if (caster != target)
@@ -50,8 +54,15 @@ internal static class Blow
         if (counts.HasFlag(Counts.Caster))
             heal *= (1 + Mastery(caster, target, effect, element, heals: true) / 100f) * (100 + caster.Stat(FighterStat.HealsPerformed) + bonus) / 100f;
         if (counts.HasFlag(Counts.Target))
-            heal -= heal * target.Stat(FighterStat.HealingResistance) / 100f;
+            heal -= heal * (target.Stat(FighterStat.HealingResistance) / 10) / 100f; // it goes by the thousand
         return Math.Max(1, Round(heal));
+    }
+
+    /// <summary>Health taken from somebody else: no mastery makes it more.</summary>
+    public static int Stolen(Fighter caster, Fighter target, int amount)
+    {
+        float heal = amount * (100f + caster.Stat(FighterStat.LifeStolen)) / 100f;
+        return Math.Max(0, (int)MathF.Floor(heal - heal * target.Stat(FighterStat.HealingResistance) / 1000f));
     }
 
     /// <summary>Armour that takes the blows instead of health: more by who gives it and by who gets it, and up to a share of health.</summary>
@@ -111,7 +122,7 @@ internal static class Blow
     public static bool IsFromBehind(Fighter caster, Fighter target) => Facing(caster, target) == FromBehind;
 
     /// <summary>All that adds to an amount of an element, besides what is added at the end.</summary>
-    private static int Mastery(Fighter caster, Fighter target, SpellEffect effect, Element element, bool heals)
+    private static int Mastery(Fighter caster, Fighter target, SpellEffect effect, Element element, bool heals, bool facing = false)
     {
         bool close = effect.Has(EffectMark.Close) || (!effect.Has(EffectMark.Far) && Arena.Distance(caster.Cell, target.Cell) <= CloseBy);
         int all = caster.Stat(FighterStat.ElementalMastery) + caster.Own(element, FighterStat.FireMastery)
@@ -119,7 +130,7 @@ internal static class Blow
             + caster.Stat(close ? FighterStat.MeleeMastery : FighterStat.DistanceMastery);
         if (heals)
             all += caster.Stat(FighterStat.HealingMastery);
-        else if (IsFromBehind(caster, target))
+        else if (facing && IsFromBehind(caster, target))
             all += caster.Stat(FighterStat.RearMastery);
         if (effect.Has(EffectMark.SingleTarget))
             all += caster.Stat(FighterStat.SingleTargetMastery);

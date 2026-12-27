@@ -85,13 +85,14 @@ public sealed partial class Fight
         return taken;
     }
 
-    internal void Kill(Fighter caster, Fighter target, SpellEffect effect)
+    /// <param name="quiet">Whether nothing that waits for somebody to be knocked out hears of it.</param>
+    internal void Kill(Fighter caster, Fighter target, SpellEffect effect, bool quiet = false)
     {
         if (!target.Alive)
             return;
         target.Fall();
         Show(caster, target, effect, 0);
-        Dies(caster, target);
+        Dies(caster, target, quiet);
     }
 
     // A revival during either death notification interrupts cleanup. The fighter
@@ -99,7 +100,7 @@ public sealed partial class Fight
     private readonly HashSet<Fighter> _pendingDeaths = [];
 
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
-    private void Dies(Fighter killer, Fighter dead)
+    private void Dies(Fighter killer, Fighter dead, bool quiet = false)
     {
         _fallen.Add(dead);
         bool canRise = CanBeRaised(dead);
@@ -110,8 +111,9 @@ public sealed partial class Fight
         Raise(FightEvent.Death, killer, dead);
         if (!_pendingDeaths.Contains(dead))
             return;
-        Raise(FightEvent.KnockedOut, killer, dead);
-        if (!_pendingDeaths.Remove(dead))
+        if (!quiet)
+            Raise(FightEvent.KnockedOut, killer, dead);
+        if (!_pendingDeaths.Remove(dead) || dead.Alive)
             return;
         if (!canRise)
             Raise(FightEvent.OutOfPlay, killer, dead);
@@ -235,20 +237,28 @@ public sealed partial class Fight
     }
 
     /// <summary>Makes somebody look another way; the client's numbers from 6 on go by where both look and stand.</summary>
-    internal void Turn(Fighter caster, Fighter target, SpellEffect effect, int how)
+    internal void Turn(Fighter caster, Fighter target, SpellEffect effect, int how, Cell cell)
     {
-        const int theSame = 6, against = 7, casterToTarget = 8, targetToCaster = 9, round = 11;
+        const int toCell = 0, atRandom = 5, theSame = 6, against = 7, casterToTarget = 8, targetToCaster = 9, aside = 10, round = 11;
+        if (how == atRandom)
+            how = 1 + Next(4);
         Fighter who = how == casterToTarget ? caster : target;
         int way = how switch
         {
+            toCell => Towards(target.Cell, cell),
+            1 => 5,                                      // the four ways, in an order of their own
+            2 => 7,
+            3 => 1,
+            4 => 3,
             theSame => caster.Direction,
             against => (caster.Direction + 4) % 8,
             casterToTarget => Towards(caster.Cell, target.Cell),
             targetToCaster => Towards(target.Cell, caster.Cell),
+            aside => caster.Direction switch { 1 => 3, 3 => 1, 5 => 7, _ => 5 },
             round => (target.Direction + 4) % 8,
             _ => who.Direction,
         };
-        if (way == who.Direction)
+        if (way == who.Direction || who.Has(FightProperty.CannotBeTurned))
             return;
         who.Direction = way;
         Show(caster, who, effect, way);
@@ -259,11 +269,13 @@ public sealed partial class Fight
     {
         if (who.Cell == cell)
             return false;
-        (int x, int y) = EffectArea.Step(Towards(cell, who.Cell));
-        return Slide(who, who, effect, cells, at => (at.X + x, at.Y + y));
+        Cell before = who.Cell;
+        Slide(who, who, effect, cells, Towards(cell, who.Cell));
+        return who.Cell != before;
     }
 
-    private static bool ResistsMovement(Fighter who) => !who.Alive || who.Gone || who.Has(FightProperty.Stabilized)
+    /// <param name="through">Whether it is told to move even who is held on its place.</param>
+    private static bool ResistsMovement(Fighter who, bool through = false) => !who.Alive || who.Gone || (!through && who.Has(FightProperty.Stabilized))
         || who.Has(FightProperty.Rooted) || who.Has(FightProperty.CannotBeMoved);
 
     internal bool CanShove(Fighter from, Fighter who, int cells)
@@ -279,21 +291,37 @@ public sealed partial class Fight
     {
         if (!CanShove(from, who, cells))
             return false;
-        (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
-        return Slide(from, who, effect, Math.Abs(cells), at => (at.X + x, at.Y + y));
+        Cell before = who.Cell;
+        Shove(from, who, cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell), Math.Abs(cells), effect);
+        return who.Cell != before;
     }
 
-    /// <summary>Brings somebody near a cell, as far as it can and leaving some cells between.</summary>
-    internal bool Approach(Fighter who, Cell cell, int left, SpellEffect effect) =>
-        Slide(who, who, effect, Math.Max(0, Arena.Distance(who.Cell, cell) - left), at =>
-        {
-            (int x, int y) = EffectArea.Step(Towards(at, cell));
-            return (at.X + x, at.Y + y);
-        });
-
-    private bool Slide(Fighter caster, Fighter who, SpellEffect effect, int most, Func<Cell, (int X, int Y)> next)
+    /// <summary>Moves somebody one way, up to a cell if there is one; true when something stops it before the end, and who it is if it is somebody.</summary>
+    internal bool Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect, Cell? stop, bool through, out Fighter? inTheWay)
     {
-        bool moved = false;
+        inTheWay = null;
+        if (cells <= 0 || who.CarriedBy is not null || ResistsMovement(who, through) || Slide(from, who, effect, cells, way, stop, through) == 0)
+            return false;
+        (int x, int y) = EffectArea.Step(way);
+        inTheWay = Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next ? StandingAt(next) : null;
+        return true;
+    }
+
+    private void Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect) => Shove(from, who, way, cells, effect, null, false, out _);
+
+    /// <summary>Brings somebody near a cell: so many cells, always the same way, and no farther than the cell.</summary>
+    internal bool Approach(Fighter who, Cell cell, int? cells, SpellEffect effect)
+    {
+        Cell before = who.Cell;
+        if (who.Cell != cell)
+            Slide(who, who, effect, cells ?? Arena.Distance(who.Cell, cell), Towards(who.Cell, cell), cell);
+        return who.Cell != before;
+    }
+
+    /// <summary>Moves somebody cell by cell; it gives back how many were left when something was in the way.</summary>
+    private int Slide(Fighter caster, Fighter who, SpellEffect effect, int most, int way, Cell? stop = null, bool through = false)
+    {
+        (int x, int y) = EffectArea.Step(way);
         // A slide can cross a trap before its destination. Rebuild the remaining
         // path after each transition in case the field or the traveller changed.
         while (most > 0 && who.Alive && !who.Gone && !Over)
@@ -303,8 +331,7 @@ public sealed partial class Fight
             bool crossing = false;
             Cell? Following(Cell origin)
             {
-                (int x, int y) = next(origin);
-                return Arena.At(x, y) is { } found && Arena.Around(origin).Contains(found) && IsFree(found) ? found : null;
+                return origin != stop && Arena.At(origin.X + x, origin.Y + y) is { } found && Arena.Around(origin).Contains(found) && IsFree(found) ? found : null;
             }
             while (path.Count < most && Following(at) is { } step)
             {
@@ -317,29 +344,31 @@ public sealed partial class Fight
                 at = step;
             }
             if (path.Count == 0)
-                break;
+                return at == stop ? 0 : most;
             // A carried fighter can move itself off its carrier. Only detach
             // once the first step is known to be possible.
             PutDown(who.CarriedBy);
             most -= path.Count;
             who.Cell = path[^1];
-            moved = true;
             Tell(Of(caster, who, effect, path.Count) with { Path = path });
             Moved(who, before, stops: !crossing);
-            if (!crossing || !who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
-                break;
-            if ((caster != who && ResistsMovement(who)) || Following(who.Cell) is null)
+            if (!who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
+                return 0;
+            if (!crossing)
+                return who.Cell == stop ? 0 : most;
+            if ((caster != who && ResistsMovement(who, through)) || Following(who.Cell) is null)
             {
                 StoppedAtCrossing(who, before);
-                break;
+                return who.Cell == stop || ResistsMovement(who, through) ? 0 : most;
             }
         }
-        return moved;
+        return 0;
     }
 
-    internal bool Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect)
+    /// <param name="taken">Whether it goes there though somebody is on it: two of them change places like that.</param>
+    internal bool Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect, bool taken = false, bool through = false)
     {
-        if (!IsFree(cell) || caster != who && ResistsMovement(who))
+        if ((!taken && !IsFree(cell)) || caster != who && ResistsMovement(who, through))
             return false;
         PutDown(who.CarriedBy);
         Cell before = who.Cell;
@@ -349,10 +378,10 @@ public sealed partial class Fight
         return true;
     }
 
-    internal bool Swap(Fighter caster, Fighter other, SpellEffect effect)
+    internal bool Swap(Fighter caster, Fighter other, SpellEffect effect, bool through = false)
     {
         if (caster == other || caster.CarriedBy is not null || other.CarriedBy is not null
-            || ResistsMovement(caster) || ResistsMovement(other))
+            || ResistsMovement(caster, through) || ResistsMovement(other, through))
             return false;
         (caster.Cell, other.Cell) = (other.Cell, caster.Cell);
         Tell(Of(caster, other, effect, 0) with { Lands = caster.Cell, OtherLands = other.Cell });
@@ -383,6 +412,8 @@ public sealed partial class Fight
             target.Give(more, value);
         else if (effect.Action == EffectAction.HealthShare && (Says(effect, 1) || effect.Values.Count < 3))
             target.Give(FighterStat.Health, target.MostHealth - most);
+        else if (effect.Values.Count > 3 && !Says(effect, 3))
+            target.Fit(target.MostActionPoints, target.MostMovementPoints);     // only the room for it gets less
         else if (effect.Action == EffectAction.ActionPointsLower)
             target.ActionPoints = Math.Max(0, target.ActionPoints - value);
         else if (effect.Action == EffectAction.MovementPointsLower)
@@ -412,7 +443,7 @@ public sealed partial class Fight
     internal HashSet<(Fighter Target, int State, int Level)> ApplyingStates { get; } = [];
 
     internal Lasting PutOn(Fighter caster, Fighter target, SpellEffect effect, SpellState state, int level, Zone? from) => Stay(
-        new Lasting(NextNumber(), effect, caster, target, state.Turns.Rounded(level) is > 0 and var turns ? turns : -1)
+        new Lasting(NextNumber(), effect, caster, target, state.Turns.Whole(level) is > 0 and var turns ? turns : -1)
         {
             State = state, Level = level, From = from, Shown = target.Who.Kind != ActorKind.Ground, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
         });
@@ -449,6 +480,8 @@ public sealed partial class Fight
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);
+        else if (holder.Alive && EffectAction.Lowers(what.Effect.Action) is { } back && (what.Effect.Values.Count < 3 || Says(what.Effect, 2)))
+            holder.Give(back, what.Value);
         else if (holder.Alive && what.Effect.Action == EffectAction.HealthShare && Says(what.Effect, 2))
             holder.Give(FighterStat.Health, holder.MostHealth - most);
         holder.Fit(action, movement);

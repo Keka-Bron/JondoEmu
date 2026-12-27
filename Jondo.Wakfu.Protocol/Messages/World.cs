@@ -51,6 +51,18 @@ public sealed record DungeonDifficulty(long CharacterId, PlaceDifficulty Difficu
     }
 }
 
+/// <summary>Somebody of the party is in a dungeon: until they hear of it, only the leader can go in by its door.</summary>
+public sealed record PartyDungeon(long World, PlaceDifficulty Difficulty) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(World).Block(Difficulty.Pack());
+}
+
+/// <summary>Nobody of the party is in that dungeon any more.</summary>
+public sealed record PartyDungeonOver(long World) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(World);
+}
+
 /// <summary>The player makes the dungeon it is in harder or easier.</summary>
 public sealed record DungeonDifficultyRequest(long CharacterId, int Stasis)
 {

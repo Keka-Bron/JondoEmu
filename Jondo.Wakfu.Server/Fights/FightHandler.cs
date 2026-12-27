@@ -119,6 +119,9 @@ public sealed partial class FightHandler(
     /// <summary>Somebody has gone against monsters that live there.</summary>
     public Func<WakfuConnection, MonsterGroup, Task> Hunts { get; set; } = (_, _) => Task.CompletedTask;
     public Func<WakfuConnection, WakfuConnection, bool> MayAttack { get; set; } = (_, _) => false;
+
+    /// <summary>Whether somebody lies dead in the world: until it is back it goes to no fight.</summary>
+    public Func<WakfuConnection, bool> IsDead { get; set; } = _ => false;
     public Func<int, IReadOnlyList<WakfuConnection>, IReadOnlyList<WakfuConnection>, Task> Fought { get; set; } = (_, _, _) => Task.CompletedTask;
 
     /// <summary>What the pact of a player leaves of something found for its own bags, and what it takes apart.</summary>
@@ -229,9 +232,21 @@ public sealed partial class FightHandler(
 
     private async Task AttackAsync(WakfuConnection client, long target)
     {
-        if (client.Character is not { } character || IsFighting(client)
-            || Challengers is not { } challengers || population.Monsters is not { } monsters
-            || (monsters.OfActor(target) is null && !_byFighter.ContainsKey(target)))
+        if (client.Character is not { } character || IsFighting(client) || IsDead(client)
+            || Challengers is not { } challengers || population.Monsters is not { } monsters)
+            return;
+        if (population.Around(client).FirstOrDefault(each => each != client && each.Character?.Id == target) is { } player && !_byFighter.ContainsKey(target))
+        {
+            if (IsFighting(player))
+                await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            else if (MayAttack(client, player))
+                await DuelAsync(client, player, FightKind.Players);
+            else
+                await StaffCommands.SayAsync(client, Texts.CannotAttack(client.Language, player.Character!.Name));
+            return;
+        }
+
+        if ((monsters.OfActor(target) is null && !_byFighter.ContainsKey(target)))
             return;
         if (monsters.OfActor(target) is not { } group)
         {
@@ -360,7 +375,7 @@ public sealed partial class FightHandler(
             return;
         if (invitedTo is not null && invitedTo != fight.Id)
             return;
-        int error = !Population.InSight(character.Place, fight.Middle) ? FightJoinError.TooFar : 0;
+        int error = !Population.InSight(character.Place, fight.Middle) ? FightJoinError.TooFar : IsDead(client) ? FightJoinError.Locked : 0;
         if (error == 0 && _fights.TryAdd(client, fight))
         {
             IReadOnlyList<WakfuConnection> party = PartyOf(client);
@@ -391,7 +406,7 @@ public sealed partial class FightHandler(
 
     private async Task ChallengeAsync(WakfuConnection client, DuelRequest asked)
     {
-        if (client.Character is not { } character || IsFighting(client))
+        if (client.Character is not { } character || IsFighting(client) || IsDead(client))
             return;
         if (population.Around(client).FirstOrDefault(each => each != client && each.Character?.Id == asked.TargetId) is not { } target)
         {
@@ -402,12 +417,6 @@ public sealed partial class FightHandler(
         if (IsFighting(target))
         {
             await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
-            return;
-        }
-
-        if (asked.Kind == DuelRequest.Attack && MayAttack(client, target))
-        {
-            await DuelAsync(client, target, FightKind.Players);
             return;
         }
 
@@ -432,7 +441,7 @@ public sealed partial class FightHandler(
     {
         if (first.Character is not { } one || second.Character is not { } other || Challengers is not { } challengers)
             return;
-        if (IsFighting(first) || IsFighting(second) || !Population.InSight(one.Place, other.Place))
+        if (IsFighting(first) || IsFighting(second) || IsDead(first) || IsDead(second) || !Population.InSight(one.Place, other.Place))
         {
             await second.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
             return;

@@ -796,7 +796,8 @@ public sealed partial class Fight
             fighter.StartTurn();
             Age(fighter, starting: true);
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
-            long duration = (long)(shortTurn ? AbsentTurn : OneTurn).TotalMilliseconds;
+            _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : OneTurn;
+            long duration = (long)_turnTime.TotalMilliseconds;
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, duration));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, duration));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
@@ -822,11 +823,12 @@ public sealed partial class Fight
                 // Use the short unattended timer so two skipped players cannot spin through rounds.
                 _skippingTurn = fighter.Has(FightProperty.SkipsTurn);
                 bool unattended = Unattended(fighter);
+                _turnTime = _skippingTurn ? AbsentTurn : unattended ? UnplayedTurn : OneTurn;
                 if (shortTurn && !unattended)            // the client would think it over too soon; the other way round it is told of its end
                     Tell(new FightTimelineNow(Id, Now()));
                 if (!unattended)
                     OfferBonus(fighter);
-                AfterAsync(unattended ? AbsentTurn : OneTurn + Slack, EndTurn);
+                AfterAsync(unattended ? _turnTime : OneTurn + Slack, EndTurn);
                 return;
             }
 

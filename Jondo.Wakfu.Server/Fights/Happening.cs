@@ -68,6 +68,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>What was paid: action, movement and wakfu points.</summary>
     public (int Action, int Movement, int Wakfu) Cost { get; init; }
 
+    /// <summary>What it would come to on somebody else.</summary>
+    public Func<Fighter, int>? WorkOut { get; set; }
+
     /// <summary>In hundredths, added up to what the damage inflicted adds.</summary>
     public int Bonus { get; set; }
 
@@ -83,6 +86,9 @@ public static class FightEvent
     public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
 
     public const int RoundStart = 1003, RoundEnd = 1004, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+
+    /// <summary>Somebody pushed is stopped by something, and what it loses for it.</summary>
+    public const int Collision = 204, LossByCollision = 2254;
 
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;

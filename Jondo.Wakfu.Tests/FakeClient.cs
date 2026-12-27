@@ -41,17 +41,23 @@ internal sealed class FakeClient : IDisposable
     }
 
     /// <summary>The next message with that name, letting any other go by.</summary>
-    public async Task<WireReader> WaitForAsync(string name)
+    public Task<WireReader> WaitForAsync(string name) => WaitForAnyAsync(name);
+
+    /// <summary>Something it has been given: it comes among the changes of the bags, or of what is for quests.</summary>
+    public Task<WireReader> WaitForItemAsync() => WaitForAnyAsync("InventoryChanges", "QuestItemChanges", "AccountItemChanged");
+
+    private async Task<WireReader> WaitForAnyAsync(params string[] names)
     {
+        int[] wanted = [.. names.Select(name => (int)Profile.ToClient[name])];
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
         {
             await ShowAsync(heard);
-            if (Profile.ToClient[name] == heard.Opcode)
+            if (wanted.Contains((int)heard.Opcode))
                 return new WireReader(heard.Body);
         }
 
-        throw new EndOfStreamException($"the server hung up before {name}");
+        throw new EndOfStreamException($"the server hung up before {string.Join(" or ", names)}");
     }
 
     /// <summary>Says that it has shown the end of a turn, as the client does by itself.</summary>

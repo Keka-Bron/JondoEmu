@@ -283,8 +283,8 @@ public sealed record DuelAnswer(byte Reason) : IToClient
 
 public sealed record DuelRequest(long TargetId, byte Kind)
 {
-    /// <summary>Out of the blue, and just for fun.</summary>
-    public const byte Attack = 1, ForFun = 2;
+    /// <summary>A friendly one, and one in an arena; whoever is asked is told which. To attack somebody there is <see cref="FightAttackRequest"/>.</summary>
+    public const byte Friendly = 1, InArena = 2;
 
     public static DuelRequest Read(WireReader body)
     {
@@ -584,10 +584,9 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
     private const int NotOfItems = -1;
 
     /// <summary>Its turn is counted from the one of who calls it.</summary>
-    private const int AfterSummoner = 2;
-
-    /// <summary>How many turns after the one of who calls it comes its own.</summary>
+    /// <summary>How many turns after that of whom comes its own; below zero, before it.</summary>
     public int TurnsAfter { get; init; } = 1;
+    public SummonedAfter From { get; init; } = SummonedAfter.Caster;
 
     /// <summary>For a creature of a Gobgob, its place in it and how much it has of what it would, in parts of one: health, masteries and resistances, and the rest.</summary>
     public (int Place, float Main, float Other)? Captive { get; init; }
@@ -600,14 +599,14 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
         if (Captive is { } captive)
         {
             Body(writer.Float(captive.Main).Float(captive.Other), SummonerId, true);
-            return writer.Byte(captive.Place).Byte(AfterSummoner).Long(SummonerId).Int(TurnsAfter).ToArray();
+            return writer.Byte(captive.Place).Byte((int)From).Long(SummonerId).Int(TurnsAfter).ToArray();
         }
 
         Body(writer.Bool(false), NotOfItems, false);         // who calls it answers for it
         writer.Short(Properties.Count);
         foreach (int property in Properties)
             writer.Byte(property).Byte(1);               // how many times it has it
-        return writer.Byte(AfterSummoner).Long(SummonerId).Int(TurnsAfter).Byte(Team).ToArray();
+        return writer.Byte((int)From).Long(SummonerId).Int(TurnsAfter).Byte(Team).ToArray();
     }
 
     /// <param name="keeper">Whose Gobgob it comes back to.</param>
@@ -725,3 +724,6 @@ public static class EffectKind
 
     public static bool IsDamage(int kind) => kind is >= NeutralDamage and <= AirDamage;
 }
+
+/// <summary>From where the place of a creature in the turns is counted, by the client's numbers.</summary>
+public enum SummonedAfter { Current = 0, Start = 1, Caster = 2 }

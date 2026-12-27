@@ -8,6 +8,12 @@ public sealed record TeleporterExit(int Id, int X, int Y, int Altitude, int Worl
 
     /// <summary>How long the client itself waits before it asks to go through, in milliseconds.</summary>
     public short Delay { get; init; }
+
+    /// <summary>What whoever goes that way needs, and whether it is taken from them; and what it costs.</summary>
+    public int Item { get; init; }
+    public short Quantity { get; init; }
+    public bool TakesItem { get; init; }
+    public short Kamas { get; init; }
 }
 
 /// <summary>A stair, a door, a boat: something that takes whoever uses it to one of its exits.</summary>
@@ -30,11 +36,7 @@ public sealed record Teleporter(int Id, IReadOnlyList<TeleporterExit> Exits)
         var exit = new TeleporterExit(row.Int(), row.Int(), row.Int(), row.Int(), row.Int(), row.Byte()) { Criterion = row.Text() };
         row.Int();                              // how it looks in the menu
         row.Int();                              // the particles of leaving
-        exit = exit with { Delay = row.Short() };
-        row.Int();                              // the item it takes, how many, and the kamas
-        row.Short();
-        row.Short();
-        row.Bool();
+        exit = exit with { Delay = row.Short(), Item = row.Int(), Quantity = row.Short(), Kamas = row.Short(), TakesItem = row.Bool() };
         row.Bool();
         row.Bool();
         row.Int();

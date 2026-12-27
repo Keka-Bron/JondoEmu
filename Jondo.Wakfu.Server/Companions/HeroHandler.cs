@@ -36,7 +36,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>What a party sees of a hero.</summary>
     public byte[] SheetOf(WakfuCharacter hero)
     {
-        var builds = items.BuildsOf(hero, items.Of(hero.Id));
+        var builds = items.BuildsOf(hero, items.Of(hero));
         int health = Challengers?.HealthOf(hero, builds) ?? 1;
         int level = Experience.LevelAt(hero.Experience);
         return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
@@ -61,7 +61,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
             return [];
         return [.. With(client).Select(hero =>
         {
-            var bag = items.Of(hero.Id);
+            var bag = items.Of(hero);
             return challengers.Of(hero, client, items.BuildsOf(hero, bag)) with
             {
                 Hero = hero, HeroItems = bag is null ? null : bag.Count,

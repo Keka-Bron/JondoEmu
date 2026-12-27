@@ -101,7 +101,7 @@ public sealed class DeathHandler(
     }
 
     /// <summary>Where a character comes back: at the statue it is linked to, at that of the world it is in, or at that of its nation.</summary>
-    private Place PlaceOf(WakfuCharacter character)
+    public Place PlaceOf(WakfuCharacter character)
     {
         if (character.Place.World == Start?.World)
             return Start.Value;

@@ -12,6 +12,10 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     private readonly Dictionary<ElementKind, IReadOnlyDictionary<int, Station>> _stations = [];
 
+    /// <summary>What takes money, and things, from a player.</summary>
+    public Func<WakfuConnection, int, Task<bool>>? PayAsync { get; set; }
+    public Func<WakfuConnection, int, int, Task>? TakeAsync { get; set; }
+
     /// <summary>Told of whoever goes through a teleporter, by its number.</summary>
     public Func<WakfuConnection, long, Task>? UsedAsync { get; set; }
     private IReadOnlyDictionary<int, Teleporter> _teleporters = new Dictionary<int, Teleporter>();
@@ -64,6 +68,16 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             return;
         }
 
+        if (exit.Item > 0 && (client.Belongings?.Count(exit.Item) ?? 0) < exit.Quantity)
+        {
+            log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
+            return;
+        }
+
+        if (exit.Kamas > 0 && PayAsync is { } pay && !await pay(client, exit.Kamas))
+            return;
+        if (exit is { Item: > 0, TakesItem: true } && TakeAsync is { } take)
+            await take(client, exit.Item, exit.Quantity);
         if (UsedAsync is { } used)
             await used(client, element.Id);
         await (exit.World == client.Character!.Place.World || HasWayOut(exit.World)

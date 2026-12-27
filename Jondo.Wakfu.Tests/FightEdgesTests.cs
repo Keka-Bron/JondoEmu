@@ -100,8 +100,13 @@ public sealed class FightEdgesTests : IAsyncLifetime
                     WireReader turn = await client.WaitForAsync("FighterTurnStart");
                     turn.Int();
                     turn.Long();
-                    if (turn.Long() == side.Character!.Id)
+                    long who = turn.Long();
+                    if (who == side.Character!.Id)
                         break;
+                    if (_server.Parts.Fights.Of(side)!.Fighters.First(each => each.Id == who).Summoner is null)
+                        continue;
+                    await SettleAsync(client);           // its creature comes before it, and is played by it too
+                    await client.SayAsync("FighterTurnEndRequest", WorldChannel, []);
                 }
 
                 await SettleAsync(client);

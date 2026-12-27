@@ -16,12 +16,22 @@ public sealed class Belongings
     private readonly IWakfuItems _store;
     private readonly ItemBook _book;
     private readonly Dictionary<long, OwnedItem> _items;
+    private readonly long _shared;
     private readonly HashSet<long> _changed = [], _gone = [];
 
-    public Belongings(long owner, IWakfuItems store, ItemBook book)
+    /// <param name="account">Whose it is, for what all its characters share; without it, it is as if it were its own.</param>
+    public Belongings(long owner, IWakfuItems store, ItemBook book, long account = 0)
     {
-        (Owner, _store, _book) = (owner, store, book);
+        (Owner, _store, _book, _shared) = (owner, store, book, account == 0 ? 0 : OwnedItem.OwnerOfShared(account));
         _items = store.Of(owner).Select(item => item.Pet is null && book.Pets.GetValueOrDefault(item.Kind) is { } pet ? item with { Pet = pet.Born } : item).ToDictionary(item => item.Uid);
+        // There were things for quests in the bags once, where the client does not look for them.
+        foreach (OwnedItem item in _items.Values.Where(item => item.Bag > 0 && ForQuests(item.Kind) is not null).ToList())
+        {
+            Drop(item);
+            PutForQuests(item.Kind, item.Quantity);
+        }
+
+        Keep();
         if (_items.Values.Any(item => item.Bag == OwnedItem.IsBag))
             return;
         Put(new OwnedItem(store.NextUid(), owner, Pockets) { Bag = OwnedItem.IsBag });
@@ -44,8 +54,41 @@ public sealed class Belongings
 
     private IEnumerable<OwnedItem> Carried => Bags.ToList().SelectMany(bag => In(bag.Uid));
 
-    /// <summary>How many of a kind there are in the bags.</summary>
-    public int Count(int kind) => Carried.Where(item => item.Kind == kind).Sum(item => item.Quantity);
+    /// <summary>Whether something is only for quests, and then whether the account shares it.</summary>
+    private bool? ForQuests(int kind) => _book.Items.GetValueOrDefault(kind) switch
+    {
+        { IsForAccountQuests: true } => _shared != 0,
+        { IsForQuests: true } => false,
+        _ => null,
+    };
+
+    /// <summary>Those for quests, by their kind: of the character, and of its account. Those may have changed with another character.</summary>
+    public IReadOnlyDictionary<int, int> QuestItems =>
+        _items.Values.Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
+    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _store.Of(_shared))
+        .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
+
+    /// <summary>Puts some more of something for quests with the others, or takes some away.</summary>
+    /// <returns>What has changed; null when there already was all that a character can have of it, which is one pile.</returns>
+    private ItemChange? PutForQuests(int kind, int by)
+    {
+        bool shared = ForQuests(kind) == true;
+        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
+        int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
+        if (now == (there?.Quantity ?? 0))
+            return null;
+        OwnedItem item = (there ?? new OwnedItem(_store.NextUid(), shared ? _shared : Owner, kind) { Bag = OwnedItem.ForQuests }) with { Quantity = now };
+        if (shared)
+            _store.Save(now > 0 ? [item] : [], now > 0 ? [] : [item.Uid]);
+        else if (now > 0)
+            Put(item);
+        else
+            Drop(item);
+        return shared ? new AccountItemChange(kind, now - (there?.Quantity ?? 0)) : new QuestItemChange(kind, now, there is null);
+    }
+
+    /// <summary>How many of a kind there are in the bags, or among the things for quests.</summary>
+    public int Count(int kind) => ForQuests(kind) is { } shared ? (shared ? SharedItems : QuestItems).GetValueOrDefault(kind) : Carried.Where(item => item.Kind == kind).Sum(item => item.Quantity);
 
     public IReadOnlyList<BagSheet> Sheets =>
     [
@@ -71,6 +114,14 @@ public sealed class Belongings
         left = quantity;
         if (!_book.Items.ContainsKey(kind))
             return [];
+        if (ForQuests(kind) is not null)
+        {
+            left = 0;
+            ItemChange? change = PutForQuests(kind, quantity);
+            Keep();
+            return change is null ? [] : [change];
+        }
+
         OwnedItem made = like ?? new OwnedItem(0, Owner, kind) { Pet = _book.Pets.GetValueOrDefault(kind)?.Born };
         List<ItemChange> news = [];
         int stack = StackOf(kind);
@@ -145,6 +196,8 @@ public sealed class Belongings
     /// <summary>Whether so many of something would all find a place.</summary>
     public bool HasRoom(OwnedItem like, int quantity)
     {
+        if (ForQuests(like.Kind) is not null)
+            return true;
         int stack = StackOf(like.Kind);
         long room = Carried.Where(item => item.Is(like)).Sum(item => (long)Math.Max(0, stack - item.Quantity))
             + Bags.Where(bag => Fits(bag, like.Kind)).Sum(bag => (long)(SizeOf(bag) - In(bag.Uid).Count()) * stack);
@@ -157,6 +210,14 @@ public sealed class Belongings
         if (Count(kind) < quantity)
             return null;
         List<ItemChange> news = [];
+        if (ForQuests(kind) is not null)
+        {
+            if (PutForQuests(kind, -quantity) is { } change)
+                news.Add(change);
+            Keep();
+            return news;
+        }
+
         foreach (OwnedItem item in Carried.Where(item => item.Kind == kind).OrderBy(item => item.Quantity).ToList())
         {
             if (quantity <= 0)

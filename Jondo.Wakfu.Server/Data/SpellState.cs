@@ -21,6 +21,9 @@ public sealed record SpellState(int Id, int MaxLevel)
     /// <summary>Whether another of the same level or more takes its place.</summary>
     public bool Replaceable { get; init; }
 
+    /// <summary>Whether one that adds up and is already at its most begins again with another.</summary>
+    public bool RenewedAtMost { get; init; }
+
     /// <summary>Whether another of the same adds its level to it.</summary>
     public bool Cumulative { get; init; }
 
@@ -41,8 +44,8 @@ public sealed record SpellState(int Id, int MaxLevel)
         int[] more = row.Ints();                         // what each level adds to the turns, and to the seconds
         bool endsWithTurn = row.Bool();
         row.Bool();
-        row.Bool();
         bool replaceable = row.Bool();
+        row.Bool();
         row.Text();
         row.Text();
         bool cumulative = row.Bool(), countsCasterTurns = row.Bool();
@@ -52,7 +55,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         row.Bool();
         row.Byte();
         row.Byte();
-        row.Bool();
+        bool renewed = row.Bool();
         row.Bool();
         row.Text();                                      // picture
         row.Bool();
@@ -64,6 +67,7 @@ public sealed record SpellState(int Id, int MaxLevel)
             Seconds = new PerLevel(turns.ElementAtOrDefault(1), more.ElementAtOrDefault(1)),
             EndsWithTurn = endsWithTurn,
             Replaceable = replaceable,
+            RenewedAtMost = renewed,
             Cumulative = cumulative,
             CountsCasterTurns = countsCasterTurns,
             Effects = effects,

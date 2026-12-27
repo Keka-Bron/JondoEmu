@@ -34,6 +34,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public SpellState? State { get; init; }
     public int Level { get; init; }
 
+    /// <summary>The level of the spell or the state it comes from, for what it gathers.</summary>
+    internal int Container { get; init; }
+
     /// <summary>The state that brought it: they go together.</summary>
     public Lasting? Source { get; init; }
 
@@ -45,6 +48,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>All the spells there are while it lasts, instead of its own.</summary>
     public IReadOnlyList<FightSpell>? Instead { get; init; }
     public StatCopy? Copy { get; init; }
+
+    /// <summary>What it adds to each characteristic, for what changes more than one.</summary>
+    public IReadOnlyDictionary<FighterStat, int>? Adds { get; init; }
 
     /// <summary>What the clients are told of it besides its amount.</summary>
     public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];

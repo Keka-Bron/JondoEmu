@@ -16,8 +16,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
     internal static class Use
     {
-        public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Items = 36, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
+        public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
+            LootList = 28, Home = 31, Restat = 33, Items = 36, Bomb = 38, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
     /// <summary>How many numbers there are, in what teaches of the ranches, before the list of what it is about.</summary>
@@ -25,6 +25,15 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
     private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
+
+    /// <summary>Takes somebody to the statue it comes back to life at.</summary>
+    public Func<WakfuConnection, Task> GoHome { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>Does away with the monsters around somebody, as far as so many cells.</summary>
+    public Func<WakfuConnection, int, Task> Blast { get; init; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Gives back all the points of its characteristics; null when none has been given out.</summary>
+    public Func<WakfuConnection, Func<Task>?> GivePointsBack { get; init; } = _ => null;
 
     public void UseClient(string folder) => (_loot, _recipes) = (LootList.All(folder), Recipe.All(folder));
 
@@ -76,6 +85,10 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             Use.Teleport when Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),
             Use.Title when !looks.Knows(client, CosmeticKind.Title, first) => () => looks.LearnAsync(client, CosmeticKind.Title, first),
             Use.Emote when !looks.KnowsEmote(client, first) => () => looks.LearnEmoteAsync(client, first),
+            Use.DoEmote when first > 0 => () => looks.DoAsync(client, first),
+            Use.Home => () => GoHome(client),
+            Use.Restat => GivePointsBack(client),
+            Use.Bomb when first > 0 => () => Blast(client, first),
             Use.Quest when quests.QuestionsOf(client)?.Has(first) == false => () => quests.StartAsync(client, first),
             Use.HavenBagLook when !looks.Knows(client, CosmeticKind.HavenBag, first) => () => looks.LearnAsync(client, CosmeticKind.HavenBag, first),
             Use.Cosmetic when !looks.Knows(client, (CosmeticKind)first, kind.Id) => () => looks.LearnAsync(client, (CosmeticKind)first, kind.Id),

@@ -25,6 +25,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public SpellSheet Spells { get; init; } = SpellSheet.None;
     public IReadOnlyList<BagSheet> Bags { get; init; } = [];
     public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
+
+    /// <summary>What it has for quests, by its kind.</summary>
+    public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
     public HavenBagSheet? HavenBag { get; init; }
 
@@ -100,7 +103,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // landmarks
         writer.Int(Phoenix);
         Spells.WriteAll(writer);
-        writer.Short(0).Short(0).Short(0);               // equipment, quest and other inventories
+        writer.Short(QuestItems.Count);
+        foreach ((int kind, int quantity) in QuestItems)
+            writer.Int(kind).Short(quantity);
+        writer.Short(0).Short(0);                        // what is only for a while
         writer.Short(Bags.Count);
         foreach (BagSheet each in Bags)
             each.Write(writer);

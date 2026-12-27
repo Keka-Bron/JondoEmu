@@ -201,10 +201,77 @@ public sealed record ItemCount(long Uid, int Quantity) : ItemChange(Uid)
     internal override void Write(WireWriter writer) => writer.Byte(2).Short(Quantity);
 }
 
+/// <summary>Something for quests that a character has: its client keeps them apart, by their kind and in no bag.</summary>
+/// <param name="Quantity">How many there are now.</param>
+/// <param name="IsNew">Whether there were none before.</param>
+public sealed record QuestItemChange(int Kind, int Quantity, bool IsNew = false) : ItemChange(0)
+{
+    private const byte Added = 0, Removed = 1, Counted = 2;
+
+    internal override void Write(WireWriter writer)
+    {
+        writer.Byte(Quantity <= 0 ? Removed : IsNew ? Added : Counted).Int(Kind);
+        if (Quantity > 0)
+            writer.Short(Quantity);
+    }
+}
+
+/// <summary>The same for what all the characters of the account share.</summary>
+/// <param name="By">How many more there are, or less.</param>
+public sealed record AccountItemChange(int Kind, int By) : ItemChange(0)
+{
+    internal override void Write(WireWriter writer) => writer.Int(Kind).Int(By);
+}
+
+/// <summary>What changes among the things for quests of a character.</summary>
+public sealed record QuestItemChanges(long CharacterId, IReadOnlyList<QuestItemChange> Changes) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(CharacterId);
+        foreach (QuestItemChange change in Changes)
+            change.Write(writer);
+    }
+}
+
+public sealed record AccountItemChanged(AccountItemChange Change) : IToClient
+{
+    public void Write(WireWriter writer) => Change.Write(writer);
+}
+
+/// <summary>The things for quests that all the characters of the account share, by their kind.</summary>
+public sealed record KnownAccountItems(IReadOnlyDictionary<int, int> Known) : IToClient
+{
+    /// <summary>The place of this among all that the client keeps with the account.</summary>
+    private const int InventoryBlock = 4;
+
+    public void Write(WireWriter writer)
+    {
+        var all = new ProtoWriter();
+        foreach ((int kind, int quantity) in Known)
+            all.Message(1, new ProtoWriter().Number(1, kind).Number(2, quantity));
+        writer.Int(1).Int(InventoryBlock).Block(all.ToArray());
+    }
+}
+
 /// <summary>What changes in the bags of the player.</summary>
 /// <param name="Announced">Whether the client tells of it on the screen.</param>
 public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool Announced) : IToClient
 {
+    /// <summary>These changes in as many messages as they need: what is for quests goes in others.</summary>
+    /// <param name="bags">What tells of those of the bags.</param>
+    public static IEnumerable<IToClient> Apart(long characterId, IReadOnlyList<ItemChange> changes, Func<IReadOnlyList<ItemChange>, IToClient> bags)
+    {
+        List<ItemChange> own = [.. changes.Where(change => change is not (QuestItemChange or AccountItemChange))];
+        if (own.Count > 0)
+            yield return bags(own);
+        List<QuestItemChange> quests = [.. changes.OfType<QuestItemChange>()];
+        if (quests.Count > 0)
+            yield return new QuestItemChanges(characterId, quests);
+        foreach (AccountItemChange change in changes.OfType<AccountItemChange>())
+            yield return new AccountItemChanged(change);
+    }
+
     public void Write(WireWriter writer)
     {
         writer.Bool(Announced);

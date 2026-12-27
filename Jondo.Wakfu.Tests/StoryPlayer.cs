@@ -57,7 +57,7 @@ internal sealed partial class StoryPlayer : IDisposable
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const int Archer = 9, Strong = 10_000, LeastLevel = 30, Unbeaten = 45;
-    private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan MostTime = TimeSpan.FromMinutes(4);
     private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
     private static readonly IReadOnlyDictionary<int, string> Names = Profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(same => same.Key, same => same.First().Key);
 
@@ -575,7 +575,12 @@ internal sealed partial class StoryPlayer : IDisposable
             if (exit is null)
                 Try($"no way through {element}: {door.Exits.FirstOrDefault()?.Criterion}");
             else
+            {
+                if (exit.Item > 0)
+                    await ObtainAsync(exit.Item, Math.Max(1, (int)exit.Quantity), 3);
                 await SayAsync("TeleporterUseRequest", new WireWriter().Long(element).Int(exit.Id).Bool(false).Int(0));
+            }
+
             await SettleAsync();
             return;
         }

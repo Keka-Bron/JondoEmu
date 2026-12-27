@@ -55,14 +55,18 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["ItemTrackedRequest"] = (_, _) => Task.CompletedTask;       // its client does all of it
     }
 
-    public Belongings? Of(long character) => Book is { } book ? new Belongings(character, store, book) : null;
+    public Belongings? Of(WakfuCharacter character) => Book is { } book ? new Belongings(character.Id, store, book, character.AccountId) : null;
+
+    /// <summary>Tells a player of what its account has for the quests of all its characters.</summary>
+    public Task ArriveAsync(WakfuConnection client) =>
+        client.Belongings is { } belongings ? client.SendAsync(new KnownAccountItems(belongings.SharedItems)) : Task.CompletedTask;
 
     public long Kamas(long account) => store.Kamas(account);
 
     public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), FromLands = () => FromLands(character.Nation), Dressed = worn => Dress(character, worn) };
 
     /// <summary>What a character is seen to wear.</summary>
-    public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character.Id)).Seen;
+    public IReadOnlyList<WornPiece> Seen(WakfuCharacter character) => BuildsOf(character, Of(character)).Seen;
 
     /// <summary>What the client needs to draw those characters, before it hears of them.</summary>
     public async Task SendOutfitsAsync(WakfuConnection client, IReadOnlyList<WakfuCharacter> characters)
@@ -70,7 +74,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new AccountEquipment(characters.ToDictionary(
             character => character.Id, IReadOnlyList<EquipmentSheet> (character) => [.. BuildsOf(character, null).All.Select(build => build.Equipment)])));
         foreach (WakfuCharacter character in characters)
-            await client.SendAsync(EquipmentOf(character.Id, client.Belongings?.Owner == character.Id ? client.Belongings : Of(character.Id)));
+            await client.SendAsync(EquipmentOf(character.Id, client.Belongings?.Owner == character.Id ? client.Belongings : Of(character)));
     }
 
     public static CharacterEquipment EquipmentOf(long character, Belongings? belongings) =>

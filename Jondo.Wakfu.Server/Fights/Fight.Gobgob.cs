@@ -51,7 +51,7 @@ public sealed partial class Fight
             Initiative = Has(FighterStat.Initiative, kind.Initiative),
             Stat = stat => Has(stat, kind.Stat(stat)),
         };
-        return Summon(master, effect, who, cell, master.Team, null, after, (creature.Place, main / 100f, rest / 100f), arrival) is not null;
+        return Summon(master, effect, who, cell, master.Team, null, after, captive: (creature.Place, main / 100f, rest / 100f), arrival: arrival) is not null;
     }
 
     /// <summary>A creature goes back to the Gobgob of its master.</summary>

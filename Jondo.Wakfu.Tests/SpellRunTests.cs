@@ -31,7 +31,7 @@ public sealed class SpellRunTests
 
     internal static SpellEffect Does(int action, EffectTargets targets, params float[] values) => new(1, action, 1)
     {
-        Area = AreaShape.Point, Targets = targets, Chance = new PerLevel(100, 0), MaxLevel = 200,
+        Area = AreaShape.Point, ByFacing = true, Targets = targets, Chance = new PerLevel(100, 0), MaxLevel = 200,
         Values = [.. values.Select(value => new PerLevel(value, 0))],
     };
 

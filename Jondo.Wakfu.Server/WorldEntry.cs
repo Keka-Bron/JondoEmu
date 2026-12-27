@@ -71,7 +71,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
         Place? kept = await Kept(client, character);
         client.Character = character = character with { Place = kept ?? Copies.Into(client, character.Id, Back(character), null) };
-        client.Belongings = items.Of(character.Id);
+        client.Belongings = items.Of(character);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
@@ -91,7 +91,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>A character with all that it carries, wears and knows.</summary>
     private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
     {
-        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
+        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;
@@ -109,7 +109,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>Tells a player all about another of its characters, that comes to play beside the one it is with.</summary>
     public async Task ShowHeroAsync(WakfuConnection client, WakfuCharacter hero)
     {
-        Belongings? belongings = items.Of(hero.Id);
+        Belongings? belongings = items.Of(hero);
         CharacterBuilds builds = items.BuildsOf(hero, belongings);
         await items.SendOutfitsAsync(client, [hero]);
         CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id), Scores = ScoresOf(hero.Id) };
@@ -121,7 +121,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <returns>What makes the player be that one.</returns>
     public Action Becoming(WakfuConnection client, WakfuCharacter hero, GuildMark guild)
     {
-        Belongings? belongings = items.Of(hero.Id);
+        Belongings? belongings = items.Of(hero);
         CharacterBuilds builds = items.BuildsOf(hero, belongings);
         OutfitSheet outfit = OutfitOf(hero);
         QuestLog done = quests.LogOf(hero.Id);
@@ -163,7 +163,11 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
         else
         {
-            client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            DungeonRun? own = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            // Whoever comes after its party plays the dungeon as they have it.
+            client.Run = own is not null && Copies.PartyOf(client).Where(each => each != client && each.Character?.Place.IsWith(place) == true)
+                .Select(each => each.Run).FirstOrDefault(run => run?.Dungeon.Id == own.Dungeon.Id) is { } theirs
+                ? theirs with { Competitive = theirs.Competitive && LevelOf(character) <= own.Dungeon.HighestLevel } : own;
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }

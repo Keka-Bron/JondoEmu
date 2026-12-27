@@ -67,9 +67,12 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
 
     public Func<WakfuConnection, int, Task> Emoted { get; set; } = (_, _) => Task.CompletedTask;
 
-    private async Task EmoteAsync(WakfuConnection client, EmoteRequest asked)
+    /// <summary>Something makes it do an emote, whether it knows it or not.</summary>
+    public Task DoAsync(WakfuConnection client, int emote) => EmoteAsync(client, new EmoteRequest(emote, 0), made: true);
+
+    private async Task EmoteAsync(WakfuConnection client, EmoteRequest asked, bool made = false)
     {
-        if (client.Character is not { } character || IsBusy(client) || !KnowsEmote(client, asked.Emote))
+        if (client.Character is not { } character || IsBusy(client) || !made && !KnowsEmote(client, asked.Emote))
             return;
         // Only those in sight can be told apart by the clients.
         long target = population.Around(client).Any(other => other.Character?.Id == asked.Target) ? asked.Target : 0;

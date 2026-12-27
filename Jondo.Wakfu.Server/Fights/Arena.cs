@@ -50,6 +50,8 @@ public sealed class Arena
 
     public int Count => _ground.Count;
 
+    public IEnumerable<Cell> All => _ground.Select(each => new Cell(each.Key.Item1, each.Key.Item2, each.Value.Altitude));
+
     public Cell? At(int x, int y) => _ground.TryGetValue((x, y), out var ground) ? new Cell(x, y, ground.Altitude) : null;
 
     /// <summary>Which side may start from a cell, or null when none.</summary>
