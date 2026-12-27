@@ -44,6 +44,12 @@ internal sealed class GameSettings<T>(string name, Func<T, T> sound, Func<T>? fi
     /// <summary>For the tests: those that whatever this test does goes by, and no other that runs meanwhile; null for the common ones.</summary>
     internal void UseForTests(T? settings) => _test.Value = settings;
 
+    /// <summary>For the tests of what runs by itself in the server: those that everybody goes by; null reads the file again.</summary>
+    internal void HoldForTests(T? settings)
+    {
+        lock (_gate) _current = settings;
+    }
+
     public T Load() => Load(File);
 
     internal T Load(string file)

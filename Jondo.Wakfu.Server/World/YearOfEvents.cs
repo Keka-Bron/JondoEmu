@@ -18,22 +18,30 @@ public static class YearOfEvents
     /// <summary>The first present of Kwismas, the last one, and until when they can be taken.</summary>
     private static readonly DateTime FirstPresent = new(2026, 12, 1), LastPresent = new(2026, 12, 24), EndOfPresents = new(2027, 1, 11);
 
-    /// <summary>The date the world goes by.</summary>
+    /// <summary>The date the world goes by. Where it is held days go by too, round and round, for much changes every day.</summary>
     public static DateTime At(DateTime now, WakfuCalendar held)
     {
         DateTime day = InTheYear(now);
         switch (held)
         {
             case WakfuCalendar.Kwismas:
-                return day >= LastPresent.AddDays(1) && day < EndOfPresents ? day : LastPresent.AddDays(2) + now.TimeOfDay;
+                return Within(LastPresent.AddDays(1), EndOfPresents);
             case WakfuCalendar.WithoutKwismas:
-                return day >= FirstPresent && day < EndOfPresents ? Seasons[5].Date.AddDays(12) + now.TimeOfDay : day;
+                return day >= FirstPresent && day < EndOfPresents ? Round(Seasons[5], FirstPresent) : day;
             case >= WakfuCalendar.Season1 and <= WakfuCalendar.Season6:
                 int season = held - WakfuCalendar.Season1;
-                DateTime from = Seasons[season], until = season == 5 ? LastOfSeasons : Seasons[season + 1];
-                return day >= from && day < until ? day : from.Date.AddDays(7) + now.TimeOfDay;
+                return Within(Seasons[season], season == 5 ? LastOfSeasons : Seasons[season + 1]);
             default:
                 return day;
+        }
+
+        DateTime Within(DateTime from, DateTime until) => day >= from && day < until ? day : Round(from, until);
+
+        // The whole days between both: they begin and end at some hour.
+        DateTime Round(DateTime from, DateTime until)
+        {
+            DateTime first = from.TimeOfDay == TimeSpan.Zero ? from : from.Date.AddDays(1);
+            return first.AddDays((now.Date - DateTime.UnixEpoch).Days % (until.Date - first).Days) + now.TimeOfDay;
         }
     }
 

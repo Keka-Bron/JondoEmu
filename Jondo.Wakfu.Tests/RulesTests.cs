@@ -20,16 +20,29 @@ public sealed class RulesTests
     [InlineData("2027-12-05", WakfuCalendar.Auto, "2026-12-05")]
     [InlineData("2028-01-08", WakfuCalendar.Auto, "2027-01-08")]
     [InlineData("2028-02-29", WakfuCalendar.Auto, "2026-02-28")]
-    [InlineData("2027-06-15", WakfuCalendar.Kwismas, "2026-12-26")]
-    [InlineData("2026-12-10", WakfuCalendar.Kwismas, "2026-12-26")]                    // every present, not only those of ten days
     [InlineData("2026-12-27", WakfuCalendar.Kwismas, "2026-12-27")]
-    [InlineData("2026-12-27", WakfuCalendar.WithoutKwismas, "2026-11-15")]
     [InlineData("2027-06-15", WakfuCalendar.WithoutKwismas, "2026-06-15")]
-    [InlineData("2026-12-27", WakfuCalendar.Season3, "2026-05-12")]
     [InlineData("2027-06-15", WakfuCalendar.Season3, "2026-06-15")]
     [InlineData("2026-12-27", WakfuCalendar.Season6, "2026-12-27")]
     public void The_world_goes_by_the_date_it_is_held_at(string today, WakfuCalendar held, string date) =>
         Assert.Equal(DateTime.Parse(date), YearOfEvents.At(DateTime.Parse(today).AddHours(12), held).Date);
+
+    [Theory]
+    [InlineData("2027-06-15", WakfuCalendar.Kwismas, "2026-12-25", "2027-01-11")]
+    [InlineData("2026-12-10", WakfuCalendar.Kwismas, "2026-12-25", "2027-01-11")]       // every present, not only those of ten days
+    [InlineData("2026-12-27", WakfuCalendar.WithoutKwismas, "2026-11-04", "2026-12-01")]
+    [InlineData("2026-12-27", WakfuCalendar.Season3, "2026-05-06", "2026-07-07")]
+    [InlineData("2027-08-20", WakfuCalendar.Season6, "2026-11-04", "2027-01-05")]
+    public void Days_go_by_where_the_date_is_held(string today, WakfuCalendar held, string from, string until)
+    {
+        DateTime first = DateTime.Parse(from), last = DateTime.Parse(until).AddDays(-1), start = DateTime.Parse(today).AddHours(23);
+        for (int each = 0; each < 5; each++)
+        {
+            DateTime day = YearOfEvents.At(start.AddDays(each), held), next = YearOfEvents.At(start.AddDays(each + 1), held);
+            Assert.InRange(day.Date, first, last);
+            Assert.True(next == day.AddDays(1) || day.Date == last && next.Date == first, $"{day} and then {next}");
+        }
+    }
 
     [Fact]
     public async Task Conditions_of_the_season_go_by_that_date_and_the_rest_by_the_clock()

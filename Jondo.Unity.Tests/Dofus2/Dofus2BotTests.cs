@@ -32,13 +32,13 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
     {
         TurnOff();
         await UntilAsync(() => Dofus2Bots.Count == 0, 20, "they are all gone");
-        Dofus2Rules.Settings.UseForTests(null);
+        Dofus2Rules.Settings.HoldForTests(null);
         (Dofus2Bots.Pace, Dofus2Bots.Breath, Dofus2Bots.Orders) = (_pace, _breath, null);
     }
 
     private static void Set(Dofus2Rules rules)
     {
-        Dofus2Rules.Settings.UseForTests(rules);
+        Dofus2Rules.Settings.HoldForTests(rules);
         Dofus2Bots.Refresh();
     }
 

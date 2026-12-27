@@ -149,7 +149,7 @@ internal static class Dofus2Maps
 
     public static bool Exists(long mapId) => Get(mapId) is not null;
 
-    public static int SubAreaOf(long mapId) => Get(mapId)?.SubAreaId ?? 0;
+    public static int SubAreaOf(long mapId) => _store?.SubAreaOf(mapId) ?? 0;
 
     public static (long Top, long Bottom, long Left, long Right) Neighbours(long mapId) =>
         Get(mapId) is { } map

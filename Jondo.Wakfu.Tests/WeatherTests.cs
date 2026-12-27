@@ -243,7 +243,7 @@ public sealed class WeatherTests
         var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3")) { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(527, 0, 0, 0)) };
         foreach (Season season in Enum.GetValues<Season>())
         {
-            var asked = new PlayerQuestions(client, null!, null!, () => 0, new DateTime(1970, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * (int)season), DateTime.UtcNow);
+            var asked = new PlayerQuestions(client, null!, null!, () => 0, DateTime.UtcNow, new DateTime(1970, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * (int)season));
             foreach (Season each in Enum.GetValues<Season>())
                 Assert.Equal(each == season, asked.Holds($"IsSeason(\"{each.ToString().ToUpperInvariant()}\")"));
         }

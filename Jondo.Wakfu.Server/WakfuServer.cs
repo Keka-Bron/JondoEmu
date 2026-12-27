@@ -282,7 +282,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             if (body.Bool() && await consumables.CureAsync(client, DeathHandler.Weakness))
                 await _fights.CureAsync(client, DeathHandler.Weakness);
         };
-        WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System);
+        WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System) { Rules = settings.Rules };
         weather.AddTo(_handlers);
         LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = client => client.Changes || _fights.IsFighting(client), ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
         weather.ChangeOf = lands.ChangeOf;
