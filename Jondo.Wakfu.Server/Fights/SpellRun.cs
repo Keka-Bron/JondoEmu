@@ -329,9 +329,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// </summary>
     private Outcome OnTarget(SpellEffect effect, Scene scene, Fighter target, int deep, List<Happening>? batch = null)
     {
-        if (!target.Alive && !EffectAction.Gathers(effect.Action) && effect.Action is not (EffectAction.Raise or EffectAction.Capture)) // a group may have something to do because of a death
-            return default;
-        if (target.Who.Kind == ActorKind.Ground && !EffectAction.IsForAreas(effect.Action))
+        // A group may react to a death. A normal effect still needs a living
+        // recipient after each interrupt, including a redirected recipient.
+        bool Eligible(Fighter recipient) => !recipient.Gone
+            && (recipient.Alive || EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.Raise or EffectAction.Capture)
+            && (recipient.Who.Kind != ActorKind.Ground || EffectAction.IsForAreas(effect.Action));
+        if (!Eligible(target))
             return default;
         Fighter caster = scene.Caster;
         bool indirect = scene.Indirect, fromBehind = Blow.IsFromBehind(caster, target);
@@ -341,9 +344,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             AppliedState = effect.Action == EffectAction.PutState ? ValueOf(effect, 0, scene.Level) ?? 0 : 0,
         };
         fight.Raise(what, Moment.BeforeWorkingOut);
+        target = what.Target ?? target;
+        if (!Eligible(target))
+            return default;
         what.Value = Amount(effect, scene, target, what);
         fight.Raise(what, Moment.BeforeDoing);
         target = what.Target ?? target;                  // somebody may have come in between
+        if (!Eligible(target))
+            return default;
         Outcome outcome = EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)

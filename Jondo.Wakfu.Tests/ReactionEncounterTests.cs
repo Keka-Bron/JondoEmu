@@ -31,6 +31,49 @@ public sealed class ReactionEncounterTests
         Assert.Equal(action == EffectAction.WakfuPointsGain ? 6 : 0, rival.Gauge(stat).Now);
     }
 
+    [Theory]
+    [InlineData(Moment.BeforeWorkingOut, EffectAction.SetHealth)]
+    [InlineData(Moment.BeforeDoing, EffectAction.SetHealth)]
+    [InlineData(Moment.BeforeWorkingOut, EffectAction.ArmorGain)]
+    [InlineData(Moment.BeforeDoing, EffectAction.ArmorGain)]
+    public void A_lethal_reaction_cancels_the_pending_effect_and_its_success_events(Moment moment, int action)
+    {
+        var (fight, me, _, rival) = Party();
+        const int signal = 9001;
+        var incoming = Does(action, Enemy, 15) with
+        {
+            Triggers = [.. Enumerable.Range(0, 7).Select(i => i == 6 ? new[] { signal } : Array.Empty<int>())],
+        };
+        var interrupt = Listen(signal, (int)moment) with { Listens = TriggerListener.Target };
+        new SpellRun(fight, Watch(interrupt, Does(EffectAction.Kill, EffectTargets.Caster))).Stand(rival);
+        var follow = Listen(signal, (int)Moment.AfterDoing) with { Times = new(1, 0) };
+        new SpellRun(fight, Watch(follow, Self)).Stand(me);
+        new SpellRun(fight, Spell(incoming)).Go(me, rival.Cell);
+        Assert.Equal((0, 0, 100), (rival.Health, rival.Armor, me.Health));
+        Assert.Single(me.Lasting);
+        Assert.Equal(20, fight.Rise(me, rival, Does(EffectAction.Raise, Enemy), 20));
+        new SpellRun(fight, Spell(incoming)).Go(me, rival.Cell);
+        Assert.Equal(97, me.Health);
+    }
+
+    [Theory]
+    [InlineData(Moment.BeforeWorkingOut, 50)]
+    [InlineData(Moment.BeforeDoing, 90)]
+    public void Redirecting_before_calculation_uses_the_new_recipients_armour(Moment moment, int left)
+    {
+        var (fight, me, first, guard) = Met(Spell(), (1, 0), (2, 0));
+        first.Armor = 20;
+        guard.Armor = 100;
+        var redirect = Does(EffectAction.Redirect, EffectTargets.InArea, 100) with
+        {
+            Triggers = [.. Enumerable.Range(0, 7).Select(i => i == (int)moment ? new[] { 2236 } : Array.Empty<int>())],
+            Turns = new(3, 0),
+        };
+        new SpellRun(fight, Spell(redirect)).Go(guard, first.Cell);
+        new SpellRun(fight, Spell(Does(EffectAction.ArmorLoss, Enemy, 50, 1))).Go(me, first.Cell);
+        Assert.Equal((20, left), (first.Armor, guard.Armor));
+    }
+
     [Fact]
     public void The_last_moment_sees_all_targets_after_an_area_strike()
     {
