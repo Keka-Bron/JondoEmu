@@ -12,7 +12,8 @@ namespace Jondo.Wakfu.Server.Fights;
 public sealed class Challengers(
     SpellBook book, FightSpells spells, IReadOnlyDictionary<int, Breed> breeds, ItemEffects items, AbilityBook abilities, IReadOnlyDictionary<int, Monster> monsters)
 {
-    internal IReadOnlyList<RiftArtifact> Artifacts { get; } = RiftArtifact.Read(book, spells);
+    private readonly Lazy<RiftArtifact[]> _artifacts = new(() => RiftArtifact.Read(book, spells));
+    internal IReadOnlyList<RiftArtifact> Artifacts => _artifacts.Value;
 
     /// <summary>The Gobgob of a character, if its breed has one.</summary>
     public Func<WakfuCharacter, Gobgobs.Gobgob?> GobgobOf { get; set; } = _ => null;
