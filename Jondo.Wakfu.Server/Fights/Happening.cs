@@ -21,8 +21,13 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     public IReadOnlySet<int> Ids { get; private set; } = ids;
 
     /// <summary>An attempted transfer may still signal its own scripted events.</summary>
-    public void KeepExplicitTriggers(SpellEffect effect) =>
-        Ids = FightEvent.Explicit(effect);
+    public void SkipGaugeChange(SpellEffect effect)
+    {
+        // A table row can repeat the standard change id alongside an unrelated signal.
+        int change = FightEvent.GaugeChange(effect);
+        if (change > 0)
+            Ids = Ids.Where(id => id != change).ToHashSet();
+    }
     public Fighter? Caster { get; } = caster;
     public Fighter? Target { get; set; } = target;
 
@@ -93,12 +98,10 @@ public static class FightEvent
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 
-    internal static HashSet<int> Explicit(SpellEffect effect) => [0, .. effect.Triggers.ElementAtOrDefault(6) ?? []];
-
     /// <summary>All that somebody may be waiting for of an effect.</summary>
     internal static IReadOnlySet<int> Of(SpellEffect effect, bool indirect, bool fromBehind)
     {
-        HashSet<int> ids = Explicit(effect);
+        HashSet<int> ids = [0, .. effect.Triggers.ElementAtOrDefault(6) ?? []];
         if (effect.DamageElement is { } element)
         {
             ids.Add(Damage);
@@ -122,10 +125,18 @@ public static class FightEvent
             ids.Add(20);
         if (Movement(effect.Action) is > 0 and var moves)
             ids.Add(moves);
-        if (StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both)
-            ids.Add(change.Sign > 0 ? both.Gain : both.Loss);
+        if (StatEvent(effect) is > 0 and var change)
+            ids.Add(change);
         return ids;
     }
+
+    internal static int GaugeChange(SpellEffect effect) =>
+        effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss ? StatEvent(effect) : Movement(effect.Action);
+
+    private static int StatEvent(SpellEffect effect) =>
+        StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both
+            ? change.Sign > 0 ? both.Gain : both.Loss
+            : 0;
 
     private static int Movement(int action) => action switch
     {

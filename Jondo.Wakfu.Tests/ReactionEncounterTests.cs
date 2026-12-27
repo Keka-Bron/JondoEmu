@@ -14,6 +14,36 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
+    [Theory]
+    [InlineData(EffectAction.AnyLoss, 2253, FighterStat.OuginakResource)]
+    [InlineData(EffectAction.AnyLoss, 2273, FighterStat.StasisPoints)]
+    [InlineData(EffectAction.ArmorLoss, 2236, FighterStat.Armor)]
+    [InlineData(EffectAction.WakfuPointsLoss, 68, FighterStat.WakfuPoints)]
+    public void Repeating_the_loss_id_in_the_trigger_table_does_not_make_an_empty_loss_count(
+        int action, int eventId, FighterStat stat)
+    {
+        var (fight, me, ally, rival) = Party();
+        rival.WakfuPoints = 0;
+        const int signal = 9001;
+        var drain = Does(action, Enemy, 4, 0, (int)stat) with
+        {
+            Triggers = [.. Enumerable.Range(0, 7).Select(i => i == 6 ? new[] { signal, eventId } : Array.Empty<int>())],
+        };
+        new SpellRun(fight, Watch(Listen(signal, (int)Moment.AfterDoing), Self)).Stand(ally);
+        new SpellRun(fight, Watch(Listen(eventId, (int)Moment.AfterAll), Self)).Stand(me);
+        new SpellRun(fight, Spell(drain)).Go(me, rival.Cell);
+        Assert.Equal((100, 97), (me.Health, ally.Health));
+        if (stat == FighterStat.Armor)
+            rival.Armor = 2;
+        else if (stat == FighterStat.WakfuPoints)
+            rival.WakfuPoints = 2;
+        else
+            rival.SetStat(stat, 2);
+        new SpellRun(fight, Spell(drain)).Go(me, rival.Cell);
+        Assert.Equal((97, 94), (me.Health, ally.Health));
+    }
+
+
     [Fact]
     public void An_empty_transfer_still_signals_its_scripted_event()
     {

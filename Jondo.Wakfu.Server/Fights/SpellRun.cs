@@ -361,7 +361,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (effect.Action is EffectAction.PutState or EffectAction.TakeState && outcome.Value == 0)
             return default;
         if (outcome.Value == 0 && RequiresGaugeChange(effect))
-            what.KeepExplicitTriggers(effect);
+            what.SkipGaugeChange(effect);
         what.Value = outcome.Value;
         fight.Raise(what, Moment.AfterDoing);
         if (batch is null)
