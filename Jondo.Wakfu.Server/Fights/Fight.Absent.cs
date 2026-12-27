@@ -104,7 +104,7 @@ public sealed partial class Fight
         FightTimeline timeline = Now(at + left);
         Tell(Creation() with { Timeline = timeline }, only: client);
         Tell(new FightCreationEnd(Id), only: client);
-        Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed(), timeline)
+        Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed())
         {
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
