@@ -104,8 +104,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             targets = [.. targets.OrderBy(_ => fight.Next(int.MaxValue)).Take(most)];
         else if (effect.MostTargets > 0)
             targets = [.. targets.Take(effect.MostTargets)];
-        return Together(targets, target => effect.Waits
-            ? Wait(effect, scene, target) : OnTarget(effect, scene with { Target = target }, target, deep));
+        if (effect.Waits)
+            return Together(targets, target => Wait(effect, scene, target));
+        // Moment 3 concerns a single target. Moment 4 sees the completed area.
+        List<Happening>? batch = targets.Count > 1 ? [] : null;
+        var result = Together(targets, target => OnTarget(effect, scene with { Target = target }, target, deep, batch));
+        if (batch is not null)
+            foreach (var hit in batch)
+                fight.Raise(hit, Moment.AfterAll);
+        return result;
     }
 
     private static Outcome Together<T>(IEnumerable<T> all, Func<T, Outcome> each) =>
@@ -215,7 +222,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 {
                     foreach (Cell cell in cells)
                     {
-                        IEnumerable<Fighter?> at = zones ? fight.Zones.Where(zone => zone.Cell == cell).Select(zone => zone.Body)
+                        IEnumerable<Fighter?> at = zones ? fight.Zones.Where(zone => zone.Cell == cell).Select(zone => (Fighter?)zone.Body)
                             : [fight.StandingAt(cell)];
                         foreach (var target in at)
                         {
@@ -309,6 +316,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             if (scene.Caster.ActionPoints < other.Cost || scene.Caster.MovementPoints < other.MovementCost || scene.Caster.WakfuPoints < other.WakfuCost)
                 return false;
             fight.Pay(scene.Caster, other);
+            if (!scene.Caster.Alive || scene.Caster.Gone || fight.Over)
+                return false;
         }
 
         new SpellRun(fight, other).Go(scene.Caster, cell, deep - 1);
@@ -319,7 +328,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// An effect on somebody, in the three steps in which others may come in: before it is worked out, before it is done,
     /// and once it is done.
     /// </summary>
-    private Outcome OnTarget(SpellEffect effect, Scene scene, Fighter target, int deep)
+    private Outcome OnTarget(SpellEffect effect, Scene scene, Fighter target, int deep, List<Happening>? batch = null)
     {
         if (!target.Alive && !EffectAction.Gathers(effect.Action) && effect.Action is not (EffectAction.Raise or EffectAction.Capture)) // a group may have something to do because of a death
             return default;
@@ -330,6 +339,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         var what = new Happening(FightEvent.Of(effect, indirect, fromBehind), caster, target) 
         {
             Effect = effect, Spell = spell, Indirect = indirect, Critical = effect.Critical, State = scene.State?.State?.Id ?? 0,
+            AppliedState = effect.Action == EffectAction.PutState ? ValueOf(effect, 0, scene.Level) ?? 0 : 0,
         };
         fight.Raise(what, Moment.BeforeWorkingOut);
         what.Value = Amount(effect, scene, target, what);
@@ -339,8 +349,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)
             : new Outcome(true, Do(effect, scene, target, what, deep));
-        (what.Value, what.Blocked) = (outcome.Value, effect.DamageElement is not null && fight.Blocked);
+        what.Value = outcome.Value;
         fight.Raise(what, Moment.AfterDoing);
+        if (batch is null)
+            fight.Raise(what, Moment.AfterAll);
+        else
+            batch.Add(what);
         return outcome;
     }
 
@@ -416,7 +430,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (EffectAction.HealElement(effect.Action) is not null)
             return fight.Heal(caster, target, effect, amount);
         if (effect.DamageElement is not null)
-            return fight.Hurt(caster, target, effect, amount);
+            return fight.Hurt(caster, target, effect, amount, what);
         switch (effect.Action)
         {
             case EffectAction.Raise:

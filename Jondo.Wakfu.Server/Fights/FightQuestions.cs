@@ -142,7 +142,7 @@ internal sealed class FightQuestions(
             "getfightersmaxlevel" => Players().DefaultIfEmpty(0).Max(),
             "getfightersminlevel" => Players().DefaultIfEmpty(0).Min(),
             "gettriggeringeffecttargetbreedid" => cause?.Target?.Who.Breed ?? 0,
-            "gettriggeringapplystatestateid" => cause?.State ?? 0,
+            "gettriggeringapplystatestateid" => cause?.AppliedState ?? 0,
             "getfighterid" or "getcharacterid" => who?.Id ?? 0,
             "getz" => who?.Cell.Altitude ?? cell.Altitude,
             "iscompanion" => Yes((who ?? caster).Who.Kind == ActorKind.Companion),

@@ -55,16 +55,13 @@ public sealed partial class Fight
         return now;
     }
 
-    /// <summary>Whether the last blow was blocked.</summary>
-    internal bool Blocked { get; private set; }
-
-    internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount)
+    internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
-        Blocked = false;
         if (!target.Alive || amount <= 0)
             return 0;
-        Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
-        if (Blocked)
+        // A death reaction may cause another blow before this one returns.
+        hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
+        if (hit.Blocked)
             amount = Blow.AfterBlock(amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         if (taken > 0)
@@ -337,6 +334,7 @@ public sealed partial class Fight
         who.MovementPoints -= spell.MovementCost;
         who.WakfuPoints -= spell.WakfuCost;
         Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        RaisePaid(who, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
     }
 
     private static bool Says(SpellEffect effect, int index) => effect.Values.Count > index && effect.Values[index].Rounded(1) != 0;

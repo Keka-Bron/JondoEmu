@@ -1,0 +1,101 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using static Jondo.Wakfu.Tests.SpellRunTests;
+using static Jondo.Wakfu.Tests.TacticsTests;
+
+using static Jondo.Wakfu.Tests.RoundEncounterTests;
+
+namespace Jondo.Wakfu.Tests;
+
+public sealed class ReactionEncounterTests
+{
+    private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
+    private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
+
+    [Fact]
+    public void The_last_moment_sees_all_targets_after_an_area_strike()
+    {
+        var (fight, me, left, right) = Met(Spell(), (1, 0), (2, 0));
+        var end = Listen(FightEvent.Damage, 4) with
+        {
+            Listens = TriggerListener.Caster, Times = new(1, 0), HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        var strike = Hit with { Area = AreaShape.Circle, AreaSize = [3] };
+        var remove = Does(EffectAction.Kill, EffectTargets.Caster);
+        new SpellRun(fight, Watch(end, remove)).Stand(me);
+        new SpellRun(fight, Spell(strike)).Go(me, left.Cell);
+        Assert.Equal((95, 95), (left.Health, right.Health));
+        Assert.False(me.Alive);
+    }
+
+    [Fact]
+    public void An_applied_state_and_the_state_that_granted_it_have_distinct_ids()
+    {
+        var (fight, me, _, _) = Party();
+        var wait = Listen(2226, 3) with { Criterion = "GetTriggeringApplyStateStateId() == 31 and GetTriggeringContainerStateId() == 30" };
+        new SpellRun(fight, Watch(wait, Self)).Stand(me);
+        SpellEffect Put(int id) => Does(EffectAction.PutState, EffectTargets.Caster, id, 1, -1);
+        var apply = Spell(Put(30)) with
+        {
+            StateOf = id => new SpellState(id, 1) { Effects = id == 30 ? [4] : [] },
+            EffectOf = _ => Put(31),
+        };
+        new SpellRun(fight, apply).Go(me, me.Cell);
+        Assert.NotNull(me.InState(31));
+        Assert.Equal(97, me.Health);
+    }
+
+    [Fact]
+    public void A_successful_call_notifies_the_summoner_once_and_an_occupied_cell_does_not()
+    {
+        var (fight, me, _, rival) = Party();
+        var arrived = Listen(2130, 3) with { Listens = TriggerListener.Caster, Criterion = "GetTriggeringEffectTargetBreedId() == 12" };
+        new SpellRun(fight, Watch(arrived, Self)).Stand(me);
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, 12);
+        var pet = new Challenger(-8, ActorKind.Monster, 12, 1, default) { Health = 10 };
+        Assert.Null(fight.Summon(me, call, pet, rival.Cell, me.Team, null));
+        Assert.Equal(100, me.Health);
+        Assert.NotNull(fight.Summon(me, call, pet, new Cell(1, 0, 0), me.Team, null));
+        Assert.Equal(97, me.Health);
+    }
+
+    [Theory]
+    [InlineData(0, 100, 6)]
+    [InlineData(1, 97, 4)]
+    public void Only_paid_nested_casts_notify_cost_listeners(int pays, int hp, int ap)
+    {
+        var (fight, me, _, rival) = Party();
+        var paid = Listen(2234, 3) with { Listens = TriggerListener.Caster };
+        new SpellRun(fight, Watch(paid, Self)).Stand(me);
+        var call = Spell(Does(EffectAction.CastSpell, Enemy, 4, 0, pays)) with { SpellOf = (_, _) => Spell(Hit) };
+        new SpellRun(fight, call).Go(me, rival.Cell);
+        Assert.Equal((hp, ap, 95), (me.Health, me.ActionPoints, rival.Health));
+    }
+
+    [Fact]
+    public void A_caster_killed_before_execution_cannot_complete_its_attack()
+    {
+        var (fight, me, _, rival) = Party();
+        new SpellRun(fight, Watch(Listen(FightEvent.BeforeCast), Does(EffectAction.Kill, EffectTargets.Caster))).Stand(me);
+        Assert.True(fight.Cast(me, Spell(Hit), rival.Cell));
+        Assert.False(me.Alive);
+        Assert.Equal(100, rival.Health);
+        Assert.Null(fight.Casting);
+    }
+
+    [Fact]
+    public void A_reaction_at_death_cannot_overwrite_the_block_on_the_original_hit()
+    {
+        var (fight, me, left, _) = Met(Spell(), (1, 0), (2, 0), stat => stat == FighterStat.Block ? 100 : 0);
+        var rebound = Listen(FightEvent.Death) with { Listens = TriggerListener.Target, HitsWhenSetOff = TriggerRole.OutsideCaster };
+        new SpellRun(fight, Watch(rebound, Hit with { Marks = [(int)EffectMark.CannotBeBlocked] })).Stand(left);
+        var blocked = Listen(FightEvent.Damage, 3) with { Listens = TriggerListener.Caster, Criterion = "IsTriggeringEffectBlocked()" };
+        new SpellRun(fight, Watch(blocked, Self)).Stand(me);
+        left.Hurt(99);
+        new SpellRun(fight, Spell(Hit)).Go(me, left.Cell);
+        Assert.False(left.Alive);
+        Assert.Equal(92, me.Health);
+    }
+}

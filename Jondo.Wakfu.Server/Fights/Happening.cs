@@ -8,6 +8,7 @@ public enum Moment
     BeforeWorkingOut = 0,
     BeforeDoing = 1,
     AfterDoing = 3,
+    AfterAll = 4,
 
     /// <summary>For what is not an effect: a turn that starts, a spell that is cast…</summary>
     Event = 5,
@@ -39,6 +40,7 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>The state it comes from, if it does.</summary>
     public int State { get; init; }
+    public int AppliedState { get; init; }
 
     /// <summary>What was paid: action, movement and wakfu points.</summary>
     public (int Action, int Movement, int Wakfu) Cost { get; init; }

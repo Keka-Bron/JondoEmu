@@ -50,6 +50,14 @@ public sealed partial class Fight
                     new SpellRun(this, passive).Stand(summon);
             if (summon.Alive)
                 Moved(summon, null);
+            // Summoning acts on a cell, so there is no OnTarget to notify listeners.
+            if (summon.Alive && !summon.Gone)
+            {
+                var arrived = new Happening(FightEvent.Of(effect, false, false), caster, summon)
+                    { Effect = effect, Spell = Casting, Value = who.Breed };
+                Raise(arrived, Moment.AfterDoing);
+                Raise(arrived, Moment.AfterAll);
+            }
         }
         finally
         {

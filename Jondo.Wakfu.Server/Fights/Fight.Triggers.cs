@@ -29,7 +29,7 @@ public sealed partial class Fight
     private void RaisePaid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
     {
         Happening paid = FightEvent.Paid(who, action, movement, wakfu, spell);
-        foreach (Moment moment in new[] { Moment.BeforeWorkingOut, Moment.BeforeDoing, Moment.AfterDoing })
+        foreach (Moment moment in new[] { Moment.BeforeWorkingOut, Moment.BeforeDoing, Moment.AfterDoing, Moment.AfterAll })
             Raise(paid, moment);
     }
 

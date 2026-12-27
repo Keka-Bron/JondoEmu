@@ -540,11 +540,20 @@ public sealed partial class Fight
         Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
-        Raise(FightEvent.BeforeCast, fighter);
-        RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
-        new SpellRun(this, spell, critical).Go(fighter, target);
-        Raise(FightEvent.AfterCast, fighter);
-        (Casting, CastFrom) = (before, cameFrom);
+        try
+        {
+            Raise(FightEvent.BeforeCast, fighter);
+            RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
+            if (fighter.Alive && !fighter.Gone && !Over)
+            {
+                new SpellRun(this, spell, critical).Go(fighter, target);
+                Raise(FightEvent.AfterCast, fighter);
+            }
+        }
+        finally
+        {
+            (Casting, CastFrom) = (before, cameFrom);
+        }
         Tell(new FightActionsEnd(Id));
         Finish();
     }
