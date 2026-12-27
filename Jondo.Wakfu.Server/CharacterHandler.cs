@@ -37,10 +37,10 @@ public sealed class CharacterHandler(
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
         await client.SendAsync(new SystemConfiguration());
+        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));       // no pet nor mount can be read before it, and a breed looks at it there
         await looks.TellAsync(client);
         await Telling(client);
         await items.SendOutfitsAsync(client, owned);
-        await client.SendAsync(new WorldClock(DateTimeOffset.UtcNow));       // one of the breeds looks at it on that screen
         await client.SendAsync(new CharacterList([.. owned.Select(character => (WorldEntry.SheetOf(character) with { Worn = items.Seen(character) }).ForTheList())]));
     }
 

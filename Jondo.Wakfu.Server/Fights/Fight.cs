@@ -153,10 +153,17 @@ public sealed partial class Fight
     public Task PlaceAsync(WakfuConnection client, long who, Cell wanted) => DoAsync(() =>
     {
         if (_phase != FightPhase.Placement || _fighters.Find(each => each.Id == who && each.Who.Client == client) is not { Ready: false } fighter
-            || Arena.At(wanted.X, wanted.Y) is not { } cell || Arena.SideOf(cell) != fighter.Team || StandingAt(cell) is not null)
+            || Arena.At(wanted.X, wanted.Y) is not { } cell || Arena.SideOf(cell) != fighter.Team || cell == fighter.Cell)
             return;
-        fighter.Cell = cell;
+        Fighter? there = StandingAt(cell);
+        if (there is not null && there.Who.Client != client) // a player's own change places, nobody else's
+            return;
+        (Cell before, fighter.Cell) = (fighter.Cell, cell);
         Tell(new FighterPlaced(Id, fighter.Id, cell));
+        if (there is null)
+            return;
+        there.Cell = before;
+        Tell(new FighterPlaced(Id, there.Id, before));
     });
 
     public Task ReadyAsync(WakfuConnection client, bool ready) => DoAsync(() =>
@@ -497,10 +504,11 @@ public sealed partial class Fight
         Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
-        Raise(FightEvent.BeforeCast, fighter);
+        (Cell, Fighter?) aimed = (target, StandingAt(target));
+        Raise(new Happening(new HashSet<int> { FightEvent.BeforeCast }, fighter, fighter) { Aimed = aimed }, Moment.Event);
         RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
         new SpellRun(this, spell, critical).Go(fighter, target);
-        Raise(FightEvent.AfterCast, fighter);
+        Raise(new Happening(new HashSet<int> { FightEvent.AfterCast }, fighter, fighter) { Aimed = aimed }, Moment.Event);
         (Casting, CastFrom) = (before, cameFrom);
         Tell(new FightActionsEnd(Id));
         Finish();

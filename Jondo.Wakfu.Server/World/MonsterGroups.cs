@@ -95,13 +95,31 @@ public sealed class MonsterGroups : IAsyncDisposable
             return !group.Fighting && _groups.Contains(group) && (group.Fighting = true);
     }
 
-    /// <summary>Who fought it is out of the fight, and its client can let go of it.</summary>
-    public Task ForgetAsync(MonsterGroup group, WakfuConnection fighter)
+    /// <summary>Whom each one has just fought. Its client may still be showing the end of it, and would lose them out of the fight itself.</summary>
+    private readonly Dictionary<WakfuConnection, MonsterGroup> _fought = [];
+
+    /// <summary>Somebody is out of the fight against a group; nothing of that group is told to it until its client is done.</summary>
+    public void Hold(MonsterGroup group, WakfuConnection fighter)
     {
         lock (_gate)
+        {
             group.Watchers.Remove(fighter);
-        return Population.TellAsync([(fighter, Despawn(group))]);
+            _fought[fighter] = group;
+        }
     }
+
+    /// <summary>The client of somebody has closed its fight: it can let go of those in it, and see them again if they are still there.</summary>
+    public async Task LetGoAsync(WakfuConnection fighter)
+    {
+        MonsterGroup? group;
+        lock (_gate)
+            if (!_fought.Remove(fighter, out group))
+                return;
+        await Population.TellAsync([(fighter, Despawn(group))]);
+        await LookAsync(fighter);
+    }
+
+    private bool MaySee(WakfuConnection client, MonsterGroup group) => _fought.GetValueOrDefault(client) != group;
 
     /// <summary>The fight ended without beating it: it is back where it was.</summary>
     public Task FreeAsync(MonsterGroup group)
@@ -260,7 +278,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             foreach (MonsterGroup group in _groups)
             {
                 bool near = Population.InSight(character.Place, group.Middle);
-                if (near && group.Watchers.Add(client))
+                if (near && MaySee(client, group) && group.Watchers.Add(client))
                     news.AddRange(group.Monsters.SelectMany(Spent).Prepend(Spawn(group)).Select(each => (client, each)));
                 else if (!near && group.Watchers.Remove(client))
                     news.Add((client, Despawn(group)));
@@ -278,6 +296,8 @@ public sealed class MonsterGroups : IAsyncDisposable
         {
             _present.Remove(client);
             List<IToClient> seen = [.. _groups.Where(group => group.Watchers.Remove(client)).Select(Despawn)];
+            if (_fought.Remove(client, out MonsterGroup? fought))
+                seen.Add(Despawn(fought));
             if (client.Character is { Place: { Copy: not 0 } place } && !_present.Any(other => other.Character?.Place.IsWith(place) == true))
                 _empty[(place.World, place.Copy)] = _clock.GetUtcNow();
             return seen;
@@ -428,7 +448,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     private void Show(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
     {
         foreach (WakfuConnection client in _present)
-            if (client.Character is { } character && Population.InSight(character.Place, group.Middle) && group.Watchers.Add(client))
+            if (client.Character is { } character && Population.InSight(character.Place, group.Middle) && MaySee(client, group) && group.Watchers.Add(client))
                 news.Add((client, Spawn(group)));
     }
 

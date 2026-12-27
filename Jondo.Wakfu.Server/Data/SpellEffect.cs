@@ -181,6 +181,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>Marks of the client: 2 cannot be blocked, 4 area, 22 single target, 23 close, 24 far, 28 goes through armour…</summary>
     public IReadOnlyList<int> Marks { get; init; } = [];
 
+    /// <summary>What the client plays when it is told of it, such as somebody coming into sight again; 0 is nothing.</summary>
+    public int Script { get; init; }
+
     public bool Has(EffectMark mark) => Marks.Contains((int)mark);
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
@@ -232,7 +235,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         bool quiet = row.Bool();
         for (int flag = 0; flag < 5; flag++)
             row.Bool();
-        row.Int();
+        int script = row.Int();
         row.Bool();
         int[] marks = row.Ints();
         for (int flag = 0; flag < 5; flag++)
@@ -263,6 +266,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             MaxLevel = maxLevel,
             Criterion = criterion,
             Marks = marks,
+            Script = script,
         };
     }
 }

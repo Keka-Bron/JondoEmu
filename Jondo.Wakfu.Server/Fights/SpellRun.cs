@@ -10,8 +10,8 @@ namespace Jondo.Wakfu.Server.Fights;
 /// </summary>
 internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = false)
 {
-    /// <summary>How deep effects are followed inside others; the client's own never go past a few.</summary>
-    private const int Deepest = 8;
+    /// <summary>How deep effects are followed inside others; those of the Bellaphone go down to the tenth.</summary>
+    private const int Deepest = 16, DeepestCast = 4;
 
     /// <summary>An amount that says to take the one of what set this off.</summary>
     private const int TheSame = -1;
@@ -50,15 +50,16 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
     }
 
     /// <summary>Carries out what was waiting, on whom it says; false when a condition or the lot says no.</summary>
-    public bool SetOff(Lasting waiting, Fighter caster, Fighter target, Happening cause)
+    /// <param name="target">Nobody, for what goes to the cell a spell is cast at.</param>
+    public bool SetOff(Lasting waiting, Fighter caster, Fighter? target, Happening cause)
     {
         SpellEffect effect = waiting.Effect;
-        var scene = new Scene(caster, target.Cell, target, waiting.Level, null, waiting.Source, cause, waiting.From);
+        var scene = new Scene(caster, target?.Cell ?? cause.Aimed!.Value.Cell, target, waiting.Level, null, waiting.Source, cause, waiting.From);
         if (!Allows(effect, scene, target) || !fight.Luck(effect.Chance.At(waiting.Level)))
             return false;
         if (EffectAction.IsOnCells(effect))
             OnCell(effect, scene, Deepest);
-        else
+        else if (target is not null)
             OnTarget(effect, scene, target, Deepest);
         return true;
     }
@@ -208,6 +209,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
             case EffectAction.CastSpell:
                 return new Outcome(CastOther(effect, scene, scene.Cell, deep));
             case EffectAction.NothingOnCell:
+                fight.Play(scene.Caster, null, effect, scene.Cell);
                 return new Outcome(true);
             default:                                     // a group told to go by cells and not by targets
                 if (EffectAction.Gathers(effect.Action))
@@ -434,7 +436,7 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
                     fight.TakeAway(each);
                 return 0;
             case EffectAction.CastSpell:
-                CastOther(effect, scene, target.Cell, Deepest / 2);
+                CastOther(effect, scene, target.Cell, DeepestCast);
                 return 0;
             case EffectAction.Redirect when scene.Cause is { } cause:
                 Fighter instead = ValueOf(effect, 1, scene.Level) == 1 ? target : caster;
@@ -481,10 +483,14 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
                     _ => by,
                 });
                 return 0;
+            case EffectAction.Nothing when turns == 0 && !effect.EndsWithTurn:
+                fight.Play(caster, target, effect, scene.Cell);
+                return 0;
             case EffectAction.Property or EffectAction.Nothing or EffectAction.LeastHealth when turns != 0:
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
-                    Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level, Shown = false,
+                    Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
+                    Shown = effect is { Action: EffectAction.Nothing, Script: > 0 } && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
         }
@@ -632,6 +638,8 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
         foreach (SpellEffect inner in state.Effects.Select(spell.EffectOf).OfType<SpellEffect>())
             if (target.Lasting.Contains(put))            // one of them may take it away
                 Run(inner, new Scene(caster, target.Cell, target, level, State: put), Deepest);
+        if (state.IsInstant)                             // the clients do not keep it either
+            target.Lasting.Remove(put);
     }
 
     /// <summary>The second one does as much as the first one did, or a share of it: a blow that heals who gives it.</summary>
@@ -674,6 +682,8 @@ internal sealed class SpellRun(Fight fight, FightSpell spell, bool critical = fa
         {
             if (most > 0 && count >= most)
                 break;
+            if (!EffectAction.IsOnCells(group) && scene.Target is { } where) // it may have been moved by the one before
+                scene = scene with { Cell = where.Cell };
             Outcome done = Run(child, scene, deep - 1, byLot);
             sum += done;
             if (!onlyDone || done.Done)

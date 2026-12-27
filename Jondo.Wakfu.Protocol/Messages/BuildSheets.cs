@@ -56,10 +56,11 @@ public sealed record BuildSaveRequest(long CharacterId, BuildSheet Sheet)
 /// <summary>How the saving of a build has gone, by the client's codes.</summary>
 public enum BuildSaved
 {
-    Ok = 0, SomeItemsLeftOut = 1, NotAllowed = 2, WrongLevel = 6, WrongItems = 7, WrongSpells = 8, WrongPoints = 9, CannotBeMade = 10,
+    /// <summary>The first after all is a second build before its level; the next, one saved once the places of a fight are taken.</summary>
+    Ok = 0, SomeItemsLeftOut = 1, TooSoon = 2, InFight = 3, WrongLevel = 6, WrongItems = 7, WrongSpells = 8, WrongPoints = 9, CannotBeMade = 10,
 }
 
-/// <summary>A build is now like this; without sheets, only that it could not be saved.</summary>
+/// <summary>A build is now like this, saved or not: the client cannot do without the sheets when it is refused.</summary>
 public sealed record BuildNow(long CharacterId, int Index, BuildSaved Result) : IToClient
 {
     public BuildSheet? Sheet { get; init; }

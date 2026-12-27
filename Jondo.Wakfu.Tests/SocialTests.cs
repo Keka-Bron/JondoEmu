@@ -99,8 +99,8 @@ public sealed class SocialTests : IAsyncLifetime
             Assert.Equal((secondId, firstId), (leader.Long(), leader.Long()));
 
             await first.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(party).Long(firstId).ToArray());
-            Assert.Equal(party, (await first.WaitForAsync("PartyOver")).Long());
-            Assert.Equal(party, (await second.WaitForAsync("PartyOver")).Long());
+            Assert.Equal(party, (await first.WaitForAsync("PartyMembersLeft")).Long());
+            Assert.Equal(party, (await second.WaitForAsync("PartyMembersLeft")).Long());
         }
     }
 

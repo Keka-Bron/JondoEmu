@@ -48,6 +48,9 @@ public sealed class Population
         return MoveAsync(client, null);
     }
 
+    /// <summary>Whether somebody is in a fight the other is not of: its client takes every jump as one of the fight, and leaves out those of anybody else.</summary>
+    public Func<WakfuConnection, long, bool> IsFightingWithout { get; set; } = (_, _) => false;
+
     /// <summary>Somebody has moved, its place already the new one; those who saw it leave are told how.</summary>
     public async Task MoveAsync(WakfuConnection client, IToClient? how)
     {
@@ -61,7 +64,9 @@ public sealed class Population
                 if (other == mover)
                     continue;
                 bool near = InSight(mover.Place, other.Place), known = mover.Seen.Contains(other);
-                if (near && known && how is not null)
+                if (near && known && how is ActorTeleport && IsFightingWithout(other.Client, mover.Id))
+                    news.AddRange([(other.Client, new ActorDespawn([(ActorKind.Player, mover.Id)])), (other.Client, Spawn(mover))]);
+                else if (near && known && how is not null)
                     news.Add((other.Client, how));
                 else if (near && !known)
                 {
@@ -164,6 +169,7 @@ public sealed class Population
             Rides = member.Client.Rides,
             Guild = member.Client.Guild,
             Pact = member.Client.Pact,
+            Lineage = WorldEntry.LineageOf(member.Client.Character!, member.Client.Builds),
         }).ForOthers())]);
 
     public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)

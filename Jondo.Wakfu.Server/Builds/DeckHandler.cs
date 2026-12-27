@@ -31,7 +31,7 @@ public sealed class DeckHandler(FightHandler fights, Action<string> log)
         }
 
         builds.Save(build with { Active = deck.Active, Passive = deck.Passive });
-        await fights.RearmAsync(client);
+        await fights.RearmAsync(client, character.Id);
         await client.SendAsync(new DeckNow(character.Id, deck));
     }
 

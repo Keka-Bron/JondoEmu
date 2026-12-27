@@ -33,12 +33,15 @@ public sealed partial class FightHandler
     /// <summary>What somebody eats while everybody takes place counts for the fight.</summary>
     public Task CureAsync(WakfuConnection client, int state) => In(client, fight => fight.CureAsync(client, state));
 
+    public bool IsFightingWithout(WakfuConnection client, long who) => _fights.TryGetValue(client, out Fight? fight) && fight.Fighters.All(each => each.Id != who);
+
     /// <summary>Whether the fight of somebody has not begun: until then it can change what it comes with.</summary>
     public bool IsTakingPlace(WakfuConnection client) => _fights.TryGetValue(client, out Fight? fight) && fight.IsPlacing;
 
-    /// <summary>A player has other spells at hand than when it came to the fight.</summary>
-    public Task RearmAsync(WakfuConnection client) => client.Character is not { } character || Challengers is not { } challengers ? Task.CompletedTask
-        : In(client, fight => fight.RearmAsync(client, challengers.Of(character, client, client.Builds)));
+    /// <summary>A player, or one of its heroes, is played with something else than when it came to the fight.</summary>
+    public Task RearmAsync(WakfuConnection client, long who) => client.Character is not { } character || Challengers is not { } challengers
+        || FollowersOf(client).Prepend(challengers.Of(character, client, client.Builds)).FirstOrDefault(each => each.Id == who) is not { } now ? Task.CompletedTask
+        : In(client, fight => fight.RearmAsync(client, now));
 
     private async Task GiveUpLaterAsync(WakfuConnection client)
     {

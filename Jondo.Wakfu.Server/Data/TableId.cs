@@ -58,4 +58,5 @@ public enum TableId
     RanchBiome = 154,
     RanchBuilding = 156,
     RanchMonster = 160,
+    BellaphoneLineage = 166,
 }

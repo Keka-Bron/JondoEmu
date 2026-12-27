@@ -13,7 +13,7 @@ internal sealed class FightQuestions(
 
     public double Answer(string name, IReadOnlyList<CriterionValue> given)
     {
-        Fighter? who = Who(given);
+        Fighter? who = Who(given), holder = given.Any(each => each.Text is not null) ? who : caster; // states, when nobody is named, are those of the caster
         double first = Number(given, 0), second = Number(given, 1);
         return name switch
         {
@@ -33,10 +33,10 @@ internal sealed class FightQuestions(
             "haslineofsight" => caster is null || target is null || fight.Sees(caster.Cell, target.Cell) ? 1 : 0,
             "isinplay" => Yes((who ?? target)?.Alive == true),
             "isoffplay" => Yes(who?.Alive == false),
-            "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(who?.InState((int)first) is { } state
+            "hasstate" or "hasstatefromuser" or "hasstatefromlevel" => Yes(holder?.InState((int)first) is { } state
                 && (name != "hasstatefromuser" || state.Caster == caster)
-                && (name != "hasstatefromlevel" || state.Level >= second)),
-            "getstatelevel" => who?.InState((int)first)?.Level ?? 0,
+                && (name == "hasstatefromlevel" ? state.Level >= second : given.Count(each => each.Text is null) < 2 || state.Level == (int)second)),
+            "getstatelevel" => holder?.InState((int)first)?.Level ?? 0,
             "getstatecountinrange" or "getownteamstatecountinrange" => Near(who, first).Count(each =>
                 each.InState((int)second) is { } state && (given.Count(one => one.Text is not null) < 2 || state.Caster == caster) && (name[3] != 'o' || each.Team == who!.Team)),
             "haseffectwithspecificid" => Yes(who?.Lasting.Exists(each => each.Effect.Id == (int)first) == true),
@@ -82,13 +82,13 @@ internal sealed class FightQuestions(
             "istriggeredbyzoneeffect" => Yes(cause?.Effect?.Has(EffectMark.Area) == true),
             "istriggeredbyeffectwithrep" => Yes(cause?.Effect?.Marks.Contains((int)first) == true),
             "isspecificarea" or "isownspecificarea" => Yes(ZoneOf(target) is { } zone && zone.Row.Id == (int)first && (name[2] != 'o' || zone.Caster == caster)),
-            "cellcontainsspecificeffectarea" => Yes(Ground(cell, 0, 0, (int)first, second != 0).Any()),
+            "cellcontainsspecificeffectarea" => Yes(fight.Zones.Any(each => each.Row.Id == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isonspecificeffectarea" => Yes(who is not null && fight.Zones.Any(each =>
                 each.Row.Id == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
             "getspecificeffectareacountinrange" => who is null ? 0 : Ground(who.Cell, second, Number(given, 2), (int)first, Number(given, 3) != 0).Count(),
             "getteameffectareacountinrange" => who is null ? 0 : OfType(who.Cell, second, Number(given, 2), first).Count(each => each.Caster.Team == who.Team),
             "geteffectareacountinrange" => who is null ? 0 : OfType(who.Cell, second, Number(given, 2), first).Count(each => Number(given, 3) == 0 || each.Caster == caster),
-            "cellcontainseffectareatype" => Yes(OfType(cell, 0, 0, first).Any(each => second == 0 || each.Caster == caster)),
+            "cellcontainseffectareatype" => Yes(fight.Zones.Any(each => each.Type == (int)first && each.Covers(target?.Cell ?? cell) && (second == 0 || each.Caster == caster))),
             "isoneffectareatype" => Yes(who is not null && fight.Zones.Any(each => each.Type == (int)first && each.Covers(who.Cell) && (second == 0 || each.Caster == caster))),
             "isareatype" => Yes(ZoneOf(target)?.Type == (int)first),
             "isowndeposit" => Yes(ZoneOf(target)?.Caster == caster),

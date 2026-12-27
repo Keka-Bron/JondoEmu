@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Quests;
 
@@ -201,6 +202,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private const int Earshot = 6;
 
     /// <summary>What they say. Until the client's folder is at hand there is nothing, and nobody is there.</summary>
+    /// <summary>Somebody learns a craft from its master.</summary>
+    public Func<WakfuConnection, int, Task> TeachAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     private IReadOnlyDictionary<int, Dialog> _dialogs = new Dictionary<int, Dialog>();
 
     /// <summary>What each kind of people begin with, by the client's own word, when something holds.</summary>
@@ -487,6 +491,16 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        if (allowed && Teaching.CraftsOf(reply!) is { Count: > 0 } crafts)
+        {
+            int offer = crafts.Count == 1 ? 0 : Teaching.Offer(_dialogs.Values, request.DialogId, crafts);
+            await client.SendAsync(new DialogStep(offer == 0 ? DialogStep.End : offer));
+            foreach (int craft in offer == 0 ? crafts : [])
+                await TeachAsync(client, craft);
+            await quests.RepliedAsync(client, request.ReplyId);
+            return;
+        }
+
         await client.SendAsync(new DialogStep(allowed && content.Replies.TryGetValue(request.ReplyId, out int next) && next != 0 ? next : DialogStep.End));
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId);

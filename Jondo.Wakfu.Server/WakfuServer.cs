@@ -117,6 +117,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? TimeProvider.System, log);
         _fights.AddTo(_handlers);
         _items.IsBusy = looks.IsBusy = _fights.IsFighting;
+        _population.IsFightingWithout = _fights.IsFightingWithout;
+        (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
@@ -220,7 +222,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log);
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
@@ -429,6 +431,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
         _fights.Challengers.GobgobOf = _gobgobs.Of;
+        _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);
     }
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>
@@ -515,6 +518,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         await _battles.PartAsync(client);
         _quests.Forget(client);
         await (client.Lost ? _fights.DropAsync(client) : _fights.LeaveAsync(client));
+        _fights.Forget(client);
         await _population.LeaveAsync(client);
     }
 

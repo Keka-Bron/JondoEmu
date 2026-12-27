@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
@@ -19,6 +20,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     public IReadOnlySet<int> Ids { get; } = ids;
     public Fighter? Caster { get; } = caster;
     public Fighter? Target { get; set; } = target;
+
+    /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
+    public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
 
     /// <summary>It happens to the whole fight and not to somebody: all those who wait for it hear of it, once each.</summary>
     public bool ToAll { get; init; }

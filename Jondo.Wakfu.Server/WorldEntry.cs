@@ -91,11 +91,17 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>A character with all that it carries, wears and knows.</summary>
     private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
     {
-        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id) };
+        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;
     }
+
+    /// <summary>The dragons of a Bellaphone, for its player; the others only need the one it follows.</summary>
+    internal static LineageSheet? LineageOf(WakfuCharacter character, CharacterBuilds? builds, QuestLog? log = null) => character.Breed != Data.Lineage.Breed ? null
+        : new LineageSheet(log is null ? new Dictionary<int, int>() : Enumerable.Range(1, Dragons).ToDictionary(each => each, each => PlayerQuestions.LineageLevel(log, each)), builds?.Current.Mechanic ?? 0);
+
+    private const int Dragons = 6;
 
     private static CharacterInformation InformationOf(CharacterSheet sheet, CharacterBuilds builds) =>
         new(sheet.ForItsPlayer()) { Builds = builds.Sheets, Aptitudes = builds.Aptitudes };

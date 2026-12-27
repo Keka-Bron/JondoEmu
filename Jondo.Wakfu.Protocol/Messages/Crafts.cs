@@ -131,6 +131,12 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILoo
     }
 }
 
+/// <summary>The player can work in a craft from now on.</summary>
+public sealed record CraftLearnt(int Craft) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Craft);
+}
+
 /// <summary>More experience in a craft.</summary>
 public sealed record CraftExperienceGain(int Craft, long Gained) : IToClient
 {

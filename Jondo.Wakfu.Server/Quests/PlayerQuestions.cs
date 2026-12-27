@@ -93,7 +93,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getmonth" => now.Month,
             "getinstancelevelmax" => client.Run?.Sheet.MaxLevel ?? 0,
             "getmonstercountinzone" => MonstersHere([.. given.Select(each => (int)each.Number)]),
-            "getbellaphonelineagelevel" => Enumerable.Range(FirstLineage + (first - 1) * LineageSteps, LineageSteps).Count(log.Finished.ContainsKey),
+            "getbellaphonelineagelevel" => LineageLevel(log, first),
             "canresetachievement" => Yes(!Has(first) || log.Finished.TryGetValue(first, out long done) && book.Quests.GetValueOrDefault(first)?.IsReadyAgain(
                 DateTimeOffset.FromUnixTimeMilliseconds(log.Started.GetValueOrDefault(first)), DateTimeOffset.FromUnixTimeMilliseconds(done), new DateTimeOffset(now, TimeSpan.Zero)) == true),
             "issex" => Yes(text == (character.Sex == 1 ? "female" : "male")),
@@ -105,6 +105,9 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
 
     /// <summary>The quests of the six lineages of the Bellaphones, three of each one after another: each one done is a level.</summary>
     private const int FirstLineage = 5815, LineageSteps = 3;
+
+    public static int LineageLevel(QuestLog log, int lineage) =>
+        Enumerable.Range(FirstLineage + (lineage - 1) * LineageSteps, LineageSteps).Count(log.Finished.ContainsKey);
 
     private IEnumerable<Quest> Of(int category) => book.Quests.Values.Where(quest => quest.Category == category);
 

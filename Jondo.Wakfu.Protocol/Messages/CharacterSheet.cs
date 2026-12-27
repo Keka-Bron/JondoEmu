@@ -39,6 +39,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>The creatures of an Osamodas; null for the other breeds.</summary>
     public GobgobSheet? Gobgob { get; init; }
 
+    /// <summary>The dragons of a Bellaphone; null for the other breeds.</summary>
+    public LineageSheet? Lineage { get; init; }
+
     private const int BaseHealth = 50;
     private const int HealthPerLevel = 10;
 
@@ -103,7 +106,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // items about to be lost
         writer.Bool(Gobgob is not null);
         Gobgob?.Write(writer);
-        writer.Bool(false);                              // what only another breed has
+        writer.Bool(Lineage is not null);
+        Lineage?.Write(writer);
         writer.Bool(false).Bool(false);                  // running effects, in a fight and out of it
         if (HavenBag is { } bag)
             bag.Write(writer);
@@ -143,7 +147,8 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Long(Guild.Blazon).Long(Guild.Id);
         Position(writer);
         Look(writer);
-        writer.Bool(false).Bool(false);                  // what only two breeds have
+        writer.Bool(false).Bool(Lineage is not null);    // the others need nothing of a Gobgob
+        Lineage?.Write(writer);
         writer.Short(0);                                 // characteristics anybody may know
         writer.Bool(false);                              // properties in a fight
         writer.Int(NoFight).Bool(false).Bool(false).Bool(false).Bool(false).Byte(NoObstacle).Bool(false);

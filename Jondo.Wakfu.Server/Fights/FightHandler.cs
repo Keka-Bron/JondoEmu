@@ -34,6 +34,9 @@ public sealed partial class FightHandler(
     /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
     private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, long? Beside)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, ExperienceGain> _gains = new();
+
+    /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
     private int _lastId;
 
     /// <summary>Who fights and with what; without a client's folder there are no fights.</summary>
@@ -172,6 +175,9 @@ public sealed partial class FightHandler(
         _gains.TryRemove(client, out _);
     }
 
+    /// <summary>Somebody is out of the game, and will not close its last fight.</summary>
+    public void Forget(WakfuConnection client) => _partings.TryRemove(client, out _);
+
     /// <summary>It neither looks at the fights of others nor waits for an answer any more.</summary>
     private void Unask(WakfuConnection client)
     {
@@ -194,6 +200,10 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { } character)
             return;
+        if (_partings.TryRemove(client, out ActorDespawn? partings))
+            await client.SendAsync(partings);
+        if (population.Monsters is { } monsters)
+            await monsters.LetGoAsync(client);
         if (_gains.TryRemove(client, out ExperienceGain? gain))
             await client.SendAsync(gain);
         await Rests(client);
@@ -474,16 +484,16 @@ public sealed partial class FightHandler(
             LevelBefore = Experience.LevelAt(before == 0 ? character.Experience : before), LevelAfter = Experience.LevelAt(character.Experience),
         };
 
-    /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against.</summary>
+    /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against when it is through.</summary>
     private async Task SayGoneAsync(WakfuConnection client, FightReport report, Fight fight)
     {
         if (fight.IsAbsent(client))
             return;
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
         if (fight.Partings is { } partings)
-            await client.SendAsync(partings);
+            _partings[client] = partings;
         if (fight.Against is { } group)
-            await population.Monsters!.ForgetAsync(group, client);
+            population.Monsters!.Hold(group, client);
     }
 
     private async Task EndAsync(FightResult result)

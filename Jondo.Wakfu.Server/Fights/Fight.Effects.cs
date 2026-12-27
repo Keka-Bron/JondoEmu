@@ -20,6 +20,13 @@ public sealed partial class Fight
         return value;
     }
 
+    /// <summary>Has the clients play what an effect is only there to show, on somebody or on a cell.</summary>
+    internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell)
+    {
+        if (effect.Script > 0)
+            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell });
+    }
+
     /// <summary>Tells of a characteristic that is so much from now on.</summary>
     internal int ShowSet(Fighter caster, Fighter target, SpellEffect effect, int value, bool most)
     {
@@ -360,7 +367,7 @@ public sealed partial class Fight
     }
 
     private EffectExecution Of(Lasting what) =>
-        new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.Effect.Id, what.Caster.Id, what.Holder.Id, what.Value)
+        new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.State is null ? what.Effect.Id : EffectExecution.NoRow, what.Caster.Id, what.Holder.Id, what.Value)
         {
             Stays = what.State is null && what.Zone is null,
             Origin = what.Source is { State: { } state } source ? (EffectOrigin.State, EffectExecution.StateOf(state.Id, source.Level)) : what.From is { } left ? (EffectOrigin.Area, left.Uid) : null,

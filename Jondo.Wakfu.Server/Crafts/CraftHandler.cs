@@ -100,6 +100,16 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     public bool Has(WakfuConnection client, int craft) => store.Of(client.Account!.Id).ContainsKey(craft);
 
+    /// <summary>A master teaches a craft to who has it not yet.</summary>
+    public async Task TeachAsync(WakfuConnection client, int craft)
+    {
+        if (Has(client, craft))
+            return;
+        store.Add(client.Account!.Id, craft, 0);
+        await client.SendAsync(new CraftLearnt(craft));
+        log($"account {client.Account.Id} learns craft {craft}");
+    }
+
     public int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
 
     private async Task CollectAsync(WakfuConnection client, CollectRequest asked)

@@ -88,11 +88,6 @@ public sealed record PartyMembersLeft(long Id, IReadOnlyList<long> Members) : IT
     }
 }
 
-public sealed record PartyOver(long Id) : IToClient
-{
-    public void Write(WireWriter writer) => writer.Long(Id);
-}
-
 public sealed record PartyLeader(long New, long Old) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(New).Long(Old);
