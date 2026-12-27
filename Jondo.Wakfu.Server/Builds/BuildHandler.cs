@@ -128,10 +128,16 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         var seen = new WornSeen(character.Id, builds.Seen);
         await client.SendAsync(seen);
         if (isHero)
+        {
+            await HeroChanged(client, character);
             return;
+        }
         await population.TellAroundAsync(client, seen);
         await Dressed(client);
     }
+
+    /// <summary>A following hero has a cached party sheet, unlike the player.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Task> HeroChanged { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>What it wears now may be another pet or another mount.</summary>
     public Func<WakfuConnection, Task> Dressed { get; set; } = _ => Task.CompletedTask;

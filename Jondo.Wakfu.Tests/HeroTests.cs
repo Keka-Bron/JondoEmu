@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
@@ -91,6 +92,76 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, id));
         await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(id).ToArray());
         await SettleAsync(client);
+    }
+
+    [Theory]
+    [InlineData(20, 20)]
+    [InlineData(40, -1)]
+    [InlineData(60, -1)]
+    [InlineData(null, -1)]
+    public void Party_updates_can_set_and_clear_the_lower_level(int? effective, int expected)
+    {
+        var member = new PartyMember(Player, 1, "Belnador", 8) { Level = 40, EffectiveLevel = effective };
+        foreach (byte[] sheet in new[] { member.Pack(), member.PackNews() })
+        {
+            var parts = SerialParts.Unpack(sheet);
+            Assert.Equal(40, new WireReader(parts[3]).Short());
+            Assert.Equal(expected, new WireReader(parts[7]).Short());
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Party_members_keep_their_own_level_alongside_the_lower_build(bool lowerHero)
+    {
+        long lowered = lowerHero ? _hero : _first;
+        _store.Storage.Builds.Save(lowered, new Build(0, "Lower") { Level = 1 });
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        var update = await client.WaitForAsync("PartyUpdate");
+        update.Long();
+        Assert.True(update.Bool());
+        update.Raw(update.Short());
+        Assert.Equal(2, update.Short());
+        for (int i = 0; i < 2; i++)
+        {
+            long id = update.Long();
+            var parts = SerialParts.Unpack(update.Raw(update.Short()));
+            int level = Server.Data.Experience.LevelAt(Kept(id).Experience);
+            Assert.True(level > 1);
+            Assert.Equal(level, new WireReader(parts[3]).Short());
+            Assert.Equal(id == lowered ? 1 : -1, new WireReader(parts[7]).Short());
+        }
+    }
+
+    [Fact]
+    public async Task Party_refreshes_the_following_hero_after_a_build_change()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        foreach (int level in new[] { 1, BuildSheet.OwnLevel })
+        {
+            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Hero").Number(3, level);
+            await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(_hero)
+                .Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray());
+            var reply = await client.WaitForAsync("BuildNow");
+            Assert.Equal((_hero, 0, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+            WireReader update;
+            int remaining = 3;
+            do
+            {
+                Assert.True(remaining-- > 0, "Missing full party update after a hero build change");
+                update = await client.WaitForAsync("PartyUpdate");
+                update.Long();
+            } while (!update.Bool()); // periodic position updates may arrive first
+            update.Raw(update.Short());
+            Dictionary<long, byte[]> members = [];
+            for (int left = update.Short(); left > 0; left--)
+                members.Add(update.Long(), update.Raw(update.Short()));
+            Assert.Equal(level, new WireReader(SerialParts.Unpack(members[_hero])[7]).Short());
+        }
     }
 
     /// <summary>The whole of a party, and who of it is a hero.</summary>

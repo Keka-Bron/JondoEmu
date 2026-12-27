@@ -74,9 +74,10 @@ public sealed class PartyHandler : IAsyncDisposable
     {
         WakfuCharacter character = client.Character!;
         int health = HealthOf(client);
+        int level = Experience.LevelAt(character.Experience);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Sex = character.Sex, Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Sex = character.Sex, Fights = IsFighting(client), Level = level, EffectiveLevel = client.Builds?.Current.LevelAt(level),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }

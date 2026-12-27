@@ -36,10 +36,12 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>What a party sees of a hero.</summary>
     public byte[] SheetOf(WakfuCharacter hero)
     {
-        int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
+        var builds = items.BuildsOf(hero, items.Of(hero.Id));
+        int health = Challengers?.HealthOf(hero, builds) ?? 1;
+        int level = Experience.LevelAt(hero.Experience);
         return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
         {
-            IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
+            IsHero = true, Sex = hero.Sex, Level = level, EffectiveLevel = builds.Current.LevelAt(level),
             World = hero.Place.World, X = hero.Place.X, Y = hero.Place.Y, Altitude = hero.Place.Altitude, Health = health, MostHealth = health,
         }.Pack();
     }
