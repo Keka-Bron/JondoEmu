@@ -64,6 +64,7 @@ namespace Jondo.Unity.Tests.Combat
         [InlineData(EffectSupport.ChangeLook)]
         [InlineData(EffectSupport.Summon)]
         [InlineData(EffectSupport.FireHeal)]
+        [InlineData(EffectSupport.FlatHeal)]
         [InlineData(EffectSupport.HealPercent)]
         [InlineData(EffectSupport.HealsTheAttacker)]
         [InlineData(EffectSupport.DisableState)]

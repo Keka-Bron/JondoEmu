@@ -1365,11 +1365,18 @@ namespace Jondo.Unity.Server.Managers
                         continue;
                     }
 
-                    if (id == EffectSupport.FireHeal || id == EffectSupport.HealPercent)
+                    if (id is EffectSupport.FireHeal or EffectSupport.HealPercent or EffectSupport.FlatHeal)
                     {
                         foreach (var who in reached)
-                            Heal(who, _boost * (id == EffectSupport.HealPercent ? who.MaxHP * Average(row) / 100.0
-                                                                              : Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0));
+                        {
+                            double healed = id switch
+                            {
+                                EffectSupport.HealPercent => who.MaxHP * Average(row) / 100.0,
+                                EffectSupport.FlatHeal => Average(row),
+                                _ => Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0,
+                            };
+                            Heal(who, _boost * healed);
+                        }
                         continue;
                     }
 

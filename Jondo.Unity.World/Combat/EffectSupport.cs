@@ -359,6 +359,9 @@ namespace Jondo.Unity.World.Combat
         /// </remarks>
         public const int FireHeal = 108;
 
+        /// <summary>407, an amount of HP independent of the caster's characteristics and +heals.</summary>
+        public const int FlatHeal = 407;
+
         /// <summary>Heal a percentage of maximum life.</summary>
         public const int HealPercent = 1109;
 
@@ -402,7 +405,7 @@ namespace Jondo.Unity.World.Combat
                 AddState, RemoveState,
                 CastSpell, TriggerSpell, NearestTargetExecuteSpell,
                 RemoveSpellEffects, ChangeLook, ChangeAppearance, ProposesChoice,
-                Summon, FireHeal, HealPercent, HealsTheAttacker, Kill,
+                Summon, FireHeal, FlatHeal, HealPercent, HealsTheAttacker, Kill,
                 DisableState,
                 PrisonGlyph, PreviewMark, DispelPreviewMarks, DispelGlyphsOnCell, CasterFollowsTarget,
                 TeleportFacing, EnableCell, DisableCell, SpellImmunity,

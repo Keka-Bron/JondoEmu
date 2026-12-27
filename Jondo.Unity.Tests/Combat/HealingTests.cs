@@ -8,6 +8,32 @@ namespace Jondo.Unity.Tests.Combat
 {
     public class HealingTests
     {
+        [Theory]
+        [InlineData(100, 500, 100)]
+        [InlineData(200, 500, 200)]
+        [InlineData(200, 965, 35)]
+        public void Rivet_heals_for_its_printed_amount_even_with_characteristics(int amount, int hp, int expected)
+        {
+            var fight = new FightInstance(1, 1);
+            var caster = Fighter(1, 150, 1000, 1000);
+            caster.Intelligence = 900;
+            caster.Otras[49] = 100;
+            var target = Fighter(2, 200, hp, 1000);
+            fight.AddPlayer(caster);
+            fight.AddPlayer(target);
+            var effect = new SpellEffect
+            {
+                EffectId = 407, EffectUid = 120792, DiceNum = amount, Triggers = EffectEngine.AlLanzar,
+            };
+
+            var outcomes = EffectEngine.ResolveEffects(fight, caster, 3196, 2, target,
+                EffectEngine.AlLanzar, 1, new[] { effect });
+
+            Assert.Equal(expected, Assert.Single(outcomes).Cura);
+            Assert.Equal(hp + expected, target.CurrentHP);
+            Assert.Empty(target.Buffs.Puestos);
+        }
+
         [Fact]
         public void One_fixed_heal_roll_is_shared_across_the_zone_before_distance_falloff()
         {

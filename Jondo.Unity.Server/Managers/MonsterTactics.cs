@@ -2197,12 +2197,13 @@ namespace Jondo.Unity.Server.Managers
                     // The fixed heals of the other elements too (2998 to 3002), grown by their own
                     // characteristic: the Amargura de la Psicopompa heals in his best element (32950).
                     if (id == Jondo.Unity.World.Combat.EffectSupport.FireHeal || id == Jondo.Unity.World.Combat.EffectSupport.HealPercent
-                        || EffectEngine.IsFixedHeal(id))
+                        || id == Jondo.Unity.World.Combat.EffectSupport.FlatHeal || EffectEngine.IsFixedHeal(id))
                     {
                         foreach (var who in reached)
                         {
                             double amount = id == Jondo.Unity.World.Combat.EffectSupport.HealPercent
                                 ? who.MaxHP * Average(row) / 100.0
+                                : id == Jondo.Unity.World.Combat.EffectSupport.FlatHeal ? Average(row)
                                 : id == Jondo.Unity.World.Combat.EffectSupport.FireHeal
                                     ? Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0
                                     : Average(row) * (100 + Math.Max(0, EffectEngine.FixedHealPoints(row, caster, board.Round))) / 100.0;
