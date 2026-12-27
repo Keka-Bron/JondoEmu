@@ -114,6 +114,7 @@ public sealed class MarketTests : IAsyncLifetime
             await first.SayAsync("MarketSummaryRequest", WorldChannel, []);
             WireReader summary = await first.WaitForAsync("MarketSalesSummary");
             Assert.Equal((0, 5, 500L), (summary.Byte(), summary.Int(), summary.Long()));
+            Assert.Equal((1, 0), (summary.Int(), summary.Int()));       // on sale, and over
             Assert.Equal(MarketAnswer.Done, await AskAsync(first, "MarketSalesKamasRequest", [], "MarketSalesKamasResult"));
             Assert.Equal(1_500, _store.Storage.Items.Kamas(staff));
 

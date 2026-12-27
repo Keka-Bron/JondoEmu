@@ -41,6 +41,12 @@ public sealed record PlantStarts(long CharacterId, int X, int Y, int Craft, int 
     public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Planting).Long(CharacterId).Int(Craft).Int(Milliseconds).Int(Gesture).Int(X).Int(Y);
 }
 
+/// <summary>How the planting of a seed has gone: only then does the client go on to the next cell the player has marked.</summary>
+public sealed record PlantEnds(long Seed, bool Planted) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Seed).Int(1).Bool(Planted);
+}
+
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {

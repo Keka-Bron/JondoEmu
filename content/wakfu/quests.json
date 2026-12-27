@@ -221,6 +221,7 @@
     "2570": {"dungeon": 11},
     "2571": {"bossFirst": true, "dungeon": 11},
     "2572": {"bossLast": true, "dungeon": 11},
+    "2575": {"dungeon": -1},
     "2611": {"kill": [2566], "times": 3},
     "2616": {"kill": [2646]},
     "2681": {"talk": [5537, 5536, 2613]},

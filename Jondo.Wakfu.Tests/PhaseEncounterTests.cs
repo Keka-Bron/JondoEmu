@@ -44,17 +44,25 @@ public sealed class PhaseEncounterTests
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
         if (played)
+        {
             await fight.PassAsync(client);
+            await fight.ShownAsync(client);
+            await fight.ShownAsync(client); // the monster also played
+        }
         Fighter survivor = fight.Fighters[played ? 1 : 0], down = fight.Fighters[played ? 0 : 1], foe = fight.Fighters[2];
         Assert.Same(survivor, fight.Current);
         down.Cell = fight.Arena.Around(survivor.Cell).First(cell => fight.IsFree(cell));
         fight.Kill(foe, down, Does(EffectAction.Kill, Enemy));
         fight.Kill(survivor, foe, Does(EffectAction.Kill, Enemy));
         await fight.PassAsync(client);
+        await fight.ShownAsync(client);
+        await fight.ShownAsync(client);
         Assert.Equal(2, fight.Wave);
         Assert.Same(survivor, fight.Current);
         Assert.Equal(20, fight.Rise(survivor, down, Does(EffectAction.Raise, Enemy), 20));
         await fight.PassAsync(client);
+        await fight.ShownAsync(client);
+        await fight.ShownAsync(client);
         Assert.Same(down, fight.Current);
         Assert.Single(fight.Order, fighter => fighter == down);
     }
@@ -82,7 +90,10 @@ public sealed class PhaseEncounterTests
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
         for (int i = 0; i < (ally ? 4 : 2); i++)
+        {
             await fight.PassAsync(client);
+            await fight.ShownAsync(client);
+        }
         Assert.Equal(first.Id, fight.Current?.Id);
         Assert.Contains(told.OfType<SpeedBonusOffer>(), offer => offer.FighterId == first.Id);
         told.Clear();
@@ -92,6 +103,7 @@ public sealed class PhaseEncounterTests
         if (lethal && ally)
         {
             Assert.Equal(first.Id, Assert.Single(told.OfType<FighterTurnEnd>()).FighterId);
+            await fight.ShownAsync(client);
             Assert.Equal(second.Id, fight.Current?.Id);
         }
         else

@@ -274,6 +274,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         weather.ChangeOf = lands.ChangeOf;
         lands.AddTo(_handlers);
         nations.HoldingOf = lands.HoldingOf;
+        _items.FromLands = lands.BonusOf;
         (_market.RuledTax, _market.Taxed) = (lands.TaxOn, lands.Collect);
         (_challenges.Bought, _fights.Hunts) = (lands.ComingUp, lands.HuntAsync);
         _ecosystems.Looked = async (client, here, living) =>

@@ -21,7 +21,7 @@ public sealed partial class Fight
     // Slack allows for animation and network delay. It is not extra time shown to the player.
     private TimeSpan TurnLeft()
     {
-        if (Current is not { Present: true } fighter)
+        if (_between || Current is not { Present: true } fighter)
             return TimeSpan.Zero;
         TimeSpan left = (Unattended(fighter) ? AbsentTurn : OneTurn) - _clock.GetElapsedTime(_turnBegan);
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
@@ -34,7 +34,8 @@ public sealed partial class Fight
             return;
         if (_phase == FightPhase.Going)
         {
-            if (!_skippingTurn && PlayerOf(Current!) == client)
+            _toShow.Remove(client);
+            if (Mine(client) is not null)
             {
                 _turnBegan = _clock.GetTimestamp();
                 AfterAsync(AbsentTurn, EndTurn);

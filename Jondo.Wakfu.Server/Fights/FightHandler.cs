@@ -106,7 +106,7 @@ public sealed partial class FightHandler(
             bool calling = body.Bool();
             return In(client, fight => fight.CallAsync(client, calling));
         };
-        handlers["FightActionGroupEnd"] = (_, _) => Task.CompletedTask;
+        handlers["FightActionGroupEnd"] = (client, _) => In(client, fight => fight.ShownAsync(client));
         handlers["FightDirectionRequest"] = (_, _) => Task.CompletedTask;
     }
 

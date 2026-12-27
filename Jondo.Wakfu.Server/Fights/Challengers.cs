@@ -106,7 +106,12 @@ public sealed class Challengers(
     [
         .. worn.Select(each => (each.Uid, Kind: items.KindOf(each))).Where(each => each.Kind is { ActionPoints: > 0 } or { WakfuPoints: > 0 })
             .Select(each => spells.Of(each.Uid, each.Kind!, items.UsesOf(each.Kind!))),
+        .. items.KindOf(new OwnedItem(BareHands, 0, Fist)) is { } fist ? [spells.Of(BareHands, fist, items.UsesOf(fist))] : Array.Empty<FightSpell>(),
     ];
+
+    /// <summary>What everybody has: its client asks for it by that number when it wears no weapon.</summary>
+    private const int Fist = 2145;
+    private const long BareHands = -1;
 
     /// <summary>All the health of a character, with what its build adds.</summary>
     public int HealthOf(WakfuCharacter character, CharacterBuilds? builds)

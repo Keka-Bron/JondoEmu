@@ -93,14 +93,17 @@ public sealed record FightMark(int FightId, Cell Cell, long FighterId, byte Shap
 public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long Id, int Initiative)> Order, int Current)
 {
     /// <summary>How far the turns are: none yet, or in the middle of the current one.</summary>
-    private const int Initial = 0, InTurn = 1;
+    private const int Initial = 0, InTurn = 1, BetweenTurns = 2;
+
+    /// <summary>The current turn is over, and the next has not begun.</summary>
+    public bool Between { get; init; }
 
     /// <summary>When the current turn is over, by the client's clock; nothing while there is none.</summary>
     public long TurnEnds { get; init; }
 
     public byte[] Pack()
     {
-        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Current < 0 ? Initial : InTurn).Long(TurnEnds);
+        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Long(TurnEnds);
         foreach (int _ in Enumerable.Range(0, 2))        // the order of this round, and the one of the next
         {
             writer.Byte(Order.Count);
@@ -353,8 +356,9 @@ public sealed record FightTimelineNow(int FightId, FightTimeline Timeline) : ITo
 {
     public void Write(WireWriter writer)
     {
-        byte[] timeline = Timeline.Pack();
-        writer.Int(FightId).Short(timeline.Length).Raw(timeline);
+        const int turns = 0;                             // the only part its client reads of a fight by itself
+        byte[] timeline = Timeline.Pack(), fight = SerialParts.Pack((turns, new WireWriter().Short(timeline.Length).Raw(timeline).ToArray()));
+        writer.Int(FightId).Short(fight.Length).Raw(fight);
     }
 }
 

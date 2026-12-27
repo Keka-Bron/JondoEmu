@@ -36,6 +36,11 @@ public sealed partial class QuestHandler(
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
+        handlers["QuestStartRequest"] = async (client, body) =>
+        {
+            if (Book?.Quests.GetValueOrDefault(body.Int()) is { Category: OfGuilds } wanted)
+                await StartAsync(client, wanted.Id);
+        };
         handlers["QuestShareRequest"] = (client, body) => ShareAsync(client, body.Int());
         handlers["QuestFollowRequest"] = async (client, body) =>
         {
@@ -184,6 +189,9 @@ public sealed partial class QuestHandler(
             await DoAsync(client, _ => [(goal, 1)]);
     }
 
+    /// <summary>The ones of the window of the guild: the client lets each member take them there, once a day.</summary>
+    private const int OfGuilds = 149;
+
     /// <summary>Those monsters have been beaten.</summary>
     public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
     {
@@ -199,7 +207,7 @@ public sealed partial class QuestHandler(
     public async Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight)
     {
         await CountAsync(client, how => how.AnyBoss || (how.LevelledBoss && client.Run is { Competitive: true }) ? 1 : 0);
-        await DoAsync(client, book => book.ByDungeon[dungeon]
+        await DoAsync(client, book => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
             .Where(goal => content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
                 && Fits(client, how, fight)).Select(goal => (goal, 1)));
     }

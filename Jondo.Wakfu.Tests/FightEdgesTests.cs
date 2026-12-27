@@ -95,7 +95,16 @@ public sealed class FightEdgesTests : IAsyncLifetime
             {
                 await AttackAsync(client, side, opponent);
                 await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
-                await client.WaitForAsync("FighterTurnStart");
+                // A faster monster may open. Reading through its turn also acknowledges the end.
+                long active;
+                do
+                {
+                    WireReader turn = await client.WaitForAsync("FighterTurnStart");
+                    turn.Int();
+                    turn.Long();
+                    active = turn.Long();
+                }
+                while (active != side.Character!.Id);
                 await SettleAsync(client);
                 Fight fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
                 Fighter me = Assert.IsType<Fighter>(fight.FighterOf(side));

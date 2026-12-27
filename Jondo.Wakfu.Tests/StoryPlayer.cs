@@ -219,7 +219,7 @@ internal sealed partial class StoryPlayer : IDisposable
     {
         await SayAsync("ServerPingRequest", new WireWriter().Byte(1).Int(++_pings).Long(0));
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        bool asks = false;
+        bool asks = false, shown = false;
         while (await Frames.ReadFromServerAsync(_wire.Stream, patience.Token) is { } heard)
         {
             var body = new WireReader(heard.Body);
@@ -231,7 +231,11 @@ internal sealed partial class StoryPlayer : IDisposable
                 case "PingResult":
                     body.Byte();
                     if (body.Int() == _pings)
-                        return asks;
+                        return shown ? await PingAsync() || asks : asks;
+                    break;
+                case "FighterTurnEnd":                   // the fight goes on once it has been seen
+                    await _wire.SayShownAsync();
+                    shown = true;
                     break;
                 case "EnterWorld":
                     _open = 0;

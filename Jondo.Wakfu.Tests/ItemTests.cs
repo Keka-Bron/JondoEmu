@@ -91,6 +91,36 @@ public sealed class ItemTests : IDisposable
         Assert.False(mine.Move(hat, 12345, 0));
     }
 
+    [Fact]
+    public void One_is_left_by_itself_and_the_others_of_its_pile_find_another_place()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out _);
+        long bag = mine.Bags.Single().Uid;
+        mine.Add(Balm, 10, out _);
+        long balm = mine.In(bag).Single().Uid;
+        Assert.Equal(2, mine.LeaveOne(balm)!.Count);
+        Assert.Equal((1, 9), (mine.Find(balm)!.Quantity, mine.In(bag).Last().Quantity));
+        Assert.Empty(mine.LeaveOne(balm)!);
+        mine.Add(Balm, 999 * 40, out _);
+        Assert.Null(mine.LeaveOne(balm));
+    }
+
+    [Fact]
+    public void The_territories_of_a_nation_give_to_its_people()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book);
+        int level = 0;
+        var builds = new CharacterBuilds(new WakfuCharacter(Me, 1, "Somebody", 1, [], default), _store.Storage.Builds, mine) { FromLands = () => level };
+        Assert.Equal(0, Adds(builds, book)[FighterStat.Health]);
+        level = 43;
+        Bonuses all = Adds(builds, book);
+        Assert.Equal((43, 30, 30), (all[FighterStat.Health], all[FighterStat.Wisdom], all[FighterStat.Prospecting]));
+    }
+
     private CharacterBuilds Builds(Belongings mine) => new(new WakfuCharacter(Me, 1, "Somebody", 1, [], default), _store.Storage.Builds, mine);
 
     private long Get(Belongings mine, int kind)

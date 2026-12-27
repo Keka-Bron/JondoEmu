@@ -246,13 +246,13 @@ public sealed class GobgobTests : IAsyncLifetime
         await fight.CastAsync(_player, Summons, new Cell(1, 1, 0));
         Assert.Single(fight.Fighters, each => each.Summoner == me); // it is already there
 
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         Assert.Equal(tofu, fight.Current);               // its master plays it
         int health = other.Health, wakfu = tofu.WakfuPoints;
         await fight.CastAsync(_player, TofuKiss, other.Cell);
         Assert.Equal((wakfu - 1, wakfu - 1), (tofu.WakfuPoints, me.WakfuPoints)); // they share them
         Assert.True(other.Health < health);
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         Assert.Equal(me, fight.Current);
 
         await fight.CastAsync(_player, Summons, tofu.Cell);
@@ -262,12 +262,12 @@ public sealed class GobgobTests : IAsyncLifetime
         {
             await fight.CastAsync(_player, Summons, cell);
             Assert.DoesNotContain(fight.Fighters, each => each.Summoner == me && each.Alive);
-            await fight.PassAsync(_player);
+            await PassAsync(fight);
         }
 
         await fight.CastAsync(_player, Summons, cell);
         Assert.Equal(Tofu, fight.Fighters.Single(each => each.Summoner == me && each.Alive).Who.Breed);
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         clock.Advance(TimeSpan.FromMinutes(1));          // nobody plays it: its turn goes by
         Assert.False(prey.Id == fight.Current?.Id);
     }
@@ -284,7 +284,7 @@ public sealed class GobgobTests : IAsyncLifetime
         await fight.CastAsync(_player, OwnGobgob, new Cell(0, 1, 0));
         Fighter gobgob = fight.Fighters.Single(each => each.Summoner == me && each != wodent);
         Assert.InRange(gobgob.MostHealth, 2, me.MostHealth);
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         Assert.True(fight.Current!.Summoner == me && Fight.PlayerOf(fight.Current) == _player);
     }
 
@@ -300,9 +300,17 @@ public sealed class GobgobTests : IAsyncLifetime
         await fight.CastAsync(_player, Summons, new Cell(0, 2, 0));
         fight.Kill(me, fight.Fighters.Single(each => each.Summoner == me), SpellRunTests.Does(EffectAction.Kill, EffectTargets.Anybody));
         Assert.False(fight.IsReady(me, gobgob.At(0)));
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         Assert.False(fight.IsReady(me, gobgob.At(0)));
-        await fight.PassAsync(_player);
+        await PassAsync(fight);
         Assert.True(fight.IsReady(me, gobgob.At(0)));
+    }
+
+    /// <summary>Passes the turn, with a client that shows at once the end of each one.</summary>
+    private async Task PassAsync(Fight fight)
+    {
+        await fight.PassAsync(_player);
+        for (int turns = 0; turns < 4; turns++)
+            await fight.ShownAsync(_player);
     }
 }
