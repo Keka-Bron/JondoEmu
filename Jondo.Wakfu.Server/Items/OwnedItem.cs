@@ -62,6 +62,9 @@ public interface IWakfuItems
     /// <summary>Keeps some items as they are now and forgets others, all or none.</summary>
     void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone);
 
+    /// <summary>Apply a change only if every input still matches the saved inventory.</summary>
+    bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after);
+
     /// <summary>Move both purses and the affected stacks in a single transaction.</summary>
     bool Exchange(long first, long second, long offered, long returned,
         IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after);

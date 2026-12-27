@@ -23,7 +23,14 @@ public sealed partial class Belongings
     public Belongings(long owner, IWakfuItems store, ItemBook book, long account = 0)
     {
         (Owner, _store, _book, _shared) = (owner, store, book, account == 0 ? 0 : OwnedItem.OwnerOfShared(account));
-        _items = store.Of(owner).Select(item => item.Pet is null && book.Pets.GetValueOrDefault(item.Kind) is { } pet ? item with { Pet = pet.Born } : item).ToDictionary(item => item.Uid);
+        _items = store.Of(owner).ToDictionary(item => item.Uid);
+        // Older characters may own pets created before the pet column existed.
+        foreach (var item in _items.Values.Where(item => item.Pet == null && book.Pets.ContainsKey(item.Kind)).ToArray())
+        {
+            var born = item with { Pet = book.Pets[item.Kind].Born };
+            if (store.Replace([item], [born]))
+                _items[item.Uid] = born;
+        }
         // There were things for quests in the bags once, where the client does not look for them.
         foreach (OwnedItem item in _items.Values.Where(item => item.Bag > 0 && ForQuests(item.Kind) is not null).ToList())
         {
@@ -352,6 +359,29 @@ public sealed partial class Belongings
 
     /// <summary>Room left in the bags for things that do not go with others.</summary>
     public int FreePlaces => Bags.Where(bag => _book.Bags[bag.Kind].Types.Count == 0).Sum(bag => SizeOf(bag) - In(bag.Uid).Count());
+
+    /// <summary>Save the pet and consume its supply in one transaction.</summary>
+    internal bool Care(OwnedItem pet, PetSheet next, OwnedItem? supply, int count, out List<ItemChange> news)
+    {
+        news = [];
+        if (pet.Pet == null || pet.Pet.Kind != next.Kind || Find(pet.Uid) != pet || pet.Pet == next
+            || count < 0 || (supply == null) != (count == 0))
+            return false;
+        var preview = new Belongings(this);
+        if (supply != null)
+        {
+            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Locked || supply.Quantity < count || Find(supply.Uid) != supply)
+                return false;
+            news.AddRange(preview.Remove(supply.Uid, count));
+        }
+        preview.Change(pet.Uid, item => item with { Pet = next });
+        List<OwnedItem> before = [], after = [];
+        preview.ChangesSince(this, before, after);
+        if (!_store.Replace(before, after))
+            return false;
+        preview.ApplyTo(this);
+        return true;
+    }
 
     /// <summary>Changes something an item has of its own, such as its elements or its sockets.</summary>
     public OwnedItem? Change(long uid, Func<OwnedItem, OwnedItem> how)

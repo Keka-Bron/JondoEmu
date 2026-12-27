@@ -117,6 +117,16 @@ public sealed class SqliteItems : IWakfuItems
             """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
     }
 
+    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        if (!Replace(db, transaction, before, after))
+            return false;
+        transaction.Commit();
+        return true;
+    }
+
     internal static bool Replace(SqliteConnection db, SqliteTransaction transaction,
         IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after)
     {
@@ -133,9 +143,17 @@ public sealed class SqliteItems : IWakfuItems
                 ("$pet", old.Pet is null ? DBNull.Value : JsonSerializer.Serialize(old.Pet)),
                 ("$companion", old.Companion is { } xp ? xp : DBNull.Value)) != 1)
                 return false;
+        using var exists = db.CreateCommand();
+        exists.Transaction = transaction;
+        exists.CommandText = "SELECT 1 FROM WakfuItems WHERE Uid = $uid";
+        var key = exists.Parameters.Add("$uid", SqliteType.Integer);
+        HashSet<long> ids = [];
         foreach (var item in after)
-            if (Run(db, transaction, "UPDATE WakfuItems SET Uid = Uid WHERE Uid = $uid", ("$uid", item.Uid)) != 0)
+        {
+            key.Value = item.Uid;
+            if (item.Quantity <= 0 || !ids.Add(item.Uid) || exists.ExecuteScalar() != null)
                 return false;
+        }
         Save(db, transaction, after, []);
         return true;
     }
