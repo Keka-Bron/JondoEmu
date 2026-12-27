@@ -101,7 +101,7 @@ public sealed class RanchTests : IAsyncLifetime
             foreach (int item in new[] { KeyOfTheFirst, FenceItem, CreatureItem })
             {
                 await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} 1").ToArray());
-                await client.WaitForAsync("InventoryChanges");
+                await client.WaitForItemAsync();
             }
 
             async Task UseAsync(int item) => await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(new ItemBook(folder).Items[item].Actions[0].Id).Long(_store.Storage.Items.Of(id).Single(each => each.Kind == item).Uid).ToArray());

@@ -575,7 +575,12 @@ internal sealed partial class StoryPlayer : IDisposable
             if (exit is null)
                 Try($"no way through {element}: {door.Exits.FirstOrDefault()?.Criterion}");
             else
+            {
+                if (exit.Item > 0)
+                    await ObtainAsync(exit.Item, Math.Max(1, (int)exit.Quantity), 3);
                 await SayAsync("TeleporterUseRequest", new WireWriter().Long(element).Int(exit.Id).Bool(false).Int(0));
+            }
+
             await SettleAsync();
             return;
         }

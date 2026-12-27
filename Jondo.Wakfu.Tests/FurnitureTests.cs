@@ -69,7 +69,7 @@ public sealed class FurnitureTests : IAsyncLifetime
             foreach (int item in new[] { KeyOfTheFirst, Stool })
             {
                 await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} 1").ToArray());
-                await client.WaitForAsync("InventoryChanges");
+                await client.WaitForItemAsync();
             }
 
             await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(new ItemBook(folder).Items[Stool].Actions[0].Id)

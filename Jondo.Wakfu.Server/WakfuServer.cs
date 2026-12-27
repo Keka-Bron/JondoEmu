@@ -122,6 +122,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels = new Travels(world, _walks, _scenery, log);
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
+        (_travels.PayAsync, _travels.TakeAsync) = ((client, kamas) => _items.PayAsync(client, -kamas), _items.TakeAsync);
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
         _devices.AddTo(_handlers);
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
@@ -343,7 +344,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         world.Leaving = client => machines.StandAsync(client);
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _looks.StopEmoteAsync(client);

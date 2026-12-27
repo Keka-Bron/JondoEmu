@@ -49,7 +49,7 @@ public sealed class MachineTests : IAsyncLifetime
 
             await GiveAsync(Token);
             await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(Croupier).Long(Machine).Int(Seeds).Short(1).Long(id).ToArray());
-            await client.WaitForAsync("InventoryChanges");       // the token goes
+            await client.WaitForItemAsync();                     // the token goes
             await client.WaitForAsync("InventoryChanges");       // and the seeds come
 
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(Stool).Short(Sits).ToArray());
@@ -87,7 +87,7 @@ public sealed class MachineTests : IAsyncLifetime
         async Task<long> GiveAsync(int item)
         {
             await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} 1").ToArray());
-            WireReader got = await client.WaitForAsync("InventoryChanges");
+            WireReader got = await client.WaitForItemAsync();
             got.Bool();
             return got.Long();
         }

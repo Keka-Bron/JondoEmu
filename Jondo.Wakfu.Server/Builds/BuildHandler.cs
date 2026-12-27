@@ -45,7 +45,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)
             return new Owner(own, builds, client.Belongings, false);
-        return HeroesOf(client).FirstOrDefault(hero => hero.Id == character) is { } hero && items.Of(character) is { } belongings
+        return HeroesOf(client).FirstOrDefault(hero => hero.Id == character) is { } hero && items.Of(hero) is { } belongings
             ? new Owner(hero, items.BuildsOf(hero, belongings), belongings, true) : null;
     }
 

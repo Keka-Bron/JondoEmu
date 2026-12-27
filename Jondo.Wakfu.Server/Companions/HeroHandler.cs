@@ -36,7 +36,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>What a party sees of a hero.</summary>
     public byte[] SheetOf(WakfuCharacter hero)
     {
-        int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero.Id))) ?? 1;
+        int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero))) ?? 1;
         return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
         {
             IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
@@ -55,7 +55,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {
-        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
+        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each))) with { Hero = each })];
     }
 
     /// <summary>A hero learns from a fight.</summary>

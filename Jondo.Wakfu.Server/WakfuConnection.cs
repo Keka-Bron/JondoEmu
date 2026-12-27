@@ -111,10 +111,25 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
+    private static bool IsForQuests(ItemChange change) => change is QuestItemChange or AccountItemChange;
+
     public async Task SendAsync(IToClient message, CancellationToken stop = default)
     {
         if (Lost)
             return;
+        IEnumerable<IToClient>? apart = message switch
+        {
+            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
+            HeroInventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId, all.Changes, own => all with { Changes = own }),
+            _ => null,
+        };
+        if (apart is not null)
+        {
+            foreach (IToClient each in apart)
+                await SendAsync(each, stop);
+            return;
+        }
+
         var writer = new WireWriter();
         message.Write(writer);
         byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());

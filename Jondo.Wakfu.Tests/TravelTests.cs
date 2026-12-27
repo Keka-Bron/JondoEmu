@@ -2,6 +2,7 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.World;
 
@@ -130,6 +131,44 @@ public sealed class TravelTests : IAsyncLifetime
         await again.SayAsync("TravelRequest", WorldChannel, new WireWriter().Long(IncarnamZaap).Long(AstrubZaap).ToArray());
         await again.WaitForAsync("EnterWorld");
         Assert.Equal(new Place(527, 0, 32, 0), _store.Of(3).Single().Place);
+    }
+
+    [Fact]
+    public async Task A_gate_opens_to_what_its_client_keeps_apart_for_quests()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int compass = 18722, mist = 1905, forItself = 8244;
+        var book = new ItemBook(folder);
+        WorldElement gate = new WorldElements(folder).Of(527).Values.First(element => element.Kind == ElementKind.Teleporter && element.Parameter == $"{mist}");
+        // In the bags, where all of it went once, the client does not look for it.
+        long id = _store.Add(new WakfuCharacter(0, 3, "Nerivan", 1, [1, 2], new Place(527, gate.X, gate.Y, gate.Altitude)) { IsNew = false, Experience = Experience.Of(60) })!.Id;
+        long pocket = new Belongings(id, _store.Storage.Items, book).Bags.First().Uid;
+        _store.Storage.Items.Save([new OwnedItem(_store.Storage.Items.NextUid(), id, compass) { Bag = pocket, Quantity = 2 }], []);
+        using FakeClient client = await EnterAsync(null);
+        WireReader known;
+        do                                               // all that the account has comes in the same kind of message
+        {
+            known = await client.WaitForAsync("KnownAccountItems");
+            Assert.Equal(1, known.Int());
+        }
+        while (known.Int() != 4);
+        Assert.Equal(new ProtoWriter().Message(1, new ProtoWriter().Number(1, compass).Number(2, 2)).ToArray(), known.Block());
+        var mine = new Belongings(id, _store.Storage.Items, book, 3);
+        Assert.Equal(2, mine.Count(compass));
+        Assert.Equal(2, new Belongings(id + 1, _store.Storage.Items, book, 3).Count(compass));       // another one of the account
+        Assert.Equal(0, new Belongings(id + 1, _store.Storage.Items, book, 4).Count(compass));
+        Assert.Equal([new QuestItemChange(forItself, 3, IsNew: true)], mine.Add(forItself, 3, out int left));
+        Assert.Equal(0, left);
+        Assert.Equal([new QuestItemChange(forItself, 1)], mine.Take(forItself, 2)!);
+        Assert.Equal([new QuestItemChange(forItself, 0)], mine.Take(forItself, 1)!);
+        Assert.Null(mine.Take(forItself, 1));
+
+        int exit = Teleporter.All(folder)[mist].Exits.Single().Id;
+        await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(gate.Id).Int(exit).Bool(false).Int(2).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        Assert.Equal(913, _store.Of(3).Single().Place.World);
+        Assert.Equal(2, mine.Count(compass));            // the gate only looks at it
     }
 
     [Fact]
