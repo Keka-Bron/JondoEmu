@@ -272,6 +272,9 @@ public sealed class SocialTests : IAsyncLifetime
             WireReader fled = await second.WaitForAsync("FighterFled");
             fled.Raw(12);
             Assert.Equal(thirdId, fled.Long());
+            // A second entry for the same fighter would duplicate its slot in the roster.
+            await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+            Assert.Equal(FightJoinError.NoRoom, (await third.WaitForAsync("FightJoinError")).Int());
             await first.SayAsync("FightGiveUpRequest", WorldChannel, []);
             foreach (FakeClient other in new[] { first, second, fourth })
                 await other.WaitForAsync("FightReport");

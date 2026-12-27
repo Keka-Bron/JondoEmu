@@ -26,6 +26,49 @@ public sealed class PhaseEncounterTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Placement_keeps_departed_ids_out_of_new_rosters(bool repeat)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        using var nextPeer = new TcpClient();
+        using var nextSocket = await ConnectAsync(nextPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var leader = new WakfuConnection(socket, profile);
+        var ally = new WakfuConnection(otherSocket, profile);
+        var newcomer = new WakfuConnection(nextSocket, profile);
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = leader };
+        var second = player.Who with { Id = 2, Client = ally };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), [first, second], [monster.Who],
+            new HandClock(), _ => Task.CompletedTask) { Overheard = told.Add };
+        await fight.StartAsync();
+        Assert.NotNull(await fight.LeaveAsync(leader));
+        told.Clear();
+        await fight.LookAsync(newcomer, true);
+        var joining = player.Who with { Id = repeat ? first.Id : 3, Client = newcomer };
+        int result = await fight.JoinAsync(joining, second.Id, _ => true);
+        if (repeat)
+        {
+            Assert.NotEqual(0, result);
+            Assert.Single(fight.Fighters, fighter => fighter.Id == first.Id);
+            return;
+        }
+
+        Assert.Equal(0, result);
+        var creation = Assert.Single(told.OfType<FightCreation>());
+        Assert.DoesNotContain(creation.Members, member => member.Id == first.Id);
+        Assert.Equal(second.Id, creation.AttackerId);
+        Assert.Equal(second.Id, Assert.Single(told.OfType<OutsideFight>()).AttackerId);
+        Assert.DoesNotContain(told.OfType<FighterReady>(), ready => ready.FighterId == first.Id);
+        Assert.Equal(new[] { 1, 2, 3 }, creation.Ground.Standing.Select(each => each.Slot));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task Placement_changes_wait_for_the_new_connection_to_finish_loading(bool ready)
     {
         using var peer = new TcpClient();

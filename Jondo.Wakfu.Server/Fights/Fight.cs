@@ -141,7 +141,7 @@ public sealed partial class Fight
     /// <summary>The companions there are, who come into sight before the fight says that they are in it.</summary>
     private void Bring(WakfuConnection? only = null, bool outside = false)
     {
-        if (_fighters.Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
+        if (_fighters.Where(fighter => !fighter.Gone).Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
             Tell(new ActorSpawn(arrivals), only: only, outside: outside);
     }
 
@@ -205,8 +205,11 @@ public sealed partial class Fight
     {
         if (_phase != FightPhase.Placement)
             return FightJoinError.OnlyDuringPlacement;
-        if (_fighters.Find(fighter => fighter.Id == beside && fighter.Alive) is not { } friend)
+        if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
+        // Departed fighters keep their slot for the result. Never allocate a second one for the same id.
+        if (_fighters.Exists(fighter => fighter.Id == who.Id))
+            return FightJoinError.NoRoom;
         List<WakfuConnection> side = [.. PlayersOf(friend.Team)];
         if (side.Count == 0)
             return FightJoinError.MonsterTeam;
@@ -240,7 +243,7 @@ public sealed partial class Fight
         Tell(Creation(), only: client);
         Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: client);
         Tell(new FightCreationEnd(Id), only: client);
-        foreach (Fighter ready in _fighters.Where(each => each.Ready && each.Who.Client is not null))
+        foreach (Fighter ready in _fighters.Where(each => !each.Gone && each.Ready && each.Who.Client is not null))
             Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
 
@@ -332,10 +335,13 @@ public sealed partial class Fight
         _watchers.TryRemove(client, out _);
     }
 
+    private long FirstOn(int team) => _fighters.Find(fighter => fighter.Team == team && fighter.Present && fighter.Summoner is null)?.Id
+        ?? _fighters.Find(fighter => fighter.Team == team && !fighter.Gone)?.Id ?? 0;
+
     private OutsideFight Outside() => new(
         Id, Kind, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Arena.Describe([]),
-        [.. _fighters.Where(fighter => fighter.Alive && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
-        _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id)
+        [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
+        FirstOn(0), FirstOn(1))
     {
         Locked = [.. _locked], Calling = [.. _calling], Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
@@ -876,10 +882,19 @@ public sealed partial class Fight
 
     private FightResult? Result { get; set; }
 
-    private FightCreation Creation() => new(
-        Id, Kind, Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]), Timeline(NobodyYet),
-        [.. _fighters.Select((fighter, slot) => new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(slot)))],
-        _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
+    private FightCreation Creation()
+    {
+        FightGround ground = Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]);
+        // FightJoin uses the original slot, even when an earlier fighter has left.
+        ground = ground with { Standing = [.. ground.Standing.Where(each => !_fighters[each.Slot].Gone)] };
+        return new FightCreation(Id, Kind, ground, Timeline(NobodyYet),
+            [.. ground.Standing.Select(each =>
+            {
+                Fighter fighter = _fighters[each.Slot];
+                return new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(each.Slot));
+            })],
+            FirstOn(0), FirstOn(1));
+    }
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
     private FightTimeline Now() => Now(_clock.GetUtcNow() + TurnLeft());
