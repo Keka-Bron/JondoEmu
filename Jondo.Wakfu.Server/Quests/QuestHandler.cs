@@ -198,7 +198,7 @@ public sealed partial class QuestHandler(
     /// <summary>Those monsters have been beaten.</summary>
     public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
     {
-        if (client.IsSimulated)
+        if (client.SkipsStories)
             return;
         await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
         await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains));
@@ -231,7 +231,7 @@ public sealed partial class QuestHandler(
     /// <summary>A character is somewhere else, or of another level.</summary>
     public async Task ArrivedAsync(WakfuConnection client)
     {
-        if (client.IsSimulated || client.Character is not { Place: var place } character)
+        if (client.SkipsStories || client.Character is not { Place: var place } character)
             return;
         await RenewAsync(client);
         int level = Experience.LevelAt(character.Experience);

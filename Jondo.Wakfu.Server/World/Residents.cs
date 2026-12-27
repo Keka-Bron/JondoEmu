@@ -281,8 +281,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public async Task WelcomeAsync(WakfuConnection client)
     {
         Forget(client);
-        if (client.IsSimulated)
-            return;                                      // the stories are for the people
+        if (client.SkipsStories)
+            return;
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
@@ -321,7 +321,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     private async Task WalkedAsync(WakfuConnection client, bool arriving)
     {
-        if (client.IsSimulated || client.Character is not { Place: var place } || _dialogs.Count == 0)
+        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0)
             return;
         foreach (Snare snare in content.Snares)
             if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
@@ -335,7 +335,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player does something for others to see: a rite may ask for it there.</summary>
     public async Task EmotedAsync(WakfuConnection client, int emote)
     {
-        if (client.IsSimulated || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
+        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
             return;
         if (content.Snares.FirstOrDefault(each => each.Emote != 0 && each.World == place.World && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= each.Reach
                 && quests.QuestionsOf(client)?.Holds(each.When) == true) is { } rite)
@@ -353,7 +353,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>Those monsters have been beaten: a quest may want something of theirs.</summary>
     public async Task FindAsync(WakfuConnection client, IReadOnlyList<int> beaten)
     {
-        if (client.IsSimulated || quests.QuestionsOf(client) is not { } questions)
+        if (client.SkipsStories || quests.QuestionsOf(client) is not { } questions)
             return;
         foreach (Find find in content.Finds)
             if (beaten.Count(find.Monsters.Contains) is > 0 and var there && questions.Holds(find.When)
@@ -441,6 +441,25 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         {
             World = npc.World, X = npc.X, Y = npc.Y, Altitude = npc.Altitude, Direction = npc.Direction,
         }.ToBytes());
+    }
+
+    internal (long Id, Npc Person)? Find(long world, int kind)
+    {
+        foreach (var (index, npc) in _npcs.Index())
+            if (npc.Kind == kind && npc.World == world)
+                return (FirstId - index, npc);
+        return null;
+    }
+
+    internal int Reply(WakfuConnection client, int dialog, HashSet<int> said)
+    {
+        if (!_dialogs.TryGetValue(dialog, out var words) || quests.QuestionsOf(client) is not { } questions)
+            return 0;
+        return words.Replies.Where(reply => !said.Contains(reply.Id) && !reply.OnlyForTheClient && questions.Holds(reply.Criterion))
+            .OrderByDescending(reply => quests.Book?.Content.Ends.ContainsKey(reply.Id) == true)
+            .ThenByDescending(reply => content.Deeds.ContainsKey(reply.Id))
+            .ThenByDescending(reply => content.Replies.ContainsKey(reply.Id))
+            .Select(reply => reply.Id).FirstOrDefault();
     }
 
     private async Task TalkAsync(WakfuConnection client, WireReader body)

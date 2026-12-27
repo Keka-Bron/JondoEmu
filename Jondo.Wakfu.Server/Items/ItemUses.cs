@@ -118,7 +118,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             await items.GiveAsync(client, item, quantity);
     }
 
-    private static IEnumerable<int> NumbersOf(ItemAction action) => action.Values.SelectMany(value => Number().Matches(value)).Select(match => int.Parse(match.Value));
+    internal static IEnumerable<int> NumbersOf(ItemAction action) => action.Values.SelectMany(value => Number().Matches(value)).Select(match => int.Parse(match.Value));
 
     /// <summary>The model of each piece of furniture, by the item it is known as.</summary>
     public static IReadOnlyDictionary<int, int> FurnitureOf(IEnumerable<Item> all)

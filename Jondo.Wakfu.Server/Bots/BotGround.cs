@@ -58,7 +58,7 @@ internal sealed class BotGround(WorldMaps maps, Territories territories, WorldEl
     private Place? InTheWild(int level, int health, Random dice)
     {
         long[] worlds = [.. _wilds.Value.Where(each => each.Level <= level && each.Level >= LowestFor(level) && 100L * UsualPrey * each.Health <= (long)Fair * health)
-            .GroupBy(each => each.World).OrderByDescending(same => same.Max(each => each.Level)).Take(Best).Select(same => same.Key)];
+            .GroupBy(each => each.World).OrderByDescending(same => same.Max(each => each.Level)).Take(dice.Next(3) == 0 ? int.MaxValue : Best).Select(same => same.Key)];
         if (worlds.Length == 0 || population.Monsters is not { } monsters)
             return null;
         MonsterGroup[] prey = [.. monsters.In(worlds[dice.Next(worlds.Length)]).Where(group => Suits(group, level, health))];
@@ -84,11 +84,12 @@ internal sealed class BotGround(WorldMaps maps, Territories territories, WorldEl
     }
 
     /// <summary>The nearest monsters it would fight; none that somebody else may be after.</summary>
-    public MonsterGroup? Prey(Place from, int level, int health)
+    public MonsterGroup? Prey(Place from, int level, int health, IReadOnlyList<int>? wanted = null)
     {
         if (population.Monsters is not { } monsters)
             return null;
-        return monsters.With(from).Where(group => Far(group.Middle, from) <= Notice && Suits(group, level, health)).OrderBy(group => Far(group.Middle, from)).FirstOrDefault(group => CanHunt(group, level, health));
+        return monsters.With(from).Where(group => Far(group.Middle, from) <= Notice && Suits(group, level, health)
+            && (wanted is null || group.Monsters.Any(monster => wanted.Contains(monster.Kind.Id)))).OrderBy(group => Far(group.Middle, from)).FirstOrDefault(group => CanHunt(group, level, health));
     }
 
     /// <summary>Whether nobody fights those monsters, nor is about to.</summary>
@@ -141,5 +142,29 @@ internal sealed class BotGround(WorldMaps maps, Territories territories, WorldEl
         return new WalkPath(from.X, from.Y, from.Altitude, steps);
     }
 
-    private static int Far(Place one, Place other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
+    /// <summary>A bounded search, taking just the first stretch before looking again.</summary>
+    public WalkPath? Towards(Place from, Place goal, int reach)
+    {
+        if (!from.IsWith(goal) || Far(from, goal) <= reach)
+            return null;
+        var around = Around(from, LongestHunt, cell => Far(cell, goal) <= reach);
+        Place end = around.Keys.MinBy(cell => Far(cell, goal));
+        if (Far(end, goal) >= Far(from, goal))
+            return null;
+        WalkPath way = Way(around, from, end);
+        return new WalkPath(from.X, from.Y, from.Altitude, [.. way.Steps.Take(LongestStroll)]);
+    }
+
+    public Place? Landmark(Place from, Random dice)
+    {
+        WorldElement[] sights = [.. elements.Of(from.World).Values.Where(each =>
+            each.Kind is ElementKind.Zaap or ElementKind.Phoenix or ElementKind.Drago or ElementKind.MarketBoard or ElementKind.Teleporter
+            && Math.Max(Math.Abs(each.X - from.X), Math.Abs(each.Y - from.Y)) is > Roam and <= 160)];
+        if (sights.Length == 0)
+            return null;
+        WorldElement goal = sights[dice.Next(sights.Length)];
+        return new Place(from.World, goal.X, goal.Y, goal.Altitude) { Copy = from.Copy };
+    }
+
+    internal static int Far(Place one, Place other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
 }

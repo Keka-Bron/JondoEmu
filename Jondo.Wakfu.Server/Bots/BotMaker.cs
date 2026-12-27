@@ -4,6 +4,7 @@ using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Bots;
@@ -32,19 +33,39 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
     private readonly Lazy<ILookup<int, BreedLook>> _looks = new(() => BreedLook.All(clientFolder).ToLookup(look => look.Breed));
     private readonly Lazy<ILookup<WornAt, Item>> _wardrobe = new(() => WardrobeOf(items.Book!));
 
+    private readonly Lazy<int[]> _costumes = new(() => [.. items.Book!.Items.Values
+        .Where(kind => !kind.IsForQuests && !kind.IsForAccountQuests && kind.Actions.Any(action =>
+            action.Kind == ItemUses.Use.Cosmetic && ItemUses.NumbersOf(action).FirstOrDefault() == (int)CosmeticKind.Costume))
+        .Select(kind => kind.Id)]);
+
+    private void Outfit(WakfuCharacter character, Random dice)
+    {
+        if (_costumes.Value is not { Length: > 0 } choices)
+            return;
+        int costume = choices[dice.Next(choices.Length)];
+        var preset = new CosmeticPreset(1, -1, "Adventure")
+        {
+            Worn = new Dictionary<CosmeticKind, IReadOnlyList<CosmeticPiece>> { [CosmeticKind.Costume] = [new(costume)] },
+        };
+        storage.Looks.Learn(character.AccountId, Lesson.Cosmetic + (int)CosmeticKind.Costume, costume);
+        storage.Looks.Save(character.AccountId, preset);
+        storage.Looks.Use(character.AccountId, character.Id, preset.Id);
+    }
+
     /// <summary>The character of an account, made now if it has none; null when no name was free.</summary>
-    public WakfuCharacter? Of(long account, Place place, Random dice)
+    public WakfuCharacter? Of(long account, Place place, Random dice, int? atLevel = null)
     {
         if (storage.Characters.Of(account).FirstOrDefault() is { } known)
             return known;
         IGrouping<int, BreedLook>[] breeds = [.. _looks.Value];
         IGrouping<int, BreedLook> breed = breeds[dice.Next(breeds.Length)];
         BreedLook look = breed.ElementAt(dice.Next(breed.Count()));
-        int level = dice.Next(1, WakfuRules.MostLevel + 1);
+        int level = atLevel ?? dice.Next(1, WakfuRules.MostLevel + 1);
         for (int left = Tries; left > 0; left--)
             if (storage.Characters.Add(new WakfuCharacter(0, account, CharacterNames.MakeUp(dice), breed.Key, LookOf(look, dice), place) { Experience = Experience.Of(level), IsNew = false }) is { } made)
             {
                 Dress(made, level, dice);
+                Outfit(made, dice);
                 return made;
             }
 

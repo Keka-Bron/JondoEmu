@@ -11,7 +11,7 @@ namespace Jondo.Wakfu.Server.Bots;
 /// One player that the server plays: it comes in, walks about, fights, shows what it feels and goes. What it hears is
 /// answered as it comes; what it does by itself waits for its time, or for a turn, with nothing running meanwhile.
 /// </summary>
-internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
+internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account, Expedition? expedition = null)
 {
     /// <summary>How long it takes for each cell when it runs, and the word that says so.</summary>
     private const int Running = 1;
@@ -35,6 +35,10 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
     private BotLink _link = null!;
     private WakfuConnection _me = null!;
     private Place _home;
+    private Place? _destination;
+    private int _legs;
+    public bool Reserved => expedition is not null;
+    public bool Adventurer => SimulatedPlayers.IsAdventurer(account);
     private long _leaveAt, _fightAt;
     private volatile bool _leaving, _hungUp, _seesReport;
     private bool _mourned;
@@ -96,8 +100,18 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
             _me = all.Population.Everybody().First(each => each.Character?.Id == character.Id);
             all.Minding(_me);
             _home = _me.Character!.Place;
-            Volatile.Write(ref _leaveAt, In(SimulatedPlayers.Some(all.Pace.Staying)));
+            Volatile.Write(ref _leaveAt, In(Reserved ? TimeSpan.FromHours(2) : SimulatedPlayers.Some(all.Pace.Staying)));
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights) / 2);
+            if (expedition is { } trip)
+            {
+                if (!trip.Waiting(all.Parties))
+                    return;
+                await all.Parties.InviteAsync(trip.Leader, new PartyInviteRequest(null, character.Id));
+                for (int attempt = 0; attempt < 50 && !all.Parties.With(_me).Contains(trip.Leader); attempt++)
+                    await Task.Delay(100, _going.Token);
+                if (!all.Parties.With(_me).Contains(trip.Leader))
+                    return;
+            }
             await LiveAsync(ground);
         }
         catch (Exception e) when (e is OperationCanceledException || _leaving || _hungUp)
@@ -117,6 +131,16 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
     /// <summary>Its character, at some other place each time it comes.</summary>
     private WakfuCharacter? Whoever(BotMaker maker, BotGround ground)
     {
+        if (expedition is { } trip)
+        {
+            if (maker.Of(account, trip.Start, _dice, trip.Level) is not { } recruit)
+                return null;
+            recruit = recruit with { Place = trip.Start };
+            all.Storage.Characters.Save(recruit);
+            return recruit;
+        }
+        if (Adventurer && (account - SimulatedAccounts.First) % 5 == 0)
+            return maker.Of(account, all.StartPlace, _dice, 6);
         if (ground.InTown(_dice) is not { } town || maker.Of(account, town, _dice) is not { } character)
             return null;
         character = character with { Place = ground.Somewhere(Experience.LevelAt(character.Experience), maker.HealthOf(character), all.Pace.Towns, _dice) ?? town, Direction = 2 * _dice.Next(4) + 1 };
@@ -190,11 +214,23 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
                     await SayAsync("ExchangeAnswerRequest", new WireWriter().Long(body.Long()).Byte(1));
                 else if (heard.Opcode == guild)
                     await SayAsync("GuildAnswerRequest", new WireWriter().Bool(false));
+                else if (Adventurer && heard.Opcode == named["SceneMoment"])
+                {
+                    body.Bool();
+                    await SayAsync("SceneMomentRequest", new WireWriter().Int(body.Int()));
+                }
+                else if (Adventurer && (heard.Opcode == named["DialogOpen"] || heard.Opcode == named["DialogStep"]))
+                {
+                    _dialogs.Enqueue((body.Int(), heard.Opcode == named["DialogOpen"]));
+                    Wake();
+                }
                 else if (heard.Opcode == party)
                 {
                     byte kind = body.Byte();
                     string from = body.ShortText();
-                    await SayAsync("PartyAnswerRequest", new WireWriter().Byte(kind).Bool(false).ShortText(from).ShortText("").Long(body.Long()));
+                    long id = body.Long();
+                    bool accept = expedition is { } trip && trip.Leader.Character?.Id == id && trip.Waiting(all.Parties);
+                    await SayAsync("PartyAnswerRequest", new WireWriter().Byte(kind).Bool(accept).ShortText(from).ShortText("").Long(id));
                 }
             }
         }
@@ -223,7 +259,18 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
             await _wake.WaitAsync(pause, _going.Token);
             if (IsTime(Volatile.Read(ref _leaveAt)) && !all.Fights.IsFighting(_me))
                 return;
-            pause = all.Fights.Of(_me) is { } fight ? await FightAsync(fight) : await RestAsync() ?? await WanderAsync(ground);
+            if (all.Fights.Of(_me) is { } fight)
+                pause = await FightAsync(fight);
+            else if (await RestAsync() is { } rest)
+                pause = rest;
+            else if (expedition is { } trip)
+            {
+                if (await FollowAsync(ground, trip) is not { } delay)
+                    return;
+                pause = delay;
+            }
+            else
+                pause = Adventurer && _prey is null && await AdventureAsync(ground) is { } action ? action : await WanderAsync(ground);
         }
     }
 
@@ -315,6 +362,19 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
         }
 
         TimeSpan idle = SimulatedPlayers.Some(all.Pace.Idling);
+        if (_legs <= 0 && _dice.Next(4) == 0)
+        {
+            _destination = ground.Landmark(here, _dice);
+            _legs = _destination.HasValue ? 16 : 0;
+        }
+        if (_legs > 0 && _destination is { } sight)
+        {
+            _legs--;
+            _home = here;
+            if (ground.Towards(here, sight, 4) is { } path)
+                return await WalkAsync(path) + SimulatedPlayers.Some(all.Pace.Thinking);
+            _legs = 0;
+        }
         int chance = _dice.Next(100);
         if (chance < Strolls)
             return idle + (ground.Stroll(here, _home, _dice) is { } stroll ? await WalkAsync(stroll) : TimeSpan.Zero);
@@ -340,6 +400,6 @@ internal sealed class SimulatedPlayer(SimulatedPlayers all, long account)
         var body = new WireWriter().Int(Running);
         path.Write(body);
         await SayAsync("WalkRequest", body);
-        return path.Steps.Count * PerCell;
+        return path.Steps.Count * (all.Pace.PerCell ?? PerCell);
     }
 }

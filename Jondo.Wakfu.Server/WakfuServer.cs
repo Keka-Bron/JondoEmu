@@ -379,7 +379,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _battles.SteppedAsync(client);
         };
         _quests.HealAsync = _fights.HealAsync;
-        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin }) { SideOf = battles.SideOf }.AddTo(_handlers);
         var choice = new CharacterHandler(settings, characters, world, _items, looks, log) { Telling = _ranches.TellAsync };
         choice.AddTo(_handlers);
         _handlers["LeaveWorldRequest"] = async (client, _) =>
@@ -391,7 +390,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await choice.SendListAsync(client, account);
         };
         AddHeroes(characters, pets, ladders);
-        _bots = new SimulatedPlayers(settings, simulated, _population, _fights, storage, _items, tell) { Minding = client => _minding.Value = client };
+        _bots = new SimulatedPlayers(settings, simulated, _population, _fights, storage, _items, tell)
+        {
+            Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
+        };
+        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log) { Battle = battles.Begin })
+        {
+            SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
+        }.AddTo(_handlers);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
             .AddTo(_handlers);
