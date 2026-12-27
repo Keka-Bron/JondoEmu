@@ -421,20 +421,29 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
         }.Pack());
 
+    private Gauge CurrentGauge(FighterStat stat)
+    {
+        var (now, most) = Gauge(stat);
+        return new Gauge((Characteristic)stat, now, most);
+    }
+
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)
         {
             Dead = !Alive,
-            Properties = [.. Who.Properties],
+            Properties = [.. Who.Properties.Except(_lost).Union(Lasting
+                .Where(each => each.Effect.Action == EffectAction.Property && !each.Undone)
+                .Select(each => each.Value))],
             Level = Who.Level,
             IsLowered = Who.IsLowered,
             Gauges =
             [
-                new Gauge(Characteristic.Health, Health, MostHealth),
-                new Gauge(Characteristic.ActionPoints, ActionPoints, Who.ActionPoints),
-                new Gauge(Characteristic.MovementPoints, MovementPoints, Who.MovementPoints),
-                new Gauge(Characteristic.WakfuPoints, WakfuPoints, Who.WakfuPoints),
+                CurrentGauge(FighterStat.Health),
+                CurrentGauge(FighterStat.ActionPoints),
+                CurrentGauge(FighterStat.MovementPoints),
+                CurrentGauge(FighterStat.WakfuPoints),
                 new Gauge(Characteristic.Initiative, Who.Initiative, Who.Initiative),
+                .. Armor > 0 ? [CurrentGauge(FighterStat.Armor)] : Array.Empty<Gauge>(),
                 .. Shown.Select(stat => Jondo.Wakfu.Protocol.Messages.Gauge.Of((int)stat, Stat(stat))).Where(gauge => gauge.Now != 0),
             ],
         };

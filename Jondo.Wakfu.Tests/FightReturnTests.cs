@@ -178,6 +178,54 @@ public sealed class FightReturnTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Returning_to_a_duel_sends_the_current_armor_and_point_limits()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long id, FakeClient second, _) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await TurnAsync(first);
+            var side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            await fight.DropAsync(side);
+            var fighter = fight.FighterOf(side)!;
+            fighter.Armor = 11;
+            fighter.SetPoints(true, 9, true);
+            fighter.SetPoints(true, 3, false);
+            await fight.ReturnAsync(side);
+            WireReader creation = await first.WaitForAsync("FightCreation");
+            Assert.Equal(fight.Id, creation.Int());
+            creation.Raw(1 + 3 * sizeof(long)); // kind, fight and border ids
+            creation.Block();
+            creation.Raw(creation.Short()); // timeline
+            creation.Raw(2 * sizeof(long) + 1);
+            Assert.Equal((2, id), (creation.Byte(), creation.Long()));
+            creation.Raw(3); // member flags
+            var sheet = new WireReader(creation.Raw(creation.Short()));
+            sheet.Byte();
+            Cell.Read(sheet);
+            sheet.Raw(sizeof(long) + 2);
+            Cell.Read(sheet);
+            sheet.Long();
+            Assert.Equal(fight.Id, sheet.Int());
+            sheet.Raw(6); // status, slot and summon flags
+            Dictionary<Characteristic, (int Now, int Most)> gauges = [];
+            for (int left = sheet.Short(); left > 0; left--)
+            {
+                var stat = (Characteristic)sheet.Byte();
+                int now = sheet.Int();
+                sheet.Int();
+                gauges.Add(stat, (now, sheet.Int()));
+                sheet.Int();
+            }
+            Assert.Equal((3, 9), gauges[Characteristic.ActionPoints]);
+            Assert.Equal((11, 11 + fighter.RoomForArmor), gauges[Characteristic.Armor]);
+        }
+    }
+
+    [Fact]
     public async Task A_player_whose_link_is_cut_comes_back_to_its_fight()
     {
         if (MapTests.Client is null)
