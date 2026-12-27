@@ -39182,13 +39182,10 @@
       "lines": [
         {
           "message": 16656,
-          "choices": [
-            { "reply": 19857, "quest": 1448, "afterObjective": 8016, "beforeObjective": 8017 },
-            { "reply": 19857, "quest": 1454, "afterObjective": 8040, "beforeObjective": 8041 }
-          ]
+          "choices": [ {"reply": 19857, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2209,
@@ -39197,12 +39194,10 @@
       "lines": [
         {
           "message": 16670,
-          "choices": [
-            { "reply": 19869, "quest": 1450, "afterObjective": 8024, "beforeObjective": 8025 }
-          ]
+          "choices": [ {"reply": 19869, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2210,
@@ -39211,13 +39206,10 @@
       "lines": [
         {
           "message": 16682,
-          "choices": [
-            { "reply": 19880, "quest": 1447, "afterObjective": 8012, "beforeObjective": 8013 },
-            { "reply": 19880, "quest": 1453, "afterObjective": 8036, "beforeObjective": 8037 }
-          ]
+          "choices": [ {"reply": 19880, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2211,
@@ -39226,13 +39218,10 @@
       "lines": [
         {
           "message": 16701,
-          "choices": [
-            { "reply": 19899, "quest": 1449, "afterObjective": 8020, "beforeObjective": 8021 },
-            { "reply": 19899, "quest": 1455, "afterObjective": 8044, "beforeObjective": 8045 }
-          ]
+          "choices": [ {"reply": 19899, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2212,
@@ -39241,12 +39230,10 @@
       "lines": [
         {
           "message": 16717,
-          "choices": [
-            { "reply": 19915, "quest": 1451, "afterObjective": 8028, "beforeObjective": 8029 }
-          ]
+          "choices": [ {"reply": 19915, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 2213,
@@ -39255,13 +39242,10 @@
       "lines": [
         {
           "message": 16732,
-          "choices": [
-            { "reply": 19929, "quest": 1446, "afterObjective": 8008, "beforeObjective": 8009 },
-            { "reply": 19929, "quest": 1452, "afterObjective": 8032, "beforeObjective": 8033 }
-          ]
+          "choices": [ {"reply": 19929, "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045"} ]
         }
       ],
-      "why": "The recruit to form, in the combat room behind the classroom's door, by «L'école fantastique» and «Formation des … années» (Dofus pour les noobs): «Parlez alors à la recrue à former qui se trouve sur la map… Puis engagez le combat contre le prisonnier à ces cotés». Its formation line and «Luchar junto al recluta…»; the guide's screenshot of the first years has the princely one say it."
+      "why": "The recruit of the week fights the prisoner for the chosen year. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
   {
       "npc": 6778,

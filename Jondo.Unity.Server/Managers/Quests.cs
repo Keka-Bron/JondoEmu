@@ -2655,6 +2655,8 @@ namespace Jondo.Unity.Server.Managers
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
             if (interview != 0) run.Seed = interview;
+            if (SkaleTraining.IsYear(questId))
+                run.Seed = SkaleTraining.Draw(QuestCriterion.OnParisClock(QuestLog.Clock()));
             if (questId is >= 2103 and <= 2105)
                 run.Seed = DrawTiwabbit(run, session.State.CharacterLevel);
             // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.

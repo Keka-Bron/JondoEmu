@@ -4567,48 +4567,48 @@
       "npc": 2208,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1448&Qo=8017)|(Qa=1454&Qo=8041)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2209,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1450&Qo=8025)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2210,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1447&Qo=8013)|(Qa=1453&Qo=8037)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2211,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1449&Qo=8021)|(Qa=1455&Qo=8045)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2212,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1451&Qo=8029)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 121899268,
       "npc": 2213,
       "cell": 356,
       "orientation": 1,
-      "criterion": "(Qa=1446&Qo=8009)|(Qa=1452&Qo=8033)",
-      "why": "The recruit of the formation in hand, until its fight is won. INFERRED cell and recruit per year."
+      "criterion": "Qo=8009|Qo=8013|Qo=8017|Qo=8021|Qo=8025|Qo=8029|Qo=8033|Qo=8037|Qo=8041|Qo=8045",
+      "why": "The active year picks one recruit for the week in SkaleTraining. INFERRED cell and weekly draw. https://www.dofuspourlesnoobs.com/leacutecole-fantastique.html"
     },
     {
       "map": 146800640,
