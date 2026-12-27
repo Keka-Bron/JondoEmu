@@ -190,7 +190,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             return (int)Math.Clamp((basis * percent + 50) / 100, 1, int.MaxValue);
         }
     }
-    public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
+    public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + WakfuPointsBoost);
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
@@ -239,6 +239,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int _ownActionPoints = who.ActionPoints, _ownMovementPoints = who.MovementPoints, _ownWakfuPoints = who.WakfuPoints;
     private int ActionPointsBoost => Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower);
     private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower);
+    private int WakfuPointsBoost => Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower);
 
     /// <summary>Leaves it with some points now, and in each of its turns when told so.</summary>
     public void SetPoints(bool ofAction, int amount, bool everyTurn)
@@ -253,7 +254,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public void SetWakfuPoints(int amount, bool most)
     {
         if (most)
-            _ownWakfuPoints += amount - MostWakfuPoints;
+            _ownWakfuPoints = amount - WakfuPointsBoost;
         WakfuPoints = Math.Clamp(amount, 0, MostWakfuPoints);
     }
 
@@ -265,7 +266,23 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>Has so much of a characteristic from now on; what lasts on it goes on counting.</summary>
     public void SetStat(FighterStat stat, int amount) => _own[stat] = amount - Added(stat);
 
-    private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
+    private int Boost(int more, int less)
+    {
+        int total = 0;
+        foreach (Lasting each in Lasting)
+        {
+            int action = each.Effect.Action;
+            if (action == more)
+                total += each.Value;
+            else if (action == less && less != 0)
+                total -= each.Value;
+            else if (action is EffectAction.MostGain or EffectAction.MostLoss
+                && EffectAction.Boosts(more) is { } stat && each.Effect.Values.Count > 1
+                && each.Effect.Values[0].Rounded(1) == (int)stat)
+                total += action == EffectAction.MostGain ? each.Value : -each.Value;
+        }
+        return total;
+    }
 
     /// <summary>What it can do, or cannot, for as long as something says so.</summary>
     public bool Has(int property) => Who.Properties.Contains(property) && !_lost.Contains(property) || Lasting.Exists(each => each.Effect.Action == EffectAction.Property && each.Value == property && !each.Undone);

@@ -351,6 +351,9 @@ public sealed partial class Fight
     internal int PutOn(Fighter caster, Fighter target, SpellEffect effect, int value, int turns, Lasting? state, Zone? from, bool shown)
     {
         int most = target.MostHealth;
+        bool changesLimit = effect.Action is EffectAction.MostGain or EffectAction.MostLoss;
+        int action = changesLimit ? target.MostActionPoints : 0;
+        int movement = changesLimit ? target.MostMovementPoints : 0;
         Stay(new Lasting(NextNumber(), effect, caster, target, turns == 0 && !effect.EndsWithTurn ? -1 : turns)
         {
             Detail = effect.Action switch
@@ -371,7 +374,9 @@ public sealed partial class Fight
             target.MovementPoints = Math.Max(0, target.MovementPoints - value);
         else if (effect.Action == EffectAction.WakfuPointsLower)
             target.WakfuPoints = Math.Min(target.WakfuPoints, target.MostWakfuPoints);
-        if (target.MostHealth < most)
+        if (changesLimit)
+            target.Fit(action, movement);
+        else if (target.MostHealth < most)
             target.FitHealth();
         return value;
     }

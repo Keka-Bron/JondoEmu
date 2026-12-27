@@ -10,6 +10,53 @@ namespace Jondo.Wakfu.Tests;
 public sealed class GaugeFlowTests
 {
     [Theory]
+    [InlineData(FighterStat.Health, 100)]
+    [InlineData(FighterStat.ActionPoints, 6)]
+    [InlineData(FighterStat.MovementPoints, 3)]
+    [InlineData(FighterStat.WakfuPoints, 6)]
+    public void A_maximum_change_only_clips_points_when_room_shrinks(FighterStat stat, int capacity)
+    {
+        var (fight, me, _, enemy) = Party();
+        void Change(int action) => new SpellRun(fight, Spell(Does(action, Enemy, (int)stat, 2)
+            with { Turns = new PerLevel(2, 0) })).Go(me, enemy.Cell);
+        Change(EffectAction.MostGain);
+        Assert.Equal((capacity, capacity + 2), enemy.Gauge(stat));
+        fight.TakeAway(Assert.Single(enemy.Lasting));
+        Assert.Equal((capacity, capacity), enemy.Gauge(stat));
+        Change(EffectAction.MostLoss);
+        Assert.Equal((capacity - 2, capacity - 2), enemy.Gauge(stat));
+        fight.TakeAway(Assert.Single(enemy.Lasting));
+        Assert.Equal((capacity - 2, capacity), enemy.Gauge(stat));
+    }
+
+    [Fact]
+    public void A_health_limit_clips_armor_without_spending_extra_turn_points()
+    {
+        var (fight, me, _, enemy) = Party();
+        enemy.SetArmor(100);
+        enemy.ActionPoints += 2;
+        enemy.MovementPoints += 2;
+        new SpellRun(fight, Spell(Does(EffectAction.MostLoss, Enemy, (int)FighterStat.Health, 60)
+            with { Turns = new PerLevel(2, 0) })).Go(me, enemy.Cell);
+        Assert.Equal(40, enemy.Health);
+        Assert.Equal(20, enemy.Armor);
+        Assert.Equal((8, 5), (enemy.ActionPoints, enemy.MovementPoints));
+    }
+
+    [Fact]
+    public void Setting_the_wakfu_limit_accounts_for_the_full_penalty_even_below_zero()
+    {
+        var (fight, me, _, enemy) = Party();
+        new SpellRun(fight, Spell(Does(EffectAction.WakfuPointsLower, Enemy, 10)
+            with { Turns = new PerLevel(2, 0) })).Go(me, enemy.Cell);
+        Assert.Equal(0, enemy.MostWakfuPoints);
+        enemy.SetWakfuPoints(3, most: true);
+        Assert.Equal((3, 3), enemy.Gauge(FighterStat.WakfuPoints));
+        fight.TakeAway(Assert.Single(enemy.Lasting));
+        Assert.Equal((3, 13), enemy.Gauge(FighterStat.WakfuPoints));
+    }
+
+    [Theory]
     [InlineData(101, 75, 0, 0, 75)]
     [InlineData(100_000_001, 75, 0, 0, 75_000_000)]
     [InlineData(100_000_001, 75, 60_000_000, 0, 60_000_000)]
