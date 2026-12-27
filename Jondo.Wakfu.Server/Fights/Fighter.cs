@@ -200,9 +200,33 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public List<Lasting> Lasting { get; } = [];
 
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
-    public int Stat(FighterStat stat) => Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat)
-        + (stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery) ? by.Stat(stat) : 0) + Lasting.Sum(each =>
-        each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0);
+    public int Stat(FighterStat stat) => Stat(stat, null);
+
+    private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path) =>
+        Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
+
+    private int Added(FighterStat stat, HashSet<(Fighter, FighterStat)>? path = null)
+    {
+        // The same stat on another fighter is valid. Skip only a dependency already on this path.
+        int From(Fighter source, FighterStat from, StatCopy? copy = null)
+        {
+            path ??= [(this, stat)];
+            if (!path.Add((source, from)))
+                return 0;
+            int amount = source.Stat(from, path);
+            path.Remove((source, from));
+            return copy?.ShareOf(amount) ?? amount;
+        }
+
+        int inherited = stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery)
+            ? From(by, stat) : 0;
+        return inherited + Lasting.Sum(each =>
+        {
+            if (each.Copy is { } copy)
+                return copy.To == stat ? From(copy.Whose, copy.From, copy) : 0;
+            return StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : 0;
+        });
+    }
 
     /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
     public IEnumerable<FightSpell> Castable => Lasting.FindLast(each => each.Instead is not null)?.Instead ?? Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
@@ -237,7 +261,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int Own(FighterStat stat) => _own.TryGetValue(stat, out int own) ? own : Who.Stat(stat);
 
     /// <summary>Has so much of a characteristic from now on; what lasts on it goes on counting.</summary>
-    public void SetStat(FighterStat stat, int amount) => _own[stat] = Own(stat) + amount - Stat(stat);
+    public void SetStat(FighterStat stat, int amount) => _own[stat] = amount - Added(stat);
 
     private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
 

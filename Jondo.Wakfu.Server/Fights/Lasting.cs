@@ -75,6 +75,8 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
 /// <param name="Most">No more than this; zero is no limit.</param>
 public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least)
 {
-    public int Of(FighterStat stat) =>
-        stat != To || stat == From ? 0 : Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Blow.TruncatedPercent(Whose.Stat(From), Share)));
+    public int Of(FighterStat stat) => stat != To ? 0 : ShareOf(Whose.Stat(From));
+
+    internal int ShareOf(int amount) =>
+        Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Blow.TruncatedPercent(amount, Share)));
 }

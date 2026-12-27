@@ -23,6 +23,95 @@ public sealed class GaugeFlowTests
         Assert.Equal(0, copy.Of(FighterStat.Dodge));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_permanent_mastery_change_survives_temporary_overrides(bool copied)
+    {
+        var (fight, me, _, enemy) = Party();
+        const FighterStat stat = FighterStat.FireMastery;
+        me.SetStat(stat, 30);
+        void Apply(SpellEffect effect) => new SpellRun(fight, Spell(effect)).Go(me, me.Cell);
+        Apply(Does(122, EffectTargets.Caster, 10) with { Turns = new PerLevel(4, 0) });
+        Assert.Equal(40, me.Stat(stat));
+        var temporary = Does(EffectAction.SetFireMastery, EffectTargets.Caster, 100) with { Turns = new PerLevel(3, 0) };
+        Apply(temporary);
+        Assert.Equal(100, me.Stat(stat));
+        Apply(Does(EffectAction.SetFireMastery, EffectTargets.Caster, 80) with { Turns = new PerLevel(2, 0) });
+        Assert.Equal(80, me.Stat(stat));
+        if (copied)
+        {
+            enemy.SetStat(stat, 65);
+            new SpellRun(fight, Spell(Does(EffectAction.CopyOnce, Enemy, (int)stat, 100))).Go(enemy, me.Cell);
+        }
+        else
+            Apply(Does(EffectAction.SetFireMastery, EffectTargets.Caster, 65));
+        Assert.Equal(80, me.Stat(stat));
+        fight.TakeAway(me.Lasting.Last());
+        Assert.Equal(100, me.Stat(stat));
+        fight.TakeAway(me.Lasting.Last());
+        Assert.Equal(65, me.Stat(stat));
+        fight.TakeAway(Assert.Single(me.Lasting));
+        Assert.Equal(55, me.Stat(stat));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Same_stat_copies_follow_a_different_fighter_in_either_direction(bool toTarget)
+    {
+        var (fight, me, _, enemy) = Party();
+        const FighterStat stat = FighterStat.Dodge;
+        var (source, holder) = toTarget ? (me, enemy) : (enemy, me);
+        source.SetStat(stat, 40);
+        holder.SetStat(stat, 10);
+        var copy = Does(EffectAction.CopyStat, Enemy, (int)stat, (int)stat, toTarget ? 1 : 0, 50)
+            with { Turns = new PerLevel(2, 0) };
+        new SpellRun(fight, Spell(copy)).Go(me, enemy.Cell);
+        Assert.Equal(30, holder.Stat(stat));
+        source.SetStat(stat, 60);
+        Assert.Equal(40, holder.Stat(stat));
+        fight.TakeAway(Assert.Single(holder.Lasting));
+        Assert.Equal(10, holder.Stat(stat));
+    }
+
+    [Fact]
+    public void Independent_copies_can_read_the_same_source_but_not_themselves()
+    {
+        var (fight, me, _, enemy) = Party();
+        const FighterStat stat = FighterStat.Dodge;
+        me.SetStat(stat, 40);
+        var copy = Does(EffectAction.CopyStat, Enemy, (int)stat, (int)stat, 1, 25) with { Turns = new PerLevel(2, 0) };
+        new SpellRun(fight, Spell(copy with { Targets = EffectTargets.Caster })).Go(me, me.Cell);
+        Assert.Single(me.Lasting);
+        Assert.Equal(40, me.Stat(stat));
+        new SpellRun(fight, Spell(copy, copy)).Go(me, enemy.Cell);
+        Assert.Equal(20, enemy.Stat(stat));
+        fight.TakeAway(enemy.Lasting.First());
+        Assert.Equal(10, enemy.Stat(stat));
+    }
+
+    [Fact]
+    public void Reciprocal_copies_skip_only_the_link_back_to_the_current_stat()
+    {
+        var (fight, me, _, enemy) = Party();
+        me.SetStat(FighterStat.Dodge, 20);
+        enemy.SetStat(FighterStat.Lock, 40);
+        void Copy(Fighter caster, Fighter target, FighterStat from, FighterStat to)
+        {
+            var effect = Does(EffectAction.CopyStat, Enemy, (int)from, (int)to, 1, 50)
+                with { Turns = new PerLevel(3, 0) };
+            new SpellRun(fight, Spell(effect)).Go(caster, target.Cell);
+        }
+        Copy(me, enemy, FighterStat.Dodge, FighterStat.Lock);
+        Copy(enemy, me, FighterStat.Lock, FighterStat.Dodge);
+        Assert.Equal(40, me.Stat(FighterStat.Dodge));
+        Assert.Equal(50, enemy.Stat(FighterStat.Lock));
+        fight.TakeAway(Assert.Single(me.Lasting));
+        Assert.Equal(20, me.Stat(FighterStat.Dodge));
+        Assert.Equal(50, enemy.Stat(FighterStat.Lock));
+    }
+
     [Fact]
     public void A_captive_uses_separate_rounded_shares_for_health_and_initiative()
     {
