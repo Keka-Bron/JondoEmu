@@ -372,7 +372,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         target = what.Target ?? target;
         if (!Eligible(target))
             return default;
-        what.Value = Amount(effect, scene, target, what);
+        what.Value = Amount(effect, scene, target, what.Bonus);
         fight.Raise(what, Moment.BeforeDoing);
         target = what.Target ?? target;                  // somebody may have come in between
         if (!Eligible(target))
@@ -429,16 +429,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     };
 
     /// <summary>What an effect comes to, before anything else changes it.</summary>
-    private int Amount(SpellEffect effect, Scene scene, Fighter target, Happening what)
+    private int Amount(SpellEffect effect, Scene scene, Fighter target, int bonus)
     {
         Fighter caster = scene.Caster;
         int level = scene.Level, amount = scene.Forced ?? ValueOf(effect, 0, level) ?? (effect.Action == EffectAction.GoAway ? 1 : 0);
         if (EffectAction.HealElement(effect.Action) is { } heals)
             return scene.Forced is not null ? amount
                 : amount == TheSame && scene.Cause is { } cause ? cause.Value
-                : Blow.Heal(caster, target, effect, heals, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus);
+                : Blow.Heal(caster, target, effect, heals, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), bonus);
         if (effect.DamageElement is { } element)
-            return Blow.Damage(caster, target, effect, element, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), what.Bonus, what.Indirect);
+            return Blow.Damage(caster, target, effect, element, level, Blow.Share(amount, ValueOf(effect, 2, level) ?? 0, caster, target), bonus, scene.Indirect);
         if (Percent(effect, level) && PartOf(effect, target) is { } has)
             amount = Blow.TruncatedPercent(has, amount);
         if (effect.Action is EffectAction.SetHealth or EffectAction.LeastHealth && ValueOf(effect, effect.Values.Count - 1, level) == 1 && effect.Values.Count == (effect.Action == EffectAction.SetHealth ? 3 : 2))
@@ -449,7 +449,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             amount = caster.Gauge(copied).Now;
         return effect.Action switch
         {
-            EffectAction.ArmorGift => Blow.Armor(caster, target, effect, level, amount, what.Bonus),
+            EffectAction.ArmorGift => Blow.Armor(caster, target, effect, level, amount, bonus),
             EffectAction.ArmorGain => Math.Min(amount, target.RoomForArmor),
             EffectAction.ArmorLoss => Math.Min(amount, target.Armor),
             EffectAction.ActionPointsLoss => Math.Min(ByWill(caster, target, effect, amount, scene), target.ActionPoints),

@@ -12,6 +12,47 @@ public sealed class SupportTests
     private const EffectTargets Friend = EffectTargets.InArea | EffectTargets.Allies;
 
     [Theory]
+    [InlineData(EffectAction.ActionPointsLoss, false)]
+    [InlineData(EffectAction.MovementPointsLoss, false)]
+    [InlineData(EffectAction.ActionPointsLoss, true)]
+    [InlineData(EffectAction.MovementPointsLoss, true)]
+    public void A_drain_respects_willpower_unless_the_effect_ignores_it(int action, bool ignores)
+    {
+        var drain = Does(action, Enemy, 4) with { Marks = ignores ? [(int)EffectMark.IgnoresWillpower] : [] };
+        var (fight, me, _, enemy) = Party(Spell(drain) with { Cost = 6 });
+        enemy.SetStat(FighterStat.Willpower, 100);
+        MonsterMind.Play(fight, me);
+        Assert.Equal(ignores ? 0 : 6, me.ActionPoints);
+        Assert.Equal(ignores ? 7 : 9, enemy.ActionPoints + enemy.MovementPoints);
+    }
+
+    [Theory]
+    [InlineData(EffectAction.WakfuPointsGain)]
+    [InlineData(EffectAction.WakfuPointsLoss)]
+    [InlineData(EffectAction.ArmorGain)]
+    public void A_percentage_too_small_to_change_the_gauge_costs_the_monster_nothing(int action)
+    {
+        var mask = action == EffectAction.WakfuPointsLoss ? Enemy : Friend;
+        var (fight, me, ally, enemy) = Party(Spell(Does(action, mask, 25, 1)));
+        ally.WakfuPoints = enemy.WakfuPoints = 3;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((6, 3, 3), (me.ActionPoints, ally.WakfuPoints, enemy.WakfuPoints));
+    }
+
+    [Theory]
+    [InlineData(-100, 0, 6)]
+    [InlineData(-50, 5, 0)]
+    public void An_area_gift_checks_the_armour_the_recipient_would_receive(int modifier, int armor, int ap)
+    {
+        var gift = Does(EffectAction.ArmorGift, EffectTargets.InArea | EffectTargets.OtherAllies, 10)
+            with { Area = AreaShape.Circle, AreaSize = [2] };
+        var (fight, me, ally, _) = Party(Spell(gift) with { Cost = 6, MaxRange = 0 });
+        ally.SetStat(FighterStat.ArmorReceived, modifier);
+        MonsterMind.Play(fight, me);
+        Assert.Equal((armor, ap), (ally.Armor, me.ActionPoints));
+    }
+
+    [Theory]
     [InlineData(-1, 90, 2)]
     [InlineData(1, 70, 6)]
     public void A_full_healer_counts_only_injured_friends_inside_the_actual_target_limit(int limit, int health, int ap)

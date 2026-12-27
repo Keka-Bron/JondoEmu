@@ -7,6 +7,16 @@ internal sealed partial class SpellRun
     internal bool CanSelect(Fighter caster, Fighter target, SpellEffect effect) =>
         TargetsOf(effect, new Scene(caster, target.Cell, null, spell.Level)).Contains(target);
 
+    // Predict only the direct gauge change. No reactions, rolls or spending during planning.
+    internal bool NeedsSupport(Fighter caster, Fighter target, SpellEffect effect)
+    {
+        if (EffectAction.HealElement(effect.Action) is not null)
+            return target.Health < target.MostHealth;
+        if (effect.Action is EffectAction.ArmorGain or EffectAction.ArmorGift && target.Armor > 0)
+            return false;
+        return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target, bonus: 0) > 0;
+    }
+
     // A boss may have no ordinary attack. Look for an immediate blow, a loss
     // of armour or a forced move on the chosen enemy. Never execute a spell
     // just to find out, or consume chance rolls while planning.
