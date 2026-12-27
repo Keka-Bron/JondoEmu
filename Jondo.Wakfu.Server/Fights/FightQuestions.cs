@@ -172,12 +172,25 @@ internal sealed class FightQuestions(
             "ishero" => Yes(who?.Who.Hero is not null),
             "ischallenger" => Yes((who ?? target)?.Who.Kind is ActorKind.Player or ActorKind.Companion),
             "isabandonning" or "isfleeing" => 0,
-            "getitemquantity" => AskPlayer(holder),
+            "getitemquantity" or "getreallevel" => AskPlayer(holder),
+            "getdate" => AskPlayer(caster),
             _ => AskPlayer(who ?? caster),
         };
 
-        double AskPlayer(Fighter? actor) => actor is not null && Player(actor).Who.Client is { } client
-            ? fight.Elsewhere(client, name, given) : 0;
+        double AskPlayer(Fighter? actor)
+        {
+            if (actor is null)
+                return 0;
+            var owner = Player(actor).Who;
+            if (owner.Hero is { } hero)
+            {
+                if (name == "getitemquantity")
+                    return owner.HeroItems?.Invoke((int)first) ?? 0;
+                if (name == "getreallevel")
+                    return Experience.LevelAt(hero.Experience);
+            }
+            return owner.Client is { } client ? fight.Elsewhere(client, name, given) : 0;
+        }
     }
 
     private bool HasPath(IReadOnlyList<CriterionValue> given)

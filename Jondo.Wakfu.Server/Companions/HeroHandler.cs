@@ -57,7 +57,16 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {
-        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each.Id))) with { Hero = each })];
+        if (Challengers is not { } challengers)
+            return [];
+        return [.. With(client).Select(hero =>
+        {
+            var bag = items.Of(hero.Id);
+            return challengers.Of(hero, client, items.BuildsOf(hero, bag)) with
+            {
+                Hero = hero, HeroItems = bag is null ? null : bag.Count,
+            };
+        })];
     }
 
     /// <summary>A hero learns from a fight.</summary>

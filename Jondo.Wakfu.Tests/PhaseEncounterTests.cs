@@ -254,6 +254,45 @@ public sealed class PhaseEncounterTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lowered_hero_and_its_summons_use_the_heros_level_and_bag(bool summoned)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var hero = new Server.Characters.WakfuCharacter(42, 3, "Hero", 1, [1, 2], player.Who.Place) { Experience = 50000 };
+        int real = Experience.LevelAt(hero.Experience);
+        Assert.True(real > 1);
+        var member = player.Who with { Id = hero.Id, Client = client, Hero = hero, Level = 1, IsLowered = true,
+            HeroItems = kind => kind == 71 ? 2 : 0 };
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [member, player.Who with { Client = client }],
+            [monster.Who], new HandClock(), _ => Task.CompletedTask)
+        {
+            Elsewhere = (_, name, args) => name switch
+            {
+                "getreallevel" => real + 1,
+                "getdate" => args.Count == 0 ? 10 : 9,
+                "getitemquantity" when args[0].Number == 72 => 5,
+                _ => 0,
+            },
+        };
+        var (me, leader, foe) = (fight.Fighters[0], fight.Fighters[1], fight.Fighters[2]);
+        var source = summoned ? new Fighter(monster.Who with { Id = -3 }, me.Team, new Cell(1, 0, 0)) { Summoner = me } : me;
+        bool Check(Fighter caster, Fighter target, string condition) => Criterion.Holds(condition,
+            new FightQuestions(fight, caster, target, target.Cell, Spell(), 1).Answer);
+        Assert.True(Check(source, foe, $"GetRealLevel() == {real} and GetItemQuantity(71) == 2"));
+        Assert.True(Check(source, foe, "GetDate() > GetDate(1, 1, 2025)"));
+        Assert.False(Check(source, leader, "GetItemQuantity(72) > 0"));
+        var empty = new Fighter(member with { HeroItems = null }, me.Team, me.Cell);
+        Assert.False(Check(empty, foe, "GetItemQuantity(72) > 0"));
+        Assert.True(Check(leader, me, $"GetRealLevel() == {real + 1} and GetItemQuantity(72) == 5"));
+        Assert.True(Check(leader, me, $"GetRealLevel(\"target\") == {real} and GetItemQuantity(71, \"target\") == 2"));
+        Assert.True(Check(leader, me, "GetLevel(\"target\") == 1"));
+    }
+
+    [Theory]
     [InlineData("enemy")]
     [InlineData("summon")]
     [InlineData("ground")]

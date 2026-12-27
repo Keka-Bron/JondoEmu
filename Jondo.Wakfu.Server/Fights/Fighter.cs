@@ -114,6 +114,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 
     /// <summary>The character it is, when it goes along with another one of its player's.</summary>
     public Characters.WakfuCharacter? Hero { get; init; }
+
+    /// <summary>A following hero shares its leader's connection, but carries its own items.</summary>
+    public Func<int, int>? HeroItems { get; init; }
 }
 
 /// <summary>What somebody can do in a fight, or cannot; by the client's numbers.</summary>
