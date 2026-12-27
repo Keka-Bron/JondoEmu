@@ -51,8 +51,8 @@ public sealed class FightReturnTests : IAsyncLifetime
         await client.WaitForAsync("PlayedTime");
     }
 
-    /// <summary>Two players in a duel whose first turn has begun.</summary>
-    private async Task<(FakeClient First, long FirstId, FakeClient Second, long SecondId)> DuelAsync()
+    /// <summary>Two players in a duel, optionally waiting in placement.</summary>
+    private async Task<(FakeClient First, long FirstId, FakeClient Second, long SecondId)> DuelAsync(bool ready = true)
     {
         (long firstId, long secondId) = (Add(3, "Belnador"), Add(5, "Selmaris"));
         FakeClient first = await PlayAsync("one", firstId, "Belnador");
@@ -65,10 +65,56 @@ public sealed class FightReturnTests : IAsyncLifetime
         foreach (FakeClient each in new[] { first, second })
         {
             await each.WaitForAsync("FightCreationEnd");
-            await each.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            if (ready)
+                await each.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
         }
 
         return (first, firstId, second, secondId);
+    }
+
+    [Fact]
+    public async Task Placement_build_edits_wait_until_the_world_has_loaded()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long id, FakeClient second, _) = await DuelAsync(ready: false);
+        using (second)
+        {
+            first.Dispose();
+            await second.WaitForAsync("FighterReady");
+            (FakeClient again, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+            using (again)
+            {
+                await again.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+                await again.WaitForAsync("EnterWorld");
+                var sheet = new ProtoWriter().Number(1, 0).Text(2, "New").Number(3, BuildSheet.OwnLevel);
+                var save = new WireWriter().Long(id).Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray();
+                var deck = new WireWriter().Int(0).Long(id).Int(0).Int(0).ToArray();
+                async Task CheckAsync(BuildSaved expected, string message)
+                {
+                    await again.SayAsync("BuildSaveRequest", WorldChannel, save);
+                    var reply = await again.WaitForAsync("BuildNow");
+                    Assert.Equal((id, 0, expected), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+                    await again.SayAsync("DeckSpellRequest", WorldChannel, deck);
+                    await again.WaitForAsync(message);
+                }
+
+                await CheckAsync(BuildSaved.InFight, "DeckRefused");
+                await again.SayAsync("FightHelpRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await again.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await again.WaitForAsync("FightCreationEnd");
+                await CheckAsync(BuildSaved.Ok, "DeckNow");
+                await again.SayAsync("FightHelpRequest", WorldChannel, new WireWriter().Bool(false).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(false).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                var call = await second.WaitForAsync("FightHelpCall");
+                int fight = call.Int();
+                Assert.Equal((id, false), (call.Long(), call.Bool()));
+                var locked = await second.WaitForAsync("FightLock");
+                Assert.Equal((fight, true, id), (locked.Int(), locked.Bool(), locked.Long()));
+            }
+        }
     }
 
     private static async Task<long> TurnAsync(FakeClient client, TimeSpan? duration = null)

@@ -26,6 +26,38 @@ public sealed class PhaseEncounterTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Placement_changes_wait_for_the_new_connection_to_finish_loading(bool ready)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var returning = new WakfuConnection(otherSocket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first], [monster.Who with { MovementPoints = 0 }],
+            new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.HandAsync(client, returning);
+        var fighter = fight.FighterOf(returning)!;
+        Cell start = fighter.Cell;
+        Cell target = fight.Arena.Nearest(start).First(cell => fight.Arena.SideOf(cell) == fighter.Team && fight.IsFree(cell));
+        Task ChangeAsync() => ready ? fight.ReadyAsync(returning, true) : fight.PlaceAsync(returning, first.Id, target);
+
+        await ChangeAsync();
+        Assert.True(fight.IsPlacing);
+        Assert.False(fighter.Ready);
+        Assert.Equal(start, fighter.Cell);
+        await fight.ReturnAsync(returning);
+        await ChangeAsync();
+        Assert.Equal(!ready, fight.IsPlacing);
+        Assert.Equal(ready ? start : target, fighter.Cell);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task A_turn_cannot_be_passed_until_the_returning_player_is_present(bool reconnect)
     {
         using var peer = new TcpClient();

@@ -163,7 +163,7 @@ public sealed partial class Fight
 
     public Task PlaceAsync(WakfuConnection client, long who, Cell wanted) => DoAsync(() =>
     {
-        if (_phase != FightPhase.Placement || _fighters.Find(each => each.Id == who && each.Who.Client == client) is not { Ready: false } fighter
+        if (!CanPlace(client) || _fighters.Find(each => each.Id == who && each.Who.Client == client) is not { Ready: false } fighter
             || Arena.At(wanted.X, wanted.Y) is not { } cell || Arena.SideOf(cell) != fighter.Team || cell == fighter.Cell)
             return;
         Fighter? there = StandingAt(cell);
@@ -179,7 +179,7 @@ public sealed partial class Fight
 
     public Task ReadyAsync(WakfuConnection client, bool ready) => DoAsync(() =>
     {
-        if (_phase != FightPhase.Placement)
+        if (!CanPlace(client))
             return;
         foreach (Fighter fighter in _fighters.Where(each => each.Who.Client == client && !each.Gone))
         {
@@ -257,7 +257,7 @@ public sealed partial class Fight
 
     public Task LockAsync(WakfuConnection client, bool locked) => DoAsync(() =>
     {
-        if (FighterOf(client) is not { } fighter || _phase != FightPhase.Placement || _locked[fighter.Team] == locked)
+        if (FighterOf(client) is not { } fighter || !CanPlace(client) || _locked[fighter.Team] == locked)
             return;
         _locked[fighter.Team] = locked;
         Tell(new FightLock(Id, locked, fighter.Id, fighter.Team), outside: true);
@@ -281,7 +281,7 @@ public sealed partial class Fight
 
     public Task CallAsync(WakfuConnection client, bool calling) => DoAsync(() =>
     {
-        if (FighterOf(client) is not { } fighter || _phase != FightPhase.Placement)
+        if (FighterOf(client) is not { } fighter || !CanPlace(client))
             return;
         _calling[fighter.Team] = calling;
         Tell(new FightHelpCall(Id, fighter.Id, calling), outside: true);

@@ -36,7 +36,7 @@ public sealed partial class FightHandler
     public bool IsFightingWithout(WakfuConnection client, long who) => _fights.TryGetValue(client, out Fight? fight) && fight.Fighters.All(each => each.Id != who);
 
     /// <summary>Whether the fight of somebody has not begun: until then it can change what it comes with.</summary>
-    public bool IsTakingPlace(WakfuConnection client) => _fights.TryGetValue(client, out Fight? fight) && fight.IsPlacing;
+    public bool IsTakingPlace(WakfuConnection client) => _fights.TryGetValue(client, out Fight? fight) && fight.CanPlace(client);
 
     /// <summary>A player, or one of its heroes, is played with something else than when it came to the fight.</summary>
     public Task RearmAsync(WakfuConnection client, long who) => client.Character is not { } character || Challengers is not { } challengers

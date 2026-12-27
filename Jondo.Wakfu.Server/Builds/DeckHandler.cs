@@ -22,7 +22,7 @@ public sealed class DeckHandler(FightHandler fights, BuildHandler owners, Action
         int level = build.LevelAt(Experience.LevelAt(character.Experience));
         bool passive = book.Spell(spell)?.IsPassive == true;
         if (index != build.Index || place < 0 || place >= SpellDeck.PlacesFor(character.Breed, level, passive)
-            || fights.Of(client) is not { IsPlacing: true } fight
+            || fights.Of(client) is not { } fight || !fight.CanPlace(client)
             || owner.IsHero && !fight.Fighters.Any(each => each.Present && each.Who.Client == client && each.Who.Hero?.Id == who)
             || spell != 0 && !book.Of(character.Breed, level).Any(known => known.Id == spell))
         {
