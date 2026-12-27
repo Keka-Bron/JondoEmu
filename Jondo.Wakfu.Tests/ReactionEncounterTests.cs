@@ -14,6 +14,96 @@ public sealed class ReactionEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 
+    [Fact]
+    public void An_empty_transfer_still_signals_its_scripted_event()
+    {
+        var (fight, me, _, rival) = Party();
+        const int signal = 9001;
+        var drain = Does(EffectAction.ArmorLoss, Enemy, 4) with
+        {
+            Triggers = [.. Enumerable.Range(0, 7).Select(i => i == 6 ? new[] { signal } : Array.Empty<int>())],
+        };
+        new SpellRun(fight, Watch(Listen(signal, (int)Moment.AfterAll), Self)).Stand(me);
+        new SpellRun(fight, Watch(Listen(2236, (int)Moment.AfterAll), Self)).Stand(me);
+        new SpellRun(fight, Spell(drain)).Go(me, rival.Cell);
+        Assert.Equal(97, me.Health);
+    }
+
+    [Fact]
+    public void A_full_wakfu_gauge_still_signals_a_recovery_attempt()
+    {
+        var (fight, me, _, rival) = Party();
+        new SpellRun(fight, Watch(Listen(67, (int)Moment.AfterDoing), Self)).Stand(me);
+        new SpellRun(fight, Spell(Does(EffectAction.WakfuPointsGain, Enemy, 1))).Go(me, rival.Cell);
+        Assert.Equal(97, me.Health);
+        Assert.Equal(rival.MostWakfuPoints, rival.WakfuPoints);
+    }
+
+
+    [Fact]
+    public void After_all_counts_only_recipients_who_lost_points()
+    {
+        var (fight, me, first, second) = Met(Spell(), (1, 0), (2, 0));
+        first.WakfuPoints = 0;
+        second.WakfuPoints = 2;
+        var drain = Does(EffectAction.WakfuPointsLoss, Enemy, 3) with { Area = AreaShape.Circle, AreaSize = [3] };
+        new SpellRun(fight, Watch(Listen(68, (int)Moment.AfterAll), Self)).Stand(me);
+        new SpellRun(fight, Spell(drain)).Go(me, first.Cell);
+        Assert.Equal((0, 0, 97), (first.WakfuPoints, second.WakfuPoints, me.Health));
+    }
+
+    [Fact]
+    public void Redirecting_to_an_empty_guard_preserves_the_next_loss_reaction()
+    {
+        var (fight, me, first, guard) = Met(Spell(), (1, 0), (2, 0));
+        first.Armor = 20;
+        var redirect = Does(EffectAction.Redirect, EffectTargets.InArea, 100) with
+        {
+            Triggers = [.. Enumerable.Range(0, 7).Select(i => i == (int)Moment.BeforeDoing ? new[] { 2236 } : Array.Empty<int>())],
+            Turns = new(3, 0),
+        };
+        new SpellRun(fight, Spell(redirect)).Go(guard, first.Cell);
+        var follow = Listen(2236, (int)Moment.AfterDoing) with { Times = new(1, 0) };
+        new SpellRun(fight, Watch(follow, Self)).Stand(me);
+        void Apply() => new SpellRun(fight, Spell(Does(EffectAction.ArmorLoss, Enemy, 5))).Go(me, first.Cell);
+        Apply();
+        Assert.Equal((20, 0, 100), (first.Armor, guard.Armor, me.Health));
+        guard.Armor = 2;
+        Apply();
+        Assert.Equal((20, 0, 97), (first.Armor, guard.Armor, me.Health));
+    }
+
+
+    [Theory]
+    [InlineData(EffectAction.AnyLoss, 2253, FighterStat.OuginakResource, Moment.AfterDoing)]
+    [InlineData(EffectAction.AnyLoss, 2273, FighterStat.StasisPoints, Moment.AfterAll)]
+    [InlineData(EffectAction.ActionPointsLoss, 77, FighterStat.ActionPoints, Moment.AfterDoing)]
+    [InlineData(EffectAction.MovementPointsLoss, 79, FighterStat.MovementPoints, Moment.AfterAll)]
+    [InlineData(EffectAction.WakfuPointsLoss, 68, FighterStat.WakfuPoints, Moment.AfterDoing)]
+    [InlineData(EffectAction.ArmorLoss, 2236, FighterStat.Armor, Moment.AfterDoing)]
+    [InlineData(EffectAction.ArmorGain, 2235, FighterStat.Armor, Moment.AfterAll)]
+    public void An_unchanged_gauge_preserves_the_next_reaction(int action, int eventId, FighterStat stat, Moment moment)
+    {
+        var (fight, me, _, rival) = Party();
+        rival.Armor = action == EffectAction.ArmorGain ? 50 : 0;
+        rival.ActionPoints = rival.MovementPoints = 0;
+        rival.WakfuPoints = 0;
+        var listener = Listen(eventId, (int)moment) with { Times = new(1, 0) };
+        new SpellRun(fight, Watch(listener, Self)).Stand(me);
+        var change = action == EffectAction.AnyLoss ? Does(action, Enemy, 4, 0, (int)stat) : Does(action, Enemy, 4);
+        void Apply() => new SpellRun(fight, Spell(change)).Go(me, rival.Cell);
+        Apply();
+        Assert.Equal(100, me.Health);
+        Assert.Single(me.Lasting);
+        rival.ActionPoints = rival.MovementPoints = rival.WakfuPoints = rival.Armor = 2;
+        if (action == EffectAction.AnyLoss)
+            rival.SetStat(stat, 2);
+        Apply();
+        Assert.Equal(97, me.Health);
+        Assert.Empty(me.Lasting);
+    }
+
+
     [Theory]
     [InlineData(EffectAction.ActionPointsLoss, 77, FighterStat.ActionPoints, 4)]
     [InlineData(EffectAction.MovementPointsLoss, 79, FighterStat.MovementPoints, 4)]

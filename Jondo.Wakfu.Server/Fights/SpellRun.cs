@@ -356,10 +356,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
             ? Gather(effect, scene with { Cell = target.Cell }, target, deep)
             : new Outcome(true, Do(effect, scene, target, what, deep));
-        // A vetoed application or missing state cannot advance a phase, end a
-        // different state or spend a finite reaction to a successful change.
+        // A vetoed state change or an empty transfer cannot spend a finite reaction.
+        // Check the final amount because an interrupt can change the recipient or its gauge.
         if (effect.Action is EffectAction.PutState or EffectAction.TakeState && outcome.Value == 0)
             return default;
+        if (outcome.Value == 0 && RequiresGaugeChange(effect))
+            what.KeepExplicitTriggers(effect);
         what.Value = outcome.Value;
         fight.Raise(what, Moment.AfterDoing);
         if (batch is null)
@@ -368,6 +370,18 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             batch.Add(what);
         return outcome;
     }
+
+    // Some encounters react to the attempt to regain WP even at full capacity.
+    private static bool RequiresGaugeChange(SpellEffect effect) => effect.Action switch
+    {
+        EffectAction.ArmorGift or EffectAction.ArmorGain or EffectAction.ArmorLoss
+            or EffectAction.ActionPointsGain or EffectAction.ActionPointsLoss
+            or EffectAction.MovementPointsGain or EffectAction.MovementPointsLoss
+            or EffectAction.WakfuPointsLoss => true,
+        EffectAction.AnyGain or EffectAction.AnyLoss =>
+            StatChange.Of(effect)?.Stat is FighterStat.OuginakResource or FighterStat.StasisPoints,
+        _ => false,
+    };
 
     /// <summary>What an effect comes to, before anything else changes it.</summary>
     private int Amount(SpellEffect effect, Scene scene, Fighter target, Happening what)

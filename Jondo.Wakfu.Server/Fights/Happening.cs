@@ -18,7 +18,11 @@ public enum Moment
 /// <summary>Something that goes on in a fight and may set off what waits for it: an effect, or an event of the fight itself.</summary>
 internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter? target)
 {
-    public IReadOnlySet<int> Ids { get; } = ids;
+    public IReadOnlySet<int> Ids { get; private set; } = ids;
+
+    /// <summary>An attempted transfer may still signal its own scripted events.</summary>
+    public void KeepExplicitTriggers(SpellEffect effect) =>
+        Ids = FightEvent.Explicit(effect);
     public Fighter? Caster { get; } = caster;
     public Fighter? Target { get; set; } = target;
 
@@ -89,10 +93,12 @@ public static class FightEvent
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 
+    internal static HashSet<int> Explicit(SpellEffect effect) => [0, .. effect.Triggers.ElementAtOrDefault(6) ?? []];
+
     /// <summary>All that somebody may be waiting for of an effect.</summary>
     internal static IReadOnlySet<int> Of(SpellEffect effect, bool indirect, bool fromBehind)
     {
-        HashSet<int> ids = [0, .. effect.Triggers.ElementAtOrDefault(6) ?? []];
+        HashSet<int> ids = Explicit(effect);
         if (effect.DamageElement is { } element)
         {
             ids.Add(Damage);
