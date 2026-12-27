@@ -4,6 +4,7 @@
     <ModuleId>heroes</ModuleId>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../Jondo.Unity.Tests/World/MatchmakingClient.cs" Link="Infrastructure/MatchmakingClient.cs" />
     <Compile Include="../../Heroes/LegacyLookWire.cs" Link="Client/LegacyLookWire.cs" />
     <ProjectReference Include="../Heroes.Server.csproj" OutputItemType="ModuleAssembly" />
     <ModuleClientAsset Include="../../Heroes/Heroes.dll" />

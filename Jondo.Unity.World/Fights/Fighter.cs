@@ -409,6 +409,8 @@ namespace Jondo.Unity.World.Fights
         /// fighter's f8 -- and not as a monster.
         /// </summary>
         public int CompanionId { get; set; }
+        public long CompanionOwnerId { get; set; }
+        public long CompanionOwner => CompanionOwnerId != 0 ? CompanionOwnerId : DrivenBy;
 
         public bool IsCompanion => CompanionId != 0;
 

@@ -14,6 +14,27 @@ namespace Jondo.Unity.Tests.World;
 [Collection("Heroes gameplay")]
 public sealed class HeroesAiFightTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task Worn_companion_enters_with_hero_and_follows_its_control_mode()
+    {
+        await using var world = await HeroesAiTestWorld.Open(2);
+        Companions.Initialize();
+        var hero = Assert.IsType<GameSession>(world.Groups.Find(world.Heroes[0])!.Session);
+        hero.State.EquipmentItems.Add(20, new Equipment.Item
+        {
+            Uid = 20, Template = 14961, Position = Equipment.CompanionSlot, Quantity = 1,
+            Effects = { new Equipment.ItemEffect(Companions.ItemEffect, 1, 0, 0) },
+        });
+        var fight = await world.OpenFight();
+        var companion = Assert.Single(fight.Azul.Where(f => f.IsCompanion));
+        Assert.Equal(hero.CharacterId, companion.CompanionOwner);
+        Assert.Equal(world.OriginalMaster, companion.DrivenBy);
+        Assert.NotEqual(Assert.Single(fight.Rojo).Id, companion.Id);
+        Assert.False(FightHandler.CanAutomateCompanion(fight, companion, world.Pipe.Session, world.Groups));
+        Assert.Equal("ok", world.Groups.SetAiPlay(world.Pipe.Session, true));
+        Assert.True(FightHandler.CanAutomateCompanion(fight, companion, world.Pipe.Session, world.Groups));
+    }
+
     private static async Task<(FightInstance Fight, Fighter Hero, Fighter Master, Fighter Enemy)> Ready(
         HeroesAiTestWorld world, int spell, bool masterFirst = false, bool fullGrimoire = false)
     {
@@ -246,6 +267,13 @@ public sealed class HeroesAiFightTests(ITestOutputHelper output)
         Assert.InRange(summon.CurrentMP, 0, Math.Max(0, summon.MaxMP +
             summon.Buffs.De(Fighter.CaracteristicaDePuntosDeMovimiento, fight.RoundNumber)));
         output.WriteLine($"Osa summons={world.Casts(hero.Id, spell)} summonCasts={world.Casts(summon.Id)} summonMoves={world.Moves(summon.Id)} damage={lifeBeforeSummon - enemy.CurrentHP}");
+
+        var companion = new Fighter { Id = -8_900_422, CompanionId = 1, CompanionOwnerId = hero.Id,
+            IsPlayedAlly = true, DrivenBy = master.Id, MaxHP = 100, CurrentHP = 100 };
+        fight.AddPlayer(companion);
+        Assert.True(FightHandler.CanAutomateCompanion(fight, companion, world.Pipe.Session, world.Groups));
+        companion.CompanionOwnerId = master.Id;
+        Assert.False(FightHandler.CanAutomateCompanion(fight, companion, world.Pipe.Session, world.Groups));
 
         var child = new Fighter { Id = -8_900_421, Invocador = summon.Id, DrivenBy = master.Id,
             MaxHP = 100, CurrentHP = 100, MaxMP = 3 };
