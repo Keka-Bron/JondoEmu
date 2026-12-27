@@ -532,6 +532,31 @@ public sealed class MonsterMindTests
     }
 
     [Fact]
+    public void A_self_cast_cone_stops_at_the_first_step_covering_both_enemies()
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Cone, AreaSize = [3] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, far) = Met(spell, (3, 0), (3, 1));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 0, 0), me.Cell);
+        Assert.True(near.Health < 100 && far.Health < 100);
+    }
+
+    [Theory]
+    [InlineData(1, 2, 1, 3, 3)]
+    [InlineData(2, 1, 3, 1, 1)]
+    public void An_approach_can_end_on_the_same_cell_facing_either_way(int x, int y, int a, int b, int facing)
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.DirectedRectangle, AreaSize = [0, 3] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6, MovementCost = 1 };
+        var (fight, me, near, far) = Met(spell, (x, y), (a, b));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 1, 0), me.Cell);
+        Assert.Equal((0, 0, facing), (me.ActionPoints, me.MovementPoints, me.Direction));
+        Assert.True(near.Health < 100 && far.Health < 100);
+    }
+
+    [Fact]
     public void A_ring_attack_stops_before_the_enemy_is_inside_its_blind_spot()
     {
         var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Ring, AreaSize = [2, 2] };

@@ -43,7 +43,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     // Use the same geometry, target masks and limit as a direct effect in Run.
     internal IEnumerable<Fighter> ProjectedTargets(Fighter caster, Cell cell, SpellEffect effect, int? facing = null)
     {
-        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level, Facing: facing));
+        var targets = TargetsOf(effect, new Scene(caster, cell, null, spell.Level), areaFacing: facing);
         return effect.MostTargets > 0 ? targets.Take(effect.MostTargets) : targets;
     }
 
@@ -139,7 +139,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return new Outcome(true);
     }
 
-    private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene, bool screened = false)
+    private IEnumerable<Fighter> TargetsOf(SpellEffect effect, Scene scene, bool screened = false, int? areaFacing = null)
     {
         // A draw already tested its original target. Other recipients in the area
         // still need their own checks. Waiting effects check when triggered.
@@ -154,7 +154,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             return CanGo(given) ? [given] : [];
         HashSet<(int, int)>? area = who != EffectTargets.Anybody && !who.HasFlag(EffectTargets.InArea)
             ? null                                       // such as the caster: wherever it is
-            : [.. AreaOf(effect, scene)];
+            : [.. AreaOf(effect, scene, areaFacing)];
         IEnumerable<Fighter> all = fight.Fighters.Concat(fight.Zones
             .Where(zone => zone.Row.IsTarget || (effect.Targets & (EffectTargets.AreasToo | EffectTargets.EffectArea)) != 0
                 || (zone.Body == scene.Target && effect.Targets == EffectTargets.InArea)) // a group within another that went to it
@@ -168,9 +168,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && (area is null || area.Contains((fighter.Cell.X, fighter.Cell.Y))) && CanGo(fighter));
     }
 
-    private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene) => EffectArea.Cells(
+    private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null) => EffectArea.Cells(
         effect.Area, effect.AreaSize, scene.Cell,
-        scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell));
+        areaFacing ?? (scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell)));
 
     private bool Fits(EffectTargets marks, Fighter fighter, Scene scene)
     {

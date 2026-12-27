@@ -288,18 +288,21 @@ public static class MonsterMind
 
     private sealed record Step(Cell Cell, int Action, int Movement, Step? Previous);
 
-    // At range zero the target travels with the caster. Only project symmetric,
+    // At range zero the target travels with the caster. Only project
     // unconditional blows that cannot hit the caster at its old position.
     private static bool SelfBurst(FightSpell spell) =>
         spell is { MinRange: 0, MaxRange: 0, RangeCanGrow: false, Others.Count: 0, Criterion.Length: 0 }
         && spell.Hurts && Limited(spell) && spell.Effects is [var hit] && hit.DamageElement is not null
         && hit.IsAt(spell.Level) && !hit.Waits && !hit.Critical && hit.Criterion.Length == 0 && hit.Chance.At(spell.Level) >= 100
         && hit.Targets.HasFlag(EffectTargets.InArea) && (hit.Targets & (EffectTargets.Enemies | EffectTargets.NotCaster)) != 0
-        && (hit.Area is AreaShape.Circle or AreaShape.Ring or AreaShape.CrossRing or AreaShape.DiagonalCross
-            || hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
+        && hit.Area is not (AreaShape.Point or AreaShape.Nothing);
+
+    private static bool Directional(SpellEffect hit) =>
+        hit.Area is not (AreaShape.Circle or AreaShape.Ring or AreaShape.CrossRing or AreaShape.DiagonalCross)
+        && !(hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
 
     // Visit positions in order of movement cost, including lock.
-    private static IEnumerable<Step> Reachable(Fight fight, Fighter self)
+    private static IEnumerable<Step> Reachable(Fight fight, Fighter self, bool keepFacings = false)
     {
         Dictionary<Cell, int> actionLeft = [];
         PriorityQueue<Step, (int, int)> open = new();
@@ -308,7 +311,12 @@ public static class MonsterMind
         {
             // Earlier visits had at least as many MP. Keep a second path only if it saves AP.
             if (actionLeft.TryGetValue(here.Cell, out int seen) && seen >= here.Action)
+            {
+                // Another last step may turn a self cast. It cannot improve a later step.
+                if (keepFacings)
+                    yield return here;
                 continue;
+            }
             actionLeft[here.Cell] = here.Action;
             yield return here;
             if (here.Movement == 0)
@@ -346,8 +354,9 @@ public static class MonsterMind
         var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
             .Select(spell => new SpellRun(fight, spell)).ToArray();
         Step? centre = null, support = null;
+        bool keepFacings = bursts.Any(run => Directional(run.Spell.Effects[0]));
         int bestHits = 0;
-        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self) : [])
+        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self, keepFacings) : [])
         {
             bool CanReach((Cell Target, FightSpell Spell) o) => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
                 && fight.InReach(self, o.Spell, here.Cell, o.Target);
@@ -365,7 +374,7 @@ public static class MonsterMind
                 {
                     if (run.Spell.Cost > here.Action || run.Spell.MovementCost > here.Movement)
                         continue;
-                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects);
+                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects, Fight.Towards(here.Previous.Cell, here.Cell));
                     if (hits > bestHits)
                         (centre, bestHits) = (here, hits);
                     if (hits == enemies.Length)
