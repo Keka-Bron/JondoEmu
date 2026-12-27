@@ -153,6 +153,72 @@ public sealed class FightEdgesTests : IAsyncLifetime
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Changing_level_checks_both_sent_and_retained_equipment(bool sendEquipment)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            long id = side.Character!.Id;
+            var book = new ItemBook(folder);
+            var hat = book.Items.Values.First(item => item.Type == book.Items[2026].Type
+                && item.Level is > 1 and <= 40 && item.MostSockets == 0);
+            var bags = side.Belongings!;
+            bags.Add(hat.Id, 1, out _);
+            long uid = bags.In(bags.Bags.Single().Uid).Single(item => item.Kind == hat.Id).Uid;
+            async Task<BuildSaved> SaveAsync(int level, bool equip)
+            {
+                var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, level);
+                var gear = new ProtoWriter().Message(1, new ProtoWriter().Number(1, uid).Number(2, 0)).Number(53, 40);
+                await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(id)
+                    .Block(sheet.ToArray()).Block(equip ? gear.ToArray() : []).Block([]).Block([]).ToArray());
+                var reply = await client.WaitForAsync("BuildNow");
+                Assert.Equal((id, 0), (reply.Long(), reply.Int()));
+                return (BuildSaved)reply.Byte();
+            }
+
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(hat.Level, true));
+            Assert.Equal(sendEquipment ? BuildSaved.SomeItemsLeftOut : BuildSaved.WrongItems,
+                await SaveAsync(hat.Level - 1, sendEquipment));
+            Assert.Equal(sendEquipment ? hat.Level - 1 : hat.Level, side.Builds!.Current.Level);
+            Assert.Equal(!sendEquipment, side.Builds.Current.Worn.ContainsKey(0));
+            Assert.Equal(sendEquipment, bags.Find(uid)!.Bag > 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Changing_level_checks_both_sent_and_retained_points(bool sendPoints)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            long id = side.Character!.Id;
+            async Task<BuildSaved> SaveAsync(int level, bool points)
+            {
+                var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, level);
+                var stats = new ProtoWriter().Number(3, 40).Message(4, new ProtoWriter().Number(1, 2).Number(2, 1));
+                await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(id)
+                    .Block(sheet.ToArray()).Block([]).Block([]).Block(points ? stats.ToArray() : []).ToArray());
+                var reply = await client.WaitForAsync("BuildNow");
+                Assert.Equal((id, 0), (reply.Long(), reply.Int()));
+                return (BuildSaved)reply.Byte();
+            }
+
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(25, true));
+            Assert.Equal(BuildSaved.WrongPoints, await SaveAsync(24, sendPoints));
+            Assert.Equal(25, side.Builds!.Current.Level);
+            Assert.Equal(1, side.Builds.Current.Points[2]);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task A_lower_build_limits_the_fighter_and_placement_deck(bool lockedSpell)
     {
         if (MapTests.Client is not { } folder)

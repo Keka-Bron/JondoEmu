@@ -61,10 +61,15 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         Build build = (known ?? new Build(asked.Sheet.Index, asked.Sheet.Name)) with { Level = asked.Sheet.Level };
         if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && (asked.Sheet.Level < 1 || asked.Sheet.Level > level))
             result = BuildSaved.WrongLevel;
-        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, build.LevelAt(level), deck))
+        int effectiveLevel = build.LevelAt(level);
+        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, effectiveLevel, deck))
             result = BuildSaved.WrongSpells;
-        if (result == BuildSaved.Ok && asked.Points is { } points && !abilities.Allows(points, level))
+        if (result == BuildSaved.Ok && !abilities.Allows(asked.Points ?? build.Points, effectiveLevel))
             result = BuildSaved.WrongPoints;
+        // A level-only edit must not silently take off equipment the player did not submit.
+        if (result == BuildSaved.Ok && asked.Worn is null && build.Worn.Count > 0
+            && items.Wearable(owner.Belongings, build.Worn, effectiveLevel).Count != build.Worn.Count)
+            result = BuildSaved.WrongItems;
         if (result != BuildSaved.Ok)
         {
             log($"character {character.Id} cannot save build {asked.Sheet.Index}: {result}");
@@ -75,7 +80,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         build = build with
         {
             Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Icon = asked.Sheet.Icon,
-            Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, level) : build.Worn,
+            Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, effectiveLevel) : build.Worn,
             Active = asked.Deck?.Active ?? build.Active, Passive = asked.Deck?.Passive ?? build.Passive, Mechanic = asked.Deck?.Mechanic ?? build.Mechanic,
             Points = asked.Points?.Where(each => each.Value > 0).ToDictionary() ?? build.Points,
         };
