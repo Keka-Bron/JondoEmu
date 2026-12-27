@@ -134,7 +134,9 @@ internal static class Dofus2Commands
                 break;
 
             case ".who":
-                await Say(string.Join(", ", Dofus2World.Online.Select(p => $"{p.Character.Name} ({p.Level})")));
+                await Say(string.Join(", ", Dofus2World.People.Select(p => $"{p.Character.Name} ({p.Level})")));
+                if (Dofus2World.Online.Count(p => p.Connection.Simulated) is > 0 and var simulated)
+                    await Say(string.Format(Dofus2BotTexts.Get(player.Connection.Language, "online"), simulated));
                 break;
 
             case ".whoami":
@@ -180,7 +182,7 @@ internal static class Dofus2Commands
                     Dofus2World.Save(someone);
                     someone.Progress.Save();
                 }
-                await Say($"{Dofus2World.Online.Count()}");
+                await Say($"{Dofus2World.People.Count()}");
                 break;
 
             default:

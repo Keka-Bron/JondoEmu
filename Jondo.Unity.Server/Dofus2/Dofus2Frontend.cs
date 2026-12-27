@@ -65,6 +65,7 @@ public static class Dofus2Frontend
             if (!Running) _ = Program.ShutdownRequested.ContinueWith(_ => Dofus2StaffDesk.SayGoodbyeAsync(), TaskScheduler.Default);
             Running = true;
             Dofus2Log.Info("frontend", $"Dofus 2.07 frontend ready with the client at {client}");
+            Dofus2Bots.Open();
         }
         catch (Exception ex)
         {

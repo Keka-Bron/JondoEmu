@@ -384,6 +384,9 @@ internal static class Dofus2Stats
 
     public static bool IsCharacteristic(int effectId) => Map.ContainsKey(effectId);
 
+    /// <summary>The characteristic an effect adds to (sign 1) or takes from, or null for any other effect.</summary>
+    public static (string Stat, int Sign)? StatOf(int effectId) => Map.TryGetValue(effectId, out var stat) ? stat : null;
+
     /// <summary>What everything a character wears adds, per characteristic.</summary>
     public static Dictionary<string, int> Of(IEnumerable<Dofus2Item> items)
     {

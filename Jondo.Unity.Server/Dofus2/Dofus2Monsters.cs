@@ -303,6 +303,30 @@ internal static class Dofus2Monsters
     internal static bool Lives(int monster, long mapId) =>
         _lairs.TryGetValue(mapId, out var lair) ? lair.Kind.Id == monster : Wild(mapId) && Drawn(mapId).Any(m => m.Kind.Id == monster);
 
+    /// <summary>Whether a monster has that map for itself.</summary>
+    public static bool IsLair(long mapId) => _lairs.ContainsKey(mapId);
+
+    private const int GroundsToPickFrom = 5;
+
+    /// <summary>The open maps of each region with wild monsters, read the first time somebody goes hunting there.</summary>
+    private static readonly ConcurrentDictionary<int, List<long>> Grounds = new();
+
+    /// <summary>The maps of one of the regions where groups are about right for one character of that level.</summary>
+    public static IReadOnlyList<long> GroundsFor(int level, Random dice)
+    {
+        // Two or three monsters are a usual group: together they add up to about its own level.
+        static double Usual(IEnumerable<Dofus2MonsterKind> kinds) => 2 * kinds.Average(k => (double)k.Grades[k.Grades.Count / 2].Level);
+        var regions = _roster.Select(r => (Region: r.Key, Usual: Usual(r.Value.Select(m => m.Kind)))).ToList();
+        if (_incarnam.Count > 0)
+            regions.AddRange(_areaOfSubArea.Where(a => a.Value == IncarnamArea).Select(a => (a.Key, Usual(_incarnam))));
+        // Some regions have nothing but caves.
+        var nearest = regions.OrderBy(r => Math.Abs(r.Usual - level))
+            .Select(r => Grounds.GetOrAdd(r.Region, region => [.. Dofus2Maps.InSubAreas([region]).Where(m =>
+                Dofus2Interactives.IsOutdoor(m) && Wild(m) && !IsLair(m))]))
+            .Where(maps => maps.Count > 0).Take(GroundsToPickFrom).ToList();
+        return nearest.Count == 0 ? [] : nearest[dice.Next(nearest.Count)];
+    }
+
     public static Dofus2MonsterGroup? At(long mapId, int cellId)
     {
         var groups = On(mapId);

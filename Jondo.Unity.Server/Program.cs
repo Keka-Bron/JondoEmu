@@ -478,6 +478,7 @@ namespace Jondo.Unity.Server
             if (Interlocked.Exchange(ref _servicesStopped, 1) != 0) return;
             Console.WriteLine("[+] Stopping services...");
             try { Bots.SimulatedPlayers.Stop(); } catch { }
+            try { Dofus2.Dofus2Bots.Stop(); } catch { }
             try { HaapiServer.Stop(); } catch { }
             try { ZaapServer.Stop(); } catch { }
             try { GameServerProxy.Stop(); } catch { }

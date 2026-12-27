@@ -742,6 +742,12 @@ internal static class Dofus2World
 
     private static readonly ConcurrentDictionary<long, Dofus2Player> Connected = new();
 
+    /// <summary>The connected characters somebody plays: those the server plays by itself are not among them.</summary>
+    public static IEnumerable<Dofus2Player> People => Online.Where(p => !p.Connection.Simulated);
+
+    /// <summary>A connected character by its id.</summary>
+    public static Dofus2Player? Playing(long characterId) => Connected.GetValueOrDefault(characterId);
+
     /// <summary>A connected character by its name, whatever its case.</summary>
     public static Dofus2Player? Named(string name) =>
         Online.FirstOrDefault(p => string.Equals(p.Character.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -749,6 +755,9 @@ internal static class Dofus2World
     /// <summary>A character standing on the map, by its actor id.</summary>
     public static Dofus2Player? OnMap(long mapId, long actorId) =>
         MapActors.TryGetValue(mapId, out var actors) ? actors.Values.FirstOrDefault(p => p.ActorId == actorId) : null;
+
+    /// <summary>Whether somebody real stands on the map.</summary>
+    public static bool HasPeople(long mapId) => MapActors.TryGetValue(mapId, out var actors) && actors.Values.Any(p => !p.Connection.Simulated);
 
     public static int CountOn(long mapId) => MapActors.TryGetValue(mapId, out var actors) ? actors.Count : 0;
 
