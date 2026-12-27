@@ -19,6 +19,7 @@ public sealed record LadderMember(long Id, int Breed, int Sex, string Name, bool
 /// <param name="Turns">Those of all its fights, and those of the one with its boss.</param>
 public sealed record LadderTeam(long Id, int Rank, int Dungeon, LadderTime Time, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<LadderMember> Members)
 {
+    public long Score { get; init; }
     internal ProtoWriter Pack()
     {
         var together = new ProtoWriter();
@@ -31,8 +32,10 @@ public sealed record LadderTeam(long Id, int Rank, int Dungeon, LadderTime Time,
         }
 
         int time = Time switch { LadderTime.ThisMonth => 1, LadderTime.LastMonth => 2, _ => 3 };
-        return new ProtoWriter().Number(1, Dungeon).Number(2, time).Number(3, Id).Number(4, Stasis)
+        var packed = new ProtoWriter().Number(1, Dungeon).Number(2, time).Number(3, Id).Number(4, Stasis)
             .Number(5, At.ToUnixTimeMilliseconds()).Number(6, Turns).Number(7, BossTurns).Message(8, together);
+        if (Score > 0) packed.Number(9, Score);
+        return packed;
     }
 }
 
@@ -86,6 +89,16 @@ public sealed record DungeonsDone(long CharacterId, IReadOnlyCollection<int> Dun
         foreach (int dungeon in Dungeons)
             writer.Int(dungeon);
     }
+}
+
+public sealed record ProgrestBar(int Dungeon, long Score) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Dungeon).Long(Score);
+}
+
+public readonly record struct ProgrestRequest(LadderTime Time, int Dungeon)
+{
+    public static ProgrestRequest Read(WireReader body) => new((LadderTime)body.Byte(), body.Int());
 }
 
 public readonly record struct LadderPageRequest(LadderTime Time, int Dungeon, int Start)

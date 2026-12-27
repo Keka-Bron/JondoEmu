@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Data;
 
@@ -52,6 +53,24 @@ public sealed class ExchangeTests : IDisposable
         Assert.Equal(swap, a.Find(other.Uid) != null);
         Assert.Equal(!swap, b.Find(other.Uid) != null);
         Assert.Equal(0, b.FreePlaces);
+    }
+
+    /// <summary>The client keeps one change for each number, so that the last of two would undo the first.</summary>
+    [Fact]
+    public void Two_stacks_of_a_kind_come_with_a_single_change_for_each()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var store = _store.Storage.Items;
+        var book = new ItemBook(folder);
+        var (a, b) = (new Belongings(1, store, book), new Belongings(2, store, book));
+        int stack = book.Items[Straw].Stack;
+        Add(a, Straw, stack + 10);
+        OwnedItem[] own = [.. a.In(a.Bags.First().Uid).Where(i => i.Kind == Straw).OrderBy(i => i.Quantity)];
+        Assert.True(Belongings.Exchange(new(a, 11, 0, own.ToDictionary(i => i.Uid, i => i.Quantity)), new(b, 22, 0, new Dictionary<long, int>()), out _, out var news));
+        Assert.True(news.Count > news.DistinctBy(each => each.Uid).Count());
+        var told = InventoryChanges.Joined(news);
+        Assert.Equal(b.In(b.Bags.First().Uid).Select(i => (i.Uid, i.Quantity)).Order(), told.Cast<ItemPut>().Select(each => (each.Uid, each.Item.Quantity)).Order());
     }
 
     [Theory]

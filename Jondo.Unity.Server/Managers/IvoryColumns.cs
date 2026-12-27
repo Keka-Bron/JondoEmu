@@ -85,7 +85,8 @@ internal static class IvoryColumns
             await Mark(session, Glow);
         int i = Area(subarea);
         if (i >= 0 && !session.State.ElementsUsed.Contains(Lit(i)))
-            await session.SendAsync(InfoMessages.Notice($"{Places[i].Name} • Lumières de la Source : {Balance(i)}/{Threshold}."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "ivory.balance",
+                (object)Places[i].Name, Balance(i), Threshold)));
     }
 
     internal static async Task<bool> Talk(GameSession session, long map)
@@ -98,17 +99,17 @@ internal static class IvoryColumns
         await Mark(session, next);
         if (All(marks, Seen)) await Mark(session, Plan);
         if (Enumerable.Range(0, Places.Length).Any(i => marks.Contains(Lit(i)))) await Mark(session, Spark);
+        string Said(string key) => Handlers.CommandTexts.Get(session.State.Language, key);
         string hint;
-        if (marks.Contains(Light)) hint = "Les quatre colonnes sont allumées. Le portail est prêt.";
-        else if (!marks.Contains(Notes)) hint = "Retrouve-moi en [-2,-2] pour examiner la colonne du portail.";
-        else if (All(marks, Lit)) hint = "Les quatre colonnes sont allumées. Retrouve-moi en [-2,-2].";
+        if (marks.Contains(Light)) hint = Said("ivory.ready");
+        else if (!marks.Contains(Notes)) hint = Said("ivory.to_portal");
+        else if (All(marks, Lit)) hint = Said("ivory.all_lit");
         else
         {
             bool plan = marks.Contains(Plan);
             var clues = Places.Select((p, i) => (p, i)).Where(t => !marks.Contains(plan ? Lit(t.i) : Seen(t.i)))
                 .Select(t => $"{t.p.Name} {t.p.Position}" + (plan ? $" ({Balance(t.i)}/{Threshold})" : ""));
-            hint = (plan ? "Bats les monstres de chaque région puis reviens activer les colonnes. " :
-                    "Examine les colonnes avec moi. ") + string.Join(", ", clues);
+            hint = Said(plan ? "ivory.beat" : "ivory.examine") + string.Join(", ", clues);
         }
         await session.SendAsync(InfoMessages.Notice($"Joris • {hint}"));
         return true;

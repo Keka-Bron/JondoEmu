@@ -83,6 +83,9 @@ namespace Jondo.Unity.Server.Network
                     // ─── With a session ─────────────────────────────────────────────────────
                     // A token the base recognises is needed. The role does not matter: they are things
                     // any player does with his own account.
+                    case Prefijo + "mobedex":
+                        return metodo.Equals("POST",StringComparison.OrdinalIgnoreCase)
+                            ? ConSesion(cuerpo,account=>Mobedex(account,cuerpo)) : Mal(405,"metodo");
                     case Prefijo + "activos": return ConSesion(cuerpo, _ => Activos());
                     case Prefijo + "personajes": return ConSesion(cuerpo, Personajes);
                     case Prefijo + "recordar-token": return RecordarToken(cuerpo);
@@ -416,6 +419,33 @@ namespace Jondo.Unity.Server.Network
         /// Who is in the world, for whoever is about to give something to one of them: the name
         /// /api/personaje takes, the level, and which of them is the caller's own.
         /// </summary>
+        private static Respuesta Mobedex(long account,string body)
+        {
+            var session=InTheWorld(account);
+            if (session==null || !Managers.OsatopiaDeck.Active) return Mal(404,"offline");
+            // Its bag is read and its team written from this listener thread: take the character's turn.
+            if (!session.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409,"personaje-ocupado");
+            try { return MobedexOf(session,body); }
+            finally { session.UnoCadaVez.Release(); }
+        }
+
+        private static Respuesta MobedexOf(GameSession session,string body)
+        {
+            using var json=JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("team",out var team))
+            {
+                if (team.ValueKind!=JsonValueKind.Array || team.GetArrayLength()>6 ||
+                    Numero(body,"character")!=session.CharacterId ||
+                    team.EnumerateArray().Any(id=>id.ValueKind!=JsonValueKind.Number || !id.TryGetInt32(out _)))
+                    return Mal(400,"team");
+                if (!Managers.OsatopiaDeck.Select(session,team.EnumerateArray().Select(i=>i.GetInt32()).ToArray()))
+                    return Mal(409,"locked");
+            }
+            return Bien(new { character=session.CharacterId, owned=Managers.OsatopiaDeck.Inventory(session),
+                team=Managers.OsatopiaDeck.Team(session).Select(f=>f.Item).ToArray(),
+                bonus=Managers.OsatopiaSeason.DailyReward() });
+        }
+
         private static Respuesta Conectados(long administrador)
         {
             var conectados = new List<object>();

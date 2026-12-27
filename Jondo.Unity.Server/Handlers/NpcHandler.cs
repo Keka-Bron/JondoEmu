@@ -434,7 +434,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (banker != null) respuestas = BankHandler.WithTheBankReply(banker, respuestas);
 
             if (IvoryExchange.Available(session, npc.NpcId, mapId, pregunta)
-                && IvoryExchange.Preview(IvoryExchange.Balances()) is { } preview)
+                && IvoryExchange.Preview(IvoryExchange.Balances(), session.State.Language) is { } preview)
             {
                 await session.SendAsync(InfoMessages.Notice(preview));
             }

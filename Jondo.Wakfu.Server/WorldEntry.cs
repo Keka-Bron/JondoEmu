@@ -73,6 +73,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         if (client.IsWelcome || client.Character is null)
             return;
         client.IsWelcome = true;
+        await client.SendAsync(new LootOfTheServer(1 + Rules().DropBonusPercent / 100f));
         if (Rules().WelcomeMessage is { Length: > 0 } words)
             await StaffCommands.SayAsync(client, words);
     }
@@ -93,7 +94,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
-        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character) };
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(ClockOf(Rules().Calendar));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
@@ -223,6 +224,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             Health = CharacterSheet.HealthAt(Experience.LevelAt(character.Experience)),
             Index = character.Order,
             IsNew = character.IsNew,
+            Change = character.Change,
         };
 
     /// <summary>

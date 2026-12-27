@@ -83,6 +83,8 @@ namespace Jondo.Unity.Server.Managers
             if (OsatopiaDeck.Active && OsatopiaDeck.Team(Network.SessionContext.Current) is { Length: > 0 } team)
             {
                 var altered = OsatopiaDeck.Layout(team, level);
+                foreach (var skill in OsatopiaTrainers.Bar(breed,level))
+                    AddOnFreeSlot(altered,skill.Spell,skill.Grade);
                 if (OsatopiaSeason.WornTreat(Network.SessionContext.Current) is { } treat)
                     AddOnFreeSlot(altered,treat.Spell,1);
                 return altered;

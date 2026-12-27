@@ -8,7 +8,7 @@ public sealed class SqliteCharacters : IWakfuCharacters
 {
     private const int UniqueBroken = 2067;
     private const string Columns =
-        "Id, AccountId, Name, Breed, Appearance, World, X, Y, Altitude, Direction, Experience, Nation, SortOrder, IsNew";
+        "Id, AccountId, Name, Breed, Appearance, World, X, Y, Altitude, Direction, Experience, Nation, SortOrder, IsNew, Change";
 
     private readonly string _connection;
 
@@ -33,10 +33,16 @@ public sealed class SqliteCharacters : IWakfuCharacters
                 Experience INTEGER NOT NULL,
                 Nation INTEGER NOT NULL,
                 SortOrder INTEGER NOT NULL,
-                IsNew INTEGER NOT NULL);
+                IsNew INTEGER NOT NULL,
+                Change INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS WakfuCharactersByAccount ON WakfuCharacters (AccountId);
             CREATE TABLE IF NOT EXISTS WakfuPlayed (Character INTEGER PRIMARY KEY, Milliseconds INTEGER NOT NULL);
             """;
+        command.ExecuteNonQuery();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('WakfuCharacters') WHERE name = 'Change'";
+        if (command.ExecuteScalar() is not 0L)
+            return;
+        command.CommandText = "ALTER TABLE WakfuCharacters ADD COLUMN Change INTEGER NOT NULL DEFAULT 0";
         command.ExecuteNonQuery();
     }
 
@@ -81,6 +87,7 @@ public sealed class SqliteCharacters : IWakfuCharacters
                 Nation = row.GetInt32(11),
                 Order = row.GetInt32(12),
                 IsNew = row.GetBoolean(13),
+                Change = row.GetInt32(14),
             });
         return characters;
     }
@@ -126,13 +133,24 @@ public sealed class SqliteCharacters : IWakfuCharacters
         using SqliteCommand command = db.CreateCommand();
         command.CommandText =
             """
-            UPDATE WakfuCharacters SET Name = $name, Appearance = $appearance, World = $world, X = $x, Y = $y,
+            UPDATE WakfuCharacters SET Name = $name, Breed = $breed, Change = $change, Appearance = $appearance, World = $world, X = $x, Y = $y,
                 Altitude = $altitude, Direction = $direction, Experience = $experience, Nation = $nation, IsNew = $new
             WHERE Id = $id
             """;
         Bind(command, character);
         command.Parameters.AddWithValue("$id", character.Id);
+        command.Parameters.AddWithValue("$breed", character.Breed);
+        command.Parameters.AddWithValue("$change", character.Change);
         command.ExecuteNonQuery();
+    }
+
+    public bool IsTaken(string name)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM WakfuCharacters WHERE Name = $name";
+        command.Parameters.AddWithValue("$name", name);
+        return command.ExecuteScalar() is > 0L;
     }
 
     public bool Delete(long accountId, long characterId)

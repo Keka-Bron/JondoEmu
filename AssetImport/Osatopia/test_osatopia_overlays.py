@@ -13,6 +13,13 @@ class OverlayReferences(unittest.TestCase):
         self.assertEqual(check_signatures(self.original), "original")
         self.assertEqual(check_signatures(self.original | self.changes), "restorations")
 
+    def test_league_overlays_stay_together(self):
+        league = read(HERE / "overlays-league.json")
+        self.assertEqual(check_signatures(self.original | league), "league")
+        for key in league:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_signatures(self.original | league | {key:self.original[key]})
+
     def test_partial_upgrades_fail_in_both_directions(self):
         changes = list(self.changes.items())
         for mask in range(1, (1 << len(changes)) - 1):

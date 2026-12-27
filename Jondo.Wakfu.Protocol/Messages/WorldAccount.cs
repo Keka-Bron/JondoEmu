@@ -19,6 +19,7 @@ public sealed record WorldAccount(long AccountId, string Login, string Nickname,
     /// <summary>One bit for each staff right.</summary>
     private const int RightWords = 4;
 
+    public bool Staff { get; init; }
     public long SubscriptionEnd { get; init; }
 
     public IReadOnlyDictionary<AccountFlag, long> Flags { get; init; } = new Dictionary<AccountFlag, long>();
@@ -33,7 +34,7 @@ public sealed record WorldAccount(long AccountId, string Login, string Nickname,
             .Byte(0)
             .Long(SubscriptionEnd);
         for (int word = 0; word < RightWords; word++)
-            main.Int(0);
+            main.Int(Staff && word == 1 ? 1 : 0); // STAFF (32). No general administrator rights.
         main.ShortText(Login).ShortText(Nickname).Int(Community);
         main.Int(0);
         main.Long(0).Long(0);

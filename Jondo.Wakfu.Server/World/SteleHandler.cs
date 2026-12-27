@@ -39,12 +39,12 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
     // Share one reproducible layout across instances. The official monthly seed is not public.
     internal static Stele Monthly(Stele stele, DateTimeOffset date)
     {
-        if (stele.Tiers.Count < 2)
+        if (!stele.Rotates || stele.Tiers.Count < 2)
             return stele;
         var pool = stele.Tiers.SelectMany(tier => tier.Choose).DistinctBy(reward => reward.Id).OrderBy(reward => reward.Id).ToArray();
         if (pool.Length < stele.Tiers.Count)
             return stele;
-        var month = date.UtcDateTime;
+        var month = GameCalendar.Day(date);
         var random = new Random((month.Year * 12 + month.Month) * 1009 + stele.Id);
         random.Shuffle(pool);
         var tiers = stele.Tiers.OrderBy(tier => tier.Weight).ToArray();
@@ -109,11 +109,19 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
         return cost;
     }
 
+    /// <summary>What its row asks of the run, and nothing else: only those of the competitive dungeons ask for a level.</summary>
+    internal static bool Accepts(Stele stele, DungeonRun run) => stele.When.Trim() switch
+    {
+        "" => true,
+        "GetInstanceLevelMax() > 0" => run.Competitive,
+        _ => false,
+    };
+
     private async Task WakeAsync(WakfuConnection client, SteleRequest asked)
     {
         if (client is not { Character: { } character, Belongings: { } belongings, Run: { Stele: null } run } || items.IsBusy(client)
             || Beside(client) is not { } element || Of(element) is not { } stele || stele.Id != asked.SteleId
-            || !run.Competitive || !travels.Leads(client) || travels.Fighting(client)
+            || !Accepts(stele, run) || travels.Fighting(client)
             || run.Dungeon.World != character.Place.World)
         {
             log($"character {client.Character?.Id} cannot wake stele {asked.SteleId}");

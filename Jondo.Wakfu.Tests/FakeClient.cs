@@ -53,7 +53,7 @@ internal sealed class FakeClient : IDisposable
     /// <summary>Something it has been given: it comes among the changes of the bags, or of what is for quests.</summary>
     public Task<WireReader> WaitForItemAsync() => WaitForAnyAsync("InventoryChanges", "QuestItemChanges", "AccountItemChanged");
 
-    private async Task<WireReader> WaitForAnyAsync(params string[] names)
+    internal async Task<WireReader> WaitForAnyAsync(params string[] names)
     {
         int[] wanted = [.. names.Select(name => (int)Profile.ToClient[name])];
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));

@@ -192,7 +192,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         [53] = 8202, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
     };
 
-    private const int Water = 2340;
+    private const int Water = 2340, Buckets = 5;
 
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
@@ -214,14 +214,14 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
                 CloseAsync(character.Place.World, element, TimeSpan.FromSeconds(chest.Rest));
             }
 
-            await items.GiveAsync(client, own, 1);
+            await items.GiveAsync(client, own, own == Water ? Buckets : 1);
             return;
         }
 
         await ChangeAsync(character.Place.World, element, Opened);
         TimeSpan rest = chest.Rest < 0 ? _forEver : TimeSpan.FromSeconds(Math.Max(chest.Rest, _shortest.TotalSeconds));
         CloseAsync(character.Place.World, element, rest);
-        IReadOnlyList<(int Item, int Quantity)> inside = Inside(character.Place, element);
+        IReadOnlyList<(int Item, int Quantity)> inside = Inside(character.Place, element, client.Run);
         foreach (var (item, quantity) in inside)
             await items.GiveAsync(client, item, quantity);
         if (inside.Count == 0)
@@ -239,11 +239,11 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// Ours, for the client does not say what the chests have in them: something of what the monsters that live nearest
     /// leave, each kind with its own luck. Where none lives there are some kamas.
     /// </summary>
-    private IReadOnlyList<(int Item, int Quantity)> Inside(Place place, WorldElement element)
+    private IReadOnlyList<(int Item, int Quantity)> Inside(Place place, WorldElement element, DungeonRun? run)
     {
         Monster[] around = [.. (population.Monsters?.In(place.World) ?? []).SelectMany(group => group.Monsters)
             .OrderBy(monster => Math.Abs(monster.Place.X - element.X) + Math.Abs(monster.Place.Y - element.Y)).Take(Draws).Select(monster => monster.Kind)];
-        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200);
-        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
+        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200, run);
+        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).Where(drop => !drop.Stele && Loot.Allows(drop, run, rift: false)).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
     }
 }

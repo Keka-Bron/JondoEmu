@@ -23,7 +23,10 @@ public sealed class LoginHandler(
         handlers["WorldTokenRequest"] = TicketAsync;
         handlers["WorldLogin"] = WorldAsync;
         handlers["ServerPingRequest"] = PingAsync;
-        handlers["HaapiApiKeyRequest"] = (_, _) => Task.CompletedTask;
+        handlers["HaapiApiKeyRequest"] = (client, _) =>
+            settings.PreviewShop && client.Account is { IsSimulated: false } && client.InWorld
+                ? client.SendAsync(new CatalogSession(DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds()))
+                : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -113,7 +116,7 @@ public sealed class LoginHandler(
         log($"account {account.Id} came in");
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
-            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community)));
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = account.Staff && !account.IsSimulated }));
         await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
         await choice.SendListAsync(client, account);
     }

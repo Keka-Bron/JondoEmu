@@ -40,7 +40,15 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public Builds.CharacterBuilds? Builds { get; set; }
 
     /// <summary>What its character is seen with besides what it wears.</summary>
-    public OutfitSheet Outfit { get; set; } = OutfitSheet.None;
+    public OutfitSheet Outfit
+    {
+        get => ModeratorId is long id && Character?.Id == id && Account is { Staff: true, IsSimulated: false }
+            ? _outfit with { Costume = 27345, Title = 138, ShowsHat = false }
+            : _outfit;
+        set => _outfit = value;
+    }
+    private OutfitSheet _outfit = OutfitSheet.None;
+    internal long? ModeratorId { get; set; }
 
     /// <summary>Whether its character is on its mount.</summary>
     public bool Rides { get; set; }
@@ -58,6 +66,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
     /// <summary>Where the last one it has talked to is.</summary>
+    internal (long Character, World.Place At)? ModuleOffer { get; set; }
     public World.Place TalksTo { get; set; }
 
     /// <summary>The emote it is doing; null when none.</summary>
@@ -111,6 +120,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public void StepOut()
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
+        ModuleOffer = null;
+        ModeratorId = null;
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
         (Rides, LikesToRide, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, false, 100);
         States.Clear();

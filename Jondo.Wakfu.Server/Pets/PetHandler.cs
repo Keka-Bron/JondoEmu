@@ -112,7 +112,7 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
             || belongings.KindOf(food) is not { } kind || asked.Quantity <= 0 || asked.Quantity > food.Quantity)
             return;
         int Gives(int use) => kind.Actions.FirstOrDefault(action => action.Kind == use) is { Values: [var value, ..] } && int.TryParse(value, out int number) ? number : 0;
-        if (food.Locked || belongings.Find(asked.Pet)?.Pet is null)
+        if (belongings.Find(asked.Pet)?.Pet is null)
             return;
         await ChangeAsync(client, asked.Pet, (its, pet) => PetCare.Later(its, pet, clock.GetUtcNow()), hungry: true);
         if (client.Belongings != belongings || belongings.Find(food.Uid) != food)
@@ -143,7 +143,7 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
                 return null;
             if (dye != kind.Dyes[0])
             {
-                spent = bags.Bags.SelectMany(b => bags.In(b.Uid)).FirstOrDefault(i => i.Kind == dye && !i.Locked);
+                spent = bags.Bags.SelectMany(b => bags.In(b.Uid)).Where(i => i.Kind == dye).MinBy(i => i.Locked);
                 if (spent == null)
                     return null;
             }

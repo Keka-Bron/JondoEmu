@@ -50,7 +50,7 @@ public sealed partial class NationHandler
             : who.Nation != nation ? MinisterNamed.Foreigner
             : who.Id == character.Id || ministers.Values.Contains(who.Id) ? MinisterNamed.HasRank
             : ministers.ContainsKey(asked.Rank) ? MinisterNamed.Occupied
-            : store.ScoresOf(who.Id).GetValueOrDefault(nation) < ToVote ? MinisterNamed.NotEnough : MinisterNamed.None;
+            : store.Suspended(nation, who.Id, ElectionAt(nation)) || store.ScoresOf(who.Id).GetValueOrDefault(nation) < ToVote ? MinisterNamed.NotEnough : MinisterNamed.None;
         if (problem != MinisterNamed.None)
         {
             await client.SendAsync(new MinisterNamed(asked.Name, asked.Rank, problem));
@@ -65,7 +65,8 @@ public sealed partial class NationHandler
     {
         if (client.Character is not { } character || !_asked.TryRemove(character.Id, out var asked) || asked != (character.Nation, rank))
             return;
-        if (!yes || store.Ministers(asked.Nation).ContainsKey(rank))
+        if (!yes || store.Governor(asked.Nation) == null || store.Suspended(asked.Nation, character.Id, ElectionAt(asked.Nation))
+            || store.Ministers(asked.Nation).ContainsKey(rank))
         {
             if (population.Everybody().FirstOrDefault(each => each.Character?.Id == store.Governor(asked.Nation)?.CharacterId) is { } governor)
                 await governor.SendAsync(new MinisterNamed(character.Name, rank, yes ? MinisterNamed.Occupied : MinisterNamed.Refuses));
@@ -95,7 +96,15 @@ public sealed partial class NationHandler
     {
         if (client.Character is not { Nation: not 0 and var nation } character || store.Governor(nation) is null)
             return;
-        store.Opine(nation, character.Id, Math.Sign(opinion));
+        if (client.Account is { } account && !client.IsSimulated && !VotingNow(nation)
+            && store.Review(nation, account.Id, opinion, clock.GetUtcNow()))
+        {
+            foreach (var invitation in _asked.Where(pair => pair.Value.Nation == nation))
+                _asked.TryRemove(invitation.Key, out _);
+            await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
+            await TellAsync(nation, GovernmentOf(nation));
+            return;
+        }
         await client.SendAsync(GovernmentOf(nation));
     }
 

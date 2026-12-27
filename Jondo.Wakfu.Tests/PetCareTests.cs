@@ -125,6 +125,7 @@ public sealed class PetCareTests
         await Changed("PetFeedRequest", new WireWriter().Long(pet.Uid).Long(food.Uid).Int(3), pet.Uid);
         Assert.Equal(2, Item(Meal).Quantity);
         Assert.Equal(50, Item(Pet).Pet!.Experience);
+        server.Parts.Population.Everybody().Single().Belongings!.Lock([Item(dyed.Dyes[1]).Uid], true);   // it can be used up all the same
         await Changed("PetDyeRequest", new WireWriter().Long(dyeable.Uid).Int(dyed.Dyes[1]), dyeable.Uid);
         Assert.Equal(dyed.Dyes[1], Item(dyed.Item).Pet!.Dye);
         Assert.DoesNotContain(db.Of(owner), i => i.Kind == dyed.Dyes[1]);

@@ -5,7 +5,10 @@ public sealed record FeatMember(long Character, long Account, long Guild, int Br
 
 /// <summary>A dungeon done in competition: how hard, how fast and by whom.</summary>
 /// <param name="Turns">Those of all its fights, and those of the one with its boss.</param>
-public sealed record DungeonFeat(long Id, int Dungeon, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<FeatMember> Members);
+public sealed record DungeonFeat(long Id, int Dungeon, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<FeatMember> Members)
+{
+    public long Score { get; init; }
+}
 
 /// <summary>Where the best runs of the dungeons are kept.</summary>
 public interface IWakfuFeats

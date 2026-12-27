@@ -154,8 +154,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             || (population.Monsters?.OfActor(asked.Monster) ?? population.Monsters?.OfActor(asked.Monster, fallen: true)) is not { } group)
             return;
         WorldMonster monster = group.Monsters.First(each => each.Id == asked.Monster);
-        MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && each.Dead == monster.Fallen);
-        if (trap.Id == 0 || group.Fighting || monster.Trapped || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
+        MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && each.IsOf(monster.Fallen));
+        if (trap.Id == 0 || group.Fighting || monster.Taken.Contains(trap.Id) || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
             || Math.Max(Math.Abs(place.X - monster.Place.X), Math.Abs(place.Y - monster.Place.Y)) > MonsterReach)
         {
             log($"character {character.Id} cannot get {asked.Collect} of monster {monster.Kind.Id}");
@@ -171,14 +171,15 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await population.TellAroundAsync(client, new MonsterCollectStarts(client.Character!.Id, monster.Id, trap.Id, 0) { State = Occupation.Ends });
         lock (monster)
         {
-            if (group.Fighting || monster.Trapped || !Within(client.Character.Place, monster.Place, MonsterReach)
-                || population.Monsters?.OfActor(monster.Id) != group)
+            if (group.Fighting || !Within(client.Character.Place, monster.Place, MonsterReach)
+                || population.Monsters?.OfActor(monster.Id, monster.Fallen) != group)
                 return;
-            monster.Trapped = true;
+            if (!monster.Taken.Add(trap.Id))
+                return;
         }
         await population.Monsters!.TellTrappedAsync(group, monster);
         foreach (var (item, quantity) in _loot.GetValueOrDefault(trap.LootList)?.Draw(Random.Shared) ?? [])
-            await items.GiveAsync(client, item, (await ShareAsync(client, item, quantity)).Own);
+            await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, trap.Craft, quantity))).Own, trap.Craft);
         await LearnAsync(client, trap.Craft, CraftExperience.Gain(LevelOf(client, trap.Craft), trap.Level, trap.Ratio));
         await quests.GatheredAsync(client, trap.Id);
     }
@@ -240,7 +241,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     }
 
     private static bool HasAll(WakfuConnection client, Recipe recipe) =>
-        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Available(each.Key) >= each.Value);
+        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Count(each.Key) >= each.Value);
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
@@ -337,7 +338,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         }
         var local = Conditions(cell, Fields.KindOf(seed.Kind));
-        if (await Fields.PlantAsync(seed.Kind, cell, character.Id) is not { } planted)
+        if (await Fields.PlantAsync(seed.Kind, cell, character.AccountId) is not { } planted)
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
             return;
@@ -369,7 +370,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             {
                 int count = extra > 0 && list.Entries.Any(entry => entry.Item == item && entry.List is null && entry.Fewest == 1 && entry.Most == 3)
                     ? Random.Shared.Next(1, 4 + extra) : quantity;
-                await items.GiveAsync(client, item, (await ShareAsync(client, item, count)).Own);
+                await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, collect.Craft, count))).Own, collect.Craft);
             }
         }
         await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));
@@ -401,7 +402,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return true;
         }
 
-        await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each));
+        await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each), making: true);
         await quests.MadeAsync(client, recipe, level);
         return true;
     }
@@ -409,10 +410,21 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
 
-    private async Task LearnAsync(WakfuConnection client, int craft, long gained)
+    /// <summary>What somebody wears, has eaten or has drunk adds to its work, in hundredths; see <see cref="EffectAction.MoreGathered"/>.</summary>
+    public Func<WakfuConnection, int, int, int> Bonus { get; set; } = (_, _, _) => 0;
+
+    /// <summary>What is gathered with that: a part of one more is a chance of it.</summary>
+    private int More(WakfuConnection client, int craft, int count)
+    {
+        double all = count * (1 + Math.Max(0, Bonus(client, EffectAction.MoreGathered, craft)) / 100d);
+        return (int)all + (Random.Shared.NextDouble() < all - Math.Floor(all) ? 1 : 0);
+    }
+
+    private async Task LearnAsync(WakfuConnection client, int craft, long gained, bool making = false)
     {
         if (craft == 0 || gained <= 0)
             return;
+        gained += gained * Math.Max(0, Bonus(client, making ? EffectAction.MoreLearntMaking : EffectAction.MoreLearntGathering, craft)) / 100;
         gained = WakfuRules.More(gained, Rules().CraftExperienceBonusPercent);
         int before = LevelOf(client, craft);
         store.Add(client.Account!.Id, craft, gained);

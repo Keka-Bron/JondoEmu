@@ -99,6 +99,9 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
+    internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
+        ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
+
     internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this
@@ -932,7 +935,7 @@ public sealed partial class Fight
             return false;
         // Resolve final round effects before deciding survival, without
         // creating another wave after the rift has expired.
-        bool expired = roundEnded && NextWave is not null && _round >= RiftRounds;
+        bool expired = roundEnded && ((NextWave is not null && _round >= RiftRounds) || (_round >= 20 && Ogrest != null));
         bool players = Standing(0);
         if (players && !expired)
         {

@@ -275,10 +275,22 @@ public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool An
             yield return new AccountItemChanged(change);
     }
 
+    /// <summary>The client keeps a single change for each number: how many there are of something just put goes with its putting.</summary>
+    public static IReadOnlyList<ItemChange> Joined(IReadOnlyList<ItemChange> changes)
+    {
+        List<ItemChange> all = [];
+        foreach (ItemChange change in changes)
+            if (change is ItemCount count && all.FindLastIndex(each => each.Uid == change.Uid) is >= 0 and var at && all[at] is ItemPut put)
+                all[at] = put with { Item = put.Item with { Quantity = count.Quantity } };
+            else
+                all.Add(change);
+        return all;
+    }
+
     public void Write(WireWriter writer)
     {
         writer.Bool(Announced);
-        foreach (ItemChange change in Changes)
+        foreach (ItemChange change in Joined(Changes))
         {
             writer.Long(change.Uid);
             change.Write(writer);
@@ -293,7 +305,7 @@ public sealed record BagPutAway(long CharacterId, long Bag, IReadOnlyList<ItemCh
     public void Write(WireWriter writer)
     {
         writer.Long(CharacterId).Long(Bag);
-        foreach (ItemChange change in Changes)
+        foreach (ItemChange change in InventoryChanges.Joined(Changes))
         {
             writer.Long(change.Uid);
             change.Write(writer);

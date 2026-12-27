@@ -9,6 +9,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     /// <summary>The hero that is asked about, with what it carries and wears, when it is not the character that its player leads.</summary>
     public (Characters.WakfuCharacter Character, Items.Belongings? Bags, Builds.CharacterBuilds? Builds)? Hero { get; init; }
 
+    internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
     /// <summary>Whether somebody has begun a craft: its client only knows of those.</summary>
@@ -62,6 +63,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "isachievementactive" => Yes(Has(first)),
             "isachievementcomplete" => Yes(log.Finished.ContainsKey(first)),
             "isachievementobjectivecomplete" => Yes(log.Goals.Contains(first)),
+            "getglobalvariable" when first == 2 && text == "ogrest_is_down" => Yes(OgrestDown()),
             "getachievementvariable" => text is null ? 0 : log.Variables.GetValueOrDefault(text),
             "getachievementcategoryrunningcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && !log.Finished.ContainsKey(quest.Id)),
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),

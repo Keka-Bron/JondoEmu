@@ -19,6 +19,27 @@ public sealed record CharacterCreationResult(int Code) : IToClient
     public void Write(WireWriter writer) => writer.Byte(Code);
 }
 
+/// <summary>What somebody may change of a character that is made already, all of it added together.</summary>
+public static class LookChange
+{
+    public const int Sex = 1, Name = 2, Colour = 4, Look = 8, Breed = 16, Everything = 127;
+
+    /// <summary>What changing of breed lets one do, with two marks more that nothing in the client asks about.</summary>
+    public const int NewBreed = Everything - Name;
+}
+
+/// <summary>The client is told to wait: the window where characters are made comes next.</summary>
+public sealed record LookChangeWait(int Change) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Short(Change);
+}
+
+/// <summary>Opens the window where characters are made with one that is made already. What it answers is a creation with its number.</summary>
+public sealed record LookChangeStarts(long CharacterId, string Name, int Change) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).ShortText(Name).Short(Change).Byte(0);
+}
+
 public sealed record CharacterRenameResult(int Code, string Name) : IToClient
 {
     public void Write(WireWriter writer) => writer.Byte(Code).LongText(Name);

@@ -129,7 +129,7 @@ namespace Jondo.Unity.Server.Handlers
             var dungeon = DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0 || dungeon.Required.Count == 0) return false;
 
-            return dungeon.Required.All(r => FindInBag(session, r.Item, r.Count) == 0);
+            return !ServerSettings.Current.UnlimitedDungeonKeys && dungeon.Required.All(r => FindInBag(session, r.Item, r.Count) == 0);
         }
 
         /// <summary>Those replies without the guardian's key and keyring ones that could not open his door now, on any line of his.</summary>
@@ -228,7 +228,7 @@ namespace Jondo.Unity.Server.Handlers
                 await Quests.OnKeyHandedOverAsync(session, state.OpenDialogueNpcId, item);
             }
 
-            if (method == EntryMethod.Keyring)
+            if (method == EntryMethod.Keyring && !ServerSettings.Current.UnlimitedDungeonKeys)
                 Console.WriteLine($"[Dungeon] {dungeon.Name}: goes in with the keyring. The free entry " +
                                   $"comes back on {DungeonKeyring.NextReset(DateTime.Now):dd/MM}.");
 
@@ -769,6 +769,22 @@ namespace Jondo.Unity.Server.Handlers
         {
             uid = 0;
             item = 0;
+
+            if (ServerSettings.Current.UnlimitedDungeonKeys)
+            {
+                // The door asks for nothing, but a quest that wants this key handed to the keeper
+                // still takes it: with no key changing hands its objective would never tick.
+                if (method == EntryMethod.Key)
+                    foreach (var (wanted, count) in dungeon.Required)
+                    {
+                        if (!Quests.AwaitsKey(session, session.State.OpenDialogueNpcId, wanted)) continue;
+                        uid = FindInBag(session, wanted, count);
+                        if (uid == 0) continue;
+                        item = wanted;
+                        break;
+                    }
+                return method == EntryMethod.Key || dungeon.OnKeyring;
+            }
 
             if (method == EntryMethod.Keyring)
                 return dungeon.OnKeyring && freeEntry && TryTheKeyring(session, out item);

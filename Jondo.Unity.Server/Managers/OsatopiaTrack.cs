@@ -18,6 +18,15 @@ internal static class OsatopiaTrack
     private static Step[] steps = [];
     private static readonly Dictionary<int, int> opponents = new();
 
+    internal static void LoadSeventh(JsonElement rows)
+    {
+        var list = rows.Deserialize<Step[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        if (list == null || !list.Select(s => (s.Badge,s.Score,s.Item)).SequenceEqual(new[]
+            { (2906,20,26840), (2914,120,26861), (2928,540,26903), (2942,1160,26942), (2956,1860,26986) }))
+            throw new JsonException("Invalid VII Tempoton track");
+        steps = list.Select(s => new Step(s.Badge,s.Score,s.Item,0,0,0,0,[])).ToArray();
+    }
+
     internal static void Load(JsonElement rows)
     {
         var list = rows.Deserialize<Step[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -115,19 +124,72 @@ internal static class OsatopiaTrack
         session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
     }
 
+    // The historic carriage interaction is absent on 3.6. Use the same
+    // outdoor map and verify each distinct item inside the claim transaction.
+    internal static bool ClaimMiaou(SqliteConnection db, long character, long map,
+                                     int[] required, long uid, string effects)
+    {
+        if (map != 189531147 || required.Length != 150 || required.Contains(26988) ||
+            required.Distinct().Count() != 150) return false;
+        using var tx = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("$c",character);
+        cmd.Parameters.AddWithValue("$bag",Equipment.Bag);
+        cmd.CommandText = "SELECT DISTINCT Gid FROM CharacterItems WHERE CharacterId=$c AND Position=$bag AND Quantity>0";
+        var owned = new HashSet<int>();
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read()) owned.Add(reader.GetInt32(0));
+        if (owned.Contains(26988) || !required.All(owned.Contains)) return false;
+        cmd.CommandText = "INSERT INTO CharacterAchievementCounters(CharacterId,Kind,Key,Count) " +
+            "VALUES($c,'Ot',26988,1) ON CONFLICT(CharacterId,Kind,Key) DO NOTHING";
+        if (cmd.ExecuteNonQuery()!=1) return false;
+        cmd.Parameters.AddWithValue("$uid",uid);
+        cmd.Parameters.AddWithValue("$effects",effects);
+        cmd.CommandText = "INSERT INTO CharacterItems(CharacterId,Uid,Gid,Position,Quantity,Effects) VALUES($c,$uid,26988,$bag,1,$effects)";
+        if (cmd.ExecuteNonQuery()!=1) return false;
+        tx.Commit();
+        return true;
+    }
+
+    internal static async Task MiaouAsync(GameSession session, int[] required)
+    {
+        if (session.State.IsInFight || session.State.FightId!=0 || session.CharacterId<=0 ||
+            !DatabaseManager.TryGetItemTemplateEffects(26988,out var effects)) return;
+        long uid = DatabaseManager.NextItemUid();
+        bool paid;
+        using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        {
+            db.Open();
+            paid = ClaimMiaou(db,session.CharacterId,session.State.MapId,required,uid,effects);
+        }
+        if (!paid) return;
+        session.State.AchievementTallies[("Ot",26988)]=1;
+        var item = Equipment.Add(session,uid,26988,1,Equipment.Bag,effects);
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+        session.State.ItemsArrived[26988] = DateTimeOffset.UtcNow;
+        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+            InventoryMessages.FromCatalogue.InventoryItem(item,session.State.Language)));
+        await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained,1,26988));
+    }
+
     internal static async Task CheckAsync(GameSession session)
     {
         if (!OsatopiaSeason.Enabled || steps.Length == 0 || session.CharacterId <= 0) return;
-        await LeagueAsync(session);
+        if (steps[0].Special != 0) await LeagueAsync(session);
         int score = Equipment.HowMany(session, 20763);
         foreach (var step in steps)
         {
             if (Achievements.Tally("Ot", step.Badge) == 0 && score >= step.Score)
                 await Grant(step, false);
-            if (Achievements.Tally("Ot", step.Badge) != 0 && Achievements.Tally("Ot", step.Special) == 0 &&
+            if (step.Special != 0 && Achievements.Tally("Ot", step.Badge) != 0 && Achievements.Tally("Ot", step.Special) == 0 &&
                 Equipment.HowMany(session, step.Proof) > 0)
                 await Grant(step, true);
         }
+
+        if (steps[0].Special == 0 && session.State.MapId == 189531147 &&
+            Achievements.Tally("Ot",26988) == 0)
+            await MiaouAsync(session, OsatopiaDeck.CollectionForMiaou());
 
         async Task Grant(Step step, bool kroma)
         {

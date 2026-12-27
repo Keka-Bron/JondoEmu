@@ -50,6 +50,12 @@ internal sealed class MonsterCatalogue
         lock (Gate) return _current = Read(connection);
     }
 
+    /// <summary>Forgets the definitions: the next reader takes them from the world again (".reload").</summary>
+    internal static void Forget()
+    {
+        lock (Gate) _current = null;
+    }
+
     internal static MonsterCatalogue Read(SqliteConnection connection)
     {
         var catalogue = new MonsterCatalogue();

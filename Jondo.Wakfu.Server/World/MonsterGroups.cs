@@ -11,6 +11,25 @@ namespace Jondo.Wakfu.Server.World;
 /// </summary>
 public sealed class MonsterGroups : IAsyncDisposable
 {
+    internal Nations.IWakfuLands? LivingStore { get; init; }
+    internal sealed record SavedRare(int Breed, int Level, Place Home);
+
+    private void RestoreLiving(long world)
+    {
+        if (LivingStore == null) return;
+        foreach (var (id, pack) in LivingStore.Living(world))
+        {
+            var members = System.Text.Json.JsonSerializer.Deserialize<SavedRare[]>(pack);
+            if (members is not { Length: > 0 } || members.Any(m => m.Home.World != world || !_kinds.ContainsKey(m.Breed)))
+                continue;
+            var at = members[0].Home;
+            var area = new MonsterArea(world, at.X, at.Y, 0, 1, [.. members.Select(m => m.Breed)]) { Passing = true };
+            var group = new MonsterGroup(--_lastId, area, [.. members.Select(m => new WorldMonster(--_lastId, _kinds[m.Breed], m.Level, m.Home))]) { LivingId = id };
+            _groups.Add(group);
+            foreach (var monster in group.Monsters) _byActor[monster.Id] = group;
+        }
+    }
+
     /// <summary>How long a beaten group is away before another takes its place.</summary>
     public static readonly TimeSpan Away = TimeSpan.FromSeconds(60);
 
@@ -77,7 +96,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>Ours: how long the bodies of those beaten are there.</summary>
-    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(5);
 
     /// <summary>The bodies of a group that was beaten stay where it was for a while, if there is anything to get of them.</summary>
     public async Task LeaveBodiesAsync(MonsterGroup beaten)
@@ -196,6 +215,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
+            if (group.LivingId != 0 && _groups.Contains(group)) LivingStore?.RemoveLiving(group.LivingId);
             if (!_groups.Remove(group))
                 return Task.CompletedTask;
             Hide(group, news);
@@ -219,7 +239,13 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
-        monster.Trapped ? monster.Kind.Collects.Where(collect => collect.Dead == monster.Fallen).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
+        TakenOf(monster).Select(collect => new MonsterOffers(monster.Id, collect, Still: false));
+
+    private static int[] TakenOf(WorldMonster monster)
+    {
+        lock (monster)
+            return [.. monster.Taken];
+    }
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public int Count(long world, IReadOnlyCollection<int> kinds)
@@ -248,7 +274,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         ? BringAsync(new MonsterArea(place.World, place.X, place.Y, 2, 1, kinds) { Passing = true, Biggest = 2 }) : Task.CompletedTask;
 
     /// <summary>Brings the groups of an area to the world, for a while or until they are beaten.</summary>
-    public async Task<IReadOnlyList<MonsterGroup>> BringAsync(MonsterArea area, long copy = 0)
+    public async Task<IReadOnlyList<MonsterGroup>> BringAsync(MonsterArea area, long copy = 0, bool rare = false)
     {
         List<(WakfuConnection, IToClient)> news = [];
         List<MonsterGroup> come = [];
@@ -258,6 +284,9 @@ public sealed class MonsterGroups : IAsyncDisposable
             for (int left = area.Groups; left > 0; left--)
                 if (Gather(area, copy) is { } group)
                 {
+                    if (rare && copy == 0 && LivingStore != null)
+                        group.LivingId = LivingStore.SaveLiving(area.World, System.Text.Json.JsonSerializer.Serialize(
+                            group.Monsters.Select(m => new SavedRare(m.Kind.Id, m.Level, m.Home))));
                     come.Add(group);
                     Show(group, news);
                 }
@@ -392,6 +421,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             return;
         foreach (var (old, _) in _empty.Where(each => each.Value + Kept < _clock.GetUtcNow()).ToList())
             Drop(old);
+        if (copy == 0) RestoreLiving(world);
         foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
                 Gather(area, copy);

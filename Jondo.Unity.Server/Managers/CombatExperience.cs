@@ -97,7 +97,7 @@ namespace Jondo.Unity.Server.Managers
         /// says 110 and a fight pays × 1.10, not × 1.05 × 1.05. A capture's level 200 character
         /// had 110 where every other had 105 (RewardFormula): the figure is the character's.
         /// </remarks>
-        public static int BonusPercent(SessionState state) => CharacterBonusPercent + ItemBonusPercent(state);
+        public static int BonusPercent(SessionState state) => CharacterBonusPercent + ItemBonusPercent(state) + OsatopiaSeason.ExperiencePercent(state.CharacterId);
 
         /// <summary>Whether a character's alliance holds the prism of the subarea of a map.</summary>
         public static bool FightsUnderOwnPrism(long characterId, long mapId)

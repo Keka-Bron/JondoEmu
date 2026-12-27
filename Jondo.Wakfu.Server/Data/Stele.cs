@@ -15,6 +15,12 @@ public sealed record SteleTier(int Id, int Weight, int Choices, IReadOnlyList<St
 /// <param name="Prices">The activation cost, followed by the price per additional pick.</param>
 public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Quantity)> Prices, IReadOnlyList<SteleTrial> Trials, IReadOnlyList<SteleTier> Tiers)
 {
+    /// <summary>Whether what there is to choose changes from time to time.</summary>
+    public bool Rotates { get; init; }
+
+    /// <summary>Whether it only wakes for those who are there at the level of the dungeon.</summary>
+    public bool OnlyCompetitive => When.Contains("GetInstanceLevelMax");
+
     public static IReadOnlyDictionary<int, Stele> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Stele).Rows(Read, whole: true).ToDictionary(stele => stele.Id);
 
@@ -22,7 +28,7 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
     {
         int id = row.Int();
         row.Int();                                       // how it looks
-        row.Bool();
+        bool rotates = row.Bool();
         string when = row.Text();
         (int, int)[] first = Costs(row), second = Costs(row);
         SteleTrial[] trials = row.Many(() => new SteleTrial(row.Int(), row.Int(), row.Int()));
@@ -34,7 +40,7 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
             int limit = row.Short();
             var fixedBonus = Rewards(row);
             return new SteleTier(tier, weight, limit, Rewards(row), fixedBonus);
-        }));
+        })) { Rotates = rotates };
     }
 
     private static (int, int)[] Costs(RowReader row) => row.Many(() =>

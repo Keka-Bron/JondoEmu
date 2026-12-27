@@ -23,13 +23,13 @@ internal static class IvoryExchange
     internal static long[] Balances() => Enumerable.Range(1, 4)
         .Select(i => Achievements.Tally("Iv", i)).ToArray();
 
-    internal static string? Preview(long[] balances)
+    internal static string? Preview(long[] balances, string language = "en")
     {
         int total = balances.Sum(Coins);
         if (total == 0) return null;
         var costs = balances.Select((n, i) => (Amount: Coins(n) / 2 * IvoryColumns.Threshold, i))
             .Where(x => x.Amount > 0).Select(x => $"{x.Amount} ({IvoryColumns.Places[x.i].Name})");
-        return $"Champion des dragons • Échanger {string.Join(", ", costs)} Lumières contre {total} pièces draconiques. 120 par région sont réservées. Dialogue ouvert, écris .ivoire {total} pour confirmer.";
+        return Handlers.CommandTexts.Get(language, "ivory.offer", (object)string.Join(", ", costs), total);
     }
 
     internal static bool Pay(SqliteConnection db, long character, long[] balances, long uid, int previous, string effects)
@@ -83,13 +83,14 @@ internal static class IvoryExchange
 
     internal static async Task<bool> Confirm(GameSession session, string text)
     {
-        if (!text.TrimStart().StartsWith(".ivoire ", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!IvoryColumns.Active(DateTimeOffset.UtcNow) ||
+            !text.TrimStart().StartsWith(".ivoire ", StringComparison.OrdinalIgnoreCase)) return false;
         using var context = SessionContext.Push(session);
         var state = session.State;
         if (state.OpenDialogueNpcId != Champion || !Available(session, Champion, state.OpenDialogueMapId,
             state.OpenDialogueMessage) || !Matches(text, Balances().Sum(Coins)))
         {
-            await session.SendAsync(InfoMessages.Notice("Parle au Champion des dragons en [-2,0] et confirme le montant proposé dans son dialogue ouvert."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "ivory.where")));
             return true;
         }
         await Redeem(session);
@@ -113,6 +114,6 @@ internal static class IvoryExchange
             if (Coins(balances[i]) > 0)
                 session.State.AchievementTallies[("Iv", i + 1)] = balances[i] - Coins(balances[i]) / 2 * IvoryColumns.Threshold;
         await Equipment.ShowIvoryCoins(session, existing, uid, coins, effects);
-        await session.SendAsync(InfoMessages.Notice($"Champion des dragons • {coins} pièces draconiques reçues."));
+        await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "ivory.received", coins)));
     }
 }

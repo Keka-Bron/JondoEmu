@@ -66,9 +66,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await client.SendAsync(new KnownAccountItems(belongings.SharedItems));
         if (client.Belongings != belongings || client.Character?.Id != belongings.Owner || client.IsSimulated)
             return;
-        var pending = belongings.Pending();
-        client.Waiting.Clear();
-        await WaitingItems.ShowAsync(client, pending);
+        // Its client keeps them from one world to the next, and would add again those it is told of twice.
+        await WaitingItems.ShowAsync(client, [.. belongings.Pending().Where(item => client.Waiting.All(each => each.Uid != item.Uid))]);
     }
 
     public long Kamas(long account) => store.Kamas(account);
@@ -196,6 +195,23 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, announced) { CharacterId = character });
         return left <= 0 ? quantity : quantity - left + await GiveAsync(client, kind, left, announced);
+    }
+
+    /// <summary>Gives a player what it has gathered. Of a seed it had none of, its client makes a shortcut.</summary>
+    public async Task GiveGatheredAsync(WakfuConnection client, int kind, int quantity, int craft)
+    {
+        if (client.Belongings is not { } belongings || quantity is <= 0 or > sbyte.MaxValue || Book?.Items.GetValueOrDefault(kind) is not { } item
+            || !item.Actions.Any(action => action.Kind == ItemUses.Use.Seed) || !belongings.HasRoom(new OwnedItem(0, belongings.Owner, kind), quantity))
+        {
+            await GiveAsync(client, kind, quantity);
+            return;
+        }
+
+        IReadOnlyList<ItemChange> news = InventoryChanges.Joined(belongings.Add(kind, quantity, out _));
+        if (news.Where(change => change is not ItemPut).ToArray() is { Length: > 0 } more)
+            await client.SendAsync(new InventoryChanges(more, Announced: true));
+        if (news.OfType<ItemPut>().ToArray() is { Length: > 0 } fresh)
+            await client.SendAsync(new CollectDone(craft, fresh));
     }
 
     /// <summary>Takes something from a player; false, and nothing done, when it does not have so many.</summary>

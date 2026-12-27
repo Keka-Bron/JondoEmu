@@ -5,6 +5,29 @@ namespace Jondo.Unity.Tests.Quests;
 
 public sealed class TemporisProspectingTests
 {
+    [Theory]
+    [InlineData(32,"",150)]
+    [InlineData(33,"Mt=0",175)]
+    [InlineData(34,"Mt=1",200)]
+    public void RotationUsesServerDayAndRejectsMismatchedEffects(int id,string criterion,int multiplier)
+    {
+        AlterationCatalogue.Definition Get(int n) => new(id,9,0,criterion,
+            [new Equipment.ItemEffect(2867,multiplier,1440,0)]);
+        Assert.Equal(id, OsatopiaSeason.Calendar("",Day,[id,0],Get));
+        Assert.Equal(0, OsatopiaSeason.Calendar("2023-10-02=0",Day,[id],Get));
+        Assert.Equal(0, OsatopiaSeason.Calendar("","2023-10-03",[id,0],Get));
+        Assert.Equal(0, OsatopiaSeason.Calendar("",Day,[id],_=>Row(id,criterion,multiplier)));
+    }
+
+    [Fact]
+    public void LockedRanksStayUnavailable()
+    {
+        var skill=new OsatopiaTrainers.Skill(26104,9,false,[new(60,1),new(100,2),new(150,3),new(190,4)]);
+        Assert.Equal(0,skill.At(59));
+        Assert.Equal(1,skill.At(60));
+        Assert.Equal(4,skill.At(200));
+    }
+
     const string Day = "2023-10-02";
 
     private static AlterationCatalogue.Definition Row(int id, string criterion, int pp, int minutes = 1440)

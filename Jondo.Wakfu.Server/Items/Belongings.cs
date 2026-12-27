@@ -390,7 +390,7 @@ public sealed partial class Belongings
         var preview = new Belongings(this);
         if (supply != null)
         {
-            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Locked || supply.Quantity < count || Find(supply.Uid) != supply)
+            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Quantity < count || Find(supply.Uid) != supply)
                 return false;
             news.AddRange(preview.Remove(supply.Uid, count));
         }
