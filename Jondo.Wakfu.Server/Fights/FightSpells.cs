@@ -120,14 +120,29 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
     /// <summary>The blows an enemy next to the caster takes from an effect and from those inside it.</summary>
     internal static int PowerOf(SpellEffect effect, int level, Func<SpellEffect, IEnumerable<SpellEffect>> within, int deep = Deepest)
     {
+        bool Allows(SpellEffect row) => Criterion.Holds(row.Criterion, (name, _) => name switch
+        {
+            "getlevel" => level, "isenemy" or "isennemy" or "getdistancebetweencasterandtarget" => 1, _ => 0,
+        });
         if (deep == 0 || effect.Critical || !effect.IsAt(level) || (effect.Targets & (EffectTargets.Caster | EffectTargets.Allies)) != 0
-            || !Criterion.Holds(effect.Criterion, (name, _) => name switch
-            {
-                "getlevel" => level, "isenemy" or "isennemy" or "getdistancebetweencasterandtarget" => 1, _ => 0,
-            }))
+            || !Allows(effect))
             return 0;
         if (effect.DamageElement is not null)
             return effect.Values.Count is 1 or 2 ? effect.Values[0].Rounded(level) : 0;
+        if (effect.Action == EffectAction.Group && effect.Values.Count >= 4
+            && effect.Values[0].Rounded(level) == 1 && effect.Values[3].Rounded(level) == 1)
+        {
+            double weight = 0, power = 0;
+            foreach (var child in within(effect).Where(child => child.IsAt(level)))
+            {
+                double chance = child.Chance.At(level);
+                if (chance <= 0 || !Allows(child))
+                    continue;
+                weight += chance;
+                power += chance * PowerOf(child, level, within, deep - 1);
+            }
+            return weight > 0 ? (int)Math.Ceiling(power / weight) : 0;
+        }
         if (effect.Action == EffectAction.GroupSomeByLot)
         {
             // Estimate the draw without consuming the fight's random numbers.

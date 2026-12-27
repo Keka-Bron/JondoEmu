@@ -14,6 +14,44 @@ public sealed class MonsterMindTests
     };
 
     [Fact]
+    public void One_weighted_draw_always_selects_one_eligible_blow_and_estimates_its_mean()
+    {
+        var draw = Does(EffectAction.Group, Enemy, 1, 1, 1, 1);
+        var light = Does(EffectKind.FireDamage, Enemy, 1) with { Chance = new(25, 0) };
+        var heavy = Does(EffectKind.FireDamage, Enemy, 5) with { Chance = new(75, 0) };
+        var impossible = Does(EffectKind.FireDamage, Enemy, 50) with { Chance = new(0, 0) };
+        var excluded = heavy with { Criterion = "GetLevel() < 1" };
+        IEnumerable<SpellEffect> Pool(SpellEffect _) => [light, impossible, heavy, excluded];
+        var spell = Spell(draw) with { Inside = Pool };
+        var (fight, me, near, _) = Met(spell, (1, 0), (3, 0));
+        var run = new SpellRun(fight, spell);
+        HashSet<int> hits = [];
+        for (int i = 0; i < 16; i++)
+        {
+            int before = near.Health;
+            run.Go(me, near.Cell);
+            hits.Add(before - near.Health);
+        }
+        Assert.Equal([1, 5], hits.Order());
+        Assert.Equal(4, FightSpells.PowerOf(draw, 10, Pool));
+        Assert.Equal(0, FightSpells.PowerOf(draw, 10, _ => [impossible]));
+    }
+
+    [Theory]
+    [InlineData(true, 97)]
+    [InlineData(false, 100)]
+    public void A_weighted_draw_retries_a_missed_target_only_when_counting_successes(bool retry, int health)
+    {
+        var draw = Does(EffectAction.Group, Enemy, 1, retry ? 1 : 0, 1, 1);
+        var miss = Does(EffectKind.FireDamage, EffectTargets.InArea | EffectTargets.OtherAllies, 5);
+        var hit = Does(EffectKind.FireDamage, Enemy, 3) with { Chance = new(1, 0) };
+        var spell = Spell(draw) with { Inside = _ => [miss, hit] };
+        var (fight, me, near, _) = Met(spell, (1, 0), (3, 0));
+        new SpellRun(fight, spell).Go(me, near.Cell);
+        Assert.Equal(health, near.Health);
+    }
+
+    [Fact]
     public void Drawing_one_blow_does_not_count_every_blow_in_the_pool()
     {
         var draw = Does(EffectAction.GroupSomeByLot, Enemy, 1);

@@ -825,8 +825,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (byLot)
         {
             List<SpellEffect> able = [.. children.Where(child => Allows(child, scene, scene.Target))];
-            float all = able.Sum(child => child.Chance.At(scene.Level));
-            children = [.. able.Where(child => fight.Luck(100 * child.Chance.At(scene.Level) / all))];
+            if (most == 1)
+                children = WeightedOrder(able, scene.Level);
+            else
+            {
+                float all = able.Sum(child => child.Chance.At(scene.Level));
+                children = [.. able.Where(child => fight.Luck(100 * child.Chance.At(scene.Level) / all))];
+            }
         }
 
         if (group.Action == EffectAction.GroupSomeByLot)
@@ -837,8 +842,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         Fighter? created = null;
         foreach (SpellEffect child in children)
         {
-            if (most > 0 && count >= most)
-                break;
             if (!EffectAction.IsOnCells(group) && scene.Target is { } where) // it may have been moved by the one before
                 scene = scene with { Cell = where.Cell };
             var here = created is not null && child.Action == EffectAction.PutState ? scene with { Target = created } : scene;
@@ -848,6 +851,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             sum += done;
             if (!onlyDone || done.Done)
                 count++;
+            if (most > 0 && count >= most)
+                break;
         }
 
         return sum;
@@ -860,6 +865,28 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (stacks <= 0 && basis <= 0)
             return null;
         return basis + (ValueOf(effect, 8, level) ?? 1) * stacks;
+    }
+
+    // A single draw has one winner. Only a failed attempt in a group that
+    // counts successes asks for another draw, without the previous candidate.
+    private IEnumerable<SpellEffect> WeightedOrder(List<SpellEffect> pool, int level)
+    {
+        pool.RemoveAll(child => child.Chance.At(level) <= 0);
+        while (pool.Count > 0)
+        {
+            double remaining = pool.Sum(child => (double)child.Chance.At(level));
+            int index = 0;
+            while (index < pool.Count - 1)
+            {
+                float weight = pool[index].Chance.At(level);
+                if (fight.Luck((float)(100d * weight / remaining)))
+                    break;
+                remaining -= weight;
+                index++;
+            }
+            yield return pool[index];
+            pool.RemoveAt(index);
+        }
     }
 
     private IEnumerable<SpellEffect> Within(SpellEffect effect, int level) =>
