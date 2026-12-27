@@ -163,12 +163,19 @@ def verify(repo, archive_vii, archive, base_db, client):
             need(abs(a["flash"]*a["referenceUnity"]/a["referenceFlash"]-a["unity"]) <= 0.5,
                  "Inconsistent scale")
         tree = read(work / "VII/content/npcs/dialogues.json")["dialogues"]
-        for room in (241439745,241441793):
+        for room in (241439745,241441793,241443329):
             grants = {d["npc"]:(x["gives"],x["alsoGives"][0]) for d in tree
                       if d.get("map")==room and d["npc"] in range(6786,6790)
                       for line in d["lines"] for x in line["choices"] if x.get("completes")==18601}
             need(grants == {6786:(27206,26830),6787:(27208,26824),6788:(27209,26828),
                             6789:(27207,26826)}, "Starter rewards")
+        tree = read(work / "VIII/content/npcs/dialogues.json")["dialogues"]
+        for room in (241441793,241443329):
+            grants = {d["npc"]:x["gives"] for d in tree if d.get("map")==room
+                      for line in d["lines"] for x in line["choices"]
+                      if x.get("quest")==2490 and x.get("afterObjective")==18988
+                      and x.get("beforeObjective")==x.get("completes")==18989}
+            need(grants == {7197:28700,7198:28702,7199:28704,7200:28706}, "VIII starter rewards")
         reference = check_signatures(signatures)
         print(f"OK: 14 generated JSON files and 2 SQLite worlds ({reference}).")
         print("This checks reconstruction only. It does not start the client or verify gameplay.")

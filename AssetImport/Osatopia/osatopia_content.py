@@ -50,20 +50,27 @@ npc(6777,218105856,288,51045,{
  51045:[reply(68419,startsQuest=2456,params=[[34,2456]]),reply(68420,51046,quest=2456,holds=27068,holdsCount=5,completes=18595),reply(68421)],
  51046:[reply(68422)]
 })
-npc(7193,241441793,241,53248,{
+# Leave the guided path intact. Unity's skip button lands the character
+# in the Dofusarium after Darm's room. Reuse the same quest and one-time
+# reward gates so a starter cannot be picked twice across the two maps.
+temple,arrival=241441793,241443329
+def starter(n,cell,first,lines,where,gate):
+ npc(n,temple,cell,first,lines)
+ npc(n,arrival,where,first,lines,criterion=gate)
+starter(7193,241,53248,{
  53248:[reply(71556,53249)],53249:[reply(71555,53250)],53250:[reply(71554,53251)],
  53251:[reply(71553,53252)],53252:[reply(71552,startsQuest=2490,params=[[34,2490]])]
-})
-npc(7123,241441793,260,53196,{
+},268,'Qa!2490&Qf!2490')
+starter(7123,260,53196,{
  53196:[reply(71440,53197,quest=2490,beforeObjective=18988,completes=18988),reply(71439)],53197:[reply(71447,quest=2490)]
-})
+},327,'Qa=2490&Qo=18988')
 # Osatopia II intro. Explicitly tie the unique gift to the still open objective.
 def intro(r,link=0,**fields):
  return reply(r,link,quest=2490,**fields)
 for n,cell,msg,answer,gift in [(7197,200,53235,71540,28700),(7198,201,53246,71543,28702),
                                  (7199,202,53234,71546,28704),(7200,203,53247,71549,28706)]:
- npc(n,241441793,cell,msg,{msg:[intro(answer,afterObjective=18988,beforeObjective=18989,
-                                   completes=18989,gives=gift),reply(answer+1)]})
+ starter(n,cell,msg,{msg:[intro(answer,afterObjective=18988,beforeObjective=18989,
+                                   completes=18989,gives=gift),reply(answer+1)]},398+n-7197,'Qa=2490&Qo>18988&Qo=18989')
 npc(7123,154010883,385,53196,{
  53196:[intro(71557,53279,afterObjective=18989,beforeObjective=18990,completes=18990),
         intro(71611,53283,afterObjective=18990,beforeObjective=18992,criterion='PO>289,9&PO>1782,9',
@@ -576,7 +583,7 @@ extra('content/quests/criteria.json','criteria',[{'quest':2456,'criterion':'SC=5
 file='datos/quests_3.6.10.10.json'
 qa=read(file)
 qa['quests']['2456']['givers']=[[6777,218105856]]
-qa['quests']['2490']['givers']=[[7193,241441793]]
+qa['quests']['2490']['givers']=[[7193,temple],[7193,arrival]]
 qa['quests']['2491']['givers']=[[7123,192416776]]
 assert qa['objectives']['19000']['map']==191106048
 qa['objectives']['19000']['map']=192416776

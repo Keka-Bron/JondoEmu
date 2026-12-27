@@ -28,6 +28,10 @@ Au prochain démarrage, chaque édition activée est lancée dans un processus s
 
 Les dix quêtes ne constituent pas une saison complète. La sélection des six Altérés passe par le sac et les sorts. La collection graphique historique, la totalité des espèces, les sorts de classe saisonniers et la seconde difficulté de la Ligue restent hors de cette reconstruction.
 
+### Accès après le tutoriel
+
+Le bouton « Quitter le tutoriel » envoie le personnage au Dofusarium. Les deux profils y reprennent le choix du premier Altéré si le personnage l’a manqué ou interrompu dans les salles précédentes. Les emplacements sont une adaptation au trajet du client Unity. Le certificat de VII et les Altérés restent liés aux mêmes objectifs dans toutes les salles. Les PNJ disparaissent du Dofusarium après le choix. Régénérer les deux profils avec les scripts de cette version pour bénéficier de cet accès.
+
 ## Contrôle reproductible
 
 Depuis le dossier contenant ce fichier, avec Python 3.12. Remplacer les arguments en majuscules par les chemins locaux. Le premier ZIP est celui d’août 2023, le second celui de la version 2.69.3.9. Le dossier CLIENT doit contenir `Dofus_Data`. BASE_MONDE est une base de jeu Jondo sans import Osatopia.

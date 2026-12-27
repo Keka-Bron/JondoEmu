@@ -19,6 +19,12 @@ The Unity 3.6.10.11 client ran on isolated Windows test worlds. The last save in
 | VIII | [2493 · Rien n’est tout noir, ni tout blanc](https://www.dofuspourlesnoobs.com/rien-n-est-tout-noir-ni-tout-blanc.html) | 3150 | Completed the Pandala encounters, took Ehne’s route and deferred entry to the League. |
 | VIII | [2494 · En ligue et contre tous](https://www.dofuspourlesnoobs.com/en-ligue-et-contre-tous.html) | 3151 | Checked access after three and four guardians, retried the champion, then verified the three titles independently. |
 
+## Leaving the guided tutorial
+
+The original [VII guide](https://www.millenium.org/guide/392071.html) places adoption before Ganymède. The [VIII guide](https://www.dofuspourlesnoobs.com/bienvenue-en-osatopia.html) places the starter choice in the temple before the descent to Incarnam. The guided Unity tutorial uses different rooms. Its skip button sends the player to the Dofusarium (241443329), past both early encounters. Both seasonal imports also offer the pending adoption there. This placement is inferred from the Unity route. No classic tutorial data changes.
+
+Two new level-one Crâ characters used the skip button on separate worlds. In VII, one Manchouette and its deed were issued. Talking to Ganymède completed 2462 while starting 1631. Revisiting all three rooms exposed no repeat adoption. In VIII, the Envoy, Profèche and four choices appeared in order. Equipping Tapipou from inventory put it in slot one. On revisiting Darm's room, Flambourou offered only the exit reply. Profèche outside the temple advanced 2490 to the ingredient request. The test driver moved the characters between maps for the return visits and the trip to Incarnam.
+
 ## Repeatable Osaton exchange
 
 The three prospecting days were replayed on separate copies of the same VIII character. The previous day's completion was present. Each copy started with ten Osatons and no active prospecting reward. The operator supplied the day for the test. The tests used the actual NPC replies, collected a day-long alteration, and spoke to Sophrie again with enough currency to check a second payment was impossible. These extra runs still count as one quest.

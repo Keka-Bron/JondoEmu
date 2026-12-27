@@ -32,6 +32,7 @@ why=("INFERRED. VII only. Objectives 18601/18602, actors 5552 and 6786-89, "
      "https://teckium.fr/quetes-dofus/quete/2462-altere-go/")
 temple=241441793
 pen=241439745
+arrival=241443329
 forms=[
  # npc, message, choose, leave, deed, ask, description, back, close
  (6786,51124,68592,68589,27206,68601,51131,68602,68603),
@@ -53,7 +54,9 @@ def add(n,cell,msg,lines,criterion):
  # once Ganymede can actually answer. Keep an interrupted adoption recoverable
  # in Darm's room, with the same per-character quest and inventory guards.
  for room,where,gate in ((pen,244 if n==5552 else 284+n-6786,"Qo=19251&" if n==5552 else ""),
-                         (temple,cell,"")):
+                         (temple,cell,""),
+                         # Leaving the Unity tutorial lands here, bypassing both rooms.
+                         (arrival,268 if n==5552 else 398+n-6786,"")):
   if any(s["map"]==room and s["npc"]==n for s in sp["spawns"]):
    raise ValueError(f"Duplicate starter NPC {n} on {room}")
   sp["spawns"].append(dict(npc=n,map=room,cell=where,orientation=3,criterion=gate+criterion,why=why))
@@ -92,9 +95,14 @@ for msg,ack in [(57149,77750),(60660,83635)]:
 save("content/npcs/spawns.json",sp)
 save("content/npcs/dialogues.json",di)
 ob=read("content/quests/objectives.json")
-ob["bindings"].append(dict(quest=2462,objective=18602,kind="reply",replies=[83103,83104,77750,83635],npc=7581,afterObjectives=[18601],why=why))
+# A normal exchange with Ganymede should count even if the player already
+# started or finished 1631. Leave his existing replies and travel intact.
+dofusarium=next(r for r in di["dialogues"] if r["npc"]==7581 and r.get("map")==arrival)
+acknowledgements=[77751,83200,77755,77754,77745]
+assert set(acknowledgements) <= {c["reply"] for line in dofusarium["lines"] for c in line["choices"]}
+ob["bindings"].append(dict(quest=2462,objective=18602,kind="reply",replies=[83103,83104,77750,83635]+acknowledgements,npc=7581,afterObjectives=[18601],why=why))
 save("content/quests/objectives.json",ob)
 qt=read("datos/quests_3.6.10.10.json")
-qt["quests"]["2462"]["givers"]=[[5552,pen],[5552,temple]]
+qt["quests"]["2462"]["givers"]=[[5552,pen],[5552,temple],[5552,arrival]]
 save("datos/quests_3.6.10.10.json",qt)
 print('Temporis VII: four adoption choices with their corresponding summons')
