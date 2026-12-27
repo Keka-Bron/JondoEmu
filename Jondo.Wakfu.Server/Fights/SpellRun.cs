@@ -124,7 +124,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private Outcome Wait(SpellEffect effect, Scene scene, Fighter target)
     {
         int turns = effect.Turns.Rounded(scene.Level);
-        if (turns == 0)
+        if (turns == 0 && !effect.EndsWithTurn)
             return default;
         fight.Stay(new Lasting(fight.NextNumber(), effect, scene.Caster, effect.StaysOnCaster ? scene.Caster : target, turns)
         {
@@ -588,7 +588,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.Nothing when turns == 0 && !effect.EndsWithTurn:
                 fight.Play(caster, target, effect, scene.Cell);
                 return 0;
-            case EffectAction.Property or EffectAction.Nothing or EffectAction.LeastHealth when turns != 0:
+            case EffectAction.Property or EffectAction.Nothing or EffectAction.LeastHealth when turns != 0 || effect.EndsWithTurn:
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
