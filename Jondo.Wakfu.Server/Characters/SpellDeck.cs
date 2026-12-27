@@ -20,6 +20,7 @@ public static class SpellDeck
     /// <summary>The spells of a build: those the player has chosen, else the first of its breed.</summary>
     public static DeckSheet Of(SpellBook book, int breed, int level, Build build)
     {
+        level = build.LevelAt(level);
         Dictionary<int, Spell> own = book.Of(breed, level).ToDictionary(spell => spell.Id);
         // A saved build may have been made at another level. Keep the slots
         // and the saved build intact so a later change can restore the deck.

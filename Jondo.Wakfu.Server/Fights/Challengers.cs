@@ -117,7 +117,8 @@ public sealed class Challengers(
     public int HealthOf(WakfuCharacter character, CharacterBuilds? builds)
     {
         Bonuses more = builds?.Bonuses(items, abilities, book) ?? new Bonuses();
-        int health = breeds[character.Breed].At(FighterStat.Health, Experience.LevelAt(character.Experience)) + more[FighterStat.Health];
+        int level = Experience.LevelAt(character.Experience);
+        int health = breeds[character.Breed].At(FighterStat.Health, builds?.Current.LevelAt(level) ?? level) + more[FighterStat.Health];
         return Math.Max(1, Blow.Percent(health, 100 + more.MoreHealth));
     }
 
@@ -131,10 +132,10 @@ public sealed class Challengers(
 
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
-        int level = Experience.LevelAt(character.Experience);
         Breed breed = breeds[character.Breed];
         Bonuses more = builds?.Bonuses(items, abilities, book) ?? new Bonuses();
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, level, builds?.Current ?? new Build(0, character.Name));
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, Experience.LevelAt(character.Experience), builds?.Current ?? new Build(0, character.Name));
+        int level = deck.Level;
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat];
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {

@@ -58,12 +58,13 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         BuildSaved result = IsTooLate(client) ? BuildSaved.InFight
             : asked.Sheet.Index is < 0 or >= CharacterBuilds.Most || (known is null && level < MoreFrom) ? BuildSaved.TooSoon : BuildSaved.Ok;
         Task RefuseAsync(BuildSaved why) => client.SendAsync(NowOf(character, level, known ?? builds.Current, why)); // with how it still is, or the client goes on showing the other
-        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, level, deck))
+        Build build = (known ?? new Build(asked.Sheet.Index, asked.Sheet.Name)) with { Level = asked.Sheet.Level };
+        if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && (asked.Sheet.Level < 1 || asked.Sheet.Level > level))
+            result = BuildSaved.WrongLevel;
+        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, build.LevelAt(level), deck))
             result = BuildSaved.WrongSpells;
         if (result == BuildSaved.Ok && asked.Points is { } points && !abilities.Allows(points, level))
             result = BuildSaved.WrongPoints;
-        if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && (asked.Sheet.Level < 1 || asked.Sheet.Level > level))
-            result = BuildSaved.WrongLevel;
         if (result != BuildSaved.Ok)
         {
             log($"character {character.Id} cannot save build {asked.Sheet.Index}: {result}");
@@ -71,10 +72,9 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             return;
         }
 
-        Build build = known ?? new Build(asked.Sheet.Index, asked.Sheet.Name);
         build = build with
         {
-            Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Level = asked.Sheet.Level, Icon = asked.Sheet.Icon,
+            Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Icon = asked.Sheet.Icon,
             Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, level) : build.Worn,
             Active = asked.Deck?.Active ?? build.Active, Passive = asked.Deck?.Passive ?? build.Passive, Mechanic = asked.Deck?.Mechanic ?? build.Mechanic,
             Points = asked.Points?.Where(each => each.Value > 0).ToDictionary() ?? build.Points,

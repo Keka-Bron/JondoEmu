@@ -18,8 +18,8 @@ public sealed class DeckHandler(FightHandler fights, BuildHandler owners, Action
         (int spell, long who, int index, int place) = (body.Int(), body.Long(), body.Int(), body.Int());
         if (Spells is not { } book || owners.Of(client, who) is not { Character: var character, Builds: var builds } owner)
             return;
-        int level = Experience.LevelAt(character.Experience);
         Build build = builds.Current;
+        int level = build.LevelAt(Experience.LevelAt(character.Experience));
         bool passive = book.Spell(spell)?.IsPassive == true;
         if (index != build.Index || place < 0 || place >= SpellDeck.PlacesFor(character.Breed, level, passive)
             || fights.Of(client) is not { IsPlacing: true } fight

@@ -150,6 +150,42 @@ public sealed class FightEdgesTests : IAsyncLifetime
         return new WireWriter().Long(character).Block(sheet).Block([]).Block(deck.ToArray()).Block([]).ToArray();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lower_build_limits_the_fighter_and_placement_deck(bool lockedSpell)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(3, "one", "Belnador");
+        using (client)
+        {
+            var character = side.Character!;
+            var book = new SpellBook(folder);
+            var spell = book.Of(8, 20).First(each => !each.IsPassive);
+            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, 20).ToArray();
+            var deck = new WireWriter().Int(lockedSpell ? 9 : 1);
+            if (lockedSpell)
+                for (int i = 0; i < 8; i++)
+                    deck.Int(0);
+            deck.Int(spell.Id).Int(0).Int(40).Byte(0);
+            await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(character.Id).Block(sheet).Block([]).Block(deck.ToArray()).Block([]).ToArray());
+            var reply = await client.WaitForAsync("BuildNow");
+            Assert.Equal((character.Id, 0), (reply.Long(), reply.Int()));
+            Assert.Equal(lockedSpell ? BuildSaved.WrongSpells : BuildSaved.Ok, (BuildSaved)reply.Byte());
+            if (lockedSpell)
+                return;
+            await AttackAsync(client, side);
+            var fighter = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
+            Assert.Equal(20, fighter.Who.Level);
+            Assert.Equal(20, Assert.Single(fighter.Who.Spells).Level);
+            Assert.Equal(Breed.All(folder)[8].At(FighterStat.Health, 20), fighter.MostHealth);
+            await client.SayAsync("DeckSpellRequest", WorldChannel, new WireWriter().Int(spell.Id).Long(character.Id).Int(0).Int(8).ToArray());
+            await client.WaitForAsync("DeckRefused");
+            Assert.Equal(40, Experience.LevelAt(side.Character!.Experience));
+        }
+    }
+
     [Fact]
     public async Task A_build_can_be_changed_until_the_places_are_taken_and_not_after()
     {
