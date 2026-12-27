@@ -5,6 +5,7 @@
     "  { \"map\": 191106562, \"cell\": 250, \"walk\": true }        can be walked on"
   ],
   "cells": [
+    { "map": 240125952, "cells": [492, 493, 507, 508, 520, 521, 522, 535, 536, 537, 548, 549, 550, 551], "walk": true, "why": "Aerafal and the Oracle. Only 479 survived the edge trim. The 3.6.10.11 map admits all fifteen cells along the bottom of the council chamber in roleplay." },
     { "map": 64229376, "cell": 281, "walk": true, "why": "The native slab numbered 1 sits beside the other seven." },
     { "map": 64230400, "cells": [211, 238, 267], "walk": true, "why": "A marked artisan plate on the native cave floor." },
     { "map": 185861123, "cells": [9, "11-13", "22-27", "37-41", "53-55", 68, 69, 83], "walk": true, "why": "Crackler Mountain [-4,-6]: the upper-right plateau, generated as non-walkable" },

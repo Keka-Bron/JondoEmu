@@ -51,6 +51,8 @@ namespace Jondo.Unity.Server.Handlers
             if (document == 0) return false;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
+            if (item.Template == AerafalAuspices.Notebook)
+                document = AerafalAuspices.Page(session.State.ElementsUsed);
             await OpenAsync(session, document, item.Template);
 
             // And the objective it validates, when the quest is in hand: reading the recipe.

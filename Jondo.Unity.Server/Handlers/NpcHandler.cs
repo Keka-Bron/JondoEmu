@@ -2128,6 +2128,8 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
+                if (elegidaAhora.Marks == Managers.AerafalAuspices.LastAudience)
+                    await Managers.AerafalAuspices.RewardAsync(session);
                 await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 

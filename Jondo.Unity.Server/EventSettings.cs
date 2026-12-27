@@ -40,6 +40,10 @@ namespace Jondo.Unity.Server
         public EventMode Pwak { get; set; }
         public EventMode Ripate { get; set; }
 
+        /// <summary>Close the optional Emerald replay at this instant. Absent or null keeps it closed.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? AerafalUntil { get; set; }
+
         /// <summary>The season Osavora is held in, or null to let them turn every week.</summary>
         public OsavoraSeasons.Season? Osavora { get; set; }
 
