@@ -12,6 +12,43 @@ public sealed class ChoiceEncounterTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void A_capped_group_only_predicts_the_recipients_selected_in_order(int cap, bool reachesSecond)
+    {
+        var (fight, me, first, second) = Party();
+        first.Team = second.Team;
+        first.Direction = second.Direction;
+        first.Cell = new Cell(2, 0, 0);
+        var group = Does(EffectAction.Group, Enemy) with { Area = AreaShape.Circle, AreaSize = [1], MostTargets = cap };
+        var run = new SpellRun(fight, Spell(group) with { Inside = _ => [Hit] });
+        Assert.True(run.CanAffect(me, first));
+        Assert.Equal(reachesSecond, run.CanSelect(me, second, group));
+        Assert.Equal(reachesSecond, run.CanAffect(me, second));
+        run.Go(me, second.Cell);
+        Assert.Equal((95, reachesSecond ? 95 : 100), (first.Health, second.Health));
+    }
+
+    [Fact]
+    public void A_random_subset_guarantees_no_specific_recipient_and_preview_preserves_the_draw()
+    {
+        var (fight, me, first, second) = Party();
+        first.Team = second.Team;
+        first.Direction = second.Direction;
+        first.Cell = new Cell(2, 0, 0);
+        var group = Does(EffectAction.GroupOnTargets, Enemy, 1) with { Area = AreaShape.Circle, AreaSize = [1] };
+        var run = new SpellRun(fight, Spell(group) with { Inside = _ => [Hit] });
+        Assert.False(run.CanAffect(me, first));
+        Assert.False(run.CanAffect(me, second));
+        Assert.Equal(Party().Fight.Next(int.MaxValue), fight.Next(int.MaxValue));
+        run.Go(me, second.Cell);
+        Assert.Equal(195, first.Health + second.Health);
+        first.Cell = new Cell(0, 2, 0);
+        Assert.True(run.CanAffect(me, second));
+    }
+
+    [Theory]
     [InlineData(false, -1, 4)]
     [InlineData(true, -1, 6)]
     [InlineData(false, 0, 6)]

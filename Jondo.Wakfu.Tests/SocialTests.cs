@@ -219,6 +219,77 @@ public sealed class SocialTests : IAsyncLifetime
 
     private static byte[] Beside(long fighter) => new WireWriter().Long(fighter).Bool(false).ToArray();
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task A_question_from_an_earlier_fight_cannot_start_or_join_the_next_one(bool join, bool outgoing)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, long thirdId) = await EnterAsync("someone", 7, "Toralin");
+        using (first)
+        using (second)
+        using (third)
+        {
+            var (sender, recipient, from, to) = outgoing ? (first, third, firstId, thirdId) : (third, first, thirdId, firstId);
+            async Task StartAsync()
+            {
+                await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+                await second.WaitForAsync("DuelInvitation");
+                await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());
+                await first.WaitForAsync("FightCreationEnd");
+                await second.WaitForAsync("FightCreationEnd");
+                await third.WaitForAsync("OutsideFight");
+                await first.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await third.WaitForAsync("FightLock");
+            }
+
+            async Task AskAsync()
+            {
+                if (join)
+                {
+                    await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+                    Assert.Equal(thirdId, (await first.WaitForAsync("FightJoinQuestion")).Long());
+                }
+                else
+                {
+                    await sender.SayAsync("DuelRequest", WorldChannel, Duel(to));
+                    Assert.Equal(from, (await recipient.WaitForAsync("DuelInvitation")).Long());
+                }
+            }
+
+            async Task AcceptAsync()
+            {
+                var answer = new WireWriter().Long(from).Bool(true);
+                if (!join)
+                    answer.Bool(false);
+                await recipient.SayAsync(join ? "FightJoinAnswer" : "FightRequestAnswer", WorldChannel, answer.ToArray());
+                await recipient.SayAsync("PlayedTimeRequest", WorldChannel, []);
+                await recipient.WaitForAsync("PlayedTime");
+            }
+
+            if (!join)
+                await AskAsync();
+            await StartAsync();
+            if (join)
+                await AskAsync();
+            await second.SayAsync("FightGiveUpRequest", WorldChannel, []);
+            await second.WaitForAsync("FightReport");
+            await first.WaitForAsync("FightReport");
+            if (join)
+                await StartAsync();
+            var guest = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == thirdId);
+            await AcceptAsync();
+            Assert.False(_server.Parts.Fights.IsFighting(guest));
+            await AskAsync();
+            await AcceptAsync();
+            Assert.True(_server.Parts.Fights.IsFighting(guest));
+        }
+    }
+
     [Fact]
     public async Task Those_around_a_fight_are_told_of_each_turn_of_the_table()
     {
@@ -242,6 +313,60 @@ public sealed class SocialTests : IAsyncLifetime
             }
 
             Assert.Equal(fight, (await third.WaitForAsync("FightRound")).Int());
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_spectator_becoming_a_fighter_can_leave_on_the_first_request(bool joinWatched)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, long thirdId) = await EnterAsync("someone", 7, "Toralin");
+        (FakeClient fourth, long fourthId) = await EnterAsync("whoever8", 8, "Ondiram");
+        using (first)
+        using (second)
+        using (third)
+        using (fourth)
+        {
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            await second.WaitForAsync("DuelInvitation");
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());
+            int seen = (await third.WaitForAsync("OutsideFight")).Int();
+            await third.SayAsync("FightWatchRequest", WorldChannel, new WireWriter().Int(seen).ToArray());
+            await third.WaitForAsync("FightWatched");
+            var client = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == thirdId);
+            Assert.True(_server.Parts.Fights.IsWatching(client));
+            if (joinWatched)
+            {
+                await second.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await third.WaitForAsync("FightLock");
+                await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(secondId));
+                Assert.Equal(thirdId, (await second.WaitForAsync("FightJoinQuestion")).Long());
+                await second.SayAsync("FightJoinAnswer", WorldChannel, new WireWriter().Long(thirdId).Bool(false).ToArray());
+                Assert.Equal(FightJoinError.Locked, (await third.WaitForAsync("FightJoinError")).Int());
+                Assert.True(_server.Parts.Fights.IsWatching(client));
+                Assert.False(_server.Parts.Fights.IsFighting(client));
+                await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+            }
+            else
+            {
+                await third.SayAsync("DuelRequest", WorldChannel, Duel(fourthId));
+                await fourth.WaitForAsync("DuelInvitation");
+                await fourth.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(thirdId).Bool(true).Bool(false).ToArray());
+            }
+            int joined = (await third.WaitForAsync("FightCreation")).Int();
+            Assert.Equal(joinWatched, seen == joined);
+            Assert.True(_server.Parts.Fights.IsFighting(client));
+            Assert.False(_server.Parts.Fights.IsWatching(client));
+            await third.SayAsync("LeaveFightRequest", WorldChannel, new WireWriter().Int(joined).ToArray());
+            await third.WaitForAsync("FightReport");
+            await third.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await third.WaitForAsync("PlayedTime");
+            Assert.False(_server.Parts.Fights.IsFighting(client));
         }
     }
 
@@ -307,6 +432,9 @@ public sealed class SocialTests : IAsyncLifetime
             WireReader fled = await second.WaitForAsync("FighterFled");
             fled.Raw(12);
             Assert.Equal(thirdId, fled.Long());
+            // A second entry for the same fighter would duplicate its slot in the roster.
+            await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+            Assert.Equal(FightJoinError.NoRoom, (await third.WaitForAsync("FightJoinError")).Int());
             await first.SayAsync("FightGiveUpRequest", WorldChannel, []);
             foreach (FakeClient other in new[] { first, second, fourth })
                 await other.WaitForAsync("FightReport");

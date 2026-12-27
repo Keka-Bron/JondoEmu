@@ -14,6 +14,44 @@ public sealed class MonsterMindTests
     };
 
     [Fact]
+    public void One_weighted_draw_always_selects_one_eligible_blow_and_estimates_its_mean()
+    {
+        var draw = Does(EffectAction.Group, Enemy, 1, 1, 1, 1);
+        var light = Does(EffectKind.FireDamage, Enemy, 1) with { Chance = new(25, 0) };
+        var heavy = Does(EffectKind.FireDamage, Enemy, 5) with { Chance = new(75, 0) };
+        var impossible = Does(EffectKind.FireDamage, Enemy, 50) with { Chance = new(0, 0) };
+        var excluded = heavy with { Criterion = "GetLevel() < 1" };
+        IEnumerable<SpellEffect> Pool(SpellEffect _) => [light, impossible, heavy, excluded];
+        var spell = Spell(draw) with { Inside = Pool };
+        var (fight, me, near, _) = Met(spell, (1, 0), (3, 0));
+        var run = new SpellRun(fight, spell);
+        HashSet<int> hits = [];
+        for (int i = 0; i < 16; i++)
+        {
+            int before = near.Health;
+            run.Go(me, near.Cell);
+            hits.Add(before - near.Health);
+        }
+        Assert.Equal([1, 5], hits.Order());
+        Assert.Equal(4, FightSpells.PowerOf(draw, 10, Pool));
+        Assert.Equal(0, FightSpells.PowerOf(draw, 10, _ => [impossible]));
+    }
+
+    [Theory]
+    [InlineData(true, 97)]
+    [InlineData(false, 100)]
+    public void A_weighted_draw_retries_a_missed_target_only_when_counting_successes(bool retry, int health)
+    {
+        var draw = Does(EffectAction.Group, Enemy, 1, retry ? 1 : 0, 1, 1);
+        var miss = Does(EffectKind.FireDamage, EffectTargets.InArea | EffectTargets.OtherAllies, 5);
+        var hit = Does(EffectKind.FireDamage, Enemy, 3) with { Chance = new(1, 0) };
+        var spell = Spell(draw) with { Inside = _ => [miss, hit] };
+        var (fight, me, near, _) = Met(spell, (1, 0), (3, 0));
+        new SpellRun(fight, spell).Go(me, near.Cell);
+        Assert.Equal(health, near.Health);
+    }
+
+    [Fact]
     public void Drawing_one_blow_does_not_count_every_blow_in_the_pool()
     {
         var draw = Does(EffectAction.GroupSomeByLot, Enemy, 1);
@@ -49,6 +87,34 @@ public sealed class MonsterMindTests
         me.MovementPoints = 0;
         MonsterMind.Play(fight, me);
         Assert.Equal((100, 6), (near.Health, me.ActionPoints));
+    }
+
+    [Fact]
+    public void A_caster_group_turns_towards_the_enemy_even_when_initially_facing_away()
+    {
+        var group = Does(EffectAction.Group, EffectTargets.Caster);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Cone, AreaSize = [2] };
+        var spell = Spell(group) with { MinRange = 1, MaxRange = 2, Cost = 6, Inside = _ => [hit] };
+        var (fight, me, near, far) = Met(spell, (0, 1), (4, 0));
+        near.Direction = 7;
+        me.Direction = 1;
+        me.MovementPoints = 0;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((95, 100, 0, 3), (near.Health, far.Health, me.ActionPoints, me.Direction));
+    }
+
+    [Fact]
+    public void A_caster_group_can_cover_both_enemies_by_aiming_at_the_farther_one()
+    {
+        var group = Does(EffectAction.Group, EffectTargets.Caster);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.DirectedRectangle, AreaSize = [1, 3] };
+        var spell = Spell(group) with { MinRange = 1, MaxRange = 2, Cost = 6, Inside = _ => [hit] };
+        var (fight, me, near, far) = Met(spell, (1, 0), (0, 2));
+        far.Direction = 7;
+        me.Direction = 1;
+        me.MovementPoints = 0;
+        MonsterMind.Play(fight, me);
+        Assert.Equal((95, 95, 0, 3), (near.Health, far.Health, me.ActionPoints, me.Direction));
     }
 
     [Fact]
@@ -271,6 +337,140 @@ public sealed class MonsterMindTests
         public override int Next(int maxValue) => maxValue == 17 ? Count++ % 17 : base.Next(maxValue);
     }
 
+    [Theory]
+    [InlineData(EffectAction.ActionPointsLoss, 1)]
+    [InlineData(EffectAction.MovementPointsLoss, 1)]
+    [InlineData(EffectAction.WakfuPointsLoss, 1)]
+    [InlineData(EffectAction.ActionPointsLoss, 0)]
+    [InlineData(EffectAction.MovementPointsLoss, 0)]
+    [InlineData(EffectAction.WakfuPointsLoss, 0)]
+    public void A_boss_rolls_a_drain_variant_only_for_a_nonempty_gauge(int action, int available)
+    {
+        var rolls = new Rolls();
+        var cheap = Spell(Does(action, Enemy, 1)) with { Cost = 6 };
+        var drain = cheap with { Cost = 7, Others = [("GetRandomNumber(17) = 0", cheap)] };
+        var place = new Place(1, 0, 0, 0);
+        var boss = new Challenger(-1, ActorKind.Monster, 17, 10, place) { Health = 100, ActionPoints = 6, Spells = [drain], Stat = stat => stat == FighterStat.Willpower ? 100 : 0 };
+        var victim = boss with
+        {
+            Id = -2, Breed = 1, Place = new Place(1, 2, 0, 0), ActionPoints = available, Stat = _ => 0,
+            MovementPoints = available, WakfuPoints = available,
+        };
+        var area = new MonsterArea(1, 0, 0, 1, 1, [17]) { Boss = 17 };
+        var fight = new Fight(1, new Arena(place, null), [boss], [victim], new HandClock(), _ => Task.CompletedTask)
+            { Against = new MonsterGroup(-3, area, []), Lots = rolls };
+        Fighter me = fight.Fighters[0], target = fight.Fighters[1];
+        MonsterMind.Play(fight, me);
+        Assert.Equal(available, rolls.Count);
+        Assert.Equal(available * 2, target.ActionPoints + target.MovementPoints + target.WakfuPoints);
+        Assert.Equal(available == 0 ? 6 : 0, me.ActionPoints);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 95)]
+    [InlineData(2, 1, 100)]
+    public void A_healer_rolls_a_random_variant_only_if_a_version_can_reach(int reach, int count, int health)
+    {
+        var rolls = new Rolls();
+        var heal = Spell(Does(EffectAction.FireHeal, EffectTargets.InArea | EffectTargets.OtherAllies, 5)) with { MaxRange = 1 };
+        var known = heal with { Others = [("GetRandomNumber(17) = 0", heal with { MaxRange = reach })] };
+        var place = new Place(1, 0, 0, 0);
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, place) { Health = 100, ActionPoints = 6, Spells = [known] };
+        var ally = caster with { Id = -2, Place = new Place(1, 2, 0, 0) };
+        var foe = caster with { Id = -3, Place = new Place(1, 3, 0, 0) };
+        var fight = new Fight(1, new Arena(place, null), [caster, ally], [foe], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        fight.Fighters[0].Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(2, 0, 0);
+        fight.Fighters[1].Hurt(5);
+        MonsterMind.Play(fight, fight.Fighters[0]);
+        Assert.Equal(count, rolls.Count);
+        Assert.Equal(health, fight.Fighters[1].Health);
+    }
+
+    [Fact]
+    public void A_heal_does_not_roll_its_cost_for_an_ineligible_target()
+    {
+        var rolls = new Rolls();
+        var heal = Spell(Does(EffectAction.FireHeal, EffectTargets.InArea | EffectTargets.OtherAllies, 5));
+        var conditional = heal with { Cost = 7, Others = [("GetRandomNumber(17) = 0", heal)] };
+        var place = new Place(1, 0, 0, 0);
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, place) { Health = 100, ActionPoints = 6, Spells = [conditional] };
+        var ally = caster with { Id = -2, Place = new Place(1, 2, 0, 0) };
+        var foe = caster with { Id = -3, Place = new Place(1, 3, 0, 0) };
+        var fight = new Fight(1, new Arena(place, null), [caster, ally], [foe], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        fight.Fighters[0].Hurt(50);
+        fight.Fighters[1].Hurt(5);
+        MonsterMind.Play(fight, fight.Fighters[0]);
+        Assert.Equal(1, rolls.Count);
+        Assert.Equal(100, fight.Fighters[1].Health);
+    }
+
+    private static (Fight Fight, Fighter Runner, Fighter Player, Rolls Rolls) Chase(params FightSpell[] spells)
+    {
+        var rolls = new Rolls();
+        var player = new Challenger(1, ActorKind.Player, 1, 10, new Place(1, 0, 0, 0))
+            { Health = 100, Properties = [FightProperty.CannotLock] };
+        var runner = new Challenger(-1, ActorKind.Monster, 1, 10, new Place(1, 1, 0, 0))
+            { Health = 100, ActionPoints = 6, MovementPoints = 2, Spells = spells };
+        var guard = new Challenger(2, ActorKind.Player, 1, 10, new Place(1, 3, 0, 0))
+            { Health = 100, Stat = stat => stat == FighterStat.Lock ? 100 : 0 };
+        var fight = new Fight(1, new Arena(player.Place, null), [player, guard], [runner], new HandClock(),
+            _ => Task.CompletedTask, new Puzzle([0, 0, 0]) { Flees = true }) { Lots = rolls };
+        fight.Fighters[0].Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        fight.Fighters[2].Cell = new Cell(1, 0, 0);
+        return (fight, fight.Fighters[2], fight.Fighters[0], rolls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_fleeing_monster_checks_the_resolved_cast_only_once(bool discount)
+    {
+        var spell = discount
+            ? Shot with { Cost = 7, Others = [("GetRandomNumber(17) = 0", Shot)] }
+            : Shot with { Criterion = "GetRandomNumber(17) = 0" };
+        var (fight, runner, player, rolls) = Chase(spell);
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(1, rolls.Count);
+        Assert.True(player.Health < 100);
+        Assert.Equal(3, runner.ActionPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_avoids_a_route_that_would_be_cut_short_by_lock()
+    {
+        var (fight, runner, player, _) = Chase();
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(3, Arena.Distance(player.Cell, runner.Cell));
+        Assert.Equal(0, runner.MovementPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_stops_when_its_pursuer_changes_sides()
+    {
+        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 1));
+        var (fight, runner, player, _) = Chase(switchSide, Shot with { Id = 2, Uid = 2 });
+        var start = runner.Cell;
+        MonsterMind.Play(fight, runner);
+        Assert.Equal(runner.Team, player.Team);
+        Assert.Equal(start, runner.Cell);
+        Assert.Equal(4, runner.ActionPoints);
+    }
+
+    [Fact]
+    public void A_fleeing_monster_does_not_cast_from_a_replaced_deck()
+    {
+        var change = Spell(Does(EffectAction.SpellsOfMonster, EffectTargets.Caster, 11)) with
+        {
+            SummonOf = (_, _) => new Challenger(-3, ActorKind.Monster, 11, 10, default) { Health = 10 },
+        };
+        var (fight, runner, player, _) = Chase(change, Shot with { Id = 2, Uid = 2 });
+        MonsterMind.Play(fight, runner);
+        Assert.Empty(runner.Castable);
+        Assert.Equal(100, player.Health);
+    }
+
     [Fact]
     public void A_target_limit_follows_the_fighter_after_a_swap()
     {
@@ -316,6 +516,70 @@ public sealed class MonsterMindTests
         Assert.Equal((100, 100, 95), (me.Health, near.Health, far.Health));
     }
 
+    [Theory]
+    [InlineData(0, 2, 1, 0)]
+    [InlineData(1, 1, 0, 1)]
+    public void An_approaching_burst_covers_more_enemies_only_if_it_can_still_pay(int cost, int x, int y, int left)
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Circle, AreaSize = [1] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6, MovementCost = cost };
+        var (fight, me, near, far) = Met(spell, (2, 0), (2, 2));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(x, y, 0), me.Cell);
+        Assert.Equal((0, left), (me.ActionPoints, me.MovementPoints));
+        Assert.True(near.Health < 100);
+        Assert.Equal(cost == 0, far.Health < 100);
+    }
+
+    [Fact]
+    public void A_self_cast_cone_stops_at_the_first_step_covering_both_enemies()
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Cone, AreaSize = [3] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, far) = Met(spell, (3, 0), (3, 1));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 0, 0), me.Cell);
+        Assert.True(near.Health < 100 && far.Health < 100);
+    }
+
+    [Theory]
+    [InlineData(1, 2, 1, 3, 3)]
+    [InlineData(2, 1, 3, 1, 1)]
+    public void An_approach_can_end_on_the_same_cell_facing_either_way(int x, int y, int a, int b, int facing)
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.DirectedRectangle, AreaSize = [0, 3] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6, MovementCost = 1 };
+        var (fight, me, near, far) = Met(spell, (x, y), (a, b));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 1, 0), me.Cell);
+        Assert.Equal((0, 0, facing), (me.ActionPoints, me.MovementPoints, me.Direction));
+        Assert.True(near.Health < 100 && far.Health < 100);
+    }
+
+    [Fact]
+    public void A_ring_attack_stops_before_the_enemy_is_inside_its_blind_spot()
+    {
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Ring, AreaSize = [2, 2] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, _) = Met(spell, (3, 0), (7, 0));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(1, 0, 0), me.Cell);
+        Assert.Equal((0, 2, 95), (me.ActionPoints, me.MovementPoints, near.Health));
+    }
+
+    [Fact]
+    public void An_approaching_burst_avoids_the_ally_on_the_shortest_route()
+    {
+        var hit = Does(EffectKind.FireDamage, EffectTargets.InArea | EffectTargets.NotCaster, 5)
+            with { Area = AreaShape.Circle, AreaSize = [1] };
+        var spell = Shot with { Effects = [hit], MinRange = 0, MaxRange = 0, Cost = 6 };
+        var (fight, me, near, ally) = Met(spell, (2, 0), (1, 1));
+        ally.Team = me.Team;
+        MonsterMind.Play(fight, me);
+        Assert.True(near.Health < 100);
+        Assert.Equal((100, 100), (ally.Health, me.Health));
+    }
+
     [Fact]
     public void A_burst_around_the_caster_is_used_only_when_an_enemy_is_in_the_area()
     {
@@ -331,6 +595,56 @@ public sealed class MonsterMindTests
         MonsterMind.Play(fight, me);
         Assert.Equal(6, me.ActionPoints);
         Assert.Equal(95, near.Health);
+    }
+
+    [Theory]
+    [InlineData(EffectAction.Group)]
+    [InlineData(EffectAction.GroupSomeByLot)]
+    public void A_random_draw_condition_is_rolled_once_per_recipient(int action)
+    {
+        var rolls = new Rolls();
+        var caster = new Challenger(-1, ActorKind.Monster, 1, 10, new Place(1, 0, 0, 0)) { Health = 100 };
+        var first = caster with { Id = -2, Place = new Place(1, 1, 0, 0) };
+        var second = first with { Id = -3, Place = new Place(1, 2, 0, 0) };
+        var fight = new Fight(1, new Arena(caster.Place, null), [caster], [first, second], new HandClock(), _ => Task.CompletedTask) { Lots = rolls };
+        for (int i = 0; i < 3; i++)
+            fight.Fighters[i].Cell = new Cell(i, 0, 0);
+        var draw = Does(action, Enemy, 1, 1, 1, 1);
+        var hit = Does(EffectKind.FireDamage, Enemy, 5) with
+        {
+            Area = AreaShape.Cross, AreaSize = [1], Criterion = "GetRandomNumber(17) = 0",
+        };
+        new SpellRun(fight, Spell(draw) with { Inside = _ => [hit] }).Go(fight.Fighters[0], fight.Fighters[1].Cell);
+        Assert.Equal(2, rolls.Count);
+        Assert.True(fight.Fighters[1].Health < 100);
+        Assert.Equal(100, fight.Fighters[2].Health);
+    }
+
+    [Fact]
+    public void A_drawn_listener_checks_its_condition_when_it_triggers()
+    {
+        var draw = Does(EffectAction.GroupSomeByLot, EffectTargets.Caster, 1);
+        var delayed = RoundEncounterTests.Listen(FightEvent.TurnStart) with
+        {
+            Action = EffectAction.ArmorGain, Values = [new(5, 0)], Criterion = "GetCharacInPct(\"HP\", \"caster\") < 90",
+        };
+        var spell = Spell(draw) with { Inside = _ => [delayed] };
+        var (fight, me, _, _) = Met(spell, (1, 0), (3, 0));
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        Assert.Contains(me.Lasting, item => item.Effect == delayed);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal(0, me.Armor);
+        me.Hurt(20);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.Equal(5, me.Armor);
+    }
+
+    [Fact]
+    public void An_excluded_blow_does_not_dilute_the_estimate_of_a_random_attack()
+    {
+        var draw = Does(EffectAction.GroupSomeByLot, Enemy, 1);
+        var hit = Does(EffectKind.FireDamage, Enemy, 8);
+        Assert.Equal(8, FightSpells.PowerOf(draw, 10, _ => [hit, hit with { Criterion = "GetLevel() > 10" }]));
     }
 
     [Fact]

@@ -99,7 +99,7 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
-    internal int Difficulty { get; init; }
+    internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this
     // encounter, even when the player still has a run in a different dungeon.
@@ -114,6 +114,20 @@ public sealed partial class Fight
     public IReadOnlyList<Fighter> Fighters => _fighters;
     // Opening passives run before the first turn and can ask who is playing.
     public Fighter? Current => _phase == FightPhase.Going && _turn >= 0 && _turn < _order.Count ? _order[_turn] : null;
+
+    internal Fighter? NextInTimeline()
+    {
+        if (Current is null)
+            return null;
+        for (int offset = 1; offset < _order.Count; offset++)
+        {
+            Fighter next = _order[(_turn + offset) % _order.Count];
+            if (next.Present)
+                return next;
+        }
+        return null;
+    }
+
     public bool Over => _phase == FightPhase.Over;
     public int Round => _round;
 
@@ -144,7 +158,7 @@ public sealed partial class Fight
     /// <summary>The companions there are, who come into sight before the fight says that they are in it.</summary>
     private void Bring(WakfuConnection? only = null, bool outside = false)
     {
-        if (_fighters.Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
+        if (_fighters.Where(fighter => !fighter.Gone).Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
             Tell(new ActorSpawn(arrivals), only: only, outside: outside);
     }
 
@@ -166,7 +180,7 @@ public sealed partial class Fight
 
     public Task PlaceAsync(WakfuConnection client, long who, Cell wanted) => DoAsync(() =>
     {
-        if (_phase != FightPhase.Placement || _fighters.Find(each => each.Id == who && each.Who.Client == client) is not { Ready: false } fighter
+        if (!CanPlace(client) || _fighters.Find(each => each.Id == who && each.Who.Client == client) is not { Ready: false } fighter
             || Arena.At(wanted.X, wanted.Y) is not { } cell || Arena.SideOf(cell) != fighter.Team || cell == fighter.Cell)
             return;
         Fighter? there = StandingAt(cell);
@@ -182,7 +196,7 @@ public sealed partial class Fight
 
     public Task ReadyAsync(WakfuConnection client, bool ready) => DoAsync(() =>
     {
-        if (_phase != FightPhase.Placement)
+        if (!CanPlace(client))
             return;
         foreach (Fighter fighter in _fighters.Where(each => each.Who.Client == client && !each.Gone))
         {
@@ -208,8 +222,11 @@ public sealed partial class Fight
     {
         if (_phase != FightPhase.Placement)
             return FightJoinError.OnlyDuringPlacement;
-        if (_fighters.Find(fighter => fighter.Id == beside && fighter.Alive) is not { } friend)
+        if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
+        // Departed fighters keep their slot for the result. Never allocate a second one for the same id.
+        if (_fighters.Exists(fighter => fighter.Id == who.Id))
+            return FightJoinError.NoRoom;
         List<WakfuConnection> side = [.. PlayersOf(friend.Team)];
         if (side.Count == 0)
             return FightJoinError.MonsterTeam;
@@ -230,7 +247,7 @@ public sealed partial class Fight
             return 0;
         }
 
-        _onlookers.TryRemove(who.Client!, out _);
+        Forget(who.Client!);
         Bring(only: who.Client);
         Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
         ShowPlacement(who.Client!);
@@ -243,12 +260,15 @@ public sealed partial class Fight
         Tell(Creation(), only: client);
         Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: client);
         Tell(new FightCreationEnd(Id), only: client);
-        foreach (Fighter ready in _fighters.Where(each => each.Ready && each.Who.Client is not null))
+        foreach (Fighter ready in _fighters.Where(each => !each.Gone && each.Ready && each.Who.Client is not null))
             Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
 
-    private IEnumerable<WakfuConnection> PlayersOf(int team) =>
-        _fighters.Where(fighter => fighter.Team == team && !fighter.Gone).Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct();
+    // A hero can change sides while its player still controls another fighter.
+    // Broadcasts and acknowledgements count connections across the whole fight.
+    private IEnumerable<WakfuConnection> PlayersOf(int? team = null) =>
+        _fighters.Where(fighter => !fighter.Gone && (team is null || fighter.Team == team))
+            .Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct();
 
     /// <summary>Who answers for the side of somebody.</summary>
     public async Task<WakfuConnection?> LeaderAsync(long beside)
@@ -260,7 +280,7 @@ public sealed partial class Fight
 
     public Task LockAsync(WakfuConnection client, bool locked) => DoAsync(() =>
     {
-        if (FighterOf(client) is not { } fighter || _phase != FightPhase.Placement || _locked[fighter.Team] == locked)
+        if (FighterOf(client) is not { } fighter || !CanPlace(client) || _locked[fighter.Team] == locked)
             return;
         _locked[fighter.Team] = locked;
         Tell(new FightLock(Id, locked, fighter.Id, fighter.Team), outside: true);
@@ -284,7 +304,7 @@ public sealed partial class Fight
 
     public Task CallAsync(WakfuConnection client, bool calling) => DoAsync(() =>
     {
-        if (FighterOf(client) is not { } fighter || _phase != FightPhase.Placement)
+        if (FighterOf(client) is not { } fighter || !CanPlace(client))
             return;
         _calling[fighter.Team] = calling;
         Tell(new FightHelpCall(Id, fighter.Id, calling), outside: true);
@@ -335,10 +355,13 @@ public sealed partial class Fight
         _watchers.TryRemove(client, out _);
     }
 
+    private long FirstOn(int team) => _fighters.Find(fighter => fighter.Team == team && fighter.Present && fighter.Summoner is null)?.Id
+        ?? _fighters.Find(fighter => fighter.Team == team && !fighter.Gone)?.Id ?? 0;
+
     private OutsideFight Outside() => new(
         Id, Kind, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Arena.Describe([]),
-        [.. _fighters.Where(fighter => fighter.Alive && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
-        _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id)
+        [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
+        FirstOn(0), FirstOn(1))
     {
         Locked = [.. _locked], Calling = [.. _calling], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
@@ -402,6 +425,9 @@ public sealed partial class Fight
             if (_phase == FightPhase.Over || FighterOf(client) is not { } fighter)
                 return;
             List<Fighter> all = [.. _fighters.Where(each => each.Who.Client == client && !each.Gone)];
+            // Surrender is final for the whole party, even if a death reaction
+            // tries to revive the player or a hero before the fight is resolved.
+            _outOfPlay.UnionWith(all);
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
@@ -644,8 +670,9 @@ public sealed partial class Fight
         return now;
     }
 
-    private Fighter? Mine(WakfuConnection client) =>
-        !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client ? fighter : null;
+    private bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
+
+    private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
     private void Begin()
     {
@@ -708,7 +735,7 @@ public sealed partial class Fight
             });
     }
 
-    private bool HaveAllShown() => PlayersOf(0).Concat(PlayersOf(1)).All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
+    private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
 
     /// <summary>The client of a player has shown the end of a turn.</summary>
     public Task ShownAsync(WakfuConnection client) => DoAsync(() =>
@@ -730,7 +757,7 @@ public sealed partial class Fight
         Tell(TurnEndOf(fighter));
         _skippingTurn = false;
         Tell(new FightActionsEnd(Id));
-        foreach (WakfuConnection player in PlayersOf(0).Concat(PlayersOf(1)).Where(player => !_absent.ContainsKey(player)))
+        foreach (WakfuConnection player in PlayersOf().Where(player => !_absent.ContainsKey(player)))
             _toShow[player] = _toShow.GetValueOrDefault(player) + 1;
     }
 
@@ -883,10 +910,19 @@ public sealed partial class Fight
 
     private FightResult? Result { get; set; }
 
-    private FightCreation Creation() => new(
-        Id, Kind, Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]), Timeline(NobodyYet),
-        [.. _fighters.Select((fighter, slot) => new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(slot)))],
-        _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id);
+    private FightCreation Creation()
+    {
+        FightGround ground = Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]);
+        // FightJoin uses the original slot, even when an earlier fighter has left.
+        ground = ground with { Standing = [.. ground.Standing.Where(each => !_fighters[each.Slot].Gone)] };
+        return new FightCreation(Id, Kind, ground, Timeline(NobodyYet),
+            [.. ground.Standing.Select(each =>
+            {
+                Fighter fighter = _fighters[each.Slot];
+                return new FightMember(fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(each.Slot));
+            })],
+            FirstOn(0), FirstOn(1));
+    }
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
     private FightTimeline Now() => Now(_clock.GetUtcNow() + TurnLeft());
@@ -947,7 +983,7 @@ public sealed partial class Fight
             what();
             while (_between && _phase == FightPhase.Going && HaveAllShown())
                 NextTurn();
-            List<WakfuConnection> inside = [.. PlayersOf(0), .. PlayersOf(1), .. _watchers.Keys];
+            List<WakfuConnection> inside = [.. PlayersOf(), .. _watchers.Keys];
             List<(IToClient What, WakfuConnection? Only, WakfuConnection? But, bool Outside)> told = [.. _news];
             _news.Clear();
             await Population.TellAsync(told.SelectMany(news =>

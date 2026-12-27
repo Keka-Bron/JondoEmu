@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -29,6 +30,220 @@ public sealed class PhaseEncounterTests
         await fight.PassAsync(client);
         for (int i = 0; i < 8; i++)
             await fight.ShownAsync(client);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task A_carrier_can_revive_on_death_but_cannot_reverse_surrender(bool alone, bool surrender)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var owner = new WakfuConnection(socket, profile);
+        var other = new WakfuConnection(otherSocket, profile);
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = owner, Initiative = 100 };
+        var second = first with { Id = 2, Client = other, Initiative = 50 };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), alone ? [first] : [first, second],
+            [monster.Who with { MovementPoints = 0 }], new HandClock(), _ => Task.CompletedTask) { Overheard = told.Add };
+        await fight.StartAsync();
+        await fight.ReadyAsync(owner, true);
+        if (!alone)
+            await fight.ReadyAsync(other, true);
+        var carrier = fight.Fighters[0];
+        var passenger = fight.Fighters[1];
+        Assert.Same(carrier, fight.Current);
+        var revive = RoundEncounterTests.Listen(FightEvent.Death) with
+        {
+            Action = EffectAction.Raise, Listens = TriggerListener.Target, Times = new(1, 0),
+        };
+        new SpellRun(fight, Spell(revive)).Stand(carrier);
+        Assert.True(fight.Carry(carrier, passenger, Does(EffectAction.Carry, EffectTargets.InArea)));
+        if (!surrender)
+        {
+            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.Kill, Enemy));
+            Assert.True(carrier.Alive);
+            Assert.False(fight.IsOutOfPlay(carrier));
+            Assert.Single(told.OfType<FighterBack>());
+            return;
+        }
+        await fight.LeaveAsync(owner);
+        Assert.False(carrier.Alive);
+        Assert.True(fight.IsOutOfPlay(carrier));
+        Assert.Null(passenger.CarriedBy);
+        Assert.Same(passenger, fight.StandingAt(carrier.Cell));
+        Assert.False(Assert.Single(told.OfType<FighterDeath>(), entry => entry.FighterId == carrier.Id).CanBeRaised);
+        Assert.Empty(told.OfType<FighterBack>());
+        Assert.Equal(alone, fight.Over);
+        if (!alone)
+        {
+            Assert.True(carrier.Gone);
+            for (int i = 0; i < 4; i++)
+                await fight.ShownAsync(other);
+            Assert.Same(passenger, fight.Current);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_connection_with_fighters_on_both_sides_receives_and_acknowledges_each_turn_once(bool split, bool ownerFirst)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        using var spectatorPeer = new TcpClient();
+        using var spectatorSocket = await ConnectAsync(spectatorPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var owner = new WakfuConnection(socket, profile);
+        var rival = new WakfuConnection(otherSocket, profile);
+        var spectator = new WakfuConnection(spectatorSocket, profile);
+        var (_, _, _, player) = Party();
+        var first = player.Who with { Client = owner, Initiative = 100 };
+        var hero = first with { Id = 2, Initiative = 10, Hero = new Server.Characters.WakfuCharacter(2, 1, "Hero", 1, [1, 2], first.Place) };
+        var enemy = first with { Id = 3, Client = rival, Initiative = 50 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first, hero], [enemy], new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.ReadyAsync(owner, true);
+        await fight.ReadyAsync(rival, true);
+        Assert.Equal(first.Id, fight.Current?.Id);
+        await fight.LookAsync(spectator, true);
+        await fight.WatchAsync(spectator);
+        if (split)
+            fight.ChangeSide(fight.Fighters[2], fight.Fighters[1], Does(EffectAction.ChangeSide, Enemy), 1, 2, null);
+        await fight.PassAsync(owner);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        foreach (var (connection, reader) in new[] { (owner, peer), (rival, otherPeer), (spectator, spectatorPeer) })
+        {
+            await connection.SendAsync(new PlayedTime(TimeSpan.Zero));
+            int ends = 0;
+            while (await Frames.ReadFromServerAsync(reader.GetStream(), timeout.Token) is { } frame && frame.Opcode != profile.ToClient["PlayedTime"])
+                if (frame.Opcode == profile.ToClient["FighterTurnEnd"])
+                    ends++;
+            Assert.Equal(1, ends);
+        }
+        await fight.ShownAsync(ownerFirst ? owner : rival);
+        Assert.Equal(first.Id, fight.Current?.Id);
+        await fight.ShownAsync(ownerFirst ? rival : owner);
+        Assert.Equal(enemy.Id, fight.Current?.Id);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Placement_keeps_departed_ids_out_of_new_rosters(bool repeat)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        using var nextPeer = new TcpClient();
+        using var nextSocket = await ConnectAsync(nextPeer);
+        var profile = ProtocolProfile.For("1.94.3");
+        var leader = new WakfuConnection(socket, profile);
+        var ally = new WakfuConnection(otherSocket, profile);
+        var newcomer = new WakfuConnection(nextSocket, profile);
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = leader };
+        var second = player.Who with { Id = 2, Client = ally };
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(first.Place, null), [first, second], [monster.Who],
+            new HandClock(), _ => Task.CompletedTask) { Overheard = told.Add };
+        await fight.StartAsync();
+        Assert.NotNull(await fight.LeaveAsync(leader));
+        told.Clear();
+        await fight.LookAsync(newcomer, true);
+        var joining = player.Who with { Id = repeat ? first.Id : 3, Client = newcomer };
+        int result = await fight.JoinAsync(joining, second.Id, _ => true);
+        if (repeat)
+        {
+            Assert.NotEqual(0, result);
+            Assert.Single(fight.Fighters, fighter => fighter.Id == first.Id);
+            return;
+        }
+
+        Assert.Equal(0, result);
+        var creation = Assert.Single(told.OfType<FightCreation>());
+        Assert.DoesNotContain(creation.Members, member => member.Id == first.Id);
+        Assert.Equal(second.Id, creation.AttackerId);
+        Assert.Equal(second.Id, Assert.Single(told.OfType<OutsideFight>()).AttackerId);
+        Assert.DoesNotContain(told.OfType<FighterReady>(), ready => ready.FighterId == first.Id);
+        Assert.Equal(new[] { 1, 2, 3 }, creation.Ground.Standing.Select(each => each.Slot));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Placement_changes_wait_for_the_new_connection_to_finish_loading(bool ready)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var returning = new WakfuConnection(otherSocket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first], [monster.Who with { MovementPoints = 0 }],
+            new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.HandAsync(client, returning);
+        var fighter = fight.FighterOf(returning)!;
+        Cell start = fighter.Cell;
+        Cell target = fight.Arena.Nearest(start).First(cell => fight.Arena.SideOf(cell) == fighter.Team && fight.IsFree(cell));
+        Task ChangeAsync() => ready ? fight.ReadyAsync(returning, true) : fight.PlaceAsync(returning, first.Id, target);
+
+        await ChangeAsync();
+        Assert.True(fight.IsPlacing);
+        Assert.False(fighter.Ready);
+        Assert.Equal(start, fighter.Cell);
+        await fight.ReturnAsync(returning);
+        await ChangeAsync();
+        Assert.Equal(!ready, fight.IsPlacing);
+        Assert.Equal(ready ? start : target, fighter.Cell);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_turn_cannot_be_passed_until_the_returning_player_is_present(bool reconnect)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        using var otherPeer = new TcpClient();
+        using var otherSocket = await ConnectAsync(otherPeer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var returning = reconnect ? new WakfuConnection(otherSocket, ProtocolProfile.For("1.94.3")) : client;
+        var (_, monster, _, player) = Party();
+        var first = player.Who with { Client = client, Initiative = 100 };
+        var fight = new Fight(1, new Arena(first.Place, null), [first], [monster.Who with { MovementPoints = 0 }],
+            new HandClock(), _ => Task.CompletedTask);
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        Assert.Equal(first.Id, fight.Current!.Id);
+        await fight.DropAsync(client);
+        if (reconnect)
+            await fight.HandAsync(client, returning);
+        Cell start = fight.Current.Cell;
+        Cell target = fight.Arena.Around(start).First(cell => fight.IsFree(cell));
+        await fight.WalkAsync(returning, [target]);
+        Assert.Equal(start, fight.Current.Cell);
+        await fight.PassAsync(returning);
+        Assert.Equal(1, fight.Round);
+        await fight.ReturnAsync(returning);
+        await fight.WalkAsync(returning, [target]);
+        Assert.Equal(target, fight.Current.Cell);
+        await fight.PassAsync(returning);
+        await fight.ShownAsync(returning);
+        await fight.ShownAsync(returning);
+        Assert.Equal(2, fight.Round);
     }
 
     [Theory]
@@ -131,6 +346,7 @@ public sealed class PhaseEncounterTests
         if (lethal && ally)
         {
             Assert.Equal(first.Id, Assert.Single(told.OfType<FighterTurnEnd>()).FighterId);
+            await fight.ShownAsync(client);
             Assert.Equal(second.Id, fight.Current?.Id);
         }
         else
@@ -139,6 +355,45 @@ public sealed class PhaseEncounterTests
             if (!lethal)
                 Assert.Equal(first.Id, fight.Current?.Id);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lowered_hero_and_its_summons_use_the_heros_level_and_bag(bool summoned)
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var hero = new Server.Characters.WakfuCharacter(42, 3, "Hero", 1, [1, 2], player.Who.Place) { Experience = 50000 };
+        int real = Experience.LevelAt(hero.Experience);
+        Assert.True(real > 1);
+        var member = player.Who with { Id = hero.Id, Client = client, Hero = hero, Level = 1, IsLowered = true,
+            HeroItems = kind => kind == 71 ? 2 : 0 };
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [member, player.Who with { Client = client }],
+            [monster.Who], new HandClock(), _ => Task.CompletedTask)
+        {
+            Elsewhere = (_, name, args) => name switch
+            {
+                "getreallevel" => real + 1,
+                "getdate" => args.Count == 0 ? 10 : 9,
+                "getitemquantity" when args[0].Number == 72 => 5,
+                _ => 0,
+            },
+        };
+        var (me, leader, foe) = (fight.Fighters[0], fight.Fighters[1], fight.Fighters[2]);
+        var source = summoned ? new Fighter(monster.Who with { Id = -3 }, me.Team, new Cell(1, 0, 0)) { Summoner = me } : me;
+        bool Check(Fighter caster, Fighter target, string condition) => Criterion.Holds(condition,
+            new FightQuestions(fight, caster, target, target.Cell, Spell(), 1).Answer);
+        Assert.True(Check(source, foe, $"GetRealLevel() == {real} and GetItemQuantity(71) == 2"));
+        Assert.True(Check(source, foe, "GetDate() > GetDate(1, 1, 2025)"));
+        Assert.False(Check(source, leader, "GetItemQuantity(72) > 0"));
+        var empty = new Fighter(member with { HeroItems = null }, me.Team, me.Cell);
+        Assert.False(Check(empty, foe, "GetItemQuantity(72) > 0"));
+        Assert.True(Check(leader, me, $"GetRealLevel() == {real + 1} and GetItemQuantity(72) == 5"));
+        Assert.True(Check(leader, me, $"GetRealLevel(\"target\") == {real} and GetItemQuantity(71, \"target\") == 2"));
+        Assert.True(Check(leader, me, "GetLevel(\"target\") == 1"));
     }
 
     [Theory]
@@ -182,11 +437,12 @@ public sealed class PhaseEncounterTests
         var here = Fight.RunFor(group, run);
         var (_, me, _, enemy) = Party();
         var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [enemy.Who], new HandClock(), _ => Task.CompletedTask)
-            { Against = group, Difficulty = here?.Level ?? 0 };
+            { Against = group, DungeonRun = here };
         foreach (var each in fight.Fighters)
         {
             var ask = new FightQuestions(fight, each, null, each.Cell, Spell(), 1);
             Assert.Equal(difficulty, ask.Answer("getdungeondifficulty", []));
+            Assert.Equal(dungeon == 7 ? 30 : 0, ask.Answer("dungeonminlevel", []));
         }
     }
 

@@ -14,6 +14,19 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>What the clients are told of a fight, in which order and with which numbers: they show just that.</summary>
 public sealed class FightToldTests
 {
+    [Fact]
+    public void Spending_a_class_resource_shows_only_the_points_spent()
+    {
+        var (fight, me, _, _, told) = Heard();
+        me.SetStat(FighterStat.StasisPoints, 3);
+        var spend = Spell(Does(EffectAction.AnyLoss, EffectTargets.Caster, 5, 0, (int)FighterStat.StasisPoints));
+        new SpellRun(fight, spend).Go(me, me.Cell);
+        new SpellRun(fight, spend).Go(me, me.Cell);
+        var spent = Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == EffectAction.AnyLoss);
+        Assert.Equal(3, spent.Value);
+        Assert.False(spent.Stays);
+    }
+
     private const int Header = 4 + 4 + 4, State = 5, Inner = 21;
 
     /// <summary>Two against two on flat ground, with all that is told from then on.</summary>
@@ -150,6 +163,87 @@ public sealed class FightToldTests
         fight.Cast(me, spell, me.Cell);
         Assert.Equal((true, 2 * (once - 50)), (once > 50, me.Health - 50));
         Assert.Null(me.InState(State));
+    }
+
+    [Fact]
+    public void Copying_a_signed_stat_preserves_negative_values()
+    {
+        var (fight, me, _, foe, told) = Heard();
+        me.SetStat(FighterStat.FireResistance, -40);
+        var effect = Does(EffectAction.CopyOnce, Enemy, (int)FighterStat.FireResistance, 50);
+        new SpellRun(fight, Spell(effect)).Go(me, foe.Cell);
+        Assert.Equal(-20, foe.Stat(FighterStat.FireResistance));
+        Assert.Equal(-20, Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == EffectAction.CopyOnce).Value);
+    }
+
+    [Theory]
+    [InlineData(FighterStat.Health, 0, 1)]
+    [InlineData(FighterStat.Health, -50, 1)]
+    [InlineData(FighterStat.ActionPoints, -50, 0)]
+    [InlineData(FighterStat.MovementPoints, -50, 0)]
+    [InlineData(FighterStat.WakfuPoints, -50, 0)]
+    public void Copied_resources_never_report_less_than_the_gauge_floor(FighterStat stat, int share, int floor)
+    {
+        var (fight, me, _, foe, told) = Heard();
+        var effect = Does(EffectAction.CopyOnce, Enemy, (int)stat, share);
+        new SpellRun(fight, Spell(effect)).Go(me, foe.Cell);
+        Assert.Equal((floor, floor), foe.Gauge(stat));
+        var copied = Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == EffectAction.CopyOnce);
+        Assert.Equal(floor, copied.Value);
+        if (stat is FighterStat.Health or FighterStat.WakfuPoints)
+            Assert.Contains((10, (long)floor), copied.Detail);
+    }
+
+    [Fact]
+    public void Copied_armor_uses_the_receiving_fighters_own_capacity()
+    {
+        var (fight, me, _, foe, _) = Heard();
+        me.Armor = 40;
+        foe.SetHealth(30, most: true);
+        var copy = Does(EffectAction.CopyOnce, Enemy, (int)FighterStat.Armor, 100);
+        Assert.Equal(15, fight.CopyOnce(me, foe, copy, FighterStat.Armor, 100));
+        Assert.Equal(15, foe.Armor);
+        var (other, monster, _, player) = TacticsTests.Party();
+        player.Armor = 40;
+        Assert.Equal(80, other.CopyOnce(player, monster, copy, FighterStat.Armor, 200));
+        Assert.Equal(80, monster.Armor);
+    }
+
+    [Theory]
+    [InlineData(100, 40)]
+    [InlineData(200, 50)]
+    [InlineData(25, 10)]
+    [InlineData(0, 0)]
+    public void Copied_armor_replaces_the_gauge_and_reports_the_target_limit(int share, int expected)
+    {
+        var (fight, me, _, foe, told) = Heard();
+        me.Armor = 40;
+        foe.Armor = 15;
+        var effect = Does(EffectAction.CopyOnce, Enemy, (int)FighterStat.Armor, share);
+        new SpellRun(fight, Spell(effect)).Go(me, foe.Cell);
+        Assert.Equal((expected, 50), foe.Gauge(FighterStat.Armor));
+        Assert.Equal(40, me.Armor);
+        var copied = Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == EffectAction.CopyOnce);
+        Assert.Equal(expected, copied.Value);
+        Assert.Contains((10, 50L), copied.Detail);
+        Assert.Contains((12, (long)FighterStat.Armor), copied.Detail);
+        foe.Hurt(20);
+        Assert.Equal(100 - Math.Max(0, 20 - expected), foe.Health);
+    }
+
+    [Theory]
+    [InlineData(EffectAction.SetHealth, FighterStat.Health, 200, 100)]
+    [InlineData(EffectAction.SetWakfuPoints, FighterStat.WakfuPoints, 12, 6)]
+    [InlineData(EffectAction.SetActionPoints, FighterStat.ActionPoints, -3, 0)]
+    [InlineData(EffectAction.SetMovementPoints, FighterStat.MovementPoints, -3, 0)]
+    public void A_set_effect_reports_the_points_really_left(int action, FighterStat stat, int requested, int expected)
+    {
+        var (fight, me, _, foe, told) = Heard();
+        new SpellRun(fight, Spell(Does(action, Enemy, requested, 0))).Go(me, foe.Cell);
+        Assert.Equal(expected, foe.Gauge(stat).Now);
+        var shown = Assert.Single(told.OfType<EffectExecution>(), each => each.Kind == action);
+        Assert.Equal(expected, shown.Value);
+        Assert.False(shown.SetsMost);
     }
 
     [Fact]

@@ -77,9 +77,10 @@ public sealed class PartyHandler : IAsyncDisposable
     {
         WakfuCharacter character = client.Character!;
         int health = HealthOf(client);
+        int level = Experience.LevelAt(character.Experience);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
-            Sex = character.Sex, Fights = IsFighting(client), Level = Experience.LevelAt(character.Experience),
+            Sex = character.Sex, Fights = IsFighting(client), Level = level, EffectiveLevel = client.Builds?.Current.LevelAt(level),
             World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
         };
     }
@@ -142,6 +143,8 @@ public sealed class PartyHandler : IAsyncDisposable
         if (left != 0)
             await client.SendAsync(new PartyMembersLeft(left, [client.Character?.Id ?? 0]));
         await TellAllAsync(party);
+        if (from!.Character is { } there && client.Character?.Place.IsWith(there.Place) != true)
+            await GoOutAsync(client);
     }
 
     private Party Open(WakfuConnection leader) =>
@@ -244,7 +247,23 @@ public sealed class PartyHandler : IAsyncDisposable
         if (out_ is null)
             await client.SendAsync(new PartyError(PartyError.NoRights));
         else
+        {
             await LeaveAsync(out_);
+            await GoOutAsync(out_);
+        }
+    }
+
+    /// <summary>What a party is in together, such as a dungeon, is only for it: whoever goes to another or stays alone goes home.</summary>
+    public Func<WakfuConnection, bool> IsInTheirs { get; set; } = _ => false;
+    public Func<WakfuConnection, Task> GoHome { get; set; } = _ => Task.CompletedTask;
+
+    private Task GoOutAsync(WakfuConnection client) => IsInTheirs(client) && !IsFighting(client) ? GoHome(client) : Task.CompletedTask;
+
+    /// <summary>Whether somebody is alone or the one its party follows.</summary>
+    public bool Leads(WakfuConnection client)
+    {
+        lock (_gate)
+            return !_parties.TryGetValue(client, out Party? party) || party.Leader == client;
     }
 
     /// <summary>Somebody goes out of its party, or out of the game.</summary>

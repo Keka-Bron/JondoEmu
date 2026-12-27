@@ -6,6 +6,7 @@ namespace Jondo.Wakfu.Protocol.Messages;
 public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Breed, byte[] Appearance)
 {
     public long Experience { get; init; }
+    public int LoweredLevel { get; init; }
     public int Nation { get; init; }
     public Pact Pact { get; init; }
 
@@ -176,7 +177,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(FullSubscription).Raw(new byte[BeforePact]).Byte((int)Pact).Bool(Pact != Pact.None).Raw(new byte[AfterPact]);
         writer.Bool(true);                               // visible
         Outfit.Write(writer);
-        writer.Short(0);                                 // level lowered to
+        writer.Short(LoweredLevel);
         writer.Bool(false);                              // hero of another player
         return writer.ToArray();
     }

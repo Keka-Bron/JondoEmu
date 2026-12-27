@@ -32,7 +32,7 @@ public sealed partial class FightHandler(
     private readonly ConcurrentDictionary<long, Fight> _byFighter = new();
 
     /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
-    private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, long? Beside)> _questions = new();
+    private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, ExperienceGain> _gains = new();
 
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
@@ -82,7 +82,7 @@ public sealed partial class FightHandler(
         handlers["LeaveFightRequest"] = handlers["FightGiveUpRequest"] = (client, _) =>
             _going.Values.Any(fight => fight.StopWatching(client)) ? Task.CompletedTask : LeaveAsync(client);
         handlers["FightWatchRequest"] = (client, body) =>
-            IsFighting(client) || !_going.TryGetValue(body.Int(), out Fight? fight) ? Task.CompletedTask : fight.WatchAsync(client);
+            IsFighting(client) || IsWatching(client) || !_going.TryGetValue(body.Int(), out Fight? fight) ? Task.CompletedTask : fight.WatchAsync(client);
         handlers["FightLeft"] = (client, _) => LeftAsync(client);
         handlers["DuelRequest"] = (client, body) => ChallengeAsync(client, DuelRequest.Read(body));
         handlers["FightRequestAnswer"] = handlers["FightJoinAnswer"] = (client, body) => AnswerAsync(client, FightRequestAnswer.Read(body));
@@ -154,8 +154,8 @@ public sealed partial class FightHandler(
     /// <summary>What a character has asked others, and they it, is no longer waited for.</summary>
     public void ForgetQuestions(WakfuConnection client)
     {
-        foreach (var question in _questions.Keys.Where(each => each.Asked == client || each.From == client.Character?.Id))
-            _questions.TryRemove(question, out _);
+        foreach (var question in _questions.Where(each => each.Key.Asked == client || each.Value.From == client))
+            _questions.TryRemove(question);
     }
 
     /// <summary>Gives up, or is no longer connected.</summary>
@@ -282,7 +282,7 @@ public sealed partial class FightHandler(
             Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
-                Against = group, Difficulty = run?.Level ?? 0 });
+                Against = group, DungeonRun = run });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -340,6 +340,16 @@ public sealed partial class FightHandler(
 
     private double Ask(WakfuConnection client, string name, IReadOnlyList<CriterionValue> given) => quests.QuestionsOf(client)?.Answer(name, given) ?? 0;
 
+    private Task EnterFightAsync(WakfuConnection client)
+    {
+        ForgetQuestions(client);
+        // A spectator can join a fight or start a different one. Leave the
+        // previous view only after admission succeeds, keeping nearby updates.
+        foreach (Fight seen in _going.Values)
+            seen.StopWatching(client);
+        return Begins(client);
+    }
+
     private async Task BeginAsync(Fight fight)
     {
         foreach (Fighter fighter in fight.Fighters)
@@ -350,7 +360,7 @@ public sealed partial class FightHandler(
         }
 
         foreach (WakfuConnection client in fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct().ToList())
-            await Begins(client);
+            await EnterFightAsync(client);
         List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
         _going[fight.Id] = fight;
@@ -359,19 +369,21 @@ public sealed partial class FightHandler(
     }
 
     /// <summary>Comes to the fight of somebody who is still taking place, on its side.</summary>
-    private async Task JoinAsync(WakfuConnection client, long beside, bool asked = false)
+    private async Task JoinAsync(WakfuConnection client, long beside, int? invitedTo = null)
     {
         if (client.Character is not { } character || Challengers is not { } challengers || !_byFighter.TryGetValue(beside, out Fight? fight))
+            return;
+        if (invitedTo is not null && invitedTo != fight.Id)
             return;
         int error = !Population.InSight(character.Place, fight.Middle) ? FightJoinError.TooFar : IsDead(client) ? FightJoinError.Locked : 0;
         if (error == 0 && _fights.TryAdd(client, fight))
         {
             IReadOnlyList<WakfuConnection> party = PartyOf(client);
-            error = await fight.JoinAsync(challengers.Of(character, client, client.Builds), beside, side => asked || side.Any(party.Contains));
+            error = await fight.JoinAsync(challengers.Of(character, client, client.Builds), beside, side => invitedTo == fight.Id || side.Any(party.Contains));
             if (error == 0)
             {
                 client.Walk = [];
-                await Begins(client);
+                await EnterFightAsync(client);
                 _byFighter[character.Id] = fight;
                 log($"character {character.Id} joins fight {fight.Id}");
                 foreach (Challenger follower in FollowersOf(client))
@@ -385,7 +397,7 @@ public sealed partial class FightHandler(
 
         if (error == FightJoinError.Locked && await fight.LeaderAsync(beside) is { } leader)
         {
-            _questions[(leader, character.Id)] = (client, beside);
+            _questions[(leader, character.Id)] = (client, (fight.Id, beside));
             await leader.SendAsync(new FightJoinQuestion(character.Id));
         }
         else if (error != 0)
@@ -417,8 +429,8 @@ public sealed partial class FightHandler(
     {
         if (!_questions.TryRemove((client, answer.FromId), out var question))
             return;
-        if (question.Beside is { } beside)
-            await (answer.Accepted ? JoinAsync(question.From, beside, asked: true) : question.From.SendAsync(new FightJoinError(FightJoinError.Locked)));
+        if (question.Join is { } join)
+            await (answer.Accepted ? JoinAsync(question.From, join.Beside, join.FightId) : question.From.SendAsync(new FightJoinError(FightJoinError.Locked)));
         else if (!answer.Accepted)
             await question.From.SendAsync(new DuelAnswer(DuelAnswer.Refused));
         else
@@ -514,6 +526,8 @@ public sealed partial class FightHandler(
     {
         Fight fight = result.Fight;
         _going.TryRemove(fight.Id, out _);
+        foreach (var question in _questions.Where(each => each.Value.Join?.FightId == fight.Id))
+            _questions.TryRemove(question);
         foreach (Fighter fighter in fight.Fighters)
             _byFighter.TryRemove(new KeyValuePair<long, Fight>(fighter.Id, fight));
         MonsterGroup? group = fight.Against;

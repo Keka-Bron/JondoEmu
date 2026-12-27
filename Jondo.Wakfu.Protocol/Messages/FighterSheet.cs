@@ -30,6 +30,7 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
     public IReadOnlyCollection<int> Properties { get; init; } = [];
     public bool Dead { get; init; }
     public int Level { get; init; }
+    public bool IsLowered { get; init; }
 
     private const int NoObstacle = -1;
 
@@ -56,7 +57,7 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
             WriteGauges(writer, []);
         writer.Long(Id).Byte(Kind).Long(OwnerId);
         writer.Bool(false);                              // hero of another player
-        writer.Short(0);                                 // level lowered to
+        writer.Short(IsLowered ? Level : 0);
         return writer.ToArray();
     }
 

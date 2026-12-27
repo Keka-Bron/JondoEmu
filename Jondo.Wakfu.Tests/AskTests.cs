@@ -269,6 +269,62 @@ public sealed class AskTests : IAsyncLifetime
         }
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Placement_edits_preserve_hidden_slots_and_the_other_deck(bool passive, bool saved)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador", level: 60);
+        using (client)
+        {
+            WakfuConnection side = SideOf(id);
+            var book = new SpellBook(folder);
+            var builds = side.Builds!;
+            var high = SpellDeck.Of(book, 8, 200, builds.Current);
+            if (saved)
+                builds.Save(builds.Current with { Active = high.Active, Passive = high.Passive });
+            var low = SpellDeck.Of(book, 8, 60, builds.Current);
+            int move = (passive ? low.Passive : low.Active).Skip(1).First(spell => spell != 0);
+            MonsterArea area = new(527, 8, 53, 6, 1, [Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+            MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
+            await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
+            await client.WaitForAsync("FightCreationEnd");
+            if (saved)
+            {
+                await client.SayAsync("DeckSpellRequest", WorldChannel, new WireWriter().Int(0).Long(id).Int(0).Int(high.Active.Count - 1).ToArray());
+                await client.WaitForAsync("DeckRefused");
+                Assert.Equal(high.Active, builds.Current.Active);
+            }
+            await client.SayAsync("DeckSpellRequest", WorldChannel, new WireWriter().Int(move).Long(id).Int(0).Int(0).ToArray());
+            WireReader now = await client.WaitForAsync("DeckNow");
+            Assert.Equal((id, 0, 60), (now.Long(), now.Int(), now.Short()));
+            int[] ReadSlots() => [.. Enumerable.Range(0, now.Int()).Select(_ => now.Int())];
+            var active = ReadSlots();
+            var passives = ReadSlots();
+            Assert.Equal(move, (passive ? passives : active)[0]);
+            Assert.Single(passive ? passives : active, spell => spell == move);
+            var (stored, _) = _store.Storage.Builds.Of(id);
+            var build = stored.Single(each => each.Index == 0);
+            var reloaded = SpellDeck.Of(book, 8, 60, build);
+            Assert.Equal(active, reloaded.Active);
+            Assert.Equal(passives, reloaded.Passive);
+            if (saved)
+            {
+                Assert.Equal(0, active[^1]);
+                Assert.Equal(0, passives[^1]);
+                var restored = SpellDeck.Of(book, 8, 200, build);
+                Assert.Equal(high.Active[^1], restored.Active[^1]);
+                Assert.Equal(high.Passive[^1], restored.Passive[^1]);
+            }
+            else
+                Assert.Null(passive ? build.Active : build.Passive);
+        }
+    }
+
     [Fact]
     public async Task The_spells_at_hand_can_still_change_while_everybody_takes_place()
     {

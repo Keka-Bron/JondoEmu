@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.Social;
@@ -93,6 +94,76 @@ public sealed class HeroTests : IAsyncLifetime
         await SettleAsync(client);
     }
 
+    [Theory]
+    [InlineData(20, 20)]
+    [InlineData(40, -1)]
+    [InlineData(60, -1)]
+    [InlineData(null, -1)]
+    public void Party_updates_can_set_and_clear_the_lower_level(int? effective, int expected)
+    {
+        var member = new PartyMember(Player, 1, "Belnador", 8) { Level = 40, EffectiveLevel = effective };
+        foreach (byte[] sheet in new[] { member.Pack(), member.PackNews() })
+        {
+            var parts = SerialParts.Unpack(sheet);
+            Assert.Equal(40, new WireReader(parts[3]).Short());
+            Assert.Equal(expected, new WireReader(parts[7]).Short());
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Party_members_keep_their_own_level_alongside_the_lower_build(bool lowerHero)
+    {
+        long lowered = lowerHero ? _hero : _first;
+        _store.Storage.Builds.Save(lowered, new Build(0, "Lower") { Level = 1 });
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        var update = await client.WaitForAsync("PartyUpdate");
+        update.Long();
+        Assert.True(update.Bool());
+        update.Raw(update.Short());
+        Assert.Equal(2, update.Short());
+        for (int i = 0; i < 2; i++)
+        {
+            long id = update.Long();
+            var parts = SerialParts.Unpack(update.Raw(update.Short()));
+            int level = Server.Data.Experience.LevelAt(Kept(id).Experience);
+            Assert.True(level > 1);
+            Assert.Equal(level, new WireReader(parts[3]).Short());
+            Assert.Equal(id == lowered ? 1 : -1, new WireReader(parts[7]).Short());
+        }
+    }
+
+    [Fact]
+    public async Task Party_refreshes_the_following_hero_after_a_build_change()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        foreach (int level in new[] { 1, BuildSheet.OwnLevel })
+        {
+            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Hero").Number(3, level);
+            await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(_hero)
+                .Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray());
+            var reply = await client.WaitForAsync("BuildNow");
+            Assert.Equal((_hero, 0, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+            WireReader update;
+            int remaining = 3;
+            do
+            {
+                Assert.True(remaining-- > 0, "Missing full party update after a hero build change");
+                update = await client.WaitForAsync("PartyUpdate");
+                update.Long();
+            } while (!update.Bool()); // periodic position updates may arrive first
+            update.Raw(update.Short());
+            Dictionary<long, byte[]> members = [];
+            for (int left = update.Short(); left > 0; left--)
+                members.Add(update.Long(), update.Raw(update.Short()));
+            Assert.Equal(level, new WireReader(SerialParts.Unpack(members[_hero])[7]).Short());
+        }
+    }
+
     /// <summary>The whole of a party, and who of it is a hero.</summary>
     private static async Task<(long Leader, Dictionary<long, bool> IsHero)> PartyAsync(FakeClient client)
     {
@@ -149,6 +220,35 @@ public sealed class HeroTests : IAsyncLifetime
         return writer.ToArray();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Nearby_players_see_the_lower_level_of_the_current_leader_only(bool lowerHero)
+    {
+        _store.Storage.Builds.Save(lowerHero ? _hero : _first, new Build(0, "Lower") { Level = 1 });
+        long otherId = lowerHero ? _first : _hero;
+        int ownLevel = Server.Data.Experience.LevelAt(Kept(otherId).Experience);
+        _store.Storage.Builds.Save(otherId, new Build(0, "Other") { Level = lowerHero ? ownLevel : ownLevel + 1 });
+        using FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task CheckAsync(long expectedId, bool lowered)
+        {
+            WireReader spawn = await near.WaitForAsync("ActorSpawn");
+            spawn.Bool();
+            Assert.Equal((1, ActorKind.Player, expectedId), (spawn.Byte(), spawn.Byte(), spawn.Long()));
+            byte[] data = spawn.Raw(spawn.Short());
+            var tail = new WireReader(data[^3..]);
+            Assert.Equal(lowered ? 1 : 0, tail.Short());
+            Assert.False(tail.Bool());
+        }
+
+        await CheckAsync(_first, !lowerHero);
+        await ChangeAsync(client, _hero);
+        await CheckAsync(_hero, lowerHero);
+        await ChangeAsync(client, _first);
+        await CheckAsync(_first, !lowerHero);
+    }
+
     [Fact]
     public async Task A_hero_takes_the_place_of_the_one_played_and_gives_it_back_many_times()
     {
@@ -200,6 +300,37 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Empty(Of(Player).Waiting);
         await ChangeAsync(client, _first);
         Assert.Equal(77, Of(Player).Waiting.Single().Uid);
+    }
+
+    [Fact]
+    public async Task Changing_leaders_keeps_the_destination_but_ends_the_old_walk()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("WalkRequest", WorldChannel, Walk(Here, 1));
+        await SettleAsync(client);
+        var player = Of(Player);
+        Place destination = player.Character!.Place;
+        Assert.NotEqual(Here, destination);
+        Assert.Contains(Here, player.Walk);
+
+        await ChangeAsync(client, _hero);
+        Assert.Equal(destination, player.Character!.Place);
+        Assert.Empty(player.Walk);
+        await client.SayAsync("WalkRequest", WorldChannel, Walk(Here, 1));
+        Assert.Equal(_hero, (await client.WaitForAsync("ActorTeleport")).Long());
+        Assert.Equal(destination, player.Character!.Place);
+    }
+
+    [Fact]
+    public async Task Returning_to_character_selection_forgets_the_last_dialogue_target()
+    {
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        var player = Of(Player);
+        player.TalksTo = Here;
+        await client.SayAsync("LeaveWorldRequest", WorldChannel, [0]);
+        await client.WaitForAsync("CharacterList");
+        Assert.Null(player.Character);
+        Assert.Equal(default, player.TalksTo);
     }
 
     [Fact]
@@ -274,6 +405,77 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());
         await SettleAsync(client);
         await ChangeAsync(client, _first);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Placement_changes_only_the_selected_hero_deck(bool passive, bool participating)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var hero = _store.Of(Player).Single(each => each.Id == _hero) with { Experience = Server.Data.Experience.Of(60) };
+        _store.Save(hero);
+        using FakeClient client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        if (!participating)
+            _server.Parts.Fights.FollowersOf = _ => [];
+        await _server.Parts.Fights.MeetAsync(owner, [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id], new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        var book = new Server.Data.SpellBook(folder);
+        var leader = owner.Builds!.Current;
+        var deck = SpellDeck.Of(book, hero.Breed, 60, new Server.Builds.Build(0, hero.Name));
+        var slots = passive ? deck.Passive : deck.Active;
+        int move = slots[1];
+        byte[] Put(long id) => new WireWriter().Int(move).Long(id).Int(0).Int(0).ToArray();
+        await client.SayAsync("DeckSpellRequest", WorldChannel, Put(_other));
+        await SettleAsync(client);
+        Assert.Empty(_store.Storage.Builds.Of(_other).Builds);
+        await client.SayAsync("DeckSpellRequest", WorldChannel, Put(_hero));
+        if (!participating)
+        {
+            await client.WaitForAsync("DeckRefused");
+            Assert.Empty(_store.Storage.Builds.Of(_hero).Builds);
+            Assert.Same(leader, owner.Builds.Current);
+            return;
+        }
+        WireReader now = await client.WaitForAsync("DeckNow");
+        Assert.Equal((_hero, 0, 60), (now.Long(), now.Int(), now.Short()));
+        var (saved, _) = _store.Storage.Builds.Of(_hero);
+        var updated = saved.Single(build => build.Index == 0);
+        var changed = passive ? updated.Passive : updated.Active;
+        Assert.NotNull(changed);
+        Assert.Equal((move, 0), (changed[0], changed[1]));
+        var fighter = fight.Fighters.Single(each => each.Id == _hero);
+        var spells = passive ? fighter.Who.Passives : fighter.Castable;
+        Assert.Contains(spells, spell => spell.Id == move);
+        Assert.DoesNotContain(spells, spell => spell.Id == slots[0]);
+        Assert.Same(leader, owner.Builds.Current);
+    }
+
+    [Fact]
+    public async Task The_previous_leader_keeps_its_own_items_as_a_follower_in_combat()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        const int balm = 9748;
+        owner.Belongings!.Add(balm, 3, out int left);
+        Assert.Equal(0, left);
+        await ChangeAsync(client, _hero);
+        Assert.Equal(0, owner.Belongings!.Count(balm));
+        await _server.Parts.Fights.MeetAsync(owner, [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id],
+            new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        var follower = fight.Fighters.Single(each => each.Id == _first);
+        var leader = fight.Fighters.Single(each => each.Id == _hero);
+        var spell = SpellRunTests.Spell() with { Criterion = $"GetItemQuantity({balm}) == 3" };
+        Assert.True(fight.MeetsCondition(follower, spell, leader.Cell));
+        Assert.False(fight.MeetsCondition(leader, spell, follower.Cell));
     }
 
     [Fact]

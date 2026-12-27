@@ -24,6 +24,185 @@ public sealed class TravelEncounterTests
     private static GroundArea Trap(int moment) => new(4, "TRAP") { Shape = AreaShape.Point, SetOffBy = [moment], Times = 1 };
 
     [Theory]
+    [InlineData(EffectAction.Push, 187)]
+    [InlineData(EffectAction.Pull, 188)]
+    [InlineData(EffectAction.Swap, 184)]
+    [InlineData(EffectAction.TeleportTarget, 198)]
+    [InlineData(EffectAction.Carry, 2224)]
+    public void Forced_movement_spends_a_landing_reaction_only_after_the_target_moves(int action, int signal)
+    {
+        var (fight, me, ally, enemy) = Party();
+        var root = Does(EffectAction.Property, Enemy, FightProperty.Rooted) with { Turns = new(1, 0) };
+        new SpellRun(fight, Spell(root)).Go(me, enemy.Cell);
+        const int extra = 9001;
+        var move = Does(action, EffectTargets.Enemies, 1) with
+        {
+            Triggers = [[], [], [], [], [], [], [signal, extra]],
+        };
+        var run = new SpellRun(fight, Spell(move));
+        var after = Listen(signal, (int)Moment.AfterDoing) with { Times = new(1, 0) };
+        var shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 3);
+        new SpellRun(fight, Watch(after, shield)).Stand(me);
+        new SpellRun(fight, Watch(Listen(signal, (int)Moment.BeforeDoing), shield)).Stand(ally);
+        new SpellRun(fight, Watch(Listen(extra, (int)Moment.AfterAll), shield)).Stand(enemy);
+
+        run.Go(me, Second);
+        Assert.Equal((Last, 0, 3, 3), (enemy.Cell, me.Armor, ally.Armor, enemy.Armor));
+        Assert.Contains(me.Lasting, item => item.Effect == after);
+        fight.Age(enemy, starting: true);
+        run.Go(me, Second);
+        Assert.NotEqual(Last, enemy.Cell);
+        Assert.Equal((3, 6, 6), (me.Armor, ally.Armor, enemy.Armor));
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == after);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Only_a_marked_throw_signals_the_passenger_landing_on_a_fallback_cell(bool marked)
+    {
+        var (fight, me, ally, enemy) = Party();
+        var landing = Listen(2158, (int)Moment.AfterDoing) with { Listens = TriggerListener.Target };
+        var shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 3);
+        foreach (var fighter in new[] { me, ally, enemy })
+            new SpellRun(fight, Watch(landing, shield)).Stand(fighter);
+        fight.Carry(me, ally, Does(EffectAction.Carry, EffectTargets.InArea));
+        var toss = Does(EffectAction.Throw, EffectTargets.InArea) with
+        {
+            Triggers = [[], [], [], [], [], [], marked ? [2158] : []],
+        };
+        new SpellRun(fight, Spell(toss)).Go(me, enemy.Cell);
+        Assert.Same(ally, me.Carries);
+        Assert.Equal(0, ally.Armor);
+        var around = toss with { Area = AreaShape.Cross, AreaSize = [1] };
+        new SpellRun(fight, Spell(around)).Go(me, enemy.Cell);
+        Assert.Null(ally.CarriedBy);
+        Assert.Equal(1, Arena.Distance(ally.Cell, enemy.Cell));
+        Assert.Equal((0, marked ? 3 : 0, 0), (me.Armor, ally.Armor, enemy.Armor));
+    }
+
+    [Fact]
+    public void A_passenger_can_affect_itself_without_becoming_a_cell_occupant()
+    {
+        var (fight, me, ally, _) = Party();
+        fight.Carry(me, ally, Does(EffectAction.Carry, EffectTargets.InArea));
+        var point = Does(EffectAction.ArmorGain, EffectTargets.InArea, 2);
+        var self = Does(EffectAction.ArmorGain, EffectTargets.Caster | EffectTargets.EvenHidden, 7);
+        new SpellRun(fight, Spell(point, self)).Go(ally, me.Cell);
+        Assert.Same(me, fight.StandingAt(me.Cell));
+        Assert.Equal((2, 7), (me.Armor, ally.Armor));
+    }
+
+    [Fact]
+    public void A_pending_throw_needs_both_a_passenger_and_a_free_destination()
+    {
+        var (fight, me, ally, enemy) = Party();
+        var toss = Does(EffectAction.Throw, EffectTargets.Caster) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = Listen(FightEvent.AfterCast).Triggers,
+            Listens = TriggerListener.Caster, CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        new SpellRun(fight, Spell(toss)).Stand(me);
+        Assert.True(fight.Cast(me, Spell(), First));
+        Assert.Contains(me.Lasting, item => item.Effect == toss);
+        fight.Carry(me, ally, Does(EffectAction.Carry, EffectTargets.InArea));
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Same(ally, me.Carries);
+        Assert.Contains(me.Lasting, item => item.Effect == toss);
+        Assert.True(fight.Cast(me, Spell(), Second));
+        Assert.Equal(Second, ally.Cell);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == toss);
+    }
+
+    [Fact]
+    public void A_pending_teleport_waits_for_a_free_destination()
+    {
+        var (fight, me, _, enemy) = Party();
+        var wait = Listen(FightEvent.AfterCast);
+        var move = Does(EffectAction.TeleportCaster, EffectTargets.Caster) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = wait.Triggers, Listens = TriggerListener.Caster,
+            CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        new SpellRun(fight, Spell(move)).Stand(me);
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Equal(Here, me.Cell);
+        Assert.Contains(me.Lasting, item => item.Effect == move);
+        Assert.True(fight.Cast(me, Spell(), Second));
+        Assert.Equal(Second, me.Cell);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == move);
+    }
+
+    [Fact]
+    public void An_obstacle_can_stop_a_push_before_or_after_the_first_step()
+    {
+        var (fight, me, ally, enemy) = Party();
+        enemy.Cell = First;
+        ally.Cell = Second;
+        var push = new SpellRun(fight, Spell(Does(EffectAction.Push, Enemy, 3)));
+        var shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 3);
+        new SpellRun(fight, Watch(Listen(187, (int)Moment.AfterAll), shield)).Stand(me);
+        push.Go(me, First);
+        Assert.Equal((First, 0), (enemy.Cell, me.Armor));
+        ally.Cell = Last;
+        push.Go(me, First);
+        Assert.Equal((Second, 3), (enemy.Cell, me.Armor));
+    }
+
+    [Theory]
+    [InlineData(EffectAction.TeleportCaster, 197, 2)]
+    [InlineData(EffectAction.Approach, 193, 1)]
+    [InlineData(EffectAction.GoAway, 194, -1)]
+    public void Cell_movement_signals_the_moving_caster_and_spell(int action, int signal, int x)
+    {
+        var (fight, me, ally, _) = Party();
+        foreach (int moment in new[] { 1, 3, 4 })
+        {
+            var listen = Listen(signal, moment) with
+            {
+                Criterion = "IsActivatedBySpell(42) and GetTriggeringEffectCaster() == GetTriggeringEffectTarget()",
+                HitsWhenSetOff = TriggerRole.OutsideTarget,
+            };
+            new SpellRun(fight, Watch(listen, Does(EffectAction.ArmorGain, EffectTargets.InArea, moment))).Stand(ally);
+        }
+        var move = Spell(Does(action, EffectTargets.InArea, 1)) with { Id = 42 };
+        new SpellRun(fight, move).Go(me, Second);
+        Assert.Equal((x, 8, 0), (me.Cell.X, me.Armor, ally.Armor));
+    }
+
+    [Theory]
+    [InlineData(EffectAction.TeleportCaster, 197)]
+    [InlineData(EffectAction.Approach, 193)]
+    [InlineData(EffectAction.GoAway, 194)]
+    public void A_blocked_move_does_not_consume_a_landing_reaction(int action, int signal)
+    {
+        var (fight, me, _, _) = Party();
+        var listen = Listen(signal, 3) with { Times = new(1, 0) };
+        new SpellRun(fight, Watch(listen, Does(EffectAction.ArmorGain, EffectTargets.Caster, 3))).Stand(me);
+        var run = new SpellRun(fight, Spell(Does(action, EffectTargets.InArea, 1)));
+        run.Go(me, Here);
+        Assert.Equal((Here, 0), (me.Cell, me.Armor));
+        run.Go(me, Second);
+        Assert.Equal(3, me.Armor);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == listen);
+    }
+
+    [Theory]
+    [InlineData(EffectAction.Approach, 193)]
+    [InlineData(EffectAction.GoAway, 194)]
+    public void Crossing_a_trap_in_two_segments_signals_one_move(int action, int signal)
+    {
+        var (fight, me, _, enemy) = Party();
+        Put(fight, enemy, First, Trap(Enter), Hit);
+        new SpellRun(fight, Watch(Listen(signal, 3), Does(EffectAction.ArmorGain, EffectTargets.Caster, 4))).Stand(me);
+        bool approach = action == EffectAction.Approach;
+        var spell = Spell(Does(action, EffectTargets.InArea, 2));
+        new SpellRun(fight, spell).Go(me, approach ? Last : new Cell(-1, 0, 0));
+        Assert.Equal((Second, 4), (me.Cell, me.Armor));
+        Assert.True(me.Health < 100);
+    }
+
+    [Theory]
     [InlineData(Enter, 93)]
     [InlineData(Leave, 93)]
     [InlineData(Stop, 100)]

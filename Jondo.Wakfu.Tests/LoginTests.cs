@@ -64,6 +64,7 @@ public sealed class LoginTests : IAsyncLifetime
 
     [Theory]
     [InlineData(1)]
+    [InlineData(9)]
     [InlineData(42)]
     public async Task An_explicit_world_id_is_preserved_in_the_list_counts_and_ticket(int id)
     {
@@ -81,7 +82,9 @@ public sealed class LoginTests : IAsyncLifetime
         Assert.Equal("127.0.0.1", servers.LongText());
         Assert.Equal(1, servers.Int());
         Assert.Equal(server.Port, servers.Int());
-        servers.Raw(11); // access, population, kind, order and flags
+        servers.Raw(6); // access, population and kind
+        Assert.Equal(id, servers.Int()); // tile picture
+        Assert.Equal(0, servers.Byte()); // flags
         Assert.Equal(1, servers.Int());
         Assert.Equal(id, servers.Int());
         WireReader counts = (await login.HearAsync("CharacterCounts"))!;

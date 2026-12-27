@@ -12,24 +12,19 @@ public static class MonsterMind
     /// <summary>Does once each thing it can to whoever is after it, and goes as far from it as it gets.</summary>
     private static void Flee(Fight fight, Fighter self, Fighter enemy)
     {
+        bool Chased() => !fight.Over && self.Present && enemy.Present && enemy.Team != self.Team
+            && enemy.CarriedBy is null && enemy.Visible;
         foreach (FightSpell spell in self.Castable.ToList())
-            if (!fight.Over && self.Alive && !self.Gone && enemy.Alive && fight.CanCast(self, spell, self.Cell, enemy.Cell))
+        {
+            if (!Chased())
+                return;
+            if (self.Castable.Contains(spell))
                 fight.Cast(self, spell, enemy.Cell);
-        if (fight.Over || !self.Alive || self.Gone || !enemy.Alive || self.Has(FightProperty.DoesNotMove))
+        }
+        if (!Chased() || self.Has(FightProperty.DoesNotMove))
             return;
-        Dictionary<Cell, List<Cell>> ways = new() { [self.Cell] = [] };
-        Queue<Cell> open = new([self.Cell]);
-        while (open.TryDequeue(out Cell at))
-            if (ways[at].Count < self.MovementPoints)
-                foreach (Cell next in fight.Arena.Around(at).Where(next => fight.IsFree(next) && !ways.ContainsKey(next)))
-                {
-                    ways[next] = [.. ways[at], next];
-                    open.Enqueue(next);
-                }
-
-        List<Cell> away = ways.MaxBy(way => Arena.Distance(way.Key, enemy.Cell)).Value;
-        if (away.Count > 0)
-            fight.Walk(self, [self.Cell, .. away]);
+        if (Reachable(fight, self).MaxBy(step => Arena.Distance(step.Cell, enemy.Cell)) is { Previous: not null } away)
+            WalkTo(fight, self, away);
     }
 
     public static void Play(Fight fight, Fighter self)
@@ -48,7 +43,7 @@ public static class MonsterMind
                 Flee(fight, self, enemies[0]);
                 return;
             }
-            List<(Cell Target, FightSpell Spell)> options = [];
+            var options = new Approaches();
             if (Choose(fight, self, enemies, options) is { } shot)
             {
                 var (target, spell) = shot;
@@ -70,7 +65,13 @@ public static class MonsterMind
         }
     }
 
-    private static (Cell Target, FightSpell Spell)? Choose(Fight fight, Fighter self, Fighter[] enemies, List<(Cell Target, FightSpell Spell)> options)
+    private sealed class Approaches
+    {
+        public List<(Cell Target, FightSpell Spell)> Attacks { get; } = [];
+        public List<(Cell Target, FightSpell Spell)> Support { get; } = [];
+    }
+
+    private static (Cell Target, FightSpell Spell)? Choose(Fight fight, Fighter self, Fighter[] enemies, Approaches options)
     {
         if (self.Has(FightProperty.CannotCast))
             return null;
@@ -82,18 +83,17 @@ public static class MonsterMind
                 continue;
             // A group on the caster can strike its neighbours. Its centre stays on
             // the caster even when the spell requires selecting an enemy in reach.
-            int burst = known.Hurts ? 0 : BurstPower(fight, self, known);
-            if (!known.Hurts && burst <= 0)
+            SpellEffect[] bursts = known.Hurts ? [] : [.. CasterBlows(known)];
+            if (!known.Hurts && bursts.Length == 0)
                 continue;
             // Only project direct, unconditional hits. For scripted attacks, keep the nearest legal target.
             SpellEffect[] blows = [.. known.Effects.Where(e => e.DamageElement is not null && e.Targets.HasFlag(EffectTargets.InArea)
                 && !e.Waits && e.Criterion.Length == 0 && e.IsAt(known.Level))];
             bool area = blows.Any(e => e.Area != AreaShape.Point);
-            bool deterministic = !known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
-                && !known.Others.Any(other => other.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase));
+            bool deterministic = Predictable(known);
             bool ground = area && deterministic && (known.OnFreeCellOnly || known.Criterion.Contains("IsTargetCellFree", StringComparison.OrdinalIgnoreCase));
             bool point = !area && blows.Length > 0 && blows.Length == known.Effects.Count;
-            IEnumerable<Fighter> ordered = area || burst > 0 ? enemies.Append(self) : enemies;
+            IEnumerable<Fighter> ordered = area || bursts.Length > 0 ? enemies.Append(self) : enemies;
             if (point && deterministic)
                 ordered = enemies.OrderByDescending(other => (long)other.Health + other.Armor <= known.Power);
             IEnumerable<Cell> targets = ordered.Select(enemy => enemy.Cell);
@@ -109,10 +109,21 @@ public static class MonsterMind
                     continue;
                 if (point && new SpellRun(fight, spell).NetTargets(self, cell, blows) <= 0)
                     continue;
+                int burst = 0;
+                if (bursts.Length > 0)
+                {
+                    // CastChecked turns before executing the group, except on a self cast.
+                    int facing = cell == self.Cell ? self.Direction : Fight.Towards(self.Cell, cell);
+                    var run = new SpellRun(fight, known);
+                    burst = bursts.Sum(hit => run.NetTargets(self, self.Cell, [hit], facing)
+                        * FightSpells.PowerOf(hit, known.Level, known.Inside));
+                    if (burst <= 0)
+                        continue;
+                }
                 if (!fight.InReach(self, spell, self.Cell, cell))
                 {
                     if (!ground && cell != self.Cell && spell.MovementCost < self.MovementPoints && fight.StandingAt(cell) is not null)
-                        options.Add((cell, spell));
+                        options.Attacks.Add((cell, spell));
                     continue;
                 }
                 int hits = area ? new SpellRun(fight, spell).NetTargets(self, cell, blows) : 1;
@@ -121,34 +132,41 @@ public static class MonsterMind
                 double value = hits * (double)(spell.Power + burst) / (spell.Cost + 1.0);
                 if (value > score)
                     (best, score) = ((cell, spell), value);
-                if (!area || hits == enemies.Length && known.Others.Count == 0)
+                if (bursts.Length == 0 && (!area || hits == enemies.Length && known.Others.Count == 0))
                     break;
             }
         }
-        if (best is null && self.Summoner is null && self.Who.Breed > 0 && fight.Against?.Area.Boss == self.Who.Breed)
+        var leader = self.Summoner ?? self;
+        if (best is null && leader.Summoner is null && leader.Who.Breed > 0 && fight.Against?.Area.Boss == leader.Who.Breed)
         {
             foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts))
                 foreach (Fighter enemy in enemies)
                 {
+                    if (self != leader && known.Effects is not [{ Action: EffectAction.GroupByState }])
+                        continue;
+                    // Cast variants change cost and reach, not the effects. Leave
+                    // support spells for Assist without rolling their variants here.
+                    if (!new SpellRun(fight, known).CanAffect(self, enemy))
+                        continue;
                     var spell = fight.ResolveCast(self, known, enemy.Cell);
-                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell) || !new SpellRun(fight, spell).CanAffect(self, enemy))
+                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell))
                         continue;
                     if (!fight.InReach(self, spell, self.Cell, enemy.Cell))
                     {
                         if (spell.MovementCost < self.MovementPoints && spell.Criterion.Length == 0 && known.Others.Count == 0)
-                            options.Add((enemy.Cell, spell));
+                            options.Attacks.Add((enemy.Cell, spell));
                         continue;
                     }
                     if (fight.MeetsCondition(self, spell, enemy.Cell))
                         return (enemy.Cell, spell);
                 }
         }
-        return best ?? Assist(fight, self, enemies);
+        return best ?? Assist(fight, self, enemies, options);
     }
 
     // Reserve fallback actions for explicit single effects. Composite spells may
     // spend a state or consume a creature as part of a scripted sequence.
-    private static (Cell, FightSpell)? Assist(Fight fight, Fighter self, Fighter[] enemies)
+    private static (Cell, FightSpell)? Assist(Fight fight, Fighter self, Fighter[] enemies, Approaches options)
     {
         foreach (var known in self.Castable)
         {
@@ -162,7 +180,7 @@ public static class MonsterMind
                     return call;
                 continue;
             }
-            if (effect.Area != AreaShape.Point || !effect.Targets.HasFlag(EffectTargets.InArea)
+            if (!effect.Targets.HasFlag(EffectTargets.InArea)
                 && !effect.Targets.HasFlag(EffectTargets.Caster) && effect.Targets != EffectTargets.Anybody)
                 continue;
             bool drain = effect.Action is EffectAction.ActionPointsLoss or EffectAction.MovementPointsLoss or EffectAction.WakfuPointsLoss;
@@ -172,22 +190,60 @@ public static class MonsterMind
             var targets = drain ? enemies.AsEnumerable() : fight.Fighters
                 .Where(ally => ally.Team == self.Team && ally.Alive && !ally.Gone && ally.CarriedBy is null)
                 .OrderBy(ally => (double)ally.Health / ally.MostHealth);
+            var run = new SpellRun(fight, known);
+            bool predictable = Predictable(known);
+            bool selfOnly = (effect.Targets & ~EffectTargets.EvenHidden) == EffectTargets.Caster;
+            if (!selfOnly && effect.Area != AreaShape.Point)
+            {
+                if (effect.Area is not (AreaShape.Circle or AreaShape.Ring or AreaShape.Cross or AreaShape.CrossRing)
+                    || effect.Area == AreaShape.Cross && effect.AreaSize.Count != 1
+                    || !predictable)
+                    continue;
+                var centres = targets.Select(target => target.Cell).Append(self.Cell);
+                if (known.MaxRange > 0 || known.RangeCanGrow || known.Others.Any(other => other.Cast.MaxRange > 0 || other.Cast.RangeCanGrow))
+                    centres = centres.Concat(targets.SelectMany(target => fight.Arena.Around(target.Cell)).Where(fight.IsFree));
+                (Cell, FightSpell)? best = null;
+                int helped = 0;
+                foreach (var cell in centres.Distinct())
+                {
+                    var resolved = fight.ResolveCast(self, known, cell);
+                    if (!Limited(resolved) || !fight.CanCast(self, resolved, self.Cell, cell))
+                        continue;
+                    var affected = run.ProjectedTargets(self, cell, effect).ToList();
+                    // The centre need not benefit from the cast. Check the actual
+                    // recipients, including the target cap, before choosing it.
+                    if (affected.Any(target => drain ? target.Team == self.Team : target.Team != self.Team))
+                        continue;
+                    int count = affected.Count(target => target.Present && (!drain || target.Visible) && run.NeedsSupport(self, target, effect));
+                    if (count > helped)
+                        (helped, best) = (count, (cell, resolved));
+                }
+                if (best is { } aim)
+                    return aim;
+                continue;
+            }
             foreach (var target in targets)
             {
-                bool needed = effect.Action switch
-                {
-                    EffectAction.ActionPointsLoss => target.ActionPoints > 0,
-                    EffectAction.MovementPointsLoss => target.MovementPoints > 0,
-                    EffectAction.WakfuPointsLoss => target.WakfuPoints > 0,
-                    EffectAction.WakfuPointsGain => target.WakfuPoints < target.MostWakfuPoints,
-                    EffectAction.ArmorGain or EffectAction.ArmorGift => target.Armor == 0 && target.RoomForArmor > 0,
-                    _ => target.Health < target.MostHealth,
-                };
-                if (!needed)
+                if (!run.NeedsSupport(self, target, effect) || !run.CanSelect(self, target, effect))
+                    continue;
+                // Do not sample variants while planning a walk. A random choice
+                // only matters when some version is usable from this position.
+                bool Usable(FightSpell candidate) => Limited(candidate) && fight.CanPay(self, candidate, target.Cell)
+                    && fight.InReach(self, candidate, self.Cell, target.Cell);
+                if (!predictable && !Usable(known) && !known.Others.Any(other => Usable(other.Cast)))
                     continue;
                 var spell = fight.ResolveCast(self, known, target.Cell);
-                if (Limited(spell) && new SpellRun(fight, spell).CanSelect(self, target, effect)
-                    && fight.CanCast(self, spell, self.Cell, target.Cell))
+                if (!Limited(spell) || !fight.CanPay(self, spell, target.Cell))
+                    continue;
+                if (!fight.InReach(self, spell, self.Cell, target.Cell))
+                {
+                    if (!drain && target != self && spell.MovementCost < self.MovementPoints
+                        && predictable
+                        && fight.MeetsCondition(self, spell, target.Cell))
+                        options.Support.Add((target.Cell, spell));
+                    continue;
+                }
+                if (fight.MeetsCondition(self, spell, target.Cell))
                     return (target.Cell, spell);
             }
         }
@@ -209,9 +265,8 @@ public static class MonsterMind
         return null;
     }
 
-    private static int BurstPower(Fight fight, Fighter self, FightSpell spell)
+    private static IEnumerable<SpellEffect> CasterBlows(FightSpell spell)
     {
-        int power = 0;
         foreach (var group in spell.Effects)
         {
             if (group.Action != EffectAction.Group || (group.Targets & ~EffectTargets.EvenHidden) != EffectTargets.Caster
@@ -220,39 +275,50 @@ public static class MonsterMind
             foreach (var hit in spell.Inside(group))
                 if (hit.DamageElement is not null && hit.Area != AreaShape.Point && hit.Targets.HasFlag(EffectTargets.InArea)
                     && !hit.Waits && hit.Criterion.Length == 0 && hit.IsAt(spell.Level))
-                    power += new SpellRun(fight, spell).NetTargets(self, self.Cell, [hit]) * FightSpells.PowerOf(hit, spell.Level, spell.Inside);
+                    yield return hit;
         }
-        return power;
     }
+
+    private static bool Predictable(FightSpell spell) =>
+        !spell.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
+        && !spell.Others.Any(other => other.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase));
 
     private static bool Limited(FightSpell spell) =>
         spell.Cost > 0 || spell.MovementCost > 0 || spell.WakfuCost > 0 || spell.PerTurn > 0 || spell.PerTarget > 0 || spell.Cooldown != 0;
 
     private sealed record Step(Cell Cell, int Action, int Movement, Step? Previous);
 
-    // Visit positions in order of movement cost, including lock. Reuse the resolved
-    // costs for planning. Reconsider them after the actual walk and its triggers.
-    private static bool Reposition(Fight fight, Fighter self, List<(Cell Target, FightSpell Spell)> options, Fighter[] enemies, bool pursue)
+    // At range zero the target travels with the caster. Only project
+    // unconditional blows that cannot hit the caster at its old position.
+    private static bool SelfBurst(FightSpell spell) =>
+        spell is { MinRange: 0, MaxRange: 0, RangeCanGrow: false, Others.Count: 0, Criterion.Length: 0 }
+        && spell.Hurts && Limited(spell) && spell.Effects is [var hit] && hit.DamageElement is not null
+        && hit.IsAt(spell.Level) && !hit.Waits && !hit.Critical && hit.Criterion.Length == 0 && hit.Chance.At(spell.Level) >= 100
+        && hit.Targets.HasFlag(EffectTargets.InArea) && (hit.Targets & (EffectTargets.Enemies | EffectTargets.NotCaster)) != 0
+        && hit.Area is not (AreaShape.Point or AreaShape.Nothing);
+
+    private static bool Directional(SpellEffect hit) =>
+        hit.Area is not (AreaShape.Circle or AreaShape.Ring or AreaShape.CrossRing or AreaShape.DiagonalCross)
+        && !(hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
+
+    // Visit positions in order of movement cost, including lock.
+    private static IEnumerable<Step> Reachable(Fight fight, Fighter self, bool keepFacings = false)
     {
         Dictionary<Cell, int> actionLeft = [];
         PriorityQueue<Step, (int, int)> open = new();
-        if (options.Count > 0)
-            open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
+        open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
         while (open.TryDequeue(out var here, out _))
         {
             // Earlier visits had at least as many MP. Keep a second path only if it saves AP.
             if (actionLeft.TryGetValue(here.Cell, out int seen) && seen >= here.Action)
-                continue;
-            actionLeft[here.Cell] = here.Action;
-            if (here.Previous is not null && options.Any(o => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
-                && fight.InReach(self, o.Spell, here.Cell, o.Target)))
             {
-                List<Cell> path = [];
-                for (Step? step = here; step is not null; step = step.Previous)
-                    path.Add(step.Cell);
-                path.Reverse();
-                return fight.Walk(self, path);
+                // Another last step may turn a self cast. It cannot improve a later step.
+                if (keepFacings)
+                    yield return here;
+                continue;
             }
+            actionLeft[here.Cell] = here.Action;
+            yield return here;
             if (here.Movement == 0)
                 continue;
             var loss = fight.LossAt(self, here.Cell);
@@ -263,9 +329,72 @@ public static class MonsterMind
                 if (fight.IsFree(next) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
+    }
 
+    private static bool WalkTo(Fight fight, Fighter self, Step destination)
+    {
+        List<Cell> path = [];
+        for (Step? step = destination; step is not null; step = step.Previous)
+            path.Add(step.Cell);
+        path.Reverse();
+        return fight.Walk(self, path);
+    }
+
+    // Reuse the resolved costs for planning. Reconsider them after the actual walk and its triggers.
+    private static bool Reposition(Fight fight, Fighter self, Approaches plans, Fighter[] enemies, bool pursue)
+    {
+        var options = plans.Attacks;
+        // If every target is inside minimum range, closing in can strand a ranged
+        // monster in melee. Keep a partial retreat in case no shot is possible yet.
+        Cell nearest = enemies[0].Cell;
+        bool retreat = pursue && options.Any(o => o.Target == nearest) && options.All(o => o.Spell.Criterion.Length == 0
+            && Arena.Distance(self.Cell, o.Target) < o.Spell.MinRange);
+        Step? fallback = null;
+        int distance = Arena.Distance(self.Cell, nearest);
+        var bursts = self.Castable.Where(spell => SelfBurst(spell) && fight.CanPay(self, spell, self.Cell))
+            .Select(spell => new SpellRun(fight, spell)).ToArray();
+        Step? centre = null, support = null;
+        bool keepFacings = bursts.Any(run => Directional(run.Spell.Effects[0]));
+        int bestHits = 0;
+        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self, keepFacings) : [])
+        {
+            bool CanReach((Cell Target, FightSpell Spell) o) => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
+                && fight.InReach(self, o.Spell, here.Cell, o.Target);
+            if (here.Previous is not null && options.Any(CanReach))
+                return WalkTo(fight, self, here);
+            // Save the cheapest support move while looking for an attack this turn.
+            if (here.Previous is not null && support is null && plans.Support.Any(CanReach))
+            {
+                if (options.Count == 0 && bursts.Length == 0)
+                    return WalkTo(fight, self, here);
+                support = here;
+            }
+            if (here.Previous is not null)
+                foreach (var run in bursts)
+                {
+                    if (run.Spell.Cost > here.Action || run.Spell.MovementCost > here.Movement)
+                        continue;
+                    int hits = run.NetTargets(self, here.Cell, run.Spell.Effects, Fight.Towards(here.Previous.Cell, here.Cell));
+                    if (hits > bestHits)
+                        (centre, bestHits) = (here, hits);
+                    if (hits == enemies.Length)
+                        return WalkTo(fight, self, here);
+                }
+            if (retreat && Arena.Distance(here.Cell, nearest) > distance
+                && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
+                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
+                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
+        }
+
+        if (centre is not null)
+            return WalkTo(fight, self, centre);
+        if (support is not null)
+            return WalkTo(fight, self, support);
         if (!pursue)
             return false;
+        if (retreat)
+            return fallback is not null && WalkTo(fight, self, fallback);
         foreach (var enemy in enemies)
         {
             var way = fight.Arena.Way(self.Cell, enemy.Cell, cell => cell != enemy.Cell && !fight.IsFree(cell));

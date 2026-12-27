@@ -36,10 +36,12 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>What a party sees of a hero.</summary>
     public byte[] SheetOf(WakfuCharacter hero)
     {
-        int health = Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero))) ?? 1;
+        var builds = items.BuildsOf(hero, items.Of(hero));
+        int health = Challengers?.HealthOf(hero, builds) ?? 1;
+        int level = Experience.LevelAt(hero.Experience);
         return new PartyMember(hero.AccountId, hero.Id, hero.Name, (short)hero.Breed)
         {
-            IsHero = true, Sex = hero.Sex, Level = Experience.LevelAt(hero.Experience),
+            IsHero = true, Sex = hero.Sex, Level = level, EffectiveLevel = builds.Current.LevelAt(level),
             World = hero.Place.World, X = hero.Place.X, Y = hero.Place.Y, Altitude = hero.Place.Altitude, Health = health, MostHealth = health,
         }.Pack();
     }
@@ -55,7 +57,16 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {
-        return Challengers is not { } challengers ? [] : [.. With(client).Select(each => challengers.Of(each, client, items.BuildsOf(each, items.Of(each))) with { Hero = each })];
+        if (Challengers is not { } challengers)
+            return [];
+        return [.. With(client).Select(hero =>
+        {
+            var bag = items.Of(hero);
+            return challengers.Of(hero, client, items.BuildsOf(hero, bag)) with
+            {
+                Hero = hero, HeroItems = bag is null ? null : bag.Count,
+            };
+        })];
     }
 
     /// <summary>A hero learns from a fight.</summary>

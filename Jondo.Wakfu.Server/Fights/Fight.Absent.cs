@@ -14,7 +14,7 @@ public sealed partial class Fight
     /// <summary>Whether somebody has seen it begun already, and was shown those who were called to it.</summary>
     private bool _seenLate;
 
-    public bool IsAbsent(WakfuConnection client) => _absent.ContainsKey(client);
+    public bool IsAbsent(WakfuConnection? client) => client is not null && _absent.ContainsKey(client);
 
     private bool Unattended(Fighter fighter) => _skippingTurn || PlayerOf(fighter) is { } player && IsAbsent(player);
 
@@ -27,7 +27,7 @@ public sealed partial class Fight
     // Slack allows for animation and network delay. It is not extra time shown to the player.
     private TimeSpan TurnLeft()
     {
-        if (Current is not { Present: true })
+        if (_between || Current is not { Present: true })
             return TimeSpan.Zero;
         TimeSpan left = _turnTime - _clock.GetElapsedTime(_turnBegan);
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
@@ -41,7 +41,7 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going)
         {
             _toShow.Remove(client);
-            if (Mine(client) is not null)
+            if (OwnsTurn(client))
             {
                 (_turnBegan, _turnTime) = (_clock.GetTimestamp(), UnplayedTurn);
                 AfterAsync(_turnTime, EndTurn);
@@ -60,6 +60,8 @@ public sealed partial class Fight
     });
 
     public bool IsPlacing => _phase == FightPhase.Placement;
+
+    internal bool CanPlace(WakfuConnection client) => IsPlacing && !IsAbsent(client);
 
     /// <summary>A player comes with other spells than those it had.</summary>
     public Task RearmAsync(WakfuConnection client, Challenger who) => DoAsync(() =>

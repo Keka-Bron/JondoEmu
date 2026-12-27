@@ -8,6 +8,41 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    private static FightSpell Scaled(int basis)
+    {
+        var group = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 12, 0, 2, basis);
+        var hit = Does(EffectKind.FireDamage, EffectTargets.InArea) with { Values = [new PerLevel(0, 3)] };
+        return Spell(group) with { Inside = _ => [hit], PerTurn = 1 };
+    }
+
+    [Theory]
+    [InlineData(0, 0, 100, 6)]
+    [InlineData(1, 0, 97, 4)]
+    [InlineData(1, 2, 85, 4)]
+    public void A_state_scaled_attack_has_its_base_level_before_the_first_stack(int basis, int stacks, int hp, int ap)
+    {
+        var spell = Scaled(basis);
+        var (fight, me, target) = Face(spell);
+        if (stacks > 0)
+            target.Lasting.Add(new Lasting(1, spell.Effects[0], me, target, -1) { State = new SpellState(12, 3), Level = stacks });
+        Assert.Equal(ap < 6, new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal((hp, ap), (target.Health, me.ActionPoints));
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(1, 97)]
+    public void A_boss_summon_can_use_a_state_scaled_blow_if_it_will_hit(int basis, int hp)
+    {
+        var (fight, boss, target) = Face(Spell());
+        var helper = boss.Who with { Breed = 18, Spells = [Scaled(basis)] };
+        var call = Does(EffectAction.Summon, EffectTargets.InArea, helper.Breed);
+        var summon = fight.Summon(boss, call, helper, new Cell(2, 0, 0), boss.Team, null)!;
+        MonsterMind.Play(fight, summon);
+        Assert.Equal(hp, target.Health);
+    }
+
     private static (Fight Fight, Fighter Boss, Fighter Enemy) Face(FightSpell spell)
     {
         var place = new Place(1, 0, 0, 0);

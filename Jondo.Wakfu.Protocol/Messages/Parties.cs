@@ -12,6 +12,7 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
     public bool Fights { get; init; }
     public bool IsDead { get; init; }
     public int Level { get; init; }
+    public int? EffectiveLevel { get; init; }
     public long World { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
@@ -28,9 +29,7 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
         (WhoPart, new WireWriter().Long(AccountId).Long(CharacterId).ShortText(Name).Short(Breed).Bool(IsHero).Byte(Sex).ToArray()),
         (FightPart, new WireWriter().Bool(Fights).ToArray()),
         (DeadPart, new WireWriter().Bool(IsDead).ToArray()),
-        (LevelPart, new WireWriter().Short(Level).ToArray()),
-        Where, Healthy,
-        (LoweredPart, new WireWriter().Short(NotLowered).ToArray()));
+        Natural, Where, Healthy, Lowered);
 
     /// <summary>A companion one of the party brings; its number goes below zero.</summary>
     public static byte[] Pack(CompanionSheet companion)
@@ -45,7 +44,12 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
     }
 
     /// <summary>Only what changes all the time.</summary>
-    public byte[] PackNews() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Where, Healthy);
+    public byte[] PackNews() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Natural, Where, Healthy, Lowered);
+
+    private (int, byte[]) Natural => (LevelPart, new WireWriter().Short(Level).ToArray());
+
+    private (int, byte[]) Lowered => (LoweredPart, new WireWriter().Short(
+        EffectiveLevel is int level && level > 0 && level < Level ? level : NotLowered).ToArray());
 
     private (int, byte[]) Where => (PlacePart, new WireWriter().Long(World).Int(X).Int(Y).Short(Altitude).ToArray());
 

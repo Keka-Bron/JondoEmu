@@ -14,11 +14,15 @@ public static partial class Criterion
 
     /// <summary>False as well for what cannot be read: better a missing effect than one that should not be there.</summary>
     /// <param name="answer">The value of a function, by its name in small letters and what it is given.</param>
-    public static bool Holds(string criterion, Func<string, IReadOnlyList<CriterionValue>, double> answer)
+    public static bool Holds(string criterion, Func<string, IReadOnlyList<CriterionValue>, double> answer) =>
+        Holds(criterion, answer, inspectAll: false);
+
+    /// <summary>The quest test solver can collect questions from every branch before trying alternatives.</summary>
+    internal static bool Holds(string criterion, Func<string, IReadOnlyList<CriterionValue>, double> answer, bool inspectAll)
     {
         if (string.IsNullOrWhiteSpace(criterion))
             return true;
-        var words = new Words([.. Word().Matches(criterion).Select(match => match.Value)], answer);
+        var words = new Words([.. Word().Matches(criterion).Select(match => match.Value)], answer, inspectAll);
         try
         {
             return words.All() != 0;
@@ -32,9 +36,10 @@ public static partial class Criterion
     [GeneratedRegex("""\d+(?:\.\d+)?|"[^"]*"|\w+|==|!=|<>|<=|>=|&&|\|\||[^\s#]""")]
     private static partial Regex Word();
 
-    private sealed class Words(string[] words, Func<string, IReadOnlyList<CriterionValue>, double> answer)
+    private sealed class Words(string[] words, Func<string, IReadOnlyList<CriterionValue>, double> answer, bool inspectAll)
     {
         private int _at;
+        private bool _skipping;
 
         /// <summary>What was worked out on the way and given a name.</summary>
         private readonly Dictionary<string, double> _named = new(StringComparer.OrdinalIgnoreCase);
@@ -62,9 +67,19 @@ public static partial class Criterion
                 return Either();
             double holds = Either();
             Need("then");
-            double yes = Chosen();
-            double no = Take("else") ? Chosen() : 0;
+            double yes = Read(holds != 0, Chosen);
+            double no = Take("else") ? Read(holds == 0, Chosen) : 0;
             return holds != 0 ? yes : no;
+        }
+
+        // Consume and validate both paths. Only the selected path may query the game or draw lots.
+        private double Read(bool needed, Func<double> branch)
+        {
+            bool outer = _skipping;
+            _skipping |= !needed && !inspectAll;
+            double result = branch();
+            _skipping = outer;
+            return result;
         }
 
         private bool Take(params ReadOnlySpan<string> any)
@@ -93,7 +108,7 @@ public static partial class Criterion
         {
             double value = Both();
             while (Take("or", "||"))
-                value = Truth((Both() != 0) | (value != 0));
+                value = Truth(Read(value == 0, Both) != 0 || value != 0);
             return value;
         }
 
@@ -101,7 +116,7 @@ public static partial class Criterion
         {
             double value = Not();
             while (Take("and", "&&"))
-                value = Truth((Not() != 0) & (value != 0));
+                value = Truth(Read(value != 0, Not) != 0 && value != 0);
             return value;
         }
 
@@ -183,6 +198,8 @@ public static partial class Criterion
             }
 
             string name = word.ToLowerInvariant();
+            if (_skipping || name == "false")
+                return 0;
             return name == "true" ? 1 : _named.TryGetValue(name, out double known) ? known : answer(name, given);
         }
     }

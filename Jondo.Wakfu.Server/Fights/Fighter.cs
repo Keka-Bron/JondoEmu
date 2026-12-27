@@ -6,6 +6,8 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>A spell as a fighter has it, with the numbers of its level.</summary>
 public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRange, int MaxRange, IReadOnlyList<SpellEffect> Effects)
 {
+    public Element? Element { get; init; }
+
     /// <summary>Finds the effects inside another.</summary>
     public Func<SpellEffect, IEnumerable<SpellEffect>> Inside { get; init; } = _ => [];
 
@@ -69,6 +71,8 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>Nobody sees it in the world: it comes to the fight out of nowhere.</summary>
     public bool FromWave { get; init; }
 
+    public bool IsLowered { get; init; }
+
     public bool Female { get; init; }
 
     public int Health { get; init; }
@@ -110,6 +114,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 
     /// <summary>The character it is, when it goes along with another one of its player's.</summary>
     public Characters.WakfuCharacter? Hero { get; init; }
+
+    /// <summary>A following hero shares its leader's connection, but carries its own items.</summary>
+    public Func<int, int>? HeroItems { get; init; }
 }
 
 /// <summary>What somebody can do in a fight, or cannot; by the client's numbers.</summary>
@@ -173,6 +180,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     public int RoomForArmor => Math.Max(0, ArmorCapacity - Armor);
 
+    internal void SetArmor(int amount) => Armor = Math.Clamp(amount, 0, ArmorCapacity);
+
     private int _mostHealth = who.Health;
 
     public int MostHealth
@@ -186,7 +195,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             return (int)Math.Clamp((basis * percent + 50) / 100, 1, int.MaxValue);
         }
     }
-    public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower));
+    public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + WakfuPointsBoost);
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
@@ -198,10 +207,37 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public List<Lasting> Lasting { get; } = [];
 
     /// <summary>What it has of a characteristic now, with all that lasts on it.</summary>
-    public int Stat(FighterStat stat) => Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat)
-        + (stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery) ? by.Stat(stat) : 0) + Lasting.Sum(each =>
-        each.Copy is { } copy ? copy.Of(stat) : StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value
-            : each.Adds?.GetValueOrDefault(stat) ?? 0);
+    public int Stat(FighterStat stat) => Stat(stat, null);
+
+    private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path)
+    {
+        int value = Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
+        return stat is FighterStat.OuginakResource or FighterStat.StasisPoints ? Math.Max(0, value) : value;
+    }
+
+    private int Added(FighterStat stat, HashSet<(Fighter, FighterStat)>? path = null)
+    {
+        // The same stat on another fighter is valid. Skip only a dependency already on this path.
+        int From(Fighter source, FighterStat from, StatCopy? copy = null)
+        {
+            path ??= [(this, stat)];
+            if (!path.Add((source, from)))
+                return 0;
+            int amount = source.Stat(from, path);
+            path.Remove((source, from));
+            return copy?.ShareOf(amount) ?? amount;
+        }
+
+        int inherited = stat == FighterStat.ElementalMastery && Summoner is { } by && Has(FightProperty.UsesSummonerMastery)
+            ? From(by, stat) : 0;
+        return inherited + Lasting.Sum(each =>
+        {
+            if (each.Copy is { } copy)
+                return copy.To == stat ? From(copy.Whose, copy.From, copy) : 0;
+            return StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value
+                : each.Adds?.GetValueOrDefault(stat) ?? 0;
+        });
+    }
 
     /// <summary>The spells it can cast: its own, and those lent to it for a while.</summary>
     public IEnumerable<FightSpell> Castable => Lasting.FindLast(each => each.Instead is not null)?.Instead ?? Who.Spells.Concat(Lasting.Select(each => each.Lends).OfType<FightSpell>());
@@ -212,6 +248,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int _ownActionPoints = who.ActionPoints, _ownMovementPoints = who.MovementPoints, _ownWakfuPoints = who.WakfuPoints;
     private int ActionPointsBoost => Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower);
     private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower);
+    private int WakfuPointsBoost => Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower);
 
     /// <summary>Leaves it with some points now, and in each of its turns when told so.</summary>
     public void SetPoints(bool ofAction, int amount, bool everyTurn)
@@ -226,7 +263,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public void SetWakfuPoints(int amount, bool most)
     {
         if (most)
-            _ownWakfuPoints += amount - MostWakfuPoints;
+            _ownWakfuPoints = amount - WakfuPointsBoost;
         WakfuPoints = Math.Clamp(amount, 0, MostWakfuPoints);
     }
 
@@ -236,9 +273,25 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int Own(FighterStat stat) => _own.TryGetValue(stat, out int own) ? own : Who.Stat(stat);
 
     /// <summary>Has so much of a characteristic from now on; what lasts on it goes on counting.</summary>
-    public void SetStat(FighterStat stat, int amount) => _own[stat] = Own(stat) + amount - Stat(stat);
+    public void SetStat(FighterStat stat, int amount) => _own[stat] = amount - Added(stat);
 
-    private int Boost(int more, int less) => Lasting.Sum(each => each.Effect.Action == more ? each.Value : each.Effect.Action == less ? -each.Value : 0);
+    private int Boost(int more, int less)
+    {
+        int total = 0;
+        foreach (Lasting each in Lasting)
+        {
+            int action = each.Effect.Action;
+            if (action == more)
+                total += each.Value;
+            else if (action == less && less != 0)
+                total -= each.Value;
+            else if (less != 0 && (action is EffectAction.MostGain or EffectAction.MostLoss)
+                && EffectAction.Boosts(more) is { } stat && each.Effect.Values.Count > 1
+                && each.Effect.Values[0].Rounded(1) == (int)stat)
+                total += action == EffectAction.MostGain ? each.Value : -each.Value;
+        }
+        return total;
+    }
 
     /// <summary>What it can do, or cannot, for as long as something says so.</summary>
     public bool Has(int property) => Who.Properties.Contains(property) && !_lost.Contains(property) || Lasting.Exists(each => each.Effect.Action == EffectAction.Property && each.Value == property && !each.Undone);
@@ -426,19 +479,29 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
         }.Pack());
 
+    private Gauge CurrentGauge(FighterStat stat)
+    {
+        var (now, most) = Gauge(stat);
+        return new Gauge((Characteristic)stat, now, most);
+    }
+
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)
         {
             Dead = !Alive,
-            Properties = [.. Who.Properties],
+            Properties = [.. Who.Properties.Except(_lost).Union(Lasting
+                .Where(each => each.Effect.Action == EffectAction.Property && !each.Undone)
+                .Select(each => each.Value))],
             Level = Who.Level,
+            IsLowered = Who.IsLowered,
             Gauges =
             [
-                new Gauge(Characteristic.Health, Health, MostHealth),
-                new Gauge(Characteristic.ActionPoints, ActionPoints, Who.ActionPoints),
-                new Gauge(Characteristic.MovementPoints, MovementPoints, Who.MovementPoints),
-                new Gauge(Characteristic.WakfuPoints, WakfuPoints, Who.WakfuPoints),
+                CurrentGauge(FighterStat.Health),
+                CurrentGauge(FighterStat.ActionPoints),
+                CurrentGauge(FighterStat.MovementPoints),
+                CurrentGauge(FighterStat.WakfuPoints),
                 new Gauge(Characteristic.Initiative, Who.Initiative, Who.Initiative),
+                .. Armor > 0 ? [CurrentGauge(FighterStat.Armor)] : Array.Empty<Gauge>(),
                 .. Shown.Select(stat => Jondo.Wakfu.Protocol.Messages.Gauge.Of((int)stat, Stat(stat))).Where(gauge => gauge.Now != 0),
             ],
         };

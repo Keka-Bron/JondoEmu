@@ -5,6 +5,7 @@ using Jondo.Wakfu.Server.Gobgobs;
 using Jondo.Wakfu.Server.World;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 using static Jondo.Wakfu.Tests.TacticsTests;
+using static Jondo.Wakfu.Tests.RoundEncounterTests;
 
 namespace Jondo.Wakfu.Tests;
 
@@ -14,6 +15,50 @@ public sealed class ReinforcementTests
     private static readonly SpellEffect Blow = Does(EffectKind.FireDamage, Enemy, 7);
     private static Challenger Who(long id, int x, params int[] properties) =>
         new(id, ActorKind.Monster, 18, 10, new Place(1, x, 0, 0)) { Health = 10, Properties = properties };
+
+    [Theory]
+    [InlineData(EffectAction.Summon)]
+    [InlineData(EffectAction.SummonCaptive)]
+    public void A_pending_call_waits_until_the_creature_can_enter(int action)
+    {
+        var (fight, me, _, enemy) = Party();
+        using var store = new CharacterStore();
+        var gobgob = store.Storage.Gobgobs.Of(1);
+        gobgob.Add(18);
+        me.Who = me.Who with { Gobgob = gobgob };
+        var call = Does(action, EffectTargets.Caster, 18) with
+        {
+            Turns = new(-1, 0), Times = new(1, 0), Triggers = Listen(FightEvent.AfterCast).Triggers,
+            Listens = TriggerListener.Caster, CastsWhenSetOff = TriggerRole.Holder, HitsWhenSetOff = TriggerRole.OutsideTarget,
+        };
+        new SpellRun(fight, Spell(call) with { SummonOf = (_, _) => Who(0, 0) }).Stand(me);
+        Assert.True(fight.Cast(me, Spell(), enemy.Cell));
+        Assert.Contains(me.Lasting, item => item.Effect == call);
+        Assert.DoesNotContain(fight.Fighters, fighter => fighter.Summoner == me);
+        var free = new Cell(1, 0, 0);
+        Assert.True(fight.Cast(me, Spell(), free));
+        Assert.Equal(free, Assert.Single(fight.Fighters, fighter => fighter.Summoner == me).Cell);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == call);
+    }
+
+    [Fact]
+    public void A_call_from_a_state_reports_the_state_to_arrival_listeners()
+    {
+        var (fight, me, _, _) = Party();
+        var listener = Listen(2130, 3) with
+        {
+            Listens = TriggerListener.Caster, Criterion = "GetTriggeringContainerType() == 3 && GetTriggeringContainerStateId() == 42",
+        };
+        new SpellRun(fight, Watch(listener, Does(EffectAction.ArmorGain, EffectTargets.Caster, 7))).Stand(me);
+        var run = new SpellRun(fight, Spell(Call) with { SummonOf = (_, _) => Who(0, 0) });
+        run.Go(me, new Cell(1, 0, 0));
+        Assert.Equal(0, me.Armor);
+        var source = new Lasting(1, Call, me, me, -1) { State = new SpellState(42, 1) };
+        var pending = new Lasting(2, Call, me, me, -1) { Source = source };
+        var cause = new Happening(new HashSet<int> { FightEvent.AfterCast }, me, me) { Aimed = (new Cell(2, 0, 0), null) };
+        Assert.True(run.SetOff(pending, me, null, cause));
+        Assert.Equal(7, me.Armor);
+    }
 
     [Fact]
     public void Leaving_clears_the_occupied_slot_without_bypassing_its_recharge()

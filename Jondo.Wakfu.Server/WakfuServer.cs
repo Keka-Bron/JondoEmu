@@ -148,6 +148,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         _fights.HeroEarnsAsync = heroes.EarnAsync;
         _builds.HeroesOf = heroes.With;
+        _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);
         _ranches.AddTo(_handlers);
@@ -160,6 +161,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _uses.AddTo(_handlers);
         world.Copies.PartyOf = _parties.With;
         world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
+        _parties.IsInTheirs = client => client is { InWorld: true, Character: { } character } && world.Copies.IsForParties(character.Place.World);
+        _parties.GoHome = _uses.GoHome;
+        _travels.Leads = _parties.Leads;
         world.Copies.IsKept = (each, copy) => _population.Monsters?.IsKept(each, copy) == true;
         _population.Looked = _fights.LookAsync;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
@@ -254,7 +258,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);
         (world.ShortcutsOf, world.LearnsFaster, _fights.FactorOf) = (storage.Shortcuts.Of, faster.IsWanted, faster.Of);
-        _decks = new DeckHandler(_fights, log);
+        _decks = new DeckHandler(_fights, _builds, log);
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);
         DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };

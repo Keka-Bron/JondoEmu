@@ -15,6 +15,67 @@ public sealed class FighterPhaseTests
     private static readonly SpellEffect Fall = Does(EffectKind.FireDamage, EffectTargets.Caster, 20);
     private static readonly SpellEffect Shield = Does(EffectAction.ArmorGain, EffectTargets.Caster, 4);
 
+    [Fact]
+    public async Task The_next_fighter_skips_an_opponent_who_fell_after_ordering()
+    {
+        var check = Listen(FightEvent.TurnStart) with
+        {
+            Listens = TriggerListener.Target, Criterion = "IsNextFighterWithBreedInTimeline(9)",
+        };
+        var first = Who(-1, Watch(check, Shield)) with { Initiative = 30 };
+        var fallen = Who(-2, Spell(Fall)) with { Breed = 8, Initiative = 20 };
+        var last = Who(-3, Watch(Listen(FightEvent.RoundEnd), Fall)) with { Breed = 9 };
+        var clock = new HandClock();
+        var end = new TaskCompletionSource<FightResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fight = new Fight(1, new Arena(first.Place, null), [first], [fallen, last], clock,
+            result => { end.TrySetResult(result); return Task.CompletedTask; });
+        Assert.Null(fight.NextInTimeline());
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        var result = await end.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(4, Assert.Single(result.Winners).Armor);
+        Assert.Null(fight.NextInTimeline());
+    }
+
+
+    [Theory]
+    [InlineData(7, 4)]
+    [InlineData(8, 4)]
+    [InlineData(9, 0)]
+    public async Task Timeline_checks_wrap_at_the_end_of_the_round(int breed, int armor)
+    {
+        var check = Listen(FightEvent.TurnStart) with { Criterion = $"IsNextFighterWithBreedInTimeline({breed})" };
+        var first = Who(-1, Watch(check, Shield)) with { Breed = 7 };
+        var second = Who(-2, Watch(Listen(FightEvent.RoundEnd), Fall)) with { Breed = 8 };
+        var result = await Run(first, second);
+        Assert.Equal(armor, Assert.Single(result.Winners).Armor);
+    }
+
+
+    [Theory]
+    [InlineData(FighterStat.StasisPoints)]
+    [InlineData(FighterStat.OuginakResource)]
+    public async Task A_deferred_gain_is_visible_at_turn_end_and_expires_once(FighterStat resource)
+    {
+        var once = Listen(FightEvent.TurnEnding) with
+        {
+            Listens = TriggerListener.Target, Turns = new(1, 0), EndsWithTurn = true,
+        };
+        var gain = Does(EffectAction.AnyGain, EffectTargets.Caster, 2, 0, (int)resource);
+        string name = resource == FighterStat.StasisPoints ? "sp" : "ouginak_resource";
+        var check = Listen(FightEvent.TurnEnd) with
+        {
+            Listens = TriggerListener.Target, Criterion = $"GetCharac(\"{name}\", \"caster\") == 2",
+        };
+        var last = Listen(FightEvent.RoundEnd) with { Criterion = "GetFightCurrentTableTurn() == 2" };
+        var result = await Run(Who(-1, Watch(once, gain), Watch(check, Shield)), Who(-2, Watch(last, Fall)));
+        var winner = Assert.Single(result.Winners);
+        Assert.Equal(2, winner.Stat(resource));
+        Assert.Equal(8, winner.Armor);
+        Assert.DoesNotContain(winner.Lasting, item => item.Effect == once);
+    }
+
+
     private static async Task<FightResult> Run(Challenger first, Challenger second, Challenger? wave = null, bool left = false)
     {
         var clock = new HandClock();

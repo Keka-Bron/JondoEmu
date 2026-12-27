@@ -85,12 +85,21 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language)));
     }
 
-    private static Task MakeHarderAsync(WakfuConnection client, WireReader body)
+    /// <summary>Whether somebody decides for those it goes with; its client only lets the leader choose.</summary>
+    public Func<WakfuConnection, bool> Leads { get; set; } = _ => true;
+
+    /// <summary>A dungeon is as hard for all those of a party that are in it.</summary>
+    private async Task MakeHarderAsync(WakfuConnection client, WireReader body)
     {
-        if (client is not { Run: { } run, Character: { } character })
-            return Task.CompletedTask;
-        client.Run = run = run.Changed(DungeonDifficultyRequest.Read(body).Stasis);
-        return client.SendAsync(new DungeonDifficulty(character.Id, run.Sheet));
+        if (client is not { Run: { } run, Character: { } character } || !Leads(client))
+            return;
+        int stasis = DungeonDifficultyRequest.Read(body).Stasis;
+        foreach (WakfuConnection each in worlds.Copies.PartyOf(client))
+            if (each is { Run: { } theirs, Character: { } who } && theirs.Dungeon.Id == run.Dungeon.Id && who.Place.IsWith(character.Place))
+            {
+                each.Run = theirs.Changed(stasis);
+                await each.SendAsync(new DungeonDifficulty(who.Id, each.Run.Sheet));
+            }
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)

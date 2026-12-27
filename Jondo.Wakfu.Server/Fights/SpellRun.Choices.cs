@@ -5,7 +5,18 @@ namespace Jondo.Wakfu.Server.Fights;
 internal sealed partial class SpellRun
 {
     internal bool CanSelect(Fighter caster, Fighter target, SpellEffect effect) =>
-        TargetsOf(effect, new Scene(caster, target.Cell, null, spell.Level)).Contains(target);
+        ProjectedTargets(caster, target.Cell, effect).Contains(target);
+
+    // Predict only the direct gauge change. No reactions, rolls or spending during planning.
+    internal bool NeedsSupport(Fighter caster, Fighter target, SpellEffect effect)
+    {
+        if (EffectAction.HealElement(effect.Action) is not null)
+            return target.Health < target.MostHealth;
+        if (effect.Action is EffectAction.ArmorGain or EffectAction.ArmorGift && target.Armor > 0)
+            return false;
+        return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target,
+            new Happening(new HashSet<int>(), caster, target)) > 0;
+    }
 
     // A boss may have no ordinary attack. Look for an immediate blow, a loss
     // of armour or a forced move on the chosen enemy. Never execute a spell
@@ -24,7 +35,7 @@ internal sealed partial class SpellRun
                 || effect.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase))
                 return false;
             Fighter target = effect.Targets.HasFlag(EffectTargets.Caster) ? caster : enemy;
-            if (!TargetsOf(effect, scene).Contains(target))
+            if (!ProjectedTargets(effect, scene).Contains(target))
                 return false;
             int Says(int index, int otherwise = 0) => ValueOf(effect, index, scene.Level) ?? otherwise;
             var next = scene with { Cell = target.Cell, Target = target };

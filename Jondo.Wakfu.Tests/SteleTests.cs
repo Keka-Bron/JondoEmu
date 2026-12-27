@@ -74,7 +74,7 @@ public sealed class SteleTests : IAsyncLifetime
         }
 
         (FakeClient first, long firstId) = await EnterAsync("one", "Belnador");
-        (FakeClient second, _) = await EnterAsync("other", "Selmaris");
+        (FakeClient second, long secondId) = await EnterAsync("other", "Selmaris");
         using (first)
         using (second)
         {
@@ -94,6 +94,19 @@ public sealed class SteleTests : IAsyncLifetime
             await second.WaitForAsync("EnterWorld");
             Assert.Equal([harder, harder], both.Select(each => each.Run!.Level));
             Assert.Single(both.Select(each => each.Character!.Place.Copy).Distinct());
+
+            // It is as hard for both, and only the first one says how much.
+            const int hardest = 7;
+            await second.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await second.SayAsync("DungeonDifficultyRequest", WorldChannel, new WireWriter().Long(secondId).Int(Normal).Long(0).ToArray());
+            await first.SayAsync("DungeonDifficultyRequest", WorldChannel, new WireWriter().Long(firstId).Int(hardest).Long(0).ToArray());
+            Assert.Equal(secondId, (await second.WaitForAsync("DungeonDifficulty")).Long());
+            Assert.Equal([hardest, hardest], both.Select(each => each.Run!.Level));
+
+            // Whoever leaves the party goes out of what they were in together.
+            await second.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(0).Long(secondId).ToArray());
+            await second.WaitForAsync("EnterWorld");
+            Assert.Equal([firstId], both.Where(each => each.Character!.Place.World == 806).Select(each => each.Character!.Id));
         }
     }
 

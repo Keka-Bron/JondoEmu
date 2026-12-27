@@ -33,7 +33,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     }
 
     /// <summary>Whose builds a player changes: those of the character it plays, or of a hero that goes along with it.</summary>
-    private sealed record Owner(WakfuCharacter Character, CharacterBuilds Builds, Belongings? Belongings, bool IsHero);
+    internal sealed record Owner(WakfuCharacter Character, CharacterBuilds Builds, Belongings? Belongings, bool IsHero);
 
     /// <summary>The heroes with a player.</summary>
     public Func<WakfuConnection, IEnumerable<WakfuCharacter>> HeroesOf { get; set; } = _ => [];
@@ -41,7 +41,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
     public Belongings? BagsOf(WakfuConnection client, long character) => Of(client, character)?.Belongings;
 
-    private Owner? Of(WakfuConnection client, long character)
+    internal Owner? Of(WakfuConnection client, long character)
     {
         if (client is { Character: { } own, Builds: { } builds } && own.Id == character)
             return new Owner(own, builds, client.Belongings, false);
@@ -58,12 +58,18 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         BuildSaved result = IsTooLate(client) ? BuildSaved.InFight
             : asked.Sheet.Index is < 0 or >= CharacterBuilds.Most || (known is null && level < MoreFrom) ? BuildSaved.TooSoon : BuildSaved.Ok;
         Task RefuseAsync(BuildSaved why) => client.SendAsync(NowOf(character, level, known ?? builds.Current, why)); // with how it still is, or the client goes on showing the other
-        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, level, deck))
-            result = BuildSaved.WrongSpells;
-        if (result == BuildSaved.Ok && asked.Points is { } points && !abilities.Allows(points, level))
-            result = BuildSaved.WrongPoints;
+        Build build = (known ?? new Build(asked.Sheet.Index, asked.Sheet.Name)) with { Level = asked.Sheet.Level };
         if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && (asked.Sheet.Level < 1 || asked.Sheet.Level > level))
             result = BuildSaved.WrongLevel;
+        int effectiveLevel = build.LevelAt(level);
+        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, effectiveLevel, deck))
+            result = BuildSaved.WrongSpells;
+        if (result == BuildSaved.Ok && !abilities.Allows(asked.Points ?? build.Points, effectiveLevel))
+            result = BuildSaved.WrongPoints;
+        // A level-only edit must not silently take off equipment the player did not submit.
+        if (result == BuildSaved.Ok && asked.Worn is null && build.Worn.Count > 0
+            && items.Wearable(owner.Belongings, build.Worn, effectiveLevel).Count != build.Worn.Count)
+            result = BuildSaved.WrongItems;
         if (result != BuildSaved.Ok)
         {
             log($"character {character.Id} cannot save build {asked.Sheet.Index}: {result}");
@@ -71,11 +77,10 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             return;
         }
 
-        Build build = known ?? new Build(asked.Sheet.Index, asked.Sheet.Name);
         build = build with
         {
-            Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Level = asked.Sheet.Level, Icon = asked.Sheet.Icon,
-            Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, level) : build.Worn,
+            Name = asked.Sheet.Name is { Length: > 0 and <= LongestName } name ? name : build.Name, Icon = asked.Sheet.Icon,
+            Worn = asked.Worn is { } worn ? items.Wearable(owner.Belongings, worn, effectiveLevel) : build.Worn,
             Active = asked.Deck?.Active ?? build.Active, Passive = asked.Deck?.Passive ?? build.Passive, Mechanic = asked.Deck?.Mechanic ?? build.Mechanic,
             Points = asked.Points?.Where(each => each.Value > 0).ToDictionary() ?? build.Points,
         };
@@ -142,10 +147,16 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         var seen = new WornSeen(character.Id, builds.Seen);
         await client.SendAsync(seen);
         if (isHero)
+        {
+            await HeroChanged(client, character);
             return;
+        }
         await population.TellAroundAsync(client, seen);
         await Dressed(client);
     }
+
+    /// <summary>A following hero has a cached party sheet, unlike the player.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Task> HeroChanged { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>What it wears now may be another pet or another mount.</summary>
     public Func<WakfuConnection, Task> Dressed { get; set; } = _ => Task.CompletedTask;

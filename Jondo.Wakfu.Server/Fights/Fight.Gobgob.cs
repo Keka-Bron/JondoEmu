@@ -37,7 +37,8 @@ public sealed partial class Fight
     /// <param name="main">How much it has of what makes it strong, in hundredths.</param>
     /// <param name="rest">The same for its lock, its dodge and its initiative.</param>
     /// <param name="after">How many turns after the one of its master comes its own.</param>
-    internal bool SummonCaptive(Fighter master, SpellEffect effect, Func<int, int, Challenger?> summonOf, Cell cell, int main, int rest, int after)
+    internal bool SummonCaptive(Fighter master, SpellEffect effect, Func<int, int, Challenger?> summonOf, Cell cell, int main, int rest, int after,
+        Happening? arrival = null)
     {
         if (master.Who.Gobgob is not { } gobgob || gobgob.At(gobgob.Chosen) is not { } creature || !IsReady(master, creature)
             || summonOf(creature.Kind, master.Who.Level) is not { } kind)
@@ -50,7 +51,7 @@ public sealed partial class Fight
             Initiative = Has(FighterStat.Initiative, kind.Initiative),
             Stat = stat => Has(stat, kind.Stat(stat)),
         };
-        return Summon(master, effect, who, cell, master.Team, null, after, captive: (creature.Place, main / 100f, rest / 100f)) is not null;
+        return Summon(master, effect, who, cell, master.Team, null, after, captive: (creature.Place, main / 100f, rest / 100f), arrival: arrival) is not null;
     }
 
     /// <summary>A creature goes back to the Gobgob of its master.</summary>

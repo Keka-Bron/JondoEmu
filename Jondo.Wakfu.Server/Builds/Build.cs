@@ -7,6 +7,7 @@ public sealed record Build(int Index, string Name)
 {
     /// <summary>The level it is played at; -1 is the character's own.</summary>
     public int Level { get; init; } = BuildSheet.OwnLevel;
+    public int LevelAt(int characterLevel) => Level > 0 ? Math.Min(Level, characterLevel) : characterLevel;
     public int Icon { get; init; }
 
     /// <summary>The number of the item at each position.</summary>

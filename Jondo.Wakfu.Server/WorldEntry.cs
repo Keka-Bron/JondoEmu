@@ -129,6 +129,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         {
             (client.Character, client.Belongings, client.Builds, client.Quests, client.Outfit, client.Guild) = (hero, belongings, builds, done, outfit, guild);
             (client.Rides, client.Emote, client.Rests, client.Strength, client.TalksTo) = (false, null, false, 100, default);
+            client.Walk = [];
         };
     }
 

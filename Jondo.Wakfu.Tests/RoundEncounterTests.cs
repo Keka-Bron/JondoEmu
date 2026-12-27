@@ -22,6 +22,54 @@ public sealed class RoundEncounterTests
 
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, EffectTargets.Caster, 7);
 
+    [Theory]
+    [InlineData(true, 93)]
+    [InlineData(false, 100)]
+    public void A_zero_turn_marker_can_gate_a_sibling_until_the_end_of_the_turn(bool untilEnd, int hp)
+    {
+        var (fight, me, _, _) = Party();
+        var marker = Does(EffectAction.Nothing, EffectTargets.Caster) with { Id = 72, EndsWithTurn = untilEnd };
+        var gated = Hit with { Criterion = "HasEffectWithSpecificId(\"caster\", 72)" };
+        new SpellRun(fight, Spell(marker, gated)).Go(me, me.Cell);
+        Assert.Equal(hp, me.Health);
+        fight.Age(me, starting: false);
+        new SpellRun(fight, Spell(gated)).Go(me, me.Cell);
+        Assert.Equal(hp, me.Health);
+        Assert.DoesNotContain(me.Lasting, item => item.Effect == marker);
+    }
+
+    [Theory]
+    [InlineData(true, 93)]
+    [InlineData(false, 100)]
+    public void A_zero_turn_listener_can_react_until_the_current_turn_ends(bool untilEnd, int hp)
+    {
+        var (fight, me, _, _) = Party();
+        var listen = Listen(FightEvent.TurnEnd) with { Turns = new(0, 0), EndsWithTurn = untilEnd };
+        new SpellRun(fight, Watch(listen, Hit)).Stand(me);
+        fight.Raise(FightEvent.TurnEnd, me);
+        Assert.Equal(hp, me.Health);
+        fight.Age(me, starting: false);
+        fight.Raise(FightEvent.TurnEnd, me);
+        Assert.Equal(hp, me.Health);
+    }
+
+    [Fact]
+    public void A_health_floor_and_property_expire_at_the_holders_turn_end()
+    {
+        var (fight, me, ally, _) = Party();
+        var floor = Does(EffectAction.LeastHealth, EffectTargets.InArea, 1) with { EndsWithTurn = true };
+        var fixedFeet = Does(EffectAction.Property, EffectTargets.InArea, FightProperty.DoesNotMove) with { EndsWithTurn = true };
+        new SpellRun(fight, Spell(floor, fixedFeet)).Go(me, ally.Cell);
+        fight.Age(me, starting: false);
+        ally.Hurt(100);
+        Assert.Equal(1, ally.Health);
+        Assert.True(ally.Has(FightProperty.DoesNotMove));
+        fight.Age(ally, starting: false);
+        Assert.False(ally.Has(FightProperty.DoesNotMove));
+        ally.Hurt(1);
+        Assert.False(ally.Alive);
+    }
+
     [Fact]
     public void A_threshold_can_be_crossed_after_the_listener_is_installed()
     {

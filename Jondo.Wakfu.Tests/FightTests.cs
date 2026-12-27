@@ -232,6 +232,11 @@ public sealed class FightTests
         var sheet = new FighterSheet(-5, ActorKind.Monster, 0, 4015, new Cell(1, 2, 3), 1, 1071, 9) { Level = 12 };
         byte[] monster = sheet.Pack(), player = (sheet with { Kind = ActorKind.Player }).Pack();
         Assert.Equal(player.Length + 2, monster.Length); // level and states, instead of an empty list
+        Assert.Equal(0, BinaryPrimitives.ReadInt16BigEndian(monster.AsSpan(^2)));
+        Assert.Equal(0, BinaryPrimitives.ReadInt16BigEndian(player.AsSpan(^2)));
+        byte[] lowered = (sheet with { Kind = ActorKind.Player, IsLowered = true }).Pack();
+        Assert.Equal(player[..^2], lowered[..^2]);
+        Assert.Equal(12, BinaryPrimitives.ReadInt16BigEndian(lowered.AsSpan(^2)));
     }
 
     [Fact]

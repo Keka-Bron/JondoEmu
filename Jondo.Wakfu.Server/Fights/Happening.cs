@@ -18,7 +18,16 @@ public enum Moment
 /// <summary>Something that goes on in a fight and may set off what waits for it: an effect, or an event of the fight itself.</summary>
 internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter? target)
 {
-    public IReadOnlySet<int> Ids { get; } = ids;
+    public IReadOnlySet<int> Ids { get; private set; } = ids;
+
+    /// <summary>An attempted transfer or move may still signal its own scripted events.</summary>
+    public void SkipChange(SpellEffect effect)
+    {
+        // A table row can repeat the standard change id alongside an unrelated signal.
+        int change = FightEvent.ChangeOf(effect);
+        if (change > 0)
+            Ids = Ids.Where(id => id != change).ToHashSet();
+    }
     public Fighter? Caster { get; } = caster;
     public Fighter? Target { get; set; } = target;
 
@@ -35,6 +44,12 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>Null for an event.</summary>
     public SpellEffect? Effect { get; init; }
     public FightSpell? Spell { get; init; }
+
+    // Cast events carry the spell's element. Individual blows and heals can
+    // differ from it. Paying for the spell has no element of its own.
+    public Element? TriggeringElement => Effect is { } effect
+        ? effect.DamageElement ?? EffectAction.HealElement(effect.Action)
+        : Aimed is not null ? Spell?.Element : null;
 
     /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
     public bool Indirect { get; init; }
@@ -122,10 +137,24 @@ public static class FightEvent
             ids.Add(20);
         if (Movement(effect.Action) is > 0 and var moves)
             ids.Add(moves);
-        if (StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both)
-            ids.Add(change.Sign > 0 ? both.Gain : both.Loss);
+        if (StatEvent(effect) is > 0 and var change)
+            ids.Add(change);
         return ids;
     }
+
+    internal static int ChangeOf(SpellEffect effect) => effect.Action switch
+    {
+        EffectAction.AnyGain or EffectAction.AnyLoss => StatEvent(effect),
+        // Only rows that explicitly announce a pickup or landing emit these signals.
+        EffectAction.Carry => 2224,
+        EffectAction.Throw => 2158,
+        _ => Movement(effect.Action),
+    };
+
+    private static int StatEvent(SpellEffect effect) =>
+        StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both
+            ? change.Sign > 0 ? both.Gain : both.Loss
+            : 0;
 
     private static int Movement(int action) => action switch
     {

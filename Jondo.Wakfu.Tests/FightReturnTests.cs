@@ -51,8 +51,8 @@ public sealed class FightReturnTests : IAsyncLifetime
         await client.WaitForAsync("PlayedTime");
     }
 
-    /// <summary>Two players in a duel whose first turn has begun.</summary>
-    private async Task<(FakeClient First, long FirstId, FakeClient Second, long SecondId)> DuelAsync()
+    /// <summary>Two players in a duel, optionally waiting in placement.</summary>
+    private async Task<(FakeClient First, long FirstId, FakeClient Second, long SecondId)> DuelAsync(bool ready = true)
     {
         (long firstId, long secondId) = (Add(3, "Belnador"), Add(5, "Selmaris"));
         FakeClient first = await PlayAsync("one", firstId, "Belnador");
@@ -65,10 +65,56 @@ public sealed class FightReturnTests : IAsyncLifetime
         foreach (FakeClient each in new[] { first, second })
         {
             await each.WaitForAsync("FightCreationEnd");
-            await each.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            if (ready)
+                await each.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
         }
 
         return (first, firstId, second, secondId);
+    }
+
+    [Fact]
+    public async Task Placement_build_edits_wait_until_the_world_has_loaded()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long id, FakeClient second, _) = await DuelAsync(ready: false);
+        using (second)
+        {
+            first.Dispose();
+            await second.WaitForAsync("FighterReady");
+            (FakeClient again, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+            using (again)
+            {
+                await again.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+                await again.WaitForAsync("EnterWorld");
+                var sheet = new ProtoWriter().Number(1, 0).Text(2, "New").Number(3, BuildSheet.OwnLevel);
+                var save = new WireWriter().Long(id).Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray();
+                var deck = new WireWriter().Int(0).Long(id).Int(0).Int(0).ToArray();
+                async Task CheckAsync(BuildSaved expected, string message)
+                {
+                    await again.SayAsync("BuildSaveRequest", WorldChannel, save);
+                    var reply = await again.WaitForAsync("BuildNow");
+                    Assert.Equal((id, 0, expected), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+                    await again.SayAsync("DeckSpellRequest", WorldChannel, deck);
+                    await again.WaitForAsync(message);
+                }
+
+                await CheckAsync(BuildSaved.InFight, "DeckRefused");
+                await again.SayAsync("FightHelpRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                await again.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await again.WaitForAsync("FightCreationEnd");
+                await CheckAsync(BuildSaved.Ok, "DeckNow");
+                await again.SayAsync("FightHelpRequest", WorldChannel, new WireWriter().Bool(false).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(false).ToArray());
+                await again.SayAsync("FightLockRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+                var call = await second.WaitForAsync("FightHelpCall");
+                int fight = call.Int();
+                Assert.Equal((id, false), (call.Long(), call.Bool()));
+                var locked = await second.WaitForAsync("FightLock");
+                Assert.Equal((fight, true, id), (locked.Int(), locked.Bool(), locked.Long()));
+            }
+        }
     }
 
     private static async Task<long> TurnAsync(FakeClient client, TimeSpan? duration = null)
@@ -126,6 +172,54 @@ public sealed class FightReturnTests : IAsyncLifetime
             Assert.Equal(0, back.Byte());
             Assert.Equal(10, back.Int());                // room for what waits for a turn, or its client stops in the middle
             Assert.True(creation.AsSpan().IndexOf(new WireWriter().Byte(1).Long(at + seconds * 1000L).ToArray()) > 0);
+        }
+    }
+
+    [Fact]
+    public async Task Returning_to_a_duel_sends_the_current_armor_and_point_limits()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long id, FakeClient second, _) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await TurnAsync(first);
+            var side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            await fight.DropAsync(side);
+            var fighter = fight.FighterOf(side)!;
+            fighter.Armor = 11;
+            fighter.SetPoints(true, 9, true);
+            fighter.SetPoints(true, 3, false);
+            await fight.ReturnAsync(side);
+            WireReader creation = await first.WaitForAsync("FightCreation");
+            Assert.Equal(fight.Id, creation.Int());
+            creation.Raw(1 + 3 * sizeof(long)); // kind, fight and border ids
+            creation.Block();
+            creation.Raw(creation.Short()); // timeline
+            creation.Raw(2 * sizeof(long) + 1);
+            Assert.Equal((2, id), (creation.Byte(), creation.Long()));
+            creation.Raw(3); // member flags
+            var sheet = new WireReader(creation.Raw(creation.Short()));
+            sheet.Byte();
+            Cell.Read(sheet);
+            sheet.Raw(sizeof(long) + 2);
+            Cell.Read(sheet);
+            sheet.Long();
+            Assert.Equal(fight.Id, sheet.Int());
+            sheet.Raw(6); // status, slot and summon flags
+            Dictionary<Characteristic, (int Now, int Most)> gauges = [];
+            for (int left = sheet.Short(); left > 0; left--)
+            {
+                var stat = (Characteristic)sheet.Byte();
+                int now = sheet.Int();
+                sheet.Int();
+                gauges.Add(stat, (now, sheet.Int()));
+                sheet.Int();
+            }
+            Assert.Equal((3, 9), gauges[Characteristic.ActionPoints]);
+            Assert.Equal((11, 11 + fighter.RoomForArmor), gauges[Characteristic.Armor]);
         }
     }
 

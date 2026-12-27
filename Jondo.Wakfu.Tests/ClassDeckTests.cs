@@ -7,6 +7,27 @@ namespace Jondo.Wakfu.Tests;
 public sealed class ClassDeckTests
 {
     [Fact]
+    public void A_lower_build_filters_only_its_own_slots_for_every_breed()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var book = new SpellBook(client);
+        foreach (int breed in Breed.All(client).Keys)
+        {
+            var original = new Build(0, "Default");
+            var high = SpellDeck.Of(book, breed, 60, original);
+            var scaled = new Build(1, "Lower") { Level = 20, Active = high.Active, Passive = high.Passive };
+            var sheet = SpellDeck.Of(book, breed, 60, [original, scaled]);
+            Assert.Equal(60, sheet.Decks[0].Level);
+            Assert.Equal(20, sheet.Decks[1].Level);
+            Assert.True(SpellDeck.Allows(book, breed, 20, sheet.Decks[1]));
+            Assert.Equal(high.Active, scaled.Active);
+            Assert.Equal(high.Passive, scaled.Passive);
+            Assert.Equal(10, SpellDeck.Of(book, breed, 10, scaled).Level);
+        }
+    }
+
+    [Fact]
     public void Lower_levels_hide_locked_slots_without_losing_the_saved_deck()
     {
         if (MapTests.Client is not { } client)
