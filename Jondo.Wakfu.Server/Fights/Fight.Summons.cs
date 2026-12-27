@@ -11,8 +11,7 @@ public sealed partial class Fight
     private readonly HashSet<int> _entering = [];
 
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
-    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster,
-        (int Place, float Main, float Other)? captive = null, Happening? arrival = null)
+    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster, (int Place, float Main, float Other)? captive = null, Happening? arrival = null)
     {
         if (!IsFree(cell) || _entering.Contains(who.Breed))
             return null;

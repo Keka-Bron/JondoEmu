@@ -188,7 +188,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     {
         get
         {
-            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower) + Boost(EffectAction.HealthBoostByCaster, 0);
+            long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower);
             long percent = 100L + Boost(EffectAction.HealthShare, 0);
             if (basis <= 0 || percent <= 0)
                 return 1;
@@ -234,8 +234,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         {
             if (each.Copy is { } copy)
                 return copy.To == stat ? From(copy.Whose, copy.From, copy) : 0;
-            return StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value
-                : each.Adds?.GetValueOrDefault(stat) ?? 0;
+            return StatChange.Of(each.Effect) is { } change && change.Stat == stat ? change.Sign * each.Value : each.Adds?.GetValueOrDefault(stat) ?? 0;
         });
     }
 
@@ -281,11 +280,11 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         foreach (Lasting each in Lasting)
         {
             int action = each.Effect.Action;
-            if (action == more)
+            if (action == more || more == EffectAction.HealthBoost && action == EffectAction.HealthBoostByCaster)
                 total += each.Value;
             else if (action == less && less != 0)
                 total -= each.Value;
-            else if (less != 0 && (action is EffectAction.MostGain or EffectAction.MostLoss)
+            else if (action is EffectAction.MostGain or EffectAction.MostLoss
                 && EffectAction.Boosts(more) is { } stat && each.Effect.Values.Count > 1
                 && each.Effect.Values[0].Rounded(1) == (int)stat)
                 total += action == EffectAction.MostGain ? each.Value : -each.Value;

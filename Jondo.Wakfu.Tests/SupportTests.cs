@@ -97,6 +97,17 @@ public sealed class SupportTests
     }
 
     [Theory]
+    [InlineData(EffectAction.ActionPointsLoss)]
+    [InlineData(EffectAction.MovementPointsLoss)]
+    public void Planning_a_fractional_drain_leaves_the_willpower_roll_for_execution(int action)
+    {
+        var drain = Does(action, Enemy, 1);
+        var (fight, me, _, enemy) = Party();
+        Assert.True(new SpellRun(fight, Spell(drain)).NeedsSupport(me, enemy, drain));
+        Assert.Equal(Party().Fight.Next(int.MaxValue), fight.Next(int.MaxValue));
+    }
+
+    [Theory]
     [InlineData(EffectAction.ActionPointsLoss, false)]
     [InlineData(EffectAction.MovementPointsLoss, false)]
     [InlineData(EffectAction.ActionPointsLoss, true)]

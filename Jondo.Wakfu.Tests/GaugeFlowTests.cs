@@ -80,7 +80,7 @@ public sealed class GaugeFlowTests
     public void Setting_the_wakfu_limit_accounts_for_the_full_penalty_even_below_zero()
     {
         var (fight, me, _, enemy) = Party();
-        new SpellRun(fight, Spell(Does(EffectAction.WakfuPointsLower, Enemy, 10, 1, 0)
+        new SpellRun(fight, Spell(Does(EffectAction.WakfuPointsLower, Enemy, 10, 0, 0)
             with { Turns = new PerLevel(2, 0) })).Go(me, enemy.Cell);
         Assert.Equal(0, enemy.MostWakfuPoints);
         enemy.SetWakfuPoints(3, most: true);

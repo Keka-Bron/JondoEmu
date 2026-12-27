@@ -14,8 +14,7 @@ internal sealed partial class SpellRun
             return target.Health < target.MostHealth;
         if (effect.Action is EffectAction.ArmorGain or EffectAction.ArmorGift && target.Armor > 0)
             return false;
-        return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target,
-            new Happening(new HashSet<int>(), caster, target)) > 0;
+        return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target, bonus: 0, preview: true) > 0;
     }
 
     // A boss may have no ordinary attack. Look for an immediate blow, a loss
@@ -84,7 +83,7 @@ internal sealed partial class SpellRun
                 case EffectAction.ArmorLoss:
                     return target == enemy && enemy.Armor > 0 && Says(0) > 0;
                 case EffectAction.Push or EffectAction.Pull:
-                    return target == enemy && Says(0) > 0 && fight.CanShove(caster, enemy, effect.Action == EffectAction.Pull ? -Says(0) : Says(0));
+                    return target == enemy && Says(0) > 0 && Shove(effect, scene, enemy, Says(0), depth, preview: true);
                 default:
                     return target == enemy && effect.DamageElement is not null && effect.Area == AreaShape.Point && Says(0) > 0;
             }

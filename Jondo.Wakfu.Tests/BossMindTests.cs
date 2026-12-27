@@ -101,6 +101,59 @@ public sealed class BossMindTests
     }
 
     [Fact]
+    public void A_random_push_preview_leaves_the_direction_draw_for_the_cast()
+    {
+        var (fight, me, _, enemy) = TacticsTests.Party();
+        var run = new SpellRun(fight, Spell(Does(EffectAction.Push, Enemy, 1, 0, 6)));
+        Assert.True(run.CanAffect(me, enemy));
+        Assert.Equal(TacticsTests.Party().Fight.Next(int.MaxValue), fight.Next(int.MaxValue));
+        Assert.Equal(new Cell(3, 0, 0), enemy.Cell);
+    }
+
+    [Fact]
+    public void A_push_from_the_aimed_cell_cannot_move_its_occupant()
+    {
+        var spell = Spell(Does(EffectAction.Push, Enemy, 1, 0, 5));
+        var (fight, me, target) = Face(spell);
+        Assert.False(new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal((6, 3), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(7, true)]
+    [InlineData(1, true)]
+    public void A_push_checks_the_first_cell_in_its_actual_direction(int direction, bool moves)
+    {
+        var spell = Spell(Does(EffectAction.Push, Enemy, 1, 0, direction)) with { PerTurn = 1 };
+        var (fight, me, target) = Face(spell);
+        me.Direction = 5;
+        target.Direction = 1;
+        target.Cell = new Cell(1, 0, 0);
+        Assert.Equal(moves, new SpellRun(fight, spell).CanAffect(me, target));
+        Assert.Equal(5, me.Direction);
+        MonsterMind.Play(fight, me);
+        Assert.Equal(moves ? (4, 2) : (6, 1), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Theory]
+    [InlineData(FightProperty.Stabilized, true)]
+    [InlineData(FightProperty.Rooted, false)]
+    [InlineData(FightProperty.CannotBeMoved, false)]
+    public void A_push_can_ignore_stabilization_without_ignoring_other_restrictions(int property, bool moves)
+    {
+        var push = Does(EffectAction.Push, Enemy, 1) with { Marks = [(int)EffectMark.MovesStabilized] };
+        var spell = Spell(push) with { PerTurn = 1 };
+        var (fight, me, target) = Face(spell);
+        target.Lasting.Add(new Lasting(1, Does(EffectAction.Property, Enemy), me, target, -1) { Value = property });
+        Assert.Equal(moves, new SpellRun(fight, spell).CanAffect(me, target));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(moves ? (4, 4) : (6, 3), (me.ActionPoints, target.Cell.X));
+    }
+
+    [Fact]
     public void Previewing_a_push_does_not_turn_the_boss_or_apply_its_temporary_state()
     {
         var group = Does(EffectAction.Group, EffectTargets.Caster) with { Id = 10 };

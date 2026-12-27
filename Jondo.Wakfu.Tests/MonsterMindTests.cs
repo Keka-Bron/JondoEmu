@@ -335,6 +335,7 @@ public sealed class MonsterMindTests
     {
         public int Count { get; private set; }
         public override int Next(int maxValue) => maxValue == 17 ? Count++ % 17 : base.Next(maxValue);
+        public override float NextSingle() => 0; // A fractional drain rounds up on this roll.
     }
 
     [Theory]

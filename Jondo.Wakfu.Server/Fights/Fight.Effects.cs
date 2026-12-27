@@ -113,7 +113,7 @@ public sealed partial class Fight
             return;
         if (!quiet)
             Raise(FightEvent.KnockedOut, killer, dead);
-        if (!_pendingDeaths.Remove(dead))
+        if (!_pendingDeaths.Remove(dead) || dead.Alive)
             return;
         if (!canRise)
             Raise(FightEvent.OutOfPlay, killer, dead);
@@ -269,50 +269,58 @@ public sealed partial class Fight
     {
         if (who.Cell == cell)
             return false;
-        return Slide(who, who, effect, cells, Towards(cell, who.Cell)).Moved;
+        Cell before = who.Cell;
+        Slide(who, who, effect, cells, Towards(cell, who.Cell));
+        return who.Cell != before;
     }
 
     /// <param name="through">Whether it is told to move even who is held on its place.</param>
     private static bool ResistsMovement(Fighter who, bool through = false) => !who.Alive || who.Gone || (!through && who.Has(FightProperty.Stabilized))
         || who.Has(FightProperty.Rooted) || who.Has(FightProperty.CannotBeMoved);
 
-    internal bool CanShove(Fighter from, Fighter who, int cells)
+    internal bool CanShove(Fighter who, int way, bool through)
     {
-        if (cells == 0 || from.Cell == who.Cell || who.CarriedBy is not null || ResistsMovement(who))
+        if (who.CarriedBy is not null || ResistsMovement(who, through))
             return false;
-        (int x, int y) = EffectArea.Step(cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell));
+        (int x, int y) = EffectArea.Step(way);
         return Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next && Arena.Around(who.Cell).Contains(next) && IsFree(next);
     }
 
     /// <summary>Pushes somebody away from another, or pulls it closer with a number below zero, until something is in the way.</summary>
     internal bool Shove(Fighter from, Fighter who, int cells, SpellEffect effect)
     {
-        return CanShove(from, who, cells)
-            && Shove(from, who, cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell), Math.Abs(cells), effect, null, false, out _).Moved;
+        if (cells == 0 || from.Cell == who.Cell)
+            return false;
+        Cell before = who.Cell;
+        Shove(from, who, cells > 0 ? Towards(from.Cell, who.Cell) : Towards(who.Cell, from.Cell), Math.Abs(cells), effect);
+        return who.Cell != before;
     }
 
-    /// <summary>Moves somebody one way, up to a cell if there is one; whether it goes anywhere, whether something stops it before the end, and who that is if it is somebody.</summary>
-    internal (bool Moved, bool Stopped) Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect, Cell? stop, bool through, out Fighter? inTheWay)
+    /// <summary>Moves somebody one way, up to a cell if there is one; true when something stops it before the end, and who it is if it is somebody.</summary>
+    internal bool Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect, Cell? stop, bool through, out Fighter? inTheWay)
     {
         inTheWay = null;
-        if (cells <= 0 || who.CarriedBy is not null || ResistsMovement(who, through))
-            return default;
-        (bool moved, int left) = Slide(from, who, effect, cells, way, stop, through);
-        if (left == 0)
-            return (moved, false);
+        if (cells <= 0 || who.CarriedBy is not null || ResistsMovement(who, through) || Slide(from, who, effect, cells, way, stop, through) == 0)
+            return false;
         (int x, int y) = EffectArea.Step(way);
         inTheWay = Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next ? StandingAt(next) : null;
-        return (moved, true);
+        return true;
     }
 
-    /// <summary>Brings somebody near a cell: so many cells, always the same way, and no farther than the cell.</summary>
-    internal bool Approach(Fighter who, Cell cell, int? cells, SpellEffect effect) =>
-        who.Cell != cell && Slide(who, who, effect, cells ?? Arena.Distance(who.Cell, cell), Towards(who.Cell, cell), cell).Moved;
+    private void Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect) => Shove(from, who, way, cells, effect, null, false, out _);
 
-    /// <summary>Moves somebody cell by cell: whether it goes anywhere, and how many were left when something was in the way.</summary>
-    private (bool Moved, int Left) Slide(Fighter caster, Fighter who, SpellEffect effect, int most, int way, Cell? stop = null, bool through = false)
+    /// <summary>Brings somebody near a cell: so many cells, always the same way, and no farther than the cell.</summary>
+    internal bool Approach(Fighter who, Cell cell, int? cells, SpellEffect effect)
     {
-        bool moved = false;
+        Cell before = who.Cell;
+        if (who.Cell != cell)
+            Slide(who, who, effect, cells ?? Arena.Distance(who.Cell, cell), Towards(who.Cell, cell), cell);
+        return who.Cell != before;
+    }
+
+    /// <summary>Moves somebody cell by cell; it gives back how many were left when something was in the way.</summary>
+    private int Slide(Fighter caster, Fighter who, SpellEffect effect, int most, int way, Cell? stop = null, bool through = false)
+    {
         (int x, int y) = EffectArea.Step(way);
         // A slide can cross a trap before its destination. Rebuild the remaining
         // path after each transition in case the field or the traveller changed.
@@ -336,26 +344,25 @@ public sealed partial class Fight
                 at = step;
             }
             if (path.Count == 0)
-                return (moved, at == stop ? 0 : most);
+                return at == stop ? 0 : most;
             // A carried fighter can move itself off its carrier. Only detach
             // once the first step is known to be possible.
             PutDown(who.CarriedBy);
             most -= path.Count;
             who.Cell = path[^1];
-            moved = true;
             Tell(Of(caster, who, effect, path.Count) with { Path = path });
             Moved(who, before, stops: !crossing);
             if (!who.Present || who.Cell != path[^1] || who.CarriedBy is not null || Over)
-                return (moved, 0);
+                return 0;
             if (!crossing)
-                return (moved, who.Cell == stop ? 0 : most);
+                return who.Cell == stop ? 0 : most;
             if ((caster != who && ResistsMovement(who, through)) || Following(who.Cell) is null)
             {
                 StoppedAtCrossing(who, before);
-                return (moved, who.Cell == stop || ResistsMovement(who, through) ? 0 : most);
+                return who.Cell == stop || ResistsMovement(who, through) ? 0 : most;
             }
         }
-        return (moved, 0);
+        return 0;
     }
 
     /// <param name="taken">Whether it goes there though somebody is on it: two of them change places like that.</param>
