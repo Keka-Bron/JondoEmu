@@ -100,13 +100,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if ((!TestsEachCell(effect) && !Allows(effect, scene, target)) || !fight.Luck(effect.Chance.At(waiting.Level)))
             return false;
         if (EffectAction.IsOnCells(effect))
-        {
-            Outcome result = OnCell(effect, scene, Deepest);
-            if (TestsEachCell(effect) || MovesCaster(effect)
-                || effect.Action is EffectAction.Throw or EffectAction.Summon or EffectAction.SummonCaptive or EffectAction.CastSpell)
-                return result.Done;
-            return true;
-        }
+            return OnCell(effect, scene, Deepest).Done;
         return target is not null && OnTarget(effect, scene, target, Deepest).Done;
     }
 
