@@ -11,6 +11,20 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     public Resource Kind { get; } = kind;
     public Place Place { get; } = place;
     public int Step { get; set; } = step;
+    internal bool Rolled { get; set; }
+    internal long Keeper { get; private set; }
+    internal DateTimeOffset ProtectedUntil { get; private set; }
+
+    internal void Protect(long owner, DateTimeOffset now)
+    {
+        if (owner == 0 || Always != 0 || Kind.Kind is not (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant))
+            return;
+        Keeper = owner;
+        ProtectedUntil = now.AddMinutes(2);
+    }
+
+    internal bool CanGather(long owner, DateTimeOffset now) => owner == Keeper || now >= ProtectedUntil;
+
     public DateTimeOffset GrowsAt { get; set; }
 
     /// <summary>Who is getting something of it.</summary>
@@ -35,7 +49,18 @@ public sealed class ResourceFields : IAsyncDisposable
     private static readonly TimeSpan Look = TimeSpan.FromSeconds(5), Growing = TimeSpan.FromSeconds(90);
 
     /// <summary>How often one goes to its last step, the rare one, when it comes to it.</summary>
-    private const double Rare = 0.04;
+    internal static double RareChance(ResourceKind kind, bool balanced) =>
+        balanced && kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant ? 0.02 : 0.01;
+
+    public Func<Place, Rain?> RainAt { get; set; } = _ => null;
+
+    internal static int Chance(Resource kind, Rain? rain) =>
+        kind.Kind is not (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant or ResourceKind.Sprout) ? 100 :
+        rain is null || kind.BestRain == 0 || kind.BestRain == Math.Min(3, (int)rain + 1) ? 70 : 56;
+
+    internal ResourceKind KindOf(int kind) => _all[kind].Kind;
+
+    internal int ChanceAt(int kind, Place cell) => Chance(_all[kind], RainAt(cell));
 
     /// <summary>Ours: how many a territory has of the sorts its protector says nothing of.</summary>
     private const int Untold = 24;
@@ -109,11 +134,12 @@ public sealed class ResourceFields : IAsyncDisposable
         _all.TryGetValue(kind, out Resource? what) && HasRoom(cell) && Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y));
 
     /// <summary>Puts in the ground something that will grow.</summary>
-    public async Task<GrowingResource?> PlantAsync(int kind, Place cell)
+    public async Task<GrowingResource?> PlantAsync(int kind, Place cell, long owner = 0)
     {
         if (!WouldGrow(kind, cell) || !_all.TryGetValue(kind, out Resource? what))
             return null;
         var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell) };
+        made.Protect(owner, _clock.GetUtcNow());
         lock (_gate)
             if (!Of(cell).TryAdd((cell.X, cell.Y), made))
                 return null;
@@ -198,7 +224,8 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         lock (_gate)
         {
-            if (resource.Taker is not null && resource.Taker != client)
+            if (resource.Taker is not null || !resource.CanGather(client.Character?.Id ?? 0, _clock.GetUtcNow())
+                || At(resource.Place) != resource)
                 return false;
             resource.Taker = client;
             return true;
@@ -211,6 +238,11 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         lock (_gate)
         {
+            if (taken)
+            {
+                resource.Rolled = false;
+                resource.Protect(resource.Taker?.Character?.Id ?? 0, _clock.GetUtcNow());
+            }
             resource.Taker = null;
             if (!taken)
                 return;
@@ -336,13 +368,28 @@ public sealed class ResourceFields : IAsyncDisposable
         {
             while (await timer.WaitForNextTickAsync(_stop.Token))
             {
+                Dictionary<int, IReadOnlyDictionary<int, int>> census = [];
+                bool Balanced(GrowingResource resource)
+                {
+                    if (_territories.At(resource.Place) is not { } protector)
+                        return false;
+                    int family = (int)resource.Kind.Kind;
+                    var wish = protector.Resources.FirstOrDefault(wanted => wanted.Family == family);
+                    if (wish.Family == 0)
+                        return false;
+                    if (!census.TryGetValue(protector.Id, out var counts))
+                        census[protector.Id] = counts = Count(_territories.LandOf(protector));
+                    int count = counts.GetValueOrDefault(family);
+                    return count >= wish.Fewest && count <= wish.Most;
+                }
+
                 List<GrowingResource> grown = [], hatched = [];
                 DateTimeOffset now = _clock.GetUtcNow();
                 lock (_gate)
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
-                        if (resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
+                        if (resource.Taker is null && resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
                             hatched.Add(resource);
-                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource) is { } next)
+                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble) is { } next)
                         {
                             (resource.Step, resource.GrowsAt) = (next, now + GrowthOf(resource.Kind, resource.Place));
                             grown.Add(resource);
@@ -361,14 +408,22 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    private static int? NextOf(GrowingResource resource)
+    internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll)
     {
         if (resource.Always > 0)
             return resource.Step == resource.Always ? null : resource.Always;
         if (resource.Step == Resource.Taken)
             return 1;
         int next = resource.Step + 1;
-        return !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken || (next == resource.Kind.LastStep && resource.Kind.Family == 0 && Random.Shared.NextDouble() >= Rare) ? null : next;
+        if (resource.Rolled || !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken)
+            return null;
+        if (next == resource.Kind.LastStep && resource.Kind.Family == 0)
+        {
+            resource.Rolled = true;
+            if (roll() >= RareChance(resource.Kind.Kind, balanced(resource)))
+                return null;
+        }
+        return next;
     }
 
     internal static IEnumerable<GrowingResource> VisibleTo(WakfuConnection client, IEnumerable<GrowingResource> changes)

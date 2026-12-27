@@ -35,7 +35,7 @@ internal sealed class FightRewards(FightResult result)
     {
         if (result.DungeonBoss == 0 || runs.Count == 0 || RunOf(runs[0]) is not { Competitive: true, Dungeon.HasStasis: true } first)
             return null;
-        return runs.All(run => RunOf(run) is { Competitive: true } here && here.Level == first.Level) ? first : null;
+        return runs.All(run => RunOf(run) is { Competitive: true, Unranked: false } here && here.Level == first.Level && here.Turns == first.Turns && here.Team.SequenceEqual(first.Team)) ? first : null;
     }
 
     internal static long Share(IReadOnlyList<(Monster Kind, int Level)> beaten, int players) =>

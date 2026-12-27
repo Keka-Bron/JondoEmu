@@ -181,11 +181,21 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
         else
         {
-            DungeonRun? own = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), LevelOf(character), stasis, competitive);
+            int effective = client.Builds?.Current.LevelAt(LevelOf(character)) ?? LevelOf(character);
+            DungeonRun? own = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), effective, stasis, competitive);
             // Whoever comes after its party plays the dungeon as they have it.
             client.Run = own is not null && Copies.PartyOf(client).Where(each => each != client && each.Character?.Place.IsWith(place) == true)
                 .Select(each => each.Run).FirstOrDefault(run => run?.Dungeon.Id == own.Dungeon.Id) is { } theirs
-                ? theirs with { Competitive = theirs.Competitive && LevelOf(character) <= own.Dungeon.HighestLevel } : own;
+                ? theirs with { Competitive = theirs.Competitive && effective <= own.Dungeon.HighestLevel } : own;
+            if (client.Run is { Competitive: true } entered)
+            {
+                var party = Copies.PartyOf(client);
+                client.Run = entered.Register(party.Select(member => member.Character?.Id ?? 0).Where(id => id != 0));
+                if (client.Run.Unranked)
+                    foreach (var member in party)
+                        if (member.Run is { } current && member.Character?.Place.IsWith(place) == true)
+                            member.Run = current with { Unranked = true };
+            }
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }

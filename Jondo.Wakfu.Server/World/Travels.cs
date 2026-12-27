@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Data;
@@ -74,18 +75,22 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             return;
         }
 
+        if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World))
+        {
+            await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
+            return;
+        }
         if (exit.Kamas > 0 && PayAsync is { } pay && !await pay(client, exit.Kamas))
             return;
         if (exit is { Item: > 0, TakesItem: true } && TakeAsync is { } take)
             await take(client, exit.Item, exit.Quantity);
         if (UsedAsync is { } used)
             await used(client, element.Id);
-        await (exit.World == client.Character!.Place.World || HasWayOut(exit.World)
-            ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude), request)
-            : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language)));
+        await LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude), request);
     }
 
     /// <summary>Whether somebody decides for those it goes with; its client only lets the leader choose.</summary>
+    public Func<WakfuConnection, bool> Fighting { get; set; } = _ => false;
     public Func<WakfuConnection, bool> Leads { get; set; } = _ => true;
 
     /// <summary>A dungeon is as hard for all those of a party that are in it.</summary>
@@ -94,12 +99,13 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         if (client is not { Run: { } run, Character: { } character } || !Leads(client))
             return;
         int stasis = DungeonDifficultyRequest.Read(body).Stasis;
-        foreach (WakfuConnection each in worlds.Copies.PartyOf(client))
-            if (each is { Run: { } theirs, Character: { } who } && theirs.Dungeon.Id == run.Dungeon.Id && who.Place.IsWith(character.Place))
-            {
-                each.Run = theirs.Changed(stasis);
-                await each.SendAsync(new DungeonDifficulty(who.Id, each.Run.Sheet));
-            }
+        var group = worlds.Copies.PartyOf(client).Where(each => each.Run?.Dungeon.Id == run.Dungeon.Id
+            && each.Character?.Place.IsWith(character.Place) == true).ToArray();
+        if (group.Any(Fighting) || !DungeonRun.MayChange(group.Select(each => each.Run!), stasis))
+            return;
+        foreach (var each in group)
+            each.Run = each.Run!.Changed(stasis);
+        await Population.TellAsync(group.Select(each => (each, (IToClient)new DungeonDifficulty(each.Character!.Id, each.Run!.Sheet))));
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)

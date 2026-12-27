@@ -177,6 +177,8 @@ public sealed class ExchangeHandler(ItemHandler items, Population population, Ac
         await TellBothAsync(exchange, new ExchangeKamas(exchange.Id, client.Character!.Id, kamas));
     }
 
+    internal Func<WakfuConnection, WakfuConnection, Task> Traded { get; set; } = (_, _) => Task.CompletedTask;
+
     private async Task ReadyAsync(WakfuConnection client)
     {
         Exchange? exchange;
@@ -207,6 +209,8 @@ public sealed class ExchangeHandler(ItemHandler items, Population population, Ac
             if (side.Kamas > 0 && await items.PayAsync(side.Who, -side.Kamas))
                 await items.PayAsync(to, side.Kamas);
         }
+        if (exchange.Sides.Any(side => side.Kamas > 0 || side.Items.Count > 0))
+            await Traded(exchange.Sides[0].Who, exchange.Sides[1].Who);
     }
 
     private bool CanGive(Side side) => side.Who is { Belongings: { } belongings, Account: { } account }

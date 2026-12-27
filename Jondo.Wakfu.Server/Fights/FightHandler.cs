@@ -22,9 +22,6 @@ public sealed partial class FightHandler(
     /// <summary>How far from the player comes whoever it meets.</summary>
     private const int Beside = 6;
 
-    /// <summary>Ours: how likely the boss is to leave each thing a stele adds.</summary>
-    private const double SteleLuck = 0.3;
-
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
 
@@ -477,20 +474,17 @@ public sealed partial class FightHandler(
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>
     /// <returns>What it has had room for.</returns>
-    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, bool boss)
+    private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, int boss)
     {
         List<(int Item, int Quantity)> loot = [];
-        AwakeStele? stele = boss ? run?.Stele : null;
+        AwakeStele? stele = boss != 0 ? run?.Stele : null;
         int better = 100 + Rules().DropBonusPercent;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
-        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting), Random.Shared,
-                     (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) * better / 100).Concat(ofThePlace)
-                     .Concat((stele?.Rewards ?? []).Where(_ => Random.Shared.NextDouble() < SteleLuck * better / 100).Select(reward => (reward.Item, reward.Quantity))))
+        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + (stele?.Bonus ?? 0), Random.Shared,
+                     (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss).Concat(ofThePlace))
         {
-            if (run is { Level: < Stasis.Normal } && items.Book?.Items.GetValueOrDefault(item)?.Rarity >= Item.Legendary)
-                continue;
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
                 loot.Add((item, got));
@@ -566,7 +560,9 @@ public sealed partial class FightHandler(
             }
 
             var run = rewards.RunOf(client.Run);
-            long earned = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift), Rules().ExperienceBonusPercent);
+            int wisdom = fighter.Stat(FighterStat.Wisdom) + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
+            long baseXp = FightRewards.Earned(share, run, fighter.Alive, rift);
+            long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {
                 earned = (long)(earned * FactorOf(hero));
@@ -575,7 +571,7 @@ public sealed partial class FightHandler(
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
                     Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
-                    Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : [],
+                    Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss) : [],
                 });
                 continue;
             }
@@ -593,7 +589,7 @@ public sealed partial class FightHandler(
 
             earned = (long)(earned * FactorOf(client.Character));
             long before = Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss != 0) : []));
+            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss) : []));
         }
 
         var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)

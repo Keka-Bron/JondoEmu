@@ -29,6 +29,35 @@ public sealed class LadderTests : IAsyncLifetime
         _store.Dispose();
     }
 
+    [Fact]
+    public async Task Monthly_chests_reach_the_character_and_cannot_be_claimed_twice()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        _server.UseClient(folder);
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        var member = new FeatMember(id, 3, 0, 8, 1, "Belnador");
+        _store.Storage.Feats.Add(new DungeonFeat(0, 90, 3, DateTimeOffset.UtcNow.AddMonths(-1), 7, 2, [member]));
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("PrizesWaiting");
+            Prize prize = Assert.Single(_store.Storage.Prizes.Of(id));
+            Assert.Equal(PrizeOrigin.DungeonLadder, prize.Origin);
+            Assert.Contains((30032, 3), prize.Items);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                await client.SayAsync("PrizeRequest", WorldChannel, new WireWriter().Text(prize.Name).Text("").Long(id).ToArray());
+                await client.WaitForAsync("PrizesWaiting");
+            }
+            Assert.Empty(_store.Storage.Prizes.Of(id));
+            Assert.Equal(3, _store.Storage.Items.Of(id).Where(item => item.Kind == 30032).Sum(item => item.Quantity));
+        }
+    }
+
     private DungeonFeat Add(int stasis, int turns, params FeatMember[] members) =>
         _store.Storage.Feats.Add(new DungeonFeat(0, Dungeon, stasis, DateTimeOffset.UtcNow, turns, 2, members));
 

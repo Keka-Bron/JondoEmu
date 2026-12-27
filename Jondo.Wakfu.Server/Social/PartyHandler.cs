@@ -130,6 +130,7 @@ public sealed class PartyHandler : IAsyncDisposable
                 }
 
                 _parties[client] = party;
+                CompositionChanged(party);
             }
         }
 
@@ -145,6 +146,13 @@ public sealed class PartyHandler : IAsyncDisposable
         await TellAllAsync(party);
         if (from!.Character is { } there && client.Character?.Place.IsWith(there.Place) != true)
             await GoOutAsync(client);
+    }
+
+    private static void CompositionChanged(Party party)
+    {
+        foreach (var member in party.Members)
+            if (member.Run is { Competitive: true } run)
+                member.Run = run with { Unranked = true };
     }
 
     private Party Open(WakfuConnection leader) =>
@@ -168,6 +176,7 @@ public sealed class PartyHandler : IAsyncDisposable
             if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= MostFollowers || party.Followers.Exists(each => each.Id == id))
                 return FollowerAnswer.FullParty;
             party.Followers.Add((client, id, sheet));
+            CompositionChanged(party);
         }
 
         await TellAllAsync(party);
@@ -186,6 +195,7 @@ public sealed class PartyHandler : IAsyncDisposable
             if (at < 0)
                 return;
             party.Followers[at] = (client, id, sheet);
+            CompositionChanged(party);
         }
 
         await TellAllAsync(party);
@@ -199,6 +209,7 @@ public sealed class PartyHandler : IAsyncDisposable
         {
             if (!_parties.TryGetValue(client, out Party? party) || party.Followers.RemoveAll(each => each.Id == id && (each.Owner == client || party.Leader == client)) == 0)
                 return;
+            CompositionChanged(party);
             news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, [id]))));
             if (party.Count == 1)
             {
@@ -278,6 +289,7 @@ public sealed class PartyHandler : IAsyncDisposable
             _dungeons.Remove(client);                    // its client forgets them with the party
             if (!_parties.Remove(client, out Party? party))
                 return;
+            CompositionChanged(party);
             party.Members.Remove(client);
             long[] gone = [client.Character?.Id ?? 0, .. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)];
             party.Followers.RemoveAll(each => each.Owner == client);

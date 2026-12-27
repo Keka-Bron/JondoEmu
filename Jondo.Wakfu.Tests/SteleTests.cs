@@ -116,7 +116,7 @@ public sealed class SteleTests : IAsyncLifetime
         if (MapTests.Client is not { } folder)
             return;
         WorldElement stone = new WorldElements(folder).Of(806).Values.Single(element => element.Kind == ElementKind.Stele);
-        Stele stele = Stele.All(folder)[Stone];
+        Stele stele = SteleHandler.Monthly(Stele.All(folder)[Stone], DateTimeOffset.UtcNow);
         long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(130) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
@@ -133,6 +133,13 @@ public sealed class SteleTests : IAsyncLifetime
 
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(stone.Id).Short(Opens).ToArray());
             Assert.Equal((Stone, false), Active(await client.WaitForAsync("SteleSheet")));
+            // A second pick needs powder as well. Failing that must leave the mask untouched.
+            await client.SayAsync("SteleRequest", WorldChannel,
+                new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(2)
+                    .Int(stele.Tiers[0].Choose[0].Id).Int(stele.Tiers[0].Choose[1].Id).ToArray());
+            await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+            await client.WaitForAsync("PingResult");
+            Assert.Equal(1, _server.Parts.Population.Everybody().Single().Belongings!.Count(Mask));
             await client.SayAsync("SteleRequest", WorldChannel,
                 new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
             Assert.Equal(stone.Id, (await client.WaitForAsync("ElementChanges")).Long());

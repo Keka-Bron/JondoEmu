@@ -147,10 +147,16 @@ public sealed partial class NationHandler : IAsyncDisposable
                 await client.SendAsync(new CandidateAnswer(taken));
                 log($"character {character.Id} stands for governor of {nation}: {taken}");
                 if (taken)
+                {
+                    if (ElectionLaw(store.Governor(nation)?.CharacterId, character.Id, true) is { } standing)
+                        await BreakAsync(client, nation, standing);
                     await ShowAsync(client, nation, character.Id);
+                }
                 break;
             case NationCommand.Vote when score >= ToVote && store.Vote(nation, Election, account.Id, asked.Other):
                 log($"character {character.Id} votes in nation {nation}");
+                if (ElectionLaw(store.Governor(nation)?.CharacterId, asked.Other, false) is { } vote)
+                    await BreakAsync(client, nation, vote);
                 await ShowAsync(client, nation, asked.Other);
                 break;
         }

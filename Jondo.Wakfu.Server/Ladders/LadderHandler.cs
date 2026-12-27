@@ -98,10 +98,18 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     }
 
     /// <summary>Some players have beaten the boss of a dungeon together.</summary>
+    private static bool AboveCap(WakfuConnection player, int cap)
+    {
+        int level = Data.Experience.LevelAt(player.Character!.Experience);
+        return (player.Builds?.Current.LevelAt(level) ?? level) > cap;
+    }
+
     public async Task DoneAsync(IReadOnlyList<WakfuConnection> players, DungeonRun run, int bossTurns)
     {
         WakfuCharacter[] characters = [.. players.Select(client => client.Character).OfType<WakfuCharacter>()];
-        if (characters.Length == 0 || !run.Competitive || !run.Dungeon.HasStasis)
+        if (characters.Length == 0 || characters.Length != players.Count || !run.Competitive || !run.Dungeon.HasStasis
+            || players.Any(player => player.IsSimulated || AboveCap(player, run.Dungeon.HighestLevel))
+            || run.Register(characters.Select(each => each.Id)).Unranked)
             return;
         DungeonFeat feat = store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,
             [.. characters.Select(each => new FeatMember(each.Id, each.AccountId, guilds.Of(each.Id)?.Id ?? 0, each.Breed, each.Sex, each.Name))]));
@@ -112,7 +120,16 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     }
 
     /// <summary>Tells a player the dungeons it has already done this month.</summary>
-    public Task ArriveAsync(WakfuConnection client) =>
-        client.Character is { } character && store.DoneBy(character.Id, SpanOf(LadderTime.ThisMonth).From) is { Count: > 0 } done
-            ? client.SendAsync(new DungeonsDone(character.Id, done)) : Task.CompletedTask;
+    internal Func<WakfuConnection, DateTimeOffset, Task> SettleAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return;
+        var start = SpanOf(LadderTime.ThisMonth).From;
+        if (!client.Greeted)
+            await SettleAsync(client, start);
+        if (store.DoneBy(character.Id, start) is { Count: > 0 } done)
+            await client.SendAsync(new DungeonsDone(character.Id, done));
+    }
 }

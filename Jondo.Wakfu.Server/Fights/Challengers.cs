@@ -56,6 +56,8 @@ public sealed class Challengers(
     private Challenger Hardened(Challenger monster) =>
         TimesStronger() is > 1 and var times ? monster with { Health = (int)Math.Min(int.MaxValue, (long)monster.Health * times), Strength = monster.Strength * times } : monster;
 
+    internal static int NaturalBonus(int effectiveLevel) => effectiveLevel < 80 ? 10 : effectiveLevel < 120 ? 20 : 30;
+
     public Monster? KindOf(int kind) => monsters.GetValueOrDefault(kind);
 
     /// <summary>Ours: how much stronger each wave of a rift is than the one before, in hundredths.</summary>
@@ -146,7 +148,8 @@ public sealed class Challengers(
         DeckSheet deck = SpellDeck.Of(book, character.Breed, ownLevel, builds?.Current ?? new Build(0, character.Name));
         int level = deck.Level;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
-        int Has(FighterStat stat) => breed.At(stat, level) + more[stat];
+        int Has(FighterStat stat) => breed.At(stat, level) + more[stat]
+            + (stat is FighterStat.Prospecting or FighterStat.Wisdom ? NaturalBonus(level) : 0);
         return new Challenger(character.Id, ActorKind.Player, character.Breed, level, character.Place)
         {
             Name = character.Name,
