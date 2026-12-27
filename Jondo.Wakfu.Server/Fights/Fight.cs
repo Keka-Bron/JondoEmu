@@ -337,7 +337,7 @@ public sealed partial class Fight
         [.. _fighters.Where(fighter => fighter.Alive && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
         _fighters.First(fighter => fighter.Team == 0).Id, _fighters.First(fighter => fighter.Team == 1).Id)
     {
-        Locked = [.. _locked], Calling = [.. _calling], Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
+        Locked = [.. _locked], Calling = [.. _calling], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
 
     public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
@@ -670,7 +670,7 @@ public sealed partial class Fight
     private void NewRound()
     {
         _round++;
-        Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)));
+        Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)), outside: true);
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);

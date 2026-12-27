@@ -211,6 +211,32 @@ public sealed class SocialTests : IAsyncLifetime
     private static byte[] Beside(long fighter) => new WireWriter().Long(fighter).Bool(false).ToArray();
 
     [Fact]
+    public async Task Those_around_a_fight_are_told_of_each_turn_of_the_table()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, _) = await EnterAsync("someone", 7, "Toralin");
+        using (first)
+        using (second)
+        using (third)
+        {
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            await second.WaitForAsync("DuelInvitation");
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(false).ToArray());
+            int fight = (await third.WaitForAsync("OutsideFight")).Int();
+            foreach (FakeClient each in new[] { first, second })
+            {
+                await each.WaitForAsync("FightCreationEnd");
+                await each.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            }
+
+            Assert.Equal(fight, (await third.WaitForAsync("FightRound")).Int());
+        }
+    }
+
+    [Fact]
     public async Task A_duel_can_be_joined_locked_and_left()
     {
         if (MapTests.Client is null)
