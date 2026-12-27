@@ -42,6 +42,9 @@ namespace Jondo.Unity.Server
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 
+        /// <summary>Waive door and matchmaking keys for the party, without changing weekly records.</summary>
+        public bool UnlimitedDungeonKeys { get; set; }
+
         /// <summary>Fill player-created dungeon announcements with temporary connected playerbots.</summary>
         public bool EnableLobbyBots { get; set; }
 
