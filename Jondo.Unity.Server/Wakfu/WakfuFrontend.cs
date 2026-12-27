@@ -15,6 +15,9 @@ public static class WakfuFrontend
 
     private static WakfuServer? _server;
 
+    /// <summary>What the operator changes of Wakfu from the settings window.</summary>
+    internal static readonly GameSettings<WakfuRules> Rules = new("wakfu_settings.json", rules => rules.Sound());
+
     public static bool Running => _server is not null;
 
     /// <summary>Whether the account has a Wakfu client connected.</summary>
@@ -27,7 +30,7 @@ public static class WakfuFrontend
         {
             var settings = new WakfuSettings
             {
-                Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress,
+                Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress, Rules = () => Rules.Current,
                 ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
             };
             _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WorldConnectionString), Log);

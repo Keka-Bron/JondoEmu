@@ -25,7 +25,8 @@ public sealed record WakfuSettings
     /// <summary>Where what the client does not know is written: the places of the monsters and what the NPCs answer.</summary>
     public string ContentFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "wakfu");
 
-    public int CharactersPerAccount { get; init; } = 5;
+    /// <summary>What the operator changes, as it stands each time it is asked for.</summary>
+    public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 
     /// <summary>Where a new character opens its eyes: the Celestial Island, which teaches how to play.</summary>
     public Place Start { get; init; } = new(1385, 27, 1, 1);

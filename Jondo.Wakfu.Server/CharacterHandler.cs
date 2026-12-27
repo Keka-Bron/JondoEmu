@@ -70,7 +70,7 @@ public sealed class CharacterHandler(
     {
         if (!CharacterNames.IsValid(request.Name))
             return (CreationCode.InvalidName, null);
-        if (characters.Of(account.Id).Count >= settings.CharactersPerAccount)
+        if (characters.Of(account.Id).Count >= settings.Rules().CharactersPerAccount)
             return (CreationCode.TooMany, null);
 
         WakfuCharacter? made = characters.Add(
