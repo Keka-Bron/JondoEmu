@@ -452,7 +452,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (given == null) continue;
                 await giver.SendAsync(given.Value.Update);
 
-                var received = Receive(receiver, given.Value.Gid, quantity, given.Value.Effects);
+                // Only a completed player trade consumes the transferred item's pool.
+                // Give and Receive also serve unrelated transfers and refunds.
+                var received = Receive(receiver, given.Value.Gid, quantity, Forgemagic.WithoutPool(given.Value.Effects));
                 if (received != null) await receiver.SendAsync(received.Value.Update);
             }
         }
