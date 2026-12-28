@@ -20,6 +20,24 @@ namespace Jondo.Unity.Tests.Content
     {
         private static CriterionVerdict Judge(string criterion) => QuestCriterion.Judge(criterion, new Achievements.CharacterFacts());
 
+        [Theory]
+        [InlineData(19, false)]
+        [InlineData(20, true)]
+        public void Peltifera_checks_level_and_the_servers_subscription_policy(int level, bool eligible)
+        {
+            var session = GameSession.SinSocket();
+            using (SessionContext.Push(session))
+            {
+                session.State.CharacterLevel = level;
+                var verdict = Judge("PL>19&Pz=0&Sc=887");
+                Assert.True(verdict.FullyJudged);
+                Assert.Equal(eligible, verdict.Met);
+                Assert.True(Judge("PZ=1&Pz=0").Met);
+                Assert.False(Judge("Pz=1").Met);
+                Assert.False(Judge("PZ=0").Met);
+            }
+        }
+
         [Fact]
         public void A_challenge_group_counts_as_high_level_only_at_or_above_the_character()
         {
