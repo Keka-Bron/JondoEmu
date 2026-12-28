@@ -57,6 +57,13 @@ public sealed class Arena
     /// <summary>Which side may start from a cell, or null when none.</summary>
     public int? SideOf(Cell cell) => _sides.TryGetValue(cell, out byte side) ? side : null;
 
+    internal void SetLessonStarts(Cell pupil, Cell dummy, int targets)
+    {
+        _sides[pupil] = 0;
+        foreach (var cell in Nearest(dummy).Where(c => c != pupil).Take(targets))
+            _sides[cell] = 1;
+    }
+
     /// <summary>Cuts the ground in two halves, one towards each, and gives to each side the nearest cells of its own.</summary>
     public void Share(Cell first, Cell second, int cells)
     {

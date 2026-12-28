@@ -30,7 +30,9 @@ public sealed partial class Fight
 
     /// <summary>Ours: how long there is to think in a game that is no fight.</summary>
     private static readonly TimeSpan GameTime = TimeSpan.FromMinutes(10);
-    private TimeSpan OneTurn => _puzzle is null ? TurnTime : GameTime;
+    // Solo training includes reading the guide and solving a complete board in one turn.
+    private TimeSpan OneTurn => IsGame || _lesson > 0 ? GameTime : TurnTime;
+    private readonly int _lesson;
 
     /// <summary>What the clients take to draw a turn before theirs begins, on top of its time.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromSeconds(5);
@@ -73,13 +75,23 @@ public sealed partial class Fight
 
     public Fight(
         int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
-        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null)
+        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, int lesson = 0)
     {
         _puzzle = puzzle;
+        _lesson = lesson;
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
         _started = clock.GetTimestamp();
         Cell first = Where(attackers[0], null), second = Where(defenders[0], first);
-        arena.Share(first, second, CellsToStart);
+        // Airyna takes control of movement. A random placement can leave the learner with
+        // no MP and no target in range, or pin the dummy's back against the wall.
+        if (lesson > 0 && arena.At(0, -13) is { } dummy && arena.At(0, lesson == 4 ? -18 : -16) is { } pupil)
+        {
+            (first, second) = (pupil, dummy);
+            _locked[0] = _locked[1] = true;
+            arena.SetLessonStarts(pupil, dummy, defenders.Count);
+        }
+        else
+            arena.Share(first, second, CellsToStart);
         Take(attackers, 0, first);
         Take(defenders, 1, second);
         foreach (Fighter fighter in _fighters)
@@ -699,6 +711,21 @@ public sealed partial class Fight
 
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
+    private void MarkOrientation()
+    {
+        Fighter dummy = _fighters.First(each => each.Team == 1);
+        if (_fighters[0].Who.Spells.FirstOrDefault() is not { } spell ||
+            spell.AreaOf(1102) is not { } green || spell.AreaOf(1103) is not { } red)
+            return;
+        var run = new SpellRun(this, spell);
+        foreach (Cell cell in Arena.All.Where(cell => Arena.Distance(cell, dummy.Cell) is >= 1 and <= 3))
+        {
+            int side = Towards(dummy.Cell, cell);
+            if (side == dummy.Direction || side == (dummy.Direction + 4) % 8)
+                Leave(run, Puzzle.Marking, side == dummy.Direction ? red : green, dummy, cell, 1, 0, null, null);
+        }
+    }
+
     private void Begin()
     {
         if (_phase != FightPhase.Placement)
@@ -714,6 +741,8 @@ public sealed partial class Fight
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
+        if (_lesson == 1)
+            MarkOrientation();
         Broadcast(FightEvent.FightStart);
         if (Finish())
             return;

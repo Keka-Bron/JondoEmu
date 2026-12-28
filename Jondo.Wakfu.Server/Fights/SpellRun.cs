@@ -742,7 +742,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
-                    Shown = effect is { Action: EffectAction.Nothing, Script: > 0 } && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
+                    // The fighter sheet indexes active effects by their state container.
+                    // Even a scriptless marker can be the only visible part of a state.
+                    Shown = effect.Action == EffectAction.Nothing && (effect.Script > 0 || effect.ParentKind == "STATE" && scene.State is not null)
+                        && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
         }

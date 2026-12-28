@@ -7,7 +7,16 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <param name="Health">What the first of them lasts; 0 is what its kind does.</param>
 /// <param name="Rounds">After how many rounds it is won by whoever is still there; 0 is never.</param>
 /// <param name="Damage">How much damage wins it; 0 is any that leaves nobody.</param>
-public readonly record struct Ordeal(int Health, int Rounds, long Damage);
+public readonly record struct Ordeal(int Health, int Rounds, long Damage)
+{
+    public int Lesson { get; init; }
+
+    // States on the target of Airyna's scenario actions 69754, 69757, 69835, 69838, 69872 and 69875.
+    internal int TargetState => Lesson switch
+    {
+        2 => 8004, 3 => 7922, 4 => 8005, 5 => 8007, 6 => 8011, 7 => 8012, _ => 0
+    };
+}
 
 /// <summary>A game which the client plays as a fight: pushing crates onto some cells, or fetching things and coming back with them.</summary>
 /// <param name="Start">Where the player begins: x, y and altitude. The ground is that of the same altitude around.</param>

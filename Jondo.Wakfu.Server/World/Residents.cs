@@ -78,6 +78,7 @@ public sealed record Deed
 
     /// <summary>How much health that monster has, when it is not that of its kind.</summary>
     public int Health { get; init; }
+    public int Lesson { get; init; }
 
     /// <summary>The game of crates the player has to play; what comes of it is told as that of a fight.</summary>
     public Fights.Puzzle? Puzzle { get; init; }
@@ -446,7 +447,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
 
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage), AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { Lesson = deed.Lesson }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 

@@ -276,7 +276,9 @@ public sealed partial class FightHandler(
         }
 
         // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
-        Arena arena = new Arena[] { new(character.Place, walks.Maps), new(attacked.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        bool dojo = group.Ordeal.Lesson > 0;
+        Arena arena = dojo ? new Arena(character.Place with { X = 0, Y = -13, Altitude = 0 }, walks.Maps, level: true)
+            : new Arena[] { new(character.Place, walks.Maps), new(attacked.Place, walks.Maps) }.MaxBy(each => each.Count)!;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
@@ -289,9 +291,16 @@ public sealed partial class FightHandler(
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
+        var leader = challengers.Of(character, client, client.Builds);
+        var enemies = challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).AsEnumerable();
+        if (group.Ordeal.TargetState is > 0 and var lesson)
+        {
+            leader = challengers.With(leader, [[8003, 1]]);
+            enemies = enemies.Select(monster => challengers.With(monster, [[lesson, 1]]));
+        }
         await BeginAsync(new Fight(
-            Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
-            [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
+            Interlocked.Increment(ref _lastId), arena, dojo ? [leader] : [leader, .. FollowersOf(client)],
+            [.. enemies], clock, EndAsync, lesson: group.Ordeal.Lesson)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 Against = group, DungeonRun = run });
     }
@@ -303,7 +312,10 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
-        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
+        // Do not sample decorative ledges around Airyna. They cannot hold a full training group.
+        var area = how.Lesson > 0 ? new MonsterArea(place.World, 0, -13, 0, 1, kinds)
+            : new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds);
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(area with { Passing = true, Together = true, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
         foreach (MonsterGroup group in come)
         {
             (group.After, group.Health, group.Ordeal) = (after, how.Health, how);
