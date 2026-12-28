@@ -17,6 +17,39 @@ namespace Jondo.Unity.Tests.Launcher;
 public sealed class StatusPollingTests
 {
     [Theory]
+    [InlineData(",\"mods\":{\"heroes\":true}", true)]
+    [InlineData("", false)]
+    public async Task Status_preserves_mod_information_and_supports_older_servers(string extra, bool hasMods)
+    {
+        var status = await LauncherService.GetStatusAsync((verb, _) => Task.FromResult(
+            new ControlClient.Respuesta(true, 200, verb == "estado"
+                ? "{\"enLinea\":true,\"base_\":true,\"servicios\":true" + extra + "}" : "{}")),
+            CancellationToken.None);
+        Assert.Equal(hasMods, status.Mods != null);
+        if (hasMods) Assert.True(status.Mods!["heroes"]);
+    }
+
+    [AvaloniaFact]
+    public async Task Mods_navigation_shows_its_panel_and_status_updates_do_not_show_other_sections()
+    {
+        var window = new MainWindow();
+        try
+        {
+            window.FindControl<Button>("SeccionMods")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(window.FindControl<Border>("PanelMods")!.IsVisible);
+            Assert.False(window.FindControl<Border>("PanelJugar")!.IsVisible);
+            Assert.False(window.FindControl<Border>("PanelNoticias")!.IsVisible);
+            await window.RefreshServerStatusAsync(_ => Task.FromResult(new LauncherService.ServicesStatus
+            {
+                Online = true, Mods = new() { ["heroes"] = true },
+            }));
+            Assert.True(window.FindControl<Border>("PanelMods")!.IsVisible);
+            Assert.NotEmpty(window.FindControl<TextBlock>("IntroMods")!.Text);
+        }
+        finally { window.Close(); }
+    }
+
+    [Theory]
     [InlineData("""{"enLinea":true}""", true)]
     [InlineData("""{"enLinea":false}""", false)]
     [InlineData("""{"enLinea":"true"}""", false)]

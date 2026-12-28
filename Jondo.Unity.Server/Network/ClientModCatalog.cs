@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Mods;
 
@@ -9,6 +10,9 @@ internal sealed class ClientModCatalog
     internal sealed record Asset(string Directory, string RelativePath)
     {
         public string Name => Path.GetFileName(RelativePath);
+        public string? Id { get; init; }
+        public Dictionary<string, string>? Description { get; init; }
+        public Dictionary<string, string>? Title { get; init; }
     }
 
     private readonly List<Asset> _ordered = [];
@@ -82,10 +86,42 @@ internal sealed class ClientModCatalog
             if (entries.Count == ClientModManifest.MaxEntries)
                 throw new InvalidDataException($"Client mod order exceeds {ClientModManifest.MaxEntries} available DLLs.");
 
-            entries.Add(new ClientModEntry(asset.Name, file.Length, Convert.ToHexStringLower(SHA256.HashData(file))));
+            Asset metadata = ReadStandaloneMetadata(asset);
+            entries.Add(new ClientModEntry(asset.Name, file.Length, Convert.ToHexStringLower(SHA256.HashData(file)),
+                metadata.Id, metadata.Description, metadata.Title));
         }
 
         return new ClientModManifest(entries.ToArray());
+    }
+
+    private static Asset ReadStandaloneMetadata(Asset asset)
+    {
+        if (asset.Id != null || asset.RelativePath != asset.Name) return asset;
+        string path = Path.Combine(asset.Directory, Path.ChangeExtension(asset.RelativePath, ".manifest.json"));
+        if (!File.Exists(path)) return asset;
+        try
+        {
+            if (IsLink(path) || new FileInfo(path).Length > ClientModManifest.MaxManifestBytes)
+                throw new InvalidDataException("Invalid standalone client mod manifest.");
+            using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+            var manifest = document.RootElement;
+            if (!string.Equals(manifest.GetProperty("id").GetString(), asset.Name, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("A standalone client mod id must match its DLL filename.");
+            return asset with
+            {
+                Id = asset.Name,
+                Description = manifest.TryGetProperty("description", out var description)
+                    ? description.Deserialize<Dictionary<string, string>>() : null,
+                Title = manifest.TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Object
+                    && settings.TryGetProperty("title", out var title) ? title.Deserialize<Dictionary<string, string>>() : null,
+            };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
+            or InvalidOperationException or KeyNotFoundException)
+        {
+            Console.WriteLine($"[Control] Could not read client mod metadata '{path}': {ex.Message}");
+            return asset;
+        }
     }
 
     public FileStream? OpenDownload(string? name)

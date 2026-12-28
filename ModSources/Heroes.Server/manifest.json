@@ -1,5 +1,11 @@
 {
   "id": "heroes",
+  "description": {
+    "es": "Permite jugar con varios personajes de la misma cuenta en un grupo, cambiar de héroe y compartir combates y aventuras.",
+    "en": "Lets you play several characters from the same account in a group, switch heroes and share fights and adventures.",
+    "fr": "Permet de jouer plusieurs personnages du même compte en groupe, de changer de héros et de partager les combats et les aventures.",
+    "pt": "Permite jogar com vários personagens da mesma conta em grupo, trocar de herói e compartilhar combates e aventuras."
+  },
   "version": "1.0.0",
   "serverApiVersion": 2,
   "serverAssembly": "Heroes.Server.dll",

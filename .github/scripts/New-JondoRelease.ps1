@@ -104,6 +104,13 @@ if ($BundleServerMods) {
         $name = Split-Path -Leaf $path
         Copy-Item -LiteralPath $source -Destination (Join-Path $mods $name)
         $assets["mods/$name"] = "client-mod-$Platform-$name"
+        $manifest = Join-Path (Split-Path -Parent $source) 'manifest.json'
+        if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) {
+            throw "Missing client mod manifest: $manifest."
+        }
+        $manifestName = [System.IO.Path]::ChangeExtension($name, '.manifest.json')
+        Copy-Item -LiteralPath $manifest -Destination (Join-Path $mods $manifestName)
+        $assets["mods/$manifestName"] = "client-mod-$Platform-$manifestName"
     }
 }
 

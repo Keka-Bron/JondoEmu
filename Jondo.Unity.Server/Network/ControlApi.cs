@@ -482,7 +482,15 @@ namespace Jondo.Unity.Server.Network
             temporis = TemporisHost.Season,
             ediciones = TemporisHost.Running,
             proceso = Environment.ProcessId,
+            mods = ActiveMods(),
         });
+
+        private static Dictionary<string, bool> ActiveMods()
+        {
+            var active = ServerModLoader.Running?.ActiveMods() ?? new(StringComparer.OrdinalIgnoreCase);
+            foreach (string name in ServerSettings.Current.ServedClientMods()) active.TryAdd(name, true);
+            return active;
+        }
 
         private static bool BaseEnPie() => File.Exists(Paths.AuthDb) && File.Exists(Paths.WorldDb);
 

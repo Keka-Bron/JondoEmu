@@ -32,6 +32,12 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" SkipUnchangedFiles="true" />
   </Target>
 
+  <Target Name="StageClientMod" AfterTargets="Build" Condition="'$(StageClientMod)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\manifest.json"
+          DestinationFiles="$(MSBuildProjectDirectory)\..\..\mods\NpcPortraits.dll;$(MSBuildProjectDirectory)\..\..\mods\NpcPortraits.manifest.json"
+          SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- Copied into a client's Mods folder only when asked (-p:DeployMod=true), never by a plain build:
        there MelonLoader would load it whatever the server's switch says. -->
   <Target Name="DesplegarMod" AfterTargets="Build"
