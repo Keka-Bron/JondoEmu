@@ -50,6 +50,7 @@ namespace JondoFix
                     if (!forms.TryGetValue(id,out var form)) continue;
                     Names[id]=form.GetProperty("name").GetString();
                     Species[id]=normal;
+                    Portraits[id]=(id==normal?"Normal":"Chroma")+e.GetProperty("modsterId").GetInt32();
                     Numbers[id]=number;
                     if(id!=normal) Kromas[normal]=id;
                     Goals[id]=e.TryGetProperty(id==normal?"modsterAchievements":"kromaAchievements",out var goals)
@@ -157,9 +158,10 @@ namespace JondoFix
                 Areas[int.Parse(row.Name)]=string.Join(", ",row.Value.EnumerateArray().Select(x=>x.GetString()));
         }
 
+        private static readonly Dictionary<int,string> Portraits=new();
         private static Image Portrait(int item,float width)
         {
-            var image=new Image { sprite=OsatopiaIcons.Preview(Pictures[item]) };
+            var image=new Image { sprite=OsatopiaIcons.Album(Portraits[item]) ?? OsatopiaIcons.Preview(Pictures[item]) };
             image.style.width=new StyleLength(width);
             image.style.height=new StyleLength(width);
             image.style.alignSelf=new StyleEnum<Align>(Align.Center);
@@ -192,7 +194,7 @@ namespace JondoFix
                 (Names[id].Contains(query,StringComparison.OrdinalIgnoreCase) || Numbers[id].ToString()==query));
             var ids=(alphabetical?candidates.OrderBy(id=>Names[id]):candidates.OrderBy(id=>Numbers[id])).ToArray();
             if(offset>=ids.Length) offset=0;
-            if(selected==0 || !ids.Any(id=>Species[id]==Species[selected])) selected=ids.FirstOrDefault();
+            if(selected==0 || !ids.Skip(offset).Take(Size).Any(id=>Species[id]==Species[selected])) selected=ids.Skip(offset).FirstOrDefault();
             var body=Row();page.Add(body);
             body.style.height=new StyleLength(480f);
             var left=new VisualElement();body.Add(left);
@@ -219,7 +221,21 @@ namespace JondoFix
                     left.Add(skill);
                 }
                 if(Goals[selected].Length>0)
-                    left.Add(Label($"Succès   {Goals[selected].Count(Completed.Contains)} / {Goals[selected].Length}",true));
+                {
+                    var awards=Row();
+                    awards.Add(Label($"Succès   {Goals[selected].Count(Completed.Contains)} / {Goals[selected].Length}",true));
+                    foreach (var goal in Goals[selected])
+                    {
+                        var sprite=OsatopiaIcons.Album(goal>=7600?"Award78":"Award203");
+                        if (sprite==null) continue;
+                        var badge=new Image { sprite=sprite, tooltip=Completed.Contains(goal)?"Validé":"À accomplir" };
+                        badge.style.width=new StyleLength(26f);
+                        badge.style.height=new StyleLength(26f);
+                        badge.style.opacity=new StyleFloat(Completed.Contains(goal)?1f:0.4f);
+                        awards.Add(badge);
+                    }
+                    left.Add(awards);
+                }
                 if(Areas.TryGetValue(selected,out var areas))
                 {
                     var text=Label("Obtention · "+(areas.Length>85?areas.Substring(0,82)+"…":areas));
@@ -250,6 +266,12 @@ namespace JondoFix
                 cell.Insert(0,Portrait(id,67));
                 if(!Owned.Contains(id) && selected!=id) cell.style.opacity=new StyleFloat(.55f);
                 row.Add(cell);
+            }
+            if (indexOnPage<Size)
+            {
+                var space=new VisualElement();
+                space.style.height=new StyleLength(105f*((Size+6)/7-(indexOnPage+6)/7));
+                grid.Add(space);
             }
             var nav=Row();grid.Add(nav);
             nav.Add(FilterButton("Précédent",false,false,()=>{offset=Math.Max(0,offset-Size);Draw();}));

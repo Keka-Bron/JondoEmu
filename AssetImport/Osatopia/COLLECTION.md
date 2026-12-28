@@ -138,3 +138,25 @@ The archive also lists a Tempofus multiplier, a biscuit substitution, a purse
 and an exclusive shop title (35, 36, 43 and 49). Those entries have no verified
 reward path here and cannot charge a player. A dated override always wins,
 including an explicitly disabled date. The daily cycle only applies to VIII.
+
+## Optional VIII Mobédex illustrations
+
+Use the local 2.69.3.9 client files. Copy the 150 SWFs numbered 7406–7555
+from `content/gfx/modsters` and the three PNGs numbered 78, 82 and 203 from
+`content/gfx/achievements` into one private input directory. Use JPEXS 26.6.0.
+
+```sh
+python -B AssetImport/Osatopia/osatopia_album.py INPUT ffdec.jar VIII_ICONS
+```
+
+The importer checks the inputs, places the Normal and Chroma symbols on
+separate stages and exports 300 unique 120 × 120 portraits without running
+ActionScript. It writes `album.json` and `album/` beside `icons.json`.
+The client checks the index and individual image hashes. An absent album
+keeps the existing spell icons. VII always uses its own icons. The visible
+VIII achievements use 203 and 78. The hidden achievement icon 82 stays
+in the archive. Keep all generated images and both indexes outside Git.
+
+In a test world, press F8, switch the first entry to Kroma, then browse all six
+pages in each filter. Page six should select number 141. Returning one page
+should select number 113. VII should have no Kroma controls.

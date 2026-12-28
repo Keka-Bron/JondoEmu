@@ -60,6 +60,14 @@ namespace JondoFix
                                    : "CF5D046678784BA741A1DDDEBC6250552B42D8DE53CA06EB821489174FD076E3";
                 if (Hash(bytes)!=expected) throw new InvalidDataException("Incorrect season or icon list");
                 hashes=JsonSerializer.Deserialize<Dictionary<string,string>>(bytes);
+                var album=Path.Combine(Root,"album.json");
+                if (!seven && File.Exists(album))
+                {
+                    var index=File.ReadAllBytes(album);
+                    if (Hash(index)=="5693E72EB3E0DBBCE6D5253398B937ADC813FAB5DFD28C205DB98E10EDBA79BB")
+                        foreach (var pair in JsonSerializer.Deserialize<Dictionary<string,string>>(index))
+                            hashes.Add(pair.Key,pair.Value);
+                }
                 var locations = new ResourceLocationMap("OsatopiaIcons",hashes.Count);
                 var aliases = new Dictionary<string,string>();
                 var bySpell = new Dictionary<int,string>();
@@ -166,6 +174,15 @@ namespace JondoFix
                 spells.Clear();
                 MelonLogger.Warning("[Osatopia] Icon setup: "+e);
             }
+        }
+
+        internal static Sprite Album(string name)
+        {
+            string key="album/"+name;
+            if (hashes==null || !hashes.ContainsKey(key)) return null;
+            try { return Read(key); }
+            catch (IOException) { return null; }
+            catch (InvalidDataException) { return null; }
         }
 
         internal static Sprite Preview(int icon)
