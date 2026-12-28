@@ -62,8 +62,10 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The states its character has outside of fights.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
-    /// <summary>Where the last one it has talked to is.</summary>
+    /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
+
+    /// <summary>Where the last one it has talked to is.</summary>
     public World.Place TalksTo { get; set; }
 
     /// <summary>The emote it is doing; null when none.</summary>
@@ -109,6 +111,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
     public bool InWorld { get; set; }
+
+    /// <summary>Whether its client has been told that it is of the staff: it shows its tools then, with the number of everything beside its name.</summary>
+    public bool Moderates { get; set; }
 
     /// <summary>It is at the choice screen again: nothing of the character it was playing stays.</summary>
     public void StepOut()

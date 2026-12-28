@@ -235,7 +235,9 @@ public sealed record SystemConfiguration(int Characters) : IToClient
 {
     public bool PreviewShop { get; init; }
     private const int CharacterSlots = 16;
-    public const int OgrestTarget = 150_000_000;
+
+    /// <summary>What the players have to add up in a month for Ogrest to calm down: the client's own number for it.</summary>
+    public const int OgrestTarget = 25_000_000;
 
     private static readonly (int Option, string Value)[] Own =
     [

@@ -72,7 +72,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public HashSet<GrowingResource> Resources { get; } = [];
         public int SpawnedResources { get; set; }
 
-        /// <summary>When each archmonster may come again. It lasts as long as they do: a server that begins anew has neither.</summary>
+        /// <summary>When each archmonster may come again. It is kept, and so are they, for a server that begins anew.</summary>
         public Dictionary<int, DateTimeOffset> Timers { get; init; } = [];
     }
 

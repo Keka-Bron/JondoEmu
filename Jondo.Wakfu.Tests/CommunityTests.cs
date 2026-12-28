@@ -45,7 +45,7 @@ public sealed class CommunityTests
         using var store = new CharacterStore();
         var board = Assert.IsType<SqliteFeats>(store.Storage.Feats);
         var clock = new FixedDay();
-        for (int i = 1; i <= 6; i++) Score(board, [i], 25000000, clock.GetUtcNow().AddDays(-1));
+        for (int i = 1; i <= 6; i++) Score(board, [i], 5000000, clock.GetUtcNow().AddDays(-1));
         await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, clock);
         server.UseClient(folder);
         server.Start();
@@ -62,7 +62,7 @@ public sealed class CommunityTests
             var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
             await client.SayAsync("ProgrestRequest", 3, new WireWriter().Byte(2).Int(131).ToArray());
             var bar = await client.WaitForAsync("ProgrestBar");
-            Assert.Equal((131, 150000000L), (bar.Int(), bar.Long()));
+            Assert.Equal((131, 30000000L), (bar.Int(), bar.Long()));
             Score(board, [id], 31000000, clock.GetUtcNow());
             Score(board, [id], 17000000, clock.GetUtcNow());
             await client.SayAsync("LadderPageRequest", 3, new WireWriter().Byte(2).Int(131).Int(0).ToArray());
@@ -75,7 +75,7 @@ public sealed class CommunityTests
             Assert.Equal(31000000, Assert.Single(own.Messages(4)).Messages(2).Single().Number(9));
             await client.SayAsync("ProgrestRequest", 3, new WireWriter().Byte(2).Int(131).ToArray());
             var updated = await client.WaitForAsync("ProgrestBar");
-            Assert.Equal((131, 150000000L), (updated.Int(), updated.Long()));
+            Assert.Equal((131, 30000000L), (updated.Int(), updated.Long()));
             var reply = new WireWriter().Int(4105).Int(10270).ToArray();
             await client.SayAsync("DialogReplyRequest", 3, reply);
             await client.WaitForAsync("DialogStep");
@@ -126,6 +126,9 @@ public sealed class CommunityTests
             await quests.UsedAsync(player, 26910);
             Assert.Equal(1, player.Quests.Progress[8764]);
             Assert.Equal(1, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
+            clock.Today = clock.Today.AddHours(13.5);       // another day in Paris, but not for the client: it counts them from a date, as all the others
+            await quests.UsedAsync(player, 26910);
+            Assert.Equal(1, player.Quests.Progress[8764]);
             clock.Today = clock.Today.AddDays(1);
             await quests.UsedAsync(player, 26910);
             await client.SayAsync("NpcActionRequest", 3, talk);
@@ -139,6 +142,13 @@ public sealed class CommunityTests
             Assert.Equal(2, player.Quests.Progress[8764]);
             Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
         }
+    }
+
+    private static WireReader Sent(Jondo.Wakfu.Protocol.IToClient message)
+    {
+        var writer = new WireWriter();
+        message.Write(writer);
+        return new WireReader(writer.ToArray());
     }
 
     private sealed class FixedDay : TimeProvider
@@ -172,12 +182,16 @@ public sealed class CommunityTests
         db.Stand(2, date, 1, "Peace");
         db.Govern(2, new InOffice(1, date, "", 0));
         Assert.False(db.Review(2, 500, -1, date));
-        Assert.Equal(0, db.Popularity(2));
-        for (int i = 1; i <= 71; i++)
-        {
+        Assert.Equal(new NationSurvey(2, 0, 0, 0), db.Survey(2));
+        for (int i = 1; i <= 7; i++)
             Assert.True(db.Vote(2, date, i, 1));
-            Assert.Equal(i == 71, db.Review(2, i, -1, date.AddDays(3)));
-        }
+        // Half of all who voted, as the client counts them: those who say nothing count too, and each one in favour takes one off.
+        Assert.False(db.Review(2, 7, 1, date.AddDays(3)));
+        for (int i = 1; i <= 4; i++)
+            Assert.False(db.Review(2, i, -1, date.AddDays(3)));
+        Assert.Equal(new NationSurvey(2, 7, 1, 4), db.Survey(2));
+        Assert.Equal((new Ballot(date, -1), new Ballot(date, 0), default), (db.BallotOf(2, date, 1), db.BallotOf(2, date, 6), db.BallotOf(2, date, 500)));
+        Assert.True(db.Review(2, 5, -1, date.AddDays(3)));
         Assert.False(db.Review(2, 1, -1, date.AddDays(3)));
         Assert.Null(db.Governor(2));
         Assert.Equal(1000, db.ScoresOf(1)[2]);
@@ -193,16 +207,43 @@ public sealed class CommunityTests
         var db = Assert.IsType<SqliteFeats>(store.Storage.Feats);
         var at = new DateTimeOffset(2026, 6, 24, 21, 59, 59, TimeSpan.Zero);
         for (int i = 1; i <= 501; i += 3)
-            Score(db, [i,i+1,i+2], 900000, at);
+            Score(db, [i,i+1,i+2], 150000, at);
         Score(db, [1], 12, at);
         Assert.Equal(0, db.Progrest(at));
         var tomorrow = at.AddSeconds(1);
-        Score(db, [1], 500000, tomorrow);
-        Score(db, [2,2], 900000, tomorrow);
+        Score(db, [1], 250000, tomorrow);
+        Score(db, [2,2], 150000, tomorrow);
         Assert.True(db.Calm(tomorrow));
-        Assert.Equal(150000000, db.Progrest(tomorrow));
-        Assert.Equal(150200000, db.Progrest(tomorrow.AddDays(1)));
+        Assert.Equal(25000000, db.Progrest(tomorrow));
+        Assert.Equal(25200000, db.Progrest(tomorrow.AddDays(1)));
         Assert.Equal(0, db.Progrest(tomorrow.AddDays(6)));
+    }
+
+    [Fact]
+    public void The_client_shares_out_the_score_of_a_team_and_what_Ogrest_leaves_goes_by_each_share()
+    {
+        LadderMember Member(long id) => new(id, 8, 0, "Member" + id, true);
+        WireReader page = Sent(new LadderEntered(new LadderTeam(1, 0, 131, LadderTime.ThisMonth, 2, DateTimeOffset.UnixEpoch, 20, 20, [Member(1), Member(2), Member(3)]) { Score = 1000000 }));
+        Assert.Equal(0, page.Int());
+        Assert.Equal(3000000, new ProtoReader(page.Block()).Number(9));
+
+        Monster ogrest = new(4378, 1, 230, 230) { Drops = [new(10, 1, Score: 1000000), new(20, 1, Score: 1000001)] };
+        Assert.Empty(Jondo.Wakfu.Server.Fights.Loot.Of([ogrest], 0, new Random(1)));
+        Assert.Equal([(10, 1)], Jondo.Wakfu.Server.Fights.Loot.Of([ogrest], 0, new Random(1), score: 1000000));
+    }
+
+    [Fact]
+    public void The_opinions_go_in_the_parts_that_the_client_reads()
+    {
+        var wire = Sent(new NationSurvey(30, 7, 1, 4));
+        Assert.Equal(30, wire.Int());
+        var sheet = new WireReader(wire.Block());
+        Assert.Equal((5, 30, 3), (sheet.Byte(), sheet.Int(), sheet.Short()));
+        Assert.Equal((255, 4, 0, 2, 1, 1), (sheet.Byte(), sheet.Int(), sheet.Byte(), sheet.Int(), sheet.Byte(), sheet.Int()));
+
+        var guild = Sent(new OwnGuild(9, 30, null) { Rank = 2, Ballot = new Ballot(DateTimeOffset.FromUnixTimeSeconds(5), -1) });
+        guild.Raw(8 + 2 + 1 + 4);
+        Assert.Equal((2L, 0L, 5000L, 255), (guild.Long(), guild.Long(), guild.Long(), guild.Byte()));
     }
 
     [Fact]

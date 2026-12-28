@@ -12,10 +12,11 @@ public static class Loot
         [.. granted.Where(drop => drop.Quantity > 0).GroupBy(drop => drop.Item)
             .Select(same => (same.Key, same.Sum(drop => drop.Quantity)))];
 
-    /// <summary>Whether something may be left in such a place. A rift is one of the dungeons for the client; ours have no fights with a score.</summary>
+    /// <summary>Whether something may be left in such a place. A rift is one of the dungeons for the client.</summary>
+    /// <param name="score">What each player has got in a fight that has one; 0 in the others.</param>
     /// <remarks>The world outside is as the second level of stasis, which is what the client has its encyclopedia at.</remarks>
-    internal static bool Allows(MonsterDrop drop, DungeonRun? run, bool rift) =>
-        drop.Stasis <= (run?.Level ?? Stasis.Normal) && drop.Score == 0
+    internal static bool Allows(MonsterDrop drop, DungeonRun? run, bool rift, long score = 0) =>
+        drop.Stasis <= (run?.Level ?? Stasis.Normal) && drop.Score <= score
         && (!drop.Only.HasFlag(DropPlace.InDungeon) || run is not null || rift)
         && (!drop.Only.HasFlag(DropPlace.OutOfDungeons) || (run is null && !rift))
         && (!drop.Only.HasFlag(DropPlace.OutOfRifts) || !rift)
@@ -25,7 +26,7 @@ public static class Loot
     /// <param name="gain">What the place makes of the luck, in hundredths.</param>
     /// <param name="shared">How the tries that are for all of a side are shared; without it all are for this one.</param>
     public static IReadOnlyList<(int Item, int Quantity)> Of(IEnumerable<Monster> beaten, int prospecting, Random luck,
-        int gain = 100, DungeonRun? run = null, int boss = 0, bool rift = false, SharedTries? shared = null)
+        int gain = 100, DungeonRun? run = null, int boss = 0, bool rift = false, SharedTries? shared = null, long score = 0)
     {
         double helped = (1 + Math.Clamp(prospecting, 0, 200) / 100.0) * gain / 100;
         var choices = run?.Stele?.Drops.GroupBy(reward => (reward.Item, reward.Quantity))
@@ -36,7 +37,7 @@ public static class Loot
         foreach (var (at, monster) in beaten.Index())
             foreach (var (line, drop) in monster.Drops.Index())
             {
-                if (!Allows(drop, run, rift))
+                if (!Allows(drop, run, rift, score))
                     continue;
                 if (drop.Stele)
                 {

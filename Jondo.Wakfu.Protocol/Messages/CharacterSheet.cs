@@ -12,6 +12,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 
     /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
     public long Rank { get; init; }
+    public Ballot Ballot { get; init; }
 
     /// <summary>What it has done for each nation.</summary>
     public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
@@ -175,7 +176,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
-        Minister.WriteRank(writer, Rank);
+        Minister.WriteRank(writer, Rank, Ballot);
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Int(FullSubscription).Raw(new byte[BeforePact]).Byte((int)Pact).Bool(Pact != Pact.None).Raw(new byte[AfterPact]);
         writer.Bool(true);                               // visible

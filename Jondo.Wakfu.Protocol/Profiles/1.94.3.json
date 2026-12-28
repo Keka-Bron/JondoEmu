@@ -216,6 +216,7 @@
     "NationOffers": { "opcode": 14515, "class": "cBx" },
     "NationJoined": { "opcode": 13610, "class": "cBo" },
     "NationsNow": { "opcode": 14503, "class": "cBm" },
+    "NationSurvey": { "opcode": 14503, "class": "cBm" },
     "ElementChanges": { "opcode": 13231, "class": "czH" },
     "SitsDown": { "opcode": 13882, "class": "cwd" },
     "GetsUp": { "opcode": 12733, "class": "cBJ" },

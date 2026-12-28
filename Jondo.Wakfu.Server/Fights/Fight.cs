@@ -102,6 +102,9 @@ public sealed partial class Fight
     internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
         ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
 
+    /// <summary>What each player has got against Ogrest, once they have stood their ground; what it leaves goes by that.</summary>
+    internal long Score { get; set; }
+
     internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this

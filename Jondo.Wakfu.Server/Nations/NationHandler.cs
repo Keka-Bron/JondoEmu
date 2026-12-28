@@ -44,6 +44,7 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     public Func<long, (long Id, string Name)> GuildOf { get; set; } = _ => (0, "");
 
+    /// <summary>When the last election of a nation began: they go by a date of ours, or by when its last governor was put out.</summary>
     private DateTimeOffset ElectionAt(int nation)
     {
         var anchor = store.Recall(nation) ?? new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
@@ -52,10 +53,12 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     private bool VotingNow(int nation) => clock.GetUtcNow() < ElectionAt(nation) + _voting;
 
+    /// <summary>The nations that have been told that they vote.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> _begun = new();
+
     private async Task LookAsync()
     {
         using var timer = new PeriodicTimer(_look, clock);
-        var voting = new HashSet<int>();
         try
         {
             do
@@ -63,8 +66,9 @@ public sealed partial class NationHandler : IAsyncDisposable
                 await SettleAsync();
                 foreach (int nation in All)
                 {
-                    if (!VotingNow(nation)) voting.Remove(nation);
-                    else if (voting.Add(nation))
+                    if (!VotingNow(nation))
+                        _begun.TryRemove(nation, out _);
+                    else if (_begun.TryAdd(nation, 0))
                         await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
                 }
             }
@@ -89,7 +93,7 @@ public sealed partial class NationHandler : IAsyncDisposable
             IReadOnlyList<Standing> candidates = store.Candidates(nation, election);
             if (old?.Since == election || candidates.Count == 0)
                 continue;
-            store.Govern(nation, new InOffice(candidates[0].CharacterId, election, old?.CharacterId == candidates[0].CharacterId ? old.Speech : "", 0));
+            store.Govern(nation, old?.CharacterId == candidates[0].CharacterId ? old with { Since = election } : new InOffice(candidates[0].CharacterId, election, "", InOffice.NoTitle));
             if (old?.CharacterId != candidates[0].CharacterId)
                 store.Dissolve(nation);
             log($"character {candidates[0].CharacterId} governs nation {nation} with {candidates[0].Votes} votes");
@@ -142,7 +146,10 @@ public sealed partial class NationHandler : IAsyncDisposable
         switch (asked.Kind)
         {
             case NationCommand.Stand:
-                bool taken = score >= ToStand && !store.Suspended(nation, character.Id, ElectionAt(nation)) && asked.Text.Length is > 0 and <= LongestText && store.Candidates(nation, ElectionAt(nation)).All(each => each.CharacterId != character.Id)
+                bool deposed = store.Suspended(nation, character.Id, ElectionAt(nation));
+                if (deposed)
+                    await client.SendAsync(new NationRefuses(NationRefuses.Deposed, TimeSpan.Zero));
+                bool taken = score >= ToStand && !deposed && asked.Text.Length is > 0 and <= LongestText && store.Candidates(nation, ElectionAt(nation)).All(each => each.CharacterId != character.Id)
                     && await items.PayAsync(client, -Fee) && store.Stand(nation, ElectionAt(nation), character.Id, asked.Text);
                 await client.SendAsync(new CandidateAnswer(taken));
                 log($"character {character.Id} stands for governor of {nation}: {taken}");
@@ -246,8 +253,14 @@ public sealed partial class NationHandler : IAsyncDisposable
         handlers["OpinionRequest"] = (client, body) => OpineAsync(client, (sbyte)body.Byte());
 
         // The pages of the window on politics: what they show goes with the nations.
-        foreach (string page in new[] { "ElectionRequest", "NationLawsRequest", "TerritoriesRequest", "DiplomacyRequest", "PopularityRequest", "EconomyRequest" })
+        foreach (string page in new[] { "ElectionRequest", "NationLawsRequest", "TerritoriesRequest", "DiplomacyRequest", "EconomyRequest" })
             handlers[page] = (client, _) => ShowAsync(client);
+        handlers["PopularityRequest"] = async (client, _) =>
+        {
+            await ShowAsync(client);
+            if (client.Character is { Nation: not 0 and var nation })
+                await client.SendAsync(store.Survey(nation));
+        };
     }
 
     /// <summary>Shows the nations to somebody at their board.</summary>
@@ -289,7 +302,7 @@ public sealed partial class NationHandler : IAsyncDisposable
         {
             Voting = _voting, Between = _mandate, VotesSince = ElectionAt(nation), IsVoting = VotingNow(nation),
             Laws = [.. store.Laws(nation) ?? _firstLaws],
-            Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, governor.Title, governor.Speech, store.Popularity(nation)) : null,
+            Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, nation, governor.Title, governor.Speech) : null,
             Links = LinksOf(nation), Asked = store.Links(nation, wanted: true),
             Territories = [.. _protectors.Where(protector => protector.Nation == nation).Select(protector => HoldingOf(protector))],
         };

@@ -257,6 +257,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.ScoresOf = storage.Nations.ScoresOf;
         _challenges.Served = nations.ServeAsync;
         _guilds.RankOf = world.RankOf = nations.RankOf;
+        _guilds.BallotOf = world.BallotOf = nations.BallotOf;
         nations.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildLadder] = (client, _) => _guilds.ListAsync(client);
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
@@ -424,12 +425,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
         };
-        new ChatHandler(_population, new StaffCommands(world, _walks, _items, log, _population, looks) { Battle = battles.Begin, Fighting = _fights.IsFighting })
+        var staff = new StaffCommands(world, _walks, _items, log, _population, looks) { Battle = battles.Begin, Fighting = _fights.IsFighting };
+        new ChatHandler(_population, staff)
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,
         }.AddTo(_handlers);
         new LoginHandler(
-                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log)
+                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log) { Moderates = staff.TakesTools }
             .AddTo(_handlers);
     }
 

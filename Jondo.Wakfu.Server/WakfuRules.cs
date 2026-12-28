@@ -73,5 +73,4 @@ public enum WakfuCalendar
     Season4,
     Season5,
     Season6,
-    Replay2026,
 }

@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Nations;
@@ -6,7 +7,11 @@ namespace Jondo.Wakfu.Server.Nations;
 public sealed record Standing(long CharacterId, string Slogan, int Votes);
 
 /// <summary>Who governs a nation since when, and what it says.</summary>
-public sealed record InOffice(long CharacterId, DateTimeOffset Since, string Speech, int Title);
+/// <param name="Title">One of the client's ways to call it, which it chooses; <see cref="NoTitle"/> until then.</param>
+public sealed record InOffice(long CharacterId, DateTimeOffset Since, string Speech, int Title)
+{
+    public const int NoTitle = -1;
+}
 
 /// <summary>What the nations keep: what each citizen has done, who stands, who has voted and who governs.</summary>
 public interface IWakfuNations
@@ -39,11 +44,20 @@ public interface IWakfuNations
     /// <param name="characterId">Null for nobody.</param>
     void Appoint(int nation, long rank, long? characterId);
 
-    /// <summary>What the citizens of a nation think of who governs it: those that like it but for those that do not.</summary>
-    int Popularity(int nation);
+    /// <summary>What those who voted when whoever governs a nation was chosen think of it.</summary>
+    NationSurvey Survey(int nation);
 
+    /// <summary>What an account did at an election, and what it says of whoever governs.</summary>
+    Ballot BallotOf(int nation, DateTimeOffset election, long account);
+
+    /// <summary>An account says what it thinks of whoever governs, which only those who voted then may.</summary>
+    /// <returns>Whether that puts the governor out, and all its government.</returns>
     bool Review(int nation, long account, int opinion, DateTimeOffset now);
+
+    /// <summary>When a governor was last put out, for the elections go by it since.</summary>
     DateTimeOffset? Recall(int nation);
+
+    /// <summary>Whether somebody was put out less than two elections before this one.</summary>
     bool Suspended(int nation, long character, DateTimeOffset election);
 
     /// <summary>The government and what was thought of it are over.</summary>
@@ -172,7 +186,21 @@ public sealed class SqliteNations : IWakfuNations
 
     public void Conquer(int protector, int nation) => Run("INSERT OR REPLACE INTO WakfuConquests VALUES ($protector, $nation)", ("$protector", protector), ("$nation", nation));
 
-    public int Popularity(int nation) => Read("SELECT COALESCE(SUM(Opinion), 0) FROM WakfuOpinions WHERE Nation = $nation", row => row.GetInt32(0), ("$nation", nation)).Single();
+    private const string CountOfVoters = """
+        SELECT COUNT(*), COALESCE(SUM(o.Opinion > 0), 0), COALESCE(SUM(o.Opinion < 0), 0) FROM WakfuGovernors g
+            JOIN WakfuBallots b ON b.Nation = g.Nation AND b.Election = g.Since
+            LEFT JOIN WakfuOpinions o ON o.Nation = b.Nation AND o.Character = b.Account
+            WHERE g.Nation = $n
+        """;
+
+    private static NationSurvey SurveyOf(SqliteDataReader row, int nation) => new(nation, row.GetInt32(0), row.GetInt32(1), row.GetInt32(2));
+
+    public NationSurvey Survey(int nation) => Read(CountOfVoters, row => SurveyOf(row, nation), ("$n", nation)).Single();
+
+    public Ballot BallotOf(int nation, DateTimeOffset election, long account) => Read("""
+        SELECT COALESCE((SELECT Opinion FROM WakfuOpinions WHERE Nation = $n AND Character = $a), 0) FROM WakfuBallots
+            WHERE Nation = $n AND Election = $e AND Account = $a
+        """, row => new Ballot(election, row.GetInt32(0)), ("$n", nation), ("$e", election.ToUnixTimeSeconds()), ("$a", account)).FirstOrDefault();
 
     public DateTimeOffset? Recall(int nation) => Read("SELECT At FROM WakfuRecalls WHERE Nation=$n ORDER BY At DESC LIMIT 1",
         r => (DateTimeOffset?)DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(0)), ("$n", nation)).FirstOrDefault();
@@ -198,8 +226,10 @@ public sealed class SqliteNations : IWakfuNations
             WHERE g.Nation=$n AND b.Account=$a
             """);
         if (vote.ExecuteNonQuery() == 0) return false;
-        using var tally = Query("SELECT SUM(Opinion) FROM WakfuOpinions WHERE Nation=$n");
-        bool removed = Convert.ToInt64(tally.ExecuteScalar()) < -70;
+        bool removed;
+        using (var tally = Query(CountOfVoters))
+        using (var row = tally.ExecuteReader())
+            removed = row.Read() && SurveyOf(row, nation).Deposes;
         if (removed)
         {
             using var remove = Query("""

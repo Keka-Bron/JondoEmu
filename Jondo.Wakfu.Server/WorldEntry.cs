@@ -39,6 +39,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     /// <summary>What somebody is in the government of its nation; 0 for nothing.</summary>
     public Func<WakfuCharacter, long> RankOf { get; set; } = _ => 0;
+    public Func<WakfuCharacter, Ballot> BallotOf { get; set; } = _ => default;
 
     /// <summary>What its client has to know of the world it goes to before it is there.</summary>
     public Func<WakfuConnection, Place, Task> Coming { get; set; } = (_, _) => Task.CompletedTask;
@@ -94,7 +95,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
-        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character) };
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(ClockOf(Rules().Calendar));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));

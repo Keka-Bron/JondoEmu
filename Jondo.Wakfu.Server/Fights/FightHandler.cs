@@ -494,7 +494,7 @@ public sealed partial class FightHandler(
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + (stele?.Bonus ?? 0), Random.Shared,
-                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared).Concat(ofThePlace))
+                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
@@ -563,6 +563,7 @@ public sealed partial class FightHandler(
             && (result.Rounds >= 20 || !boss.Alive))
         {
             var party = fight.Fighters.Where(f => f.Team == 0 && f.Summoner == null && f.Who.Companion == 0).ToArray();
+            fight.Score = boss.Suffered / Math.Max(1, party.Length);
             if (OgrestVictory != null && party.Length is > 0 and <= 6 &&
                 party.All(f => !f.Gone && f.Who.Client is { IsSimulated: false, Character: not null }))
                 await OgrestVictory([.. party.Select(f => f.Who)], fight.DungeonRun!, result.Rounds, boss.Suffered);

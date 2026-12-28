@@ -65,8 +65,7 @@ public sealed partial class QuestHandler(
                 continue;
             DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given);
             bool done = quests.Finished.TryGetValue(id, out long end);
-            if (id is 3874 or 5259 ? World.GameCalendar.Day(done ? DateTimeOffset.FromUnixTimeMilliseconds(end) : at) == World.GameCalendar.Day(now)
-                : done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
+            if (done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
                 continue;
             quests.Forget(quest);
             old.Add((id, done));
@@ -295,7 +294,6 @@ public sealed partial class QuestHandler(
         return wanted.Length > 0 && await StartAsync(client, wanted[Random.Shared.Next(wanted.Length)].Id);
     }
 
-    /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
     // MethodWakfu, Quete Modulox, table 1.86. Some cells are estimates.
     private static readonly int[,] TearAmounts =
     {
@@ -312,6 +310,7 @@ public sealed partial class QuestHandler(
 
     internal Func<DateTimeOffset, bool> Calm { get; set; } = _ => false;
 
+    /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
     public async Task<bool> StartAsync(WakfuConnection client, int quest)
     {
         if (quest == 3874 && (!Calm(clock.GetUtcNow()) || client.IsSimulated)) return false;

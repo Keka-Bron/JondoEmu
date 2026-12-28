@@ -144,10 +144,15 @@ internal sealed class FakeClient : IDisposable
         return answer.Byte() == 0 ? answer.LongText() : "";
     }
 
+    /// <summary>What the world said when it came in.</summary>
+    internal byte[] Welcome { get; private set; } = [];
+
     public async Task<WireReader> EnterWorldAsync(string ticket)
     {
         await SayAsync("WorldLogin", World, new WireWriter().LongText(ticket).LongText("").ToArray());
-        return (await HearAsync("WorldLoginResult"))!;
+        WireReader answer = (await HearAsync("WorldLoginResult"))!;
+        Welcome = answer.Rest();
+        return new WireReader(Welcome);
     }
 
     private static byte[] Locked(RSA key, WireWriter clear) =>
