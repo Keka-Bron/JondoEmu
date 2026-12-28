@@ -241,7 +241,7 @@ public sealed partial class FightHandler(
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
         _fights.TryGetValue(client, out Fight? fight) ? what(fight) : Task.CompletedTask;
 
-    private async Task AttackAsync(WakfuConnection client, long target)
+    internal async Task AttackAsync(WakfuConnection client, long target)
     {
         if (client.Character is not { } character || IsFighting(client) || IsDead(client)
             || Challengers is not { } challengers || population.Monsters is not { } monsters)

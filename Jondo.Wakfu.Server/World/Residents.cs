@@ -68,6 +68,9 @@ public sealed record Deed
 
     /// <summary>Use the living group of this leader for the cast, in the same instance as the player.</summary>
     public int CastGroup { get; init; }
+    /// <summary>Some client scripts signal completion with a different event from the one that began the scene.</summary>
+    public int SceneEnd { get; init; }
+    public int AttackGroup { get; init; }
     public bool CheckArrival { get; init; }
 
     /// <summary>What happens when the client has played that scene.</summary>
@@ -347,7 +350,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private async Task PlayedAsync(WakfuConnection client, WireReader body)
     {
         int moment = body.Int();
-        if (!_playing.TryGetValue(client, out Deed? deed) || deed.Scene[1] != moment)
+        if (!_playing.TryGetValue(client, out Deed? deed) || (deed.SceneEnd == 0 ? deed.Scene[1] : deed.SceneEnd) != moment)
             return;
         _playing.Remove(client);
         if (deed.Then is { } then)
@@ -450,6 +453,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await ShowAsync(client, deed);
     }
 
+    internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
 
     private long[] CastOf(WakfuConnection client, Deed deed)
@@ -492,6 +496,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
         }
 
+        if (deed.AttackGroup != 0 && client.Character is { } player
+            && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
+            await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
             await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { Lesson = deed.Lesson }, AfterAsync);
         if (deed.Puzzle is { } puzzle)

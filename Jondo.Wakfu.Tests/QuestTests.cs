@@ -154,6 +154,38 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Ogrests_camp_is_not_the_sewer_marker_and_only_its_breaker_drops_the_key()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        string folder = new WakfuSettings().ContentFolder;
+        var book = Book(client);
+        var people = NpcContent.Load(folder);
+        Assert.Equal(2751, people.Replies[15270]);
+        Assert.Equal(11546, book.Content.Ends[6655]);
+        Assert.DoesNotContain(6649, book.Content.Ends.Keys);
+        Assert.DoesNotContain(4286, book.ByWorld[527]);
+        Assert.Contains(4286, book.ByWorld[546]);
+        Assert.Contains(2166, book.After[2165]);
+        Assert.Contains(2170, book.After[2166]);
+        var groups = MonsterArea.Load(folder);
+        var breaker = Assert.Single(book.Content.Goals[4298].Kill);
+        var camp = Assert.Single(groups.Where(group => group.Monsters.Contains(breaker)));
+        Assert.Equal(747, camp.World);
+        var scene = Assert.Single(people.Snares.Where(s => s.World == camp.World && s.Deed.CastGroup == breaker));
+        Assert.Equal([1729, 14356], scene.Deed.Scene);
+        Assert.Equal([breaker], scene.Deed.Cast);
+        Assert.Equal(14380, scene.Deed.SceneEnd);
+        Assert.Equal(breaker, scene.Deed.Then!.AttackGroup);
+        Assert.Contains(4286, book.ByUse[21367]);
+        var gate = new WorldElements(client).Of(747)[Assert.Single(book.Content.Goals[4288].Use)];
+        var temple = Assert.Single(Teleporter.All(client)[int.Parse(gate.Parameter)].Exits);
+        Assert.Contains(Monster.All(client)[breaker].Drops, d => d.Item == temple.Item && d.Rate == 1 && d.Fewest >= temple.Quantity);
+        var boss = Assert.Single(book.Content.Goals[4291].Kill);
+        Assert.Equal(temple.World, Assert.Single(groups.Where(group => group.Monsters.Contains(boss))).World);
+    }
+
+    [Fact]
     public async Task Grandmeows_rooms_follow_the_prologue_and_only_the_boss_unlocks_the_waterfront()
     {
         if (MapTests.Client is not { } folder)

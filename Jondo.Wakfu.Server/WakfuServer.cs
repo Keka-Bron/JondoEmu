@@ -488,6 +488,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;
+        _residents.AttackAsync = _fights.AttackAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
         _fights.Back = _residents.OutOfFightAsync;
         _quests.MonstersIn = _population.Monsters.Count;
