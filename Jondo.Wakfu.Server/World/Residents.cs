@@ -49,11 +49,12 @@ public sealed record Deed
 
     /// <summary>The goals it fulfils and the quests it gives.</summary>
     public IReadOnlyList<int> Goals { get; init; } = [];
-
     public IReadOnlyList<int> Quests { get; init; } = [];
 
-    /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
+    /// <summary>Whether they are hunts: each of a party is given those of its own level, and all the same one of the category below.</summary>
     public bool ShareHunt { get; init; }
+
+    /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
     public int OneOf { get; init; }
 
     /// <summary>What it leaves noted of the player, by names of ours, for the conditions of others: they ask with <c>GetAchievementVariable("name")</c>.</summary>

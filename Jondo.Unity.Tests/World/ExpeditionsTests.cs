@@ -159,10 +159,18 @@ namespace Jondo.Unity.Tests.World
             Assert.Contains(167, ids);
             Assert.Contains(205, ids);
             Assert.Contains(184, ids);   // «Seleccionar la exploración ...» in the client
-            Assert.True(ids.Count >= 50, $"only {ids.Count} expeditions matched");
+            Assert.Equal(60, ids.Count);
             Assert.Equal(ids.Count, Expeditions.Offers.Count);
-            Assert.DoesNotContain(144, ids);
-            Assert.DoesNotContain(157, ids);
+            foreach (var (id, first, last, boss) in new[] {
+                (144, 239602689L, 239603713L, 7835), (157, 239605258L, 239606282L, 7879) })
+            {
+                Assert.Contains(id, ids);
+                var expedition = DungeonManager.Get(id)!;
+                Assert.Equal(first, expedition.FirstRoom);
+                Assert.Equal(last, expedition.LastRoom);
+                Assert.Equal(last, DungeonManager.NextRoom(expedition, first));
+                Assert.Equal(boss, Assert.Single(expedition.Bosses));
+            }
             Assert.All(ids, id => Assert.NotEmpty(DungeonManager.Get(id)!.Rooms));
             Assert.All(Expeditions.Offers, o => Assert.True(o.Begin != 0 && o.Confirm != 0));
 

@@ -33,7 +33,7 @@ public sealed partial class Fight
                 _turn++;
         }
 
-        summon.Called = new SummonSheet(summon.Id, who.Breed, who.Level, summon.MostHealth, summon.Direction, slot, team, caster.Id, who.Properties)
+        summon.Called = new SummonSheet(summon.Id, who.Breed, who.Level, summon.MostHealth, summon.Direction, slot, NumberOf(team), caster.Id, who.Properties)
         {
             Name = who.Name, TurnsAfter = after, From = from, Captive = captive, Copy = copy,
         };

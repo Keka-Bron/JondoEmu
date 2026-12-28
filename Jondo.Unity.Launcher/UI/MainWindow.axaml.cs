@@ -75,7 +75,7 @@ namespace Jondo.Unity.Launcher.UI
         /// screen to show was decided with an «I have logged in or not» boolean. That leaves the
         /// settings —things touched once— competing for space with the play button.
         /// </remarks>
-        private enum Seccion { Jugar, Noticias, Cuentas, Ajustes }
+        private enum Seccion { Jugar, Noticias, Mods, Cuentas, Ajustes }
 
         private Seccion _seccion = Seccion.Jugar;
         private bool _servidorEnLinea;
@@ -403,9 +403,11 @@ namespace Jondo.Unity.Launcher.UI
             PanelCuentas.IsVisible = _seccion == Seccion.Cuentas;
             PanelAjustes.IsVisible = _seccion == Seccion.Ajustes;
             PanelNoticias.IsVisible = _seccion == Seccion.Noticias;
+            PanelMods.IsVisible = _seccion == Seccion.Mods;
 
             SeccionJugar.Classes.Set("on", _seccion == Seccion.Jugar);
             SeccionNoticias.Classes.Set("on", _seccion == Seccion.Noticias);
+            SeccionMods.Classes.Set("on", _seccion == Seccion.Mods);
             SeccionCuentas.Classes.Set("on", _seccion == Seccion.Cuentas);
             SeccionAjustes.Classes.Set("on", _seccion == Seccion.Ajustes);
 
@@ -439,6 +441,7 @@ namespace Jondo.Unity.Launcher.UI
             _seccion = ((remitente as Button)?.Tag as string) switch
             {
                 "noticias" => Seccion.Noticias,
+                "mods" => Seccion.Mods,
                 "cuentas" => Seccion.Cuentas,
                 "ajustes" => Seccion.Ajustes,
                 _ => Seccion.Jugar,
@@ -447,6 +450,7 @@ namespace Jondo.Unity.Launcher.UI
             // The packs can change behind the launcher's back (a client update, a folder
             // deleted by hand), so their rows are read again each time the settings open.
             if (_seccion == Seccion.Ajustes) RefrescarPacks();
+            if (_seccion == Seccion.Mods) ReadDownloadedMods();
             Recolocar();
         }
 
@@ -469,6 +473,7 @@ namespace Jondo.Unity.Launcher.UI
             TextoSeccionAjustes.Text = Textos.Frase(Textos.Ajustes(_idioma));
             TextoSeccionNoticias.Text = Textos.Frase(Textos.Noticias(_idioma));
             AplicarIdiomaANoticias();
+            RenderMods();
 
             // Accounts: the heading, the two tabs, the fields.
             TituloCuentas.Text = Textos.TituloCuentas(_idioma);
@@ -897,6 +902,8 @@ namespace Jondo.Unity.Launcher.UI
                 }
                 if (source.IsCancellationRequested || !ReferenceEquals(source, _statusStop) || _windowClosed) return;
                 bool enLinea = servidor.Online;
+                _activeMods = enLinea ? servidor.Mods : null;
+                if (_seccion == Seccion.Mods) RenderMods();
                 if (enLinea) _protocoloDelServidor = servidor.Protocol;
 
                 if (enLinea != _servidorEnLinea)

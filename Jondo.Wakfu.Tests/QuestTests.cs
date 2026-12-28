@@ -457,6 +457,19 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.True(book.Unlocked(1676, log));
     }
 
+    /// <summary>What the disciples of Otomai ask for is handed over by each character, and the server knows them by the category of their lists.</summary>
+    [Fact]
+    public void The_lists_of_the_disciples_are_all_of_one_category()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        using var story = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(new WakfuSettings().ContentFolder, "stories", "disciples_otomai.json")));
+        int[] goals = [.. story.RootElement.GetProperty("goals").EnumerateObject().Select(each => int.Parse(each.Name))];
+        Assert.Contains(goals, goal => book.Content.Goals[goal].Items.Count > 0);
+        Assert.All(goals, goal => Assert.True(book.OfGoal[goal].Category == 516, $"{goal} is of category {book.OfGoal[goal].Category}"));
+    }
+
     [Fact]
     public async Task Resuming_the_tour_recognizes_the_rescue_but_does_not_skip_to_the_boat()
     {

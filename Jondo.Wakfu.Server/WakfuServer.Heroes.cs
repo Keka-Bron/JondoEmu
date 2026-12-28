@@ -10,11 +10,12 @@ namespace Jondo.Wakfu.Server;
 /// <summary>A player plays one of its heroes from now on, and the one it was playing goes along as a hero.</summary>
 public sealed partial class WakfuServer
 {
+    private Func<WakfuConnection, long, Task> _lead = (_, _) => Task.CompletedTask;
+
     private void AddHeroes(IWakfuCharacters characters, PetHandler pets, LadderHandler ladders)
     {
-        _handlers["HeroLeadRequest"] = async (client, body) =>
+        _lead = async (client, id) =>
         {
-            long id = body.Long();
             if (client.Changes)
                 client.AsksAgain = true;
             else if (client.Character is { } last)
@@ -26,6 +27,7 @@ public sealed partial class WakfuServer
                 await client.SendAsync(new HeroLeadAnswer(error, id));
             }
         };
+        _handlers["HeroLeadRequest"] = (client, body) => _lead(client, body.Long());
 
         // The client asks for it as soon as it has the new one on screen, and never else.
         WakfuHandler challenge = _handlers["ChallengeRequest"];
@@ -35,6 +37,25 @@ public sealed partial class WakfuServer
             if (client.Changes)
                 await LedAsync(client, pets, ladders);
         };
+    }
+
+    /// <summary>
+    /// <c>.hero NAME</c> leads a hero from the chat. The client changes to the first three heroes only, by clicking them in the
+    /// window of the party or with its keys; the server may let more than three go along.
+    /// </summary>
+    /// <returns>Whether what was written is this command.</returns>
+    private async Task<bool> HeroCommandAsync(WakfuConnection client, string said)
+    {
+        string[] words = said.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0 || !words[0].Equals(".hero", StringComparison.OrdinalIgnoreCase) || client.Character is null)
+            return false;
+        IReadOnlyList<WakfuCharacter> with = _heroes.With(client);
+        if (words.Length == 2 && with.FirstOrDefault(each => each.Name.Equals(words[1], StringComparison.OrdinalIgnoreCase)) is { } hero)
+            await _lead(client, hero.Id);
+        else
+            await StaffCommands.SayAsync(client, with.Count == 0 ? Texts.NoHeroes(client.Language)
+                : Texts.HeroUsage(client.Language, string.Join(", ", with.Select(each => each.Name))));
+        return true;
     }
 
     /// <summary>Why a player cannot change now of character, by the numbers of <see cref="HeroLeadAnswer"/>.</summary>
@@ -52,7 +73,7 @@ public sealed partial class WakfuServer
         await _machines.StandAsync(client);
         await _exchanges.LeaveAsync(client);
         await pets.GetOffAsync(client);
-        await _states.TakeAsync(client, [.. client.States.Keys]);
+        await _states.ShedAsync(client, [.. client.States.Keys]);
         await _guilds.LeaveAsync(client);
         await _friends.LeaveAsync(client);
         _guildChests.Close(client);
@@ -70,6 +91,7 @@ public sealed partial class WakfuServer
         client.Changes = true;
         await _population.ChangeAsync(client, _world.Becoming(client, hero, _guilds.Of(hero.Id)?.Mark ?? GuildMark.None));
         await _manners.ArriveAsync(client);
+        await _states.ArriveAsync(client);
         await _guilds.GiveAsync(client);                 // the screen of its client stays dark until it hears of it
         await _parties.ChangeAsync(client, hero.Id, last.Id, _heroes.SheetOf(last));
         _log($"character {hero.Id} leads instead of {last.Id}");

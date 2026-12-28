@@ -450,7 +450,7 @@ public sealed class MonsterMindTests
     [Fact]
     public void A_fleeing_monster_stops_when_its_pursuer_changes_sides()
     {
-        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 1));
+        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 0));
         var (fight, runner, player, _) = Chase(switchSide, Shot with { Id = 2, Uid = 2 });
         var start = runner.Cell;
         MonsterMind.Play(fight, runner);

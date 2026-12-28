@@ -15,6 +15,33 @@ namespace Jondo.Unity.Tests.Content
     /// </remarks>
     public class QuestCriterionEvalTests
     {
+        [Theory]
+        [InlineData(179, 200, false)]
+        [InlineData(180, 199, false)]
+        [InlineData(180, 200, true)]
+        public void Odour_requires_one_maxed_profession(int level, int highest, bool allowed)
+        {
+            var facts = new Facts { Level = level, HighestJob = highest };
+            var verdict = QuestCriterion.Judge("PL>179&PJ>a,199", facts);
+            Assert.True(verdict.FullyJudged);
+            Assert.Equal(allowed, verdict.Met);
+            Assert.False(QuestCriterion.Judge("PJ>n2,199", facts).FullyJudged);
+        }
+
+        [Fact]
+        public void Only_the_identified_wager_uses_the_weekly_sheet()
+        {
+            var facts = new Jondo.Unity.Server.Managers.Achievements.CharacterFacts();
+            int sheet = Jondo.Unity.Server.Managers.VulkaniaWager.Sheet(QuestLog.Clock());
+            for (int i = 1; i <= 3; i++)
+            {
+                var verdict = QuestCriterion.Judge($"Sv=970,{i}", facts);
+                Assert.True(verdict.FullyJudged);
+                Assert.Equal(i == sheet, verdict.Met);
+            }
+            Assert.False(QuestCriterion.Judge("Sv=946,1", facts).FullyJudged);
+        }
+
         /// <summary>A character the tests can describe in one line.</summary>
         private sealed class Facts : IQuestFacts
         {
@@ -23,6 +50,9 @@ namespace Jondo.Unity.Tests.Content
             public HashSet<int> Done { get; } = new HashSet<int>();
             public HashSet<int> Doing { get; } = new HashSet<int>();
             public HashSet<int> Ticked { get; } = new HashSet<int>();
+            public long? HighestJob { get; set; }
+            public long? Count(string op, long key, string flag)
+                => op == "PJ" && key == 0 && flag == "a" ? HighestJob : null;
 
             public bool Finished(int questId) => Done.Contains(questId);
             public bool Active(int questId) => Doing.Contains(questId);

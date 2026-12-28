@@ -13,6 +13,9 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
 {
     /// <summary>What it is, for whoever reads the file.</summary>
     public string Name { get; init; } = "";
+    /// <summary>The cells the game starts a fight from in this room of a dungeon, where they are known.</summary>
+    public Placement? Placement { get; init; }
+
     /// <summary>A story ally and the conditions for the encounter and for joining the party.</summary>
     public int Ally { get; init; }
     public string AllyWhen { get; init; } = "";

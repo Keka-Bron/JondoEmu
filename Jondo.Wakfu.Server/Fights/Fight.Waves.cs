@@ -44,7 +44,7 @@ public sealed partial class Fight
             _fighters.Add(fighter);
             come.Add(fighter);
             Tell(new ActorSpawn([fighter.Arrival(Arena.World)!]), outside: true);
-            Tell(new FightJoin(Id, fighter.Id, fighter.Team, fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), outside: true);
+            Tell(new FightJoin(Id, fighter.Id, NumberOf(fighter.Team), fighter.Sheet(Id, Arena.World).Pack(_fighters.Count - 1)), outside: true);
         }
 
         if (come.Count == 0)
@@ -75,7 +75,7 @@ public sealed partial class Fight
         bool Keep(Fighter fighter) => fighter.Present || (!fighter.Alive && CanBeRaised(fighter));
         if (_turn < 0 || _turn >= _order.Count)
         {
-            _order = TurnOrder.Of(Id, [.. _fighters.Where(Keep)]);
+            _order = TurnOrder.Of(this, [.. _fighters.Where(Keep)]);
             _turn = -1;
             return;
         }

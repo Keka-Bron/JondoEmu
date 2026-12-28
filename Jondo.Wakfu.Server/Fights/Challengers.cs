@@ -39,8 +39,11 @@ public sealed class Challengers(
         var book = new SpellBook(clientFolder);
         IReadOnlyDictionary<int, Monster> monsters = Monster.All(clientFolder);
         return new(book, new FightSpells(book, monsters), Breed.All(clientFolder),
-            items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder), monsters) { SpeedBonuses = Data.SpeedBonus.ForAll(clientFolder), Lineages = Lineage.All(clientFolder) };
+            items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder), monsters) { SpeedBonuses = Data.SpeedBonus.ForAll(clientFolder), Lineages = Lineage.All(clientFolder), Challenges = FightChallenges.From(clientFolder, new FightSpells(book, monsters)) };
     }
+
+    /// <summary>The extra objectives a fight may have.</summary>
+    internal FightChallenges? Challenges { get; init; }
 
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>

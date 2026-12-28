@@ -304,7 +304,9 @@ internal sealed partial class StoryPlayer
     {
         Fighter me = fight.FighterOf(_me)!;
         Puzzle game = fight.Game!;
-        if (game.Targets.Count > 0)
+        if (game.Kitchen > 0)
+            await CookAsync(fight, me);
+        else if (game.Targets.Count > 0)
             await PushAsync(fight, me, game);
         else
             for (int turn = 0; turn < 40 && !fight.Over; turn++)
@@ -318,6 +320,22 @@ internal sealed partial class StoryPlayer
             return;
         Try($"a game not solved, with {string.Join(',', me.Castable.Select(spell => $"{spell.Id}:{spell.MinRange}-{spell.MaxRange}"))}");
         await FightingAsync("FightGiveUpRequest", new WireWriter());
+    }
+
+    /// <summary>The kitchen of Astrub: it is given the points it takes, for the orders are not cooked here (PuzzleTests has them), and it ends with the third mistake.</summary>
+    private async Task CookAsync(Fight fight, Fighter me)
+    {
+        const int score = 3050, enough = 80;
+        _skipped.Add($"{RulesOfAFight}: the orders of the kitchen");
+        FightSpell rules = me.Who.Passives[0];
+        SpellEffect any = rules.Effects[0];
+        fight.PutOn(me, me, any, rules.StateOf(score)!, enough, null);
+        await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+        for (int turn = 0; turn < 5 && !fight.Over; turn++)
+        {
+            fight.Kill(me, me, any);
+            await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+        }
     }
 
     /// <summary>What a fighter can walk to with so many points, and how.</summary>

@@ -10,6 +10,7 @@ runtimes/
 /host-artifacts/
 /mods/*/
 /mods/*.dll
+/mods/*.manifest.json
 .avalonia-build-tasks/
 *.pdb
 *.deps.json

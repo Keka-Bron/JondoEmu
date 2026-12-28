@@ -242,11 +242,9 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Somebody has been talked to.</summary>
-    public Task TalkedAsync(WakfuConnection client, int kind) =>
-        DoAsync(client, book => book.ByTalk[kind]
-            .Where(goal => !content.Goals[goal].TalkAtMarker || book.Goals[goal].Places.Contains(
-                (client.TalksTo.X, client.TalksTo.Y, client.TalksTo.Altitude, client.TalksTo.World)))
-            .Select(goal => (goal, 1)));
+    public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind]
+        .Where(goal => !content.Goals[goal].TalkAtMarker || book.Goals[goal].Places.Contains((client.TalksTo.X, client.TalksTo.Y, client.TalksTo.Altitude, client.TalksTo.World)))
+        .Select(goal => (goal, 1)));
 
     /// <summary>Something has been said to somebody: it may give a quest, or be what one asked for.</summary>
     /// <param name="criterion">What saying it asks for: the one that talks has met it, and it counts only for the heroes that would too.</param>
@@ -262,32 +260,41 @@ public sealed partial class QuestHandler(
     /// <summary>The ones of the window of the guild: the client lets each member take them there, once a day.</summary>
     private const int OfGuilds = 149;
 
+    /// <summary>The lists of the Disciples of Otomai: each character hands over what is its own.</summary>
+    private const int OfDisciples = 516;
+
     /// <summary>Those monsters have been beaten.</summary>
     public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
     {
         if (client.SkipsStories)
             return;
-        await DoAsync(client, (book, who) =>
-        {
-            var goals = kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(who, content.Goals[goal], fight)).ToArray();
-            var journal = who.Quests;
-            int before = journal.DiscipleVictories.Count;
-            foreach (int goal in goals)
-                if (book.OfGoal.GetValueOrDefault(goal)?.Category == 516 && !journal.Goals.Contains(goal))
-                    journal.DiscipleVictories.Add(goal);
-            if (before != journal.DiscipleVictories.Count)
-                store.Save(who.Character.Id, journal);
-            return goals.GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count()));
-        });
+        IEnumerable<int> Beaten(QuestBook book, Doer who) => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(who, content.Goals[goal], fight));
+        if (Book is { } all)
+            foreach (Doer who in DoersOf(client))
+                Remember(all, who, Beaten(all, who));
+        await DoAsync(client, (book, who) => Beaten(book, who).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
         await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
         await DoAsync(client, (book, who) => book.ByLevel.Where(goal => content.Goals[goal].Level <= who.Level).Select(goal => (goal, 1)));
     }
 
+    /// <summary>The Disciples of Otomai take into account whom somebody had beaten before accepting their list.</summary>
+    private void Remember(QuestBook book, Doer who, IEnumerable<int> beaten)
+    {
+        int before = who.Quests.DiscipleVictories.Count;
+        who.Quests.DiscipleVictories.UnionWith(beaten.Where(goal => IsOfDisciples(book, goal) && !who.Quests.Goals.Contains(goal)));
+        if (before != who.Quests.DiscipleVictories.Count)
+            store.Save(who.Character.Id, who.Quests);
+    }
+
+    private static bool IsOfDisciples(QuestBook book, int goal) => book.OfGoal.GetValueOrDefault(goal)?.Category == OfDisciples;
+
     /// <summary>On re-entry replay only the recorded boss objectives, never their loot or combat rewards.</summary>
-    internal Task RestoreHuntsAsync(WakfuConnection client) =>
-        DoAsync(client, (book, who) => who.Quests.DiscipleVictories.Where(goal =>
-            book.OfGoal.GetValueOrDefault(goal)?.Category == 516 && content.Goals.GetValueOrDefault(goal)?.Kill.Count > 0)
-            .Select(goal => (goal, 1)).ToArray());
+    internal async Task RestoreHuntsAsync(WakfuConnection client)
+    {
+        foreach (Doer who in DoersOf(client).Where(who => who.Quests.DiscipleVictories.Count > 0))
+            await DoAsync(who, book => who.Quests.DiscipleVictories.Where(goal => IsOfDisciples(book, goal) && content.Goals.GetValueOrDefault(goal)?.Kill.Count > 0)
+                .Select(goal => (goal, 1)));
+    }
 
     /// <summary>The boss of a dungeon has been beaten.</summary>
     /// <param name="first">Whether it fell before all the others.</param>
@@ -362,15 +369,13 @@ public sealed partial class QuestHandler(
         int chosen = 0;
         foreach (Doer member in DoersOf(client))
         {
-            if (QuestionsOf(member) is not { } questions)
-                continue;
-            int level = member.Level;
+            await RenewAsync(member);                    // that of yesterday does not stand in the way
             foreach (int id in weekly)
-                if (book.Quests.TryGetValue(id, out var quest) && level >= quest.Level)
+                if (book.Quests.TryGetValue(id, out var quest) && member.Level >= quest.Level)
                     await StartAsync(member, id);
-            if (options.Any(q => questions.Has(q.Id)))
+            if (QuestionsOf(member) is not { } questions || options.Any(q => questions.Has(q.Id)))
                 continue;
-            var available = options.Where(q => q.Level <= level && questions.Holds(q.When)).ToArray();
+            var available = options.Where(q => q.Level <= member.Level && questions.Holds(q.When)).ToArray();
             if (available.Length == 0)
                 continue;
             if (chosen == 0)
@@ -489,6 +494,7 @@ public sealed partial class QuestHandler(
             if (quests.Goals.Contains(goal) || QuestionsOf(client) is not { } questions || !book.OfGoal.TryGetValue(goal, out Quest? quest)
                 || !questions.IsRunning(quest.Id) || !Eligible(client, quests, quest) || !questions.Holds(book.Goals[goal].Before))
                 continue;
+            quests.DiscipleVictories.Remove(goal);       // it counts now, and not again when it comes back
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
             if (how is not null && book.Goals[goal] is { Wanted: > 0 } counted)
@@ -499,13 +505,12 @@ public sealed partial class QuestHandler(
                 continue;
             }
 
-            if (how is { Items.Count: > 0 } && !(quest.Category != 516 && client.IsHero && done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
+            if (how is { Items.Count: > 0 } && !(client.IsHero && quest.Category != OfDisciples && done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
                 continue;
             if (!client.IsHero)
                 done?.Add(goal);
             quests.Progress.Remove(goal);
             quests.Goals.Add(goal);
-            quests.DiscipleVictories.Remove(goal);
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
             await client.SendAsync(new QuestGoalDone(character.Id, goal));

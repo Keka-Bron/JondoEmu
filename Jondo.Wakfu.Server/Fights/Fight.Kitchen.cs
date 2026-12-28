@@ -80,7 +80,7 @@ public sealed partial class Fight
                 _order.Add(added);
                 _exits.Add(added, exit);
                 Tell(new ActorSpawn([added.Arrival(Arena.World)!]), outside: true);
-                Tell(new FightJoin(Id, added.Id, added.Team, added.Sheet(Id, Arena.World).Pack(_fighters.Count - 1 + _zones.Count(z => z.Row.Kind == "FAKE_FIGHTER"))), outside: true);
+                Tell(new FightJoin(Id, added.Id, NumberOf(added.Team), added.Sheet(Id, Arena.World).Pack(_fighters.Count - 1 + _zones.Count(z => z.Row.Kind == "FAKE_FIGHTER"))), outside: true);
                 foreach (var passive in added.Who.Passives)
                     new SpellRun(this, passive).Stand(added);
                 Tell(new FightActionsEnd(Id));

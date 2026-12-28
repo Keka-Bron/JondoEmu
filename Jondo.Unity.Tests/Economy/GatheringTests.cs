@@ -165,9 +165,9 @@ namespace Jondo.Unity.Tests.Economy
                 await Click(a); // still depleted
                 await a.Quiet();
                 Assert.Empty(DatabaseManager.LoadInventory(Character));
-                Assert.Empty(DatabaseManager.LoadJobExperience(Character));
+                Assert.Empty(DatabaseManager.LoadJobExperience(Character, 1));
                 Assert.Equal(item.Quantity, Assert.Single(DatabaseManager.LoadInventory(other)).Quantity);
-                Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(other)[r.JobId]);
+                Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(other, 1)[r.JobId]);
             }
             finally { Forget(); Forget(other); }
         }
@@ -262,7 +262,7 @@ namespace Jondo.Unity.Tests.Economy
                 var xp = Assert.Single((await pipe.NextEvent<JobExperiencesUpdateEvent>()).Experiences);
                 Assert.True(xp.JobLevel >= 2);
                 Assert.Equal(xp.JobLevel, up.NewLevel);
-                Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(Character)[r.JobId]);
+                Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(Character, 1)[r.JobId]);
                 await State(pipe, r, ResourceState.Depleted);
             }
             finally { Forget(); }
@@ -317,7 +317,7 @@ namespace Jondo.Unity.Tests.Economy
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $id; " +
-                                  "DELETE FROM CharacterJobs WHERE CharacterId = $id; " +
+                                  "DELETE FROM AccountJobs WHERE AccountId = $id; " +
                                   "DELETE FROM CharacterQuests WHERE CharacterId = $id; " +
                                   "DELETE FROM CharacterElements WHERE CharacterId = $id;";
             command.Parameters.AddWithValue("$id", character);

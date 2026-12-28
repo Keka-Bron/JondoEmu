@@ -292,6 +292,12 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Travel] Item {item.Template}: choice {choiceId} is not in the data.");
                 return;
             }
+            if (MercenaryRewards.IsChest(item.Template))
+            {
+                choice = MercenaryRewards.Offer(item.Template, item.Uid, item.Quantity, choice);
+                if (choice == null) return;
+                session.State.MercenaryOffer = choice;
+            }
             session.State.ItemChoice = (item.Uid, choice.Id);
             await session.SendAsync(ChoiceMessages.Offer(choice));
         }
@@ -306,10 +312,24 @@ namespace Jondo.Unity.Server.Handlers
             var pending = me.ItemChoice;
             if (pending == null) return;
 
-            var choice = TravelData.ChoiceOf(pending.Value.ChoiceId);
+            bool chest = pending.Value.ChoiceId is >= 99 and <= 109;
+            var choice = chest ? me.MercenaryOffer : TravelData.ChoiceOf(pending.Value.ChoiceId);
             if (choice == null || ChoiceMessages.Position(choice, answer) is not int place) return;
             me.ItemChoice = null;
             var option = choice.Options[place];
+            if (chest)
+            {
+                me.MercenaryOffer = null;
+                if (me.IsInFight || !me.EquipmentItems.TryGetValue(pending.Value.ItemUid, out var box) ||
+                    box.Template != pending.Value.ChoiceId + 34185 || box.Quantity <= 0 ||
+                    !MercenaryRewards.Resource(option, out int gid) || Forgemagic.TemplateOf(gid) == null) return;
+                using var scope = SessionContext.Push(session);
+                if (!await ItemUseHandler.SpendOneAsync(session, box.Uid)) return;
+                if (await WorkshopHandler.GiveAsync(session.Stream, gid, 1))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, gid));
+                else await WorkshopHandler.GiveAsync(session.Stream, box.Template, 1);
+                return;
+            }
             if (option.RewardType != TravelData.GoToMapReference) return;
 
             if (!me.EquipmentItems.TryGetValue(pending.Value.ItemUid, out var item) || item.Quantity <= 0) return;

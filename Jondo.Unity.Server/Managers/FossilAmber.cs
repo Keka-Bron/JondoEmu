@@ -7,6 +7,38 @@ namespace Jondo.Unity.Server.Managers;
 
 internal static class FossilAmber
 {
+    // 3.6 guild_missions: 508, objective 512, Sc=979&Sc=708, quest 2546.
+    // 708 uses the server's content switch policy. The seasonal slot is separate
+    // from the twelve rerollable missions, including in an entirely new guild.
+    internal const int Mission = 508, Slot = 10000 + Mission;
+    internal static GuildMissions.Drawn Offer(long guild, DateTimeOffset now)
+    {
+        if (guild <= 0 || !SeasonalEvents.IsOn(SeasonalEvents.Vulkania, now.LocalDateTime)
+            || !SeasonalEvents.IsOn(708, now.LocalDateTime)
+            || GuildMissions.ObjectiveOf(512)?.MissionId != Mission) return null;
+        string week = GuildStore.WeekOf(now).Replace("-", "");
+        string uuid = Guid.ParseExact($"{guild:x16}{Mission:x8}{week}", "N").ToString();
+        return new GuildMissions.Drawn(Slot, Mission, uuid, 512);
+    }
+
+    internal static bool Available(long who, DateTimeOffset now)
+    {
+        var member = GuildStore.MemberOf(who);
+        return member != null && Offer(member.GuildId, now) != null &&
+            (!GuildMissions.StandingsOf(member.GuildId, who, now).TryGetValue(Slot, out var state) || !state.Done);
+    }
+
+    internal static bool Eligible(GuildStore.Member member, DateTimeOffset now)
+        => member != null && (member.Rank == GuildStore.RankLeader ||
+            member.JoinedUtcMs <= now.AddDays(-1).ToUnixTimeMilliseconds());
+
+    internal static bool Claim(GuildStore.Member member, DateTimeOffset now, out GuildMissions.Drawn offer)
+    {
+        offer = member == null ? null : Offer(member.GuildId, now);
+        return offer != null && Eligible(member, now) &&
+            GuildMissions.Advance(member.GuildId, member.CharacterId, offer, 1, now)?.JustDone == true;
+    }
+
     // DPLN clue order. Cells inferred from the five crosses on each map.
     internal static readonly (long Map, int[] Cells)[] Sites =
     {
@@ -72,8 +104,11 @@ internal static class FossilAmber
             if (count > 0) await Equipment.TakeAsync(session, id, count);
         }
         var member = GuildStore.MemberOf(session.CharacterId);
-        if (member != null && (member.Rank == GuildStore.RankLeader ||
-            member.JoinedUtcMs <= DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds()))
-            await Equipment.GiveAsync(session, 34420, 1);
+        var now = new DateTimeOffset(Jondo.Unity.World.Quests.QuestLog.Clock());
+        if (!Claim(member, now, out var offer)) return;
+        await Equipment.GiveAsync(session, 34420, 1);
+        var guild = GuildStore.ById(member.GuildId);
+        if (guild != null)
+            await Handlers.GuildMissionWatcher.RewardAsync(session, guild, session.CharacterId, offer, now);
     }
 }

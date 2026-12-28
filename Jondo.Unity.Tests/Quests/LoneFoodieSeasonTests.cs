@@ -19,7 +19,7 @@ namespace Jondo.Unity.Tests.Quests
     /// (Almanax.Clock), so the recipe is read on that clock too: read on the machine's own clock, a
     /// server whose clock was moved handed one season's quest over with another season's recipe.
     /// </summary>
-    [Collection(AlmanaxTests.AlmanaxClock)]
+    [Collection(HeldEvents.Alone)]
     public sealed class LoneFoodieSeasonTests
     {
         private const long Character = 8_900_252_801;

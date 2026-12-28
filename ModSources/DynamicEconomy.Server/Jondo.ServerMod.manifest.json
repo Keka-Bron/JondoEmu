@@ -1,5 +1,11 @@
 {
   "id": "dynamic-economy",
+  "description": {
+    "es": "Abastece los mercadillos a precios calculados a partir de las recetas y referencias, repone los artículos vendidos y ofrece recompra configurable.",
+    "en": "Stocks marketplaces at prices calculated from recipes and references, replenishes sold items and provides configurable buyback.",
+    "fr": "Approvisionne les hôtels de vente à des prix calculés à partir des recettes et des références, renouvelle les articles vendus et propose un rachat configurable.",
+    "pt": "Abastece os mercados com preços calculados a partir de receitas e referências, repõe os itens vendidos e oferece recompra configurável."
+  },
   "version": "0.1.0",
   "author": "Koalition",
   "serverApiVersion": 2,

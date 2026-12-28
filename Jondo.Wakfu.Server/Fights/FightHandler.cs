@@ -182,10 +182,9 @@ public sealed partial class FightHandler(
             _fights.TryRemove(client, out _);
             foreach (Fighter each in fight.Fighters.Where(each => each.Who.Client == client))
                 _byFighter.TryRemove(each.Id, out _);
-            if (fight.Game is not { Kitchen: > 0 })
-                Settle(client, gone, 0);
+            Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
-            await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares)
+            await SayGoneAsync(client, ReportOf(fight, 1 - gone.Team, shares) with
                 { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
             await ComeBackAsync(client);
             if (IsDeath(client, fight))
@@ -324,14 +323,18 @@ public sealed partial class FightHandler(
             return;
         }
 
+        // In a room whose cells of the game are known the fight is on the ground around them.
+        Placement? placement = null;
+        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut) is { } own && own.At(character.Place.X, character.Place.Y) is not null)
+            (arena, placement) = (own, known);
         if (!monsters.Take(group))
             return;
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
-        List<Challenger> friends = group.Ordeal.Solo ? [] : [.. FollowersOf(client)];
-        if (!group.Ordeal.Solo && group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
+        if (!group.Ordeal.IsLesson && group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.
@@ -340,9 +343,9 @@ public sealed partial class FightHandler(
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
-            clock, EndAsync, startsInPlace: starts is not null)
+            clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
-                Against = group, DungeonRun = run });
+                Against = group, DungeonRun = run, Challenges = challengers.Challenges });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -557,7 +560,7 @@ public sealed partial class FightHandler(
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
-        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + (stele?.Bonus ?? 0), Random.Shared,
+        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
                      (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
@@ -603,6 +606,11 @@ public sealed partial class FightHandler(
             LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
             LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,
         };
+
+    /// <summary>The sheet of a fight, with the sides under the numbers its client knows them by.</summary>
+    internal static FightReport ReportOf(Fight fight, int winner, IReadOnlyList<FightShare> shares) => new(
+        fight.Id, fight.NextNumber(), fight.NumberOf(winner), fight.Fighters[0].Id, [.. shares.Select(share => share with { Team = fight.NumberOf(share.Team) })])
+        { FirstTeam = fight.NumberOf(fight.Fighters[0].Team) };
 
     /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against when it is through.</summary>
     private async Task SayGoneAsync(WakfuConnection client, FightReport report, Fight fight)
@@ -664,7 +672,7 @@ public sealed partial class FightHandler(
             }
 
             var run = rewards.RunOf(client.Run);
-            int wisdom = fighter.Stat(FighterStat.Wisdom) + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
+            int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
             long baseXp = FightRewards.Earned(share, run, fighter.Alive, rift);
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
@@ -695,11 +703,12 @@ public sealed partial class FightHandler(
             }
 
             earned = ModulatedExperience.Of((long)(earned * faster[client.Character.Id]), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
-            long before = kitchen ? client.Character.Experience : Settle(client, fighter, earned);
+            earned = kitchen ? 0 : earned;
+            long before = Settle(client, fighter, earned); // it stays on the cell where its client has it, out of a kitchen too
             shares.Add(ShareOf(fighter, before, earned, won && !kitchen && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
 
-        var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)
+        var report = ReportOf(fight, winner, shares) with
         {
             Lasted = result.Lasted, Rounds = result.Rounds, Kind = fight.Kind, Waves = rift ? (fight.Wave, beaten.Count) : null,
         };

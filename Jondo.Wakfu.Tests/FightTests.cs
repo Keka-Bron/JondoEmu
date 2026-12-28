@@ -236,17 +236,19 @@ public sealed class FightTests
         Challenger Who(long id, int level, int initiative) => Beast(id, id > 0 ? 0 : 5, 10) with { Level = level, Initiative = initiative };
         var fight = new Fight(1, new Arena(new Place(1, 0, 0, 0), null), [Who(1, 6, 0)],
             [Who(-2000020, 3, 8), Who(-2000022, 3, 12), Who(-2000021, 3, 12)], new HandClock(), _ => Task.CompletedTask);
-        Assert.Equal([-2000021L, 1L, -2000022L, -2000020L], TurnOrder.Of(1, fight.Fighters).Select(each => each.Id));
+        Assert.Equal([-2000021L, 1L, -2000022L, -2000020L], TurnOrder.Of(fight, fight.Fighters).Select(each => each.Id));
     }
 
     [Theory]
-    [InlineData(1, -1, -2)]
-    [InlineData(2, -2, -1)]
-    public void Between_equals_the_number_of_the_fight_decides(int number, long first, long second)
+    [InlineData(1, FightKind.Monsters, -2, -1)]
+    [InlineData(2, FightKind.Monsters, -1, -2)]
+    [InlineData(1, FightKind.Duel, -1, -2)]
+    [InlineData(2, FightKind.Duel, -2, -1)]
+    public void Between_equals_the_number_of_the_fight_decides(int number, FightKind kind, long first, long second)
     {
         var fight = new Fight(number, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 10)], [Beast(-2, 3, 10)],
-            new HandClock(), _ => Task.CompletedTask);
-        Assert.Equal([first, second], TurnOrder.Of(number, fight.Fighters).Select(each => each.Id));
+            new HandClock(), _ => Task.CompletedTask) { Kind = kind };
+        Assert.Equal([first, second], TurnOrder.Of(fight, fight.Fighters).Select(each => each.Id));
     }
 
     [Fact]

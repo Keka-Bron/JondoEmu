@@ -112,8 +112,10 @@ internal sealed partial class Dofus2Fight
         };
         messages.AddRange(InformationsFor(me?.Team).Select(i => new GameFightShowFighterMessage { Informations = i }));
         var marks = _marks.Select(Shown).Where(m => m.Mark.MarkType != 2 || me is not null && TeamOfMark(m) == me.Team).Select(m => m.Mark).ToList();
+        // A client that comes to watch shows one turn less than it is told (FightContextFrame), while a new round
+        // shows the number it carries: one more here, so that it reads what the players read.
         if (me is null)
-            messages.Add(new GameFightSpectateMessage { Effects = LastingEffects(), Marks = marks, GameTurn = (uint)Math.Max(1, _round) });
+            messages.Add(new GameFightSpectateMessage { Effects = LastingEffects(), Marks = marks, GameTurn = (uint)Math.Max(1, _round) + 1 });
         else
             messages.Add(new GameFightResumeMessage
             {

@@ -13735,7 +13735,8 @@
     "jem": {
       "name": "GuildMissionPool",
       "fields": {
-        "fvnk": "Missions"
+        "fvnk": "Missions",
+        "fvnj": "EventMissions"
       }
     },
     "jel": {

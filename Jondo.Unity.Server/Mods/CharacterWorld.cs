@@ -51,6 +51,8 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
     {
         var session = (GameSession)master;
         using var context = SessionContext.Push(session);
+        // A harvest belongs to the one who leaves: it ends here, or the next one inherits it.
+        await GatheringHandler.StopAsync(session);
         DatabaseManager.SaveCurrentCharacter();
         await MapPresenceService.Live.RemoveAsync(session.Map, session.CharacterId, reloadMap ? session.Id : Guid.Empty);
     }

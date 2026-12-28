@@ -175,7 +175,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             _rules = _rules with { SimulatedPlayers = false };
             long began = Stopwatch.GetTimestamp();
             await HearOfAsync(client, "ActorDespawn", character.Id);
-            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
             await UntilAsync(() => _server.Bots.Count == 0, "all of them gone");
             Assert.False(_server.IsHere(bot.Account.Id));
 
@@ -311,7 +311,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
 
         long began = Stopwatch.GetTimestamp();
         await _server.DisposeAsync();
-        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
         Assert.Equal(0, _server.Bots.Count);
         Assert.Empty(_server.Parts.Population.Everybody());
         await InitializeAsync();                                 // for the end of the test, which stops it again

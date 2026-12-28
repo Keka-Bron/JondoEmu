@@ -283,6 +283,10 @@ namespace Jondo.Unity.Replay.Tests
                     foreach (int previous in preparation)
                         await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
+                // A new guild leader can accept the seasonal mission immediately.
+                // The replay character is reused, so leave before playing another quest.
+                if (questId == 2546) GuildStore.Create(character, "Ambre", 165, 8, 16744448, 9476018);
+                using var guild = questId == 2546 ? new Undo(() => GuildStore.Leave(character)) : null;
                 using var partner = questId is 320 or 323 ? RitualHelper() : null;
                 using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
                 if (questId == 324)
@@ -900,6 +904,11 @@ namespace Jondo.Unity.Replay.Tests
                     break;
                 case "HA" when one.Operator == '=' && _character != 0: Alterations.Gain(_character, value, DateTime.UtcNow); break;
                 // The jobs: a level above the one asked for.
+                case "PJ" when one.Operator == '>' && one.Args.Count > 0 && one.Args[0] == "a":
+                    // Any profession qualifies for 1751. Reuse the job from quest 324.
+                    State.Jobs[44] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                        { JobId = 44, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
+                    break;
                 case "PJ" or "Pj" when one.Operator is '=' or '>' && one.Args.Count > 0 && int.TryParse(one.Args[0], out int job):
                     State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
                     break;

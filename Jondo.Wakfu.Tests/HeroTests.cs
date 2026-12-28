@@ -287,9 +287,11 @@ public sealed partial class HeroTests : IAsyncLifetime
         var handler = _server.Parts.Quests;
         await handler.BeatenAsync(owner, [44, 44, 2157], new FightFacts());
         Assert.DoesNotContain(6189, _store.Storage.Quests.Of(_first).Goals);
+        Assert.All(new[] { _first, _hero }, id => Assert.Contains(6189, handler.LogOf(id).DiscipleVictories));
         await handler.StartAsync(owner, 1695);
         await handler.StartAsync(owner, 4140);
-        owner.Quests = handler.LogOf(_first);
+        owner.Quests = handler.LogOf(_first);            // both as the database has them
+        owner.HeroQuests.Clear();
         await handler.RestoreHuntsAsync(owner);
         await handler.RestoreHuntsAsync(owner);
         foreach (long id in new[] { _first, _hero })
@@ -324,8 +326,8 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(0, left);
         if (quantity > 0)
         {
-            _server.Items.Of(Assert.Single(handler.HeroesOf(owner)))!.Add(9256, quantity, out int missing);
-            Assert.Equal(0, missing);
+            Assert.Equal(quantity, await Items.GiveToAsync(owner, _hero, 9256, quantity, announced: false));
+            Assert.Equal(quantity, Has(_hero).Count(9256));
         }
         var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
             .Single(pair => pair.Item.World == 527 && pair.Item.Kind == 2873);
@@ -339,7 +341,7 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Contains(6190, _store.Storage.Quests.Of(_first).Goals);
         Assert.Equal(1, owner.Belongings.Count(9256));
         Assert.Equal(quantity > 0, _store.Storage.Quests.Of(_hero).Goals.Contains(6190));
-        Assert.Equal(Math.Max(0, quantity - 1), _server.Items.Of(Assert.Single(handler.HeroesOf(owner)))!.Count(9256));
+        Assert.Equal(Math.Max(0, quantity - 1), Has(_hero).Count(9256));
     }
 
     [Theory]
@@ -547,6 +549,23 @@ public sealed partial class HeroTests : IAsyncLifetime
             Assert.Equal(eligible, _store.Storage.Quests.Of(id).Finished.ContainsKey(2149));
             Assert.Equal(eligible ? xp + 8_851 : xp, _store.Of(Player).Single(c => c.Id == id).Experience);
         }
+    }
+
+    [Fact]
+    public async Task Whoever_leaves_the_kitchen_is_where_its_client_shows_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        _store.Save(_store.Of(Player).Single(c => c.Id == _first) with { Place = new Place(885, 1, 0, 0) });
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(23619).Short(541).Short(0).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        var chef = _server.Parts.Fights.Of(Of(Player))!.FighterOf(Of(Player))!;
+        await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+        await SettleAsync(client);
+        Place left = Of(Player).Character!.Place;
+        Assert.Equal((chef.Cell.X, chef.Cell.Y), (left.X, left.Y));
+        Assert.NotEqual((1, 0), (left.X, left.Y));
     }
 
     [Fact]
@@ -1009,6 +1028,21 @@ public sealed partial class HeroTests : IAsyncLifetime
 
         await AskAsync(client, _first);
         Assert.Equal(HeroLeadAnswer.InFight, await AnswerAsync(client, _first));
+    }
+
+    /// <summary>The client changes by itself to its first three heroes only: the rest are led from the chat.</summary>
+    [Fact]
+    public async Task A_hero_is_led_from_the_chat_by_its_name()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".hero Nobody").ToArray());
+        await client.WaitForAsync("VicinityChat");
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".HERO tilvena").ToArray());
+        Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());
+        Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, _hero));
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(_hero, Of(Player).Character!.Id);
     }
 
     [Fact]

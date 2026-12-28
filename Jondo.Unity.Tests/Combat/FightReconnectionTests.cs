@@ -402,6 +402,7 @@ public sealed class FightReconnectionTests
                 using var watching = SessionContext.Push(watcher.Session);
                 await FightHandler.WatchCharacterAsync(watcher.Session, new(author.Id));
                 Assert.Contains(watcher.Session, FightHandler.SpectatorsOf(fight));
+                await FightHandler.SendSpectatorBoardAsync(watcher.Session, fight);
                 watcher.Frames.Clear();
                 sent.Clear();
             }
@@ -429,12 +430,12 @@ public sealed class FightReconnectionTests
             }
 
             var bursts = sent.Where(row => row.Frame.Content is not FightIsTurnReadyEvent).ToArray();
-            Assert.Equal(8, bursts.Length);
+            Assert.Equal(12, bursts.Length);
             int? lastAction = null;
             foreach (var burst in bursts.Chunk(4))
             {
                 long recipient = burst[0].Recipient;
-                Assert.Contains(recipient, new[] { first.Session.CharacterId, second.Session.CharacterId });
+                Assert.Contains(recipient, new[] { first.Session.CharacterId, second.Session.CharacterId, watcher.Session.CharacterId });
                 Assert.All(burst, row => Assert.Equal(recipient, row.Recipient));
                 Assert.Collection(burst.Select(row => row.Frame.Content),
                     start => Assert.Equal(new SequenceStartEvent(SequenceType.CharacterDeath), start),
@@ -455,8 +456,8 @@ public sealed class FightReconnectionTests
             {
                 // The terminal prompt uses the established broadcast audience, unlike the direct sequence.
                 Assert.Equal(new[] { quitter.Id, author.Id, peer.Id, watcher.Session.CharacterId }.Order(),
-                    sent.Skip(8).Select(row => row.Recipient).Order());
-                Assert.All(sent.Skip(8), row => Assert.IsType<FightIsTurnReadyEvent>(row.Frame.Content));
+                    sent.Skip(12).Select(row => row.Recipient).Order());
+                Assert.All(sent.Skip(12), row => Assert.IsType<FightIsTurnReadyEvent>(row.Frame.Content));
             }
             else Assert.Equal(bursts, sent);
         }

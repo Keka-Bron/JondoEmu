@@ -200,6 +200,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>When the archmonsters that have come to a territory may come again.</summary>
     internal IReadOnlyDictionary<int, DateTimeOffset> RareTimersOf(int protector) => _zones.TryGetValue(protector, out Zone? zone) ? zone.Timers : new Dictionary<int, DateTimeOffset>();
 
+    /// <summary>Whether that protector's land has an event going on now.</summary>
+    internal bool IsRunning(int protector) => _zones.TryGetValue(protector, out Zone? zone) && zone.Now is not null;
+
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))

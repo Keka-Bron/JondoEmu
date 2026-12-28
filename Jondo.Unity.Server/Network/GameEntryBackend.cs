@@ -229,8 +229,11 @@ internal sealed class GameEntryBackend : IGameEntryBackend
         else FightHandler.LeaveFight();
     }
 
-    public Task RemoveFromMapAsync(GameSession session)
-        => MapPresenceService.Live.RemoveAsync(session.Map, session.CharacterId, session.Id);
+    public async Task RemoveFromMapAsync(GameSession session)
+    {
+        await GatheringHandler.StopAsync(session);
+        await MapPresenceService.Live.RemoveAsync(session.Map, session.CharacterId, session.Id);
+    }
 
     public string WelcomeMessage => ServerSettings.Current.WelcomeMessage;
 }
