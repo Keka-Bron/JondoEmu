@@ -102,6 +102,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         if (kept is null)
             client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
+        client.AwaitingWorldLoad = true;
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
@@ -196,6 +197,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
                         if (member.Run is { } current && member.Character?.Place.IsWith(place) == true)
                             member.Run = current with { Unranked = true };
             }
+            client.AwaitingWorldLoad = true;
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }
@@ -224,8 +226,10 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     private async Task LoadedAsync(WakfuConnection client, WireReader body)
     {
         client.Language = PlayerLanguage.Read(body).Code;
-        if (client.Character is not { } character)
+        // The shop also sends PlayerLanguage after each purchase. Only EnterWorld starts an arrival.
+        if (!client.AwaitingWorldLoad || client.Character is not { } character)
             return;
+        client.AwaitingWorldLoad = false;
 
         await client.SendAsync(new ActorSpawnPhase(true));
         await population.EnterAsync(client);

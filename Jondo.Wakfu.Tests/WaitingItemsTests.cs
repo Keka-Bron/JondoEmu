@@ -55,6 +55,29 @@ public sealed class WaitingItemsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Unseen_overflow_survives_closing_a_full_temporary_inventory()
+    {
+        if (MapTests.Client is not { } folder) return;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WakfuSettings().Start) { IsNew = false })!.Id;
+        var bags = new Belongings(id, _store.Storage.Items, new ItemBook(folder));
+        var pending = Enumerable.Range(0, 101).Select(_ => bags.Apart(4278, 1).Single() with { Bag = OwnedItem.Pending }).ToList();
+        Assert.True(bags.Queue(pending));
+        (FakeClient visitor, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using var client = visitor;
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ItemsWait");
+        var me = _server.Parts.Population.Everybody().Single();
+        Assert.Equal(100, me.Waiting.Count);
+        var hidden = pending.Single(i => me.Waiting.All(w => w.Uid != i.Uid));
+        await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+        var next = await client.WaitForAsync("ItemsWait");
+        Assert.Equal((id, (byte)0, hidden.Uid), (next.Long(), next.Byte(), next.Long()));
+        Assert.Equal(hidden.Uid, Assert.Single(_store.Storage.Items.Waiting(id)).Uid);
+    }
+
+    [Fact]
     public async Task Both_eliocalypse_rewards_can_be_taken_together_after_making_room()
     {
         if (MapTests.Client is not { } folder)
@@ -132,6 +155,15 @@ public sealed class WaitingItemsTests : IAsyncLifetime
             await Give(hats[0], 200 * hats[0].Stack);           // more than all the bags
             await client.WaitForAsync("ItemsWait");
             await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            // The first window holds 100 stacks. Discard the remainder only after it becomes visible.
+            var remainder = await client.WaitForAsync("ItemsWait");
+            Assert.Equal((id, (byte)0), (remainder.Long(), remainder.Byte()));
+            remainder.Long();
+            Assert.Equal(hats[0].Id, remainder.Int());
+            await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await client.WaitForAsync("PlayedTime");
+            Assert.Empty(_store.Storage.Items.Waiting(id));
             int full = Kept(hats[0]).Count();
             Assert.InRange(full, 1, 199);
 

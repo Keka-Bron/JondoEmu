@@ -111,6 +111,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
     public bool InWorld { get; set; }
+    internal bool AwaitingWorldLoad { get; set; }
 
     /// <summary>It is at the choice screen again: nothing of the character it was playing stays.</summary>
     public void StepOut()

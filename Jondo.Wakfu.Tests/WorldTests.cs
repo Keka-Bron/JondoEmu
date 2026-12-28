@@ -50,6 +50,17 @@ public sealed class WorldTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Language_after_an_order_does_not_repeat_the_world_arrival()
+    {
+        using var player = await EnterAsync("one", Keep(3, "Belnador"));
+        await player.WaitForAsync("ActorSpawnPhase"); // End of the initial spawn
+        await player.SayAsync("PlayerLanguage", WorldChannel, "fr"u8.ToArray());
+        await player.SayAsync("HaapiApiKeyRequest", Channel, []);
+        var reply = await player.WaitForAnyAsync("ActorSpawnPhase", "CatalogSession");
+        Assert.True(ShopRequest.ValidKey(reply.LongText()));
+    }
+
+    [Fact]
     public async Task Staff_mode_blocks_invitations_until_disabled_and_ignores_invalid_values()
     {
         WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
