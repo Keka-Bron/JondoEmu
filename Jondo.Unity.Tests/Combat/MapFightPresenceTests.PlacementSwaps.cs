@@ -147,8 +147,36 @@ public sealed partial class MapFightPresenceTests
     {
         using var board = new SwapBoard();
         board.Fight.Buscar(Person + 1).IsBot = true;
-        await Send(board.Requester, new FightPlacementPositionRequest(Person + 1, 314));
+        await Send(board.Requester, new FightPlacementPositionRequest(Person, 314));
         Assert.IsType<EntitiesDispositionEvent>(Assert.Single(board.Requester.Sequence));
         Assert.Equal((314, 300), board.Cells);
+    }
+
+    /// <summary>
+    /// A click on one's own hero names him with the cell he stands on, before the client marks him:
+    /// nobody moves. Then a free cell, another hero's cell or the player's own is where he goes.
+    /// </summary>
+    [Fact]
+    public async Task Picking_up_a_hero_moves_nobody_until_a_cell_is_chosen()
+    {
+        using var board = new SwapBoard();
+        var (hero, second) = (Person + 11, Person + 12);
+        board.Fight.BluePlacementCells.AddRange([328, 342, 356]);
+        board.Fight.Azul.Add(new() { Id = hero, CurrentHP = 100, CellId = 328, DrivenBy = Person });
+        board.Fight.Azul.Add(new() { Id = second, CurrentHP = 100, CellId = 342, DrivenBy = Person });
+        (int, int, int) Cells() => (board.Fight.Buscar(Person).CellId, board.Fight.Buscar(hero).CellId, board.Fight.Buscar(second).CellId);
+
+        await Send(board.Requester, new FightPlacementPositionRequest(hero, 328));
+        Assert.Equal((300, 328, 342), Cells());
+        Assert.Empty(board.Requester.Sequence);
+
+        await Send(board.Requester, new FightPlacementPositionRequest(hero, 356));
+        Assert.Equal((300, 356, 342), Cells());
+        await Send(board.Requester, new FightPlacementPositionRequest(hero, 342));
+        Assert.Equal((300, 342, 356), Cells());
+        await Send(board.Requester, new FightPlacementPositionRequest(hero, 300));
+        Assert.Equal((342, 300, 356), Cells());
+        await Send(board.Requester, new FightPlacementPositionRequest(Person, 356));   // himself, onto his hero
+        Assert.Equal((356, 300, 342), Cells());
     }
 }

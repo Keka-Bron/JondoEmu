@@ -3043,8 +3043,12 @@ namespace Jondo.Unity.Server.Handlers
             if (player == null) return;
 
             // An ally named, by his menu's «Cambiar de sitio», or the cell of one picked: a swap.
-            var ally = (who != 0 && who != player.Id ? fight.Buscar(who) : null)
-                       ?? fight.Todos.FirstOrDefault(o => o != player && o.IsAlive && o.CellId == newCell);
+            var named = who != 0 && who != player.Id ? fight.Buscar(who) : null;
+            // Not one's own hero named with the cell he is on: that is the click that picks him up. The
+            // client's controller (fjv) takes a click whose pointer moved a little for a drag, sends it on
+            // release with the cell he never left, and only then marks him. It waits for no answer.
+            if (named != null && named.CellId == newCell && IsHisToPlace(fight, player, named)) return;
+            var ally = named ?? fight.Todos.FirstOrDefault(o => o != player && o.IsAlive && o.CellId == newCell);
             if (ally != null && ally.IsAlive && ally.TeamId == player.TeamId && ally.CellId == newCell)
             {
                 await OfferSwapAsync(fight, player, ally);

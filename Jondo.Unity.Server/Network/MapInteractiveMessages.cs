@@ -270,7 +270,7 @@ internal static class MapInteractiveMessages
             ?? HouseHandler.VisibleActions(interactive, viewerAccountId);
         var skills = visible.Select(action => new InteractiveElementSkill(action.SkillId, action.SkillInstanceId,
             action.SkillNameId == 0 ? null : action.SkillNameId)).ToArray();
-        var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering && usable ? 0 : null);
+        var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering ? Resources.AgeBonusOf(map, elementId) : null);
 
         if (VictoryRespawnGates.IsGateElement(map, elementId))
             return (declaration, VictoryRespawnGates.TryState(map, elementId, out int victoryState)
