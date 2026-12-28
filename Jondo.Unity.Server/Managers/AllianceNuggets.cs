@@ -87,22 +87,53 @@ namespace Jondo.Unity.Server.Managers
             if (allianceId <= 0 || amount <= 0) return false;
             lock (_gate)
             {
-                if (PotOf(allianceId) < amount) return false;
-                long left = amount;
-                long loose = Math.Min(left, LooseOf(allianceId));
-                if (loose > 0)
+                try
                 {
-                    Write("UPDATE AllianceNuggetPots SET Pot = Pot - $n WHERE AllianceId = $a;", ("$a", allianceId), ("$n", loose));
-                    left -= loose;
+                    EnsureTables();
+                    using var connection = Open();
+                    using var transaction = connection.BeginTransaction();
+                    using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.Parameters.AddWithValue("$a", allianceId);
+                    // The bank transfer must never proceed after a partial or failed debit.
+                    command.CommandText = @"
+                        SELECT NULL AS Source, Pot FROM AllianceNuggetPots WHERE AllianceId = $a AND Pot > 0
+                        UNION ALL
+                        SELECT PrismId, Nuggets FROM PrismNuggets WHERE AllianceId = $a AND Nuggets > 0
+                        ORDER BY Source;";
+                    long left = amount;
+                    var debits = new List<(long? Prism, long Amount)>();
+                    using (var reader = command.ExecuteReader())
+                    {
+                        while (left > 0 && reader.Read())
+                        {
+                            long take = Math.Min(left, reader.GetInt64(1));
+                            debits.Add((reader.IsDBNull(0) ? (long?)null : reader.GetInt64(0), take));
+                            left -= take;
+                        }
+                    }
+                    if (left != 0) return false;
+                    foreach (var (prism, take) in debits)
+                    {
+                        command.Parameters.Clear();
+                        command.Parameters.AddWithValue("$a", allianceId);
+                        command.Parameters.AddWithValue("$n", take);
+                        if (prism.HasValue)
+                        {
+                            command.Parameters.AddWithValue("$p", prism.Value);
+                            command.CommandText = "UPDATE PrismNuggets SET Nuggets = Nuggets - $n WHERE AllianceId = $a AND PrismId = $p AND Nuggets >= $n;";
+                        }
+                        else command.CommandText = "UPDATE AllianceNuggetPots SET Pot = Pot - $n WHERE AllianceId = $a AND Pot >= $n;";
+                        if (command.ExecuteNonQuery() != 1) return false;
+                    }
+                    transaction.Commit();
+                    return true;
                 }
-                foreach (var (prismId, held) in HeldBy(allianceId))
+                catch (SqliteException ex)
                 {
-                    if (left <= 0) break;
-                    long take = Math.Min(left, held);
-                    Write("UPDATE PrismNuggets SET Nuggets = Nuggets - $n WHERE PrismId = $p;", ("$p", prismId), ("$n", take));
-                    left -= take;
+                    Console.WriteLine($"[Nuggets] Withdrawal failed: {ex.Message}");
+                    return false;
                 }
-                return true;
             }
         }
 
@@ -139,26 +170,6 @@ namespace Jondo.Unity.Server.Managers
 
         private static long LooseOf(long allianceId)
             => Scalar("SELECT Pot FROM AllianceNuggetPots WHERE AllianceId = $a;", ("$a", allianceId));
-
-        private static List<(long PrismId, long Held)> HeldBy(long allianceId)
-        {
-            var held = new List<(long, long)>();
-            try
-            {
-                EnsureTables();
-                using var connection = Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT PrismId, Nuggets FROM PrismNuggets WHERE AllianceId = $a AND Nuggets > 0 ORDER BY PrismId;";
-                command.Parameters.AddWithValue("$a", allianceId);
-                using var reader = command.ExecuteReader();
-                while (reader.Read()) held.Add((reader.GetInt64(0), reader.GetInt64(1)));
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Nuggets] Could not read the prisms of alliance {allianceId}: {ex.Message}");
-            }
-            return held;
-        }
 
         private static long Scalar(string sql, params (string Name, long Value)[] parameters)
         {
