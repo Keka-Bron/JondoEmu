@@ -28,6 +28,9 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
     : FightAction(FightId, Number)
 {
     public TimeSpan Lasted { get; init; }
+
+    /// <summary>The side of whoever began it, which the client takes first (InitiatorTeam and OtherTeam).</summary>
+    public int FirstTeam { get; init; }
     public int Rounds { get; init; }
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
@@ -39,7 +42,7 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
         base.Write(writer);
         ProtoWriter report = new ProtoWriter()
             .Number(1, FightId).Number(2, (long)Lasted.TotalMilliseconds).Number(3, Rounds).Number(4, WinnerTeam)
-            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)Kind);
+            .Message(5, Team(FirstTeam)).Message(6, Team(1 - FirstTeam)).Number(7, InitiatorId).Number(8, (int)Kind);
         if (Waves is { } waves)                          // those that count for the ladder, and those there really were
             report.Number(10, waves.Wave).Number(11, waves.Beaten).Number(12, waves.Wave - 1).Number(13, waves.Beaten);
         writer.Raw(report.Number(14, FightId).ToArray());

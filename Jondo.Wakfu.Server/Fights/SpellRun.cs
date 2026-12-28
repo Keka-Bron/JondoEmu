@@ -434,7 +434,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private bool Summon(SpellEffect effect, Scene scene) =>
         SummonedBy(scene.Caster, effect, scene.Level) is { } who
             && (fight.IsFree(scene.Cell) || scene.Beneath && fight.StandingAt(scene.Cell) == scene.Caster)
-            && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? team : scene.Caster.Team,
+            && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? fight.NumberOf(team) : scene.Caster.Team,
                 ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
             ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster), arrival: Arrival(effect, scene)) is not null;
 
@@ -688,7 +688,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     target.SetPoints();
                 return back;
             case EffectAction.ChangeSide:
-                fight.ChangeSide(caster, target, effect, amount, turns, scene.State);
+                fight.ChangeSide(caster, target, effect, amount is 0 or 1 ? fight.NumberOf(amount) : amount, turns, scene.State);
                 return 0;
             case EffectAction.AuraAround or EffectAction.AuraOn when spell.AreaOf(amount) is { } aura:
                 fight.Leave(this, effect, aura, caster, target.Cell, scene.Level, turns == 0 ? -1 : turns, null, scene.State, carrier: target,

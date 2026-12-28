@@ -86,7 +86,7 @@ public sealed class FighterTests
     [Fact]
     public void Somebody_of_the_other_side_is_back_when_it_ends()
     {
-        SpellEffect turns = Does(EffectAction.ChangeSide, Enemy, 0) with { Turns = new PerLevel(1, 0) };
+        SpellEffect turns = Does(EffectAction.ChangeSide, Enemy, 1) with { Turns = new PerLevel(1, 0) };
         FightSpell spell = Spell(turns);
         var (fight, me, one, _) = Met(spell, (1, 0), (4, 0));
         fight.Cast(me, spell, one.Cell);

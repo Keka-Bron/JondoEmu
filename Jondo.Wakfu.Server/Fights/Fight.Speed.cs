@@ -71,8 +71,8 @@ public sealed partial class Fight
         return new SpeedGauge
         {
             Points = [.. _speed.Select(each => (each.Key, each.Value.Points, each.Value.Chooses))],
-            All = [.. teams.Select(team => (team, Bonuses))],
-            Left = [.. teams.Select(team => (team, (IReadOnlyList<int>)BonusesLeft(team)))],
+            All = [.. teams.Select(team => (NumberOf(team), Bonuses))],
+            Left = [.. teams.Select(team => (NumberOf(team), (IReadOnlyList<int>)BonusesLeft(team)))],
         };
     }
 }

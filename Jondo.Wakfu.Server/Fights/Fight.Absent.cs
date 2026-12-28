@@ -124,7 +124,7 @@ public sealed partial class Fight
         Tell(new FightTimelineNow(Id, timeline), only: client);
         Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed())
         {
-            Played = [.. _fighters.Where(each => each is { Summoner: not null, Alive: true, Gone: false }).Select(each => (each.Id, each.Team, each.Summoner!.Id))],
+            Played = [.. _fighters.Where(each => each is { Summoner: not null, Alive: true, Gone: false }).Select(each => (each.Id, NumberOf(each.Team), each.Summoner!.Id))],
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
         TellChallenges(only: client);

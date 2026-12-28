@@ -184,7 +184,7 @@ public sealed partial class FightHandler(
                 _byFighter.TryRemove(each.Id, out _);
             Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
-            await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares)
+            await SayGoneAsync(client, ReportOf(fight, 1 - gone.Team, shares) with
                 { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
             await ComeBackAsync(client);
             if (IsDeath(client, fight))
@@ -597,6 +597,11 @@ public sealed partial class FightHandler(
             LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,
         };
 
+    /// <summary>The sheet of a fight, with the sides under the numbers its client knows them by.</summary>
+    internal static FightReport ReportOf(Fight fight, int winner, IReadOnlyList<FightShare> shares) => new(
+        fight.Id, fight.NextNumber(), fight.NumberOf(winner), fight.Fighters[0].Id, [.. shares.Select(share => share with { Team = fight.NumberOf(share.Team) })])
+        { FirstTeam = fight.NumberOf(fight.Fighters[0].Team) };
+
     /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against when it is through.</summary>
     private async Task SayGoneAsync(WakfuConnection client, FightReport report, Fight fight)
     {
@@ -693,7 +698,7 @@ public sealed partial class FightHandler(
             shares.Add(ShareOf(fighter, before, earned, won && !kitchen && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
 
-        var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)
+        var report = ReportOf(fight, winner, shares) with
         {
             Lasted = result.Lasted, Rounds = result.Rounds, Kind = fight.Kind, Waves = rift ? (fight.Wave, beaten.Count) : null,
         };

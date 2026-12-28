@@ -105,7 +105,7 @@ public sealed class FighterPhaseTests
     [InlineData(FightEvent.TurnEnding, FightEvent.TurnEnd)]
     public async Task A_fatal_trigger_stops_the_next_turn_event(int fatal, int after)
     {
-        var result = await Run(Who(-1, Watch(Listen(fatal), Fall)), Who(-2, Watch(Listen(after), Shield)));
+        var result = await Run(Who(-1, Watch(Listen(fatal), Fall)) with { Initiative = 1 }, Who(-2, Watch(Listen(after), Shield)));
         Assert.Equal(1, result.Rounds);
         Assert.Equal(0, Assert.Single(result.Winners).Armor);
     }
