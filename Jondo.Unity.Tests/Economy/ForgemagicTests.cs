@@ -238,6 +238,23 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(lost - 3, result.Pool, 6);
         }
 
+        [Theory]
+        [InlineData(5, 1, 4, 9.5)]
+        [InlineData(5, 3, 2, 8.5)]
+        [InlineData(1, 1, 0, 9)]
+        [InlineData(2, 3, 0, 7)]
+        public void Neutral_success_uses_the_malus_weight_only_while_negative(
+            int penalty, int points, int remaining, double expectedPool)
+        {
+            Weights();
+            var boots = Template((StrengthMalus, 1, 10));
+            var before = new[] { E(StrengthMalus, penalty), E(Forgemagic.PoolEffect, 1000) };
+            var result = Forgemagic.Resolve(boots, before, new Forgemagic.Rune(1, Strength, points),
+                Forgemagic.Outcome.Partial, new Forgemagic.Odds(0, 1, 0), new Scripted());
+            Assert.Equal(remaining, result.Effects.Where(e => e.Effect == StrengthMalus).Sum(e => (int)e.Value));
+            Assert.Equal(expectedPool, result.Pool, 6);
+        }
+
         [Fact]
         public void A_clean_rune_eats_the_opposite_malus_first()
         {
