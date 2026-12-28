@@ -14538,6 +14538,7 @@ namespace Jondo.Unity.Server.Handlers
                     Level = nivel,
                     Xp = ExperienceTable.LevelFloor(nivel) + (suyo?.Xp ?? 0),
                     XpGained = suyo?.Xp ?? 0,
+                    ExperienceMultiplier = suyo?.ExperienceMultiplier ?? Managers.SecondaryCharacters.MultiplierOf(fighter.Id),
                     Spoils = gano && suyo != null ? SpoilsOf(suyo) : null,
                     Lineage = suyo?.Lineage,
                 };
@@ -14550,6 +14551,7 @@ namespace Jondo.Unity.Server.Handlers
                 Level = GameState.CharacterLevel,
                 Xp = GameState.Experience,
                 XpGained = xpGained,
+                ExperienceMultiplier = suyo?.ExperienceMultiplier ?? Managers.SecondaryCharacters.MultiplierOf(fighter.Id),
                 Spoils = gane ? spoils : null,
             };
         }
@@ -14732,10 +14734,12 @@ namespace Jondo.Unity.Server.Handlers
                     if (upToTwoHundred > 0) GameState.CharacterRemainingPoints += upToTwoHundred * 5;
                     Program.LogDebug($"[Fight] Level up! {GameState.CharacterLevel} -> {newLevel} " +
                                      $"(+{upToTwoHundred * 5} points).");
+                    int bonusBefore = Managers.CombatExperience.BonusPercent(session.State);
                     GameState.CharacterLevel = newLevel;
 
                     // And the window, which is what the player expects to see on levelling up.
                     await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
+                    await Managers.SecondaryCharacters.LevelChangedAsync(session, bonusBefore);
 
                     // And what the new level opens, in the book and on the bar.
                     await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);

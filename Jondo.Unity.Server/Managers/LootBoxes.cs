@@ -30,7 +30,10 @@ namespace Jondo.Unity.Server.Managers
             public bool GivesAll => Items.Count > 0 && Items.All(i => i.Weight < 0);
         }
 
-        private sealed record Document(List<Group> Groups);
+        /// <summary>One group as the file has it; <c>sameAs</c> gives it another group's items.</summary>
+        private sealed record Entry(int Id, bool DisplayChances, IReadOnlyList<DropItem> Items, int SameAs = 0);
+
+        private sealed record Document(List<Entry> Groups);
 
         private static Dictionary<int, Group> _groups;
         private static readonly object _lock = new();
@@ -76,7 +79,11 @@ namespace Jondo.Unity.Server.Managers
             }
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var document = JsonSerializer.Deserialize<Document>(File.ReadAllText(path), options);
-            return (document?.Groups ?? new()).ToDictionary(g => g.Id);
+            var entries = document?.Groups ?? new();
+            var groups = entries.Where(g => g.SameAs == 0).ToDictionary(g => g.Id, g => new Group(g.Id, g.DisplayChances, g.Items));
+            foreach (var g in entries.Where(g => g.SameAs != 0))
+                groups.Add(g.Id, new Group(g.Id, g.DisplayChances, groups[g.SameAs].Items));
+            return groups;
         }
 
         public static Group GroupOf(int id) => Groups.TryGetValue(id, out var group) ? group : null;
@@ -112,6 +119,19 @@ namespace Jondo.Unity.Server.Managers
             }
             return null;
         }
+
+        /// <summary>
+        /// Whether an item is a box and nothing else whose contents nobody here knows: its group is in
+        /// neither file. It is kept when used, and the random loot does not hand it out.
+        /// </summary>
+        public static bool IsUnknownBox(IReadOnlyCollection<DatabaseManager.ItemEffectData> effects)
+            => effects.Any(e => e.EffectId == OpensIntoEffect && GroupOf(e.Value) == null)
+               && !effects.Any(e => e.EffectId == OpensIntoEffect && GroupOf(e.Value) != null)
+               && effects.All(e => e.EffectId is OpensIntoEffect or LinkedToAccount or LinkedToCharacter or DismountsFirst);
+
+        // What a box carries besides without doing anything of its own: how it is bound, and that its
+        // user gets off his mount.
+        private const int LinkedToAccount = 981, LinkedToCharacter = 983, DismountsFirst = 949;
 
         /// <summary>Grants the guaranteed rewards and picks one weighted reward for each draw.</summary>
         public static List<(int ItemId, int Quantity)> Open(Group group, int draws, Random dice)

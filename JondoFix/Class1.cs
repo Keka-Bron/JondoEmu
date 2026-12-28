@@ -422,6 +422,7 @@ namespace JondoFix
 
         public override void OnInitializeMelon()
         {
+            BootGuard.Install(LoggerInstance);
             TestInput.Start(LoggerInstance);
             StaffConsole.HookAdminMenu(LoggerInstance);
             LoadItemNames();

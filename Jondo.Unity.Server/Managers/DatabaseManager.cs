@@ -2905,6 +2905,7 @@ namespace Jondo.Unity.Server
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterId = characterId;
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterName = reader.GetString(0);
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterLevel = reader.GetInt32(1);
+                Jondo.Unity.Server.Network.SessionContext.State.AccountLevels = SecondaryCharacters.OthersOf(connection, characterId);
                 // Load actual position from the database
                 Jondo.Unity.Server.Network.SessionContext.State.MapId = reader.GetInt64(2);
                 Jondo.Unity.Server.Network.SessionContext.State.CellId = reader.GetInt32(3);

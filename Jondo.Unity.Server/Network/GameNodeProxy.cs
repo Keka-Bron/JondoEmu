@@ -163,6 +163,7 @@ namespace Jondo.Unity.Server.Network
 
                 if (await DispatchPacketAsync(session, payload, entryService, DispatchLegacyAsync) == GameEntryResult.Close)
                     return;
+                await InventoryMessages.WeighOwedAsync(session);
 
                 packetTurn.Dispose();
                 // With no account behind it, a frame is small: the 8 MB ceiling is for who plays.
@@ -648,6 +649,11 @@ namespace Jondo.Unity.Server.Network
                 case Game.ObjectDeleteRequest destroy:
                     if (GameEntryDispatch.IsAllowed(session, destroy)) await DestroyItemHandler.DestroyAsync(session, destroy);
                     break;
+#if !JONDO_MODERN_PROTOCOL
+                case Game.ObjectDropRequest drop:
+                    if (GameEntryDispatch.IsAllowed(session, drop)) await GroundItemHandler.DropAsync(session, drop);
+                    break;
+#endif
                 case Game.ObjectSetPositionRequest position:
                     if (GameEntryDispatch.IsAllowed(session, position)) await EquipmentHandler.MoveAsync(session, position);
                     break;

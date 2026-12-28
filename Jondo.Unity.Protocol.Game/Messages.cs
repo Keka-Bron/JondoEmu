@@ -1127,6 +1127,19 @@ public sealed record ObjectAveragePricesRequest() : GameRequest;
 
 public sealed record ObjectDeleteRequest(ObjectUidWithQuantity Object) : GameRequest;
 
+#if !JONDO_MODERN_PROTOCOL
+/// <summary>An item dragged out of the bag onto the map. The 3.8 clients no longer have any of these messages.</summary>
+public sealed record ObjectDropRequest(ObjectUidWithQuantity Object) : GameRequest;
+
+public sealed record ObjectOnGround(int Gid, int CellId);
+
+public sealed record ObjectGroundAddedEvent(ObjectOnGround Object) : GameEvent;
+
+public sealed record ObjectGroundRemovedEvent(int CellId) : GameEvent;
+
+public sealed record ObjectsGroundListEvent(IReadOnlyList<ObjectOnGround> Objects) : GameEvent;
+#endif
+
 public sealed record ObjectDeletedEvent(int ObjectUid) : GameEvent;
 
 public sealed record ObjectEffect(int Action, ObjectEffectCase EffectCase);
