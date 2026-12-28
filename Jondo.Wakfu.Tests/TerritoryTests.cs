@@ -308,7 +308,14 @@ public sealed class TerritoryTests : IAsyncLifetime
         }
 
         clock.Later += TimeSpan.FromSeconds(35);
-        await Task.Delay(2100); // Let the server tick with nobody connected.
+        // The server's own ticks begin it, with nobody connected.
+        for (int left = 1200; !_server.Challenges.IsRunning(300); left--)
+        {
+            Assert.True(left > 0, "no event began in the empty land");
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(5);
         long beforeArrival = clock.GetUtcNow().ToUnixTimeMilliseconds();
         var first = await VisitAsync();
         Assert.True(first.Began < beforeArrival);
