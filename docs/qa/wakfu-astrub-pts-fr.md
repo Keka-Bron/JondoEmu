@@ -128,6 +128,14 @@ Quête 2162, Alizane, Belliane et Liorane sur un client de test isolé et muet. 
 
 Quand le chef terminait en (-1, -3), la victoire validait 4285 sans faire apparaître la sortie 26431. Le secteur de carte ne changeait pas sur le chemin. Les combats de groupe scénarisés actualisent désormais les éléments visibles après le crédit des victoires. Reprise avec les trois personnages le 28 décembre, session 175350-23380, v16 à v19. Depuis (-1, -1), l’escalier devient bleu et mène à la carte 546 en (-14, -31) sans reconnexion.
 
+## Contrats de la cité — 28 décembre
+
+Le Tribut aux Mercenaires (2140) a été rejoué en changeant de meneur. Piokito, Tati Hacheum, Bologno et Ziva donnent les quatre contributions. Le client affiche la fin pour Liorane et Belliane, sans nouvelle validation pour Alizane (QA94, v62).
+
+Le contrat 2135 se terminait aussi en battant trois Chachas dans la première salle de la mère Michou (QA94, v96). L’objectif 4228 du client et le [guide des comptoirs](https://methodwakfu.com/quetes/comptoirs/comptoirs-de-mercenaires-astrub/) indiquent la cité ou le Hameau des Pêcheurs. Le serveur lit maintenant le territoire du groupe rencontré, commun aux héros, et le confronte aux deux identifiants de worlds.lib, 66701 et 76201. Le filtre est facultatif pour les autres objectifs.
+
+Rejeu sur la sauvegarde précédant le donjon, client muet sur bureau non interactif avec trois personnages (QA95). Trois Chachas vaincus dans la maison, compteur à zéro (v14). Sortie au hameau (v22), victoire et compteur à un (v26), conservé en ville (v44). Le test City_contract_counts couvre le cumul des deux territoires et le rejet d’un lieu inconnu ou extérieur. Le nom Chacha correspond à 2616. L’inclusion des variantes Blanc et Angora reste à confirmer et n’a pas été modifiée.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

@@ -5,6 +5,7 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <summary>How a fight has gone, for the goals that ask for more than winning it.</summary>
 public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive)
 {
+    internal int Territory { get; init; }
     internal int? GuildKills { get; init; }
     internal bool? GuildDungeon { get; init; }
     internal static bool Within(int level, int target, int gap) => target > 0 && Math.Abs((long)level - target) <= gap;
@@ -21,6 +22,7 @@ public sealed record GoalContent
 
     /// <summary>Beating these kinds of monsters, so many of them all together.</summary>
     public IReadOnlyList<int> Kill { get; init; } = [];
+    public IReadOnlyList<int> KillTerritories { get; init; } = [];
     public int Times { get; init; } = 1;
 
     /// <summary>Being that near of one of its places, in cells; 0 is that going there does nothing.</summary>

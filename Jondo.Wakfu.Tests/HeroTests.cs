@@ -278,6 +278,29 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task City_contract_counts_both_outdoor_territories_but_not_Grandmeows_house()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        await handler.StartAsync(owner, 2135);
+        await handler.BeatenAsync(owner, [2616, 2616, 2616], new FightFacts());
+        await handler.BeatenAsync(owner, [2616], new FightFacts { Territory = 76101 });
+        await handler.BeatenAsync(owner, [2616, 2616], new FightFacts { Territory = 66701 });
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = handler.LogOf(id);
+            Assert.Equal(2, journal.Variables["nbChachasKilled"]);
+            Assert.DoesNotContain(2135, journal.Finished.Keys);
+        }
+        await handler.BeatenAsync(owner, [2616], new FightFacts { Territory = 76201 });
+        foreach (long id in new[] { _first, _hero })
+            Assert.Contains(2135, handler.LogOf(id).Finished.Keys);
+    }
+
+    [Fact]
     public async Task Disciple_remembers_prior_boss_kills_without_replaying_loot_or_crediting_the_daily_hunt()
     {
         if (MapTests.Client is null)

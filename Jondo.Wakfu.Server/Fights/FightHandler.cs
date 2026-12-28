@@ -747,7 +747,12 @@ public sealed partial class FightHandler(
             await GuildVictory([.. players.Where(p => p.Team == winner && p.Summoner == null && p.Who.Client is { IsSimulated: false })
                 .Select(p => (p.Id, p.Who.Level))], bossLevel);
 
-        var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
+        var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null))
+        {
+            // Use the encounter site before the party returns, even if a hero was last played elsewhere.
+            Territory = group?.Monsters.FirstOrDefault() is { } target
+                ? population.Monsters?.Territories?.At(target.Home)?.Zone ?? 0 : 0
+        };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);
