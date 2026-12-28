@@ -78,7 +78,15 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
 
     /// <summary>Whether nobody can be where it is, and whether nothing is seen through it: its own row says each one (ffs and ffl of the client).</summary>
     public bool Blocks => Says(Row.Kind == "WALL" ? 2 : 3);
-    public bool Hides => Says(Row.Kind == "WALL" ? 3 : 4);
+    public bool Hides => Says(Row.Kind == "WALL" ? 3 : 4) && !Has(SeenThrough);
+
+    private const int SparesFriends = 1, SeenThrough = 10;
+
+    /// <summary>What it can do, or cannot, of its own or because something says so (ffD of the client).</summary>
+    public bool Has(int property) => Row.Properties.Contains(property)
+        || Body.Lasting.Exists(each => each.Effect.Action == EffectAction.AreaProperty && each.Value == property);
+
+    public bool SparesAllies => Has(SparesFriends);
 
     private bool Says(int at) => Stands && (Row.Values.Count <= at || Row.Values[at] == 1);
 

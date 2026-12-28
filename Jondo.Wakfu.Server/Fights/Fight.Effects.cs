@@ -103,6 +103,42 @@ public sealed partial class Fight
     // still has its original listeners, including any reaction currently in use.
     private readonly HashSet<Fighter> _pendingDeaths = [];
 
+    /// <summary>A share of a blow or of a heal goes to somebody else, as if it had been for them; what is left goes on.</summary>
+    /// <param name="most">No more than this; zero is no limit.</param>
+    internal int TakeShare(Fighter target, Happening cause, int percent, int most)
+    {
+        int part = (int)((long)cause.Value * Math.Clamp(percent, 0, 100) / 100);
+        if (most > 0)
+            part = Math.Min(part, most);
+        if (part <= 0 || cause is not { Effect: { } effect, Caster: { } from })
+            return 0;
+        bool heals = EffectAction.HealElement(effect.Action) is not null;
+        if (!heals && effect.DamageElement is null)
+            return 0;
+        cause.Value -= part;
+        return heals ? Heal(from, target, effect, part)
+            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical });
+    }
+
+    /// <summary>Takes from somebody all that its passive spells and what it is by nature have put on it.</summary>
+    internal void WithoutPassives(Fighter target)
+    {
+        HashSet<int> rows = [], states = [];
+        foreach (FightSpell passive in target.Who.Passives)
+        {
+            if (passive.Id < 0)                          // what somebody is, and not a spell of the tables
+                states.Add(-passive.Id);
+            Stack<SpellEffect> left = new(passive.Effects);
+            while (passive.Id >= 0 && left.TryPop(out SpellEffect? effect))
+                if (rows.Add(effect.Id))
+                    foreach (SpellEffect inside in passive.Inside(effect))
+                        left.Push(inside);
+        }
+
+        foreach (Lasting each in target.Lasting.Where(each => each.Source is null && (rows.Contains(each.Effect.Id) || each.State is { } state && states.Contains(state.Id))).ToList())
+            TakeAway(each);
+    }
+
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead, bool quiet = false)
     {
@@ -164,6 +200,7 @@ public sealed partial class Fight
         if (target.Alive || !CanBeRaised(target) || !IsFree(target.Cell))
             return 0;
         target.Rise(health);
+        target.Raised = true;
         bool interrupted = _pendingDeaths.Remove(target);
         int restored = target.Health;
         _fallen.Remove(target);
@@ -203,7 +240,7 @@ public sealed partial class Fight
     {
         if (caster.Carries is not { } load)
             return false;
-        List<Cell> free = [.. new[] { cell }.Concat(around).Where(IsFree).Take(1)];
+        List<Cell> free = overAnything && Arena.At(cell.X, cell.Y) == cell ? [cell] : [.. new[] { cell }.Concat(around).Where(IsFree).Take(1)];
         if (free.Count == 0)
             return false;
         Cell before = load.Cell;
@@ -436,9 +473,7 @@ public sealed partial class Fight
     /// <summary>What a spell costs to somebody whom something else has made cast it.</summary>
     internal void Pay(Fighter who, FightSpell spell)
     {
-        who.ActionPoints -= spell.Cost;
-        who.MovementPoints -= spell.MovementCost;
-        who.WakfuPoints -= spell.WakfuCost;
+        who.Pay(spell);
         Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         RaisePaid(who, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
     }

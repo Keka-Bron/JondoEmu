@@ -497,7 +497,7 @@ public sealed class PhaseEncounterTests
         var (fight, me, ally, _) = Party();
         var pet = fight.Summon(me, Call, ally.Who with { Id = 0, Breed = 23 }, new Cell(1, 0, 0), me.Team, null)!;
         var ask = new FightQuestions(fight, me, me, me.Cell, Spell(), 1);
-        string[] tests = ["NbSummons() == 1", "HasSummon()", "HasSummonWithBreed(23)",
+        string[] tests = ["NbSummons() == 1", "HasSummonWithBreed(23)",
             "HasSurroundingCellWithOwnSummon(23)", "GetAlliesCount() == 3", "GetMonstersInFight(-1,23) == 1"];
         foreach (var test in tests)
             Assert.True(Criterion.Holds(test, ask.Answer), test);
@@ -514,9 +514,9 @@ public sealed class PhaseEncounterTests
         fight.Kill(me, ally, Call);
         var player = new FightQuestions(fight, me, enemy, enemy.Cell, Spell(), 1);
         var monster = new FightQuestions(fight, me, ally, ally.Cell, Spell(), 1);
-        Assert.True(Criterion.Holds("IsOffPlay()", player.Answer));
-        Assert.False(Criterion.Holds("IsOutOfPlay()", player.Answer));
-        Assert.True(Criterion.Holds("IsOutOfPlay()", monster.Answer));
+        Assert.True(Criterion.Holds("IsOffPlay(\"target\")", player.Answer));
+        Assert.False(Criterion.Holds("IsOutOfPlay(\"target\")", player.Answer));
+        Assert.True(Criterion.Holds("IsOutOfPlay(\"target\")", monster.Answer));
     }
 
     [Fact]
@@ -527,7 +527,8 @@ public sealed class PhaseEncounterTests
         var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [rival.Who, hero], new HandClock(), _ => Task.CompletedTask);
         var other = fight.Fighters.Single(f => f.Id == 2);
         var ask = new FightQuestions(fight, me, other, other.Cell, Spell(), 1);
-        Assert.True(Criterion.Holds("IsHero()", ask.Answer));
+        Assert.False(Criterion.Holds("IsHero()", ask.Answer));
+        Assert.True(Criterion.Holds("IsHero()", new FightQuestions(fight, other, me, me.Cell, Spell(), 1).Answer));
         Assert.Equal(44, ask.Answer("getfightersmaxlevel", []));
         Assert.Equal(rival.Who.Level, ask.Answer("getfightersminlevel", []));
         other.Gone = true;

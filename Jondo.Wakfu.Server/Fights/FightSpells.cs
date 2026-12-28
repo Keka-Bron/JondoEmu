@@ -66,7 +66,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         IReadOnlyList<SpellEffect> effects = [.. book.EffectsOf(spell, level, critical: false)];
         FightSpell made = new(spell.Id, spell.Id, level, 0, 0, 0, effects)
         {
-            Element = spell.Element,
+            Element = spell.IsOfLight ? Element.Light : spell.Element, IsPassive = spell.IsPassive,
             CriticalEffects = [.. book.EffectsOf(spell, level, critical: true)],
             Power = effects.Sum(effect => PowerOf(effect, level, book.Within)),
             Criterion = spell.Breed > 0 ? "" : spell.Criterion,

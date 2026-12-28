@@ -34,6 +34,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
     public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
 
+    /// <summary>The cell that a spell goes to instead, once something has turned it aside.</summary>
+    public Cell? Elsewhere { get; set; }
+
     // Cast events are delivered to the caster's listeners. Their external
     // target, however, is the original occupant (possibly nobody).
     public Fighter? OutsideTarget => Aimed is { } aim ? aim.Standing : Target;
@@ -53,6 +56,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
     public bool Indirect { get; init; }
+
+    /// <summary>Whether it is something on the ground that does it.</summary>
+    public bool OfGround { get; init; }
 
     /// <summary>How much it comes to: those set off before it is done may change it.</summary>
     public int Value { get; set; }

@@ -132,6 +132,30 @@ public static class EffectAction
     /// <summary>The same, once for each of the others of the side of the caster; and one with the level that a row of powers of its own gives.</summary>
     public const int GroupForEachAlly = 1041, GroupByPowers = 1101;
 
+    /// <summary>One with a level for each difficulty of the dungeon, and one for the least level of it.</summary>
+    public const int GroupByDifficulty = 1100, GroupByDungeon = 1102;
+
+    /// <summary>A share of what set it off falls on somebody else, up to so much, or up to the health there is when it says -1.</summary>
+    public const int TakesShare = 401;
+
+    /// <summary>Somebody is played by whoever plays the caster.</summary>
+    public const int TakesControl = 207;
+
+    /// <summary>What something on the ground can do, or cannot, by the client's numbers; and something else in its place.</summary>
+    public const int AreaProperty = 451, ReplaceThing = 909;
+
+    /// <summary>The spell being cast goes to another cell; and action points that are also movement points.</summary>
+    public const int AimElsewhere = 803, ActionIsMovement = 808;
+
+    /// <summary>One turn more in this round; and a turn that starts or ends as if it did not, so that two of them are one.</summary>
+    public const int OneMoreTurn = 666, QuietTurn = 667;
+
+    /// <summary>Runs away from the fight; and is left without what its passive spells had put on it.</summary>
+    public const int Flee = 342, NoPassives = 982;
+
+    /// <summary>As <see cref="CopyStat"/>, but one for each so many; and so much health as it says.</summary>
+    public const int CopyStatBySteps = 1070, FixHealth = 574;
+
     /// <summary>More room for health, as a share of all that the caster has; and two characteristics that change their values over.</summary>
     public const int HealthBoostByCaster = 250, Exchange = 1049;
 
@@ -170,6 +194,10 @@ public static class EffectAction
         SetEarthMastery => FighterStat.FireMastery + 2,
         SetAirMastery => FighterStat.FireMastery + 3,
         SetElementalMastery => FighterStat.ElementalMastery,
+        570 => FighterStat.WaterResistance,
+        571 => FighterStat.FireResistance,
+        572 => FighterStat.ElementalResistance,
+        573 => FighterStat.HealingMastery,
         _ => null,
     };
 
@@ -187,7 +215,7 @@ public static class EffectAction
 
     /// <summary>What can be done to something on the ground: marks on it, taking it away, and what gathers others.</summary>
     public static bool IsForAreas(int action) =>
-        Gathers(action) || action is PutState or TakeState or ClearGround or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
+        Gathers(action) || action is PutState or TakeState or ClearGround or AreaProperty or ReplaceThing or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
 
     public static bool IsDouble(int action) => action is DoubleOfSeed or DoubleOfIce or DoubleOfMask;
 
@@ -195,7 +223,7 @@ public static class EffectAction
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
         TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive or DoubleOfSeed or DoubleOfIce or DoubleOfMask
-            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
+            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes or AimElsewhere => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,
         ClearGround => (effect.Targets & (EffectTargets.EffectArea | EffectTargets.AreasToo | EffectTargets.OwnArea)) == 0,

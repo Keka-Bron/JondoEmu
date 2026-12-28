@@ -22,10 +22,11 @@ public sealed partial class Fight
 
     /// <summary>Leaves something on the ground for as long as the effect says; with no turns, until it is taken away.</summary>
     internal Zone Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
-        Fighter? carrier = null)
+        Fighter? carrier = null, Fighter? owner = null)
     {
         const int gone = 0;
-        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, caster, level, facing ?? caster.Direction, run) { Carrier = carrier };
+        owner ??= caster;
+        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, owner, level, facing ?? owner.Direction, run) { Carrier = carrier };
         _zones.Add(zone);
         if (turns != gone)
             Stay(new Lasting(NextNumber(), effect, caster, carrier ?? caster, turns)
@@ -67,7 +68,7 @@ public sealed partial class Fight
 
     private void ResolveGround(Zone zone, Fighter fighter, ReadOnlySpan<int> events, bool alreadyTriggered)
     {
-        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.Row.SparesAllies && fighter.Team == zone.Caster.Team))
+        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.SparesAllies && fighter.Team == zone.Caster.Team))
             return;
         bool due = false, undo = false, end = false;
         foreach (int id in events)

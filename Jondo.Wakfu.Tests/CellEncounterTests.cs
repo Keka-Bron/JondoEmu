@@ -241,7 +241,7 @@ public sealed class CellEncounterTests
         Leave(fight, rival, 4, new Cell(2, 0, 0), "WALL");
         var ask = new FightQuestions(fight, me, rival, rival.Cell, Spell(), 1);
         Assert.True(Criterion.Holds("NbGlyphs(\"caster\") == 2 and NbGlyphs(\"target\") == 1", ask.Answer));
-        Assert.True(Criterion.Holds("NbWalls() == 1", ask.Answer));
+        Assert.True(Criterion.Holds("NbWalls() == 2", ask.Answer));
         fight.Clear(fight.Zones[0]);
         Assert.True(Criterion.Holds("NbGlyphs(\"caster\") == 1", ask.Answer));
         Assert.False(Criterion.Holds("NbGlyphs(\"triggeringTarget\") > 0", ask.Answer));
@@ -302,7 +302,7 @@ public sealed class CellEncounterTests
         bool Own(Fighter? target) => Criterion.Holds("IsOwnArea()",
             new FightQuestions(fight, me, target, rival.Cell, Spell(), 1).Answer);
         Assert.False(Own(rival));
-        Assert.False(Own(null));
+        Assert.True(Own(null));                          // for a cell with nobody on it, any that reaches it
         Assert.False(Own(fight.Zones.Single(z => z.Caster == rival).Body));
         Assert.True(Own(fight.Zones.Single(z => z.Caster == me).Body));
     }
@@ -339,6 +339,8 @@ public sealed class CellEncounterTests
         var spell = Spell() with { Id = 120, Level = 4 };
         var (fight, me, _, _) = Party(spell);
         var ask = new FightQuestions(fight, me, null, new Cell(2, 0, 0), spell, 1);
+        Assert.False(Criterion.Holds("IsSpellInDeck(120)", ask.Answer));    // monsters have no deck
+        me.Who = me.Who with { Kind = ActorKind.Player };
         Assert.True(Criterion.Holds("IsSpellInDeck(120)", ask.Answer));
         Assert.True(Criterion.Holds("GetSpellLevel(120, \"caster\") == 4", ask.Answer));
         Assert.False(Criterion.Holds($"IsSpellInDeck(120, \"{role}\")", ask.Answer));
@@ -355,7 +357,8 @@ public sealed class CellEncounterTests
         foreach (var test in new[] {
             "GetSpecificEffectAreaCountInRange(\"target\", 12, 1, 1) == 2",
             "GetSpecificEffectAreaCountInRange(\"target\", 12, 1, 1, 1) == 1",
-            "GetDistanceToClosestSpecificArea(\"target\", 12) == 1",
+            "GetDistanceToClosestSpecificArea(\"target\", 12, False) == -1",      // there is nobody to be far from it
+            "GetDistanceToClosestSpecificArea(\"caster\", 12, False) == 1",
             "GetTeamEffectAreaCountInRange(\"target\", 0, 1, 1) == 1",
             "GetEffectAreaCountInRange(\"target\", 0, 1, 1) == 2" })
             Assert.True(Criterion.Holds(test, ask.Answer), test);

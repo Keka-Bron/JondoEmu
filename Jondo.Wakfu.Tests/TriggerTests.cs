@@ -27,7 +27,7 @@ public sealed class TriggerTests
     [InlineData("if 0 then GetRandomNumber(5) else Pick()")]
     [InlineData("value = if 1 then Pick() else if Roll() then Roll() else Roll(); value == 1")]
     [InlineData("Pick() or GetRandomNumber(5)")]
-    [InlineData("0 and GetRandomNumber(5) or Pick()")]
+    [InlineData("(0 and GetRandomNumber(5)) or Pick()")]
     [InlineData("Pick() && (1 || Check(GetRandomNumber(5)))")]
     [InlineData("0 || (0 && Roll()) || Pick()")]
     [InlineData("if false then Roll() else Pick()")]
@@ -426,7 +426,12 @@ public sealed class TriggerTests
         FightSpell hand = spells.OfBreed(xelor, 200).Single(spell => spell.Id == handId) with { MinRange = 0, MaxRange = 19, InLineOnly = false, NeedsSight = false };
         foreach (bool kills in new[] { true, false })
         {
-            var (fight, me, one, _) = Met(hand, (3, 0), (9, 9));
+            var here = new Place(1, 0, 0, 0);
+            var player = new Challenger(1, ActorKind.Player, xelor, 200, here) { Health = 1000, ActionPoints = 12, MovementPoints = 3, WakfuPoints = 6, Spells = [hand] };
+            var foe = new Challenger(-1, ActorKind.Monster, 17, 10, here) { Health = 100, ActionPoints = 6, MovementPoints = 3 };
+            var fight = new Fight(1, new Arena(here, null), [player], [foe, foe with { Id = -2 }], new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+            var (me, one) = (fight.Fighters[0], fight.Fighters[1]);
+            (me.Cell, one.Cell, fight.Fighters[2].Cell) = (new Cell(0, 0, 0), new Cell(3, 0, 0), new Cell(9, 9, 0));
             foreach (var (state, level) in Breed.All(client)[xelor].States)
                 new SpellRun(fight, spells.Being(state, level)).Stand(me);
             fight.Raise(FightEvent.TurnStart, me);

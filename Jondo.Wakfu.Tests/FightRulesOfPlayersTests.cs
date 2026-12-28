@@ -256,8 +256,17 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
                         }
 
                         int[] tools = bag.InState(8011)!.Level switch { 1 => [push], 2 => [pull], _ => [push, pull] };
-                        var (from, with) = free.Where(cell => cell == self.Cell || tools.Length == 2 && fight.InReach(self, Tool(jump), self.Cell, cell))
-                            .SelectMany(cell => tools.Select(tool => (cell, tool))).OrderBy(each => each.cell != self.Cell).First(each => Works(each.cell, each.tool, out _));
+                        // The glyph of the third stage is never in line with the one before: it takes both tools, and perhaps a jump or two to go round.
+                        Cell[] jumps = [.. free.Where(cell => tools.Length == 2 && fight.IsFree(cell) && fight.InReach(self, Tool(jump), self.Cell, cell))];
+                        var good = free.Where(cell => cell == self.Cell || tools.Length == 2 && fight.IsFree(cell)).SelectMany(cell => tools.Select(tool => (Cell: cell, Tool: tool)))
+                            .Where(each => Works(each.Cell, each.Tool, out _)).ToList();
+                        if (good.OrderBy(each => each.Cell != self.Cell).Where(each => each.Cell == self.Cell || jumps.Contains(each.Cell)).Take(1).ToList() is not [var (from, with)])
+                        {
+                            if (jumps.Length == 0 || good.Count == 0 || !fight.Cast(self, Tool(jump), jumps.MinBy(cell => good.Min(each => Arena.Distance(cell, each.Cell)))))
+                                break;
+                            continue;
+                        }
+
                         if (from != self.Cell)
                             Assert.True(fight.Cast(self, Tool(jump), from));
                         Hit(Tool(with), bag.Cell);

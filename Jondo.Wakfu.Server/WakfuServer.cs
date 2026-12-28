@@ -267,6 +267,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
         nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
         world.ScoresOf = storage.Nations.ScoresOf;
+        _quests.NationScoresOf = storage.Nations.ScoresOf;
         _challenges.Served = nations.ServeAsync;
         _guilds.RankOf = world.RankOf = nations.RankOf;
         _guilds.BallotOf = world.BallotOf = nations.BallotOf;

@@ -134,6 +134,7 @@ public sealed partial class QuestHandler(
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
+                NationScore = nation => NationScoresOf(who.Character.Id).GetValueOrDefault(nation),
             } : null;
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
@@ -142,6 +143,9 @@ public sealed partial class QuestHandler(
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 
     public Func<WakfuConnection, int, bool> CanBridge { get; set; } = (_, _) => false;
+
+    /// <summary>What somebody has done for each nation.</summary>
+    public Func<long, IReadOnlyDictionary<int, int>> NationScoresOf { get; set; } = _ => new Dictionary<int, int>();
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public Func<long, IReadOnlyCollection<int>, int> MonstersIn { get; set; } = (_, _) => 0;

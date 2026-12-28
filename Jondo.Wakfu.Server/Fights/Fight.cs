@@ -739,7 +739,10 @@ public sealed partial class Fight
             (Cell, Fighter?) aimed = (target, StandingAt(target));
             Happening CastEvent(int id) => new(new HashSet<int> { id }, fighter, fighter)
                 { Aimed = aimed, Spell = spell, Critical = critical };
-            Raise(CastEvent(FightEvent.BeforeCast), Moment.Event); // with all its points still, which the Hand of the Xelor counts
+            Happening start = CastEvent(FightEvent.BeforeCast);
+            Raise(start, Moment.Event); // with all its points still, which the Hand of the Xelor counts
+            if (start.Elsewhere is { } elsewhere)
+                (target, aimed) = (elsewhere, (elsewhere, StandingAt(elsewhere)));
             fighter.Spend(spell, target, aimed.Item2);
             Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
@@ -828,6 +831,33 @@ public sealed partial class Fight
             NextTurn();
     }
 
+    /// <summary>What makes the start of a turn of somebody, or its end, go by as if it was not one (the flags 1 and 2 of fbu in the client).</summary>
+    private static Lasting? Quiet(Fighter fighter, bool atStart) =>
+        fighter.Lasting.Find(each => each.Effect.Action == EffectAction.QuietTurn && each.Value == (atStart ? QuietStart : QuietEnd));
+
+    internal const int QuietStart = 1, QuietEnd = 2;
+
+    /// <summary>Whether somebody plays again before the round is over.</summary>
+    internal bool PlaysAgain(Fighter fighter) => _order.FindIndex(_turn + 1, each => each == fighter) >= 0;
+
+    /// <summary>
+    /// One turn more for somebody in this round, so many places after another; nothing when that place has gone by.
+    /// </summary>
+    internal bool PlayMore(Fighter fighter, Fighter caster, SpellEffect effect, int after, SummonedAfter from)
+    {
+        if (Current is not { } now || !fighter.Present || fighter.Has(FightProperty.HasNoTurns))
+            return false;
+        List<int> places = [.. _order.Index().Where(each => each.Item.Present).Select(each => each.Index)];
+        int first = _order.IndexOf(caster);
+        int start = from switch { SummonedAfter.Current => places.IndexOf(_turn), SummonedAfter.Caster => places.IndexOf(first), _ => 0 };
+        int place = start + after;
+        if (start < 0 || place > places.Count || place <= places.IndexOf(_turn))
+            return false;
+        _order.Insert(place == places.Count ? _order.Count : places[place], fighter);
+        Show(caster, fighter, effect, after);
+        return true;
+    }
+
     private void NewRound()
     {
         _round++;
@@ -906,14 +936,18 @@ public sealed partial class Fight
     {
         _setOff = 0;
         KeepTime(fighter);
-        if (fighter.Present)
+        Lasting? goesOn = Quiet(fighter, atStart: false);
+        if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnding, fighter);
-        if (fighter.Present)
+        if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnd, fighter);
 
         Age(fighter, starting: false);
-        fighter.Rest();
+        if (goesOn is null)
+            fighter.Rest();
         Tell(TurnEndOf(fighter));
+        if (goesOn is not null)
+            TakeAway(goesOn);
         _skippingTurn = false;
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection player in PlayersOf().Where(player => !_absent.ContainsKey(player)))
@@ -943,6 +977,7 @@ public sealed partial class Fight
                     return;
 
                 _turn = 0;
+                _order = [.. _order.Distinct()];         // a turn more was for that round only
                 NewRound();
                 if (Finish())
                     return;
@@ -952,7 +987,9 @@ public sealed partial class Fight
             if (!fighter.Present)
                 continue;
             _turns++;
-            fighter.StartTurn();
+            Lasting? goesOn = Quiet(fighter, atStart: true);
+            if (goesOn is null)
+                fighter.StartTurn();
             IReadOnlyList<Lasting> hearing = Age(fighter, starting: true);
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
             _wholeTurn = TimeOf(fighter);
@@ -961,14 +998,16 @@ public sealed partial class Fight
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, duration));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, duration));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
+            if (goesOn is not null)
+                TakeAway(goesOn);
             if (fighter.Present)
                 StartDelayed(fighter);
-            if (fighter.Present)
+            if (fighter.Present && goesOn is null)
                 Raise(FightEvent.AnyTurnStart, fighter);
-            if (fighter.Present)
+            if (fighter.Present && goesOn is null)
                 Raise(FightEvent.TurnStart, fighter);
             Age(hearing, starting: true);
-            if (fighter.Present)
+            if (fighter.Present && goesOn is null)
                 StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));
             if (Finish())

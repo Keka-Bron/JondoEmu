@@ -59,6 +59,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     /// <summary>Whether it is not a spell but a weapon or something else that is used; its id is then the item's.</summary>
     public bool IsItem { get; init; }
 
+    /// <summary>Whether it is never cast: it is just there.</summary>
+    public bool IsPassive { get; init; }
+
     public bool Hurts => Power > 0;
 }
 
@@ -202,12 +205,18 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>The round in which each creature last came back to its Gobgob, by its place.</summary>
     public Dictionary<int, int> CameBack { get; } = [];
 
+    /// <summary>Whether it is the server that plays it.</summary>
+    internal bool IsPlayedByServer => ActsAlone ?? Who.Client is null;
+
     /// <summary>Whether it has been told to act by itself, or not to; null when nothing says it.</summary>
-    public bool? ActsAlone => Lasting.FindLast(each => each.Effect.Action == EffectAction.PlaysItself) is { } told ? told.Value != 0 : null;
+    public bool? ActsAlone => Lasting.FindLast(each => each.Effect.Action is EffectAction.PlaysItself or EffectAction.TakesControl) is { } told ? told.Value != 0 : null;
     public bool Ready { get; set; } = who.Client is null;
 
     /// <summary>Its player has gone away and the fight goes on without it.</summary>
     public bool Gone { get; set; }
+
+    /// <summary>Whether it has been brought back in this fight after it was knocked out.</summary>
+    public bool Raised { get; set; }
 
     public int Health { get; private set; } = who.Health;
 
@@ -292,7 +301,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _ownActionPoints = who.ActionPoints, _ownMovementPoints = who.MovementPoints, _ownWakfuPoints = who.WakfuPoints;
     private int ActionPointsBoost => Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower);
-    private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower);
+    private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower)
+        + Lasting.Where(each => each.Effect.Action == EffectAction.ActionIsMovement).Sum(each => each.Value);
     private int WakfuPointsBoost => Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower);
 
     /// <summary>Leaves it with some points now, and in each of its turns when told so.</summary>
@@ -401,12 +411,19 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         && (spell.Cooldown == 0 || !_lastCast.TryGetValue(spell.Uid, out int last)
             || (spell.Cooldown > 0 && _turns - last >= spell.Cooldown));
 
-    /// <summary>Pays for a spell and remembers that it went.</summary>
-    public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
+    internal void Pay(FightSpell spell)
     {
         ActionPoints -= spell.Cost;
         MovementPoints -= spell.MovementCost;
         WakfuPoints -= spell.WakfuCost;
+        if (Lasting.Exists(each => each.Effect.Action == EffectAction.ActionIsMovement))
+            MovementPoints = Math.Max(0, MovementPoints - spell.Cost);
+    }
+
+    /// <summary>Pays for a spell and remembers that it went.</summary>
+    public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
+    {
+        Pay(spell);
         _lastCast[spell.Uid] = _turns;
         if (!spell.IsItem)
             _spellOf[spell.Uid] = spell.Id;
