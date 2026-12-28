@@ -15,13 +15,11 @@ public sealed class WaitingItems(Action<string> log)
         handlers["WaitingTakeAllRequest"] = TakeAllAsync;
         handlers["WaitingCloseRequest"] = (client, _) =>
         {
-            if (client.Waiting.Count > 0 && client.Belongings?.Discard(client.Waiting) != true)
+            if (client.Waiting.Count == 0 || client.Belongings?.Discard(client.Waiting) != true)
                 return Task.CompletedTask;
-            if (client.Waiting.Count > 0)
-                log($"character {client.Character?.Id} gives up {client.Waiting.Count} items");
-            bool full = client.Waiting.Count == Capacity;
-            client.Waiting.Clear();
-            return full ? RefillAsync(client) : Task.CompletedTask;
+            log($"character {client.Character?.Id} gives up {client.Waiting.Count} items");
+            // Closing the window alone leaves the client blocking movement until it sees each removal.
+            return TakenAsync(client, [.. client.Waiting.Select(item => (item, 0))]);
         };
     }
 

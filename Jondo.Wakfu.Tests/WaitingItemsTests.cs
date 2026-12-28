@@ -74,8 +74,19 @@ public sealed class WaitingItemsTests : IAsyncLifetime
         await client.WaitForAsync("ItemsWait");
         var me = _server.Parts.Population.Everybody().Single();
         Assert.Equal(100, me.Waiting.Count);
+        var shown = me.Waiting.Select(item => item.Uid).ToHashSet();
         var hidden = pending.Single(i => me.Waiting.All(w => w.Uid != i.Uid));
         await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+        var removed = await client.WaitForAsync("WaitingTaken");
+        Assert.Equal(id, removed.Long());
+        for (int i = 0; i < 100; ++i)
+        {
+            Assert.Equal(1, removed.Byte());
+            Assert.True(shown.Remove(removed.Long()));
+            Assert.Equal(-1, removed.Long());
+            Assert.Equal(-1, removed.Short());
+        }
+        Assert.Empty(shown);
         var next = await client.WaitForAsync("ItemsWait");
         Assert.Equal((id, (byte)0, hidden.Uid), (next.Long(), next.Byte(), next.Long()));
         Assert.Equal(hidden.Uid, Assert.Single(_store.Storage.Items.Waiting(id)).Uid);
@@ -159,12 +170,14 @@ public sealed class WaitingItemsTests : IAsyncLifetime
             await Give(hats[0], 200 * hats[0].Stack);           // more than all the bags
             await client.WaitForAsync("ItemsWait");
             await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            await client.WaitForAsync("WaitingTaken");
             // The first window holds 100 stacks. Discard the remainder only after it becomes visible.
             var remainder = await client.WaitForAsync("ItemsWait");
             Assert.Equal((id, (byte)0), (remainder.Long(), remainder.Byte()));
             remainder.Long();
             Assert.Equal(hats[0].Id, remainder.Int());
             await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            await client.WaitForAsync("WaitingTaken");
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
             await client.WaitForAsync("PlayedTime");
             Assert.Empty(_store.Storage.Items.Waiting(id));
@@ -190,6 +203,7 @@ public sealed class WaitingItemsTests : IAsyncLifetime
             await client.WaitForAsync("ItemsRecycled");
             waiting = await WaitsAsync(hats[3]);
             await client.SayAsync("WaitingCloseRequest", WorldChannel, []);
+            await client.WaitForAsync("WaitingTaken");
             await client.SayAsync("WaitingTakeAllRequest", WorldChannel, new WireWriter().Long(id).Long(id).Short(1).Long(waiting).ToArray());
             await Give(hats[2], 1);
             await client.WaitForAsync("ItemsWait");

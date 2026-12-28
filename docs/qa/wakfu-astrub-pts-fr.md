@@ -90,6 +90,10 @@ Le client 1.94.3 annonce trois salles, comme [MethodWakfu](https://methodwakfu.c
 
 Sur la copie de test en difficulté normale, les trois Iops gagnent les deux premières salles en quatre puis trois tours. Entre les deux, l’attaque du Piou Royal à travers la grille est refusée. Après la deuxième victoire, la grille s’ouvre et le même bouton lance le combat. Six tours plus tard, chaque personnage reçoit 79 027 XP au bilan, valide la chasse 4144 et coche l’objectif 6191 de la quête 1708. Sortie par le téléporteur vers les montagnes d’Astrub. Aucun des trois n’a obtenu la Plume Royale au combat. Le retour des ressources reste à vérifier.
 
+## Déplacement après abandon du butin en attente
+
+À Piou Lahoupe, avec les sacs pleins, chaque nouvelle tentative de marche répétait la confirmation d’abandon alors que la base n’avait plus rien en attente. Sur une copie isolée de la sauvegarde, un bec a été replacé dans l’inventaire temporaire. Après correction, une seule confirmation ferme la fenêtre et deux déplacements successifs sont acceptés. Le test de débordement vérifie que seules les 100 piles visibles sont retirées avant la présentation de la 101ᵉ.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
