@@ -1013,7 +1013,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         }
 
         level = Math.Min(level, Math.Max(1, state.MaxLevel));
-        return Enter(state, effect, scene.Caster, target, level, scene.From, before) ? level : 0;
+        // A single-use glyph with no undo trigger is consumed immediately.
+        // Its state belongs to the recipient, independently of the spent glyph.
+        var source = scene.From is { Row: { Times: 1, UndoneBy.Count: 0 } } ? null : scene.From;
+        return Enter(state, effect, scene.Caster, target, level, source, before) ? level : 0;
     }
 
     private bool Enter(SpellState state, SpellEffect effect, Fighter caster, Fighter target, int level, Zone? from, Lasting? before)

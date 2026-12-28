@@ -49,6 +49,7 @@ internal sealed class FightQuestions(
             "getstatelevel" => holder?.InState((int)first)?.Level ?? 0,
             "getstatecountinrange" or "getownteamstatecountinrange" => Near(Origin(who, given), first).Count(each =>
                 each.InState((int)second) is { } state && (given.Count(one => one.Text is not null) < 2 || state.Caster == caster)
+                && (given.Count(one => one.Text is null) < 3 || state.Level == Number(given, 2))
                 && (name != "getownteamstatecountinrange" || each.Team == (who ?? caster).Team)),
             "haseffectwithspecificid" => Yes(who?.Lasting.Exists(each => each.Effect.Id == (int)first) == true),
             "haseffectwithactionid" => Yes(who?.Lasting.Exists(each => each.Effect.Action == (int)first) == true),
