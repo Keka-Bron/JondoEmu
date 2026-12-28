@@ -372,6 +372,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     private readonly Dictionary<long, int> _lastCast = [];
+    private readonly Dictionary<long, int> _spellOf = [];
     // A cast on a fighter follows it when it moves. Empty ground is still counted by cell.
     private readonly List<(long Spell, Cell Cell, Fighter? Target)> _casts = [];
     private int _turns;
@@ -391,8 +392,15 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         MovementPoints -= spell.MovementCost;
         WakfuPoints -= spell.WakfuCost;
         _lastCast[spell.Uid] = _turns;
+        if (!spell.IsItem)
+            _spellOf[spell.Uid] = spell.Id;
         _casts.Add((spell.Uid, cell, target));
     }
+
+    /// <summary>What it has cast, by the number of each spell: in which round it went last, and how many times in this turn.</summary>
+    public (IReadOnlyDictionary<int, int> LastRound, IReadOnlyDictionary<int, int> ThisTurn) CastsBy(int round) =>
+        (_lastCast.Where(each => _spellOf.ContainsKey(each.Key)).GroupBy(each => _spellOf[each.Key]).ToDictionary(same => same.Key, same => round - (_turns - same.Max(each => each.Value))),
+            _casts.Where(each => _spellOf.ContainsKey(each.Spell)).GroupBy(each => _spellOf[each.Spell]).ToDictionary(same => same.Key, same => same.Count()));
 
     public void StartTurn()
     {

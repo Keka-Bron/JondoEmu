@@ -19,6 +19,8 @@
     "FighterMove": { "opcode": 13106, "class": "cyL" },
     "FighterTurned": { "opcode": 13247, "class": "cyH" },
     "SpellCast": { "opcode": 12518, "class": "cyW" },
+    "SpellCastNotice": { "opcode": 13079, "class": "cyX" },
+    "SpellHistory": { "opcode": 12178, "class": "cyu" },
     "EffectExecution": { "opcode": 12545, "class": "cyT" },
     "EffectApplication": { "opcode": 13282, "class": "cyU" },
     "EffectRemoval": { "opcode": 12355, "class": "cyV" },

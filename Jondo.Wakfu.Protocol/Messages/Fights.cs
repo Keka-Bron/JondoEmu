@@ -459,6 +459,44 @@ public sealed record FightItemUse(int FightId, int Number, long FighterId, int I
     }
 }
 
+/// <summary>
+/// Says that a spell went, besides drawing it: only from this does the client count it, and shows as used up what cannot go again
+/// in the turn, on the same target or until some turns later. It also writes who has cast what.
+/// </summary>
+public sealed record SpellCastNotice(int FightId, int Number, long CasterId, long SpellUid, int SpellId, int Level, Cell Target)
+    : FightAction(FightId, Number)
+{
+    public bool Critical { get; init; }
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(CasterId).Int(SpellId).Bool(Critical).Bool(false); // not missed
+        writer.Long(SpellUid).Int(SpellId).Short(Level);
+        Target.Write(writer);
+    }
+}
+
+/// <summary>Everything a fighter has cast that still counts, for a client that was not there: in what round each spell went last, and how many times in this turn.</summary>
+public sealed record SpellHistory(int FightId, long FighterId, IReadOnlyDictionary<int, int> LastRound, IReadOnlyDictionary<int, int> ThisTurn)
+    : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        const int perSpell = 2 * sizeof(int), lists = 4;
+        writer.Long(FighterId).Int(lists + perSpell * (LastRound.Count + ThisTurn.Count));
+        foreach (IReadOnlyDictionary<int, int> list in new[] { LastRound, ThisTurn })
+        {
+            writer.Byte(list.Count);
+            foreach (var (spell, number) in list)
+                writer.Int(spell).Int(number);
+        }
+
+        writer.Byte(0).Byte(0);                          // those on each target go by a number that only its own machine knows, and the objects
+    }
+}
+
 /// <summary>What an effect does to somebody at once, such as taking health away.</summary>
 /// <param name="Kind">The client's number for that kind of effect.</param>
 /// <param name="EffectUid">The row of its own table with that very effect.</param>

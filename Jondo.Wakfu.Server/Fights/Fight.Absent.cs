@@ -119,6 +119,13 @@ public sealed partial class Fight
         {
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
+        foreach (Fighter mine in _fighters.Where(each => each.Who.Client == client && !each.Gone))
+        {
+            var (last, now) = mine.CastsBy(Round);
+            if (last.Count > 0)
+                Tell(new SpellHistory(Id, mine.Id, last, now), only: client);
+        }
+
         if (own)
             OfferBonus(Current!);
     });

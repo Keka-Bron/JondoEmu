@@ -288,4 +288,79 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
         Assert.Equal(me.Id, Assert.Single((await over.Task).Winners).Id);
         Assert.Equal(4, right);                          // a hundred of health, and twenty-five in each good blow
     }
+
+    /// <summary>The client counts the uses of a spell by a message of its own, and not by the one that draws it.</summary>
+    [Fact]
+    public async Task Each_cast_is_told_twice_to_be_drawn_and_to_be_counted_and_whoever_comes_back_is_told_them_all()
+    {
+        SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 5);
+        FightSpell hit = SpellRunTests.Spell(blow) with { PerTurn = 1 }, item = hit with { Uid = 77, IsItem = true };
+        Fight fight = Against(Me() with { Spells = [hit], Weapons = [item] }, Bag());
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        Fighter me = fight.Fighters[0], bag = fight.Fighters[1];
+        me.Cell = new Cell(bag.Cell.X - 2, bag.Cell.Y, 0);
+        _told.Clear();
+        Assert.True(fight.Cast(me, hit, bag.Cell));
+        Assert.False(fight.Cast(me, hit, bag.Cell));
+        Assert.True(fight.Cast(me, item, bag.Cell));     // the number of an item is no number of a spell
+        int drawn = _told.FindIndex(each => each is SpellCast), counted = _told.FindIndex(each => each is SpellCastNotice);
+        Assert.Equal(drawn + 1, counted);                // before anything of it is done: who is on the cell is who it counts for
+        SpellCastNotice notice = Assert.Single(_told.OfType<SpellCastNotice>());
+        Assert.Equal((me.Id, hit.Uid, hit.Id, hit.Level, bag.Cell), (notice.CasterId, notice.SpellUid, notice.SpellId, notice.Level, notice.Target));
+        var (last, now) = me.CastsBy(3);
+        Assert.Equal((new KeyValuePair<int, int>(hit.Id, 3), new KeyValuePair<int, int>(hit.Id, 1)), (Assert.Single(last), Assert.Single(now)));
+        me.StartTurn();
+        (last, now) = me.CastsBy(4);
+        Assert.Equal(new KeyValuePair<int, int>(hit.Id, 3), Assert.Single(last));
+        Assert.Empty(now);
+
+        var writer = new WireWriter();
+        (notice with { FightId = 1, Number = 2 }).Write(writer);
+        Assert.Equal(new WireWriter().Int(1).Int(2).Int(-1).Long(me.Id).Int(hit.Id).Bool(false).Bool(false).Long(hit.Uid).Int(hit.Id).Short(hit.Level)
+            .Int(bag.Cell.X).Int(bag.Cell.Y).Short(0).ToArray(), writer.ToArray());
+        writer = new WireWriter();
+        new SpellHistory(1, me.Id, last, last).Write(writer);
+        Assert.Equal(new WireWriter().Int(1).Long(me.Id).Int(20).Byte(1).Int(hit.Id).Int(3).Byte(1).Int(hit.Id).Int(3).Byte(0).Byte(0).ToArray(), writer.ToArray());
+    }
+
+    /// <summary>
+    /// Ledges of real worlds: a step may be of up to four of altitude, as in the client (eKt.bvd), and a walk that is refused is
+    /// always answered with where the fighter is, for until then its client takes no other walk (dbZ.ffP).
+    /// </summary>
+    [Fact]
+    public async Task A_step_over_a_ledge_is_walked_and_a_refused_walk_is_answered()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int astrub = 527;
+        var maps = new WorldMaps(folder);
+        (Arena Arena, Cell Low, Cell High)? found = null;
+        for (int x = -200; x < 200 && found is null; x += 15)
+            for (int y = -200; y < 200 && found is null; y += 15)
+                if (maps.Nearest(astrub, x, y, 3) is { } middle && new Arena(middle, maps) is { Count: > 150 } arena)
+                    foreach (Cell low in arena.All)
+                        if (arena.Around(low).Cast<Cell?>().FirstOrDefault(next => next!.Value.Altitude - low.Altitude is 3 or 4) is { } high)
+                            found = (arena, low, high);
+        Assert.NotNull(found);
+        var (ground, from, to) = found.Value;
+        var fight = new Fight(1, ground, [Me() with { Place = new Place(astrub, from.X, from.Y, from.Altitude) }],
+            [Bag() with { Place = new Place(astrub, to.X, to.Y, to.Altitude) }], _clock, _ => Task.CompletedTask)
+            { Lots = new Random(1), Overheard = _told.Add, Burying = TimeSpan.Zero };
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        Fighter me = fight.Fighters[0], bag = fight.Fighters[1];
+        bag.Cell = ground.Nearest(from).Last();
+        me.Cell = from;
+        int points = me.MovementPoints;
+        await fight.WalkAsync(_player, [to]);
+        Assert.Equal((to, points - 1), (me.Cell, me.MovementPoints));
+        await fight.WalkAsync(_player, [from]);          // and down again
+        Assert.Equal((from, points - 2), (me.Cell, me.MovementPoints));
+
+        _told.Clear();
+        await fight.WalkAsync(_player, [bag.Cell]);
+        FighterPlaced stays = Assert.IsType<FighterPlaced>(Assert.Single(_told));
+        Assert.Equal((me.Id, from), (stays.FighterId, stays.Cell));
+    }
 }

@@ -213,7 +213,7 @@ public sealed partial class Fight
     /// <summary>Whether somebody has room for the whole of its body with its middle on a cell; what it takes now is no hindrance.</summary>
     /// <param name="leaving">Somebody that goes away at the same time.</param>
     internal bool HasRoom(Fighter who, Cell cell, Fighter? leaving = null) => who.Radius == 0 ? leaving is null ? IsFree(cell) : IsFreeFor(cell, null, leaving)
-        : who.Body(cell).All(each => Arena.At(each.X, each.Y) is { } part && Math.Abs(part.Altitude - cell.Altitude) <= Arena.Climb && IsFreeFor(part, who, leaving));
+        : who.Body(cell).All(each => Arena.At(each.X, each.Y) is { } part && Math.Abs(part.Altitude - cell.Altitude) <= Arena.Uneven && IsFreeFor(part, who, leaving));
 
     /// <summary>The cell of the body of somebody that is the nearest to another one: where a blow finds it first.</summary>
     internal Cell NearestOf(Fighter who, Cell from) => who.Radius == 0 ? who.Cell
@@ -450,9 +450,15 @@ public sealed partial class Fight
     public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
     {
         if (Mine(client) is not { } fighter || path.Count == 0)
+        {
+            StayPut(client);
             return;
+        }
+
         List<Cell> way = path[0] == fighter.Cell ? [.. path] : [fighter.Cell, .. path];
-        if (Walk(fighter, way) && Current is { Alive: false })
+        if (!Walk(fighter, way))
+            StayPut(client);
+        else if (Current is { Alive: false })
             EndTurn();
     });
 
@@ -549,6 +555,16 @@ public sealed partial class Fight
                 EndTurn();
         });
         return gone;
+    }
+
+    /// <summary>
+    /// A client that has asked for a walk takes no other until it is told of one, or of where its fighter is (ffP and ffQ of dbZ, and
+    /// aVz, in the client): without this a refused step leaves it standing for the rest of the turn.
+    /// </summary>
+    private void StayPut(WakfuConnection client)
+    {
+        if ((OwnsTurn(client) ? Current : FighterOf(client)) is { Gone: false } fighter)
+            Tell(new FighterPlaced(Id, fighter.Id, fighter.Cell), only: client);
     }
 
     /// <summary>Walks as much of a way as can be walked; false when it cannot even start.</summary>
@@ -716,6 +732,8 @@ public sealed partial class Fight
             fighter.Direction = Towards(fighter.Cell, target);
         Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
+        if (!spell.IsItem)
+            Tell(new SpellCastNotice(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         try
         {
