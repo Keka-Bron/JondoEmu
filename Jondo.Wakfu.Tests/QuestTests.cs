@@ -416,6 +416,32 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(lists.Values, list => list.Entries.Any(entry => entry.Rate is > 0 and <= 1));
     }
 
+    [Theory]
+    [InlineData(2137, 4229, 89)]
+    [InlineData(2138, 4230, 27)]
+    [InlineData(2139, 4231, 65)]
+    public void Astrub_dungeon_contracts_require_each_lower_contract_on_the_same_board(int id, int goal, int dungeon)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        Quest contract = book.Quests[id];
+        Assert.Equal(3, contract.ContractRank);
+        Assert.Equal(goal, Assert.Single(contract.Goals).Id);
+        Assert.Equal(dungeon, book.Content.Goals[goal].Dungeon);
+
+        var log = new QuestLog();
+        foreach (Quest quest in book.Quests.Values.Where(q => q.Category is 237 or 238 or 239 && q.Id != id))
+            log.Finished[quest.Id] = 1;
+        Assert.True(book.Unlocked(id, log));
+        foreach (Quest required in book.Quests.Values.Where(q => q.Category == contract.Category && q.Id != id))
+        {
+            log.Finished.Remove(required.Id);
+            Assert.False(book.Unlocked(id, log));
+            log.Finished[required.Id] = 1;
+        }
+    }
+
     [Fact]
     public void Contracts_come_from_their_boards_and_the_tour_of_astrub_after_the_arrival()
     {
