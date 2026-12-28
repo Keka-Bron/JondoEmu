@@ -66,7 +66,7 @@ public sealed record GuildMissionListenStopRequest() : GameRequest;
 public sealed record GuildMissionListenStopResponse() : GameResponse;
 public sealed record GuildMissionNotificationEvent(int MissionId) : GameEvent;
 public sealed record GuildMissionUpdatedEvent(GuildMission? Mission) : GameEvent;
-public sealed record GuildMissionPool(IReadOnlyList<GuildMission> Missions);
+public sealed record GuildMissionPool(IReadOnlyList<GuildMission> Missions, IReadOnlyList<GuildMission> EventMissions);
 public sealed record GuildMission(string Uuid, IReadOnlyList<GuildMissionSubscriber> Subscribers,
     int MissionId, GuildMissionObjective? Objective);
 public sealed record GuildMissionSubscriber(bool Connected, string PlayerName, int BreedId, int Level,

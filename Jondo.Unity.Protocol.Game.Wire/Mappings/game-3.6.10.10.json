@@ -13922,7 +13922,8 @@
     "jdf": {
       "name": "GuildMissionPool",
       "fields": {
-        "fsui": "Missions"
+        "fsui": "Missions",
+        "fsuk": "EventMissions"
       }
     },
     "jdk": {

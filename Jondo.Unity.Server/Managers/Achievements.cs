@@ -937,6 +937,9 @@ namespace Jondo.Unity.Server.Managers
                 // A world event going on (WorldEvents): «WE=230», Osavora's Repos.
                 "WE" => WorldEvents.IsActive((int)key, new DateTimeOffset(Almanax.Clock())) ? 1 : 0,
 
+                "Nf" when key == FossilAmber.Mission =>
+                    FossilAmber.Available(S.CharacterId, new DateTimeOffset(QuestLog.Clock())) ? 0 : 1,
+
                 // Keep Sv unresolved until its world-quest event ID and state are mapped; guessing
                 // here could turn the Grozilla and Grasmera door requirement into a false match.
                 "Sv" => null,

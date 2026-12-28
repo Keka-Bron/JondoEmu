@@ -18,7 +18,7 @@ namespace Jondo.Unity.Server.Managers
     /// The capture «muchas acciones en mi gremio como líder» chooses tier 1 with no preferences and
     /// gets twelve: five regulations, three dungeons, two anomalies, a dream and a guild contract,
     /// of ranks 1 to 5 -- super categories 1 to 5. Its eight «Eventos» (super category 6) travel in
-    /// another field and follow the game's live events, which this server does not run.
+    /// another field and follow the game's live events, outside the ordinary draw.
     /// </para>
     /// <para>
     /// The preferences are the jgs: f1 the super categories, f2 the ranks. Read in Ghidra:
@@ -175,6 +175,13 @@ namespace Jondo.Unity.Server.Managers
                 pool.RemoveAt(at);
             }
             return drawn;
+        }
+
+        internal static IReadOnlyList<Drawn> ForPanel(long guildId, DateTimeOffset when)
+        {
+            var regular = Of(guildId, when);
+            var amber = FossilAmber.Offer(guildId, when);
+            return amber == null ? regular : regular.Append(amber).ToArray();
         }
 
         /// <summary>
