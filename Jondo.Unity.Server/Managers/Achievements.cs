@@ -144,7 +144,7 @@ namespace Jondo.Unity.Server.Managers
             // them, with who did it (the captured lists name up to four different characters). The
             // character's own row is preferred, then a paid one. One another character did is still
             // his to earn and be paid for (AchievementLog.Owner), as the game has had it since 2.45:
-            // only the items of the Donjons, Monstres and Événements ones are paid once per account.
+            // dungeon, monster, event and seasonal Ovaton items are paid once per account.
             long account = DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
             var rowsOf = account != 0
                 ? DatabaseManager.LoadAccountAchievements(account)
@@ -754,7 +754,7 @@ namespace Jondo.Unity.Server.Managers
                 owed.AddRange(log.Unclaimed().Where(Mine).OrderBy(i => i));
             }
 
-            // The items of the Donjons, Monstres and Événements ones are paid once per account: those
+            // For categories that pay items once per account, those
             // another character of it has already taken are not paid again.
             HashSet<int>? takenByOthers = null;
             bool ItemsTaken(int id)

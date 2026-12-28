@@ -143,8 +143,20 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(own.Check(made.Id).Earned);
         }
 
+        [Fact]
+        public void Ovaton_milestones_pay_once_without_changing_league_rewards()
+        {
+            if (!Available) return;
+            var book = new AchievementCatalogue();
+            var milestones = book.InCategory(153);
+            Assert.Equal(9, milestones.Count);
+            Assert.All(milestones, a => Assert.True(book.PaysItemsOncePerAccount(a.Id)));
+            Assert.NotEmpty(book.InCategory(152));
+            Assert.All(book.InCategory(152), a => Assert.False(book.PaysItemsOncePerAccount(a.Id)));
+        }
+
         /// <summary>
-        /// The items of the Donjons, Monstres and Événements achievements are paid once per account,
+        /// The items of the Donjons, Monstres, Événements and seasonal Ovaton achievements are paid once per account,
         /// the rest -- the quests' Dofus among them -- to every character (#196).
         /// </summary>
         [Fact]
