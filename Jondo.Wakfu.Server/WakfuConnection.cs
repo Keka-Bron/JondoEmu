@@ -91,6 +91,7 @@ public sealed class WakfuConnection
 
     /// <summary>Where the last one it has talked to is.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
+    internal (long Character, World.Place At, int Reply)? Boarding { get; set; }
     public World.Place TalksTo { get; set; }
 
     /// <summary>The emote it is doing; null when none.</summary>
@@ -143,6 +144,7 @@ public sealed class WakfuConnection
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         ModuleOffer = null;
+        Boarding = null;
         ModeratorId = null;
         StaffMode = false;
         ShopVisit++;

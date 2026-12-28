@@ -126,8 +126,29 @@ public sealed class HeroTests : IAsyncLifetime
             _store.Storage.Quests.Save(id, journal);
         }
         using var client = await EnterWithHeroAsync();
-        await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(1729).Int(7990).ToArray());
-        await client.WaitForAsync("DialogStep");
+        var skipper = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 527 && pair.Item.Dialog == 1729);
+        async Task OfferAsync()
+        {
+            await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - skipper.Index).Long(1).ToArray());
+            Assert.Equal(1729, (await client.WaitForAsync("DialogOpen")).Int());
+            await AnswerAsync(1729, 7990, 3206);
+        }
+        async Task AnswerAsync(int dialog, int reply, int next)
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+            Assert.Equal(next, (await client.WaitForAsync("DialogStep")).Int());
+        }
+
+        await AnswerAsync(3206, 7954, DialogStep.End);
+        await OfferAsync();
+        await AnswerAsync(3206, 7955, DialogStep.End);
+        await AnswerAsync(3206, 7954, DialogStep.End);
+        await SettleAsync(client);
+        Assert.False(_store.Storage.Quests.Of(_first).Finished.ContainsKey(2676));
+        Assert.Equal(527, Of(Player).Character!.Place.World);
+        await OfferAsync();
+        await AnswerAsync(3206, 7954, DialogStep.End);
         await SettleAsync(client);
         Assert.True(_store.Storage.Quests.Of(_first).Finished.ContainsKey(2676));
         Assert.Equal(eligible, _store.Storage.Quests.Of(_hero).Finished.ContainsKey(2676));

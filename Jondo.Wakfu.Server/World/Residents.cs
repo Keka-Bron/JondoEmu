@@ -290,6 +290,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         handlers["DialogCloseRequest"] = (client, _) =>
         {
             client.ModuleOffer = null;
+            client.Boarding = null;
             return Task.CompletedTask;
         };
     }
@@ -312,6 +313,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public void Forget(WakfuConnection client)
     {
         client.ModuleOffer = null;
+        client.Boarding = null;
         lock (_playing)
             _playing.Remove(client);
         _waiting.Remove(client);
@@ -629,6 +631,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private async Task TalkAsync(WakfuConnection client, WireReader body)
     {
         client.ModuleOffer = null;
+        client.Boarding = null;
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
@@ -658,6 +661,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy });
             }
         }
+        if (dialog == 1729)
+            client.Boarding = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, 0);
         if (dialog != 0)
             await client.SendAsync(new DialogOpen(dialog, id));
         await quests.TalkedAsync(client, npc.Kind);
@@ -687,6 +692,27 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        var boarding = client.Boarding;
+        client.Boarding = null;
+        if (allowed && request.DialogId is 1729 or 3206 or 3207)
+        {
+            // The final confirmation has no condition of its own. Recheck the
+            // original travel option for every journal before granting passage.
+            int origin = request.DialogId switch { 3206 => 7990, 3207 => 7991, _ => 0 };
+            if (boarding is not { } ticket || client.Character is not { } passenger
+                || ticket.Character != passenger.Id || ticket.Reply != origin
+                || passenger.Place.World != ticket.At.World || passenger.Place.Copy != ticket.At.Copy
+                || Math.Abs(passenger.Place.X - ticket.At.X) > Earshot || Math.Abs(passenger.Place.Y - ticket.At.Y) > Earshot)
+                allowed = false;
+            else if (origin != 0)
+            {
+                reply = _dialogs[1729].Replies.FirstOrDefault(option => option.Id == origin);
+                allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) == true;
+            }
+            else if (request.ReplyId is 7990 or 7991)
+                client.Boarding = (ticket.Character, ticket.At, request.ReplyId);
+        }
+
         var module = client.ModuleOffer;
         client.ModuleOffer = null;
         if (request is { DialogId: 4105, ReplyId: 10270 })
