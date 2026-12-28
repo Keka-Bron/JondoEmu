@@ -184,6 +184,20 @@ Dans la session locale 20261228-204421-4388, les trois personnages acceptent la 
 
 Après correction, la réponse 6534 consomme l’unique sacoche du groupe et valide l’objectif 4136. C’est la fin de la quête 2048 qui donne le crédit 4076. Reprise avant la remise dans 20261228-205907-43140 (v2 à v4). Les journaux des trois personnages confirment la fin de 2048 et 2015 et le début de 2018 « Enseignement ».
 
+## Tati Hacheum et la confection du harnachement
+
+Dans la session 20261228-205907-43140, « Enseignement » se termine chez Melmac (v11 à v14). En approchant de l’atelier, le groupe terminait « Tati Hacheum » sans lui parler (v15). Le client exige que la quête soit encore en cours pour présenter les réponses 6509 et 6510.
+
+Après correction, dans 20261228-211324-34644, la quête reste active devant Tati puis se termine à la réponse 6510 pour les trois personnages (v4 à v9). Alizane récolte 28 chardons (v16 à v34) puis fabrique cinq poudres à canoon au Grand Atelier d’Herboriste (v35 à v40). La recette 2227 du client consomme au total 25 chardons et 5 humus.
+
+L’ouverture du dialogue conserve les cinq poudres (v41). Seule la réponse 6514 les remet et valide « Confection d’un harnachement » pour les trois personnages (v42). La conversation suivante valide « Une selle et des rênes » (v43 à v45). Chaque personnage reçoit l’objet de quête 18631 et démarre « Éleveur en herbe ».
+
+## Retour auprès de Melmac
+
+Dans 20261228-211324-34644, la réponse 6518 valide « Éleveur en herbe » pour les trois personnages (v53 et v54). La quête 2027 donne de l’expérience. Le client attribue la dragodinde à la quête 2013, pas une deuxième fois au retour.
+
+Limite observée en v56 et v57 : le dernier texte reste affiché sans réponse cliquable. La seule réponse du dialogue 2715, « Génial ! », exige dans les données du client que 2013 ou 5594 soit en cours. La touche Échap ferme le dialogue (v58).
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

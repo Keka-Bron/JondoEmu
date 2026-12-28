@@ -217,6 +217,22 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Tati_requires_the_saddle_dialogue_then_one_shared_powder_delivery()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(4087, book.ByWorld[527]);
+        Assert.Equal(4087, book.Content.Ends[6510]);
+        Assert.DoesNotContain(4099, book.ByTalk[2777]);
+        var delivery = people.Deeds[6514];
+        Assert.Equal(5, delivery.Takes[8414]);
+        Assert.Equal(4099, Assert.Single(delivery.Goals));
+        Assert.Equal(4101, book.Content.Ends[6517]);
+    }
+
+    [Fact]
     public void Jenrys_book_requires_returning_the_satchel_before_learning_credit()
     {
         if (MapTests.Client is not { } folder)
