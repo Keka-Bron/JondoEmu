@@ -74,6 +74,77 @@ public sealed class HeroTests : IAsyncLifetime
         return client;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Board_contracts_use_each_following_heros_level_and_journal(bool eligible)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int contract = 2143;
+        var leader = _store.Of(Player).Single(c => c.Id == _first);
+        _store.Save(leader with { Place = new Place(527, 16, 47, 0) });
+        if (!eligible)
+            _store.Save(_store.Of(Player).Single(c => c.Id == _hero) with { Experience = 0 });
+        long absent = Keep(Player, "Reselda", 8, 100_000, Here);
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("QuestTakeRequest", WorldChannel, new WireWriter().Int(contract).Long(_first).Bool(true).ToArray());
+        var received = new HashSet<long>();
+        while (received.Count < (eligible ? 2 : 1))
+        {
+            var started = await client.WaitForAsync("QuestStarted");
+            long who = started.Long();
+            if (started.Int() == contract)
+                Assert.True(received.Add(who));
+        }
+        await SettleAsync(client);
+        Assert.Contains(_first, received);
+        Assert.Equal(eligible, received.Contains(_hero));
+        Assert.True(_store.Storage.Quests.Of(_first).Started.ContainsKey(contract));
+        var journal = _store.Storage.Quests.Of(_hero);
+        Assert.Equal(eligible, journal.Started.ContainsKey(contract));
+        Assert.True(journal.Started.ContainsKey(Errand));
+        Assert.False(_store.Storage.Quests.Of(absent).Started.ContainsKey(contract));
+    }
+
+    [Fact]
+    public async Task Inspecting_a_guard_post_shows_one_bubble_and_rewards_each_eligible_hero_once()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int contract = 2144;
+        var leader = _store.Of(Player).Single(c => c.Id == _first);
+        _store.Save(leader with { Place = new Place(527, 73, -1, 0) });
+        foreach (long id in new[] { _first, _hero })
+            _store.Storage.Quests.Save(id, new QuestLog
+            {
+                Started = { [contract] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
+                Goals = { 4247, 4248, 4249 }
+            });
+        using var client = await EnterWithHeroAsync();
+        async Task InspectAsync(int script)
+        {
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(24075).Short(573).Short(0).ToArray());
+            WireReader message = await client.WaitForAsync("ElementScript");
+            Assert.Equal((24075L, script), (message.Long(), message.Int()));
+            await SettleAsync(client);
+        }
+
+        await InspectAsync(1506);
+        foreach (long id in new[] { _first, _hero })
+        {
+            QuestLog journal = _store.Storage.Quests.Of(id);
+            Assert.Contains(4246, journal.Goals);
+            Assert.True(journal.Finished.ContainsKey(contract));
+        }
+        var rewarded = _store.Of(Player).ToDictionary(c => c.Id, c => c.Experience);
+        Assert.True(rewarded[_first] > leader.Experience);
+        Assert.True(rewarded[_hero] > 50_000);
+        await InspectAsync(2638);
+        foreach (var character in _store.Of(Player))
+            Assert.Equal(rewarded[character.Id], character.Experience);
+    }
+
     private static Task AskAsync(FakeClient client, long id) => client.SayAsync("HeroLeadRequest", WorldChannel, new WireWriter().Long(id).ToArray());
 
     private static async Task<int> AnswerAsync(FakeClient client, long id)

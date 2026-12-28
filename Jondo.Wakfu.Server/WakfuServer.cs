@@ -173,6 +173,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         _fights.HeroEarnsAsync = heroes.EarnAsync;
         _builds.HeroesOf = heroes.With;
+        _quests.HeroesOf = heroes.With;
         _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);

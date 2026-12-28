@@ -7,16 +7,40 @@ using Jondo.Wakfu.Protocol.Wire;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>One client on the wire.</summary>
-public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
+public sealed class WakfuConnection
 {
-    private readonly NetworkStream _stream = client.GetStream();
+    private readonly TcpClient _client;
+    private readonly ProtocolProfile _profile;
+    private readonly NetworkStream _stream;
+    private readonly WakfuConnection? _leader;
+
+    public WakfuConnection(TcpClient client, ProtocolProfile profile)
+    {
+        (_client, _profile, _stream) = (client, profile, client.GetStream());
+        RemoteIp = AddressOf(client.Client.RemoteEndPoint);
+        LocalIp = AddressOf(client.Client.LocalEndPoint);
+    }
+
+    // A follower has an independent character, inventory and journal. Never swap
+    // the leader while a quest awaits a database write or sends a notification.
+    internal WakfuConnection(WakfuConnection leader, Characters.WakfuCharacter hero,
+        Items.Belongings? bags, Quests.QuestLog journal)
+    {
+        _leader = leader;
+        (_client, _profile, _stream) = (leader._client, leader._profile, leader._stream);
+        (RemoteIp, LocalIp) = (leader.RemoteIp, leader.LocalIp);
+        (Account, Character, Belongings, Quests, Run) = (leader.Account, hero, bags, journal, leader.Run);
+    }
+
+    internal bool IsFollower => _leader is not null;
+
     private readonly SemaphoreSlim _writing = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
 
-    public string RemoteIp { get; } = AddressOf(client.Client.RemoteEndPoint);
+    public string RemoteIp { get; }
 
     /// <summary>The address the client reached us by, so the world can be told to it as the same one.</summary>
-    public string LocalIp { get; } = AddressOf(client.Client.LocalEndPoint);
+    public string LocalIp { get; }
 
     public ClientVersion? Version { get; set; }
 
@@ -131,7 +155,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public bool Lost { get; set; }
 
     /// <summary>Cuts the link: the same player has come in by another one.</summary>
-    public void HangUp() => client.Close();
+    public void HangUp() => _client.Close();
 
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
@@ -141,6 +165,18 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     {
         if (Lost)
             return;
+        if (_leader is { } leader)
+        {
+            // Only account-wide and character-addressed updates belong on the shared
+            // transport. The leader alone plays scenes and operates the open windows.
+            if (message is InventoryChanges changes)
+                await leader.SendAsync(new HeroInventoryChanges(Character!.Id, changes.Changes), stop);
+            else if (message is QuestStarted or QuestGoalDone or QuestCount or QuestVariable or QuestDone
+                or QuestFailed or QuestAnew or QuestFollowed or ExperienceGain or SpellsLearned
+                or PurseChanged or QuestItemChanges or AccountItemChanged)
+                await leader.SendAsync(message, stop);
+            return;
+        }
         IEnumerable<IToClient>? apart = message switch
         {
             InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
@@ -156,7 +192,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
         var writer = new WireWriter();
         message.Write(writer);
-        byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());
+        byte[] frame = Frames.ToClient(_profile.OpcodeOf(message), writer.ToArray());
 
         await _writing.WaitAsync(stop);
         try

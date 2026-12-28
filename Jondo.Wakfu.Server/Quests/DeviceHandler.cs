@@ -35,7 +35,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         handlers["QuestTakeRequest"] = (client, body) =>
         {
             QuestTakeRequest asked = QuestTakeRequest.Read(body);
-            return quests.IsShared(client, asked) ? quests.AnswerAsync(client, asked) : asked.Takes ? TakeAsync(client, asked.Quest) : Task.CompletedTask;
+            return quests.IsShared(client, asked) ? quests.AnswerAsync(client, asked) : asked.Takes ? quests.WithHeroesAsync(client, member => TakeAsync(member, asked.Quest)) : Task.CompletedTask;
         };
         handlers["ElementActionRequest"] = (client, body) => ActAsync(client, ElementActionRequest.Read(body));
     }
@@ -66,7 +66,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         {
             if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
                 await Did(client, element, done.Id);
-            await quests.UsedAsync(client, element.Id);
+            await quests.WithHeroesAsync(client, member => quests.UsedAsync(member, element.Id));
         }
     }
 
@@ -121,10 +121,27 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
         ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
         log($"character {character.Id} does action {action.Id}");
-        foreach (ActivableStep step in chosen.Steps.Where(step => questions.Holds(step.When)).ToList())
+        // A shared action has one visual effect and one price. Evaluate the quest
+        // conditions separately, including the case where the leader inspected it earlier.
+        var steps = chosen.Steps.Where(step => questions.Holds(step.When)).ToList();
+        foreach (ActivableStep step in steps)
             await StepAsync(client, elementId, step);
+        if (!action.TakesItem && action.Kamas == 0 && action.Item == 0)
+            foreach (var member in quests.Followers(client))
+                if (quests.QuestionsOf(member) is { } own && own.Holds(chosen.When))
+                    foreach (var step in chosen.Steps.Where(s => own.Holds(s.When)).ToList())
+                    {
+                        if (step.Effect == ActivableEffect.Quest)
+                            await StepAsync(member, elementId, step);
+                        else if (step.Effect == ActivableEffect.Script && !IsInspectionFallback(step.Id))
+                            await quests.DoneAsync(member, step.Goals);
+                    }
         return action;
     }
+
+    // These scripts show the negative response, whose inverted criterion also
+    // mentions the objective. It must never count as a successful inspection.
+    private static bool IsInspectionFallback(int id) => id is >= 2638 and <= 2641;
 
     private async Task StepAsync(WakfuConnection client, long elementId, ActivableStep step)
     {
@@ -132,11 +149,11 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         switch (step.Effect)
         {
             case ActivableEffect.Script:
-                // The three sanctuary frescos display a page locally. Other scripts may require
-                // extra parameters or server-side state and must not be sent indiscriminately.
-                if (step.Id is 467 or 470 or 471)
+                // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
+                if (step.Id is 467 or 470 or 471 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
-                await quests.DoneAsync(client, step.Goals);
+                if (!IsInspectionFallback(step.Id))
+                    await quests.DoneAsync(client, step.Goals);
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
                 await worlds.TravelAsync(client, place);

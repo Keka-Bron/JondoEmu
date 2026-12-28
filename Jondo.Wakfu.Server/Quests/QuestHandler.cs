@@ -11,6 +11,24 @@ namespace Jondo.Wakfu.Server.Quests;
 public sealed partial class QuestHandler(
     IWakfuQuests store, IWakfuCharacters characters, ItemHandler items, LooksHandler looks, QuestContent content, TimeProvider clock, Action<string> log)
 {
+    internal Func<WakfuConnection, IReadOnlyList<WakfuCharacter>> HeroesOf { get; set; } = _ => [];
+
+    internal IEnumerable<WakfuConnection> Followers(WakfuConnection leader)
+    {
+        if (leader.IsFollower || leader.Character is not { } main || leader.Account?.Id != main.AccountId)
+            yield break;
+        foreach (var hero in HeroesOf(leader))
+            if (hero.Id != main.Id && hero.AccountId == main.AccountId)
+                yield return new WakfuConnection(leader, hero, items.Of(hero), store.Of(hero.Id));
+    }
+
+    internal async Task WithHeroesAsync(WakfuConnection client, Func<WakfuConnection, Task> action)
+    {
+        await action(client);
+        foreach (var member in Followers(client))
+            await action(member);
+    }
+
     /// <summary>What each monster gives by itself is so many hundredths of this reward.</summary>
     private const int Hundredths = 100;
 
@@ -215,7 +233,8 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Somebody has been talked to.</summary>
-    public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));
+    public Task TalkedAsync(WakfuConnection client, int kind) =>
+        WithHeroesAsync(client, member => DoAsync(member, book => book.ByTalk[kind].Select(goal => (goal, 1))));
 
     /// <summary>Something has been said to somebody: it may give a quest, or be what one asked for.</summary>
     public async Task RepliedAsync(WakfuConnection client, int reply)
@@ -230,7 +249,10 @@ public sealed partial class QuestHandler(
     private const int OfGuilds = 149;
 
     /// <summary>Those monsters have been beaten.</summary>
-    public async Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
+    public Task BeatenAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight) =>
+        WithHeroesAsync(client, member => BeatenByAsync(member, kinds, fight));
+
+    private async Task BeatenByAsync(WakfuConnection client, IReadOnlyList<int> kinds, FightFacts fight)
     {
         if (client.SkipsStories)
             return;
@@ -243,7 +265,10 @@ public sealed partial class QuestHandler(
     /// <summary>The boss of a dungeon has been beaten.</summary>
     /// <param name="first">Whether it fell before all the others.</param>
     /// <param name="last">Whether it fell after them.</param>
-    public async Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight)
+    public Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight) =>
+        WithHeroesAsync(client, member => ClearedByAsync(member, dungeon, first, last, fight));
+
+    private async Task ClearedByAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight)
     {
         if (client.Run is { Competitive: true } run && run.Dungeon.Id == dungeon
             && client.Quests is { } logbook && logbook.Started.ContainsKey(3874)
@@ -276,7 +301,9 @@ public sealed partial class QuestHandler(
     public Task EmotedAsync(WakfuConnection client, int emote) => DoAsync(client, book => book.ByEmote[emote].Select(goal => (goal, 1)));
 
     /// <summary>A character is somewhere else, or of another level.</summary>
-    public async Task ArrivedAsync(WakfuConnection client)
+    public Task ArrivedAsync(WakfuConnection client) => WithHeroesAsync(client, ArriveOneAsync);
+
+    private async Task ArriveOneAsync(WakfuConnection client)
     {
         if (client.SkipsStories || client.Character is not { Place: var place } character)
             return;
@@ -336,6 +363,9 @@ public sealed partial class QuestHandler(
         if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.GetValueOrDefault(quest) is not { } what
             || QuestionsOf(client) is not { } questions || questions.Has(quest) || !Book.Unlocked(quest, quests) || !questions.Holds(what.When))
             return false;
+        if (client.IsFollower && (what.Category == OfGuilds ||
+            (what.ContractRank > 0 && what.Level > Experience.LevelAt(character.Experience))))
+            return false;
         if (what.Category == OfGuilds)
         {
             if (client.Guild.Id == 0)
@@ -353,7 +383,7 @@ public sealed partial class QuestHandler(
         if (quest == 5569)
             await DoAsync(client, book => quests.Finished.Keys.SelectMany(id => book.ByQuest[id])
                 .Where(goal => book.OfGoal[goal].Id == quest).Distinct().Select(goal => (goal, 1)));
-        await ArrivedAsync(client);                      // what it asks for may be done already
+        await ArriveOneAsync(client);                    // what it asks for may be done already
         return true;
     }
 
@@ -545,7 +575,7 @@ public sealed partial class QuestHandler(
             return;
         client.Character = client.Character! with { Experience = client.Character.Experience + earned };
         characters.Save(client.Character);
-        if (await Learning.TellAsync(client, client.Character, earned) > 0)
+        if (await Learning.TellAsync(client, client.Character, earned) > 0 && !client.IsFollower)
             await HealAsync(client);
     }
 }
