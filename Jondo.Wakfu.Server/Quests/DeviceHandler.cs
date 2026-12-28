@@ -64,7 +64,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await quests.UsedAsync(client, machine.Id);
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
         {
-            if (await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
+            if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
                 await Did(client, element, done.Id);
             await quests.UsedAsync(client, element.Id);
         }
@@ -91,7 +91,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => questions.Holds(step.When)))) : [];
 
     /// <returns>What has been done; null when it could not be.</returns>
-    private async Task<ActivableAction?> UseAsync(WakfuConnection client, ActivableAction? action)
+    private async Task<ActivableAction?> UseAsync(WakfuConnection client, long elementId, ActivableAction? action)
     {
         if (action is null || client is not { Character: { } character, Belongings: { } belongings, Account: { } account } || quests.QuestionsOf(client) is not { } questions
             || GroupsFor(client, action).ToList() is not { Count: > 0 } groups)
@@ -122,16 +122,20 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
         log($"character {character.Id} does action {action.Id}");
         foreach (ActivableStep step in chosen.Steps.Where(step => questions.Holds(step.When)).ToList())
-            await StepAsync(client, step);
+            await StepAsync(client, elementId, step);
         return action;
     }
 
-    private async Task StepAsync(WakfuConnection client, ActivableStep step)
+    private async Task StepAsync(WakfuConnection client, long elementId, ActivableStep step)
     {
         int Number(int at) => at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
         switch (step.Effect)
         {
             case ActivableEffect.Script:
+                // The three sanctuary frescos display a page locally. Other scripts may require
+                // extra parameters or server-side state and must not be sent indiscriminately.
+                if (step.Id is 467 or 470 or 471)
+                    await client.SendAsync(new ElementScript(elementId, step.Id));
                 await quests.DoneAsync(client, step.Goals);
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
