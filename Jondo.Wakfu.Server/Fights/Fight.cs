@@ -725,7 +725,6 @@ public sealed partial class Fight
     {
         Cell? cameFrom = CastFrom;
         CastFrom = OriginFor(fighter, spell, target);
-        fighter.Spend(spell, target, StandingAt(target));
         bool critical = spell.CriticalEffects.Count > 0 && Luck(fighter.Stat(FighterStat.CriticalHit));
         FightSpell? before = Casting;
         (Casting, _setOff) = (spell, 0);
@@ -735,13 +734,14 @@ public sealed partial class Fight
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         if (!spell.IsItem)
             Tell(new SpellCastNotice(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         try
         {
             (Cell, Fighter?) aimed = (target, StandingAt(target));
             Happening CastEvent(int id) => new(new HashSet<int> { id }, fighter, fighter)
                 { Aimed = aimed, Spell = spell, Critical = critical };
-            Raise(CastEvent(FightEvent.BeforeCast), Moment.Event);
+            Raise(CastEvent(FightEvent.BeforeCast), Moment.Event); // with all its points still, which the Hand of the Xelor counts
+            fighter.Spend(spell, target, aimed.Item2);
+            Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
             if (fighter.Alive && !fighter.Gone && !Over)
             {

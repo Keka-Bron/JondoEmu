@@ -410,6 +410,34 @@ public sealed class TriggerTests
         Assert.Equal(more ? bare * 14 / 10 : bare, Hurt());
     }
 
+    /// <summary>The Hand of the Xelor takes up to four action points, and gives back those it has taken when it kills.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(6)]
+    public void The_hand_of_the_xelor_gives_its_cost_back_when_it_kills(int points)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int xelor = 5, handId = 754;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell hand = spells.OfBreed(xelor, 200).Single(spell => spell.Id == handId) with { MinRange = 0, MaxRange = 19, InLineOnly = false, NeedsSight = false };
+        foreach (bool kills in new[] { true, false })
+        {
+            var (fight, me, one, _) = Met(hand, (3, 0), (9, 9));
+            foreach (var (state, level) in Breed.All(client)[xelor].States)
+                new SpellRun(fight, spells.Being(state, level)).Stand(me);
+            fight.Raise(FightEvent.TurnStart, me);
+            me.ActionPoints = points;
+            one.SetHealth(kills ? 1 : 10_000, true);
+            Assert.True(fight.Cast(me, hand, one.Cell));
+            Assert.Equal(!kills, one.Alive);
+            Assert.Equal(kills ? points : Math.Max(0, points - 4), me.ActionPoints);
+        }
+    }
+
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>
     [Fact]
     public void Points_that_come_for_a_turn_go_with_it()
