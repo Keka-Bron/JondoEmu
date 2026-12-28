@@ -72,7 +72,7 @@ public sealed partial class HeroesMod
             return Reply(200, new
             {
                 on = true,
-                aiPlayAvailable = true,
+                aiPlayAvailable = groups.AiAllowed,
                 aiPlayEnabled = groups.AiPlayEnabled(master.AccountId),
                 max = groups.Max,
                 connected = 1 + heroes.Count,

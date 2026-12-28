@@ -52,6 +52,18 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void With_lending_off_heroes_can_only_use_their_own_keys_or_keyrings()
+        {
+            _package.Configure(new { ShareDungeonKeys = false });
+            Assert.Null(Plan(M(1, 3), [M(2, 2), M(3, 0)], out int missing));
+            Assert.Equal(1, missing);
+            var plan = Plan(M(1, 3), [M(2, 2), M(3, 0, keyring: true, wantsKey: true)], out missing);
+            Assert.Equal(0, missing);
+            Assert.Equal(2, plan![2]);
+            Assert.Equal(0, plan[3]);
+        }
+
+        [Fact]
         public void A_hero_with_his_keyring_spends_no_key()
         {
             var plan = Plan(M(1, 0), new[] { M(2, 3, keyring: true), M(3, 0) }, out int missing);

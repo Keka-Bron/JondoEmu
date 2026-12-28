@@ -14,9 +14,10 @@ internal sealed partial class HeroGroups
         if (!companions.OwnsCharacter(master, heroId)) return "account";
 
         var group = Of(formerId);
+        foreach (var member in group.OfType<Member>()) SyncJobs(member);
         long lootTo = LootTo(formerId);
         var position = master.Position;
-        bool reload = settings.ReloadMapOnSwitch;
+        bool reload = _settings.ReloadMapOnSwitch;
         long[] held = parties.IsInParty(formerId)
             ? group.Select(h => h.CharacterId).Prepend(formerId).ToArray()
             : [];
@@ -52,6 +53,7 @@ internal sealed partial class HeroGroups
                 // Complete the group handover even if sending initial state to the client fails.
                 if (place >= 0 && master.CharacterId == heroId)
                 {
+                    foreach (var member in MembersOf(heroId)) StartJobTracking(member);
                     if (Connect(master, formerId) == "ok") PlaceAt(heroId, formerId, place);
                     if (lootTo != 0) SetLootTo(heroId, lootTo);
                 }
@@ -146,7 +148,7 @@ internal sealed partial class HeroGroups
 
     public IEnumerable<ICompanion> VisibleFollowers(ICharacterSession master, long mapId)
     {
-        if (master.CharacterId <= 0 || master.IsInFight) yield break;
+        if (!_settings.VisibleHeroes || master.CharacterId <= 0 || master.IsInFight) yield break;
         foreach (var hero in Of(master.CharacterId))
             if (!hero.Session.IsInFight && hero.Session.Position.MapId == mapId)
                 yield return hero;
@@ -161,6 +163,7 @@ internal sealed partial class HeroGroups
 
     public async Task JoinPartyAsync(ICharacterSession master)
     {
+        if (!_settings.AutoParty) return;
         foreach (var hero in Of(master.CharacterId))
         {
             int? party = parties.PartyOf(hero.CharacterId);
@@ -194,20 +197,24 @@ internal sealed partial class HeroGroups
             position = position with { CellId = NearestFree(position.CellId, cells, taken) };
         }
         hero.Session.Position = position;
-        movement.DiscoverZaap(hero.CharacterId, position.MapId);
-        await movement.DrawFollowerAsync(master, hero.Session);
+        if (_settings.SyncZaaps) movement.DiscoverZaap(hero.CharacterId, position.MapId);
+        if (_settings.VisibleHeroes) await movement.DrawFollowerAsync(master, hero.Session);
     }
 
     public Task MasterMovedAsync(ICharacterSession master, long mapLeft)
-        => MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight));
+        => MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight
+            && (_settings.FollowMaps || hero.Session.Position.MapId == master.Position.MapId)));
 
     private async Task MoveFollowersAsync(ICharacterSession master, long mapLeft, IEnumerable<ICompanion> followers)
     {
+        await DistributeHarvestAsync(master, mapLeft);
         foreach (var hero in followers)
         {
             if (mapLeft > 0 && mapLeft != master.Position.MapId)
                 await movement.RemoveActorAsync(mapLeft, hero.CharacterId);
             await ArriveAsync(master, hero);
+            if (hero is Member member) SyncJobs(member);
+            if (!_settings.SyncExploration) continue;
             try { await movement.UpdateAchievementsAsync(master, hero.Session); }
             catch (Exception ex) { log($"{hero.CharacterId}'s achievements could not be updated: {ex.Message}"); }
         }
@@ -216,6 +223,14 @@ internal sealed partial class HeroGroups
     public async Task MasterWalkedAsync(ICharacterSession master, IReadOnlyList<int> cells)
     {
         if (cells.Count == 0) return;
+        if (_settings.RecoverFollowers && !Jondo.Unity.Server.Managers.DungeonManager.IsRoom(master.Position.MapId))
+            foreach (var follower in Of(master.CharacterId))
+                if (!follower.Session.IsInFight && follower.Session.Position.MapId != master.Position.MapId)
+                {
+                    await movement.RemoveActorAsync(follower.Session.Position.MapId, follower.CharacterId);
+                    await ArriveAsync(master, follower);
+                }
+        if (!_settings.FollowWalking) return;
         var position = master.Position;
         var cellsOfMap = movement.WalkableCells(position.MapId);
         if (cellsOfMap == null) return;
@@ -232,6 +247,7 @@ internal sealed partial class HeroGroups
             var path = movement.FindPath(current.CellId, target, walkable);
             if (path.Count < 2) path = [current.CellId, target];
             hero.Session.Position = position with { CellId = target };
+            if (!_settings.VisibleHeroes) continue;
             try { await movement.WalkFollowerAsync(master, hero.CharacterId, path); }
             catch (Exception ex) { log($"{hero.CharacterId} could not follow: {ex.Message}"); }
         }
@@ -240,13 +256,14 @@ internal sealed partial class HeroGroups
     private int NearestFree(int cell, IEnumerable<int> walkable, HashSet<int> taken)
     {
         int best = cell, bestDistance = int.MaxValue;
+        int spacing = _settings.FollowDistance;
         foreach (int candidate in walkable)
         {
             if (taken.Contains(candidate)) continue;
             int distance = movement.CellDistance(cell, candidate);
-            if (distance < 1 || distance >= bestDistance) continue;
+            if (distance < 1 || Math.Abs(distance - spacing) >= bestDistance) continue;
             best = candidate;
-            bestDistance = distance;
+            bestDistance = Math.Abs(distance - spacing);
         }
         return best;
     }

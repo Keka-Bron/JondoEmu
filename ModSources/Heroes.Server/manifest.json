@@ -1,34 +1,20 @@
 {
   "id": "heroes",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "serverApiVersion": 2,
   "serverAssembly": "Heroes.Server.dll",
   "clientAsset": "Heroes.dll",
   "settings": {
     "name": "Heroes",
-    "title": {
-      "es": "Héroes",
-      "en": "Heroes",
-      "fr": "Héros",
-      "pt": "Heróis"
-    },
+    "title": {"es": "Héroes", "en": "Heroes", "fr": "Héros", "pt": "Heróis"},
     "fields": [
       {
         "key": "Enabled",
         "default": true,
         "legacyKey": "HeroMode",
-        "label": {
-          "es": "Modo de héroes",
-          "en": "Hero mode",
-          "fr": "Mode Héros",
-          "pt": "Modo Heróis"
-        },
-        "hint": {
-          "es": "Conecta otros personajes de la cuenta (Ctrl+Tab).",
-          "en": "Connect other characters on the account (Ctrl+Tab).",
-          "fr": "Connectez les autres personnages du compte (Ctrl+Tab).",
-          "pt": "Conecte os outros personagens da conta (Ctrl+Tab)."
-        }
+        "label": {"es": "Modo de héroes", "en": "Hero mode", "fr": "Mode Héros", "pt": "Modo Heróis"},
+        "hint": {"es": "Conecta otros personajes de la cuenta (Ctrl+Tab).", "en": "Connect other characters on the account (Ctrl+Tab).", "fr": "Connectez les autres personnages du compte (Ctrl+Tab).", "pt": "Conecte os outros personagens da conta (Ctrl+Tab)."},
+        "tab": "general"
       },
       {
         "key": "MaxHeroes",
@@ -37,25 +23,667 @@
         "minimum": 1,
         "maximum": 7,
         "step": 1,
-        "label": {
-          "es": "Héroes a la vez",
-          "en": "Simultaneous heroes",
-          "fr": "Héros simultanés",
-          "pt": "Heróis ao mesmo tempo"
-        }
+        "label": {"es": "Héroes a la vez", "en": "Simultaneous heroes", "fr": "Héros simultanés", "pt": "Heróis ao mesmo tempo"},
+        "tab": "general"
       },
       {
         "key": "ReloadMapOnSwitch",
         "default": false,
         "legacyKey": "HeroSwitchReloadsMap",
-        "label": {
-          "es": "Recargar el mapa al cambiar",
-          "en": "Reload map on switch",
-          "fr": "Recharger la carte au changement",
-          "pt": "Recarregar o mapa ao trocar"
-        }
+        "label": {"es": "Recargar el mapa al cambiar", "en": "Reload map on switch", "fr": "Recharger la carte au changement", "pt": "Recarregar o mapa ao trocar"},
+        "tab": "general"
+      },
+      {
+        "key": "Preset",
+        "tab": "general",
+        "default": "Custom",
+        "label": {"en": "Preset", "es": "Perfil", "fr": "Préréglage", "pt": "Perfil"},
+        "hint": {"en": "Original uses stock sync rules. Balanced shares quest and achievement progress without extra currency or XP. Full adds drops, challenges and catch-up. Custom uses your selections below."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "Custom",
+            "label": {"en": "Custom"}
+          },
+          {
+            "value": "Original",
+            "label": {"en": "Original"}
+          },
+          {
+            "value": "Balanced",
+            "label": {"en": "Balanced"}
+          },
+          {
+            "value": "Full",
+            "label": {"en": "Full Sync"}
+          }
+        ]
+      },
+      {
+        "key": "RememberPreferences",
+        "tab": "general",
+        "default": false,
+        "label": {"en": "Remember each hero’s choices", "es": "Recordar ajustes de cada héroe", "fr": "Retenir les choix de chaque héros", "pt": "Lembrar preferências de cada herói"},
+        "hint": {"en": "Keep quest, reward, auto-pass, combat and AI choices across server restarts."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "RestoreTeam",
+        "tab": "general",
+        "default": false,
+        "label": {"en": "Restore team on login", "es": "Restaurar equipo al conectar", "fr": "Restaurer le groupe à la connexion", "pt": "Restaurar equipe ao entrar"},
+        "hint": {"en": "Use the last connected team for each account. Save named teams with .heroteam save NAME."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "AutoParty",
+        "tab": "general",
+        "default": true,
+        "label": {"en": "Join the leader’s party", "es": "Unirse al grupo del líder", "fr": "Rejoindre le groupe du meneur", "pt": "Entrar no grupo do líder"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "ReconnectMinutes",
+        "tab": "general",
+        "default": 3,
+        "label": {"en": "Reconnect window (minutes)", "es": "Reconexión (minutos)", "fr": "Reconnexion (minutes)", "pt": "Reconexão (minutos)"},
+        "hint": {"en": "Applies when permanent team restoration is off. Zero disables automatic regrouping."},
+        "minimum": 0,
+        "maximum": 60,
+        "step": 1,
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SwitchMinutes",
+        "tab": "general",
+        "default": 2,
+        "label": {"en": "Pending switch timeout (minutes)", "es": "Cambio pendiente (minutos)", "fr": "Délai de changement (minutes)", "pt": "Troca pendente (minutos)"},
+        "minimum": 1,
+        "maximum": 60,
+        "step": 1,
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infocombat",
+        "type": "note",
+        "tab": "combat",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "AutoJoinFights",
+        "tab": "combat",
+        "default": true,
+        "label": {"en": "Join fights automatically", "es": "Unirse a combates", "fr": "Rejoindre les combats", "pt": "Entrar em combates"},
+        "hint": {"en": "Use .hsync NAME fights off to keep an individual hero out of combat."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "AutoPassDefault",
+        "tab": "combat",
+        "default": false,
+        "label": {"en": "Pass turns by default", "es": "Pasar turno por defecto", "fr": "Passer par défaut", "pt": "Passar turno por padrão"},
+        "hint": {"en": "Applies when a hero connects without a saved choice."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "AllowAi",
+        "tab": "combat",
+        "default": true,
+        "label": {"en": "Allow hero AI", "es": "Permitir IA", "fr": "Autoriser l’IA", "pt": "Permitir IA"},
+        "hint": {"en": "Use the account switch or .hsync NAME ai on. Auto-pass takes priority."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "HealAfterFight",
+        "tab": "combat",
+        "default": false,
+        "label": {"en": "Heal heroes after fights", "es": "Curar héroes tras combates", "fr": "Soigner après le combat", "pt": "Curar heróis após lutas"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Inforewards",
+        "type": "note",
+        "tab": "rewards",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "SyncSoloFights",
+        "tab": "rewards",
+        "default": true,
+        "label": {"en": "Share forced solo wins", "es": "Compartir victorias en solitario", "fr": "Partager les combats solo", "pt": "Compartilhar vitórias solo"},
+        "hint": {"en": "Applies to one-player fights. The switches below choose what to share."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncOtherFights",
+        "tab": "rewards",
+        "default": true,
+        "label": {"en": "Share other missed wins", "es": "Compartir otras victorias", "fr": "Partager les autres victoires", "pt": "Compartilhar outras vitórias"},
+        "hint": {"en": "Includes a full team or a hero who sat out. Heroes in a separate fight are excluded."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "RequireSameMap",
+        "tab": "rewards",
+        "default": false,
+        "label": {"en": "Require the same map", "es": "Exigir el mismo mapa", "fr": "Exiger la même carte", "pt": "Exigir o mesmo mapa"},
+        "hint": {"en": "Checks the map where the fight began, even if the arena is elsewhere."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncMissedFightQuests",
+        "tab": "rewards",
+        "default": true,
+        "label": {"es": "Compartir bajas de misión", "en": "Share quest kill credit", "fr": "Partager les victoires de quête", "pt": "Compartilhar abates de missão"},
+        "hint": {"es": "Los héroes libres con misiones compartidas pueden avanzar en objetivos de bajas coincidentes. Se aplica el filtro de mapa.", "en": "Idle heroes with quest sharing can advance matching kill objectives. The map filter applies.", "fr": "Les héros disponibles qui partagent les quêtes peuvent valider les mêmes objectifs de combat. Le filtre de carte s’applique.", "pt": "Heróis livres com missões compartilhadas podem avançar nos mesmos objetivos de abate. O filtro de mapa se aplica."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncMissedFightXp",
+        "tab": "rewards",
+        "default": true,
+        "label": {"es": "Compartir experiencia", "en": "Share XP", "fr": "Partager l’XP", "pt": "Compartilhar XP"},
+        "hint": {"es": "Otorga a los héroes elegibles un porcentaje de la XP ganada por el líder hasta su límite individual.", "en": "Give eligible heroes a percentage of the leader’s XP gain, up to each hero’s XP limit.", "fr": "Les héros éligibles gagnent un pourcentage de l’XP du meneur dans leur limite individuelle.", "pt": "Heróis elegíveis recebem uma porcentagem da XP ganha pelo líder até o limite individual."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "XpPercent",
+        "tab": "rewards",
+        "default": 100,
+        "label": {"en": "XP share (%)", "es": "Experiencia (%)", "fr": "Part d’XP (%)", "pt": "XP (%)"},
+        "hint": {"en": "Percentage of the leader’s net gain. Rewards already earned by the hero count towards this amount."},
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncMissedFightKamas",
+        "tab": "rewards",
+        "default": true,
+        "label": {"es": "Compartir kamas", "en": "Share kamas", "fr": "Partager les kamas", "pt": "Compartilhar kamas"},
+        "hint": {"es": "Otorga a los héroes elegibles un porcentaje de las kamas ganadas por el líder. Configura los objetos en Inventario.", "en": "Give eligible heroes a percentage of the leader’s kama gain. Extra item rolls are configured in Inventory.", "fr": "Les héros éligibles reçoivent un pourcentage des kamas gagnés par le meneur. Réglez les objets dans Inventaire.", "pt": "Heróis elegíveis recebem uma porcentagem dos kamas ganhos pelo líder. Configure os itens em Inventário."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "KamasPercent",
+        "tab": "rewards",
+        "default": 100,
+        "label": {"en": "Kama share (%)", "es": "Kamas (%)", "fr": "Part de kamas (%)", "pt": "Kamas (%)"},
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "RewardReserves",
+        "tab": "rewards",
+        "default": false,
+        "label": {"en": "Reward disconnected reserve heroes", "es": "Premiar héroes de reserva", "fr": "Récompenser les réservistes", "pt": "Recompensar reservas"},
+        "hint": {"en": "Shares XP and kamas with offline characters in the team named reserve. Save that team in game with .heroteam save reserve."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "LinkRewardsToQuests",
+        "tab": "rewards",
+        "default": true,
+        "label": {"en": "Use quest sharing for rewards", "es": "Vincular premios a misiones", "fr": "Lier les gains aux quêtes", "pt": "Vincular ganhos às missões"},
+        "hint": {"en": "Turn off to share rewards independently. Each hero can override this with .hsync NAME rewards on or off."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infoquests",
+        "type": "note",
+        "tab": "quests",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "QuestSyncDefault",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Share by default", "es": "Compartir por defecto", "fr": "Partager par défaut", "pt": "Compartilhar por padrão"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncQuestActions",
+        "tab": "quests",
+        "default": true,
+        "label": {"es": "Compartir acciones de misión fuera de combate", "en": "Share quest actions outside combat", "fr": "Partager les actions de quête hors combat", "pt": "Compartilhar ações de missão fora de combate"},
+        "hint": {"es": "Incluye inicios de misión, diálogos, interacciones y entregas de llaves.", "en": "Includes quest starts, dialogue, interactions and dungeon key hand-ins.", "fr": "Inclut les débuts de quête, les dialogues, les interactions et les remises de clés.", "pt": "Inclui início de missões, diálogos, interações e entrega de chaves."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncQuestStarts",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Accept quests", "es": "Aceptar misiones", "fr": "Accepter les quêtes", "pt": "Aceitar missões"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncNpcDialogue",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "NPC dialogue and hand-ins", "es": "Diálogo y entregas", "fr": "Dialogues et remises", "pt": "Diálogos e entregas"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncInteractives",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Interactive objects", "es": "Objetos interactivos", "fr": "Objets interactifs", "pt": "Objetos interativos"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncBooks",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Quest books and reading", "es": "Lecturas de misión", "fr": "Livres de quête", "pt": "Livros de missão"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncLocations",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Location objectives", "es": "Objetivos de ubicación", "fr": "Objectifs de lieu", "pt": "Objetivos de local"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncKeyQuests",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Dungeon key hand-ins", "es": "Entrega de llaves", "fr": "Remises de clés", "pt": "Entrega de chaves"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "QuestFinish",
+        "tab": "quests",
+        "default": "Normal",
+        "label": {"en": "Final quest step", "es": "Último paso de misión", "fr": "Fin de quête", "pt": "Fim da missão"},
+        "hint": {"en": "Normal lets Jondo complete and pay each eligible hero. Manual leaves the last action to the hero. Journal marks a matching active final step complete without rewards, costs or scripted effects."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "Normal",
+            "label": {"en": "Normal"}
+          },
+          {
+            "value": "Manual",
+            "label": {"en": "Manual"}
+          },
+          {
+            "value": "Journal",
+            "label": {"en": "Journal"}
+          }
+        ],
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncParticipantQuests",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Quest kills for heroes who fought", "es": "Bajas de héroes participantes", "fr": "Victoires des héros participants", "pt": "Abates de participantes"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "PoolQuestItems",
+        "tab": "quests",
+        "default": true,
+        "label": {"es": "Juntar objetos para misiones compartidas", "en": "Pool items for shared quest steps", "fr": "Mettre en commun les objets de quête", "pt": "Reunir itens para missões compartilhadas"},
+        "hint": {"es": "Al compartir misiones se usan los objetos sobrantes del grupo. Si se desactiva, cada uno usa su inventario.", "en": "When sharing quest actions, use spare items from the group. If off, each character uses their own bag.", "fr": "Pour les actions partagées, utiliser les objets en surplus du groupe. Sinon, chacun utilise son inventaire.", "pt": "Nas ações compartilhadas, usar itens extras do grupo. Se desativado, cada personagem usa seu inventário."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "BlockIfShort",
+        "tab": "quests",
+        "default": true,
+        "label": {"en": "Wait for everyone’s items", "es": "Esperar objetos de todos", "fr": "Attendre les objets de tous", "pt": "Esperar itens de todos"},
+        "hint": {"en": "When pooling, stop the step if the group lacks items. Turn off to let prepared characters continue."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "CatchUpQuests",
+        "tab": "quests",
+        "default": false,
+        "label": {"en": "Catch up active quests", "es": "Recuperar misiones activas", "fr": "Rattraper les quêtes actives", "pt": "Recuperar missões ativas"},
+        "hint": {"en": "On a shared action, align lagging heroes with the leader’s active step. Skipped steps pay no rewards. Leave off to play every step."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "IgnorePrerequisites",
+        "tab": "quests",
+        "default": false,
+        "label": {"en": "Relax catch-up requirements", "es": "Ignorar requisitos al recuperar", "fr": "Ignorer les prérequis du rattrapage", "pt": "Ignorar requisitos ao recuperar"},
+        "hint": {"en": "Allow catch-up to start a missing quest without checking its normal entry criteria."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "QuestWarnings",
+        "tab": "quests",
+        "default": "All",
+        "label": {"en": "Quest warnings", "es": "Avisos de misión", "fr": "Alertes de quête", "pt": "Avisos de missão"},
+        "hint": {"en": "Important only reports unmet requirements and missing items."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "All",
+            "label": {"en": "All"}
+          },
+          {
+            "value": "Important",
+            "label": {"en": "Important"}
+          },
+          {
+            "value": "Off",
+            "label": {"en": "Off"}
+          }
+        ],
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infoachievements",
+        "type": "note",
+        "tab": "achievements",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "SyncFightAchievements",
+        "tab": "achievements",
+        "default": false,
+        "label": {"en": "Monster kills and achievements", "es": "Bajas y logros", "fr": "Monstres et succès", "pt": "Abates e conquistas"},
+        "hint": {"en": "Count defeated monsters for eligible heroes who missed a win."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncDungeonAchievements",
+        "tab": "achievements",
+        "default": false,
+        "label": {"en": "Dungeon achievements", "es": "Logros de mazmorra", "fr": "Succès de donjon", "pt": "Conquistas de calabouço"},
+        "hint": {"en": "Count dungeon kills for missed fights."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncChallenges",
+        "tab": "achievements",
+        "default": false,
+        "label": {"en": "Completed challenges", "es": "Retos superados", "fr": "Challenges réussis", "pt": "Desafios concluídos"},
+        "hint": {"en": "Share validated challenge progress with eligible heroes."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncExploration",
+        "tab": "achievements",
+        "default": true,
+        "label": {"en": "Exploration achievements", "es": "Logros de exploración", "fr": "Succès d’exploration", "pt": "Conquistas de exploração"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infotravel",
+        "type": "note",
+        "tab": "travel",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "FollowMaps",
+        "tab": "travel",
+        "default": true,
+        "label": {"en": "Follow across maps", "es": "Seguir entre mapas", "fr": "Suivre les changements de carte", "pt": "Seguir entre mapas"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "RecoverFollowers",
+        "tab": "travel",
+        "default": false,
+        "label": {"en": "Bring distant heroes back on the next walk", "es": "Reagrupar al caminar", "fr": "Rassembler à la marche", "pt": "Reagrupar ao andar"},
+        "hint": {"en": "Only outside dungeons. Heroes in a fight stay in place."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "FollowWalking",
+        "tab": "travel",
+        "default": true,
+        "label": {"en": "Follow while walking", "es": "Seguir al caminar", "fr": "Suivre à pied", "pt": "Seguir ao caminhar"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "VisibleHeroes",
+        "tab": "travel",
+        "default": true,
+        "label": {"en": "Show heroes on maps", "es": "Mostrar héroes", "fr": "Afficher les héros", "pt": "Mostrar heróis"},
+        "hint": {"en": "Applies on the next map change. Movement and progression can continue while hidden."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "FollowDistance",
+        "tab": "travel",
+        "default": 1,
+        "label": {"en": "Preferred spacing in cells", "es": "Distancia en casillas", "fr": "Distance en cases", "pt": "Distância em células"},
+        "minimum": 1,
+        "maximum": 8,
+        "step": 1,
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncZaaps",
+        "tab": "travel",
+        "default": true,
+        "label": {"es": "Descubrir zaaps al seguir al líder", "en": "Discover Zaaps while following", "fr": "Découvrir les zaaps en suivant le meneur", "pt": "Descobrir zaaps ao seguir o líder"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infodungeons",
+        "type": "note",
+        "tab": "dungeons",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "ShareDungeonKeys",
+        "tab": "dungeons",
+        "default": true,
+        "label": {"es": "Prestar llaves de mazmorra a los héroes", "en": "Lend spare dungeon keys to heroes", "fr": "Prêter les clés de donjon en surplus aux héros", "pt": "Emprestar chaves extras de calabouço aos heróis"},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "KeyPriority",
+        "tab": "dungeons",
+        "default": "Automatic",
+        "label": {"en": "Dungeon key priority", "es": "Prioridad de llave", "fr": "Priorité des clés", "pt": "Prioridade das chaves"},
+        "hint": {"en": "Automatic respects quests that need a physical key."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "Automatic",
+            "label": {"en": "Automatic"}
+          },
+          {
+            "value": "Key",
+            "label": {"en": "Key"}
+          },
+          {
+            "value": "Keyring",
+            "label": {"en": "Keyring"}
+          }
+        ],
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncKeyring",
+        "tab": "dungeons",
+        "default": false,
+        "label": {"en": "Share weekly keyring use", "es": "Compartir uso del manojo", "fr": "Partager l’utilisation du trousseau", "pt": "Compartilhar uso do molho de chaves"},
+        "hint": {"en": "If anyone has spent this dungeon’s free entry, mark it used for all admitted members. This consumes weekly entries."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncCheckpoints",
+        "tab": "dungeons",
+        "default": false,
+        "label": {"en": "Save missed room wins", "es": "Guardar salas ganadas", "fr": "Sauver les salles gagnées", "pt": "Salvar salas vencidas"},
+        "hint": {"en": "For heroes in the same room, advance the checkpoint after a missed fight and clear it after the boss."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infoinventory",
+        "type": "note",
+        "tab": "inventory",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "LootMode",
+        "tab": "inventory",
+        "default": "Selected",
+        "label": {"en": "Send tradable drops to", "es": "Enviar botín a", "fr": "Destinataire du butin", "pt": "Enviar espólios para"},
+        "hint": {"en": "Selected uses the recipient chosen in game. Personal quest items stay with the winner."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "Selected",
+            "label": {"en": "Selected"}
+          },
+          {
+            "value": "Individual",
+            "label": {"en": "Individual"}
+          },
+          {
+            "value": "Leader",
+            "label": {"en": "Leader"}
+          }
+        ],
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncDrops",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Roll regular drops for idle heroes", "es": "Botín para héroes inactivos", "fr": "Butin des héros absents", "pt": "Espólios de heróis ausentes"},
+        "hint": {"en": "Roll each hero’s own eligible drops. This can increase the total items earned."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncQuestDrops",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Roll quest drops for idle heroes", "es": "Botín de misión adicional", "fr": "Butin de quête supplémentaire", "pt": "Espólios de missão adicionais"},
+        "hint": {"en": "Uses each hero’s quest and item conditions."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "DropFamilies",
+        "tab": "inventory",
+        "default": "All",
+        "label": {"en": "Regular drop categories", "es": "Categorías de botín", "fr": "Catégories de butin", "pt": "Categorias de espólio"},
+        "hint": {"en": "Filters extra rolls only."},
+        "type": "choice",
+        "options": [
+          {
+            "value": "All",
+            "label": {"en": "All"}
+          },
+          {
+            "value": "Resources",
+            "label": {"en": "Resources"}
+          },
+          {
+            "value": "Equipment",
+            "label": {"en": "Equipment"}
+          },
+          {
+            "value": "Consumables",
+            "label": {"en": "Consumables"}
+          }
+        ],
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "LeaderKamas",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Send participating heroes’ fight kamas to the leader", "es": "Enviar kamas al líder", "fr": "Verser les kamas au meneur", "pt": "Enviar kamas ao líder"},
+        "hint": {"en": "Only transfers new gains from heroes who fought. The original balances stay with each hero."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "ShareResources",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Allow resource transfers", "es": "Compartir recursos", "fr": "Partager les ressources", "pt": "Compartilhar recursos"},
+        "hint": {"en": "Use .hbag get ITEM COUNT or .hbag give ITEM COUNT NAME. The item number is its template ID."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "ShareConsumables",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Allow consumable transfers", "es": "Compartir consumibles", "fr": "Partager les consommables", "pt": "Compartilhar consumíveis"},
+        "hint": {"en": "Use .hbag to move items between the leader and nearby heroes."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "DistributeHarvest",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Distribute gathered resources by free capacity", "es": "Repartir cosechas por capacidad", "fr": "Répartir les récoltes selon les pods", "pt": "Distribuir colheitas por capacidade"},
+        "hint": {"en": "On map changes, move new local resource stacks linked to profession XP gains to heroes with more room. Requires resource transfers."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "SyncJobXp",
+        "tab": "inventory",
+        "default": false,
+        "label": {"en": "Share profession XP", "es": "Compartir XP de oficio", "fr": "Partager l’XP de métier", "pt": "Compartilhar XP de profissão"},
+        "hint": {"en": "Apply new profession XP to following heroes when the group moves or refreshes."},
+        "visibleWhen": {"key": "Preset", "equals": "Custom"}
+      },
+      {
+        "key": "Infoadvanced",
+        "type": "note",
+        "tab": "advanced",
+        "label": {"en": "Choose Custom on the General tab to edit these settings. Other presets keep your custom values saved."}
+      },
+      {
+        "key": "DebugSync",
+        "tab": "advanced",
+        "default": false,
+        "label": {"en": "Log sync decisions", "es": "Registro de sincronización", "fr": "Journal de synchronisation", "pt": "Registro de sincronização"}
       }
     ],
-    "activationSetting": "Enabled"
+    "activationSetting": "Enabled",
+    "tabs": [
+      {
+        "id": "general",
+        "label": {"en": "General", "es": "General", "fr": "Général", "pt": "Geral"}
+      },
+      {
+        "id": "combat",
+        "label": {"en": "Combat", "es": "Combate", "fr": "Combat", "pt": "Combate"}
+      },
+      {
+        "id": "rewards",
+        "label": {"en": "Rewards", "es": "Recompensas", "fr": "Gains", "pt": "Recompensas"}
+      },
+      {
+        "id": "quests",
+        "label": {"en": "Quests", "es": "Misiones", "fr": "Quêtes", "pt": "Missões"}
+      },
+      {
+        "id": "achievements",
+        "label": {"en": "Achievements", "es": "Logros", "fr": "Succès", "pt": "Conquistas"}
+      },
+      {
+        "id": "travel",
+        "label": {"en": "Travel", "es": "Viajes", "fr": "Voyages", "pt": "Viagens"}
+      },
+      {
+        "id": "dungeons",
+        "label": {"en": "Dungeons", "es": "Mazmorras", "fr": "Donjons", "pt": "Calabouços"}
+      },
+      {
+        "id": "inventory",
+        "label": {"en": "Inventory", "es": "Inventario", "fr": "Inventaire", "pt": "Inventário"}
+      },
+      {
+        "id": "advanced",
+        "label": {"en": "Advanced", "es": "Avanzado", "fr": "Avancé", "pt": "Avançado"}
+      }
+    ]
   }
 }

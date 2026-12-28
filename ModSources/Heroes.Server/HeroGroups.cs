@@ -3,7 +3,7 @@ using Jondo.Unity.ServerMods;
 namespace Heroes.Server;
 
 internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld parties, IMovementWorld movement,
-    IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null)
+    IQuestWorld questWorld, HeroesSettings initialSettings, Action<string> log, string? aiPreferencesPath = null)
     : ICompanionSessionPolicy, IPartyMembershipPolicy, ITradeRoutingPolicy, ICompanionMovement, IQuestSharingPolicy, IDungeonPartyPolicy
 {
     internal sealed class Member(ICharacterSession master, ICharacterSession session) : ICompanion
@@ -13,6 +13,8 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         public long ControllerId { get; set; } = master.CharacterId;
         public ICharacterSession Session { get; } = session;
         public bool AutoPass { get; set; }
+        public long JobLeader { get; set; }
+        public Dictionary<int, long>? ObservedJobs { get; set; }
     }
 
     private sealed record Group(long ControllerId, (long Id, bool AutoPass)[] Heroes, long LootTo, DateTime LeftAt);
@@ -21,19 +23,37 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
     private readonly Dictionary<long, List<Member>> _byMaster = new();
     private readonly Dictionary<long, Member> _byHero = new();
     private readonly Dictionary<long, long> _lootTo = new();
-    private readonly HashSet<long> _autoPassEnabled = new();
-    private readonly HashSet<long> _questSyncOff = new();
     private readonly HashSet<long> _partyHeld = new();
     private readonly HashSet<long> _transitioning = new();
     private readonly Dictionary<long, (long Hero, DateTime At)> _switchTo = new();
     private readonly Dictionary<long, Group> _leftBehind = new();
     private bool _stopping;
-    private static readonly TimeSpan SwitchWaits = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan GroupWaits = TimeSpan.FromMinutes(3);
+    private TimeSpan SwitchWaits => TimeSpan.FromMinutes(_settings.SwitchMinutes);
+    private TimeSpan GroupWaits => TimeSpan.FromMinutes(_settings.ReconnectMinutes);
 
-    public int Max => Math.Clamp(settings.MaxHeroes, 1, 7);
+    private volatile HeroesSettings _settings = initialSettings.Effective();
+    internal void ApplySettings(HeroesSettings settings)
+    {
+        lock (_gate)
+        {
+            var previous = _settings;
+            _settings = settings.Effective();
+            if (_settings.RememberPreferences && !previous.RememberPreferences)
+                foreach (var (id, profile) in _savedProfiles) _profiles.TryAdd(id, profile);
+            foreach (var member in _byHero.Values)
+            {
+                member.AutoPass = Choices(member.CharacterId).Pass ?? _settings.AutoPassDefault;
+                if (previous.SyncJobXp != _settings.SyncJobXp) StartJobTracking(member);
+            }
+            SavePreferences();
+        }
+    }
 
-    public IReadOnlyList<ICompanion> Of(long masterId)
+    public int Max => Math.Clamp(_settings.MaxHeroes, 1, 7);
+
+    public IReadOnlyList<ICompanion> Of(long masterId) => MembersOf(masterId);
+
+    private Member[] MembersOf(long masterId)
     {
         lock (_gate) return _byMaster.TryGetValue(masterId, out var list) ? list.ToArray() : [];
     }
@@ -78,15 +98,15 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         {
             if (!_byHero.TryGetValue(heroId, out var hero) || hero.ControllerId != masterId) return false;
             hero.AutoPass = on;
-            if (on) _autoPassEnabled.Add(heroId);
-            else _autoPassEnabled.Remove(heroId);
+            _profiles[heroId] = Choices(heroId) with { Pass = on };
+            SavePreferences();
             return true;
         }
     }
 
     public bool SharesQuests(long characterId)
     {
-        lock (_gate) return !_questSyncOff.Contains(characterId);
+        lock (_gate) return Choices(characterId).Quests ?? _settings.QuestSyncDefault;
     }
 
     public bool SetQuestSync(long masterId, long heroId, bool on)
@@ -94,12 +114,9 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         lock (_gate)
         {
             if (Find(heroId)?.ControllerId != masterId) return false;
-            if (on) _questSyncOff.Remove(heroId);
-            else
-            {
-                _questSyncOff.Add(heroId);
-                _questLags.TryRemove(heroId, out _);
-            }
+            _profiles[heroId] = Choices(heroId) with { Quests = on };
+            if (!on) _questLags.TryRemove(heroId, out _);
+            SavePreferences();
             return true;
         }
     }
@@ -128,7 +145,9 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
             var session = companions.LoadFollower(master, heroId);
             if (session == null) return "missing";
             // The preference still applies when a former controller becomes a Hero again.
-            hero = new Member(master, session) { AutoPass = _autoPassEnabled.Contains(heroId) };
+            hero = new Member(master, session) { AutoPass = Choices(heroId).Pass ?? _settings.AutoPassDefault };
+            StartJobTracking(hero);
+            ObserveHarvest(master);
             if (list == null) _byMaster[masterId] = list = [];
             list.Add(hero);
             _byHero.Add(heroId, hero);
@@ -138,8 +157,9 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         try
         {
             log($"{master.CharacterName} connects {hero.Session.CharacterName} ({heroId}) as a hero.");
+            Run(() => ClaimReserveAsync(hero), heroId, "claim reserve rewards");
             if (master.HasClient) Run(() => ArriveAsync(master, hero), heroId, "appear");
-            ChangeParty(() => AddFollowerToPartyAsync(master, heroId), heroId);
+            if (_settings.AutoParty) ChangeParty(() => AddFollowerToPartyAsync(master, heroId), heroId);
             companions.NotifyPresence(heroId);
             return "ok";
         }
@@ -204,6 +224,11 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
                 if (!_byMaster.TryGetValue(masterId, out var list))
                 {
                     _lootTo.Remove(masterId);
+                    if (owner != null && _settings.RestoreTeam && !_stopping)
+                    {
+                        _lastTeams.Remove(owner.AccountId);
+                        SavePreferences();
+                    }
                     return;
                 }
                 // A late disconnect can arrive after a new connection regrouped on this character.
@@ -217,10 +242,13 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
             }
 
             long lootTo = LootTo(masterId);
-            _lootTo.Remove(masterId);
             if (!_stopping && owner is { AccountId: > 0 })
+            {
                 _leftBehind[owner.AccountId] = new Group(masterId, gone.Select(h => (h.CharacterId, h.AutoPass)).ToArray(),
                     lootTo, DateTime.UtcNow);
+                if (_settings.RestoreTeam) RememberTeam(owner, gone);
+            }
+            _lootTo.Remove(masterId);
             foreach (var hero in gone) Detach(hero);
         }
         foreach (var hero in gone) SaveDetached(hero);
@@ -233,9 +261,12 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         Group? group;
         lock (_gate)
         {
-            if (_stopping || !_leftBehind.Remove(master.AccountId, out group)) return;
+            if (_stopping) return;
+            _leftBehind.Remove(master.AccountId, out group);
+            if (_settings.RestoreTeam && _lastTeams.Remove(master.AccountId, out var saved)
+                && group == null && !_byMaster.ContainsKey(master.CharacterId)) group = saved;
         }
-        if (DateTime.UtcNow - group.LeftAt > GroupWaits) return;
+        if (group == null || (!_settings.RestoreTeam && DateTime.UtcNow - group.LeftAt > GroupWaits)) return;
         long id = master.CharacterId;
         foreach (var (member, autoPass) in group.Heroes.Prepend((group.ControllerId, false)))
             if (member != id && Connect(master, member) == "ok" && autoPass) SetAutoPass(id, member, true);
@@ -291,6 +322,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
     private void Save(Member hero)
     {
         long id = hero.CharacterId;
+        SyncJobs(hero);
         Run(() => movement.RemoveActorAsync(hero.Session.Position.MapId, id), id, "leave the map");
         ChangeParty(() => parties.RemovePartyMemberAsync(id), id);
         try { companions.SaveFollower(hero.Session); }
@@ -318,12 +350,13 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         {
             _stopping = true;
             while (_transitioning.Count > 0) Monitor.Wait(_gate);
+            if (_settings.RestoreTeam)
+                foreach (var team in _byMaster.Values) RememberTeam(team[0].Owner, team);
             gone = _byHero.Values.ToArray();
             foreach (var hero in gone) Detach(hero);
             _lootTo.Clear();
             _partyHeld.Clear();
-            _autoPassEnabled.Clear();
-            _questSyncOff.Clear();
+            _profiles.Clear();
             _questLags.Clear();
             _switchTo.Clear();
             _leftBehind.Clear();

@@ -10,6 +10,8 @@
     <Compile Remove="Mcp/**/*.cs;Tests/**/*.cs" />
     <InternalsVisibleTo Include="Jondo.Unity.Module.Tests" />
     <ProjectReference Include="..\..\Jondo.Unity.Contract\Jondo.Unity.Contract.csproj" Private="false" />
+    <!-- Reuse the game's native quest, fight and achievement rules. The running server supplies these assemblies. -->
+    <ProjectReference Include="..\..\Jondo.Unity.Server\Jondo.Unity.Server.csproj" Private="false" PrivateAssets="all" />
     <ProjectReference Include="Mcp/Heroes.Mcp.csproj" ReferenceOutputAssembly="false"
                       OutputItemType="McpProviderAssembly" Condition="'$(StageServerMod)' == 'true'" />
   </ItemGroup>

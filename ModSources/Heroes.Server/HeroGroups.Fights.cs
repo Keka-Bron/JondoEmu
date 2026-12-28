@@ -5,7 +5,8 @@ namespace Heroes.Server;
 internal sealed partial class HeroGroups : IFightParticipantPolicy
 {
     public IReadOnlyList<ControlledFightParticipant> SelectOpeningParticipants(long openerId, int places)
-        => Of(openerId).Where(hero => !hero.Session.IsInFight).Take(places)
+        => MembersOf(openerId).Where(hero => !hero.Session.IsInFight && JoinsFights(hero.CharacterId)
+                && (_settings.FollowMaps || hero.Session.Position.MapId == hero.Owner.Position.MapId)).Take(places)
             .Select(hero => new ControlledFightParticipant(hero.Session, hero.ControllerId)).ToArray();
 
     public ControlledFightParticipant? FindParticipant(long characterId)
@@ -51,11 +52,18 @@ internal sealed partial class HeroGroups : IFightParticipantPolicy
 
     public IReadOnlyList<(long Giver, long Recipient)> SelectLootRecipients(IReadOnlyList<long> winners)
     {
+        NotePurses(winners);
+        NoteParticipatingKamas(winners);
         var groups = winners.GroupBy(id => Find(id)?.ControllerId ?? id);
         var recipients = new List<(long Giver, long Recipient)>();
         foreach (var group in groups)
         {
-            long recipient = LootTo(group.Key);
+            long recipient = _settings.LootMode switch
+            {
+                "Leader" => group.Key,
+                "Individual" => 0,
+                _ => LootTo(group.Key)
+            };
             if (recipient == 0 || !winners.Contains(recipient)) continue;
             foreach (long winner in group)
                 if (winner != recipient) recipients.Add((winner, recipient));
@@ -63,9 +71,14 @@ internal sealed partial class HeroGroups : IFightParticipantPolicy
         return recipients;
     }
 
-    public Task RestoreFollowerPresenceAsync(ICharacterSession controller)
+    public async Task RestoreFollowerPresenceAsync(ICharacterSession controller)
     {
+        await ShareWinningsAsync(controller);
+        await TransferKamasAsync(controller);
         Regroup(controller);
-        return MasterMovedAsync(controller, 0);
+        if (_settings.HealAfterFight)
+            foreach (var hero in Of(controller.CharacterId))
+                if (!hero.Session.IsInFight) Jondo.Unity.Server.Managers.RestingLife.Clear(hero.CharacterId);
+        await MasterMovedAsync(controller, 0);
     }
 }

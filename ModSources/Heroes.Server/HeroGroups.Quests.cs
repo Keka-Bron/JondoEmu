@@ -36,6 +36,13 @@ internal sealed partial class HeroGroups
     {
         long masterId = master.CharacterId;
         if (masterId == 0 || Find(masterId) != null) return;
+        // QuestWatcher supplies both a winner predicate and quest IDs. Dungeon doors
+        // supply just a predicate, which must still restrict credit to key holders.
+        var settings = _settings;
+        bool fight = participates != null && quests is { Count: > 0 };
+        if (!fight && (!settings.SyncQuestActions || (participates != null
+            ? !settings.SyncKeyQuests : !SharesAction(settings, apply)))) return;
+        var battle = fight ? CurrentFight(master) : null;
 
         foreach (var hero in Of(masterId))
         {
@@ -43,6 +50,11 @@ internal sealed partial class HeroGroups
                 continue;
             bool eligible = participates?.Invoke(hero)
                 ?? (hero.Session.Position.MapId == master.Position.MapId && !hero.Session.IsInFight && !master.IsInFight);
+
+            if (eligible && fight && !settings.SyncParticipantQuests) continue;
+            if (!eligible && fight && settings.SyncMissedFightQuests && !hero.Session.IsInFight
+                && ShareFight(settings, battle, master.Position.MapId, hero.Session.Position.MapId))
+                eligible = true;
 
             LagCause? cause = null;
             if (!eligible)
@@ -55,7 +67,10 @@ internal sealed partial class HeroGroups
             {
                 try
                 {
-                    await apply(hero.Session);
+                    if (!HandleQuestFinish(master, hero.Session, quests, settings))
+                        await apply(hero.Session);
+                    if (settings.CatchUpQuests && quests != null && !hero.Session.IsInFight)
+                        await CatchUpAsync(master, hero.Session, quests, settings);
                     await questWorld.DeliverQuestAchievementsAsync(master, hero.Session);
                 }
                 catch (Exception ex)
@@ -99,7 +114,9 @@ internal sealed partial class HeroGroups
                 ?? new LagCause(heroAt < 0 ? QuestLagReason.NotStarted : QuestLagReason.Behind);
             int step = questWorld.QuestStep(master, quest);
             lags[quest] = new QuestLag(quest, step, why.Reason, why.ItemId, why.ItemCount);
-            await TellMasterAsync(master, hero, why);
+            if (_settings.QuestWarnings == "All" || (_settings.QuestWarnings == "Important"
+                && why.Reason is QuestLagReason.Requirements or QuestLagReason.MissingItems))
+                await TellMasterAsync(master, hero, why);
             log($"{hero.CharacterId} stayed behind {master.CharacterId} in quest {quest}: {why.Reason}" +
                               (why.ItemId != 0 ? $" ({why.ItemCount}x{why.ItemId})" : ""));
         }
@@ -128,6 +145,8 @@ internal sealed partial class HeroGroups
     public async Task<bool> PoolQuestItemsAsync(ICharacterSession master, IEnumerable<(int Item, int Count)> asked,
         Func<ICharacterSession, bool> follows)
     {
+        var settings = _settings;
+        if (!settings.SyncQuestActions || !settings.PoolQuestItems || !SharesAction(settings, follows)) return true;
         var wants = asked.Where(a => a.Item != 0)
                          .GroupBy(a => a.Item)
                          .Select(g => (Item: g.Key, Count: g.Sum(a => Math.Max(1, a.Count))))
@@ -160,7 +179,9 @@ internal sealed partial class HeroGroups
         {
             // Silent when the master lacks his own share as well: that is the step not done for
             // want of the items, as without heroes, and a hello says nothing about it.
-            if (wants.All(w => questWorld.QuestItemCount(master, w.Item) >= w.Count)) await TellShortAsync(master, missing);
+            if (!settings.BlockIfShort) return true;
+            if (_settings.QuestWarnings != "Off" && wants.All(w => questWorld.QuestItemCount(master, w.Item) >= w.Count))
+                await TellShortAsync(master, missing);
             return false;
         }
 
