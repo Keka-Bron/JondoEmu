@@ -51,7 +51,7 @@ namespace Jondo.Unity.Server
         /// <summary>Optional 3.6 adaptation. Requires IvoryUntil. Proximity and poison are server choices.</summary>
         public bool IvoryTrials { get; set; }
         public int IvoryNearCells { get; set; } = 1;
-        public int IvoryPoisonBase { get; set; }
+        public int IvoryPoisonBase { get; set; } = 25; // Estimated neutral base, only used in opt-in trials.
 
         /// <summary>One chance per eligible victory of ten extra lights. The published guides
         /// describe a rare bonus without a rate. 1% is a configurable replay estimate.</summary>
