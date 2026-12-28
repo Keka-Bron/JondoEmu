@@ -219,6 +219,8 @@ public sealed partial class FightHandler(
     {
         lock (_notices)
             _notices.Remove(client);
+        if (client.Lost)
+            _shutIn.TryRemove(client, out _);
         _larvaHelp.TryRemove(client, out _);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
@@ -355,6 +357,9 @@ public sealed partial class FightHandler(
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
             return;
         }
+
+        if (starts is null)
+            arena = arena.OnOneSide(character.Place, attacked.Place, walks.Maps, LeastGround + group.Monsters.Count, shut, taken);
 
         // In a room whose cells of the game are known the fight is on the ground around them.
         Placement? placement = null;
@@ -580,6 +585,8 @@ public sealed partial class FightHandler(
             await Population.TellAsync([(first, new DuelAnswer(DuelAnswer.NoGround)), (second, new DuelAnswer(DuelAnswer.NoGround))]);
             return;
         }
+
+        arena = arena.OnOneSide(one.Place, other.Place, walks.Maps, LeastGround, taken: taken);
 
         log($"character {one.Id} {(kind == FightKind.Duel ? "fights" : "attacks")} character {other.Id}");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, [challengers.Of(one, first, first.Builds)], [challengers.Of(other, second, second.Builds)],

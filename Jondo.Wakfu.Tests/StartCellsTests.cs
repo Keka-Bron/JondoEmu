@@ -43,6 +43,37 @@ public sealed class StartCellsTests
     }
 
     /// <summary>
+    /// A house of Astrub with a cat before its door: the ground of the fight went on into its room of seven floors, where there was
+    /// nothing to be seen but them. From either side it is in the street, and all of it is seen from all of it.
+    /// </summary>
+    [Fact]
+    public void A_fight_before_a_house_does_not_go_on_inside()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var (maps, rooms) = (new WorldMaps(folder), new WorldRooms(folder));
+        Place inside = new(527, -53, 34, 8), street = new(527, -49, 33, 8);
+        static bool IsIndoors(Cell cell) => cell is { X: >= -54 and <= -53, Y: >= 33 and <= 35 };
+        foreach (var (from, to) in new[] { (inside, street), (street, inside), (street, street with { X = -46 }) })
+        {
+            Arena whole = Arena.Between(from, to, maps);
+            whole.Rooms = rooms;
+            Assert.Contains(whole.All, IsIndoors);
+            Arena arena = whole.OnOneSide(from, to, maps, 14);
+            Assert.DoesNotContain(arena.All, IsIndoors);
+            Assert.True(arena.Count > 100, $"{arena.Count} of {whole.Count}");
+            Assert.True(arena.Share(new Cell(street.X, street.Y, 8), new Cell(street.X + 1, street.Y, 8), Cells, Needed, new Random(1)));
+        }
+
+        // Where both are inside, and the room is too little to fight in, there is nothing else than what there was.
+        var tavern = Arena.Between(new Place(527, -4, 1, 0), new Place(527, -3, -1, 0), maps);
+        tavern.Rooms = rooms;
+        Arena within = tavern.OnOneSide(new Place(527, -4, 1, 0), new Place(527, -3, -1, 0), maps, 14);
+        Assert.DoesNotContain(within.All, cell => cell.Y >= 7);
+        Assert.True(within.Count > 30);
+    }
+
+    /// <summary>
     /// The tavern of Astrub: its ground goes on through the door to the street, that the client hides from whoever is inside.
     /// Somebody began in the street, and saw the cells there vanish as soon as it chose one of those inside.
     /// </summary>

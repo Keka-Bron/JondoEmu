@@ -34,6 +34,9 @@ public sealed record QuestReward(int Id, int Kind, IReadOnlyList<int> Values)
 {
     public const int Title = 2, Emote = 3, Landmark = 4, Item = 5, Experience = 6, Recipe = 10, Kamas = 11, GuildPoints = 12, Zaap = 15, Spell = 16,
         ExperienceByLevel = 17, Drago = 18;
+
+    /// <summary>Whether an account gets it only once, whichever of its characters does the quest.</summary>
+    public bool OncePerAccount { get; init; }
 }
 
 /// <summary>A quest or an achievement, which for the client are the same.</summary>
@@ -112,8 +115,8 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
         QuestReward[] rewards = row.Many(() =>
         {
             int reward = row.Int(), kind = row.Int();
-            row.Bool();
-            return new QuestReward(reward, kind, row.Ints());
+            bool once = row.Bool();
+            return new QuestReward(reward, kind, row.Ints()) { OncePerAccount = once };
         });
         int lasts = row.Int(), rests = row.Int();
         row.Bool();                                      // whether a party can share it

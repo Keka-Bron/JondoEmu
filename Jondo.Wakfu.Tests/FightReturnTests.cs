@@ -381,6 +381,62 @@ public sealed class FightReturnTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Its client keeps drawing the room of the fight, and no other, until it sees the end of one: whoever went to choose a character in
+    /// the middle of a fight came back shut in a house whose door it was not shown.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_goes_to_choose_a_character_comes_back_to_its_fight_by_the_same_link()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId, FakeClient second, long secondId) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await TurnAsync(second);
+            await SettleAsync(second);
+            second.Heard.Clear();
+            await first.SayAsync("LeaveWorldRequest", WorldChannel, []);
+            await first.WaitForAsync("CharacterList");
+            Assert.Empty(_server.Parts.Population.Everybody().Where(client => client.Character?.Id == firstId));
+            await first.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(firstId).LongText("Belnador").ToArray());
+            await first.WaitForAsync("EnterWorld");
+            await first.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await first.WaitForAsync("FightCreationEnd");
+            Assert.Equal((byte)FightStage.Going, (await first.WaitForAsync("FightReturn")).Raw(5)[4]);
+            Assert.True(_server.Parts.Fights.IsFighting(_server.Parts.Population.Everybody().Single(client => client.Character?.Id == firstId)));
+            await SettleAsync(second);
+            Assert.False(second.HasHeard("ActorDespawn", firstId) || second.HasHeard("ActorSpawn", firstId));
+
+            // It is of this link again for good: the time its place was kept goes by with it there.
+            await _clock.UntilAsync(Task.Delay(400).ContinueWith(_ => 0), FightHandler.Keeping + TimeSpan.FromSeconds(1));
+            Assert.All(_server.Parts.Population.Everybody(), client => Assert.True(_server.Parts.Fights.IsFighting(client)));
+        }
+    }
+
+    /// <summary>With another character there is no fight to come back to: its client is shown the end of one, so that it draws every room again.</summary>
+    [Fact]
+    public async Task Another_character_after_leaving_a_fight_is_shown_the_end_of_one()
+    {
+        if (MapTests.Client is null)
+            return;
+        long other = Add(3, "Tilvena");
+        (FakeClient first, _, FakeClient second, _) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await first.SayAsync("LeaveWorldRequest", WorldChannel, []);
+            await first.WaitForAsync("CharacterList");
+            await first.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(other).LongText("Tilvena").ToArray());
+            await first.WaitForAsync("EnterWorld");
+            await first.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await first.WaitForAsync("FightWatched");
+            await first.WaitForAsync("FightEnd");
+            Assert.False(_server.Parts.Fights.IsFighting(_server.Parts.Population.Everybody().Single(client => client.Character?.Id == other)));
+        }
+    }
+
     [Fact]
     public async Task A_player_who_does_not_come_back_is_beaten_in_the_end()
     {

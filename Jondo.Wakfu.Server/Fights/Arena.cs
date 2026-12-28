@@ -27,7 +27,8 @@ public sealed partial class Arena
     /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
     /// <param name="shut">The cells that something closes, such as the doors of a dungeon.</param>
     /// <param name="taken">The floors that something takes up, such as a statue or a tree: nobody goes there, and the client draws them shut.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null)
+    /// <param name="within">All that it may have; nothing when it is not said.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null, IReadOnlySet<Cell>? within = null)
     {
         _taken = taken;
         World = middle.World;
@@ -46,7 +47,7 @@ public sealed partial class Arena
                 (int x, int y) = (from.X + dx, from.Y + dy);
                 if (Math.Abs(x - cx) > Reach || Math.Abs(y - cy) > Reach || _ground.ContainsKey((x, y)) || shut?.Invoke(x, y) == true)
                     continue;
-                if (GroundAt(maps, x, y, from) is not { } ground || level && ground.Altitude != middle.Altitude)
+                if (GroundAt(maps, x, y, from) is not { } ground || level && ground.Altitude != middle.Altitude || within?.Contains(new Cell(x, y, ground.Altitude)) == false)
                     continue;
                 _ground[(x, y)] = ground;
                 left.Enqueue(new Cell(x, y, ground.Altitude));

@@ -237,7 +237,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 }
 
 /// <summary>Those who live in the worlds: they are there when a player arrives, and they talk.</summary>
-public sealed class Residents(NpcContent content, QuestHandler quests, Action<string> log)
+public sealed partial class Residents(NpcContent content, QuestHandler quests, Action<string> log)
 {
     /// <summary>Theirs go down from here, away from those of the characters.</summary>
     private const long FirstId = -1_000_001;
@@ -448,6 +448,27 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
             && snare.Deed is { Scene.Count: 2, SceneDurationMs: > 0, Then.Travel: [var world, _, _, _] }
             && world != at.World && quests.QuestionsOf(client)?.Holds(snare.When) == true);
+
+    /// <summary>
+    /// Whether some quest of a player goes on in a world: one it is at has something left to do there, by the client's own table, or
+    /// waits there in our stories; or something that happens there would take it out now.
+    /// </summary>
+    internal bool HasStoryIn(WakfuConnection client, long world)
+    {
+        if (client.SkipsStories || quests.QuestionsOf(client) is not { } questions || quests.Book is not { } book || client.Quests is not { } log)
+            return false;
+        bool IsAt(int quest) => log.Started.ContainsKey(quest) && !log.Finished.ContainsKey(quest);
+        bool Waits(string when) => Running().Matches(when).Any(match => IsAt(int.Parse(match.Groups[1].Value)));
+        bool TakesOut(Deed deed) => deed.All.Any(each => each.Travel is [var to, ..] && to != world);
+        return log.Started.Keys.Where(IsAt).Select(book.Quests.GetValueOrDefault).OfType<Quest>()
+                .Any(quest => quest.Goals.Any(goal => !log.Goals.Contains(goal.Id) && goal.Places.Any(place => place.World == world)))
+            || content.Snares.Any(snare => snare.World == world && (Waits(snare.When) || TakesOut(snare.Deed) && questions.Holds(snare.When)))
+            || content.Feats.Any(feat => feat.World == world && Waits(feat.When))
+            || _npcs.Any(npc => npc.World == world && (Waits(npc.When) || npc.Acts.Values.Any(TakesOut) && Visible(client, npc)));
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"IsAchievementRunning\((\d+)\)")]
+    private static partial System.Text.RegularExpressions.Regex Running();
 
     // Direct use of a nearby door need not end a walk on its exact cell.
     public Task<bool> TryExitAsync(WakfuConnection client, long door) => TrySnareAsync(client, false, door);

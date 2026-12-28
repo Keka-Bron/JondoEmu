@@ -180,6 +180,48 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
+    /// <summary>The client looks for where to stand in a straight line: up to three steps from a shoal, and beside everything else.</summary>
+    [Fact]
+    public async Task A_line_is_cast_from_as_far_as_the_client_does_and_all_else_is_got_from_beside()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        await using var fields = new ResourceFields(client, maps, new WorldElements(client), new Territories(client, maps, kinds, new Dungeons(client, maps, kinds)), new Population());
+        Collect? Gives(GrowingResource resource) => resource.Kind.Steps[resource.Step].FirstOrDefault();
+        // From where the client would stand, coming from one of its sides: the first cell with floor.
+        Place? From(GrowingResource resource, int steps) => new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Select(side => Enumerable.Range(1, steps)
+                .Select(far => fields.FloorAt(resource.Place with { X = resource.Place.X + side.Item1 * far, Y = resource.Place.Y + side.Item2 * far })).ToArray())
+            .Where(way => way[^1] is not null && (resource.Kind.Kind != ResourceKind.Fish || way.SkipLast(1).All(each => each is null))).Select(way => way[^1]).FirstOrDefault();
+        GrowingResource shoal = fields.In(527).First(each => each.Kind.Kind == ResourceKind.Fish && Gives(each) is not null && From(each, 3) is not null);
+        GrowingResource ore = fields.In(527).First(each => each.Kind.Kind == ResourceKind.Ore && Gives(each) is not null && From(each, 1) is not null && From(each, 2) is not null);
+        foreach (GrowingResource each in new[] { shoal, ore })
+            _store.Storage.Crafts.Add(3, Gives(each)!.Craft, CraftExperience.Of(Gives(each)!.Level));
+
+        async Task<bool> GetsAsync(GrowingResource resource, int steps)
+        {
+            Collect gives = Gives(resource)!;
+            long id = _store.Add(new WakfuCharacter(0, 3, $"Belnador{(char)('a' + _store.Of(3).Count)}", 8, [1, 2], From(resource, steps)!.Value) { IsNew = false })!.Id;
+            (FakeClient me, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+            using (me)
+            {
+                await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+                await me.WaitForAsync("EnterWorld");
+                await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await me.WaitForAsync("ResourcesAppear");
+                await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, gives.Id).Number(2, resource.Place.X).Number(3, resource.Place.Y).ToArray());
+                await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+                await me.WaitForAsync("PingResult");
+                return me.Heard.Any(each => each.Name == "CollectStarts");
+            }
+        }
+
+        Assert.True(await GetsAsync(shoal, 3));
+        Assert.True(await GetsAsync(ore, 1));
+        Assert.False(await GetsAsync(ore, 2));
+    }
+
     /// <summary>What trappers get only of the dead, to the end: the body is still there, and gives it once.</summary>
     [Fact]
     public async Task A_trapper_gets_something_of_a_body()

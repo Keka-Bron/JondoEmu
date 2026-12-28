@@ -81,8 +81,8 @@ public sealed class WorldMaps(string clientFolder)
     /// <summary>Where players come into a world from others, or from elsewhere in it.</summary>
     public Func<long, IEnumerable<Place>> Arrivals { get; set; } = _ => [];
 
-    /// <summary>The pieces of ground that nobody can walk to from where players come in, by their floors, with how many each piece has.</summary>
-    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<Place, int>> _apart = new();
+    /// <summary>The pieces of ground that nobody can walk to from where players come in: all the floors of each, by any of them.</summary>
+    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<Place, IReadOnlyList<Place>>> _apart = new();
 
     /// <summary>Ours: a piece with fewer floors is no room that a story may take somebody to, but the top of a wall or what is under a stair.</summary>
     private const int Room = 17;
@@ -91,7 +91,11 @@ public sealed class WorldMaps(string clientFolder)
     public bool IsReached(Place place) => !ApartIn(place.World).ContainsKey(place with { Copy = 0 });
 
     /// <summary>Whether a place is of a piece of ground that is too small to be anywhere, and that nobody gets to.</summary>
-    public bool IsNook(Place place) => ApartIn(place.World).TryGetValue(place with { Copy = 0 }, out int size) && size < Room;
+    public bool IsNook(Place place) => ApartIn(place.World).TryGetValue(place with { Copy = 0 }, out IReadOnlyList<Place>? piece) && piece.Count < Room;
+
+    /// <summary>Whether two places are of the same piece of ground, of those that nobody gets to.</summary>
+    public bool AreTogether(Place one, Place other) => ApartIn(one.World).TryGetValue(one with { Copy = 0 }, out IReadOnlyList<Place>? piece)
+        && ApartIn(other.World).TryGetValue(other with { Copy = 0 }, out IReadOnlyList<Place>? same) && piece == same;
 
     /// <summary>Whether the maps let monsters stand there.</summary>
     public bool IsForMonsters(Place place) =>
@@ -105,9 +109,9 @@ public sealed class WorldMaps(string clientFolder)
     public bool IsForResources(Place place) =>
         At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude && ground is { IsForResources: true, IsWater: false });
 
-    private IReadOnlyDictionary<Place, int> ApartIn(long world) => _apart.GetOrAdd(world, FindApart);
+    private IReadOnlyDictionary<Place, IReadOnlyList<Place>> ApartIn(long world) => _apart.GetOrAdd(world, FindApart);
 
-    private Dictionary<Place, int> FindApart(long world)
+    private Dictionary<Place, IReadOnlyList<Place>> FindApart(long world)
     {
         Dictionary<(int X, int Y), Ground[]> floors = [];
         foreach (MapBlock block in BlocksOf(world).Values)
@@ -146,7 +150,7 @@ public sealed class WorldMaps(string clientFolder)
                 reached.Add(near);
         if (reached.Count == 0)                          // nobody says where they come in: any room may be the one
             reached.UnionWith(pieces.Values.Where(piece => piece.Count >= Room));
-        return pieces.Where(each => !reached.Contains(each.Value)).ToDictionary(each => each.Key, each => each.Value.Count);
+        return pieces.Where(each => !reached.Contains(each.Value)).ToDictionary(each => each.Key, each => (IReadOnlyList<Place>)each.Value);
     }
 
     private IEnumerable<Place> Around(Place middle, int reach)

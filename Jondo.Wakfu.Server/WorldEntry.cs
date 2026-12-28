@@ -19,6 +19,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     public WorldCopies Copies { get; } = new();
 
+    /// <summary>The ground of the worlds, for whoever plays against the server from the same program.</summary>
+    internal WorldMaps? Maps { get; set; }
+
     /// <summary>How each one played the dungeon it was last in, for when it comes back to the same copy of it from its bag or from out of the game.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, (Place Where, DungeonRun Run)> _runs = new();
 
@@ -48,6 +51,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     /// <summary>Where a character still is, when a fight has kept its place while its player was away; null when none has.</summary>
     public Func<WakfuConnection, WakfuCharacter, Task<Place?>> Kept { get; set; } = (_, _) => Task.FromResult<Place?>(null);
+
+    /// <summary>Where somebody comes in who had left the game in a place: there, or somewhere else when it could not go anywhere from it.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Place> Freed { get; set; } = (_, character) => character.Place;
 
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
@@ -118,6 +124,16 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             OpenBuilds(character, builds, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
+        if (kept is null && !client.IsSimulated)
+        {
+            client.Quests = quests.LogOf(character.Id);  // where its quests go on it stays
+            if (Freed(client, character) is var free && free != character.Place)
+            {
+                log($"character {character.Id} could not get out of {character.Place}, and comes in at {free}");
+                client.Character = character = character with { Place = Copies.Into(client, character.Id, free, null) };
+                characters.Save(character);
+            }
+        }
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character) };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(ClockOf(Rules().Calendar));

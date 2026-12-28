@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>Zaaps, dragos, boats and teleporters: where each leads is in the client's own tables, and the player only says which way.</summary>
-public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scenery, Action<string> log)
+public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scenery scenery, Action<string> log)
 {
     /// <summary>How far from something a player can still be using it; the client walks up to it first.</summary>
     private const int Reach = 6;

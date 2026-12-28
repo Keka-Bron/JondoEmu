@@ -121,6 +121,9 @@ public sealed partial class QuestHandler(
             quests.Forget(invitation);
             changed = true;
         }
+        foreach (var (late, old) in QuestBook.InPlaceOf)
+            if (quests.Finished.TryGetValue(late, out long at) && quests.Finished.TryAdd(old, at))
+                changed = quests.Started.TryAdd(old, at) || true;
         if (changed)
             store.Save(character, quests);
         IEnumerable<int> known = quests.Started.Keys.Union(quests.Finished.Keys).Where(book.Quests.ContainsKey);
@@ -639,7 +642,8 @@ public sealed partial class QuestHandler(
             // lists it as a reward, including for a character who already owns the account artifact.
             if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Bags?.Count(18722) > 0)
                 continue;
-            await RewardAsync(client, reward);
+            if (await GetsAsync(client, reward))
+                await RewardAsync(client, reward);
         }
 
         if (character.Breed == Lineage.Breed && PlayerQuestions.LineageOf(quest.Id) > 0)
@@ -650,7 +654,14 @@ public sealed partial class QuestHandler(
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));
         await CountAsync(client, how => how.Quest.Contains(quest.Id) || how.Category.Contains(quest.Category) ? 1 : 0);
-        foreach (int next in book.After[quest.Id].ToList())
+        if (QuestBook.InPlaceOf.TryGetValue(quest.Id, out int old) && quests.Finished.TryAdd(old, Now))
+        {
+            quests.Started.TryAdd(old, Now);
+            store.Save(character.Id, quests);
+            await client.SendAsync(new QuestDone(character.Id, old, quests.Finished[old]));
+        }
+
+        foreach (int next in book.After[quest.Id].Concat(old != 0 ? book.After[old] : []).ToList())
             await StartAsync(client, next);
     }
 

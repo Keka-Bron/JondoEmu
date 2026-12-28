@@ -88,7 +88,8 @@ public sealed class FightGroundTests : IAsyncLifetime
         using (client)
         {
             Fight fight = await MeetAsync(side);
-            Assert.Contains(fight.Arena.All, cell => cell.Y > 7);
+            Assert.True(fight.Arena.Count > 30);
+            Assert.DoesNotContain(fight.Arena.All, cell => cell.Y > 7);  // the street, which its client hides from there
             Assert.DoesNotContain(fight.Arena.All, cell => cell.Y > 5 && fight.Arena.SideOf(cell) is not null);
             Assert.All(fight.Fighters, each => Assert.Equal(each.Team, fight.Arena.SideOf(each.Cell)));
         }
