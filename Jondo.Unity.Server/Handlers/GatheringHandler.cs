@@ -165,6 +165,11 @@ namespace Jondo.Unity.Server.Handlers
 
             if (session.State.Harvest != null || Resources.TryHold(resource, session.CharacterId) is not { } harvest)
             {
+                // One of his own companions was first: his client offered it to both, and unanswered it would wait
+                // for ever on the use it asked for.
+                if (session.State.Harvest == null && CompanionSessions.Of(session.CharacterId)
+                        .Any(c => ((GameSession)c.Session).State.Harvest?.Resource.StateKey == resource.StateKey))
+                    await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId} is not available.");
                 return null;
             }
@@ -225,6 +230,19 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.Harvest is not { } harvest) return;
             session.State.CancelHarvest();
             await session.SendAsync(InteractiveUseMessages.Ended(harvest.Resource.ElementId));
+        }
+
+        /// <summary>
+        /// A resource let go by a session that stays on its map, played now by another character: it is shown whole to
+        /// everybody there, that client included, by the job of whoever plays it.
+        /// </summary>
+        internal static async Task ShowReleasedAsync(GameSession session, Resources.Resource resource)
+        {
+            int instance = Interactives.SkillInstanceOf(resource.ElementId);
+            using var context = SessionContext.Push(session);
+            if (session.MapId == resource.MapId)
+                await ShowStateAsync(session, resource, instance, Resources.StateOf(resource.MapId, resource.ElementId));
+            await TellTheMapAsync(session, resource, instance);
         }
 
         internal static long ExperienceFor(Resources.Resource r, int age, long character = 0) => ServerSettings.WithBonus(

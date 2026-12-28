@@ -232,11 +232,66 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
         // Past when it would have been over.
         await Task.Delay(TimeSpan.FromSeconds(3.2));
         Assert.Equal(ResourceState.Full, Resources.StateOf(Map, element));
-        Assert.Empty(DatabaseManager.LoadInventory(heroId));
+        // Not an empty bag: one taken in hand is given what every character starts with.
+        Assert.DoesNotContain(DatabaseManager.LoadInventory(heroId), item => item.ItemId == Of(element).ItemId);
         // A switch saves the job he came with, and no more.
         Assert.All(DatabaseManager.LoadJobExperience(heroId), job => Assert.Equal(Jobs.Floor(200), job.Value));
         Assert.Null(hero.State.Harvest);
         if (interruption == "fight") await EndFight();
+    }
+
+    /// <summary>
+    /// The client waits for the end of a use it started, and neither walks nor gathers until it has it: the
+    /// master changed for a hero in the middle of a harvest has to be told, and to see the resource whole.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(On)]
+    public async Task Switching_in_the_middle_of_the_masters_own_harvest_frees_his_client(string? settings)
+    {
+        var package = Package(settings);
+        var hero = Hero(package, "Relevo");
+        var resource = Of(Resource(0));
+        var session = _pipe.Session;
+        session.State.Jobs[resource.JobId] = new() { JobId = resource.JobId, Experience = Jobs.Floor(200) };
+        session.State.CellId = Reachable().First(cell => GatheringHandler.InReach(cell, resource));
+        await Gather();
+        Assert.Contains(_seen.Events, e => e is InteractiveUsedEvent used && used.EntityId == _master);
+
+        Assert.Equal((200, """{"switched":true}"""), Ask(package, "switch", new { id = hero.CharacterId }));
+        var events = _seen.Events;
+        int ended = events.IndexOf(InteractiveUseMessages.Ended(resource.ElementId));
+        Assert.True(ended >= 0, "The client was not told its use is over.");
+        Assert.Contains(new StatedElementUpdatedEvent(new(resource.ElementId, resource.Cell, (int)ResourceState.Full, false)), events.Skip(ended));
+        Assert.Equal(ResourceState.Full, Resources.StateOf(Map, resource.ElementId));
+
+        // And the one now played gathers it.
+        session.State.Jobs[resource.JobId] = new() { JobId = resource.JobId, Experience = Jobs.Floor(200) };
+        await Gather();
+        await Until(() => Resources.StateOf(Map, resource.ElementId) == ResourceState.Depleted);
+
+        async Task Gather()
+        {
+            using var turn = await session.EnterTurnAsync();
+            await GatheringHandler.GatherAsync(session, resource.ElementId, resource.SkillId, Interactives.SkillInstanceOf(resource.ElementId));
+        }
+    }
+
+    /// <summary>A resource somebody took first is refused aloud: silence would leave the client waiting on it.</summary>
+    [Fact]
+    public async Task The_masters_click_on_what_a_hero_took_is_refused()
+    {
+        var package = Package(On);
+        Hero(package, "Primero");
+        var resource = Of(Resource(0));
+        Assert.Equal(("ok", 1), await Offer(package, resource.ElementId));
+        await Until(() => Resources.StateOf(Map, resource.ElementId) == ResourceState.Busy);
+        var session = _pipe.Session;
+        session.State.Jobs[resource.JobId] = new() { JobId = resource.JobId, Experience = Jobs.Floor(200) };
+        session.State.CellId = Reachable().First(cell => GatheringHandler.InReach(cell, resource));
+        using (await session.EnterTurnAsync())
+            await GatheringHandler.GatherAsync(session, resource.ElementId, resource.SkillId, Interactives.SkillInstanceOf(resource.ElementId));
+        Assert.Contains(new InteractiveUseErrorEvent(resource.ElementId), _seen.Events);
     }
 
     [Fact]
