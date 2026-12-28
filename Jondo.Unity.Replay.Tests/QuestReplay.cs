@@ -283,6 +283,10 @@ namespace Jondo.Unity.Replay.Tests
                     foreach (int previous in preparation)
                         await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
+                // A new guild leader can accept the seasonal mission immediately.
+                // The replay character is reused, so leave before playing another quest.
+                if (questId == 2546) GuildStore.Create(character, "Ambre", 165, 8, 16744448, 9476018);
+                using var guild = questId == 2546 ? new Undo(() => GuildStore.Leave(character)) : null;
                 using var partner = questId is 320 or 323 ? RitualHelper() : null;
                 using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
                 if (questId == 324)
