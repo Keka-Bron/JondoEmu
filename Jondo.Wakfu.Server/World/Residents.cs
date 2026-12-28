@@ -70,6 +70,9 @@ public sealed record Deed
     public int CastGroup { get; init; }
     /// <summary>Some client scripts signal completion with a different event from the one that began the scene.</summary>
     public int SceneEnd { get; init; }
+    /// <summary>For scenes that run on a fixed timeline without a client completion event.</summary>
+    public int SceneDurationMs { get; init; }
+    public bool OnlyMissing { get; init; }
     public int AttackGroup { get; init; }
     public bool CheckArrival { get; init; }
 
@@ -121,6 +124,7 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
     /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
     public bool Arriving { get; init; }
     public long Door { get; init; }
+    public bool AlongPath { get; init; }
 }
 
 /// <summary>What somebody finds on the monsters it beats while a quest wants it.</summary>
@@ -150,7 +154,13 @@ public sealed record Feat(string What, string When, Deed Deed)
 }
 
 /// <summary>Something of a world that is only there for whom its condition holds.</summary>
-public sealed record Reveal(long Element, string When);
+public sealed record Reveal(long Element, string When)
+{
+    /// <summary>In a story instance this controls both showing and removing the element, even if visible by default.</summary>
+    public long World { get; init; }
+    public bool Barrier { get; init; }
+    public Trapdoor? Trap { get; init; }
+}
 
 /// <summary>What happens to whoever uses something of a world.</summary>
 /// <param name="Element">Its number, among the elements of the client.</param>
@@ -296,7 +306,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public void Forget(WakfuConnection client)
     {
         client.ModuleOffer = null;
-        _playing.Remove(client);
+        lock (_playing)
+            _playing.Remove(client);
         _waiting.Remove(client);
     }
 
@@ -326,7 +337,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private const int Myself = -1;
 
     /// <summary>What each client is playing, and what comes after it.</summary>
-    private readonly ConditionalWeakTable<WakfuConnection, Deed> _playing = [];
+    private sealed record Playback(Deed Deed);
+    private readonly ConditionalWeakTable<WakfuConnection, Playback> _playing = [];
 
     /// <summary>What each client is to be shown once it has closed the fight it is in.</summary>
     private readonly ConditionalWeakTable<WakfuConnection, List<Deed>> _waiting = [];
@@ -350,17 +362,55 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private async Task PlayedAsync(WakfuConnection client, WireReader body)
     {
         int moment = body.Int();
-        if (!_playing.TryGetValue(client, out Deed? deed) || (deed.SceneEnd == 0 ? deed.Scene[1] : deed.SceneEnd) != moment)
+        if (!_playing.TryGetValue(client, out var playing))
             return;
-        _playing.Remove(client);
-        if (deed.Then is { } then)
+        Deed deed = playing.Deed;
+        if (deed.SceneDurationMs > 0 || (deed.SceneEnd == 0 ? deed.Scene[1] : deed.SceneEnd) != moment)
+            return;
+        await FinishAsync(client, playing);
+    }
+
+    private async Task FinishAsync(WakfuConnection client, Playback playing)
+    {
+        lock (_playing)
+        {
+            if (!_playing.TryGetValue(client, out var current) || !ReferenceEquals(current, playing))
+                return;
+            _playing.Remove(client);
+        }
+        if (playing.Deed.Then is { } then)
             await DoAsync(client, then);
+    }
+
+    private async Task EndOnTimelineAsync(WakfuConnection client, Playback playing)
+    {
+        if (client.Character is not { Id: var id, Place: var origin })
+            return;
+        await Task.Delay(playing.Deed.SceneDurationMs);
+        if (client.Lost || client.Character is not { } player || player.Id != id || !origin.IsWith(player.Place))
+            return;
+        try
+        {
+            await FinishAsync(client, playing);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+            // The connection closed during the transition.
+        }
     }
 
     /// <summary>A player has walked: something may be waiting there.</summary>
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
 
     private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
+
+    // Some cutscene maps have no interactable exits. Only admit the player if the
+    // arrival scene itself schedules a guaranteed transfer back to another world.
+    internal bool HasStoryReturn(WakfuConnection client, Place at) =>
+        !client.SkipsStories && _dialogs.Count > 0 && content.Snares.Any(snare =>
+            snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
+            && snare.Deed is { Scene.Count: 2, SceneDurationMs: > 0, Then.Travel: [var world, _, _, _] }
+            && world != at.World && quests.QuestionsOf(client)?.Holds(snare.When) == true);
 
     // Direct use of a nearby door need not end a walk on its exact cell.
     public Task<bool> TryExitAsync(WakfuConnection client, long door) => TrySnareAsync(client, false, door);
@@ -369,9 +419,12 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     {
         if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
             return false;
+        static bool Near(Snare snare, Place cell) =>
+            Math.Max(Math.Abs(snare.X - cell.X), Math.Abs(snare.Y - cell.Y)) <= snare.Reach;
         foreach (Snare snare in content.Snares)
             if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World
-                && (door.HasValue ? snare.Door != 0 && snare.Door == door : Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach)
+                && (door.HasValue ? snare.Door != 0 && snare.Door == door : Near(snare, place)
+                    || (!arriving && snare.AlongPath && client.Walk.Any(cell => cell.IsWith(place) && Near(snare, cell))))
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
                 await DoAsync(client, snare.Deed);
@@ -429,7 +482,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <param name="afterFight">Whether its client has still to close a fight, and sees nothing of the world until then.</param>
-    private async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
+    internal async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
     {
         if (deed.When.Length > 0 && quests.QuestionsOf(client)?.Holds(deed.When) != true || deed.Takes.Count + deed.Pays > 0 && !await TakeAsync(client, deed.Takes, deed.Pays))
         {
@@ -439,7 +492,11 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
 
         foreach (var (item, quantity) in deed.Gives)
-            await GiveAsync(client, item, quantity);
+        {
+            int missing = quantity - (deed.OnlyMissing ? client.Belongings?.Count(item) ?? 0 : 0);
+            if (missing > 0)
+                await GiveAsync(client, item, missing);
+        }
         await quests.DoneAsync(client, deed.Goals);
         foreach (int quest in deed.Quests)
             await quests.StartAsync(client, quest);
@@ -477,8 +534,12 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
+    internal Func<WakfuConnection, Task> RefreshAsync { get; set; } = _ => Task.CompletedTask;
+
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
+        if (deed.Notes.Count > 0 || deed.Goals.Count > 0 || deed.Gives.Count > 0)
+            await RefreshAsync(client);
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
@@ -491,9 +552,13 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
         if (deed.Scene.Count == 2)
         {
+            var playing = new Playback(deed);
             if (deed.Then is not null)
-                _playing.AddOrUpdate(client, deed);
+                lock (_playing)
+                    _playing.AddOrUpdate(client, playing);
             await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
+            if (deed.Then is not null && deed.SceneDurationMs > 0)
+                _ = EndOnTimelineAsync(client, playing);
         }
 
         if (deed.AttackGroup != 0 && client.Character is { } player

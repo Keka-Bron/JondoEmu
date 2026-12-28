@@ -17,6 +17,8 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Ally { get; init; }
     public string AllyWhen { get; init; } = "";
     public string When { get; init; } = "";
+    /// <summary>In a story room the encounter is visible only during its step.</summary>
+    public bool Staged { get; init; }
     public int Smallest { get; init; } = 1;
     public int Biggest { get; init; } = 3;
 

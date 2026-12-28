@@ -186,6 +186,107 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Temple_gates_keep_the_keys_in_order_and_prevent_pushback_through_closed_doors()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var place = new Place(887, 0, -12, 0);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], place) { Experience = Level10 } };
+        var log = new QuestLog();
+        log.Started[2170] = 1;
+        var questions = new PlayerQuestions(client, Book(folder), log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string folderOfStories = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(folderOfStories);
+        var rooms = MonsterArea.Load(folderOfStories).Where(area => area.World == place.World).ToList();
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+        var maps = new WorldMaps(folder);
+        Server.Fights.Arena Arena() => new(place, maps, barriers: scenery.Barriers(client, place.World));
+        bool Visible(long id) => scenery.Allows(client, place.World, id);
+        Assert.Null(Arena().At(0, -13));
+        Assert.Null(Arena().At(0, -14));
+        Assert.False(Visible(23399));
+        void Advance(Deed deed) => log.Variables["cultTemple"] = deed.Notes["cultTemple"];
+        void Fight(params int[] monsters)
+        {
+            var room = Assert.Single(rooms.Where(room => questions.Holds(room.When)));
+            Assert.Equal(monsters, room.Monsters);
+            Assert.True(room.Together);
+            var feat = Assert.Single(people.Feats.Where(f => f.World == 887 && questions.Holds(f.When)));
+            Assert.All(feat.Monsters, kind => Assert.Contains(kind, monsters));
+            Advance(feat.Deed);
+        }
+        void Use(int element)
+        {
+            Assert.True(Visible(element));
+            var action = Assert.Single(people.Touches.Where(t => t.Element == element && questions.Holds(t.When)));
+            Advance(action.Deed);
+            Assert.False(Visible(element));
+        }
+        Fight(3236, 3236);
+        Assert.True(Visible(23400));
+        Use(23399);
+        Use(23400);
+        Assert.NotNull(Arena().At(0, -14));
+        Fight(3235, 3235, 3237);
+        Assert.False(Visible(23403));
+        Use(23405);
+        var trap = Assert.Single(people.Reveals.Where(r => r.Element == 23450)).Trap!;
+        Assert.True(Visible(23450));
+        Assert.False(trap.Catches(0, TimeSpan.FromMilliseconds(300), 1));
+        Assert.True(trap.Catches(trap.HalfPeriodMs - 450, TimeSpan.FromMilliseconds(300), 1));
+        Assert.True(trap.Catches(trap.HalfPeriodMs, TimeSpan.FromMilliseconds(300), 1));
+        Assert.True(Visible(23424));
+        Assert.False(Visible(23402));
+        Use(23422);
+        Assert.False(Visible(23424));
+        Assert.False(Visible(23450));
+        Assert.True(Visible(23590));
+        Use(23456);
+        Assert.True(Visible(23402));
+        Fight(3237, 3235, 3236, 3236);
+        Assert.True(Visible(23406));
+        Use(23401);
+        Use(23406);
+        Assert.Empty(rooms.Where(room => questions.Holds(room.When)));
+        var boss = Assert.Single(people.Snares.Where(snare => snare.World == 887 && questions.Holds(snare.When)));
+        Assert.True(boss.AlongPath);
+        Assert.Equal(2, boss.Deed.SceneEnd);
+        Assert.Equal(3234, boss.Deed.Then!.AttackGroup);
+        log.Variables["metSchredderche"] = 1;
+        Assert.False(questions.Holds(boss.When));
+        Assert.Contains(3234, Assert.Single(rooms.Where(room => questions.Holds(room.When))).Monsters);
+        log.Started[1721] = 2;
+        var cage = people.Touches.Where(t => t.Element == 23583);
+        Assert.Empty(cage.Where(t => questions.Holds(t.When)));
+        log.Finished[2170] = 3;
+        Assert.True(Visible(23582));
+        Assert.Contains(3292, Assert.Single(cage.Where(t => questions.Holds(t.When))).Deed.Goals);
+        log.Started.Remove(1721);
+        log.Started[1726] = 4;
+        Assert.Contains(3299, Assert.Single(cage.Where(t => questions.Holds(t.When))).Deed.Goals);
+        log.Finished[1726] = 5;
+        Assert.False(Visible(23583));
+        var chest = Assert.Single(people.Touches.Where(t => t.Element == 23405));
+        Assert.True(chest.Deed.OnlyMissing);
+        var encounter = Assert.Single(people.Snares.Where(s => s.World == 898 && s.Arriving && questions.Holds(s.When)));
+        Assert.Equal([1731, 14387], encounter.Deed.Scene);
+        Assert.True(encounter.Deed.SceneDurationMs >= 39000);
+        Assert.Equal([527, 44, -54, 8], encounter.Deed.Then!.Travel);
+        var farewell = Assert.Single(people.Snares.Where(s => s.Deed.Scene.SequenceEqual([1731, 14388])));
+        Assert.False(questions.Holds(farewell.When));
+        log.Variables["returnFromUllu"] = 1;
+        Assert.True(questions.Holds(farewell.When));
+        Assert.Equal(0, farewell.Deed.Notes["returnFromUllu"]);
+    }
+
+    [Fact]
     public async Task Grandmeows_rooms_follow_the_prologue_and_only_the_boss_unlocks_the_waterfront()
     {
         if (MapTests.Client is not { } folder)

@@ -466,7 +466,13 @@ public sealed partial class QuestHandler(
         if (followed)
             await client.SendAsync(new QuestFollowed(character.Id, quest.Id, Followed: false));
         foreach (QuestReward reward in quest.Rewards)
+        {
+            // The compass comes from the temple chest before the quest ends. The journal also
+            // lists it as a reward, including for a character who already owns the account artifact.
+            if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Belongings?.Count(18722) > 0)
+                continue;
             await RewardAsync(client, reward);
+        }
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));
         await CountAsync(client, how => how.Quest.Contains(quest.Id) || how.Category.Contains(quest.Category) ? 1 : 0);

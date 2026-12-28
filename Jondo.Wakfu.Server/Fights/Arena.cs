@@ -24,7 +24,8 @@ public sealed class Arena
     /// <param name="maps">The ground of the worlds; without it the arena is flat and open.</param>
     /// <param name="centre">What it goes around, when it is not the middle, from which all its ground is reached.</param>
     /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null)
+    /// <param name="barriers">Closed gates in this character's instance also stop placement and pushback.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, IReadOnlySet<Cell>? barriers = null)
     {
         World = middle.World;
         _maps = maps;
@@ -40,6 +41,8 @@ public sealed class Arena
                 if (Math.Abs(x - cx) > Reach || Math.Abs(y - cy) > Reach || _ground.ContainsKey((x, y)))
                     continue;
                 if (GroundAt(maps, x, y, from.Altitude) is not { } ground || level && ground.Altitude != middle.Altitude)
+                    continue;
+                if (barriers?.Contains(new Cell(x, y, ground.Altitude)) == true)
                     continue;
                 _ground[(x, y)] = ground;
                 left.Enqueue(new Cell(x, y, ground.Altitude));

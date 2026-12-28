@@ -19,6 +19,8 @@ public sealed class WalkHandler(
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WalkRequest"] = WalkAsync;
 
+    internal HashSet<Cell>? Barriers(WakfuConnection client, long world) => scenery.Barriers(client, world);
+
     private async Task WalkAsync(WakfuConnection client, WireReader body)
     {
         WalkRequest request = WalkRequest.Read(body);
@@ -28,7 +30,9 @@ public sealed class WalkHandler(
 
         List<Place> cells =
             [.. path.Cells().Select(cell => character.Place with { X = cell.X, Y = cell.Y, Altitude = cell.Altitude })];
-        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(cell => HasFloor(client, cell) ?? CanStand(cell)))
+        var barriers = Barriers(client, character.Place.World);
+        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(cell =>
+            barriers?.Contains(new Cell(cell.X, cell.Y, cell.Altitude)) != true && (HasFloor(client, cell) ?? CanStand(cell))))
         {
             log($"character {character.Id} cannot walk from {cells[0]} to {cells[^1]}: back to {character.Place}");
             client.Walk = [];
@@ -36,6 +40,9 @@ public sealed class WalkHandler(
                 new ActorTeleport(character.Id, character.Place.X, character.Place.Y, character.Place.Altitude));
             return;
         }
+
+        if (await scenery.FallsAsync(client, cells, request.PerCell))
+            return;
 
         client.Walk = cells;
         client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };

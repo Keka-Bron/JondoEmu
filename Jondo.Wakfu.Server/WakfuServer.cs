@@ -265,10 +265,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
+        _travels.HasStoryReturn = _residents.HasStoryReturn;
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
         _scenery.Reveals = _residents.Reveals;
+        _scenery.Stages(people.Reveals);
+        _scenery.Clock = clock ?? TimeProvider.System;
+        _scenery.FallAsync = (client, fall) => _residents.DoAsync(client, fall);
+        _scenery.Holds = (client, condition) => _quests.QuestionsOf(client)?.Holds(condition) == true;
+        _residents.RefreshAsync = _scenery.RefreshAsync;
         _fights.Found = _residents.FindAsync;
         (_residents.TakeAsync, _residents.GiveAsync) = (async (client, wanted, kamas) => await _quests.HandOverAsync(client, wanted, kamas), (client, item, quantity) => _items.GiveAsync(client, item, quantity));
         looks.Emoted = async (client, emote) =>
@@ -473,7 +479,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
@@ -609,6 +615,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _manners.Leave(client);
         _pacts.Forget(client);
         await _battles.PartAsync(client);
+        _scenery.Forget(client);
         _quests.Forget(client);
         await (client.Lost ? _fights.DropAsync(client) : _fights.LeaveAsync(client));
         _fights.Forget(client);

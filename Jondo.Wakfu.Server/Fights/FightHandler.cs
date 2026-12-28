@@ -279,8 +279,11 @@ public sealed partial class FightHandler(
 
         // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
         bool dojo = group.Ordeal.Lesson > 0;
+        var barriers = walks.Barriers(client, character.Place.World);
         Arena arena = dojo ? new Arena(character.Place with { X = 0, Y = -13, Altitude = 0 }, walks.Maps, level: true)
-            : new Arena[] { new(character.Place, walks.Maps), new(attacked.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+            : new Arena[] { new(character.Place, walks.Maps, barriers: barriers), new(attacked.Place, walks.Maps, barriers: barriers) }.MaxBy(each => each.Count)!;
+        if (barriers != null && (arena.At(character.Place.X, character.Place.Y) is null || arena.At(attacked.Place.X, attacked.Place.Y) is null))
+            return;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
