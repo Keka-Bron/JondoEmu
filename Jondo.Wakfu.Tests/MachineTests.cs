@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -31,6 +32,42 @@ public sealed class MachineTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         _store.Dispose();
+    }
+
+    /// <summary>The Almanax machine asks for none of its tokens for the way to its temple.</summary>
+    [Fact]
+    public async Task The_way_to_the_temple_of_scriptures_costs_nothing_and_takes_there()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int almanax = 53, way = 611, scriptures = 14315;
+        const long library = 436, element = 16215, temple = 1089;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(library, -2, -2, 0)) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(almanax).Long(element).Int(way).Short(1).Long(id).ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            OwnedItem got = _store.Storage.Items.Of(id).Single(item => item.Kind == scriptures);
+            int use = new ItemBook(folder).Items[scriptures].Actions.Single().Id;
+            await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(use).Long(got.Uid).Int(0).Int(0).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal(new Place(temple, 4, 1, 25), _store.Of(3).Single().Place);
+            Assert.Contains(_store.Storage.Items.Of(id), item => item.Kind == scriptures);           // and stays for the next time
+        }
+    }
+
+    /// <summary>What machines give is there to be used: nothing they give for free, or for anything, is asked for wrongly.</summary>
+    [Fact]
+    public void No_exchange_has_a_price_that_cannot_be_paid()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Assert.All(ExchangeMachine.All(folder).Values.SelectMany(machine => machine.Exchanges.Values), exchange =>
+            Assert.True(exchange.Wants.All(each => each.Quantity >= 0) && exchange.Gives.All(each => each.Quantity > 0) && exchange.Kamas >= 0, $"{exchange.Id}"));
     }
 
     [Fact]

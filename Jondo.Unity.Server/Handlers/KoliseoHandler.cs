@@ -67,6 +67,26 @@ public static class KoliseoHandler
             return;
         }
 
+        // Check the whole roster before the first enqueue, including parties
+        // split across multiple entries. The custom JondoBot encounter is unranked.
+        foreach (long member in members)
+        {
+            var player = member == id ? session : SessionRegistry.FindByCharacter(member);
+            if (player == null || !player.IsInWorld) return;
+            if (player.State.CharacterLevel < ArenaMessages.MinimumLevel)
+            {
+                await session.SendAsync(ArenaMessages.BelowMinimumLevel(member == id ? null : player.State.CharacterName));
+                return;
+            }
+            if (member == id) continue;
+            int remaining = KoliseoOffers.MinutesLeft(member);
+            if (remaining > 0)
+            {
+                await session.SendAsync(ArenaMessages.StillBanned(remaining));
+                return;
+            }
+        }
+
         // Parties that fit on one side wait together. Larger groups enrol individually.
         if (members.Count <= mode.TeamSize) KoliseoQueue.EnrolUnit(members, mode.Index);
         else foreach (long member in members) KoliseoQueue.Enrol(member, mode.Index);

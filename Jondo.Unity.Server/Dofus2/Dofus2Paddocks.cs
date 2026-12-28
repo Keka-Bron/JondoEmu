@@ -219,7 +219,7 @@ internal static class Dofus2Paddocks
     private static DbCharacter? LeaderOf(long guild, out long leader)
     {
         leader = Dofus2EstateGuilds.Members(guild).FirstOrDefault(m => Dofus2EstateGuilds.RightsOf(m).HasFlag(PaddockRights.Leader));
-        return leader == 0 ? null : DatabaseManager.GetCharacterById(leader);
+        return leader == 0 ? null : Dofus2Roster.Get(leader);
     }
 
     /// <summary>The old guild was paid through its leader, and the mounts its members had there went to their stables.</summary>

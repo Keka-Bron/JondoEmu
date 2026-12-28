@@ -78,6 +78,32 @@ public sealed class PhaseEncounterTests
         }
     }
 
+    [Fact]
+    public async Task A_client_that_never_shows_the_turn_does_not_hurry_whoever_is_falling()
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var foe = monster.Who with { MovementPoints = 0 };
+        var clock = new HandClock();
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [player.Who with { Client = client, Initiative = 100 }],
+            [foe, foe with { Id = foe.Id - 1 }], clock, _ => Task.CompletedTask) { Overheard = told.Add, Burying = TimeSpan.FromSeconds(1) };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.KnockOut, Enemy));
+        told.Clear();
+        await fight.PassAsync(client);                   // and it never says that it has shown it
+        await clock.UntilAsync(Task.Run(async () =>
+        {
+            while (!told.ToArray().OfType<FighterTurnReady>().Any())
+                await Task.Delay(10);
+            return true;
+        }), TimeSpan.FromSeconds(1));
+        Assert.InRange(told.FindIndex(message => message is FightTimelineNow), 0, told.FindIndex(message => message is FighterTurnReady));
+    }
+
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, true)]

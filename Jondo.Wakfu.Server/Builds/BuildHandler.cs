@@ -22,6 +22,9 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
     public AbilityBook? Abilities { get; set; }
     public Challengers? Challengers { get; set; }
 
+    /// <summary>How far a character has gone with each of the dragons, which is what some passives are earned by.</summary>
+    internal Func<int, int>? LineagesOf(WakfuCharacter character) => Challengers?.LineagesOf(character.Id);
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["BuildSaveRequest"] = (client, body) => SaveAsync(client, BuildSaveRequest.Read(body));
@@ -72,7 +75,10 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
             && (LevelBracket.Of(asked.Sheet.Level) is null || asked.Sheet.Level > level))
             result = BuildSaved.WrongLevel;
         int effectiveLevel = build.LevelAt(level);
-        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, effectiveLevel, deck))
+        // A client that still shows what has not been earned is not refused for it: that alone is left out.
+        if (asked.Deck is { } sent)
+            asked = asked with { Deck = SpellDeck.WithoutUnearned(spells, character.Breed, sent, LineagesOf(character)) };
+        if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, effectiveLevel, deck, LineagesOf(character)))
             result = BuildSaved.WrongSpells;
         if (result == BuildSaved.Ok && !abilities.Allows(asked.Points ?? build.Points, effectiveLevel))
             result = BuildSaved.WrongPoints;
@@ -161,7 +167,7 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
 
     private BuildNow NowOf(WakfuCharacter character, int level, Build build, BuildSaved result) => new(character.Id, build.Index, result)
     {
-        Sheet = build.Sheet, Worn = build.Equipment, Deck = SpellDeck.Of(Spells!, character.Breed, level, build), Points = build.Aptitudes,
+        Sheet = build.Sheet, Worn = build.Equipment, Deck = SpellDeck.Of(Spells!, character.Breed, level, build, LineagesOf(character)), Points = build.Aptitudes,
     };
 
     /// <summary>Tells a player what has moved with a change of its builds, and those around what it wears now.</summary>

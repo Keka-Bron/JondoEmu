@@ -189,6 +189,15 @@ internal sealed class Dofus2Listener(string tag, int port,
     private TcpListener? _listener;
     private readonly CancellationTokenSource _cts = new();
 
+    /// <summary>Throws, as <see cref="Start"/> would, when somebody else has the port.</summary>
+    public void Probe()
+    {
+        if (_listener is not null) return;
+        var probe = new TcpListener(Network.ServerBinding.TcpAddress, port);
+        probe.Start();
+        probe.Stop();
+    }
+
     public void Start()
     {
         _listener = new TcpListener(Network.ServerBinding.TcpAddress, port);

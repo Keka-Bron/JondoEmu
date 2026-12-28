@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Jondo.Wakfu.Server.World;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Ladders;
@@ -19,6 +20,7 @@ public sealed partial class SqliteFeats : IWakfuFeats
             CREATE TABLE IF NOT EXISTS WakfuOgrestRuns (Feat INTEGER PRIMARY KEY, Score INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuSeasonAwards (Character INTEGER NOT NULL, Dungeon INTEGER NOT NULL, Month INTEGER NOT NULL,
                 PRIMARY KEY (Character, Dungeon, Month)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS WakfuChestFeats (Feat INTEGER NOT NULL, Account INTEGER NOT NULL, PRIMARY KEY (Feat, Account)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS WakfuFeatsByDungeon ON WakfuFeats (Dungeon, At);
             CREATE TABLE IF NOT EXISTS WakfuFeatMembers (Feat INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Character, Feat)) WITHOUT ROWID;
             """);
@@ -39,6 +41,38 @@ public sealed partial class SqliteFeats : IWakfuFeats
         while (row.Read())
             all.Add(new DungeonFeat(row.GetInt64(0), dungeon, row.GetInt32(1), DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(2)), row.GetInt32(3), row.GetInt32(4),
                 JsonSerializer.Deserialize<FeatMember[]>(row.GetString(5)) ?? []) { Score = row.GetInt64(6) });
+        return all;
+    }
+
+    public IReadOnlyList<DungeonFeat> OfAccount(long account, DateTimeOffset from, DateTimeOffset until) =>
+        Accounts("At >= $1 AND At < $2", account, from.ToUnixTimeMilliseconds(), until.ToUnixTimeMilliseconds());
+
+    public IReadOnlyList<DungeonFeat> Uncounted(long account) =>
+        Accounts("NOT EXISTS (SELECT 1 FROM WakfuChestFeats WHERE Feat = Id AND Account = $0)", account);
+
+    private List<DungeonFeat> Accounts(string which, params object[] values)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = Command(db, $"""
+            SELECT Id, Dungeon, Stasis, At, Turns, BossTurns, Members FROM WakfuFeats
+            WHERE {which} AND EXISTS (SELECT 1 FROM json_each(Members) WHERE json_extract(value, '$.Account') = $0) ORDER BY Id
+            """, values);
+        using SqliteDataReader row = command.ExecuteReader();
+        List<DungeonFeat> all = [];
+        while (row.Read())
+            all.Add(new DungeonFeat(row.GetInt64(0), row.GetInt32(1), row.GetInt32(2), DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(3)), row.GetInt32(4), row.GetInt32(5),
+                JsonSerializer.Deserialize<FeatMember[]>(row.GetString(6)) ?? []));
+        return all;
+    }
+
+    public IReadOnlyDictionary<int, int> RecordsOf(long character)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = Command(db, "SELECT Dungeon, MAX(Stasis) FROM WakfuFeatMembers JOIN WakfuFeats ON Id = Feat WHERE Character = $0 GROUP BY Dungeon", character);
+        using SqliteDataReader row = command.ExecuteReader();
+        Dictionary<int, int> all = [];
+        while (row.Read())
+            all[row.GetInt32(0)] = row.GetInt32(1);
         return all;
     }
 
@@ -77,23 +111,26 @@ public sealed partial class SqliteFeats : IWakfuFeats
         return all;
     }
 
-    public IReadOnlyList<(int Dungeon, DateTimeOffset Month)> Unpaid(long character, DateTimeOffset before)
+    public IReadOnlyList<(int Dungeon, DateOnly Month)> Unpaid(long character, DateTimeOffset before)
     {
         using SqliteConnection db = Open();
-        using SqliteCommand command = Command(db, """
-            SELECT DISTINCT f.Dungeon, unixepoch(f.At / 1000, 'unixepoch', 'start of month') AS Season
-            FROM WakfuFeatMembers m JOIN WakfuFeats f ON f.Id = m.Feat
-            WHERE m.Character = $0 AND f.At < $1 AND NOT EXISTS (
-                SELECT 1 FROM WakfuSeasonAwards a WHERE a.Character = m.Character AND a.Dungeon = f.Dungeon
-                AND a.Month = unixepoch(f.At / 1000, 'unixepoch', 'start of month'))
-            ORDER BY Season, f.Dungeon
-            """, character, before.ToUnixTimeMilliseconds());
-        using var rows = command.ExecuteReader();
-        List<(int, DateTimeOffset)> pending = [];
-        while (rows.Read())
-            pending.Add((rows.GetInt32(0), DateTimeOffset.FromUnixTimeSeconds(rows.GetInt64(1))));
-        return pending;
+        HashSet<(int, long)> paid = [];
+        using (SqliteCommand marks = Command(db, "SELECT Dungeon, Month FROM WakfuSeasonAwards WHERE Character = $0", character))
+        using (SqliteDataReader mark = marks.ExecuteReader())
+            while (mark.Read())
+                paid.Add((mark.GetInt32(0), mark.GetInt64(1)));
+        using SqliteCommand command = Command(db, "SELECT f.Dungeon, f.At FROM WakfuFeatMembers m JOIN WakfuFeats f ON f.Id = m.Feat WHERE m.Character = $0 AND f.At < $1",
+            character, before.ToUnixTimeMilliseconds());
+        using SqliteDataReader row = command.ExecuteReader();
+        HashSet<(int Dungeon, DateOnly Month)> pending = [];
+        while (row.Read())
+            if ((row.GetInt32(0), GameCalendar.Month(DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(1)))) is var each && !paid.Contains((each.Item1, MarkOf(each.Item2))))
+                pending.Add(each);
+        return [.. pending.OrderBy(each => each.Month).ThenBy(each => each.Dungeon)];
     }
+
+    /// <summary>The number that a month is marked by in the awards.</summary>
+    internal static long MarkOf(DateOnly month) => new DateTimeOffset(month.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeSeconds();
 
     private SqliteConnection Open()
     {

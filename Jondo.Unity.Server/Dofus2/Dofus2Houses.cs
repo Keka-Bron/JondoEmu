@@ -279,7 +279,7 @@ internal static partial class Dofus2Houses
 
     /// <summary>One house per character of the account.</summary>
     private static int MostHouses(long account) =>
-        Math.Max(1, DatabaseManager.GetCharactersByAccountId(account, Dofus2Settings.CharacterServerId).Count);
+        Math.Max(1, Dofus2Roster.Of(account).Count);
 
     /// <summary>What the seller of a house got from its chests, the guild that shared it, and what its bank is told.</summary>
     private sealed record HandedOver(long Kamas, int Lots, long Guild, List<NetworkMessage> Arrived);

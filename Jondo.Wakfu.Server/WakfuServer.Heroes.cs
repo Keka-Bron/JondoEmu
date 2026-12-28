@@ -4,6 +4,7 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Ladders;
 using Jondo.Wakfu.Server.Pets;
+using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server;
 
@@ -11,6 +12,24 @@ namespace Jondo.Wakfu.Server;
 public sealed partial class WakfuServer
 {
     private Func<WakfuConnection, long, Task> _lead = (_, _) => Task.CompletedTask;
+
+    /// <summary>The chests that the last runs of an account have given it, for each of its characters that is here; the rest wait for theirs.</summary>
+    private async Task ChestsAsync(WakfuConnection client, Prizes.PrizeHandler prizes, DateTimeOffset now)
+    {
+        if (client is not { IsSimulated: false, Character: { } own })
+            return;
+        HashSet<long> here = [own.Id, .. _heroes.With(client).Select(each => each.Id)];
+        foreach (var (dungeon, gains, won) in _seasons.Open(own.AccountId))
+        {
+            _log($"account {own.AccountId} gets {string.Join(", ", won.Select(prize => $"{prize.Items[0].Quantity} of {prize.Items[0].Item} for {prize.CharacterId}"))} in dungeon {dungeon}");
+            await prizes.DeliverAsync(client, won.Where(prize => here.Contains(prize.CharacterId)));
+            if (gains.Where(gain => here.Contains(gain.CharacterId)).ToArray() is { Length: > 0 } seen)
+                await _fights.TellAfterwardsAsync(client, new DungeonChestsWon(dungeon, seen));
+        }
+
+        DateOnly month = GameCalendar.Month(now);
+        await client.SendAsync(new KnownDungeonChests(month, _seasons.PlacesOf(own.AccountId, month)));
+    }
 
     private void AddHeroes(IWakfuCharacters characters, PetHandler pets, LadderHandler ladders)
     {

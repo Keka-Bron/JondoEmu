@@ -301,6 +301,38 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Airynas_pupil_fights_alone_but_the_party_learns_together()
+    {
+        if (MapTests.Client is null)
+            return;
+        long[] team = [_first, _hero];
+        foreach (long id in team)
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(1388, 3, -17, 0) });
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var deeds = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds;
+        var residents = _server.Parts.Residents;
+        await residents.DoAsync(owner, deeds[13258]);
+        foreach (long id in team)
+            Assert.Contains(5143, _store.Storage.Quests.Of(id).Started.Keys);
+        await residents.DoAsync(owner, deeds[13322]);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        Assert.Equal(_first, Assert.Single(fight.Fighters, f => f.Team == 0).Id);
+        var outcome = fight.Against!.After!;
+        await outcome(owner, false);
+        foreach (long id in team)
+            Assert.DoesNotContain(10574, _store.Storage.Quests.Of(id).Goals);
+        await outcome(owner, true);
+        foreach (long id in team)
+            Assert.Contains(10574, _store.Storage.Quests.Of(id).Goals);
+        foreach (int reply in Enumerable.Range(13323, 6))
+            await residents.DoAsync(owner, deeds[reply].Won!, afterFight: true);
+        foreach (long id in team)
+            Assert.Contains(5143, _store.Storage.Quests.Of(id).Finished.Keys);
+    }
+
+    [Fact]
     public async Task Disciple_remembers_prior_boss_kills_without_replaying_loot_or_crediting_the_daily_hunt()
     {
         if (MapTests.Client is null)
@@ -508,38 +540,6 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
         await outcome(owner, true);
         Assert.All(team, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
-    }
-
-    [Fact]
-    public async Task Airynas_pupil_fights_alone_but_the_party_learns_together()
-    {
-        if (MapTests.Client is null)
-            return;
-        long[] team = [_first, _hero];
-        foreach (long id in team)
-            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(1388, 3, -17, 0) });
-        using var client = await EnterWithHeroAsync();
-        var owner = Of(Player);
-        var deeds = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds;
-        var residents = _server.Parts.Residents;
-        await residents.DoAsync(owner, deeds[13258]);
-        foreach (long id in team)
-            Assert.Contains(5143, _store.Storage.Quests.Of(id).Started.Keys);
-        await residents.DoAsync(owner, deeds[13322]);
-        await client.WaitForAsync("FightCreationEnd");
-        var fight = _server.Parts.Fights.Of(owner)!;
-        Assert.Equal(_first, Assert.Single(fight.Fighters, f => f.Team == 0).Id);
-        var outcome = fight.Against!.After!;
-        await outcome(owner, false);
-        foreach (long id in team)
-            Assert.DoesNotContain(10574, _store.Storage.Quests.Of(id).Goals);
-        await outcome(owner, true);
-        foreach (long id in team)
-            Assert.Contains(10574, _store.Storage.Quests.Of(id).Goals);
-        foreach (int reply in Enumerable.Range(13323, 6))
-            await residents.DoAsync(owner, deeds[reply].Won!, afterFight: true);
-        foreach (long id in team)
-            Assert.Contains(5143, _store.Storage.Quests.Of(id).Finished.Keys);
     }
 
     [Theory]

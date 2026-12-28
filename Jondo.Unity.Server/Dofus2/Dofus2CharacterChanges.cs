@@ -4,7 +4,7 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// The characters told to change name or colours, by the staff or by a potion: the client asks for them in the character
-/// list, the next time each one is chosen. The sex a potion changes waits here too, and changes as the list is read. The rename a 3.x potion asks for (<see cref="Managers.CharacterRemodel"/>) counts too.
+/// list, the next time each one is chosen. The sex a potion changes waits here too, and changes as the list is read.
 /// </summary>
 internal static class Dofus2CharacterChanges
 {
@@ -15,16 +15,14 @@ internal static class Dofus2CharacterChanges
 
     public static Change Of(long characterId)
     {
-        Change mine;
         lock (Gate)
         {
             using var connection = Connect();
             using var select = connection.CreateCommand();
             select.CommandText = "SELECT Changes FROM Dofus2CharacterChanges WHERE CharacterId = $c;";
             select.Parameters.AddWithValue("$c", characterId);
-            mine = (Change)Convert.ToInt32(select.ExecuteScalar() ?? 0);
+            return (Change)Convert.ToInt32(select.ExecuteScalar() ?? 0);
         }
-        return Managers.CharacterRemodel.PendingOf(characterId) == Managers.CharacterRemodel.Change.Name ? mine | Change.Name : mine;
     }
 
     /// <summary>False when that change is already waiting.</summary>
@@ -36,12 +34,7 @@ internal static class Dofus2CharacterChanges
         return true;
     }
 
-    public static void Done(long characterId, Change change)
-    {
-        if (change == Change.Name && Managers.CharacterRemodel.PendingOf(characterId) == Managers.CharacterRemodel.Change.Name)
-            Managers.CharacterRemodel.Clear(characterId);
-        Write(characterId, Of(characterId) & ~change);
-    }
+    public static void Done(long characterId, Change change) => Write(characterId, Of(characterId) & ~change);
 
     private static void Write(long characterId, Change changes)
     {
@@ -60,7 +53,7 @@ internal static class Dofus2CharacterChanges
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2CharacterChanges (CharacterId INTEGER PRIMARY KEY, Changes INTEGER NOT NULL);";

@@ -45,6 +45,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly DeviceHandler _devices;
     private readonly SeasonRewards _seasons;
     private readonly CraftHandler _crafts;
+    private readonly HavenBagHandler _bags;
     private readonly PartyHandler _parties;
     private readonly FriendHandler _friends;
     private readonly ExchangeHandler _exchanges;
@@ -223,14 +224,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.FromGuild = _guilds.EffectsOn;
         var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log);
         _seasons = new SeasonRewards(storage.Feats, storage.Prizes);
-        ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated
-            && _seasons.Settle(character.Id, month) ? client.SendAsync(new Protocol.Messages.PrizesWaiting(storage.Prizes.Of(character.Id))) : Task.CompletedTask;
         ladders.AddTo(_handlers);
+        ladders.NoticeAsync = _fights.TellAfterwardsAsync;
         _fights.DungeonDone = ladders.DoneAsync;
         _fights.OgrestVictory = ladders.OgrestAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
+        _bags = bags;
+        _crafts.MayTouch = bags.MayGarden;
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
+        world.RecordsOf = storage.Feats.RecordsOf;
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
@@ -309,6 +312,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _pacts.AddTo(_handlers);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
+        ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
+        ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
         _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
 
@@ -511,6 +516,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     public void UseClient(string folder)
     {
         _walks.Maps = new WorldMaps(folder);
+        _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
@@ -528,6 +534,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
+        // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.
+        _walks.Growing = place => fields.In(place).Where(each => each.Kind.Blocks).Select(each => (each.Place.X, each.Place.Y));
         _crafts.Collected = async (client, resource) =>
         {
             await _challenges.CollectedAsync(client, resource);
@@ -555,10 +563,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
-        _challenges.Mood = protector => HarvestConditions.MoodOf(protector, _ecosystems.Of(protector));
+        // The quests of the territories take turns with nobody there as well, when there is nothing in the world to count.
+        _challenges.Mood = protector => _population.Monsters.IsKept(territories.LandOf(protector).World, 0) ? HarvestConditions.MoodOf(protector, _ecosystems.Of(protector)) : _lands.LastMoodOf(protector);
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);
+        _bags.UseFields(fields);
+        fields.IsTaken = cell => cell.Copy < 0 && _furniture.HasFloor(cell) == false;
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;

@@ -140,5 +140,5 @@ internal static class Dofus2ItemUse
     // ----- emotes ---------------------------------------------------------------------------------------------
 
     public static bool HasEmote(Dofus2Player player, int emote) =>
-        Jondo.Unity.World.Emotes.EmoteRules.Starting.Contains(emote) || DatabaseManager.LoadEmotes(player.Character.Id).Contains(emote);
+        Jondo.Unity.World.Emotes.EmoteRules.Starting.Contains(emote) || Dofus2Roster.EmotesOf(player.Character.Id).Contains(emote);
 }

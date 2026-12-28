@@ -75,7 +75,7 @@ internal sealed class Dofus2Collector
 internal sealed record Dofus2Prism(int SubArea, long MapId, int CellId, int Side, DateTime PlacedAt, long PlacedBy);
 
 /// <summary>
-/// The guilds, collectors and prisms of the 2.07 characters, in world.db under their own tables. The 3.6 stores
+/// The guilds, collectors and prisms of the 2.07 characters, in dofus2.db under their own tables. The 3.6 stores
 /// (GuildStore, TaxCollectorStore, PrismStore) carry no server id and follow later rules (twenty levels, alliances),
 /// so the two versions' guilds are kept apart by where they are written. Read once, written through.
 /// </summary>

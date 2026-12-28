@@ -271,13 +271,13 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 
     private async Task CarryAsync(WakfuConnection client, CarryBagRequest asked)
     {
-        if (BagsOf(client, asked.CharacterId) is not { } belongings || belongings.Carry(asked.Uid, asked.Slot, With(client, asked.Uid)) is not { } bag)
+        if (BagsOf(client, asked.CharacterId) is not { } belongings || belongings.Carry(asked.Uid, asked.Slot, With(client, asked.Uid)) is not var (bag, left))
         {
             log($"character {client.Character?.Id} cannot carry bag {asked.Uid} at {asked.Slot} of {asked.CharacterId}");
             return;
         }
 
-        await client.SendAsync(new InventoryChanges([new ItemGone(bag.Uid)], Announced: false));
+        await client.SendAsync(new InventoryChanges([left], Announced: false));
         await client.SendAsync(new BagCarried(belongings.Owner, belongings.Sheets.First(sheet => sheet.Uid == bag.Uid)));
     }
 

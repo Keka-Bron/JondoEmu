@@ -204,7 +204,7 @@ internal sealed partial class Dofus2Commerce : IDofus2System
 }
 
 /// <summary>
-/// What the shops and the bank keep in world.db. The items themselves are rows of Dofus2Items, under owners that are
+/// What the shops and the bank keep in dofus2.db. The items themselves are rows of Dofus2Items, under owners that are
 /// no character: an account's bank, a character's shop, and one for every lot of the bid houses.
 /// </summary>
 internal static class Dofus2CommerceStore

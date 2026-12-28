@@ -97,6 +97,47 @@ public sealed class BellaphoneTests
         Assert.Equal(2, PlayerQuestions.LineageLevel(new QuestLog { Finished = { [5821] = 1, [5822] = 1, [5815] = 1 } }, Crimson));
     }
 
+    /// <summary>"Increasing the level of a lineage unlocks a passive. Three passives can be unlocked for each lineage", and it is so for no other breed.</summary>
+    [Fact]
+    public void Its_passives_are_earned_with_the_quests_of_its_dragons()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int aerafal = 8662, murmur = 8663, emeraldSong = 8664, ignemikhal = 8668, ofAll = 5621;
+        var book = new SpellBook(folder);
+        int[] Passives(int breed, int level, params int[] steps) => [.. book.Of(breed, level, dragon => steps.ElementAtOrDefault(dragon - 1)).Where(spell => spell.IsPassive).Select(spell => spell.Id).Order()];
+        Assert.Empty(Passives(Lineage.Breed, 79));
+        Assert.Equal([ofAll], Passives(Lineage.Breed, 245));
+        Assert.Equal([aerafal], Passives(Lineage.Breed, 1, 1));
+        Assert.Equal([aerafal, murmur, emeraldSong, ignemikhal], Passives(Lineage.Breed, 1, 3, 0, 1));
+        Assert.Equal(18, Passives(Lineage.Breed, 1, 3, 3, 3, 3, 3, 3).Length);
+        foreach (int breed in Breed.All(folder).Keys.Where(breed => breed != Lineage.Breed))
+            Assert.Equal(Passives(breed, 245), Passives(breed, 245, 3, 3, 3, 3, 3, 3));
+        Assert.Equal((0, 1, 1, 3, 6, 0), (PlayerQuestions.LineageOf(5814), PlayerQuestions.LineageOf(5815), PlayerQuestions.LineageOf(5817),
+            PlayerQuestions.LineageOf(5821), PlayerQuestions.LineageOf(5832), PlayerQuestions.LineageOf(5833)));
+    }
+
+    /// <summary>Whoever had them in its deck before keeps the rest of it, and gets them back in their places once they are earned.</summary>
+    [Fact]
+    public void What_has_not_been_earned_is_left_out_of_the_deck_and_not_refused()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int aerafal = 8662, murmur = 8663, ofAll = 5621;
+        var book = new SpellBook(folder);
+        var build = new Build(0, "One") { Active = [Candela, Lagoon], Passive = [murmur, ofAll, aerafal], Mechanic = Crimson };
+        DeckSheet none = SpellDeck.Of(book, Lineage.Breed, 200, build), one = SpellDeck.Of(book, Lineage.Breed, 200, build, dragon => dragon == Emerald ? 1 : 0);
+        Assert.Equal([0, ofAll, 0], none.Passive);
+        Assert.Equal([Candela, Lagoon], none.Active);
+        Assert.Equal([0, ofAll, aerafal], one.Passive);
+        Assert.Empty(SpellDeck.Of(book, Lineage.Breed, 40, new Build(0, "One")).Passive); // nor is it given them for having chosen none
+        DeckSheet asked = none with { Passive = [murmur, ofAll] };
+        Assert.False(SpellDeck.Allows(book, Lineage.Breed, 200, asked));
+        DeckSheet cleaned = SpellDeck.WithoutUnearned(book, Lineage.Breed, asked, null);
+        Assert.Equal([0, ofAll], cleaned.Passive);
+        Assert.True(SpellDeck.Allows(book, Lineage.Breed, 200, cleaned));
+    }
+
     [Fact]
     public void The_Bellaura_comes_with_every_turn_and_blesses_who_is_in_it_at_the_end()
     {

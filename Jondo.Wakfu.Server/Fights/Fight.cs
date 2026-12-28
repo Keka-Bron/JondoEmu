@@ -34,7 +34,7 @@ public sealed partial class Fight
     /// <summary>What the clients take to draw a turn before theirs begins, on top of its time.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromSeconds(5);
 
-    private const int CellsToStart = 16;
+    private const int CellsToStart = 12;
 
     /// <summary>How many players fit in a side.</summary>
     public const int MostPlayers = 6;
@@ -87,12 +87,12 @@ public sealed partial class Fight
             arena.Share(first, second, CellsToStart);
         else if (placement is not null && arena.Share(placement) is { } told)
             (first, second) = told;
-        else if (arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), Places()) is { } middles)
-            (first, second) = middles;
+        else
+            _drawn = arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), _lots = Places());
         Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);
         Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second);
         foreach (Fighter fighter in _fighters)
-            fighter.Direction = Towards(fighter.Cell, fighter.Team == 0 ? second : first);
+            fighter.Direction = Towards(fighter.Cell, _drawn ? _fighters.Where(each => each.Team != fighter.Team).MinBy(each => Arena.Distance(each.Cell, fighter.Cell))!.Cell : fighter.Team == 0 ? second : first);
     }
 
     /// <summary>Each one starts from where it is told, and there are no other cells to choose from.</summary>
@@ -108,6 +108,10 @@ public sealed partial class Fight
 
     /// <summary>What draws the cells from which each side starts.</summary>
     internal static Func<Random> Places { get; set; } = () => Random.Shared;
+    private readonly Random _lots = Random.Shared;
+
+    /// <summary>Whether the cells were drawn by lot; then who stands on which is too.</summary>
+    private readonly bool _drawn;
 
     /// <summary>The game it is, when it is no fight.</summary>
     private readonly Puzzle? _puzzle;
@@ -191,11 +195,14 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>Puts somebody on the nearest cell of its side with room for it; a big one makes a place of its own.</summary>
+    /// <summary>Puts somebody on the nearest cell of its side with room for it, or on any when they were drawn; a big one makes a place of its own.</summary>
     private void Take(Fighter fighter, Cell middle)
     {
+        Cell[] order = [.. Arena.Nearest(middle)];
+        if (_drawn)
+            _lots.Shuffle(order);
         bool IsOwn(Cell cell) => Arena.SideOf(cell) == fighter.Team;
-        Cell FreeOne() => Arena.Nearest(middle).Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : Arena.SideOf(cell) is null ? 1 : 2).First();
+        Cell FreeOne() => order.Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : Arena.SideOf(cell) is null ? 1 : 2).First();
         if (fighter.Radius == 0)
         {
             fighter.Cell = FreeOne();
@@ -204,9 +211,12 @@ public sealed partial class Fight
         }
 
         bool IsClear(Cell cell) => HasRoom(fighter, cell) && fighter.Body(cell).All(part => Arena.At(part.X, part.Y) is not { } at || Arena.SideOf(at) is null || IsOwn(at));
-        List<Cell> wide = [.. Arena.Nearest(middle).Where(IsClear).Take(1)];
+        // Mixed as they are, there can be no room without a cell of the others, who then have one less.
+        List<Cell> wide = [.. order.Where(IsClear).Take(1)];
+        if (wide.Count == 0)
+            wide = [.. order.Where(cell => HasRoom(fighter, cell)).OrderBy(cell => fighter.Body(cell).Count(part => Arena.At(part.X, part.Y) is { } at && Arena.SideOf(at) is not null && !IsOwn(at))).Take(1)];
         fighter.Cell = wide.Count > 0 ? wide[0] : FreeOne();
-        foreach (Cell part in fighter.Body(fighter.Cell).Select(part => Arena.At(part.X, part.Y)).OfType<Cell>().Where(IsOwn).ToList())
+        foreach (Cell part in fighter.Body(fighter.Cell).Select(part => Arena.At(part.X, part.Y)).OfType<Cell>().Where(part => Arena.SideOf(part) is not null).ToList())
             Arena.Give(part, null);
         Arena.Give(fighter.Cell, fighter.Team);
     }
@@ -943,8 +953,7 @@ public sealed partial class Fight
     {
         _between = true;
         if (!HaveAllShown())
-            // A timeout only waives missing acknowledgements. DoAsync still waits for any death animation.
-            AfterAsync(ShowTime, _toShow.Clear);
+            AfterAsync(ShowTime, _toShow.Clear);         // whoever is still falling is waited for all the same
     }
 
     private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
@@ -976,8 +985,8 @@ public sealed partial class Fight
         await DoAsync(() =>
         {
             _burying = false;
-            // A client may still expect the fallen fighter, especially when several heroes share a connection.
-            // Send the surviving order after the animation and before the next fighter can be announced.
+            // A client may go on counting the fallen one in, above all with several of its own fighters. This makes it take the order
+            // as it is, and drop whatever it had not shown yet, before the next turn is told.
             if (_between && _phase == FightPhase.Going)
                 Tell(new FightTimelineNow(Id, Now()));
         });

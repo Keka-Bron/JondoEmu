@@ -28,23 +28,20 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The longest a mute may last, in minutes: three weeks.</summary>
         public const int MaxMuteMinutes = 60 * 24 * 21;
 
-        private static readonly ConcurrentDictionary<long, DateTime> _mutes = new();
         private static readonly ConcurrentDictionary<long, Ban> _bans = new();
 
         // ─── Mutes ──────────────────────────────────────────────────────────────────
 
-        public static void Mute(long characterId, TimeSpan time) => _mutes[characterId] = DateTime.UtcNow + time;
+        private static readonly MuteBook Muted = new();
 
-        public static bool Unmute(long characterId) => _mutes.TryRemove(characterId, out _);
+        public static void Mute(long characterId, TimeSpan time) => Muted.Mute(characterId, time);
 
-        public static bool IsMuted(long characterId)
-            => characterId > 0 && _mutes.TryGetValue(characterId, out var until) && until > DateTime.UtcNow;
+        public static bool Unmute(long characterId) => Muted.Unmute(characterId);
+
+        public static bool IsMuted(long characterId) => Muted.IsMuted(characterId);
 
         /// <summary>The minutes a mute has left, rounded up; zero when there is none.</summary>
-        public static int MinutesLeft(long characterId)
-            => _mutes.TryGetValue(characterId, out var until) && until > DateTime.UtcNow
-                ? (int)Math.Ceiling((until - DateTime.UtcNow).TotalMinutes)
-                : 0;
+        public static int MinutesLeft(long characterId) => Muted.MinutesLeft(characterId);
 
         // ─── Bans ───────────────────────────────────────────────────────────────────
 
@@ -168,5 +165,27 @@ namespace Jondo.Unity.Server.Managers
             time = TimeSpan.FromMinutes(minutes);
             return true;
         }
+    }
+
+    /// <summary>
+    /// Who may not speak, and until when. This world's characters and the 2.x ones have one each: the same number may
+    /// be somebody in both.
+    /// </summary>
+    public sealed class MuteBook
+    {
+        private readonly ConcurrentDictionary<long, DateTime> _until = new();
+
+        public void Mute(long characterId, TimeSpan time) => _until[characterId] = DateTime.UtcNow + time;
+
+        public bool Unmute(long characterId) => _until.TryRemove(characterId, out _);
+
+        public bool IsMuted(long characterId)
+            => characterId > 0 && _until.TryGetValue(characterId, out var until) && until > DateTime.UtcNow;
+
+        /// <summary>The minutes a mute has left, rounded up; zero when there is none.</summary>
+        public int MinutesLeft(long characterId)
+            => _until.TryGetValue(characterId, out var until) && until > DateTime.UtcNow
+                ? (int)Math.Ceiling((until - DateTime.UtcNow).TotalMinutes)
+                : 0;
     }
 }

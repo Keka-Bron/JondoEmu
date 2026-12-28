@@ -26,15 +26,20 @@ public sealed partial class Arena
     /// <param name="centre">What it goes around, when it is not the middle, from which all its ground is reached.</param>
     /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
     /// <param name="shut">The cells that something closes, such as the doors of a dungeon.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null)
+    /// <param name="taken">The floors that something takes up, such as a statue or a tree: nobody goes there, and the client draws them shut.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null)
     {
+        _taken = taken;
         World = middle.World;
         _maps = maps;
         _flat = [new Ground(middle.Altitude, 0, false, 0, 0, 0)];
         (int cx, int cy) = centre ?? (middle.X, middle.Y);
         (_x, _y) = (cx - Reach, cy - Reach);
         Queue<Cell> left = new([new Cell(middle.X, middle.Y, middle.Altitude)]);
-        _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, new Cell(middle.X, middle.Y, middle.Altitude)) ?? (middle.Altitude, 0);
+        // Somebody can be where a thing has come to stand: the ground goes on from there, and that cell is not of it.
+        Start = left.Peek();
+        if (!IsTaken(Start))
+            _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, Start) ?? (middle.Altitude, 0);
         while (left.TryDequeue(out Cell from))
             foreach (var (dx, dy) in Ways)
             {
@@ -49,11 +54,21 @@ public sealed partial class Arena
     }
 
     /// <summary>The ground reached from a place, as far on every side of the middle between it and another one, when it is not too far.</summary>
-    public static Arena Between(Place from, Place other, WorldMaps? maps, Func<int, int, bool>? shut = null) =>
+    public static Arena Between(Place from, Place other, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         Math.Max(Math.Abs(from.X - other.X), Math.Abs(from.Y - other.Y)) < 2 * Reach
-            ? new Arena(from, maps, centre: ((from.X + other.X) / 2, (from.Y + other.Y) / 2), shut: shut) : new Arena(from, maps, shut: shut);
+            ? new Arena(from, maps, centre: ((from.X + other.X) / 2, (from.Y + other.Y) / 2), shut: shut, taken: taken) : new Arena(from, maps, shut: shut, taken: taken);
 
     public long World { get; }
+
+    /// <summary>The cell from which all of its ground is reached.</summary>
+    public Cell Start { get; }
+
+    private readonly Func<Cell, bool>? _taken;
+
+    private bool IsTaken(Cell cell) => _taken?.Invoke(cell) == true;
+
+    /// <summary>Whether a place is on its ground, or on something that stands in the middle of it.</summary>
+    public bool Holds(Place place) => At(place.X, place.Y) is not null || new Cell(place.X, place.Y, place.Altitude) is var cell && IsTaken(cell) && (cell == Start || Around(cell).Any());
 
     public int Count => _ground.Count;
 
@@ -193,7 +208,7 @@ public sealed partial class Arena
         Ground standing = Floor(from) ?? new Ground(from.Altitude, 0, false, 0, 0, 0);
         (short Altitude, ushort Floor)? best = null;
         for (ushort floor = 0; floor < there.Count; floor++)
-            if (Ground.IsStep(here, standing, there, there[floor])
+            if (Ground.IsStep(here, standing, there, there[floor]) && !IsTaken(new Cell(x, y, there[floor].Altitude))
                 && (best is not { } other || Math.Abs(there[floor].Altitude - from.Altitude) < Math.Abs(other.Altitude - from.Altitude)))
                 best = (there[floor].Altitude, floor);
         return best;

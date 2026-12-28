@@ -59,6 +59,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             : Occupation.Making;
     }
 
+    /// <summary>Whether somebody may plant and gather where it is.</summary>
+    public Func<WakfuConnection, bool> MayTouch { get; set; } = _ => true;
+
     private readonly ConditionalWeakTable<WakfuConnection, Work> _works = [];
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
     private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
@@ -107,7 +110,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     /// <summary>What there is of the ground in some squares of a world.</summary>
     public IEnumerable<IToClient> In(Place around, Func<Place, bool> where) =>
-        Fields?.In(around).Where(each => where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
+        Fields?.In(around).Where(each => each.Step != Resource.Taken && where(each.Place)).GroupBy(each => Scenery.SquareOf(each.Place))
             .Select(square => new ResourcesAppear(square.Key.X, square.Key.Y, [.. square.Select(each => each.Sheet)])) ?? [];
 
     public bool Has(WakfuConnection client, int craft) => store.Of(client.Account!.Id).ContainsKey(craft);
@@ -131,7 +134,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
         if (Math.Max(Math.Abs(place.X - asked.X), Math.Abs(place.Y - asked.Y)) > Reach || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
-            || quests.QuestionsOf(client)?.Holds(collect.When) == false || !Fields.Hold(resource, client))
+            || quests.QuestionsOf(client)?.Holds(collect.When) == false || !MayTouch(client) || !Fields.Hold(resource, client))
         {
             log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
             return;
@@ -308,7 +311,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (client.Character is not { Place: var place } character || Fields is null)
             return;
         Place cell = place with { X = x, Y = y };
-        if (Math.Max(Math.Abs(x - place.X), Math.Abs(y - place.Y)) > PlantingReach || LevelOf(client, seed.Craft) < seed.Level || Fields.FloorAt(cell) is not { } floor || !Fields.WouldGrow(seed.Kind, floor))
+        if (Math.Max(Math.Abs(x - place.X), Math.Abs(y - place.Y)) > PlantingReach || LevelOf(client, seed.Craft) < seed.Level || !MayTouch(client) || Fields.FloorAt(cell) is not { } floor || !Fields.WouldGrow(seed.Kind, floor))
         {
             log($"character {character.Id} cannot plant {seed.Kind} at {cell}");
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));

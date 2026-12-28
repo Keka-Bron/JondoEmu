@@ -2154,6 +2154,12 @@ namespace Jondo.Unity.Server
             return GetCharactersByAccountId(connection, accountId, serverId);
         }
 
+        /// <summary>
+        /// The rows of the 2.x characters stay in Characters since they went to a database of their own
+        /// (<see cref="Dofus2.Dofus2WorldMove"/>), and say what they were then: nobody is told of them.
+        /// </summary>
+        internal static readonly string NotOf2x = $"ServerId IS NOT {Dofus2.Dofus2Settings.CharacterServerId}";
+
         internal static List<DbCharacter> GetCharactersByAccountId(SqliteConnection connection, long accountId, int serverId = 0)
         {
             var list = new List<DbCharacter>();
@@ -2164,7 +2170,7 @@ namespace Jondo.Unity.Server
                 "COALESCE(ServerId, $defaultServer), COALESCE(LastConnection, ''), " +
                 "COALESCE(HeadId, 0), Color1, Color2, Color3, Color4, Color5, Color6 " +
                 "FROM Characters WHERE AccountId = $accId" +
-                (serverId > 0 ? " AND COALESCE(ServerId, $defaultServer) = $serverId" : "") +
+                (serverId > 0 ? " AND COALESCE(ServerId, $defaultServer) = $serverId" : " AND " + NotOf2x) +
                 " ORDER BY Id;";
             command.Parameters.AddWithValue("$accId", accountId);
             command.Parameters.AddWithValue("$defaultServer", DefaultServerId);

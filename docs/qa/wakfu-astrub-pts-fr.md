@@ -35,10 +35,10 @@ La durée exacte des exercices et des trappes ainsi que la composition de certai
 
 ## Dojo de Rii en groupe de trois — 28 décembre
 
-Le groupe comprend Alizane, Belliane et Liorane. Les deux reprises utilisent des copies locales distinctes pour vérifier le début et la fin des leçons.
+Le groupe comprend un meneur et deux héros. Les deux reprises utilisent des copies locales distinctes pour vérifier le début et la fin des leçons.
 
-- Après le dialogue 13258, Alizane combat seule. Les zones de placement sont visibles. La victoire valide l’objectif 10574 dans les trois journaux.
-- Pour la dernière leçon, les deux héros reprennent le même état initial qu’Alizane après les six premières leçons. Le combat reste individuel. Trois notifications apparaissent à la victoire. Les trois journaux enregistrent les objectifs 10611 et 10616, la fin de la quête 5143 et 1 154 XP par personnage.
+- Après le dialogue 13258, le meneur combat seul. Les zones de placement sont visibles. La victoire valide l’objectif 10574 dans les trois journaux.
+- Pour la dernière leçon, les deux héros reprennent le même état initial que le meneur après les six premières leçons. Le combat reste individuel. Trois notifications apparaissent à la victoire. Les trois journaux enregistrent les objectifs 10611 et 10616, la fin de la quête 5143 et 1 154 XP par personnage.
 - Le test automatisé vérifie aussi qu’une défaite ne valide aucun objectif de placement. Les six victoires suivantes y sont simulées par les actions de fin de combat.
 
 Le PTS a reçu le correctif à 11 h 43. Le contrôle suivant a confirmé la disponibilité du service et les empreintes du serveur et des PNJ. Les essais visuels ont eu lieu sur la version locale destinée au PTS.
@@ -48,15 +48,15 @@ Le PTS a reçu le correctif à 11 h 43. Le contrôle suivant a confirmé la disp
 Le serveur de test précédent permettait de rejoindre le Tofu Royal sans battre les deux premiers groupes. La branche de préparation du PTS reprend désormais la gestion des salles de la branche principale. Le test `Tofuhouse_opens_each_gate_in_order_and_only_the_boss_releases_the_exit` vérifie les grilles 26874 et 26875 puis le téléporteur 26872 dans une même instance.
 
 - Au niveau 21, les trois personnages ont passé deux salles puis perdu contre le boss. Aucun crédit de victoire à ce stade.
-- Sur une copie locale équipée et portée au niveau 40, sans modifier les quêtes, le même trajet direct s’arrête à la première grille. Session 20261228-123306-16864, captures 4, 19, 22, 36 et 38. Les deux salles ont été gagnées successivement.
-- La victoire en cinq tours contre le Tofu Royal donne 29 002 XP à chacun. Chaque journal valide l’objectif 6187 et le contrat 2138 via 4230. Aucun des trois n’a reçu la plume 12827. La remise 6188 reste à tester. Captures 78 à 81, exploits puis retour aux Champs d’Astrub par la sortie.
+- Sur une copie locale équipée et portée au niveau 40, sans modifier les quêtes, le même trajet direct s’arrête à la première grille. Les deux salles ont été gagnées successivement.
+- La victoire en cinq tours contre le Tofu Royal donne 29 002 XP à chacun. Chaque journal valide l’objectif 6187 et le contrat 2138 via 4230. Aucun des trois n’a reçu la plume 12827. La remise 6188 reste à tester. Exploits puis retour aux Champs d’Astrub par la sortie.
 - La serrure reste dessinée après la première victoire. Deux demandes de resynchronisation consécutives ont précédé un tour sans commandes utilisables. Le combat a repris à l’expiration du tour.
 
 Références pour le parcours et les monstres du [Tofulailler sur MethodWakfu](https://methodwakfu.com/pvm/le-tofulailler/) et de la [fiche du donjon sur Wakfuli](https://wakfuli.com/encyclopedia/dungeons/27).
 
 ## Pâturages des Bouftous — 28 décembre
 
-Le panneau d’entrée indique les niveaux 12 à 20, trois salles et la difficulté normale en stasis 2. Le groupe de la session précédente a emprunté les téléporteurs 26845 et 26850 après deux victoires en un tour. Le Bouftou Royal a été vaincu en cinq tours. La sortie 26844 a ramené le groupe à Tainéla. Captures 89, 99, 101, 109, 111, 138 à 140.
+Le panneau d’entrée indique les niveaux 12 à 20, trois salles et la difficulté normale en stasis 2. Le groupe de la session précédente a emprunté les téléporteurs 26845 et 26850 après deux victoires en un tour. Le Bouftou Royal a été vaincu en cinq tours. La sortie 26844 a ramené le groupe à Tainéla.
 
 Chaque personnage a reçu 24 435 XP au dernier combat et validé 6189. Les trois n’ont obtenu aucune Laine Royale. L’objectif 6190 de remise de la laine reste distinct de la victoire. Aucune demande de resynchronisation du combat n’a été observée dans ces trois salles.
 
@@ -66,7 +66,7 @@ Repères sur [MethodWakfu](https://methodwakfu.com/pvm/paturages-des-bouftous/),
 
 En groupe de trois, ouvrir le croupier en (0, 27) et sélectionner successivement les trois onglets. Avec chaque personnage, acheter une Plume de Tofu Royal, une Laine Royale et une Patte de Shin Larve. Vérifier après chaque achat que seuls les jetons du personnage choisi sont débités et que la ressource arrive dans son sac.
 
-Sur le client isolé, les deux héros ne recevaient initialement rien. Après correction, le premier achat a fait passer le solde de Belliane de 96 à 66, sans toucher aux autres soldes. Après les neuf achats, les soldes sont passés de 96 / 96 / 130 à 6 / 6 / 40. Chacun possède une unité de chaque ressource.
+Sur le client isolé, les deux héros ne recevaient initialement rien. Après correction, le premier achat a fait passer le solde du premier héros de 96 à 66, sans toucher aux autres soldes. Après les neuf achats, les soldes sont passés de 96 / 96 / 130 à 6 / 6 / 40. Chacun possède une unité de chaque ressource.
 
 ## Tofulailler, portes et ordre des tours
 

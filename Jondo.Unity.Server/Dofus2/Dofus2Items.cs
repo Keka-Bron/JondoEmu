@@ -56,7 +56,7 @@ internal sealed class Dofus2Item
 }
 
 /// <summary>
-/// The 2.x items: templates from the client's Items.d2o, each character's inventory in world.db (Dofus2Items, apart
+/// The 2.x items: templates from the client's Items.d2o, each character's inventory in dofus2.db (Dofus2Items, apart
 /// from the 3.x inventories), where each kind of item may go, and what the equipped ones add to a character.
 /// </summary>
 internal static class Dofus2Items

@@ -41,6 +41,9 @@ internal sealed partial class Dofus2Fighter
 
     public bool HasCast(Dofus2SpellLevel spell) => _casts.ContainsKey(spell.SpellId);
 
+    /// <summary>Whether it cast the spell in one of its last turns before this one.</summary>
+    public bool CastLately(Dofus2SpellLevel spell, int turns) => _lastCast.TryGetValue(spell.SpellId, out int last) && Turns - last < turns;
+
     public bool ReadyOn(Dofus2SpellLevel spell, Dofus2Fighter? target) =>
         target is null || spell.MaxCastPerTarget <= 0 || _castsOn.GetValueOrDefault((spell.SpellId, target.Id)) < spell.MaxCastPerTarget;
 
@@ -145,6 +148,8 @@ internal sealed partial class Dofus2Fight
         return null;
     }
 
+    private const int CallsAgainAfter = 3;
+
     /// <summary>The first summon it can bring in, or dead ally it can bring back, as near an enemy as the spell lets it.</summary>
     private Plan? SummonPlan(Dofus2Fighter fighter)
     {
@@ -161,6 +166,8 @@ internal sealed partial class Dofus2Fight
             if (!fighter.Ready(spell) || fighter.Player is not null && !HasSlotFor(fighter, spell)) continue;
             // Whatever its data lets it, one a turn is enough.
             if (fighter.HasCast(spell)) continue;
+            // Nor does a player spend each turn on calling again what dies at once, and leave itself nothing to hurt with.
+            if (fighter.Player is not null && fighter.CastLately(spell, CallsAgainAfter)) continue;
             int cell = Walkable.Where(c => Free(c) && CanAim(fighter, spell, fighter.Cell, c))
                 .OrderBy(c => Dofus2Maps.Distance(c, foe.Cell)).ThenBy(c => c).FirstOrDefault(-1);
             if (cell >= 0) return new Plan(spell, cell, 0);

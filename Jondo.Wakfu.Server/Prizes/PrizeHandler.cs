@@ -14,7 +14,15 @@ public interface IWakfuPrizes
     /// <returns>The same with the number it is kept by.</returns>
     Prize Add(Prize prize);
 
-    bool GrantSeason(Prize prize, DateTimeOffset month);
+    /// <summary>Gives a character what it has got for a dungeon in a month, which may be nothing; false when it already had been.</summary>
+    bool GrantSeason(Prize prize, DateOnly month);
+
+    /// <summary>Whether that has been done.</summary>
+    bool HasSeason(long character, int dungeon, DateOnly month);
+
+    /// <summary>Counts a run for an account with the chests it gives.</summary>
+    /// <returns>Those with their numbers; none when it was counted before.</returns>
+    IReadOnlyList<Prize> GrantChests(long feat, long account, IReadOnlyList<Prize> won);
 
     void Remove(long id);
 }
@@ -44,25 +52,57 @@ public sealed class SqlitePrizes : IWakfuPrizes
     public Prize Add(Prize prize)
     {
         using SqliteConnection db = Open();
-        using SqliteCommand command = Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
-            prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience);
+        using SqliteCommand command = Inserting(db, prize);
         return prize with { Id = (long)command.WriteAndRead()! };
     }
 
-    public bool GrantSeason(Prize prize, DateTimeOffset month)
+    private static SqliteCommand Inserting(SqliteConnection db, Prize prize) =>
+        Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
+            prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience);
+
+    public bool HasSeason(long character, int dungeon, DateOnly month)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = Command(db, "SELECT 1 FROM WakfuSeasonAwards WHERE Character = $0 AND Dungeon = $1 AND Month = $2", character, dungeon, Ladders.SqliteFeats.MarkOf(month));
+        return command.ExecuteScalar() is not null;
+    }
+
+    public IReadOnlyList<Prize> GrantChests(long feat, long account, IReadOnlyList<Prize> won)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        using var mark = Command(db, "INSERT OR IGNORE INTO WakfuChestFeats VALUES ($0, $1)", feat, account);
+        mark.Transaction = transaction;
+        if (mark.ExecuteNonQuery() != 1)
+            return [];
+        List<Prize> kept = [];
+        foreach (Prize prize in won)
+        {
+            using SqliteCommand grant = Inserting(db, prize);
+            grant.Transaction = transaction;
+            kept.Add(prize with { Id = (long)grant.ExecuteScalar()! });
+        }
+
+        transaction.Commit();
+        return kept;
+    }
+
+    public bool GrantSeason(Prize prize, DateOnly month)
     {
         using var db = Open();
         using var transaction = db.BeginTransaction();
         using var mark = Command(db, "INSERT OR IGNORE INTO WakfuSeasonAwards VALUES ($0, $1, $2)",
-            prize.CharacterId, prize.From, month.ToUnixTimeSeconds());
+            prize.CharacterId, prize.From, Ladders.SqliteFeats.MarkOf(month));
         mark.Transaction = transaction;
         if (mark.ExecuteNonQuery() != 1)
             return false;
-        using var grant = Command(db, """
-            INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, 0, $3, 0)
-            """, prize.CharacterId, (int)prize.Origin, prize.From, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })));
-        grant.Transaction = transaction;
-        grant.ExecuteNonQuery();
+        if (prize.Items.Count > 0)
+        {
+            using SqliteCommand grant = Inserting(db, prize);
+            grant.Transaction = transaction;
+            grant.ExecuteScalar();
+        }
+
         transaction.Commit();
         return true;
     }
@@ -115,7 +155,18 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
     public Prize Add(long character, PrizeOrigin origin, int from, IReadOnlyList<(int Item, int Quantity)> things, long experience = 0) =>
         store.Add(new Prize(0, character, origin, from, things) { Experience = experience });
 
-    private Task TellAsync(WakfuConnection client) => client.Character is { } character ? client.SendAsync(new PrizesWaiting(store.Of(character.Id))) : Task.CompletedTask;
+    /// <summary>Puts prizes at once in the bags of the character of a player, or of the heroes with it.</summary>
+    public async Task DeliverAsync(WakfuConnection client, IEnumerable<Prize> prizes)
+    {
+        foreach (Prize prize in prizes)
+        {
+            store.Remove(prize.Id);                      // first: whatever fails, it is not given twice
+            foreach (var (item, quantity) in prize.Items)
+                await items.GiveToAsync(client, prize.CharacterId, item, quantity);
+        }
+    }
+
+    public Task TellAsync(WakfuConnection client) => client.Character is { } character ? client.SendAsync(new PrizesWaiting(store.Of(character.Id))) : Task.CompletedTask;
 
     private async Task TakeAsync(WakfuConnection client, Func<Prize, bool> which)
     {

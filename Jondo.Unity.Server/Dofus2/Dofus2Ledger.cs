@@ -1,10 +1,11 @@
+using Jondo.Unity.Launcher;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// The moves of goods: items, kamas, deeds and mounts that go from one hand to another. What a move writes is one
-/// transaction of world.db, and a move that fails half way leaves the database and the memory as they were. Every
+/// transaction of dofus2.db, and a move that fails half way leaves the database and the memory as they were. Every
 /// store that takes part opens its connection here and has this gate for its own: a thread that held a store's gate
 /// while it waits for the database would lock up against the move that wants that gate. Nothing is awaited inside a
 /// move: it is checked and done in one go, and told afterwards.
@@ -12,6 +13,23 @@ namespace Jondo.Unity.Server.Dofus2;
 internal static class Dofus2Ledger
 {
     private const string Tag = "ledger";
+
+    private static readonly Lazy<string> Prepared = new(() =>
+    {
+        // Readers and the move that writes do not wait for each other, as in the other databases.
+        using var connection = new SqliteConnection(Paths.Dofus2ConnectionString);
+        connection.Open();
+        using var pragma = connection.CreateCommand();
+        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
+        pragma.ExecuteNonQuery();
+        return Paths.Dofus2ConnectionString;
+    }, LazyThreadSafetyMode.PublicationOnly);
+
+    /// <summary>
+    /// The database of the 2.x characters and all that is theirs, dofus2.db, shared by every installed version. What the
+    /// 2.x server reads of the game itself (monsters, drops, doors) is still in world.db.
+    /// </summary>
+    public static string ConnectionString => Prepared.Value;
 
     /// <summary>The one gate of everything that moves goods. The thread that has it can take it again.</summary>
     public static readonly object Gate = new();
@@ -45,7 +63,7 @@ internal static class Dofus2Ledger
     public static bool Moving => _running is not null;
 
     /// <summary>
-    /// A connection to world.db: the one of the move this thread is making, or a new one. The tables are the CREATE
+    /// A connection to dofus2.db: the one of the move this thread is making, or a new one. The tables are the CREATE
     /// statements of the store that asks, run the first time.
     /// </summary>
     public static SqliteConnection Open(string tables = "")
@@ -55,7 +73,7 @@ internal static class Dofus2Ledger
             Prepare(move.Connection, tables, move);
             return move.Connection;
         }
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(ConnectionString);
         try
         {
             connection.Open();
@@ -105,7 +123,7 @@ internal static class Dofus2Ledger
                 }
             }
 
-            var connection = new SharedConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SharedConnection(ConnectionString);
             try
             {
                 connection.Open();

@@ -87,6 +87,57 @@ public sealed partial class HeroTests
         }
     }
 
+    /// <summary>The larvae leave their powder to who is at the quest that asks for it, whichever of those that are together.</summary>
+    [Fact]
+    public async Task What_monsters_leave_for_a_quest_falls_to_who_is_at_it_until_it_has_enough()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int larva = 125, powder = 18021, monkeys = 1727, collected = 3321, rum = 15853, birdsigh = 1186, jam = 9748;
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _store.Storage.Quests.Save(_hero, new QuestLog { Started = { [birdsigh] = now } });
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection side = Of(Player);
+        QuestHandler quests = _server.Parts.Quests;
+        Assert.False(quests.MayFall(side, _first, powder));
+        Assert.Equal((false, true), (quests.MayFall(side, _first, rum), quests.MayFall(side, _hero, rum)));
+        Assert.True(quests.MayFall(side, _first, jam));                                              // of the others nothing is asked
+        side.Quests!.Started[monkeys] = now;
+        Assert.Equal((true, false), (quests.MayFall(side, _first, powder), quests.MayFall(side, _hero, powder)));
+        side.Quests.Goals.Add(collected);
+        Assert.False(quests.MayFall(side, _first, powder));
+        Has(_hero).Add(rum, 5, out _);
+        Assert.Equal(5, Has(_hero).Count(rum));
+        Assert.False(quests.MayFall(side, _hero, rum));
+
+        Server.Data.Monster green = Server.Data.Monster.All(folder)[larva];
+        int Fallen(bool may) => Server.Fights.Loot.Of(Enumerable.Repeat(green, 200), 0, new Random(5), may: item => item != powder || may).Where(drop => drop.Item == powder).Sum(drop => drop.Quantity);
+        Assert.Equal(0, Fallen(false));
+        Assert.InRange(Fallen(true), 5, 50);
+    }
+
+    /// <summary>All that the client marks so and that is for a quest is asked about, but for what no quest names.</summary>
+    [Fact]
+    public void Each_thing_of_a_quest_that_is_not_for_everybody_has_its_rule()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        // Tokens of the feasts, tears that a dozen quests want, notes and a key: the client does not say when they fall.
+        int[] unsaid = [15135, 18747, 19009, 20391, 20815, 21602, 26342, 28380, 28381, 28382];
+        IReadOnlyDictionary<int, string> rules = QuestContent.Load(new WakfuSettings().ContentFolder).Drops;
+        var items = new ItemBook(folder).Items;
+        var drops = Server.Data.Monster.All(folder).Values.SelectMany(monster => monster.Drops).ToLookup(drop => drop.Item);
+        int[] ofQuests = [.. drops.Where(same => same.Any(drop => drop.Conditional) && items.GetValueOrDefault(same.Key) is { } item && (item.IsForQuests || item.IsForAccountQuests)).Select(same => same.Key).Order()];
+        Assert.Equal(ofQuests, rules.Keys.Where(ofQuests.Contains).Concat(unsaid).Order());
+        Assert.All(rules.Keys, item => Assert.Contains(drops[item], drop => drop.Conditional));
+        var goals = Server.Data.Quest.All(folder);
+        Assert.All(rules.Values, when =>
+        {
+            int[] numbers = [.. System.Text.RegularExpressions.Regex.Matches(when, @"\d+").Select(match => int.Parse(match.Value))];
+            Assert.Contains(goals[numbers[0]].Goals, goal => goal.Id == numbers[1]);
+        });
+    }
+
     [Fact]
     public async Task The_chest_of_the_account_takes_from_a_hero_and_gives_to_it()
     {

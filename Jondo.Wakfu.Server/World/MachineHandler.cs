@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
@@ -51,25 +52,25 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         if (client is not { Character: { } character, Account: { } account } || asked.Times is < 1 or > MostTimes || items.IsBusy(client)
             || travels.AtHand(client, asked.ElementId) is not { Kind: ElementKind.ExchangeMachine } element || !int.TryParse(element.Parameter, out int id) || asked.Machine != id
             || _machines.GetValueOrDefault(id)?.Exchanges.GetValueOrDefault(asked.Exchange) is not { } exchange
-            || items.BagsOf(client, asked.CharacterId) is not { } belongings)
+            || items.BagsOf(client, asked.CharacterId) is not { } belongings || !Qualifies())
         {
             log($"character {client.Character?.Id} cannot make exchange {asked.Exchange} of machine {asked.Machine}");
             return;
         }
 
+        // Its window lets the player choose which of those that are together makes the exchange: that one has to meet what it asks for, and pays.
+        bool Qualifies() => asked.CharacterId == character.Id ? quests.QuestionsOf(client)?.Holds(exchange.When) != false
+            : quests.AskHeroes(client, questions => questions.Holds(exchange.When)).GetValueOrDefault(asked.CharacterId);
+
         int times = asked.Times;
-        // The character selected at the machine must qualify and pay for its own exchange.
-        if (exchange.When.Length > 0 && !(character.Id == asked.CharacterId
-            ? quests.QuestionsOf(client)?.Holds(exchange.When) == true
-            : quests.AskHeroes(client, questions => questions.Holds(exchange.When)).GetValueOrDefault(asked.CharacterId)))
-            return;
         var inputs = new Dictionary<int, int>();
         foreach (var (kind, quantity) in exchange.Wants)
         {
             long sum = inputs.GetValueOrDefault(kind) + (long)quantity * times;
-            if (quantity <= 0 || sum > int.MaxValue)
+            if (quantity < 0 || sum > int.MaxValue)
                 return;
-            inputs[kind] = (int)sum;
+            if (sum > 0)                                 // one of them, the way to the Temple of Scriptures, costs no token at all
+                inputs[kind] = (int)sum;
         }
         if (exchange.Gives.Any(g => g.Quantity <= 0 || (long)g.Quantity * times > int.MaxValue))
             return;
@@ -224,7 +225,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         await ChangeAsync(character.Place, element, Opened);
         TimeSpan rest = chest.Rest < 0 ? _forEver : TimeSpan.FromSeconds(Math.Max(chest.Rest, _shortest.TotalSeconds));
         CloseAsync(character.Place, element, rest);
-        IReadOnlyList<(int Item, int Quantity)> inside = Inside(character.Place, element, client.Run);
+        IReadOnlyList<(int Item, int Quantity)> inside = Inside(client, character, element);
         foreach (var (item, quantity) in inside)
             await items.GiveAsync(client, item, quantity);
         if (inside.Count == 0)
@@ -242,11 +243,13 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// Ours, for the client does not say what the chests have in them: something of what the monsters that live nearest
     /// leave, each kind with its own luck. Where none lives there are some kamas.
     /// </summary>
-    private IReadOnlyList<(int Item, int Quantity)> Inside(Place place, WorldElement element, DungeonRun? run)
+    private IReadOnlyList<(int Item, int Quantity)> Inside(WakfuConnection client, WakfuCharacter who, WorldElement element)
     {
+        (Place place, DungeonRun? run) = (who.Place, client.Run);
+        bool May(int item) => quests.MayFall(client, who.Id, item);
         Monster[] around = [.. (population.Monsters?.In(place.World) ?? []).SelectMany(group => group.Monsters)
             .OrderBy(monster => Math.Abs(monster.Place.X - element.X) + Math.Abs(monster.Place.Y - element.Y)).Take(Draws).Select(monster => monster.Kind)];
-        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200, run);
-        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).Where(drop => !drop.Stele && Loot.Allows(drop, run, rift: false)).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
+        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200, run, may: May);
+        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).Where(drop => !drop.Stele && Loot.Allows(drop, run, rift: false) && (!drop.Conditional || May(drop.Item))).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
     }
 }

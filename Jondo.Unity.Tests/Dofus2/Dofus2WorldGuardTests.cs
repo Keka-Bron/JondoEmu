@@ -318,7 +318,7 @@ public sealed class Dofus2WorldGuardTests : IDisposable
         // The old connection gets to its end at last: the one that plays now loses nothing.
         Dofus2World.Leave(old.Player.Connection);
         Assert.Contains(back.Player, Dofus2World.Online);
-        Assert.Equal(there, DatabaseManager.MapOfOffline(character));
+        Assert.Equal(there, Dofus2Roster.PlaceOf(character).MapId);
         Assert.False(await Dofus2Game.EndOthersAsync(back.Player.Connection));
     }
 

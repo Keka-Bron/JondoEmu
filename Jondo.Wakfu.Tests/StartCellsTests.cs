@@ -8,39 +8,81 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The cells from which each side starts, on the ground of the client's own worlds.</summary>
 public sealed class StartCellsTests
 {
-    private const int Cells = 16, Needed = 6;
+    private const int Cells = 12, Needed = 6;
 
-    /// <summary>Open ground of Incarnam and Astrub, and rooms of dungeons.</summary>
+    /// <summary>Open ground of Incarnam and Astrub, and rooms of dungeons: as in the pictures of the game, twelve for each side, mixed over all the ground.</summary>
     [Theory]
-    [InlineData(527, -91, -86, 0)]
-    [InlineData(527, -7, 74, 0)]
-    [InlineData(1388, 0, -13, 0)]
-    [InlineData(1137, 62, -237, 0)]
-    public void The_sides_start_apart_reach_and_see_each_other_and_not_always_from_the_same_cells(long world, int x, int y, short altitude)
+    [InlineData(527, -91, -86)]
+    [InlineData(527, -7, 74)]
+    [InlineData(1388, 0, -13)]
+    [InlineData(1137, 62, -237)]
+    public void The_cells_of_both_sides_are_mixed_reach_each_other_and_are_never_the_same(long world, int x, int y)
     {
         if (MapTests.Client is not { } folder)
             return;
         var maps = new WorldMaps(folder);
         if (maps.Nearest(world, x, y) is not { } floor)
             throw new InvalidOperationException($"no ground at {x},{y}");
-        var middle = new Place(world, x, y, floor.Altitude);
         HashSet<string> drawn = [];
+        int far = 0, close = 0;
         for (int seed = 0; seed < 12; seed++)
         {
-            var arena = new Arena(middle, maps);
+            var arena = new Arena(floor, maps) { Rooms = new WorldRooms(folder) };
             Cell first = arena.Nearest(new Cell(x, y, floor.Altitude)).First(), second = arena.Nearest(first).ElementAt(2);
-            Assert.NotNull(arena.Share(first, second, Cells, Needed, new Random(seed)));
+            Assert.True(arena.Share(first, second, Cells, Needed, new Random(seed)));
             Cell[][] sides = [.. Enumerable.Range(0, 2).Select(side => arena.All.Where(cell => arena.SideOf(cell) == side).ToArray())];
-            Assert.All(sides, side => Assert.InRange(side.Length, Needed, Cells));
-            int apart = sides[0].Min(one => sides[1].Min(other => Arena.Distance(one, other)));
-            Assert.True(apart >= 4, $"seed {seed}: {apart} cells between the sides");
+            Assert.All(sides, side => Assert.Equal(Cells, side.Length));
             Assert.NotNull(arena.Way(sides[0][0], sides[1][0], _ => false));
-            // Here and there: many of them touch no other one.
-            Assert.All(sides, side => Assert.True(side.Count(cell => side.All(other => other == cell || Arena.Distance(cell, other) > 1)) >= 2));
-            drawn.Add(string.Join(" ", sides[0].Concat(sides[1])));
+            far = Math.Max(far, sides[0].Max(one => sides[0].Max(other => Arena.Distance(one, other))));
+            close += sides[0].Count(one => sides[1].Any(other => Arena.Distance(one, other) <= 2));
+            Assert.True(drawn.Add(string.Join(" ", sides[0].Concat(sides[1]))));
         }
 
-        Assert.True(drawn.Count > 6);
+        Assert.True(far > 12, $"those of a side are {far} apart at the most");
+        Assert.True(close > 6, $"only {close} are near those of the others");
+    }
+
+    /// <summary>
+    /// The tavern of Astrub: its ground goes on through the door to the street, that the client hides from whoever is inside.
+    /// Somebody began in the street, and saw the cells there vanish as soon as it chose one of those inside.
+    /// </summary>
+    [Fact]
+    public void A_fight_in_a_tavern_begins_inside_of_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var (maps, rooms) = (new WorldMaps(folder), new WorldRooms(folder));
+        Cell inside = new(-4, 1, 0), street = new(-4, 8, 0), doorway = new(-4, 6, 0);
+        Assert.False(rooms.IsSeen(527, inside, street));
+        Assert.True(rooms.IsSeen(527, inside, new Cell(-7, 5, 0)));
+        Assert.True(rooms.IsSeen(527, doorway, inside) && rooms.IsSeen(527, doorway, street));
+        Assert.False(rooms.IsSeen(527, inside, doorway));
+        var arena = Arena.Between(new Place(527, -4, 1, 0), new Place(527, -3, -1, 0), maps);
+        arena.Rooms = rooms;
+        Assert.NotNull(arena.At(street.X, street.Y));
+        foreach (Cell from in new[] { inside, doorway })
+            for (int seed = 0; seed < 20; seed++)
+            {
+                arena.Share(from, new Cell(-3, -1, 0), Cells, 3, new Random(seed));
+                Assert.All(arena.All.Where(cell => arena.SideOf(cell) is not null), cell => Assert.True(cell.Y <= 5, $"{cell} is out of the tavern"));
+            }
+    }
+
+    /// <summary>What blocks the way is no ground of the fight, not even under who sits on it; the client draws it shut.</summary>
+    [Fact]
+    public void Nobody_starts_on_what_blocks_the_way()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        HashSet<Cell> taken = [new(-4, 1, 0), new(-3, 0, 0), new(-2, 1, 0)];
+        var arena = new Arena(new Place(527, -4, 1, 0), maps, taken: taken.Contains);
+        Assert.All(taken, cell => Assert.Null(arena.At(cell.X, cell.Y)));
+        Assert.True(arena.Holds(new Place(527, -4, 1, 0)) && arena.Holds(new Place(527, -3, 0, 0)));
+        Assert.False(arena.Holds(new Place(527, 300, 300, 0)));
+        Assert.True(arena.Count > 60);
+        Assert.True(arena.Share(new Cell(-4, 1, 0), new Cell(-3, 0, 0), Cells, Needed, new Random(1)));
+        Assert.All(taken, cell => Assert.Null(arena.SideOf(cell)));
     }
 
     [Fact]

@@ -48,7 +48,7 @@ internal sealed partial class Dofus2Social
     /// </summary>
     internal static List<int> EmotesOf(Dofus2Player player)
     {
-        var owned = EmoteOwnershipService.Owned(DatabaseManager.LoadEmotes(player.Character.Id),
+        var owned = EmoteOwnershipService.Owned(Dofus2Roster.EmotesOf(player.Character.Id),
             AdminSpells.Para(player.Connection.AccountId) ? _emoticons.Values.Where(e => e.Drawn).Select(e => e.Id) : []);
         if (player.Level >= PowerAuraLevel) owned.Add(PowerAura);
         return owned.Where(_emoticons.ContainsKey).Order().ToList();
@@ -58,7 +58,7 @@ internal sealed partial class Dofus2Social
     internal static async Task<bool> LearnEmoteAsync(Dofus2Player player, int emote)
     {
         if (!_emoticons.ContainsKey(emote) || EmotesOf(player).Contains(emote)) return false;
-        DatabaseManager.SaveEmote(player.Character.Id, emote);
+        Dofus2Roster.Learn(player.Character.Id, emote);
         await player.Connection.SendAsync(new EmoteAddMessage { EmoteId = (uint)emote });
         return true;
     }
@@ -66,9 +66,9 @@ internal sealed partial class Dofus2Social
     /// <summary>Reaching the level of the aura shows it in the emote list at once.</summary>
     private static async Task TeachAuraAsync(Dofus2Player player)
     {
-        if (player.Level >= PowerAuraLevel && !DatabaseManager.LoadEmotes(player.Character.Id).Contains(PowerAura) && _emoticons.ContainsKey(PowerAura))
+        if (player.Level >= PowerAuraLevel && !Dofus2Roster.EmotesOf(player.Character.Id).Contains(PowerAura) && _emoticons.ContainsKey(PowerAura))
         {
-            DatabaseManager.SaveEmote(player.Character.Id, PowerAura);
+            Dofus2Roster.Learn(player.Character.Id, PowerAura);
             await player.Connection.SendAsync(new EmoteAddMessage { EmoteId = PowerAura });
         }
     }

@@ -1076,6 +1076,27 @@ namespace Jondo.Unity.Server.Handlers
         internal static (long AccountId, int ServerId) JobOwnerOf(GameSession session)
             => (session.AccountId, session.ServerId > 0 ? session.ServerId : DatabaseManager.DefaultServerId);
 
+        private static readonly object JobGate = new();
+
+        /// <summary>
+        /// Adds what a session earns in a job to what its account has, whoever of its characters earned the rest: heroes
+        /// who gather at once would each save their own total, and one of the two gains would be lost.
+        /// </summary>
+        /// <returns>Whether it has gone up a level.</returns>
+        internal static bool EarnJobExperience(GameSession session, int jobId, long amount, out long total, out int level)
+        {
+            var (accountId, serverId) = JobOwnerOf(session);
+            lock (JobGate)
+            {
+                long known = session.State.Jobs.TryGetValue(jobId, out var before) ? before.Experience : 0;
+                long stored = DatabaseManager.SaveJobExperience(accountId, serverId, jobId, known);
+                if (stored > known) session.State.Jobs[jobId] = new Managers.JobExperience.Progress { JobId = jobId, Experience = stored };
+                bool up = session.State.AddJobExperience(jobId, amount, out total, out level);
+                DatabaseManager.SaveJobExperience(accountId, serverId, jobId, total);
+                return up;
+            }
+        }
+
         /// <summary>Experience for a job, its level-up if there is one, and the save.</summary>
         /// <param name="bonus">
         /// Whether the bonuses apply -- the Almanax's and the server's (JobExperienceBonusPercent): they do
@@ -1086,17 +1107,7 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             if (amount <= 0) return;
             if (bonus) amount = WithJobBonus(jobId, amount, session.CharacterId);
-            bool up = session.State.AddJobExperience(jobId, amount, out long total, out int level);
-            var (accountId, serverId) = JobOwnerOf(session);
-            long saved = DatabaseManager.SaveJobExperience(accountId, serverId, jobId, total, allowDecrease: false);
-            if (saved > total)
-            {
-                int newLevel = Managers.JobExperience.LevelOf(saved);
-                up |= newLevel > level;
-                level = newLevel;
-                total = saved;
-                session.State.Jobs[jobId] = new Managers.JobExperience.Progress { JobId = jobId, Experience = total };
-            }
+            bool up = EarnJobExperience(session, jobId, amount, out long total, out int level);
             if (up) await SendLevelUpAsync(session, jobId, level);
             await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(jobId, JobExperience.Next(level), level, JobExperience.Floor(level), total)]));
             if (up) await Managers.Achievements.AfterJobLevelAsync(session);

@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Characters;
@@ -22,5 +23,23 @@ public sealed class Learning
         if (level > before)
             await Risen(client, character);
         return level - before;
+    }
+
+    /// <summary>A Bellaphone has gone further with one of its dragons, which gives it a passive spell.</summary>
+    /// <param name="builds">Those that kept a place for the spell from before it had to be earned have it there again.</param>
+    public async Task TellLineageAsync(WakfuConnection client, WakfuCharacter character, LineageSheet now, int risen, IEnumerable<Build> builds)
+    {
+        await client.SendAsync(new LineageNow(character.Id, now));
+        if (Spells is not { } spells)
+            return;
+        int level = Experience.LevelAt(character.Experience);
+        int At(int dragon, int less) => now.Levels.GetValueOrDefault(dragon) - (dragon == risen ? less : 0);
+        HashSet<int> had = [.. spells.Of(character.Breed, level, dragon => At(dragon, 1)).Select(spell => spell.Id)];
+        List<int> learned = [.. spells.Of(character.Breed, level, dragon => At(dragon, 0)).Select(spell => spell.Id).Where(id => !had.Contains(id))];
+        if (learned.Count == 0)
+            return;
+        await client.SendAsync(new SpellsLearned(character.Id, level, learned));
+        foreach (Build build in builds.Where(build => build.Passive?.Intersect(learned).Any() == true))
+            await client.SendAsync(new DeckNow(character.Id, SpellDeck.Of(spells, character.Breed, level, build, dragon => At(dragon, 0))));
     }
 }

@@ -1,99 +1,154 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Prizes;
+using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Ladders;
 
-/// <summary>Settles completed UTC seasons on the character's next visit, including missed months.</summary>
+/// <summary>
+/// What the runs in competition give. The chests of a dungeon come as soon as it is done and go by the best runs of the
+/// account in the month, one of each character at most; the shards are for the podium, when the month is over.
+/// </summary>
 internal sealed class SeasonRewards(IWakfuFeats feats, IWakfuPrizes prizes)
 {
-    // Dungeon ids (text family 137) paired with usable reward chests (item action 28).
-    // No generic substitute for ultimate bosses or variants with an unknown chest.
-    internal static readonly IReadOnlyDictionary<int, int> Chests = new Dictionary<int, int>
-    {
-        [3] = 30129, [4] = 30128, [5] = 30130, [6] = 30130, [8] = 30068, [9] = 30073,
-        [10] = 30074, [11] = 30066, [12] = 30049, [13] = 30060, [25] = 30040, [26] = 30037,
-        [27] = 30033, [34] = 30046, [41] = 30045, [46] = 30056, [47] = 30055, [48] = 30057,
-        [49] = 30059, [53] = 30071, [57] = 30131, [62] = 30067, [63] = 30072, [65] = 30034,
-        [67] = 30082, [68] = 30061, [69] = 30069, [72] = 30088, [73] = 30080, [74] = 30089,
-        [79] = 30065, [80] = 30044, [81] = 30043, [82] = 30076, [83] = 30075, [84] = 30084,
-        [85] = 30083, [86] = 30090, [87] = 30091, [88] = 30051, [89] = 30036, [90] = 30032,
-        [95] = 30094, [96] = 30095, [99] = 30050, [100] = 30132, [101] = 30058, [104] = 30104,
-        [106] = 30103, [109] = 30102, [110] = 30101, [111] = 30133, [115] = 30087, [117] = 30134,
-        [121] = 30096, [122] = 30062, [123] = 30077, [124] = 30085, [125] = 30035, [126] = 30107,
-        [127] = 30108, [128] = 30110, [129] = 30109, [131] = 30134, [133] = 30041, [134] = 30111,
-        [136] = 30039, [137] = 30038, [138] = 30070, [139] = 30097, [140] = 30048, [141] = 30047,
-        [142] = 30078, [143] = 30079, [144] = 30098, [145] = 30053, [146] = 30052, [147] = 30054,
-        [148] = 30086, [149] = 30099, [150] = 30064, [151] = 30063, [152] = 30092, [153] = 30100,
-        [154] = 30093, [155] = 30105, [156] = 30113, [157] = 30112, [158] = 30106, [159] = 30114,
-        [160] = 30119, [161] = 30118, [162] = 30117, [163] = 30116, [164] = 30115, [165] = 30122,
-        [166] = 30120, [167] = 30121, [176] = 30123, [177] = 30124, [178] = 30125, [179] = 30126,
-        [180] = 30127, [181] = 30135, [184] = 30811, [185] = 30820, [186] = 30821, [187] = 30822,
-        [188] = 30823, [189] = 30937, [192] = 31452, [193] = 31451, [194] = 31507, [196] = 31574,
-        [197] = 32320, [198] = 32468, [199] = 32469, [200] = 32470, [201] = 32471, [202] = 32418,
-        [203] = 32624, [226] = 33597, [227] = 33596,
-    };
+    /// <summary>
+    /// How many runs count for an account that has the Booster, and one without it (options 3051 and 3050 of the client).
+    /// Everybody has it here: the server tells every character with subscription 107, the one that gives heroes and Zinit,
+    /// and the client opens the three places by that same number.
+    /// </summary>
+    internal const int WithBooster = 3, WithoutBooster = 1;
 
-    private readonly Dictionary<int, (int Chest, double Worth)> _catalog = [];
+    /// <summary>The last of those that the client crowns; teams are placed by how many players go before them.</summary>
+    private const int Podium = 13;
+
+    private readonly Dictionary<(int Dungeon, int Stasis), (int Chest, int Quantity)> _chests = [];
+    private readonly Dictionary<int, double> _worth = [];
 
     public void Load(string folder, ItemBook book)
     {
+        foreach (var (dungeon, stasis, chest, quantity) in GameTable.Open(folder, TableId.DungeonLadderReward).Rows(ReadReward, whole: true))
+            if (book.Items.ContainsKey(chest))
+                _chests[(dungeon, stasis)] = (chest, quantity);
         var values = book.Items.Values.Where(item => item.BreaksInto == Item.Shard && item.Rarity == Item.Legendary && item.Worth > 0)
             .GroupBy(item => item.Level).ToDictionary(group => group.Key, group => group.GroupBy(item => item.Worth).MaxBy(same => same.Count())!.Key);
-        foreach (var dungeon in Dungeon.All(folder).Values.Where(dungeon => dungeon.HasStasis))
-        {
-            int chest = Chests.GetValueOrDefault(dungeon.Id);
-            if (book.Items.GetValueOrDefault(chest)?.Actions.Any(action => action.Kind == 28) != true)
-                chest = 0;
-            if (chest > 0)
-                _catalog[dungeon.Id] = (chest, values.GetValueOrDefault(dungeon.HighestLevel));
-        }
+        foreach (var dungeon in Dungeon.All(folder).Values.Where(dungeon => dungeon.HasStasis && _chests.ContainsKey((dungeon.Id, 1))))
+            _worth[dungeon.Id] = values.GetValueOrDefault(dungeon.HighestLevel);
     }
 
-    internal static IEnumerable<(long Character, int Rank, int Stasis)> Standings(IEnumerable<DungeonFeat> ordered)
+    private static (int Dungeon, int Stasis, int Chest, int Quantity) ReadReward(RowReader row)
+    {
+        row.Int();
+        return (row.Int(), row.Short(), row.Int(), row.Int());
+    }
+
+    /// <summary>All the chests that a place in a dungeon is worth.</summary>
+    internal (int Chest, int Quantity) ChestsOf(int dungeon, int stasis) => _chests.GetValueOrDefault((dungeon, stasis));
+
+    /// <summary>
+    /// Some characters of an account take their places with a run, as the client works it out: one that has a place betters
+    /// it, and any other takes the one that is worth least, if it is worth less.
+    /// </summary>
+    internal static List<ChestGain> Take(List<ChestPlace> places, IEnumerable<long> characters, int stasis, int open = WithBooster)
+    {
+        while (places.Count < open)
+            places.Add(default);
+        List<ChestGain> gains = [];
+        foreach (long character in characters)
+        {
+            int at = places.FindIndex(0, open, place => place.CharacterId == character);
+            if (at < 0)
+                at = Enumerable.Range(0, open).MinBy(each => places[each].Stasis);
+            if (places[at].Stasis >= stasis)
+                continue;
+            gains.Add(new ChestGain(character, places[at].Stasis, stasis));
+            places[at] = new ChestPlace(character, stasis);
+        }
+
+        places.Sort((one, other) => one.Stasis != other.Stasis ? other.Stasis.CompareTo(one.Stasis) : one.CharacterId.CompareTo(other.CharacterId));
+        return gains;
+    }
+
+    private static IEnumerable<long> Of(DungeonFeat feat, long account) => feat.Members.Where(member => member.Account == account).Select(member => member.Character);
+
+    /// <summary>The places that an account has in the dungeons of a month.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<ChestPlace>> PlacesOf(long account, DateOnly month) =>
+        InMonth(account, month).GroupBy(feat => feat.Dungeon).ToDictionary(group => group.Key, group =>
+        {
+            List<ChestPlace> places = [];
+            foreach (DungeonFeat feat in group)
+                Take(places, Of(feat, account), feat.Stasis);
+            return (IReadOnlyList<ChestPlace>)places;
+        });
+
+    private IReadOnlyList<DungeonFeat> InMonth(long account, DateOnly month) =>
+        feats.OfAccount(account, GameCalendar.StartOf(month), GameCalendar.StartOf(month.AddMonths(1)));
+
+    /// <summary>
+    /// Counts the runs of an account that have not been counted, and keeps for each character the chests it has got. A run
+    /// is marked together with its prizes, so that it gives them once whatever happens in between.
+    /// </summary>
+    public IReadOnlyList<(int Dungeon, IReadOnlyList<ChestGain> Gains, IReadOnlyList<Prize> Prizes)> Open(long account)
+    {
+        List<(int, IReadOnlyList<ChestGain>, IReadOnlyList<Prize>)> opened = [];
+        if (_chests.Count == 0)
+            return opened;
+        foreach (var fresh in feats.Uncounted(account).GroupBy(feat => (feat.Dungeon, Month: GameCalendar.Month(feat.At))))
+        {
+            HashSet<long> pending = [.. fresh.Select(feat => feat.Id)];
+            List<ChestPlace> places = [];
+            foreach (DungeonFeat feat in InMonth(account, fresh.Key.Month).Where(feat => feat.Dungeon == fresh.Key.Dungeon))
+            {
+                List<ChestGain> gains = Take(places, Of(feat, account), feat.Stasis);
+                if (!pending.Contains(feat.Id))
+                    continue;
+                // Before this rule each character was given its chests when the month was over.
+                bool paid = Of(feat, account).Any(character => prizes.HasSeason(character, feat.Dungeon, fresh.Key.Month));
+                var (chest, all) = ChestsOf(feat.Dungeon, feat.Stasis);
+                Prize[] won = paid || all == 0 ? [] : [.. gains.Select(gain => (gain.CharacterId, More: all - ChestsOf(feat.Dungeon, gain.Before).Quantity)).Where(each => each.More > 0)
+                    .Select(each => new Prize(0, each.CharacterId, PrizeOrigin.DungeonLadder, feat.Dungeon, [(chest, each.More)]))];
+                if (prizes.GrantChests(feat.Id, account, won) is { Count: > 0 } kept)
+                    opened.Add((feat.Dungeon, gains, kept));
+            }
+        }
+
+        return opened;
+    }
+
+    /// <summary>The characters of a ladder with how many go before the team of each; those too far for a prize are left out.</summary>
+    internal static IEnumerable<(long Character, int Before)> Standings(IEnumerable<DungeonFeat> ordered)
     {
         HashSet<long> seen = [];
-        int rank = 0;
         foreach (var feat in ordered)
         {
-            var members = feat.Members.Where(member => seen.Add(member.Character)).ToArray();
-            if (members.Length == 0)
-                continue;
-            if (++rank > 200)
+            int before = seen.Count;
+            if (before >= Podium)
                 yield break;
-            foreach (var member in members)
-                yield return (member.Character, rank, feat.Stasis);
+            foreach (var member in feat.Members.Where(member => seen.Add(member.Character)).ToArray())
+                yield return (member.Character, before);
         }
     }
 
-    internal static List<(int Item, int Quantity)> Award(int chest, double worth, int stasis, int rank)
-    {
-        List<(int, int)> result = [];
-        if (rank is < 1 or > 200 || stasis is < 1 or > 10)
-            return result;
-        if (chest > 0)
-            result.Add((chest, stasis));
-        int count = rank switch { 1 => 10, 2 => 6, 3 => 3, _ => 0 };
-        int shards = (int)Math.Round(worth * count, MidpointRounding.AwayFromZero);
-        if (shards > 0)
-            result.Add((Item.Shard, shards));
-        return result;
-    }
+    /// <summary>The shards of the podium, by the places of the client.</summary>
+    internal static int Shards(double worth, int before) =>
+        (int)Math.Round(worth * (before switch { < 1 => 10, < 7 => 6, < Podium => 3, _ => 0 }), MidpointRounding.AwayFromZero);
 
-    public bool Settle(long character, DateTimeOffset month)
+    /// <summary>Gives a character its shards of the months that are over.</summary>
+    /// <returns>Whether there were any.</returns>
+    public bool Settle(long character, DateTimeOffset now)
     {
-        if (_catalog.Count == 0)
+        if (_worth.Count == 0)
             return false;
         bool added = false;
-        foreach (var (dungeon, start) in feats.Unpaid(character, month))
+        foreach (var (dungeon, month) in feats.Unpaid(character, now))
         {
-            if (!_catalog.TryGetValue(dungeon, out var reward))
+            if (!_worth.TryGetValue(dungeon, out double worth))
                 continue;
-            var best = Standings(feats.Of(dungeon, start, start.AddMonths(1))).FirstOrDefault(row => row.Character == character);
-            var items = Award(reward.Chest, reward.Worth, best.Stasis, best.Rank);
-            if (items.Count > 0)
-                added |= prizes.GrantSeason(new Prize(0, character, PrizeOrigin.DungeonLadder, dungeon, items), start);
+            var place = Standings(feats.Of(dungeon, GameCalendar.StartOf(month), GameCalendar.StartOf(month.AddMonths(1))))
+                .Where(row => row.Character == character).Select(row => (int?)row.Before).FirstOrDefault();
+            int shards = place is { } before ? Shards(worth, before) : 0;
+            added |= prizes.GrantSeason(new Prize(0, character, PrizeOrigin.DungeonLadder, dungeon, shards > 0 ? [(Item.Shard, shards)] : []), month) && shards > 0;
         }
+
         return added;
     }
 }

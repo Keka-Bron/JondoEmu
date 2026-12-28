@@ -1,4 +1,5 @@
 using System.Net;
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
@@ -59,6 +60,36 @@ public sealed class LearningTests : IAsyncLifetime
             var book = new SpellBook(folder);
             Assert.Equal(book.Of(Iop, 12).Where(spell => spell.FromLevel > 1).Select(spell => spell.Id).Order(), spells.Order());
         }
+    }
+
+    [Fact]
+    public async Task The_quest_of_a_dragon_gives_a_Bellaphone_its_passive_at_once()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int firstOfEmerald = 5815, aerafal = 8662;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", Lineage.Breed, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(70) }).Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            WakfuConnection side = await UntilInAsync();
+            var quests = _server.Parts.Quests;
+            await quests.FinishAsync(side, quests.Book!.Quests[firstOfEmerald]);
+
+            WireReader learned = await client.WaitForAsync("SpellsLearned");
+            Assert.Equal((id, aerafal, (long)aerafal, (short)70, 0), (learned.Long(), learned.Int(), learned.Long(), learned.Short(), learned.Left));
+        }
+    }
+
+    [Fact]
+    public void How_far_it_has_gone_is_told_in_the_part_of_its_breed()
+    {
+        var writer = new WireWriter();
+        new LineageNow(5, new LineageSheet(new Dictionary<int, int> { [3] = 2 }, 3)).Write(writer);
+        Assert.Equal("0000000000000005" + "000A" + "1F" + "00" + "01" + "01" + "0300000002" + "03", Convert.ToHexString(writer.ToArray()));
     }
 
     private async Task<WakfuConnection> UntilInAsync()

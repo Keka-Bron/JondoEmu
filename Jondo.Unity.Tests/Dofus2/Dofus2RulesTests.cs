@@ -191,7 +191,7 @@ public sealed partial class Dofus2FightOptionsTests
                 heard.AddRange(await maker.AskAsync(new GameContextCreateRequestMessage()));
                 Assert.Contains(heard.OfType<TextInformationMessage>(), t => t.Parameters.Contains("Welcome to the server"));
             }
-            finally { DatabaseManager.DeleteCharacter(made.Id, account); }
+            finally { Dofus2Roster.Delete(made.Id, account); }
         }
         finally { Dofus2Rules.Settings.UseForTests(null); }
     }

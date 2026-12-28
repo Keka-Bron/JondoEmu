@@ -117,6 +117,9 @@ public sealed record QuestContent(
     /// <summary>The scene of the client that tells what has happened with each goal: its number and that of the moment.</summary>
     public IReadOnlyDictionary<int, IReadOnlyList<int>> Scenes { get; init; } = new Dictionary<int, IReadOnlyList<int>>();
 
+    /// <summary>What has to hold for whoever may get an item of a monster, for those of which the client only says that it is not for everybody.</summary>
+    public IReadOnlyDictionary<int, string> Drops { get; init; } = new Dictionary<int, string>();
+
     public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
 
     /// <summary>What the emulator ships; without it quests are only there to be seen.</summary>
@@ -130,7 +133,7 @@ public sealed record QuestContent(
             all = all with
             {
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
-                Scenes = Over(all.Scenes, story.Scenes),
+                Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
             };
         return all;
 

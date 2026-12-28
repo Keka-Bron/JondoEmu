@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
@@ -196,10 +197,28 @@ public sealed partial class FightHandler(
         _gains.TryRemove(client, out _);
     }
 
+    /// <summary>What is kept for those whose client has not closed its last fight yet.</summary>
+    private readonly Dictionary<WakfuConnection, List<IToClient>> _notices = [];
+
+    /// <summary>Tells somebody something that its client only shows out of fights: those it gets while it closes one are lost.</summary>
+    public Task TellAfterwardsAsync(WakfuConnection client, IToClient notice)
+    {
+        lock (_notices)
+            if (_notices.TryGetValue(client, out var waiting))
+            {
+                waiting.Add(notice);
+                return Task.CompletedTask;
+            }
+
+        return client.SendAsync(notice);
+    }
+
     /// <summary>Somebody is out of the game, and will not close its last fight.</summary>
     public void Forget(WakfuConnection client)
     {
         _larvaHelp.TryRemove(client, out _);
+        lock (_notices)
+            _notices.Remove(client);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
     }
@@ -241,8 +260,13 @@ public sealed partial class FightHandler(
                 if (who.Id != client.Character?.Id)
                     await HeroWiser(client, who);
             }
+        List<IToClient>? notices;
+        lock (_notices)
+            _notices.Remove(client, out notices);
         await Rests(client);
         await HealAsync(client);
+        foreach (IToClient notice in notices ?? [])
+            await client.SendAsync(notice);
         await Back(client);
     }
 
@@ -319,10 +343,12 @@ public sealed partial class FightHandler(
         IReadOnlyList<IReadOnlyList<int>>? starts = group.Ordeal.Starts is { Count: > 0 } told ? told : null;
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
-        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut)
-            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut), Arena.Between(attacked.Place, character.Place, walks.Maps, shut) }.MaxBy(each => each.Count)!;
+        Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken)
+            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
+        arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
-        if (walks.Barriers(client, character.Place.World) is not null && (arena.At(character.Place.X, character.Place.Y) is null || arena.At(attacked.Place.X, attacked.Place.Y) is null))
+        if (walks.Barriers(client, character.Place.World) is not null && !(arena.Holds(character.Place) && arena.Holds(attacked.Place)))
             return;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
@@ -332,7 +358,7 @@ public sealed partial class FightHandler(
 
         // In a room whose cells of the game are known the fight is on the ground around them.
         Placement? placement = null;
-        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut) is { } own && own.At(character.Place.X, character.Place.Y) is not null)
+        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut, taken) is { } own && own.Holds(character.Place))
             (arena, placement) = (own, known);
         if (!monsters.Take(group))
             return;
@@ -341,7 +367,7 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (!group.Ordeal.IsLesson && group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.
@@ -394,7 +420,7 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, Task> Begins { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Some players have beaten together the boss of a dungeon, in the competition, in so many turns.</summary>
-    public Func<IReadOnlyList<WakfuConnection>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
+    public Func<IReadOnlyList<Challenger>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
 
     /// <summary>The cells that are closed where a fight breaks out; null where nothing closes any.</summary>
     public Func<Place, Func<int, int, bool>?> ShutAt { get; set; } = _ => null;
@@ -546,7 +572,9 @@ public sealed partial class FightHandler(
             return;
         }
 
-        Arena arena = new Arena[] { new(one.Place, walks.Maps), new(other.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        Func<Cell, bool> taken = walks.TakenUp(first, one.Place);
+        Arena arena = new Arena[] { new(one.Place, walks.Maps, taken: taken), new(other.Place, walks.Maps, taken: taken) }.MaxBy(each => each.Count)!;
+        arena.Rooms = walks.Rooms;
         if (arena.Count < LeastGround)
         {
             await Population.TellAsync([(first, new DuelAnswer(DuelAnswer.NoGround)), (second, new DuelAnswer(DuelAnswer.NoGround))]);
@@ -569,7 +597,7 @@ public sealed partial class FightHandler(
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
-                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
+                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, winner.Id, item)).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveToAsync(client, winner.Id, item, own, announced: false) is > 0 and var got)
@@ -627,6 +655,8 @@ public sealed partial class FightHandler(
             return;
         if (fight.NestLesson != null || fight.Game is { Kitchen: > 0 })
             _larvaHelp[client] = 0;
+        lock (_notices)
+            _notices[client] = [];
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
         if (fight.PartingsFor(client) is { } partings)
             _partings[client] = partings;
@@ -721,6 +751,7 @@ public sealed partial class FightHandler(
         var report = ReportOf(fight, winner, shares) with
         {
             Lasted = result.Lasted, Rounds = result.Rounds, Kind = fight.Kind, Waves = rift ? (fight.Wave, beaten.Count) : null,
+            Stasis = fight.DungeonRun is { Dungeon.HasStasis: true } dungeon ? dungeon.Level : 0,
         };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
@@ -782,6 +813,7 @@ public sealed partial class FightHandler(
         if (won && !kitchen && group is not null && winners.Length > 0)
             await GroupBeaten(winners, [.. beaten.Select(monster => monster.Kind.Id)], group);
         if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
-            await DungeonDone(winners, done, result.Rounds);
+            await DungeonDone([.. fight.Fighters.Where(each => each is { Summoner: null, Gone: false } && each.Team == winner && (each.Who.IsPlayer || each.Who.Hero is not null))
+                .Select(each => each.Who)], done, result.Rounds);
     }
 }

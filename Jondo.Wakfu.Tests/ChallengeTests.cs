@@ -37,6 +37,31 @@ public sealed class ChallengeTests
     }
 
     [Fact]
+    public async Task Hordes_take_their_turn_where_nobody_is()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { });
+        server.UseClient(folder);
+        var monsters = server.Parts.Population.Monsters!;
+        var lists = Challenge.Lists(folder);
+        var all = Challenge.All(folder);
+        var (world, protector) = monsters.Territories!.All.First(each => each.World == 527 && lists[each.Protector.Challenges].Any(entry => all[entry.Challenge].Kind == ChallengeKind.Hordes));
+        Assert.False(monsters.IsKept(world, 0));
+        Assert.Equal(Satisfaction.All, server.Challenges.Mood(protector));
+        Assert.False(monsters.IsKept(world, 0));         // to ask has filled nothing
+
+        // And whoever comes finds as many monsters as the protector wants, for the quest not to go with the first look.
+        foreach (Protector each in monsters.Territories.Of(world).Select(land => land.Protector))
+            foreach (Wanted wanted in each.Monsters)
+            {
+                MonsterArea area = monsters.Territories.AreasOf(world).Single(some => some.Name == $"Territory {each.Id}, family {wanted.Family}");
+                Assert.InRange(area.Groups * (area.Smallest + area.Biggest) / 2, wanted.Fewest, wanted.Most);
+            }
+    }
+
+    [Fact]
     public void All_horde_conditions_are_evaluated_against_the_current_ecosystem()
     {
         if (MapTests.Client is not { } folder)

@@ -32,7 +32,7 @@ internal static class Dofus2Remodel
         bool changed = false;
         foreach (var character in characters.Where(c => Dofus2CharacterChanges.Of(c.Id).HasFlag(Change.Sex)))
         {
-            changed |= DatabaseManager.SetCharacterSex(character.Id, character.Sex == 1 ? 0 : 1);
+            changed |= Dofus2Roster.SetSex(character.Id, character.Sex == 1 ? 0 : 1);
             Dofus2CharacterChanges.Done(character.Id, Change.Sex);
         }
         return changed;

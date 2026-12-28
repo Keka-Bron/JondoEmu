@@ -114,7 +114,7 @@ internal static class Dofus2World
 
     public static Dofus2Player Load(Dofus2Connection connection, DbCharacter character)
     {
-        var (map, cell) = DatabaseManager.PlaceOfOffline(character.Id);
+        var (map, cell) = Dofus2Roster.PlaceOf(character.Id);
         if (map <= 0 || !Dofus2Maps.Exists(map)) (map, cell) = Dofus2Maps.Start;
         if (!Dofus2Maps.IsWalkable(map, cell)) cell = Dofus2Maps.NearestWalkable(map, cell);
         var player = new Dofus2Player(connection, character) { MapId = map, CellId = cell };
@@ -537,7 +537,7 @@ internal static class Dofus2World
             progress.StatsPoints += 5 * gained;
             progress.SpellsPoints += gained;
             player.Character.Level = after;
-            DatabaseManager.SetLevelOffline(player.Character.Id, after);
+            Dofus2Roster.SetLevel(player.Character.Id, after);
             player.FitLife();
             player.Life = player.MaxLife;
         }
@@ -786,7 +786,7 @@ internal static class Dofus2World
     }
 
     internal static void Save(Dofus2Player player) =>
-        DatabaseManager.SetPlaceOffline(player.Character.Id, player.MapId, player.CellId);
+        Dofus2Roster.SetPlace(player.Character.Id, player.MapId, player.CellId);
 
     /// <summary>Called when a game connection closes.</summary>
     public static void Leave(Dofus2Connection connection)

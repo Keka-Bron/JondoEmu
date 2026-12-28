@@ -26,6 +26,7 @@ public sealed class SqliteBuilds : IWakfuBuilds
                 Points TEXT NOT NULL,
                 InUse INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (Owner, Build));
+            CREATE TABLE IF NOT EXISTS WakfuCopiedBuilds (Owner INTEGER PRIMARY KEY);
             """);
         foreach (string later in new[] { "Fixed", "Before" })
             if (!Has(later))
@@ -96,6 +97,8 @@ public sealed class SqliteBuilds : IWakfuBuilds
     public void Remember(long characterId, int? index) =>
         Run("UPDATE WakfuBuilds SET Before = (Build = $build) WHERE Owner = $owner", ("$owner", characterId), ("$build", index ?? -1));
 
+    public bool MarkCopied(long characterId) => Run("INSERT OR IGNORE INTO WakfuCopiedBuilds VALUES ($owner)", ("$owner", characterId)) > 0;
+
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
     private static int[] Many(string text) => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(each => int.Parse(each, CultureInfo.InvariantCulture))];
@@ -104,14 +107,14 @@ public sealed class SqliteBuilds : IWakfuBuilds
         text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Split(':'))
             .Select(each => KeyValuePair.Create(long.Parse(each[0], CultureInfo.InvariantCulture), long.Parse(each[1], CultureInfo.InvariantCulture)));
 
-    private void Run(string text, params (string Name, object? Value)[] values)
+    private int Run(string text, params (string Name, object? Value)[] values)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = text;
         foreach (var (name, value) in values)
             command.Parameters.AddWithValue(name, value ?? DBNull.Value);
-        command.ExecuteNonQuery();
+        return command.ExecuteNonQuery();
     }
 
     private SqliteConnection Open()

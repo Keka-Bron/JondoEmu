@@ -240,6 +240,7 @@ public sealed class TerritoryTests : IAsyncLifetime
         var (protector, resource, collect) = (from land in _territories.All
             where land.Protector.Nation != 0
             from growing in fields.In(land.World).Where(each => _territories.At(each.Place)?.Id == land.Protector.Id)
+            where growing.Step + 1 == growing.Kind.RareStep          // ripe: it will not have grown by the time it is asked for
             from way in growing.Kind.Steps.GetValueOrDefault(growing.Step) ?? []
             where way is { Next: 0 or Resource.Taken, When: "" }
             select (land.Protector, growing, way)).First();

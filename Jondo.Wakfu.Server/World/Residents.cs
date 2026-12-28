@@ -108,7 +108,6 @@ public sealed record Deed
     public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
     public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
     public bool FromBehind { get; init; }
-    public bool Solo { get; init; }
 
     /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
     public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
@@ -601,7 +600,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Solo = deed.Solo, Starts = deed.Starts }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 

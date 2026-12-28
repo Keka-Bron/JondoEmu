@@ -148,7 +148,7 @@ internal sealed class EstateSeat : IDisposable
         Dofus2EstateDb.Run("DELETE FROM Dofus2Shortcuts WHERE CharacterId = $1;", id);
         Dofus2EstateDb.Run("DELETE FROM Dofus2Extras WHERE CharacterId = $1;", id);
         Dofus2EstateDb.Run("DELETE FROM CharacterAlignments WHERE CharacterId = $1;", id);
-        Jondo.Unity.Server.Managers.Alignments.Forget(id);
+        Dofus2Alignment.Oaths.Forget(id);
         Dofus2Quests.Forget(id);
     }
 

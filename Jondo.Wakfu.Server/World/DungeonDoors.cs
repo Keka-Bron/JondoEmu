@@ -55,6 +55,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         bool passes = gates.Any(gate => open.Contains(gate.Id));
         return element.Kind switch
         {
+            // Those that the client's own maps have open are hidden; some gates have nothing else to look open with.
             ElementKind.Door => Scenery.AsMade(element) with { State = passes ? Opened : element.State, Visible = !passes, Usable = false, Blocks = !passes },
             ElementKind.Teleporter => Scenery.AsMade(element) with { Visible = passes || element.Visible, Usable = passes },
             _ => null,

@@ -111,7 +111,7 @@ internal static class Dofus2QuestMemory
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2QuestMemory (CharacterId INTEGER NOT NULL, Kind TEXT NOT NULL, " +

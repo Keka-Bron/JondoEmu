@@ -25,8 +25,9 @@ public static class Loot
     /// <summary>Each thing by its own luck, better by a hundredth for each point of prospecting.</summary>
     /// <param name="gain">What the place makes of the luck, in hundredths.</param>
     /// <param name="shared">How the tries that are for all of a side are shared; without it all are for this one.</param>
+    /// <param name="may">Whether this one may have an item that asks for something more, such as a quest.</param>
     public static IReadOnlyList<(int Item, int Quantity)> Of(IEnumerable<Monster> beaten, int prospecting, Random luck,
-        int gain = 100, DungeonRun? run = null, int boss = 0, bool rift = false, SharedTries? shared = null, long score = 0)
+        int gain = 100, DungeonRun? run = null, int boss = 0, bool rift = false, SharedTries? shared = null, long score = 0, Func<int, bool>? may = null)
     {
         double helped = (1 + Math.Clamp(prospecting, 0, 200) / 100.0) * gain / 100;
         var choices = run?.Stele?.Drops.GroupBy(reward => (reward.Item, reward.Quantity))
@@ -37,7 +38,7 @@ public static class Loot
         foreach (var (at, monster) in beaten.Index())
             foreach (var (line, drop) in monster.Drops.Index())
             {
-                if (!Allows(drop, run, rift, score))
+                if (!Allows(drop, run, rift, score) || (drop.Conditional && may?.Invoke(drop.Item) == false))
                     continue;
                 if (drop.Stele)
                 {

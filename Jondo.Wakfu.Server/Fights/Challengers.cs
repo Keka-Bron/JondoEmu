@@ -22,6 +22,9 @@ public sealed class Challengers(
     public IReadOnlyList<Lineage> Lineages { get; init; } = [];
     public Func<long, int, int> LineageLevelOf { get; set; } = (_, _) => 0;
 
+    /// <summary>The same of one character.</summary>
+    internal Func<int, int> LineagesOf(long character) => lineage => LineageLevelOf(character, lineage);
+
     /// <summary>What a Bellaphone is by the dragon it follows; nothing for the other breeds.</summary>
     private IEnumerable<FightSpell> LineageOf(WakfuCharacter character, int chosen) =>
         character.Breed == Lineage.Breed && (Lineages.FirstOrDefault(each => each.Id == chosen) ?? Lineages.FirstOrDefault(each => each.IsFirst)) is { } lineage
@@ -182,7 +185,7 @@ public sealed class Challengers(
         Breed breed = breeds[character.Breed];
         int ownLevel = Experience.LevelAt(character.Experience);
         int most = client?.Run?.LevelOf(ownLevel) ?? ownLevel;
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, most, builds?.Current ?? new Build(0, character.Name));
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, most, builds?.Current ?? new Build(0, character.Name), LineagesOf(character.Id));
         int level = builds?.Current.LevelAt(most) ?? most;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat]

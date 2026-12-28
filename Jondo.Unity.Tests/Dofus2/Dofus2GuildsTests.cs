@@ -121,7 +121,7 @@ public sealed class Dofus2GuildsTests : IDisposable
                 Dofus2Items.Update(item);
             }
             _far.Dispose();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
             connection.Open();
             foreach (var table in new[] { "Dofus2Progress", "Dofus2Characters", "CharacterAlignments" })
             {
@@ -150,9 +150,9 @@ public sealed class Dofus2GuildsTests : IDisposable
     private static void Swear(Seat seat, int side)
     {
         long id = seat.Player.Character.Id;
-        Alignments.Set(id, side, 0);
-        Alignments.AddHonour(id, Honour.Most);
-        Alignments.SetPvp(id, true);
+        Dofus2Alignment.Oaths.Set(id, side, 0);
+        Dofus2Alignment.Oaths.AddHonour(id, Honour.Most);
+        Dofus2Alignment.Oaths.SetPvp(id, true);
     }
 
     // ----- rules ----------------------------------------------------------------------------------------------
@@ -743,12 +743,12 @@ public sealed class Dofus2GuildsTests : IDisposable
         Assert.True((await angel.Expect<PrismFightDefenderAddMessage>()).InMain);
         await angel.EnterFight();
         await demon.Expect<GameFightTurnStartMessage>();
-        int honour = Alignments.Of(angel.Player.Character.Id).Honour;
+        int honour = Dofus2Alignment.Oaths.Of(angel.Player.Character.Id).Honour;
         await demon.Player.Fight!.WinAsync(demon.Player);
         await demon.Expect<GameFightEndMessage>();
         news = await demon.Expect<AlignmentSubAreaUpdateExtendedMessage>();
         Assert.Equal(Dofus2Alignment.Neutral, (int)news.Side);
         Assert.Null(Store.PrismIn(subArea));
-        Assert.True(Alignments.Of(angel.Player.Character.Id).Honour < honour);
+        Assert.True(Dofus2Alignment.Oaths.Of(angel.Player.Character.Id).Honour < honour);
     }
 }

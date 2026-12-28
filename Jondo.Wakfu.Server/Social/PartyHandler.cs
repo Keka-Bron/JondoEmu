@@ -195,7 +195,8 @@ public sealed class PartyHandler : IAsyncDisposable
             if (at < 0)
                 return;
             party.Followers[at] = (client, id, sheet);
-            CompositionChanged(party);
+            if (id != follower)                          // the same one with another build or level is the same party
+                CompositionChanged(party);
         }
 
         await TellAllAsync(party);

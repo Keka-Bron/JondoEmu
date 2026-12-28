@@ -66,7 +66,7 @@ public sealed class Dofus2SocialTests
             long account = DatabaseManager.AccountIdOfNickname("n" + tail);
             string name = char.ToUpperInvariant(tail[0]) + tail[1..];
             var start = Dofus2World.StartPosition;
-            long id = DatabaseManager.CreateCharacter(account, Dofus2Settings.CharacterServerId, name, 8, 0, 0, [-1, -1, -1, -1, -1], start.MapId, 1, 0, 0, [], start.CellId);
+            long id = Dofus2Roster.Create(account, name, 8, 0, [-1, -1, -1, -1, -1], start);
             Assert.NotEqual(0, id);
             return await ComeBackAsync(account, "n" + tail, id, map, enter);
         }
@@ -80,7 +80,7 @@ public sealed class Dofus2SocialTests
             await client.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
             var connection = new Dofus2Connection(await accepting, "test") { AccountId = account, AccountNickname = nickname };
             listener.Stop();
-            connection.Player = Dofus2World.Load(connection, DatabaseManager.GetCharacterById(character)!);
+            connection.Player = Dofus2World.Load(connection, Dofus2Roster.Get(character)!);
             var someone = new Someone(client) { Player = connection.Player };
             if (map > 0) (someone.Player.MapId, someone.Player.CellId) = (map, Dofus2Maps.NearestWalkable(map, 300));
             if (enter) await someone.EnterAsync();
@@ -295,7 +295,7 @@ public sealed class Dofus2SocialTests
         if (!await ReadyAsync()) return;
         using var me = await Someone.ComeAsync();
         using var other = await Someone.ComeAsync();
-        Sanctions.Mute(me.Player.Character.Id, TimeSpan.FromMinutes(5));
+        Dofus2StaffDesk.Mutes.Mute(me.Player.Character.Id, TimeSpan.FromMinutes(5));
         await other.HeardAsync();
         await me.SendAsync(Line(General));
         await me.SendAsync(To(other.Name));
@@ -513,7 +513,7 @@ public sealed class Dofus2SocialTests
     {
         if (!await ReadyAsync()) return;
         using var me = await Someone.ComeAsync();
-        NetworkMessage Search(string name, long asking = 1) => Dofus2Social.Acquaintance(asking, name, Dofus2Settings.ServerId, Dofus2Settings.CharacterServerId);
+        NetworkMessage Search(string name, long asking = 1) => Dofus2Social.Acquaintance(asking, name, Dofus2Settings.ServerId);
         Assert.Equal([(int)Dofus2Settings.ServerId], Assert.IsType<AcquaintanceServerListMessage>(Search(me.Nickname)).Servers);
         Assert.Equal(2u, Assert.IsType<AcquaintanceSearchErrorMessage>(Search("nobody-at-all")).Reason);
         Assert.IsType<AcquaintanceSearchErrorMessage>(Search(me.Nickname, asking: 0));
