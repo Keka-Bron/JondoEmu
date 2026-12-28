@@ -213,7 +213,6 @@ namespace Jondo.Unity.Tests.World
         {
             if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
 
-            var antes = MapManager.WalkableCells;
             try
             {
                 var casillas = new Dictionary<long, IReadOnlySet<int>>();
@@ -223,9 +222,8 @@ namespace Jondo.Unity.Tests.World
                         foreach (long map in DatabaseManager.MapsOfSubArea(floor)) casillas[map] = new HashSet<int> { 11, 300 };
                 }
 
-                MapManager.WalkableCells = casillas;
-                // The list this call placed: other tests seed the NPCs again meanwhile.
-                var placed = RaidChests.Place();
+                // On ground of its own, and in the list this call placed: other tests read the maps and seed the NPCs meanwhile.
+                var placed = RaidChests.Place((map, near) => casillas[map].MinBy(cell => Math.Abs(cell - near)));
 
                 Assert.Equal(2, placed.Count);
                 foreach (var chest in placed)
@@ -245,7 +243,6 @@ namespace Jondo.Unity.Tests.World
             }
             finally
             {
-                MapManager.WalkableCells = antes;
                 RaidChests.Forget();
             }
         }
