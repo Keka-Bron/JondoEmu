@@ -898,6 +898,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // Every account is subscribed here: its end date is a year away (Subscription).
                 "PZ" => 1,
+                // Same account policy as Dofus2ItemCriteria. The 3.6 client supplies Pz=0
+                // for Peltifera (2514) but does not define the server-side check.
+                "Pz" => 0,
 
                 // The client's AlwaysTrueCriterion (mw.ood): «BT=1» on 45 old quests.
                 "BT" => 1,
