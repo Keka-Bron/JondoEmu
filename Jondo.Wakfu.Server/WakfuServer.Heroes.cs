@@ -96,5 +96,6 @@ public sealed partial class WakfuServer
         await _quests.ArrivedAsync(client);
         await _ecosystems.LookAsync(client);
         await pets.ArriveAsync(client);
+        await pets.RideAgainAsync(client);
     }
 }

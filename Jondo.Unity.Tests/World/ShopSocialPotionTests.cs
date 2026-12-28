@@ -39,18 +39,17 @@ public sealed class ShopGuildPotionTests : IDisposable
             using var turn = await pipe.Session.EnterTurnAsync();
             Assert.True(await Equipment.GiveAsync(pipe.Session, GuildHandler.ReEmblemPotionTemplate, 1));
             var potion = Equipment.All(pipe.Session).Single(i => i.Template == GuildHandler.ReEmblemPotionTemplate);
-            Assert.True(await GuildHandler.TryUsePotionAsync(pipe.ToClient, potion));
+            Assert.True(await GuildHandler.TryUsePotionAsync(pipe.Session, potion));
             await ShopPotionTestSupport.Until(pipe, Op.Jje);
             GuildStore.SetRank(who, 2);
-            var request = ConnectionProtocol.Push(Op.Jhz,
-                Pb.New().Msg(1, Pb.New().Var(1, 303).Var(2, 404).Var(3, 0x234567).Var(5, 0xbcdef0)).Build());
-            await GuildHandler.ReEmblemAsync(pipe.ToClient, request);
-            Assert.Equal(GuildHandler.BuildResult(GuildHandler.ResultRequirementUnmet), await ShopPotionTestSupport.Until(pipe, Op.Jhq));
+            var request = new Jondo.Unity.Protocol.Game.GuildModificationEmblemValidRequest(new(303, 404, 0x234567, 0xbcdef0));
+            await GuildRequestTests.Dispatch(pipe.Session, request);
+            Assert.Equal(new byte[] { 8, 6 }, await ShopPotionTestSupport.Until(pipe, Op.Jhq));
             Assert.Equal(165, GuildStore.ById(guild.Id).EmblemSymbol);
             Assert.Equal(1, Equipment.All(pipe.Session).Single(i => i.Uid == potion.Uid).Quantity);
 
             GuildStore.SetRank(who, GuildStore.RankLeader);
-            await GuildHandler.ReEmblemAsync(pipe.ToClient, request);
+            await GuildRequestTests.Dispatch(pipe.Session, request);
             Assert.Empty(await ShopPotionTestSupport.Until(pipe, Op.Jhq));
             Assert.Equal(303, GuildStore.ById(guild.Id).EmblemSymbol);
             Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Uid == potion.Uid);

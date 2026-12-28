@@ -20,7 +20,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     internal static double RecycledValue(Item kind, OwnedItem item) =>
         (double)kind.Worth * item.Quantity * (kind.BreaksInto == Item.Shard && kind.MostSockets > 0 && item.Sockets.Count == 0 ? 1.2 : 1);
 
-    private readonly ConcurrentDictionary<WakfuConnection, (long World, WorldElement Seat)> _seated = [];
+    private readonly ConcurrentDictionary<WakfuConnection, (Place Here, WorldElement Seat)> _seated = [];
     private IReadOnlyDictionary<int, ExchangeMachine> _machines = new Dictionary<int, ExchangeMachine>();
     private IReadOnlyDictionary<int, LootChest> _chests = new Dictionary<int, LootChest>();
 
@@ -85,11 +85,12 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// <summary>Gets rid of items: those that can be broken leave shards and powder.</summary>
     private async Task BreakAsync(WakfuConnection client, IEnumerable<long> uids)
     {
-        if (client.Belongings is not { } belongings || items.IsBusy(client))
+        long[] asked = [.. uids.Distinct()];             // all of one character, who may be a hero
+        if ((asked.Select(uid => items.With(client, uid)).FirstOrDefault(each => each is not null) ?? client.Belongings) is not { } belongings || items.IsBusy(client))
             return;
         Dictionary<int, double> pieces = [];
         List<OwnedItem> inputs = [];
-        foreach (long uid in uids.Distinct())
+        foreach (long uid in asked)
         {
             if ((belongings.Find(uid) ?? client.Waiting.Find(each => each.Uid == uid)) is not { Locked: false } item
                 || (item.Bag <= 0 && item.Bag != OwnedItem.Pending) || belongings.KindOf(item) is not { BreaksInto: > 0 } kind)
@@ -131,7 +132,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
                 await StandAsync(client);
                 return true;
             case ElementKind.StreetLight:
-                await ChangeAsync(client.Character!.Place.World, element, StateOf(element) == On ? Off : On);
+                await ChangeAsync(client.Character!.Place, element, StateOf(element, client.Character.Place) == On ? Off : On);
                 return true;
             case ElementKind.RiftEntrance when action == enters && int.TryParse(element.Parameter, out int id) && Rifts.GetValueOrDefault(id) is { } rift:
                 await travels.ThroughAsync(client, rift.Teleporter);
@@ -144,14 +145,14 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         }
     }
 
-    private int StateOf(WorldElement element) => scenery.Changed.TryGetValue(element.Id, out ElementState? now) ? now.State : element.State;
+    private int StateOf(WorldElement element, Place here) => scenery.Changed.TryGetValue((element.Id, here.Copy), out ElementState? now) ? now.State : element.State;
 
     /// <summary>Something is in another state, and everybody around sees it.</summary>
-    private Task ChangeAsync(long world, WorldElement element, int state, long? sitter = null)
+    private Task ChangeAsync(Place here, WorldElement element, int state, long? sitter = null)
     {
         ElementState now = Scenery.AsMade(element) with { State = (short)state, Sitter = sitter };
-        scenery.Changed[element.Id] = now;
-        var place = new Place(world, element.X, element.Y, element.Altitude);
+        scenery.Changed[(element.Id, here.Copy)] = now;
+        Place place = here with { X = element.X, Y = element.Y, Altitude = element.Altitude };
         return Population.TellAsync(population.Everybody().Where(client => client.Character is { } character && Population.InSight(character.Place, place))
             .Select(client => (client, (IToClient)new ElementChanges(now))));
     }
@@ -159,9 +160,9 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     private async Task SitAsync(WakfuConnection client, WorldElement seat)
     {
         await StandAsync(client);
-        if (client.Character is not { } character || _seated.Values.Any(each => each.Seat.Id == seat.Id) || !_seated.TryAdd(client, (character.Place.World, seat)))
+        if (client.Character is not { } character || _seated.Values.Any(each => each.Seat.Id == seat.Id) || !_seated.TryAdd(client, (character.Place, seat)))
             return;
-        await ChangeAsync(character.Place.World, seat, seat.State, character.Id);
+        await ChangeAsync(character.Place, seat, seat.State, character.Id);
         var sits = new SitsDown(character.Id, seat.Id);
         await client.SendAsync(sits);
         await population.TellAroundAsync(client, sits);
@@ -173,7 +174,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     {
         if (!_seated.TryRemove(client, out var seated))
             return;
-        await ChangeAsync(seated.World, seated.Seat, seated.Seat.State, 0);
+        await ChangeAsync(seated.Here, seated.Seat, seated.Seat.State, 0);
         if (client.Character is not { } character)
             return;
         var up = new GetsUp(character.Id, slowly);
@@ -191,12 +192,12 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         [53] = 8202, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
     };
 
-    private const int Water = 2340;
+    private const int Water = 2340, Buckets = 5;
 
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
         if (client is not { Character: { } character, Belongings: { } belongings } || !int.TryParse(element.Parameter, out int id) || _chests.GetValueOrDefault(id) is not { } chest
-            || StateOf(element) == Opened || quests.QuestionsOf(client)?.Holds(chest.When) == false
+            || StateOf(element, character.Place) == Opened || quests.QuestionsOf(client)?.Holds(chest.When) == false
             || (chest.Item != 0 && belongings.Count(chest.Item) < chest.Quantity) || (chest.Kamas > 0 && !await items.PayAsync(client, -chest.Kamas)))
         {
             log($"character {client.Character?.Id} cannot open chest {element.Id}");
@@ -209,18 +210,18 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         {
             if (chest.Rest != 0)
             {
-                await ChangeAsync(character.Place.World, element, Opened);
-                CloseAsync(character.Place.World, element, TimeSpan.FromSeconds(chest.Rest));
+                await ChangeAsync(character.Place, element, Opened);
+                CloseAsync(character.Place, element, TimeSpan.FromSeconds(chest.Rest));
             }
 
-            await items.GiveAsync(client, own, 1);
+            await items.GiveAsync(client, own, own == Water ? Buckets : 1);
             return;
         }
 
-        await ChangeAsync(character.Place.World, element, Opened);
+        await ChangeAsync(character.Place, element, Opened);
         TimeSpan rest = chest.Rest < 0 ? _forEver : TimeSpan.FromSeconds(Math.Max(chest.Rest, _shortest.TotalSeconds));
-        CloseAsync(character.Place.World, element, rest);
-        IReadOnlyList<(int Item, int Quantity)> inside = Inside(character.Place, element);
+        CloseAsync(character.Place, element, rest);
+        IReadOnlyList<(int Item, int Quantity)> inside = Inside(character.Place, element, client.Run);
         foreach (var (item, quantity) in inside)
             await items.GiveAsync(client, item, quantity);
         if (inside.Count == 0)
@@ -228,21 +229,21 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         log($"character {character.Id} opens chest {element.Id}: {inside.Count} things");
     }
 
-    private async void CloseAsync(long world, WorldElement element, TimeSpan after)
+    private async void CloseAsync(Place here, WorldElement element, TimeSpan after)
     {
         await Task.Delay(after, clock);
-        await ChangeAsync(world, element, element.State);
+        await ChangeAsync(here, element, element.State);
     }
 
     /// <summary>
     /// Ours, for the client does not say what the chests have in them: something of what the monsters that live nearest
     /// leave, each kind with its own luck. Where none lives there are some kamas.
     /// </summary>
-    private IReadOnlyList<(int Item, int Quantity)> Inside(Place place, WorldElement element)
+    private IReadOnlyList<(int Item, int Quantity)> Inside(Place place, WorldElement element, DungeonRun? run)
     {
         Monster[] around = [.. (population.Monsters?.In(place.World) ?? []).SelectMany(group => group.Monsters)
             .OrderBy(monster => Math.Abs(monster.Place.X - element.X) + Math.Abs(monster.Place.Y - element.Y)).Take(Draws).Select(monster => monster.Kind)];
-        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200);
-        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
+        IReadOnlyList<(int, int)> found = Loot.Of(around, 0, Random.Shared, gain: 200, run);
+        return found.Count > 0 ? found : [.. around.SelectMany(kind => kind.Drops).Where(drop => !drop.Stele && Loot.Allows(drop, run, rift: false)).OrderByDescending(drop => drop.Rate).Take(1).Select(drop => (drop.Item, 1))];
     }
 }

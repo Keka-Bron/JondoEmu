@@ -43,6 +43,9 @@ namespace Jondo.Unity.Server.Handlers
         internal sealed class Reward
         {
             public long Xp { get; set; }
+
+            /// <summary>What the higher characters of his account multiplied it by (<see cref="SecondaryCharacters"/>).</summary>
+            public int ExperienceMultiplier { get; set; } = 1;
             public long Kamas { get; set; }
             public Dictionary<int, int> Loot { get; set; } = new();
             public bool SoulCaptureSettled { get; set; }
@@ -243,6 +246,7 @@ namespace Jondo.Unity.Server.Handlers
                 plan[fighter.Id] = new Reward
                 {
                     Xp = xp,
+                    ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),
                     Kamas = dream != null ? 0 : shared ? KamasShare(kamasAlone, prospectings[i], prospectings) : kamasAlone,
                     Loot = loot,
                     Perfect = perfect,
@@ -366,11 +370,15 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     xp = ExperienceLimit.ApplyFor(fighter.Id,
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
-                            KoliseoRewards.Experiencia(session.State.CharacterLevel), anywhere));
+                            SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel), session.State), anywhere));
                     loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                         loot[KoliseoRewards.Kolicha], anywhere);
                 }
-                plan[fighter.Id] = new Reward { Xp = xp, Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot };
+                plan[fighter.Id] = new Reward
+                {
+                    Xp = xp, ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),
+                    Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot,
+                };
             }
             if (plan.Count > 0) _rewards[fight.FightId] = plan;
         }

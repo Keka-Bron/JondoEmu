@@ -119,6 +119,24 @@
     "15785": {"goals": [11851]}
   },
   "welcomes": [
+    {"world": 1264, "until": 11868, "deed": {"when": "IsAchievementRunning(5815)", "scene": [2809, 24690]}},
+    {"world": 527, "until": 11870, "deed": {"when": "IsAchievementRunning(5816)", "scene": [2809, 24691]}},
+    {"world": 1401, "until": 11872, "deed": {"when": "IsAchievementRunning(5817)", "scene": [2809, 24692]}},
+    {"world": 1368, "until": 11874, "deed": {"when": "IsAchievementRunning(5818)", "scene": [2809, 24693]}},
+    {"world": 1135, "until": 11876, "deed": {"when": "IsAchievementRunning(5819)", "scene": [2809, 24694]}},
+    {"world": 1118, "until": 11878, "deed": {"when": "IsAchievementRunning(5820)", "scene": [2809, 24695]}},
+    {"world": 1210, "until": 11880, "deed": {"when": "IsAchievementRunning(5821)", "scene": [2809, 24696]}},
+    {"world": 1338, "until": 11882, "deed": {"when": "IsAchievementRunning(5822)", "scene": [2809, 24697]}},
+    {"world": 1123, "until": 11884, "deed": {"when": "IsAchievementRunning(5823)", "scene": [2809, 24698]}},
+    {"world": 1384, "until": 11886, "deed": {"when": "IsAchievementRunning(5824)", "scene": [2809, 24699]}},
+    {"world": 792, "until": 11888, "deed": {"when": "IsAchievementRunning(5825)", "scene": [2809, 24700]}},
+    {"world": 1136, "until": 11890, "deed": {"when": "IsAchievementRunning(5826)", "scene": [2809, 24701]}},
+    {"world": 1297, "until": 11892, "deed": {"when": "IsAchievementRunning(5827)", "scene": [2809, 24702]}},
+    {"world": 504, "until": 11894, "deed": {"when": "IsAchievementRunning(5828)", "scene": [2809, 24703]}},
+    {"world": 1124, "until": 11896, "deed": {"when": "IsAchievementRunning(5829)", "scene": [2809, 24704]}},
+    {"world": 1309, "until": 11898, "deed": {"when": "IsAchievementRunning(5830)", "scene": [2809, 24705]}},
+    {"world": 1359, "until": 11900, "deed": {"when": "IsAchievementRunning(5831)", "scene": [2809, 24706]}},
+    {"world": 527, "until": 11902, "deed": {"when": "IsAchievementRunning(5832)", "scene": [2809, 24707]}},
     {"world": 1478, "until": 11850, "deed": {"when": "not IsAchievementComplete(5800) and not IsAchievementObjectiveComplete(11848)", "travel": [1505, 98, 106, 6]}}
   ],
   "snares": [

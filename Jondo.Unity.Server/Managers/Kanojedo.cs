@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -240,37 +239,19 @@ namespace Jondo.Unity.Server.Managers
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
-                var query = connection.CreateCommand();
-                query.CommandText = "SELECT m.Id, t.Text, m.Data FROM MonsterTemplates m " +
-                                    "LEFT JOIN Translations t ON t.Key = CAST(m.NameId AS TEXT) " +
-                                    "WHERE m.Data LIKE $race ORDER BY m.Id;";
-                query.Parameters.AddWithValue("$race", "%\"race\": " + PuchRace + "%");
-
-                using var reader = query.ExecuteReader();
-                while (reader.Read())
+                using var query = connection.CreateCommand();
+                query.CommandText = "SELECT Text FROM Translations WHERE Key = CAST($name AS TEXT);";
+                var key = query.Parameters.Add("$name", SqliteType.Integer);
+                foreach (var monster in MonsterCatalogue.Current.All)
                 {
-                    int id = reader.GetInt32(0);
-                    string name = reader.IsDBNull(1) ? "" : reader.GetString(1);
-                    if (name.Length == 0 || name.StartsWith("[!]", StringComparison.Ordinal)) continue;
-
-                    using var doc = JsonDocument.Parse(reader.GetString(2));
-                    if (!doc.RootElement.TryGetProperty("race", out var race) || race.GetInt32() != PuchRace) continue;
-                    if (!doc.RootElement.TryGetProperty("grades", out var grades)) continue;
-                    if (!grades.TryGetProperty("Array", out var list)) continue;
-
+                    if (monster.Race != PuchRace || monster.Grades.IsEmpty) continue;
+                    key.Value = monster.NameId;
+                    if (query.ExecuteScalar() is not string name || name.Length == 0
+                        || name.StartsWith("[!]", StringComparison.Ordinal)) continue;
                     var byLevel = new Dictionary<int, int>();
-                    int index = 0;
-                    foreach (var grade in list.EnumerateArray())
-                    {
-                        if (grade.TryGetProperty("level", out var level) && index < MobSpawnManager.MobMember.MaxWrittenGrades)
-                        {
-                            byLevel.TryAdd(level.GetInt32(), index);
-                        }
-
-                        index++;
-                    }
-
-                    found.Add(new Puch { MonsterId = id, Name = name, GradeAtLevel = byLevel });
+                    for (int i = 0; i < Math.Min(monster.Grades.Length, MobSpawnManager.MobMember.MaxWrittenGrades); i++)
+                        byLevel.TryAdd(monster.Grades[i].Level, i);
+                    found.Add(new Puch { MonsterId = monster.Id, Name = name, GradeAtLevel = byLevel });
                 }
 
                 Console.WriteLine($"[Kanojedo] {found.Count} puchs with a name: " +

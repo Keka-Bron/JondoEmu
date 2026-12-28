@@ -48,6 +48,10 @@ public sealed class WaitingItemsTests : IAsyncLifetime
         await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
         var reply = await client.WaitForAsync("ItemsWait");
         Assert.Equal((id, (byte)0, waiting.Uid, 4278), (reply.Long(), reply.Byte(), reply.Long(), reply.Int()));
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());     // it has loaded another world, and has them still
+        await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await client.WaitForAsync("PlayedTime");
+        Assert.Single(client.Heard, each => each.Name == "ItemsWait");
         await client.SayAsync("WaitingTakeAllRequest", WorldChannel, new WireWriter().Long(id).Long(id).Short(1).Long(waiting.Uid).ToArray());
         await client.WaitForAsync("WaitingTaken");
         Assert.Empty(_store.Storage.Items.Waiting(id));

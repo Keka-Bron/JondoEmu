@@ -102,6 +102,23 @@ public sealed record MonsterOffers(long Monster, int What, bool Still) : IToClie
     public void Write(WireWriter writer) => writer.Long(Monster).Int(What).Bool(Still);
 }
 
+/// <summary>
+/// What somebody has got by gathering. The client puts it in the bags by itself, tells of it, and makes a shortcut of a seed that it had none of:
+/// nothing else has to say that those items are there.
+/// </summary>
+public sealed record CollectDone(int Craft, IReadOnlyList<ItemPut> Items) : IToClient
+{
+    private const byte Done = 5;
+
+    public void Write(WireWriter writer)
+    {
+        writer.Int(0).Byte(Done).Int(0).Int(0).Byte(Craft).Byte(0).Short(0);     // of which thing and where, which it does not look at
+        writer.Short(Items.Count);
+        foreach (ItemPut each in Items)
+            writer.Long(each.Uid).Int(each.Item.Kind).Byte(each.Item.Quantity).Long(each.Bag);
+    }
+}
+
 /// <summary>A monster of the world gets one of its properties.</summary>
 public sealed record MonsterProperty(long Monster, byte Property) : IToClient
 {

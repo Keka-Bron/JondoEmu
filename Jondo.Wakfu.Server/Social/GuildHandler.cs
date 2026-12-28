@@ -201,6 +201,9 @@ public sealed partial class GuildHandler : IAsyncDisposable
     /// <summary>What somebody is in the government of its nation; 0 for nothing.</summary>
     public Func<Characters.WakfuCharacter, long> RankOf { get; set; } = _ => 0;
 
+    /// <summary>What it did at the last election of its nation.</summary>
+    public Func<Characters.WakfuCharacter, Ballot> BallotOf { get; set; } = _ => default;
+
     /// <summary>Somebody is of another nation now, which goes with its guild.</summary>
     public async Task ShowNationAsync(WakfuConnection client)
     {
@@ -209,7 +212,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
     }
 
     private Task GiveAllAsync(WakfuConnection client, Guild? guild) =>
-        client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet) { Rank = RankOf(character) }) : Task.CompletedTask;
+        client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet) { Rank = RankOf(character), Ballot = BallotOf(character) }) : Task.CompletedTask;
 
     /// <summary>Somebody has just come in: it gets its guild, and the others hear of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)

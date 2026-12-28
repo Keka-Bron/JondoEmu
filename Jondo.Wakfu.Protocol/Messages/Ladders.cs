@@ -19,7 +19,9 @@ public sealed record LadderMember(long Id, int Breed, int Sex, string Name, bool
 /// <param name="Turns">Those of all its fights, and those of the one with its boss.</param>
 public sealed record LadderTeam(long Id, int Rank, int Dungeon, LadderTime Time, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<LadderMember> Members)
 {
+    /// <summary>What each of them has got against Ogrest; the client is told of that of all together, and shares it out itself.</summary>
     public long Score { get; init; }
+
     internal ProtoWriter Pack()
     {
         var together = new ProtoWriter();
@@ -34,7 +36,8 @@ public sealed record LadderTeam(long Id, int Rank, int Dungeon, LadderTime Time,
         int time = Time switch { LadderTime.ThisMonth => 1, LadderTime.LastMonth => 2, _ => 3 };
         var packed = new ProtoWriter().Number(1, Dungeon).Number(2, time).Number(3, Id).Number(4, Stasis)
             .Number(5, At.ToUnixTimeMilliseconds()).Number(6, Turns).Number(7, BossTurns).Message(8, together);
-        if (Score > 0) packed.Number(9, Score);
+        if (Score > 0)
+            packed.Number(9, Score * Members.Count);
         return packed;
     }
 }

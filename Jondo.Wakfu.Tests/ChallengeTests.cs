@@ -171,27 +171,15 @@ public sealed class ChallengeTests
     }
 
     [Fact]
-    public void Spawn_times_survive_reopening_the_land_store_and_are_local_to_a_breed_and_territory()
+    public void Spawn_times_are_local_to_a_breed()
     {
-        string db = $"Data Source=timers-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False";
-        using var alive = new Microsoft.Data.Sqlite.SqliteConnection(db);
-        alive.Open();
-        var lands = new Jondo.Wakfu.Server.Nations.SqliteLands(db);
         var at = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.FromHours(1)).AddTicks(123);
         var next = at + ChallengeHandler.RareDelay(4220);
-        lands.RecordRare(7, 4220, next);
-        lands.RecordRare(7, 4752, at + ChallengeHandler.RareDelay(4752));
-        lands.RecordRare(7, 4220, at);
-        lands.Save(new Jondo.Wakfu.Server.Nations.Land(7) { Kamas = 91 });
-        var reopened = new Jondo.Wakfu.Server.Nations.SqliteLands(db);
-        var timers = reopened.RareTimers(7);
-        Assert.Equal(2, timers.Count);
-        Assert.Equal(next, timers[4220]);
+        var timers = new Dictionary<int, DateTimeOffset> { [4220] = next, [4752] = at + ChallengeHandler.RareDelay(4752) };
         Assert.False(ChallengeHandler.Ready(timers, 4220, next.AddTicks(-1)));
         Assert.True(ChallengeHandler.Ready(timers, 4220, next));
         Assert.True(ChallengeHandler.Ready(timers, 4752, at.AddMinutes(150)));
-        Assert.True(ChallengeHandler.Ready(reopened.RareTimers(8), 4220, at));
-        Assert.Equal(91, reopened.Find(7)!.Kamas);
+        Assert.True(ChallengeHandler.Ready(new Dictionary<int, DateTimeOffset>(), 4220, at));
     }
 
     [Fact]

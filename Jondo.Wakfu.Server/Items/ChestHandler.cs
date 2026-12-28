@@ -48,18 +48,26 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         handlers["ChestSwapRequest"] = SwapAsync;
     }
 
+    /// <summary>How many tabs an account has besides those of everybody.</summary>
     internal Func<long, int> ExtraTabs { get; set; } = _ => 0;
 
+    private int TabsOf(WakfuConnection client) => AccountChest.Tabs + (client is { IsSimulated: false, Account: { } account } ? ExtraTabs(account.Id) : 0);
+
     private AccountChest? Of(WakfuConnection client) =>
-        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, AccountChest.Tabs + (client.IsSimulated ? 0 : ExtraTabs(id)))) : null;
+        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, TabsOf(client))) : null;
 
     /// <summary>Somebody has just come in: its client opens the chest by itself, and needs all of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
-        if (!client.Greeted && client.Account is { IsSimulated: false } owner) _chests.TryRemove(owner.Id, out _);
         if (client.Greeted || Of(client) is not { } chest)
             return;
-        IReadOnlyList<ChestTabSheet> sheets = chest.Sheets;
+        IReadOnlyList<ChestTabSheet> sheets;
+        lock (chest)
+        {
+            chest.Grow(TabsOf(client));                  // it may have got another since it was last here
+            sheets = chest.Sheets;
+        }
+
         for (int tab = 0; tab < sheets.Count; tab++)
             await client.SendAsync(new AccountChestTabs([sheets[tab]], Last: tab == sheets.Count - 1));
     }
@@ -78,19 +86,16 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         AccountChestCells? inChest;
         lock (chest)
             (inBags, inChest) = (how(chest), chest.Changes());
-        if (inBags.Count > 0)
-            await client.SendAsync(new InventoryChanges(inBags, Announced: false));
+        await ItemHandler.TellAsync(client, client.Character?.Id ?? 0, inBags);
         await client.SendAsync(inChest is not null ? inChest : new AccountChestAnswer(AccountChestAnswer.Silent));
     }
 
     private IReadOnlyList<ItemChange> Put(WakfuConnection client, AccountChest chest, ChestPutRequest asked)
     {
-        if (client.Belongings is not { } belongings)
-            return [];
         List<ItemChange> news = [];
         foreach (var (tab, uid, place, quantity) in asked.Items)
         {
-            if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is { IsOfOneCharacter: true })
+            if (bags.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is { IsOfOneCharacter: true })
                 continue;
             int going = Math.Min(Math.Min(quantity, item.Quantity), chest.RoomFor(tab, place, item));
             if (going <= 0)
@@ -104,7 +109,7 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
 
     private IReadOnlyList<ItemChange> Take(WakfuConnection client, AccountChest chest, ChestTakeRequest asked)
     {
-        if (client.Belongings is not { } belongings)
+        if (bags.BagsOf(client, asked.Character) is not { } belongings)
             return [];
         List<ItemChange> news = [];
         foreach (var (place, quantity, bag, bagPlace) in asked.Items)
@@ -124,15 +129,16 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
 
     private IComparable By(ChestSortRequest asked, OwnedItem item)
     {
-        Item? kind = bags.Book?.Items.GetValueOrDefault(item.Kind);
+        var order = new ItemOrder(bags.Book!, bags.Effects);
         return asked.Order switch
         {
             ChestOrder.Name => Names?.Of(item.Kind, asked.Language) ?? "",
-            ChestOrder.Rarity => kind?.Rarity ?? 0,
-            ChestOrder.Type => kind?.Type ?? 0,
-            ChestOrder.Level => kind?.Level ?? 0,
+            ChestOrder.Rarity => order.Rarity(item),
+            ChestOrder.Type => order.Type(item),
+            ChestOrder.Level => order.Level(item),
             ChestOrder.Quantity => item.Quantity,
-            ChestOrder.Sockets => item.Sockets.Count,
+            ChestOrder.Sockets => ItemOrder.Sockets(item),
+            ChestOrder.Sublimations => order.Sublimation(item),
             _ => item.Kind,
         };
     }

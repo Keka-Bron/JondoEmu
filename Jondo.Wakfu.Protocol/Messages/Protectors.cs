@@ -234,8 +234,14 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
 public sealed record SystemConfiguration(int Characters) : IToClient
 {
     public bool PreviewShop { get; init; }
-    private const int CharacterSlots = 16;
-    public const int OgrestTarget = 150_000_000;
+
+    /// <summary>How many heroes and companions each player may have with it.</summary>
+    public int Heroes { get; init; } = 2;
+
+    private const int CharacterSlots = 16, OwnCompanions = 621, OwnHeroes = 622, OwnOfBoth = 623;
+
+    /// <summary>What the players have to add up in a month for Ogrest to calm down: the client's own number for it.</summary>
+    public const int OgrestTarget = 25_000_000;
 
     private static readonly (int Option, string Value)[] Own =
     [
@@ -247,8 +253,10 @@ public sealed record SystemConfiguration(int Characters) : IToClient
 
     public void Write(WireWriter writer)
     {
-        WireWriter options = new WireWriter().Int(Own.Length + 1);
-        foreach (var (option, value) in Own.Append((CharacterSlots, Characters.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+        string characters = Characters.ToString(System.Globalization.CultureInfo.InvariantCulture), heroes = Heroes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        (int Option, string Value)[] all = [.. Own, (CharacterSlots, characters), (OwnCompanions, heroes), (OwnHeroes, heroes), (OwnOfBoth, heroes)];
+        WireWriter options = new WireWriter().Int(all.Length);
+        foreach (var (option, value) in all)
             options.Short(option).LongText(option == 15 && PreviewShop ? "true" : value);
         writer.Block(options.ToArray());
     }

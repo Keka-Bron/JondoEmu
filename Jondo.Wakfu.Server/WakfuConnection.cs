@@ -7,41 +7,16 @@ using Jondo.Wakfu.Protocol.Wire;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>One client on the wire.</summary>
-public sealed class WakfuConnection
+public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 {
-    private readonly TcpClient _client;
-    private readonly ProtocolProfile _profile;
-    private readonly NetworkStream _stream;
-    private readonly WakfuConnection? _leader;
-
-    public WakfuConnection(TcpClient client, ProtocolProfile profile)
-    {
-        (_client, _profile, _stream) = (client, profile, client.GetStream());
-        RemoteIp = AddressOf(client.Client.RemoteEndPoint);
-        LocalIp = AddressOf(client.Client.LocalEndPoint);
-    }
-
-    // A follower has an independent character, inventory and journal. Never swap
-    // the leader while a quest awaits a database write or sends a notification.
-    internal WakfuConnection(WakfuConnection leader, Characters.WakfuCharacter hero,
-        Items.Belongings? bags, Quests.QuestLog journal)
-    {
-        _leader = leader;
-        (_client, _profile, _stream) = (leader._client, leader._profile, leader._stream);
-        (RemoteIp, LocalIp) = (leader.RemoteIp, leader.LocalIp);
-        (Account, Character, Belongings, Quests, Run) = (leader.Account, hero, bags, journal, leader.Run);
-    }
-
-    internal bool IsFollower => _leader is not null;
-    internal IReadOnlyList<Characters.WakfuCharacter> BeforeQuest { get; init; } = [];
-
+    private readonly NetworkStream _stream = client.GetStream();
     private readonly SemaphoreSlim _writing = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
 
-    public string RemoteIp { get; }
+    public string RemoteIp { get; } = AddressOf(client.Client.RemoteEndPoint);
 
     /// <summary>The address the client reached us by, so the world can be told to it as the same one.</summary>
-    public string LocalIp { get; }
+    public string LocalIp { get; } = AddressOf(client.Client.LocalEndPoint);
 
     public ClientVersion? Version { get; set; }
 
@@ -80,6 +55,9 @@ public sealed class WakfuConnection
     /// <summary>Whether its character is on its mount.</summary>
     public bool Rides { get; set; }
 
+    /// <summary>Whether its player got on a mount and has not got off since: then it rides again after whatever makes it get off.</summary>
+    public bool LikesToRide { get; set; }
+
     /// <summary>Whether it has read what the operator says to those who come to play.</summary>
     internal bool IsWelcome { get; set; }
 
@@ -89,9 +67,11 @@ public sealed class WakfuConnection
     /// <summary>The states its character has outside of fights.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
-    /// <summary>Where the last one it has talked to is.</summary>
+    /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
     internal (long Character, World.Place At, int Reply)? Boarding { get; set; }
+
+    /// <summary>Where the last one it has talked to is.</summary>
     public World.Place TalksTo { get; set; }
 
     /// <summary>The emote it is doing; null when none.</summary>
@@ -102,6 +82,9 @@ public sealed class WakfuConnection
 
     /// <summary>What its character has done of its quests.</summary>
     public Quests.QuestLog? Quests { get; set; }
+
+    /// <summary>And those of the heroes that are with it, since they are.</summary>
+    internal System.Collections.Concurrent.ConcurrentDictionary<long, Quests.QuestLog> HeroQuests { get; } = [];
 
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
@@ -139,6 +122,9 @@ public sealed class WakfuConnection
     public bool InWorld { get; set; }
     internal bool AwaitingWorldLoad { get; set; }
 
+    /// <summary>Whether its client has been told that it is of the staff: it shows its tools then, with the number of everything beside its name.</summary>
+    public bool Moderates { get; set; }
+
     /// <summary>It is at the choice screen again: nothing of the character it was playing stays.</summary>
     public void StepOut()
     {
@@ -149,8 +135,9 @@ public sealed class WakfuConnection
         StaffMode = false;
         ShopVisit++;
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
-        (Rides, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, 100);
+        (Rides, LikesToRide, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, false, 100);
         States.Clear();
+        HeroQuests.Clear();
         _waiting.Clear();
     }
 
@@ -158,7 +145,7 @@ public sealed class WakfuConnection
     public bool Lost { get; set; }
 
     /// <summary>Cuts the link: the same player has come in by another one.</summary>
-    public void HangUp() => _client.Close();
+    public void HangUp() => client.Close();
 
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
@@ -168,22 +155,9 @@ public sealed class WakfuConnection
     {
         if (Lost)
             return;
-        if (_leader is { } leader)
-        {
-            // Only account-wide and character-addressed updates belong on the shared
-            // transport. The leader alone plays scenes and operates the open windows.
-            if (message is InventoryChanges changes)
-                await leader.SendAsync(new HeroInventoryChanges(Character!.Id, changes.Changes), stop);
-            else if (message is QuestStarted or QuestGoalDone or QuestCount or QuestVariable or QuestDone
-                or QuestFailed or QuestAnew or QuestFollowed or ExperienceGain or SpellsLearned
-                or CitizenScore or PurseChanged or QuestItemChanges or AccountItemChanged)
-                await leader.SendAsync(message, stop);
-            return;
-        }
         IEnumerable<IToClient>? apart = message switch
         {
-            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
-            HeroInventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId, all.Changes, own => all with { Changes = own }),
+            InventoryChanges all when all.Changes.Any(IsForQuests) => InventoryChanges.Apart(all.CharacterId != 0 ? all.CharacterId : Character?.Id ?? 0, all.Changes, own => all with { Changes = own }),
             _ => null,
         };
         if (apart is not null)
@@ -195,7 +169,7 @@ public sealed class WakfuConnection
 
         var writer = new WireWriter();
         message.Write(writer);
-        byte[] frame = Frames.ToClient(_profile.OpcodeOf(message), writer.ToArray());
+        byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());
 
         await _writing.WaitAsync(stop);
         try

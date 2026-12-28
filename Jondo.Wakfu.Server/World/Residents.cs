@@ -50,8 +50,6 @@ public sealed record Deed
     /// <summary>The goals it fulfils and the quests it gives.</summary>
     public IReadOnlyList<int> Goals { get; init; } = [];
 
-    /// <summary>Apply just the goals to active heroes, subject to each member's own journal.</summary>
-    public bool ShareGoals { get; init; }
     public IReadOnlyList<int> Quests { get; init; } = [];
 
     /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
@@ -94,7 +92,6 @@ public sealed record Deed
 
     /// <summary>How much health that monster has, when it is not that of its kind.</summary>
     public int Health { get; init; }
-    public int Lesson { get; init; }
 
     /// <summary>The game of crates the player has to play; what comes of it is told as that of a fight.</summary>
     public Fights.Puzzle? Puzzle { get; init; }
@@ -106,6 +103,14 @@ public sealed record Deed
     public int Rounds { get; init; }
     public long Damage { get; init; }
 
+    /// <summary>The states of the client the monsters and the player come in to that fight, and whether only a blow from behind wins it.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
+    public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
+    public bool FromBehind { get; init; }
+
+    /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
+
     /// <summary>What happens when that fight is over: once it is won, or whatever comes of it.</summary>
     public Deed? Won { get; init; }
     public Deed? Lost { get; init; }
@@ -113,8 +118,11 @@ public sealed record Deed
 }
 
 /// <summary>What happens to whoever comes to a world.</summary>
-/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest.</param>
-public sealed record Welcome(long World, int Until, Deed Deed);
+/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest, and <see cref="Always"/> every time.</param>
+public sealed record Welcome(long World, int Until, Deed Deed)
+{
+    public const int Always = -1;
+}
 
 /// <summary>What happens to whoever walks to a place.</summary>
 /// <param name="Reach">How near of it, in cells.</param>
@@ -329,7 +337,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         foreach (Welcome welcome in content.Welcomes)
             if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World
                 && (welcome.Deed.When.Length == 0 || quests.QuestionsOf(client)?.Holds(welcome.Deed.When) == true)
-                && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
+                && (welcome.Until == Welcome.Always || welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
         await WalkedAsync(client, arriving: true);
     }
@@ -397,7 +405,14 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             return;
         await Task.Delay(playing.Deed.SceneDurationMs);
         if (client.Lost || client.Character is not { } player || player.Id != id || !origin.IsWith(player.Place))
+        {
+            // It is somewhere else already: the scene is over for it, and what came after it does not happen.
+            lock (_playing)
+                if (_playing.TryGetValue(client, out var left) && ReferenceEquals(left, playing))
+                    _playing.Remove(client);
             return;
+        }
+
         try
         {
             await FinishAsync(client, playing);
@@ -410,6 +425,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     /// <summary>A player has walked: something may be waiting there.</summary>
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
+
+    /// <summary>A door has taken somebody to another place of the same world: what waits there for who arrives.</summary>
+    public Task JumpedAsync(WakfuConnection client) => WalkedAsync(client, arriving: true);
 
     private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
 
@@ -507,10 +525,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             if (missing > 0)
                 await GiveAsync(client, item, missing);
         }
-        if (deed.ShareGoals)
-            await quests.WithHeroesAsync(client, member => quests.DoneAsync(member, deed.Goals));
-        else
-            await quests.DoneAsync(client, deed.Goals);
+        await quests.DoneAsync(client, deed.Goals);
         if (deed.ShareHunt)
             await quests.StartHuntAsync(client, deed.Quests, deed.OneOf);
         else
@@ -531,6 +546,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
 
+    /// <summary>Who plays a scene: one of each kind that there is, or of a group of monsters, and when a kind is asked for again, the next one of it.</summary>
     private long[] CastOf(WakfuConnection client, Deed deed)
     {
         if (deed.Cast.Count == 0 || client.Character is not { } character)
@@ -547,7 +563,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 return character.Id;
             int next = used.GetValueOrDefault(kind);
             used[kind] = next + 1;
-            return actors[kind].Skip(next).DefaultIfEmpty(actors[kind].FirstOrDefault()).First();
+            return actors[kind].Skip(next).DefaultIfEmpty(actors[kind].LastOrDefault()).First();
         })];
     }
 
@@ -583,7 +599,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { Lesson = deed.Lesson }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 
@@ -743,9 +759,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
         await client.SendAsync(new DialogStep(allowed && content.Replies.TryGetValue(request.ReplyId, out int next) && next != 0 ? next : DialogStep.End));
         if (allowed)
-            await quests.WithHeroesAsync(client, member =>
-                !member.IsFollower || quests.QuestionsOf(member)?.Holds(reply!.Criterion) == true
-                    ? quests.RepliedAsync(member, request.ReplyId) : Task.CompletedTask);
+            await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
         if (allowed && content.Deeds.GetValueOrDefault(request.ReplyId) is { } deed)
             await DoAsync(client, deed);
     }

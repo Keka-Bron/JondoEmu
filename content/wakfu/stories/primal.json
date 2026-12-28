@@ -1,7 +1,7 @@
 {
   "about": "Ours: the wild lands of the Misty Isle. The Grambos take their goods in the Egg Cavern, and the Bworks' two assaults are fought at their herd.",
   "npcs": [
-    {"name": "Zulnara", "kind": 5956, "world": 1401, "x": 116, "y": -124, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6349, 6432, 6354, 6373, 6374], "says": [{"dialog": 6354, "when": "IsAchievementRunning(5346) and IsAchievementObjectiveComplete(11189) and not IsAchievementObjectiveComplete(11190)"}]},
+    {"name": "Zulnara", "kind": 5956, "world": 1419, "x": -1, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6349, 6432, 6354, 6373, 6374], "says": [{"dialog": 6354, "when": "IsAchievementRunning(5346) and IsAchievementObjectiveComplete(11189) and not IsAchievementObjectiveComplete(11190)"}]},
     {"name": "Grambo, among the eggs", "kind": 5749, "world": 1436, "x": -2, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6757, 6867]}
   ],
   "deeds": {

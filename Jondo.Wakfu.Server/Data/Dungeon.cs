@@ -9,7 +9,7 @@ public sealed record Dungeon(int Id, int Level, long Entry, long World, int Room
     public bool HasStasis { get; init; }
 
     /// <summary>The highest level a player may have to go in for the competition: dungeons go by groups of levels.</summary>
-    public int HighestLevel => Level < 20 ? 20 : Level + 14;
+    public int HighestLevel => LevelBracket.Holding(Level)?.Level ?? WakfuRules.MostLevel;
 
     public static IReadOnlyDictionary<int, Dungeon> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Dungeon).Rows(Read, whole: true).ToDictionary(dungeon => dungeon.Id);

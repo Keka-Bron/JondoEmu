@@ -19,7 +19,7 @@ public sealed partial class Fight
     private bool Unattended(Fighter fighter) => _skippingTurn || PlayerOf(fighter) is { } player && IsAbsent(player);
 
     /// <summary>A turn that nobody plays is cut short for those who wait for it; when there are none it lasts its time, and so does whoever is cut off.</summary>
-    private TimeSpan UnplayedTurn => PlayersOf(0).Concat(PlayersOf(1)).Any(player => !IsAbsent(player)) ? AbsentTurn : OneTurn;
+    private TimeSpan UnplayedTurn => PlayersOf(0).Concat(PlayersOf(1)).Any(player => !IsAbsent(player)) ? AbsentTurn : _wholeTurn;
 
     /// <summary>What the current turn was given, whoever has come or gone since.</summary>
     private TimeSpan _turnTime;
@@ -69,8 +69,12 @@ public sealed partial class Fight
     /// <summary>A player comes with other spells than those it had.</summary>
     public Task RearmAsync(WakfuConnection client, Challenger who) => DoAsync(() =>
     {
-        if (IsPlacing && _fighters.FindIndex(each => each.Id == who.Id && each.Who.Client == client) is >= 0 and var at)
-            _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
+        if (!IsPlacing || _fighters.FindIndex(each => each.Id == who.Id && each.Who.Client == client) is not (>= 0 and var at))
+            return;
+        bool same = _fighters[at].Who.Level == who.Level;
+        _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
+        if (!same)
+            Tell(new FighterLevelNow(Id, who.Id, who.IsLowered ? who.Level : -1));
     });
 
     /// <summary>A state somebody has brought from the world is taken away before the fight begins.</summary>
@@ -106,8 +110,8 @@ public sealed partial class Fight
         bool own = Mine(client) is not null;
         if (own)
         {
-            (_turnBegan, _turnTime) = (_clock.GetTimestamp(), OneTurn);
-            AfterAsync(OneTurn + Slack, EndTurn);
+            (_turnBegan, _turnTime) = (_clock.GetTimestamp(), _wholeTurn);
+            AfterAsync(_wholeTurn + Slack, EndTurn);
         }
 
         DateTimeOffset at = _clock.GetUtcNow();
@@ -115,10 +119,21 @@ public sealed partial class Fight
         FightTimeline timeline = Now(at + left);
         Tell(Creation() with { Timeline = timeline }, only: client);
         Tell(new FightCreationEnd(Id), only: client);
+        // The client has sorted everybody anew on creating the fight, one of each side in turn (aVZ.a, fiF.a), whatever order it was given: with somebody
+        // called after its caster that is another order, and it would refuse the next turn. The return itself opens the bar of whose turn it is.
+        Tell(new FightTimelineNow(Id, timeline), only: client);
         Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed())
         {
+            Played = [.. _fighters.Where(each => each is { Summoner: not null, Alive: true, Gone: false }).Select(each => (each.Id, each.Team, each.Summoner!.Id))],
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
+        foreach (Fighter mine in _fighters.Where(each => each.Who.Client == client && !each.Gone))
+        {
+            var (last, now) = mine.CastsBy(Round);
+            if (last.Count > 0)
+                Tell(new SpellHistory(Id, mine.Id, last, now), only: client);
+        }
+
         if (own)
             OfferBonus(Current!);
     });

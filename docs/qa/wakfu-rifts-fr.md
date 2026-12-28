@@ -12,7 +12,8 @@
 [MethodWakfu, brèches](https://methodwakfu.com/pvm/les-breches-dimensionnelles/) décrit les effectifs fixes, le bonus démoniaque, le placement, le gain rétroactif et les statistiques des vagues classiques. Le [wiki des brèches ultimes](https://wakfu.wiki.gg/wiki/Shustuft_Crust_Ultimate_Dimensional_Rift) et les actions des bornes du client complètent le contrôle.
 
 - Les paliers classiques restent à la dernière valeur publiée entre deux mesures. La première vague vaut 100 %. Pour la suite, les valeurs classiques suivent le tableau publié. La formule ultime extrapole le taux de 18 % selon la même convention. Les anciens coefficients de PV et de dégâts de Jondo restent des approximations. Les artefacts sont détaillés ci-dessous.
-- [MethodWakfu, expérience](https://methodwakfu.com/bien-debuter/avant-propos-comment-xp/) et le [wiki XP](https://wakfu.wiki.gg/wiki/XP) documentent la taille du groupe. Les héros comptent, les invocations ne comptent pas. Le calcul des monstres en surnombre utilise leur valeur moyenne pour ne pas dépendre de l'ordre des éliminations. Le calcul des brèches reste séparé.
+- Le nombre d'adversaires suit celui des joueurs : un de plus qu'eux en brèche classique, un pour deux en ultime. L'effectif fixe des guides n'est pas repris, faute de preuve dans le client. Le bonus démoniaque des petits groupes correspond à l'état 6808 du client (quatre niveaux).
+- [MethodWakfu, expérience](https://methodwakfu.com/bien-debuter/avant-propos-comment-xp/) et le [wiki XP](https://wakfu.wiki.gg/wiki/XP) documentent la taille du groupe. Les héros comptent, les invocations ne comptent pas. Chaque monstre compte entièrement, même en surnombre. Le calcul des brèches reste séparé.
 - Le serveur utilise les identifiants des actions et le coût donnés par la table locale des objets interactifs. Il n'y a pas de prix code en dur.
 
 ## Artefacts

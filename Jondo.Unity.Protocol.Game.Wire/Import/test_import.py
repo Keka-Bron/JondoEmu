@@ -161,6 +161,17 @@ def reviewed_mapping():
 
 
 class RemapImportTests(unittest.TestCase):
+    def test_throw_and_drop_keep_their_reviewed_payload_names(self):
+        schema = module.Schema(SOURCE + 'message a {} message b {}')
+        reviewed = reviewed_mapping()
+        reviewed['messages']['a'] = {'name': 'FightActionThrowCharacter', 'fields': {}}
+        reviewed['messages']['b'] = {'name': 'FightActionDropCharacter', 'fields': {}}
+        previous = mapping()
+        previous['wireAliases']['outer.example'] = 'outer.example'
+        messages = module.adapt(schema, reviewed, previous)['messages']
+        self.assertEqual('FightActionThrowCharacter', messages['a']['name'])
+        self.assertEqual('FightActionDropCharacter', messages['b']['name'])
+
     def test_adaptation_preserves_local_names_policies_aliases_and_oneof_absence(self):
         previous = mapping()
         previous['wireAliases']['outer.example'] = 'outer.example'

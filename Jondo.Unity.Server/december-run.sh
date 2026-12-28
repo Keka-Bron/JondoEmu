@@ -21,6 +21,7 @@ dotnet publish Jondo.Unity.Server/Jondo.Unity.Server.csproj \
     -c Release \
     -r linux-x64 \
     -p:SkipTests=true \
+    -p:EnableSingleFileAnalyzer=false \
     -p:SkipRootDeploy=true \
     -p:JondoProtocolTarget="$TARGET" \
     -p:IncludeSourceRevisionInInformationalVersion=false \

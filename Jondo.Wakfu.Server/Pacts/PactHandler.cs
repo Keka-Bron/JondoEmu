@@ -16,9 +16,12 @@ namespace Jondo.Wakfu.Server.Pacts;
 public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery scenery, Population population, TimeProvider clock, Action<string> log)
 {
     /// <summary>The client's own times and shares: of what is found, what each pact adds and how much of it all goes to its bag.</summary>
-    public static readonly TimeSpan Settling = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan Settling = TimeSpan.FromSeconds(10);
     internal static readonly TimeSpan Channel = TimeSpan.FromSeconds(20);
     internal const int PlunderRoom = 200;
+
+    /// <summary>What is left of the bar of the client when it is over here, for what is said then to come before its end.</summary>
+    private static readonly TimeSpan Hurry = TimeSpan.FromMilliseconds(300);
     private readonly ConcurrentDictionary<WakfuConnection, object> _channels = new();
     private readonly ConcurrentDictionary<WakfuConnection, object> _pending = new();
     internal static readonly TimeSpan Convoking = TimeSpan.FromMinutes(4), Active = TimeSpan.FromMinutes(10), Resting = TimeSpan.FromMinutes(30);
@@ -50,7 +53,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             {
                 _places[altar.Id] = (world, altar);
                 _altars[altar.Id] = new Altar(world, AltarState.Inactive, clock.GetUtcNow());
-                scenery.Changed[altar.Id] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
+                scenery.Changed[(altar.Id, 0)] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
             }
     }
 
@@ -97,6 +100,10 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         _channels.TryRemove(client, out _);
     }
 
+    /// <summary>Whoever goes away leaves what it was doing at an altar. A pact that is being chosen goes on: its client waits for it.</summary>
+    public Task StopAsync(WakfuConnection client) =>
+        _channels.TryRemove(client, out _) ? client.SendAsync(ActionTakes.Stops) : Task.CompletedTask;
+
     /// <summary>A pact is chosen where they are offered, and it takes a while to be so.</summary>
     private async Task ChooseAsync(WakfuConnection client, Pact pact)
     {
@@ -111,8 +118,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         {
             if (pact != Pact.None)
                 await Task.Delay(Settling, clock);
-            if (!_pending.TryRemove(new(client, token)) || client.Character is not { } now || now.Id != character.Id
-                || IsFighting(client) || !scenery.IsBeside(now.Place, ElementKind.PactBoard))
+            if (!_pending.TryRemove(new(client, token)) || client.Character is not { } now)
                 return;
             try
             {
@@ -149,8 +155,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         if (apart == 0)
             return (own, 0);
         var accepted = Add(account.Id, new Dictionary<int, int> { [item] = apart }, PactBag.Room);
-        if (accepted.Count > 0)
-            await client.SendAsync(new PactGives(accepted));
+        if (accepted.Count == 0)
+            return (quantity, 0);                        // no room for it there: it is found as without a pact
+        await client.SendAsync(new PactGives(accepted));
         return (own, accepted.GetValueOrDefault(item));
     }
 
@@ -235,9 +242,16 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         {
             try
             {
-                await Task.Delay(Channel, clock);
-                if (!_channels.TryRemove(new(client, token)) || !Eligible() || _altars[element.Id] != altar)
+                await client.SendAsync(ActionTakes.Begins(Channel));
+                await Task.Delay(Channel - Hurry, clock);
+                if (!_channels.TryRemove(new(client, token)))
                     return;
+                if (!Eligible() || _altars[element.Id] != altar)
+                {
+                    await client.SendAsync(ActionTakes.Stops);
+                    return;
+                }
+
                 if (action == convokes)
                 {
                     if (_altars.TryUpdate(element.Id, altar with { State = AltarState.Convoking }, altar))
@@ -264,7 +278,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
                 if (left.Count > 0)
                 {
                     _used.TryRemove((element.Id, account.Id), out _);
-                    await client.SendAsync(new PactGives(left));
+                    await client.SendAsync(ActionTakes.Stops);   // at the end of its bar the client would take the altar for used
                 }
                 else
                     await client.SendAsync(new AltarUsed(element.Id));
@@ -332,7 +346,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     {
         (long world, WorldElement element) = _places[id];
         Altar now = _altars[id] = new Altar(world, state, clock.GetUtcNow() + lasts);
-        ElementState shown = scenery.Changed[id] = Scenery.AsMade(element) with { State = (short)state };
+        ElementState shown = scenery.Changed[(id, 0)] = Scenery.AsMade(element) with { State = (short)state };
         await Population.TellAsync(population.Everybody().SelectMany(client => client.Character?.Place.World == world
             ? new (WakfuConnection, IToClient)[] { (client, new AltarsNow(now)), (client, new ElementChanges(shown)) } : [(client, new AltarsNow(now))]));
     }

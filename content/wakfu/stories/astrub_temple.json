@@ -1,9 +1,9 @@
 {
   "about": "Astrub cult temple. The two door keys are scenario flags. The traversal artifact is a character item.",
   "areas": [
-    {"name": "Temple entrance", "world": 887, "x": 0, "y": -7, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 0"},
-    {"name": "Temple crossroads", "world": 887, "x": 0, "y": -24, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3235,3235,3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 3"},
-    {"name": "Temple east wing", "world": 887, "x": 15, "y": -25, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3237,3235,3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 7"}
+    {"name": "Temple entrance", "world": 887, "x": 0, "y": -7, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 0"},
+    {"name": "Temple crossroads", "world": 887, "x": 0, "y": -24, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3235,3235,3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 3"},
+    {"name": "Temple east wing", "world": 887, "x": 15, "y": -25, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3237,3235,3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 7"}
   ],
   "snares": [
     {"world": 898, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementComplete(2170)",

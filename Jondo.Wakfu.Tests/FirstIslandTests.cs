@@ -50,6 +50,8 @@ public sealed class FirstIslandTests : IAsyncLifetime
         using (client)
         {
             WireReader scene = await client.WaitForAsync("SceneMoment");
+            Assert.Equal((false, 22339, 2536), (scene.Bool(), scene.Int(), scene.Int()));   // the god of its breed on its stand
+            scene = await client.WaitForAsync("SceneMoment");
             Assert.Equal((false, 22360, 2536), (scene.Bool(), scene.Int(), scene.Int()));
         }
 

@@ -49,7 +49,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
             {
                 object mode = amount == 0 ? new { discriminator = "CartFreePaymentMode" } :
                     new { discriminator = "CartVirtualPaymentMode", cart_virtual_payment_mode = new {
-                        payment_mode_id = "OG", recommended = true, title = "Ogrines PTS", description_html = "",
+                        payment_mode_id = "OG", recommended = true, title = "Ogrines", description_html = "",
                         price = new { amount, original_amount = amount, currency = "OGR" },
                         options = empty, promotions = empty, is_under_maintenance = false } };
                 return JsonSerializer.Serialize(new { count = 1, values = new[] { mode } });

@@ -216,7 +216,7 @@ public sealed class QuestTests : IAsyncLifetime
         var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
         scenery.Stages(people.Reveals);
         var maps = new WorldMaps(folder);
-        Server.Fights.Arena Arena() => new(place, maps, barriers: scenery.Barriers(client, place.World));
+        Server.Fights.Arena Arena() => new(place, maps, shut: (x, y) => scenery.Barriers(client, place.World)?.Any(gate => (gate.X, gate.Y) == (x, y)) == true);
         bool Visible(long id) => scenery.Allows(client, place.World, id);
         Assert.Null(Arena().At(0, -13));
         Assert.Null(Arena().At(0, -14));
@@ -371,12 +371,11 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Astrub_boards_only_offer_the_next_rank_and_the_port_waits_for_the_story()
+    public void Contracts_come_from_their_boards_and_the_tour_of_astrub_after_the_arrival()
     {
         if (MapTests.Client is not { } client)
             return;
         QuestBook book = Book(client);
-        var log = new QuestLog();
         var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
         foreach (var (request, answer, goal) in new[] { (6833, 2817, 4232), (6834, 2818, 4233), (6836, 2819, 4234),
             (6835, 2820, 4336), (6853, 2821, 4242), (6858, 2822, 4243), (6863, 2823, 4244), (6866, 2824, 4245) })
@@ -389,18 +388,25 @@ public sealed class QuestTests : IAsyncLifetime
             id => book.Quests[id].ContractRank > 0);
         foreach (int category in new[] { 237, 238, 239 })
         {
-            Quest[] contracts = [.. book.Quests.Values.Where(q => q.Category == category).OrderBy(q => q.ContractRank)];
-            Assert.Equal(new sbyte[] { 1, 1, 2, 2, 3 }, contracts.Select(q => q.ContractRank));
-            Assert.DoesNotContain(book.Around[527], entry => entry.Quest.Category == category);
-            foreach (Quest q in contracts)
+            Quest[] contracts = [.. book.Quests.Values.Where(quest => quest.Category == category).OrderBy(quest => quest.ContractRank)];
+            Assert.Equal(new sbyte[] { 1, 1, 2, 2, 3 }, contracts.Select(quest => quest.ContractRank));
+            Assert.DoesNotContain(book.Around.SelectMany(each => each), each => each.Quest.Category == category);
+            var done = new QuestLog();
+            foreach (var rank in contracts.GroupBy(quest => quest.ContractRank))
             {
-                Assert.True(book.Unlocked(q.Id, log));
-                if (q.ContractRank < 3)
-                    Assert.False(book.Unlocked(contracts[^1].Id, log));
-                log.Finished.Add(q.Id, 1);
+                Assert.All(contracts, quest => Assert.Equal(quest.ContractRank <= rank.Key, book.Unlocked(quest.Id, done)));
+                foreach (Quest quest in rank)
+                    done.Finished[quest.Id] = 1;
             }
         }
+
+        Assert.Contains(book.Around.SelectMany(each => each), each => each.Quest.Id == 4693);     // one that comes up in the middle of a contract is on no board
+        const int arrival = 5568, tour = 5569;
+        var log = new QuestLog();
+        Assert.False(book.Unlocked(tour, log));
         Assert.False(book.Unlocked(1676, log));
+        log.Finished[arrival] = 1;
+        Assert.True(book.Unlocked(tour, log));
         log.Finished[2170] = 1;
         Assert.True(book.Unlocked(1676, log));
     }
@@ -446,7 +452,6 @@ public sealed class QuestTests : IAsyncLifetime
         long id = _store.Of(3).Single().Id;
         // Already accepted at the board, not by walking up to this grave.
         var log = new QuestLog();
-        log.Finished[2135] = log.Finished[2140] = 1;
         log.Started[spirits] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         _store.Storage.Quests.Save(id, log);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");

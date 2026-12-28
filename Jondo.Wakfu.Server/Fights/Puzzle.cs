@@ -9,13 +9,15 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <param name="Damage">How much damage wins it; 0 is any that leaves nobody.</param>
 public readonly record struct Ordeal(int Health, int Rounds, long Damage)
 {
-    public int Lesson { get; init; }
+    /// <summary>The states of the client the monsters and the players come in, each with its level: they say what has to be done to win.</summary>
+    public IReadOnlyList<IReadOnlyList<int>>? States { get; init; }
+    public IReadOnlyList<IReadOnlyList<int>>? OwnStates { get; init; }
 
-    // States on the target of Airyna's scenario actions 69754, 69757, 69835, 69838, 69872 and 69875.
-    internal int TargetState => Lesson switch
-    {
-        2 => 8004, 3 => 7922, 4 => 8005, 5 => 8007, 6 => 8011, 7 => 8012, _ => 0
-    };
+    /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
+    public bool FromBehind { get; init; }
+
+    /// <summary>The cells where it begins, the player's first and then those of the others; what some of them ask for cannot be done from anywhere.</summary>
+    public IReadOnlyList<IReadOnlyList<int>>? Starts { get; init; }
 }
 
 /// <summary>A game which the client plays as a fight: pushing crates onto some cells, or fetching things and coming back with them.</summary>

@@ -425,33 +425,10 @@ namespace Jondo.Unity.Server.Managers
                              ids.Select(RaceOf).Where(r => r != 0).Distinct().ToList(), worn.ToList(), inDungeon);
         }
 
-        private static Dictionary<int, int>? _races;
-        private static readonly object _racesGate = new();
-
         /// <summary>A monster's race, from its template (MonsterTemplates.Data "race"); 0 when unknown.</summary>
         public static int RaceOf(int monsterId)
         {
-            lock (_racesGate)
-            {
-                if (_races == null)
-                {
-                    _races = new Dictionary<int, int>();
-                    try
-                    {
-                        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
-                        connection.Open();
-                        using var command = connection.CreateCommand();
-                        command.CommandText = "SELECT Id, COALESCE(json_extract(Data, '$.race'), 0) FROM MonsterTemplates;";
-                        using var reader = command.ExecuteReader();
-                        while (reader.Read()) _races[reader.GetInt32(0)] = reader.GetInt32(1);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"[Almanax] The monsters' races could not be read: {ex.Message}");
-                    }
-                }
-                return _races.TryGetValue(monsterId, out int race) ? race : 0;
-            }
+            return MonsterCatalogue.Current.Find(monsterId)?.Race ?? 0;
         }
 
         /// <summary>

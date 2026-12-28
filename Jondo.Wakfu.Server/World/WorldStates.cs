@@ -91,6 +91,11 @@ public sealed class WorldStates(Population population)
     /// <summary>Whether an effect changes something of somebody who is in no fight: there everybody has all its health.</summary>
     public bool DoesSomething(SpellEffect effect) => Within(effect).Any(each => each.Action is EffectAction.PutState or EffectAction.TakeState);
 
+    /// <summary>What the states of somebody add up to for its work: one of the actions of <see cref="EffectAction"/> that say in which craft, or in all.</summary>
+    public int ForWork(WakfuConnection client, int action, int craft) => client.States.Values.Sum(state => (Spells?.State(state.Id)?.Effects ?? [])
+        .Select(Spells!.Effect).OfType<SpellEffect>().Where(each => each.IsAt(state.Level) && Holds(client, each.Criterion)).SelectMany(each => Within(each))
+        .Sum(each => each.ForWork(action, craft, state.Level)));
+
     /// <summary>Whether an effect takes a state away, by itself or by what it puts.</summary>
     public bool Ends(SpellEffect effect, int state) => Within(effect).Any(each => each.Values.Count > 0 && (each.Action == EffectAction.TakeState && (int)each.Values[0].Base == state
         || each.Action == EffectAction.PutState && Spells?.State((int)each.Values[0].Base) is { IsInstant: true } brief && brief.Effects.Select(Spells.Effect).OfType<SpellEffect>().Any(inner => Ends(inner, state))));

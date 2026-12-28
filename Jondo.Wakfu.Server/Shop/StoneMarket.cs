@@ -7,7 +7,11 @@ namespace Jondo.Wakfu.Server.Shop;
 public sealed partial class ShopWallet
 {
     internal int ServerId { get; set; }
-    internal int BaseSlots { get; set; } = 5;
+    /// <summary>The most characters an account can have, bought places and all.</summary>
+    internal const int MostSlots = 35;
+    internal Func<int> BaseSlots { get; set; } = () => 5;
+    /// <summary>Whoever is in the world with an account.</summary>
+    internal Func<long, WakfuConnection?> Online { get; set; } = _ => null;
     internal Func<WakfuConnection, Task>? Notify { get; set; }
 
     internal (int Slots, int Vault, long Until) Benefits(long account)
@@ -76,8 +80,7 @@ public sealed partial class ShopWallet
         await client.SendAsync(new StonePurchased(id, purchase != null));
         if (purchase is not { } sale) return;
         await client.SendAsync(new PurseChanged(sale.Left));
-        var seller = _sessions.Values.FirstOrDefault(x => x.Account == sale.Seller && x.Active);
-        if (seller != null) await seller.Client.SendAsync(new PurseChanged(sale.Received));
+        if (Online(sale.Seller) is { } seller) await seller.SendAsync(new PurseChanged(sale.Received));
     }
 
     private (long Seller, long Left, long Received)? Purchase(long buyer, long id, long price)

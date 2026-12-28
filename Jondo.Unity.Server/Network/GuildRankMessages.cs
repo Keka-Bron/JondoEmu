@@ -11,7 +11,10 @@ namespace Jondo.Unity.Server.Network;
 internal static class GuildRankMessages
 {
     internal static GuildRanksEvent Snapshot(IEnumerable<GuildStore.Rank> ranks)
-        => new(ranks.Select(rank => new RankInformation(rank.Name,
+        => new(ranks.Select(Information).ToArray());
+
+    internal static RankInformation Information(GuildStore.Rank rank)
+        => new(rank.Name,
             new RankInformationPrivateInformation(rank.Flag, GuildRankRights.Decode(rank.Rights)),
-            new RankInformationOrderAndGfx(rank.Icon, rank.Order), rank.Id)).ToArray());
+            new RankInformationOrderAndGfx(rank.Icon, rank.Order), rank.Id);
 }

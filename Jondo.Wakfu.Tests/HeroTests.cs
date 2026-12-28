@@ -10,7 +10,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Tests;
 
 /// <summary>A player plays one of its heroes instead of the one it was playing, and goes back.</summary>
-public sealed class HeroTests : IAsyncLifetime
+public sealed partial class HeroTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const long Player = 3, Neighbour = 5;
@@ -196,11 +196,8 @@ public sealed class HeroTests : IAsyncLifetime
         var handler = _server.Parts.Quests;
         await handler.BeatenAsync(owner, [44, 44, 2157], new FightFacts());
         Assert.DoesNotContain(6189, _store.Storage.Quests.Of(_first).Goals);
-        await handler.WithHeroesAsync(owner, async member =>
-        {
-            await handler.StartAsync(member, 1695);
-            await handler.StartAsync(member, 4140);
-        });
+        await handler.StartAsync(owner, 1695);
+        await handler.StartAsync(owner, 4140);
         owner.Quests = handler.LogOf(_first);
         await handler.RestoreHuntsAsync(owner);
         await handler.RestoreHuntsAsync(owner);
@@ -236,7 +233,7 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Equal(0, left);
         if (quantity > 0)
         {
-            Assert.Single(handler.Followers(owner)).Belongings!.Add(9256, quantity, out int missing);
+            _server.Items.Of(Assert.Single(handler.HeroesOf(owner)))!.Add(9256, quantity, out int missing);
             Assert.Equal(0, missing);
         }
         var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
@@ -251,7 +248,7 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.Contains(6190, _store.Storage.Quests.Of(_first).Goals);
         Assert.Equal(1, owner.Belongings.Count(9256));
         Assert.Equal(quantity > 0, _store.Storage.Quests.Of(_hero).Goals.Contains(6190));
-        Assert.Equal(Math.Max(0, quantity - 1), Assert.Single(handler.Followers(owner)).Belongings!.Count(9256));
+        Assert.Equal(Math.Max(0, quantity - 1), _server.Items.Of(Assert.Single(handler.HeroesOf(owner)))!.Count(9256));
     }
 
     [Theory]
@@ -534,14 +531,17 @@ public sealed class HeroTests : IAsyncLifetime
     {
         if (MapTests.Client is null)
             return;
+        _store.Save(Kept(_hero) with { Experience = Server.Data.Experience.Of(30) });
+        _store.Storage.Builds.Save(_hero, new Build(1, "Hero"));
+        _store.Storage.Builds.Use(_hero, 1);
         using FakeClient client = await EnterWithHeroAsync();
-        foreach (int level in new[] { 1, BuildSheet.OwnLevel })
+        foreach (int level in new[] { 20, BuildSheet.OwnLevel })
         {
-            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Hero").Number(3, level);
+            var sheet = new ProtoWriter().Number(1, 1).Text(2, "Hero").Number(3, level);
             await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(_hero)
                 .Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray());
             var reply = await client.WaitForAsync("BuildNow");
-            Assert.Equal((_hero, 0, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+            Assert.Equal((_hero, 1, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
             WireReader update;
             int remaining = 3;
             do
@@ -831,7 +831,7 @@ public sealed class HeroTests : IAsyncLifetime
         if (!participating)
         {
             await client.WaitForAsync("DeckRefused");
-            Assert.Empty(_store.Storage.Builds.Of(_hero).Builds);
+            Assert.All(_store.Storage.Builds.Of(_hero).Builds, build => Assert.True(build.IsFixed && build.Active is null));
             Assert.Same(leader, owner.Builds.Current);
             return;
         }

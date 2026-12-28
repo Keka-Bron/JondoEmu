@@ -28,8 +28,11 @@ public sealed partial class Scenery
     /// <summary>What the client's folder says there is; without it, nothing.</summary>
     public WorldElements? Elements { get; set; }
 
-    /// <summary>What is not as the client's maps say it is made.</summary>
-    public System.Collections.Concurrent.ConcurrentDictionary<long, ElementState> Changed { get; } = [];
+    /// <summary>What is not as the client's maps say it is made, in each copy of a world.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<(long Id, long Copy), ElementState> Changed { get; } = [];
+
+    /// <summary>What opens and closes in the copy somebody is in; null for all the others.</summary>
+    public Func<Place, WorldElement, ElementState?> Gated { get; set; } = (_, _) => null;
 
     /// <summary>How far from something it still works, in cells.</summary>
     private const int Reach = 6;
@@ -125,9 +128,10 @@ public sealed partial class Scenery
         List<ElementState> fresh =
         [
             .. Elements!.Of(place.World).Values
-                .Where(element => !Controls(place.World, element.Id) && (IsShown(element) || Reveals(client, element.Id)) && Touch(SquareOf(element.X, element.Y), square)
-                    && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
-                .Select(StateOf),
+                .Where(element => !Controls(place.World, element.Id) && Touch(SquareOf(element.X, element.Y), square) && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
+                .Select(element => Gated(place, element) is { } gate ? Reveals(client, element.Id) ? gate with { Visible = true, Usable = true } : gate.Visible ? gate : null
+                    : IsShown(element) || Reveals(client, element.Id) ? StateOf(element, place.Copy) : null)
+                .OfType<ElementState>(),
         ];
         if (fresh.Count > 0)
             await client.SendAsync(new ElementsAppear(fresh));
@@ -136,6 +140,20 @@ public sealed partial class Scenery
             await client.SendAsync(more);
     }
 
+    /// <summary>Something of a copy of a world is in another state, for all those that have it around.</summary>
+    /// <param name="appears">It was not there for them until now.</param>
+    public Task ChangeAsync(Place copy, WorldElement element, ElementState now, bool appears)
+    {
+        IToClient news = appears ? new ElementsAppear([now]) : new ElementChanges(now);
+        return Population.TellAsync(_seers(copy).Where(client => _views.TryGetValue(client, out View? view) && view.World == copy.World
+            && Touch(SquareOf(element.X, element.Y), view.Square)).Select(client => (client, news)));
+    }
+
+    private Func<Place, IEnumerable<WakfuConnection>> _seers = _ => [];
+
+    /// <summary>Who is in a copy of a world.</summary>
+    public void UsePopulation(Population population) =>
+        _seers = copy => population.Everybody().Where(client => client.Character?.Place.IsWith(copy) == true);
     // Unlike public machines, quest chests and doors depend on the character, including after relogging.
     private ILookup<long, Reveal> _stages = Enumerable.Empty<Reveal>().ToLookup(rule => rule.World);
     internal void Stages(IEnumerable<Reveal> rules) => _stages = rules.Where(rule => rule.World != 0).ToLookup(rule => rule.World);
@@ -187,7 +205,7 @@ public sealed partial class Scenery
                             _ = AlternateAsync(client, view, element, trap, view.World);
                     }
                     else
-                        fresh.Add(StateOf(element));
+                        fresh.Add(StateOf(element, client.Character.Place.Copy));
                 }
             }
             else if (view.Shown.Remove(element.Id))
@@ -208,7 +226,7 @@ public sealed partial class Scenery
 
     /// <summary>A player sees some things it did not, all at once.</summary>
     public Task RevealAsync(WakfuConnection client, IReadOnlyList<WorldElement> found) =>
-        found.Count > 0 ? client.SendAsync(new ElementsAppear([.. found.Select(StateOf)])) : Task.CompletedTask;
+        found.Count > 0 ? client.SendAsync(new ElementsAppear([.. found.Select(element => StateOf(element, client.Character?.Place.Copy ?? 0))])) : Task.CompletedTask;
 
     /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
     public static bool IsShown(WorldElement element) => !element.FromTheClient && element.Kind switch
@@ -218,7 +236,7 @@ public sealed partial class Scenery
         _ => element.Visible,
     };
 
-    private ElementState StateOf(WorldElement element) => Changed.GetValueOrDefault(element.Id) ?? AsMade(element);
+    private ElementState StateOf(WorldElement element, long copy) => Changed.GetValueOrDefault((element.Id, copy)) ?? AsMade(element);
 
     public static ElementState AsMade(WorldElement element) => new(element.Id, element.State)
     {

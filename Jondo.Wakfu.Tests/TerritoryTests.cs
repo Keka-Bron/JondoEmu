@@ -327,7 +327,6 @@ public sealed class TerritoryTests : IAsyncLifetime
         const int area = 316;
         await _server.DisposeAsync();
         var clock = new LaterClock();
-        _store.Storage.Lands.RecordRare(area, 4220, clock.GetUtcNow().AddHours(4));
         Begin(clock);
         var place = _territories.Of(1124).Single(x => x.Protector.Id == area).Ground.First();
         long id = Add(FakeAccounts.Staff, "Quenaris", 0, place);
@@ -341,7 +340,7 @@ public sealed class TerritoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Minibuliette_waits_four_hours_even_when_the_server_restarts()
+    public async Task Minibuliette_waits_four_hours_and_is_still_there_on_a_server_that_begins_again()
     {
         if (MapTests.Client is null)
             return;
@@ -352,23 +351,34 @@ public sealed class TerritoryTests : IAsyncLifetime
             IsNew = false, Experience = Experience.Of(205),
         })!.Id;
         var clock = new LaterClock();
-        async Task<DateTimeOffset> VisitAsync(int hours)
+        async Task<DateTimeOffset> VisitAsync(int hours, bool anew)
         {
-            await _server.DisposeAsync();
             clock.Later = TimeSpan.FromHours(hours);
-            Begin(clock);
+            if (anew)
+            {
+                await _server.DisposeAsync();
+                Begin(clock);
+            }
+
             using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
-            Assert.Equal((byte)ChallengeState.WaitingForNext, (await client.WaitForAsync("TerritoryChallenge")).Byte());
-            clock.Later += TimeSpan.FromSeconds(35);
-            var update = await client.WaitForAsync("TerritoryChallenge");
-            Assert.Equal((byte)(hours == 1 ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
-            return _store.Storage.Lands.RareTimers(area)[breed];
+            // On a server that goes on, the territory has had its events with nobody there, and is at one when the player comes back.
+            Assert.Equal((byte)(anew ? ChallengeState.WaitingForNext : ChallengeState.Running), (await client.WaitForAsync("TerritoryChallenge")).Byte());
+            if (anew)
+            {
+                clock.Later += TimeSpan.FromSeconds(35);
+                var update = await client.WaitForAsync("TerritoryChallenge");
+                Assert.Equal((byte)(hours > 0 ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
+            }
+
+            MonsterGroups monsters = _server.Parts.Population.Monsters!;
+            Assert.Equal(2, monsters.CountIn(_territories.LandOf(_territories.Of(1124).Single(x => x.Protector.Id == area).Protector), breed));
+            return _server.Challenges.RareTimersOf(area)[breed];
         }
 
-        var first = await VisitAsync(0);
+        var first = await VisitAsync(0, anew: true);
         Assert.InRange(first - clock.GetUtcNow(), TimeSpan.FromHours(4) - TimeSpan.FromSeconds(10), TimeSpan.FromHours(4));
-        Assert.Equal(first, await VisitAsync(1));
-        Assert.True(await VisitAsync(5) > first);
+        Assert.Equal(first, await VisitAsync(1, anew: false));
+        Assert.Equal(first, await VisitAsync(2, anew: true));
     }
 
     [Fact]

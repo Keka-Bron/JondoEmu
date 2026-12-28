@@ -876,6 +876,13 @@ namespace Jondo.Unity.World.Maps
                                       HashSet<int> pisables, HashSet<int> ocupadas,
                                       HashSet<int> paran = null, int judgedFrom = -1,
                                       Func<int, bool> portal = null)
+            => Push(centro, deQuienLanza, aQuien, casillas, (IReadOnlySet<int>)pisables, ocupadas,
+                    paran, judgedFrom, portal);
+
+        public static PushResult Push(int centro, int deQuienLanza, int aQuien, int casillas,
+                                      IReadOnlySet<int> pisables, HashSet<int> ocupadas,
+                                      HashSet<int> paran = null, int judgedFrom = -1,
+                                      Func<int, bool> portal = null)
         {
             var quieto = new PushResult { ToCell = aQuien, BlockedCells = 0,
                                           Stop = PushStop.None, BlockerCell = -1 };
@@ -920,6 +927,12 @@ namespace Jondo.Unity.World.Maps
         /// <param name="pullCentre">A pull's centre, which it stops on; minus one for none.</param>
         public static PushResult PushAlong(int from, int dx, int dy, int cells,
                                            HashSet<int> walkable, HashSet<int> occupied,
+                                           HashSet<int> walls = null, Func<int, bool> portal = null,
+                                           int pullCentre = -1)
+            => PushAlong(from, dx, dy, cells, (IReadOnlySet<int>)walkable, occupied, walls, portal, pullCentre);
+
+        public static PushResult PushAlong(int from, int dx, int dy, int cells,
+                                           IReadOnlySet<int> walkable, HashSet<int> occupied,
                                            HashSet<int> walls = null, Func<int, bool> portal = null,
                                            int pullCentre = -1)
         {

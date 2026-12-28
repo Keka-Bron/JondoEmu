@@ -28,6 +28,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static Dictionary<(long Map, long From), (int Cell, int Orientation)>? _arrivals;
         private static Dictionary<(long Map, int Saved), int>? _recoveries;
+        private static Dictionary<(long Map, long From), int>? _parts;
         private static readonly object _lock = new();
 
         /// <summary>The measured landing on a map crossed into, if there is one.</summary>
@@ -65,6 +66,16 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
+        /// <summary>
+        /// The part of a map cut in two that a border leads into, as one of its cells, or -1 when the
+        /// cell across the border says it all.
+        /// </summary>
+        internal static int PartEnteredFrom(long mapId, long fromMapId)
+        {
+            Load();
+            return _parts!.TryGetValue((mapId, fromMapId), out int cell) ? cell : -1;
+        }
+
         /// <summary>For the tests: read the file again.</summary>
         internal static void Forget()
         {
@@ -78,6 +89,7 @@ namespace Jondo.Unity.Server.Managers
                 if (_arrivals != null) return;
                 var arrivals = new Dictionary<(long, long), (int, int)>();
                 var recoveries = new Dictionary<(long, int), int>();
+                var parts = new Dictionary<(long, long), int>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
@@ -92,6 +104,10 @@ namespace Jondo.Unity.Server.Managers
                             long from = entry.TryGetProperty("from", out var origin) ? origin.GetInt64() : 0;
                             if (map > 0 && cell >= 0 && cell < 560) arrivals[(map, from)] = (cell, orientation);
                         }
+                        if (doc.RootElement.TryGetProperty("parts", out var halves))
+                            foreach (var entry in halves.EnumerateArray())
+                                parts[(entry.GetProperty("map").GetInt64(), entry.GetProperty("from").GetInt64())] =
+                                    entry.GetProperty("cell").GetInt32();
                         if (doc.RootElement.TryGetProperty("recoveries", out var repairs))
                             foreach (var entry in repairs.EnumerateArray())
                             {
@@ -112,6 +128,7 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
                 _recoveries = recoveries;
+                _parts = parts;
                 _arrivals = arrivals;
             }
         }

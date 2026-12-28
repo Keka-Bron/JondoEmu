@@ -1417,7 +1417,7 @@ namespace Jondo.Unity.World.Content
 
             return new DialogueOpening
             {
-                Raw = entry.Clone(),
+                Raw = entry,
                 ExtensionFields = ReadExtensions(entry, push ? KnownPushFields : KnownOpeningFields),
                 Message = Number(entry, "message"),
                 ByBreed = byBreed,
@@ -1519,7 +1519,7 @@ namespace Jondo.Unity.World.Content
 
             try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(authoredPath));
+                using var doc = ReadAuthoredFile(authoredPath);
                 ReadDocument(doc.RootElement, store, authoredPath, report);
             }
             catch (Exception ex)
@@ -1528,6 +1528,18 @@ namespace Jondo.Unity.World.Content
             }
 
             return store;
+        }
+
+        private static JsonDocument ReadAuthoredFile(string path)
+        {
+            // Avoid transcoding the entire catalogue to UTF-16 and back. Keep the text
+            // reader's BOM detection and replacement behavior for other encodings.
+            byte[] bytes = File.ReadAllBytes(path);
+            if (System.Text.Unicode.Utf8.IsValid(bytes))
+                return JsonDocument.Parse(ContentJsonFormatting.WithoutBom(bytes));
+
+            using var reader = new StreamReader(new MemoryStream(bytes));
+            return JsonDocument.Parse(reader.ReadToEnd());
         }
 
         /// <summary>Reads one exact JSON image, rejecting data the editor cannot safely round-trip.</summary>
@@ -1545,20 +1557,23 @@ namespace Jondo.Unity.World.Content
         {
             var from = Origin.Authored(Path.GetFileName(source));
             if (!root.TryGetProperty("dialogues", out var list)) return;
-            foreach (var entry in list.EnumerateArray())
+            foreach (var item in list.EnumerateArray())
             {
-                int npcId = (int)Number(entry, "npc");
+                int npcId = (int)Number(item, "npc");
                 if (npcId == 0) continue;
-                long mapId = Number(entry, "map");
+                long mapId = Number(item, "map");
                 var key = new NpcDialogueKey(npcId, mapId);
-                if (entry.TryGetProperty("remove", out var gone) && gone.ValueKind == JsonValueKind.True)
+                if (item.TryGetProperty("remove", out var gone) && gone.ValueKind == JsonValueKind.True)
                 {
                     store.Erase(key, from);
                     continue;
                 }
+                // Own one tree after the source document is disposed. Its openings, lines,
+                // choices and extension values can all keep views into that same copy.
+                var entry = item.Clone();
                 store.Put(key, new NpcDialogue
                 {
-                    Raw = entry.Clone(),
+                    Raw = entry,
                     NpcId = npcId,
                     ExtensionFields = ReadExtensions(entry, KnownTreeFields),
                     MapId = mapId,
@@ -1742,6 +1757,33 @@ namespace Jondo.Unity.World.Content
             }
         }
 
+        // Most replies only navigate or advance a quest. Avoid looking up every possible
+        // effect on those. Explicit nulls and any other fields need the full reader below.
+        private static DialogueChoice? ReadBranch(JsonElement choice, long reply)
+        {
+            foreach (var field in choice.EnumerateObject())
+                if (field.Value.ValueKind == JsonValueKind.Null ||
+                    field.Name is not ("reply" or "next" or "quest" or "criterion" or "afterObjective"
+                        or "beforeObjective" or "completes" or "params" or "startsQuest" or "beforeQuest"))
+                    return null;
+
+            return new DialogueChoice
+            {
+                Raw = choice,
+                Reply = reply,
+                Next = Number(choice, "next"),
+                Quest = (int)Number(choice, "quest"),
+                Criterion = Text(choice, "criterion"),
+                AfterObjective = (int)Number(choice, "afterObjective"),
+                BeforeObjective = (int)Number(choice, "beforeObjective"),
+                Completes = (int)Number(choice, "completes"),
+                Parameters = Numbers(choice, "params"),
+                ParameterArgs = ParameterArguments(choice),
+                StartsQuest = (int)Number(choice, "startsQuest"),
+                BeforeQuest = (int)Number(choice, "beforeQuest"),
+            };
+        }
+
         private static DialogueLine[] ReadLines(JsonElement entry, Action<string>? report, int npcId)
         {
             if (!entry.TryGetProperty("lines", out var lines) || lines.ValueKind != JsonValueKind.Array)
@@ -1749,7 +1791,7 @@ namespace Jondo.Unity.World.Content
                 return Array.Empty<DialogueLine>();
             }
 
-            var read = new List<DialogueLine>();
+            var read = new List<DialogueLine>(lines.GetArrayLength());
             foreach (var line in lines.EnumerateArray())
             {
                 long message = Number(line, "message");
@@ -1762,13 +1804,14 @@ namespace Jondo.Unity.World.Content
                 var choices = new List<DialogueChoice>();
                 if (line.TryGetProperty("choices", out var list) && list.ValueKind == JsonValueKind.Array)
                 {
+                    choices.EnsureCapacity(list.GetArrayLength());
                     foreach (var choice in list.EnumerateArray())
                     {
                         long reply = Number(choice, "reply");
                         if (reply == 0) continue;
-                        choices.Add(new DialogueChoice
+                        choices.Add(ReadBranch(choice, reply) ?? new DialogueChoice
                         {
-                            Raw = choice.Clone(),
+                            Raw = choice,
                             Reply = reply,
                             Next = Number(choice, "next"),
                             Quest = (int)Number(choice, "quest"),
@@ -1885,7 +1928,7 @@ namespace Jondo.Unity.World.Content
 
                 read.Add(new DialogueLine
                 {
-                    Raw = line.Clone(),
+                    Raw = line,
                     Message = message,
                     ExtensionFields = ReadExtensions(line, KnownLineFields),
                     Choices = choices.ToArray(),
@@ -2530,11 +2573,15 @@ namespace Jondo.Unity.World.Content
 
         private static IReadOnlyDictionary<string, JsonElement> ReadExtensions(JsonElement entry, HashSet<string> known)
         {
-            var result = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            Dictionary<string, JsonElement>? result = null;
             foreach (var field in entry.EnumerateObject())
-                if (!known.Contains(field.Name) || field.Value.ValueKind == JsonValueKind.Null)
-                    result.Add(field.Name, field.Value.Clone());
-            return result;
+            {
+                string name = field.Name;
+                if (known.Contains(name) && field.Value.ValueKind != JsonValueKind.Null) continue;
+                result ??= new(StringComparer.Ordinal);
+                result.Add(name, field.Value);
+            }
+            return result is null ? System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty : result;
         }
 
         private static void WriteExtensions(Utf8JsonWriter writer, IReadOnlyDictionary<string, JsonElement> fields,

@@ -18,7 +18,7 @@ public static partial class PreviewCatalog
     {
         // Shopi exposes a numeric string for completion events, separate from the catalog key.
         public string Id => (FirstArticle + Array.IndexOf(Offers, this)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        // Currency reloads use the native free checkout only in the isolated PTS economy.
+        // Reloads go through the client's checkout for free things, and only where the wallet simulates them.
         public int Reload => Key switch { "og0" => 1000, "og1" => 6000, "og2" => 13000, "og3" => 28000, "og4" => 47000, _ => 0 };
         public int? Ogrines => Reload > 0 ? 0 : ListedPrice;
         public int Bonus => Key switch { "packs3" => 13000, "packs4" => 28000, _ => Reload };
@@ -35,7 +35,7 @@ public static partial class PreviewCatalog
         public string Description => string.Join(" · ", Details());
         private IEnumerable<string> Details()
         {
-            if (Reload > 0) yield return "Simulation PTS sans paiement réel";
+            if (Reload > 0) yield return "Simulation sans paiement réel";
             if (Bonus > 0) yield return $"{Bonus} ogrines";
             if (Days > 0) yield return $"Booster {Days} jours";
             if (Stones > 0) yield return $"{Stones} × 3 000 ogrines à échanger contre des kamas";
@@ -152,7 +152,7 @@ public static partial class PreviewCatalog
         if (resource == "promoteGroup")
         {
             var sections = new List<object> { new { discriminator = "PromoteSectionArticle", promote_section_article = new {
-                key = "articles", title = "Accueil", description = "Boutique PTS",
+                key = "articles", title = "Accueil", description = "Boutique",
                 targets = Home.Select(k => Article(Find(k)!, address)) } } };
             if (address != null)
             {

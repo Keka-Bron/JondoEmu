@@ -24,8 +24,11 @@ public sealed partial class Scenery
 
     private long Now => Clock.GetUtcNow().ToUnixTimeMilliseconds();
 
+    /// <summary>What the client draws for the trapdoor of the temple (2116): the floor whole, and the hole.</summary>
+    private const short Shut = 0, Open = 1;
+
     private ElementState Floor(WorldElement element, Trapdoor trap) =>
-        AsMade(element) with { Blocks = false, Usable = false, State = (short)(trap.OpenAt(Now) ? 2 : 1) };
+        AsMade(element) with { Blocks = false, Usable = false, State = trap.OpenAt(Now) ? Open : Shut };
 
     private static bool On(Place cell, WorldElement element) =>
         cell.X == element.X && cell.Y == element.Y && cell.Altitude == element.Altitude;
@@ -66,7 +69,7 @@ public sealed partial class Scenery
                         return;
                     var state = Floor(floor, trap);
                     await client.SendAsync(new ElementChanges(state));
-                    drops = state.State == 2 && On(place, floor);
+                    drops = state.State == Open && On(place, floor);
                 }
                 finally { view.Turn.Release(); }
                 if (drops && client.Character is { Place: var at } && at.World == world && On(at, floor))

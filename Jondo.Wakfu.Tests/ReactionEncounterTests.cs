@@ -303,7 +303,7 @@ public sealed class ReactionEncounterTests
             Triggers = [.. Enumerable.Range(0, 7).Select(i => i == 6 ? new[] { signal } : Array.Empty<int>())],
         };
         var interrupt = Listen(signal, (int)moment) with { Listens = TriggerListener.Target };
-        new SpellRun(fight, Watch(interrupt, Does(EffectAction.Kill, EffectTargets.Caster))).Stand(rival);
+        new SpellRun(fight, Watch(interrupt, Does(EffectAction.KnockOut, EffectTargets.Caster))).Stand(rival);
         var follow = Listen(signal, (int)Moment.AfterDoing) with { Times = new(1, 0) };
         new SpellRun(fight, Watch(follow, Self)).Stand(me);
         new SpellRun(fight, Spell(incoming)).Go(me, rival.Cell);
@@ -341,7 +341,7 @@ public sealed class ReactionEncounterTests
             Listens = TriggerListener.Caster, Times = new(1, 0), HitsWhenSetOff = TriggerRole.OutsideTarget,
         };
         var strike = Hit with { Area = AreaShape.Circle, AreaSize = [3] };
-        var remove = Does(EffectAction.Kill, EffectTargets.Caster);
+        var remove = Does(EffectAction.KnockOut, EffectTargets.Caster);
         new SpellRun(fight, Watch(end, remove)).Stand(me);
         new SpellRun(fight, Spell(strike)).Go(me, left.Cell);
         Assert.Equal((95, 95), (left.Health, right.Health));

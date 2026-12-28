@@ -192,16 +192,17 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InteractiveUseMessages.Ended(harvest.Resource.ElementId));
         }
 
-        private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
-            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.ForGathering(r.LevelMin),
-                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
+        internal static long ExperienceFor(Resources.Resource r, int age, long character = 0) => ServerSettings.WithBonus(
+            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience,
+                ResourceAges.Experience(JobExperience.ForGathering(r.LevelMin), age),
+                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent + Managers.OsatopiaSeason.JobPercent(character));
 
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
         {
             bool usable = state == ResourceState.Full && session.State.JobLevel(r.JobId) >= r.LevelMin;
             await session.SendAsync(new Game.StatedElementUpdatedEvent(new(r.ElementId, r.Cell, (int)state, false)));
             await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(r.ElementId,
-                r.Type, [new(r.SkillId, instance, null)], usable, usable ? 0 : null)));
+                r.Type, [new(r.SkillId, instance, null)], usable, state == ResourceState.Depleted ? null : Resources.AgeBonusOf(r.MapId, r.ElementId))));
         }
 
         /// <summary>
@@ -267,7 +268,9 @@ namespace Jondo.Unity.Server.Handlers
             try
             {
                 if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !session.IsInWorld) return;
-                long awardXp = ExperienceFor(resource);
+                // Read before it is spent, which takes it back to nothing.
+                int age = Resources.AgeBonusOf(resource.MapId, resource.ElementId) ?? 0;
+                long awardXp = ExperienceFor(resource, age, session.CharacterId);
                 if (session.State.JobLevel(resource.JobId) < resource.LevelMin)
                 {
                     await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
@@ -278,7 +281,7 @@ namespace Jondo.Unity.Server.Handlers
                 // A Gigalodón salt deposit gives its one salt to the raid's pool, not to the bag.
                 bool deposit = GuildRaidSaltDeposits.IsDeposit(resource);
                 int cuantos = deposit ? GuildRaidSaltDeposits.SaltPerDeposit
-                    : resource.Yield > 0 ? resource.Yield : Roll(jobLevel, resource.LevelMin);
+                    : resource.Yield > 0 ? resource.Yield : ResourceAges.Quantity(Roll(jobLevel, resource.LevelMin), age);
                 // Today's Almanax may make the harvest bigger: «La cantidad de mineral que consigan los
                 // mineros ... aumentará en un 100%» (type 7, by job or by skill).
                 if (!deposit && resource.Yield == 0)
@@ -363,7 +366,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{(teaches ? ExperienceFor(resource) : 0)} exp, level {nivel}" +
+                                  $"+{(teaches ? awardXp : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)

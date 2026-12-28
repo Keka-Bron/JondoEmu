@@ -15,8 +15,12 @@ public sealed class Sight(Func<int, int, IReadOnlyList<Ground>> floors, Func<int
     /// <summary>How tall somebody is, and how high its eyes are.</summary>
     private const int Tall = 6, Eyes = 4;
 
-    public bool IsClear(Cell from, Cell to) => from == to
-        || Reaches((from.X, from.Y, from.Altitude + Eyes), (to.X, to.Y, to.Altitude)) || Reaches((from.X, from.Y, from.Altitude + Eyes), (to.X, to.Y, to.Altitude + Tall));
+    /// <summary>How high the eyes of somebody are by how tall it is, and up to where it is seen: never less than anybody.</summary>
+    internal static int EyesAt(int height) => (int)(height * 0.8f);
+    internal static int SeenUpTo(int height) => Math.Max(EyesAt(height), Tall);
+
+    public bool IsClear(Cell from, Cell to, int eyes = Eyes, int tall = Tall) => from == to
+        || Reaches((from.X, from.Y, from.Altitude + eyes), (to.X, to.Y, to.Altitude)) || Reaches((from.X, from.Y, from.Altitude + eyes), (to.X, to.Y, to.Altitude + tall));
 
     private bool Reaches((int X, int Y, int Z) from, (int X, int Y, int Z) to)
     {

@@ -32,7 +32,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The typed offer omits the two unmapped int32s formerly populated with cells.
         /// Native use is indeterminate. An ally nobody
         /// plays -- a JondoBot, a monster of one's side -- has nobody to ask, and swaps at once
-        /// (INFERRED).
+        /// (INFERRED), when his cell is chosen for oneself; named with it, he is only being picked up.
         /// </para>
         /// </remarks>
         private static async Task OfferSwapAsync(FightInstance fight, Fighter requester, Fighter requested)
@@ -57,6 +57,12 @@ namespace Jondo.Unity.Server.Handlers
         private static bool IsNobodys(Fighter fighter)
             => fighter.IsMonster || fighter.IsBot || SessionRegistry.FindByCharacter(fighter.Id) == null;
 
+        /// <summary>Whether a player picks up this ally and puts him where he likes: his hero, or one of the leader's side nobody plays.</summary>
+        private static bool IsHisToPlace(FightInstance fight, Fighter player, Fighter ally)
+            => ally.TeamId == player.TeamId && IsNobodys(ally)
+               && (ally.DrivenBy != 0 ? ally.DrivenBy == player.Id
+                   : fight.Bando(player.TeamId).FirstOrDefault(f => !f.IsMonster && !f.EsInvocado) == player);
+
         /// <summary>Puts an ally nobody else plays on a cell of the side's.</summary>
         /// <remarks>
         /// The client's placement controller (fjv.bfvn) lets a fighter be picked up by the leader of his
@@ -64,11 +70,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         private static async Task PlaceAllyAsync(FightInstance fight, Fighter player, Fighter? ally, int cell)
         {
-            if (ally == null || !ally.IsAlive || ally.TeamId != player.TeamId || !IsNobodys(ally)) return;
-
-            bool his = ally.DrivenBy != 0 ? ally.DrivenBy == player.Id
-                : fight.Bando(player.TeamId).FirstOrDefault(f => !f.IsMonster && !f.EsInvocado) == player;
-            if (!his) return;
+            if (ally == null || !ally.IsAlive || !IsHisToPlace(fight, player, ally)) return;
 
             // Onto a taken cell the two change places, unless somebody else has a say in it.
             var there = fight.Todos.FirstOrDefault(f => f != ally && f.IsAlive && f.CellId == cell);

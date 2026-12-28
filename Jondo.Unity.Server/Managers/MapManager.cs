@@ -32,20 +32,20 @@ namespace Jondo.Unity.Server
     {
         public static Dictionary<long, MapInfo> Maps = new Dictionary<long, MapInfo>();
         public static Dictionary<long, MapScrollAction> ScrollActions = new Dictionary<long, MapScrollAction>();
-        public static Dictionary<long, List<int>> WalkableCells = new Dictionary<long, List<int>>();
+        public static Dictionary<long, IReadOnlySet<int>> WalkableCells = new();
 
         /// <summary>Cells that can be walked on during a fight (mov=1 and nonWalkableDuringFight=0).</summary>
-        public static Dictionary<long, HashSet<int>> FightWalkableCells = new Dictionary<long, HashSet<int>>();
+        public static Dictionary<long, IReadOnlySet<int>> FightWalkableCells = new();
 
         /// <summary>Opaque cells (los=0): they break the line of sight of spells.</summary>
-        public static Dictionary<long, HashSet<int>> LosBlockingCells = new Dictionary<long, HashSet<int>>();
+        public static Dictionary<long, IReadOnlySet<int>> LosBlockingCells = new();
 
         /// <summary>
         /// Cells a character can stand on outside fights (mov=1, nonWalkableDuringRP=0) that the
         /// roleplay set leaves out because it trims the borders. Where somebody crossing from the
         /// next map lands when the mirrored cell is a wall.
         /// </summary>
-        public static Dictionary<long, HashSet<int>> EdgeCells = new Dictionary<long, HashSet<int>>();
+        public static Dictionary<long, IReadOnlySet<int>> EdgeCells = new();
 
         /// <summary>
         /// The cell changes a person has made, on top of the three generated files.
@@ -60,7 +60,7 @@ namespace Jondo.Unity.Server
         /// draw the preview. Two implementations of this would agree with each other until the day
         /// someone fixed one.
         /// </remarks>
-        private static void AplicarLasCasillasNuestras()
+        private static void AplicarLasCasillasNuestras(MapCellData cells)
         {
             try
             {
@@ -68,17 +68,7 @@ namespace Jondo.Unity.Server
                                                 mensaje => Console.WriteLine("[MapManager] " + mensaje));
                 if (nuestras.Count == 0) return;
 
-                // WalkableCells stores lists and the other two sets, so it goes through
-                // a set and only what changes is turned back into a list.
-                var pisables = new Dictionary<long, HashSet<int>>();
-                foreach (var par in WalkableCells) pisables[par.Key] = new HashSet<int>(par.Value);
-
-                CellContent.Apply(nuestras.Values, pisables, FightWalkableCells, LosBlockingCells);
-                // A border cell walled up by hand is no landing either; the other two sets are already done.
-                CellContent.Apply(nuestras.Values.Where(p => EdgeCells.ContainsKey(p.MapId)), EdgeCells,
-                                  new Dictionary<long, HashSet<int>>(), new Dictionary<long, HashSet<int>>());
-
-                foreach (var par in pisables) WalkableCells[par.Key] = par.Value.ToList();
+                cells.Apply(nuestras.Values);
 
                 int mapas = nuestras.Values.Select(p => p.MapId).Distinct().Count();
                 Console.WriteLine($"[MapManager] {nuestras.Count} cell(s) changed by hand on {mapas} map(s), " +
@@ -94,8 +84,9 @@ namespace Jondo.Unity.Server
 
         /// <summary>The tables as they were read, once.</summary>
         private static (Dictionary<long, MapInfo> Maps, Dictionary<long, MapScrollAction> Scrolls,
-                        Dictionary<long, List<int>> Walkable, Dictionary<long, HashSet<int>> Fight,
-                        Dictionary<long, HashSet<int>> Sight, Dictionary<long, HashSet<int>> Edge)? _read;
+                        MapCellData Cells)? _read;
+
+        internal static Managers.MapLookup.RelativeIndex? Relatives { get; private set; }
 
         /// <summary>
         /// Reads the maps, once, into tables of their own; called again, it only puts back the
@@ -109,6 +100,9 @@ namespace Jondo.Unity.Server
         /// somebody else is still reading.
         /// </remarks>
         public static void Initialize()
+            => Initialize(null);
+
+        internal static void Initialize(CellPreload? preload)
         {
             lock (_loadLock)
             {
@@ -116,27 +110,69 @@ namespace Jondo.Unity.Server
                 {
                     Maps = read.Maps;
                     ScrollActions = read.Scrolls;
-                    WalkableCells = read.Walkable;
-                    FightWalkableCells = read.Fight;
-                    LosBlockingCells = read.Sight;
-                    EdgeCells = read.Edge;
+                    PublishCells(read.Cells);
                     return;
                 }
-                Load();
-                if (Maps.Count > 0) _read = (Maps, ScrollActions, WalkableCells, FightWalkableCells, LosBlockingCells, EdgeCells);
+                var cells = Load(preload);
+                if (cells != null && Maps.Count > 0)
+                {
+                    Relatives = new Managers.MapLookup.RelativeIndex(Maps);
+                    _read = (Maps, ScrollActions, cells);
+                }
             }
         }
 
-        private static void Load()
+        private static void PublishCells(MapCellData cells)
         {
-            try
+            WalkableCells = cells.Walkable;
+            FightWalkableCells = cells.Fight;
+            LosBlockingCells = cells.Sight;
+            EdgeCells = cells.Edge;
+        }
+
+        /// <summary>
+        /// One server start, not a second map cache. Only generated files can be read before
+        /// migration. Keep their tables and messages private until the first map load.
+        /// </summary>
+        internal sealed class CellPreload
+        {
+            private MapCellData? _cells;
+            private readonly List<string> _messages = new();
+
+            internal void DuringBackup(Action backup, Func<Action<string>, MapCellData>? read = null)
             {
-                Maps = new Dictionary<long, MapInfo>();
-                ScrollActions = new Dictionary<long, MapScrollAction>();
-                WalkableCells = new Dictionary<long, List<int>>();
-                FightWalkableCells = new Dictionary<long, HashSet<int>>();
-                LosBlockingCells = new Dictionary<long, HashSet<int>>();
-                EdgeCells = new Dictionary<long, HashSet<int>>();
+                var loading = Task.Run(() => (read ?? ReadGeneratedCells)(_messages.Add));
+                try
+                {
+                    backup();
+                }
+                catch
+                {
+                    // Finish the private read even on failure. Never replace the backup error.
+                    try { loading.GetAwaiter().GetResult(); }
+                    catch { }
+                    throw;
+                }
+                try { _cells = loading.GetAwaiter().GetResult(); }
+                catch (Exception ex)
+                {
+                    // Per-file errors are handled below. Retry unexpected failures at first use.
+                    Console.WriteLine($"[MapManager] Could not preload cells: {ex.Message}");
+                }
+            }
+
+            internal MapCellData? Take(Action<string> report)
+            {
+                var cells = _cells;
+                _cells = null;
+                if (cells != null)
+                    foreach (string message in _messages) report(message);
+                return cells;
+            }
+
+            internal static MapCellData ReadGeneratedCells(Action<string> report)
+            {
+                var cells = new MapCellData();
 
                 // Fight data. map_walkable_cells.json is no use here: it trims the map borders on
                 // purpose so that mobs can be placed in roleplay, and on top of that it says
@@ -147,34 +183,17 @@ namespace Jondo.Unity.Server
                 {
                     try
                     {
-                        using var fDoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(fightJsonPath));
-                        foreach (var prop in fDoc.RootElement.EnumerateObject())
-                        {
-                            if (!long.TryParse(prop.Name, out long mId)) continue;
-
-                            if (prop.Value.TryGetProperty("f", out var fArr))
-                            {
-                                var set = new HashSet<int>();
-                                foreach (var e in fArr.EnumerateArray()) set.Add(e.GetInt32());
-                                if (set.Count > 0) FightWalkableCells[mId] = set;
-                            }
-                            if (prop.Value.TryGetProperty("b", out var bArr))
-                            {
-                                var set = new HashSet<int>();
-                                foreach (var e in bArr.EnumerateArray()) set.Add(e.GetInt32());
-                                if (set.Count > 0) LosBlockingCells[mId] = set;
-                            }
-                        }
-                        Console.WriteLine($"[MapManager] Loaded fight data for {FightWalkableCells.Count} maps ({LosBlockingCells.Count} with opaque cells).");
+                        cells.ReadFight(File.ReadAllBytes(fightJsonPath));
+                        report($"[MapManager] Loaded fight data for {cells.Fight.Count} maps ({cells.Sight.Count} with opaque cells).");
                     }
                     catch (Exception fex)
                     {
-                        Console.WriteLine($"[MapManager] Error loading map_fight_cells.json: {fex.Message}");
+                        report($"[MapManager] Error loading map_fight_cells.json: {fex.Message}");
                     }
                 }
                 else
                 {
-                    Console.WriteLine($"[MapManager] WARNING: {fightJsonPath} does not exist. No line of sight and no fight walkability.");
+                    report($"[MapManager] WARNING: {fightJsonPath} does not exist. No line of sight and no fight walkability.");
                 }
 
                 string walkableJsonPath = Paths.WalkableCellsJson;
@@ -182,28 +201,12 @@ namespace Jondo.Unity.Server
                 {
                     try
                     {
-                        string json = File.ReadAllText(walkableJsonPath);
-                        using var doc = System.Text.Json.JsonDocument.Parse(json);
-                        foreach (var prop in doc.RootElement.EnumerateObject())
-                        {
-                            if (long.TryParse(prop.Name, out long mId))
-                            {
-                                var cellList = new List<int>();
-                                foreach (var elem in prop.Value.EnumerateArray())
-                                {
-                                    cellList.Add(elem.GetInt32());
-                                }
-                                if (cellList.Count > 0)
-                                {
-                                    WalkableCells[mId] = cellList;
-                                }
-                            }
-                        }
-                        Console.WriteLine($"[MapManager] Loaded walkable cell data for {WalkableCells.Count} maps from map_walkable_cells.json.");
+                        cells.ReadWalkable(File.ReadAllBytes(walkableJsonPath));
+                        report($"[MapManager] Loaded walkable cell data for {cells.Walkable.Count} maps from map_walkable_cells.json.");
                     }
                     catch (Exception wex)
                     {
-                        Console.WriteLine($"[MapManager] Error loading map_walkable_cells.json: {wex.Message}");
+                        report($"[MapManager] Error loading map_walkable_cells.json: {wex.Message}");
                     }
                 }
 
@@ -212,23 +215,29 @@ namespace Jondo.Unity.Server
                 {
                     try
                     {
-                        using var eDoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(edgeJsonPath));
-                        foreach (var prop in eDoc.RootElement.EnumerateObject())
-                        {
-                            if (!long.TryParse(prop.Name, out long mId)) continue;
-                            var set = new HashSet<int>();
-                            foreach (var e in prop.Value.EnumerateArray()) set.Add(e.GetInt32());
-                            if (set.Count > 0) EdgeCells[mId] = set;
-                        }
-                        Console.WriteLine($"[MapManager] Loaded standable border cells for {EdgeCells.Count} maps.");
+                        cells.ReadEdges(File.ReadAllBytes(edgeJsonPath));
+                        report($"[MapManager] Loaded standable border cells for {cells.Edge.Count} maps.");
                     }
                     catch (Exception eex)
                     {
-                        Console.WriteLine($"[MapManager] Error loading map_edge_cells.json: {eex.Message}");
+                        report($"[MapManager] Error loading map_edge_cells.json: {eex.Message}");
                     }
                 }
 
-                AplicarLasCasillasNuestras();
+                return cells;
+            }
+        }
+
+        private static MapCellData? Load(CellPreload? preload)
+        {
+            MapCellData? cells = null;
+            try
+            {
+                Maps = new Dictionary<long, MapInfo>();
+                ScrollActions = new Dictionary<long, MapScrollAction>();
+                cells = preload?.Take(Console.WriteLine) ?? CellPreload.ReadGeneratedCells(Console.WriteLine);
+                AplicarLasCasillasNuestras(cells);
+                PublishCells(cells);
 
                 using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
                 {
@@ -307,6 +316,7 @@ namespace Jondo.Unity.Server
             {
                 Console.WriteLine($"[MapManager] Error loading maps from database: {ex.Message}");
             }
+            return cells;
         }
 
         /// <summary>
@@ -381,7 +391,6 @@ namespace Jondo.Unity.Server
             if (!maps.TryGetValue(roomId, out var info) || !Managers.AdventureMode.IsEvolutive(info.SubAreaId)) return 0;
             var dungeon = Managers.DungeonManager.OfRoom(roomId);
             if (dungeon == null || !WalkableCells.TryGetValue(roomId, out var drawn) || drawn.Count == 0) return 0;
-            var drawing = new HashSet<int>(drawn);
             foreach (var advanced in Managers.DungeonManager.All.Values.OrderBy(d => d.Id))
             {
                 if (advanced.Id == dungeon.Id || advanced.EntranceMapId != dungeon.EntranceMapId
@@ -390,7 +399,7 @@ namespace Jondo.Unity.Server
                 {
                     if (!maps.TryGetValue(room, out var twin) || Managers.AdventureMode.IsEvolutive(twin.SubAreaId)
                         || twin.PosX != info.PosX || twin.PosY != info.PosY) continue;
-                    if (!WalkableCells.TryGetValue(room, out var cells) || !drawing.SetEquals(cells)) continue;
+                    if (!WalkableCells.TryGetValue(room, out var cells) || !drawn.SetEquals(cells)) continue;
                     long board = Managers.DungeonPlacements.BoardOf(room);
                     if (board != 0 && maps.ContainsKey(board)) return board;
                 }
@@ -632,11 +641,10 @@ namespace Jondo.Unity.Server
         }
 
         /// <summary>Cells walkable during a fight; falls back to the roleplay ones when there is no data.</summary>
-        public static HashSet<int> GetFightWalkable(long mapId)
+        public static IReadOnlySet<int> GetFightWalkable(long mapId)
         {
             if (FightWalkableCells.TryGetValue(mapId, out var set)) return set;
-            if (WalkableCells.TryGetValue(mapId, out var list)) return new HashSet<int>(list);
-            return null;
+            return WalkableCells.GetValueOrDefault(mapId);
         }
 
         /// <summary>
@@ -645,11 +653,12 @@ namespace Jondo.Unity.Server
         /// The board's own set when the fight added none -- the live one, never to be changed --,
         /// null when the board has no data (anything goes, as for the map id).
         /// </summary>
-        public static HashSet<int> GetFightWalkable(Jondo.Unity.World.Fights.FightInstance fight)
+        public static IReadOnlySet<int> GetFightWalkable(Jondo.Unity.World.Fights.FightInstance fight)
         {
             var board = GetFightWalkable(fight.ArenaMapId);
             if (board == null || fight.EnabledCells.Count == 0) return board;
-            var ground = new HashSet<int>(board);
+            var ground = new HashSet<int>(board.Count + fight.EnabledCells.Count);
+            ground.UnionWith(board);
             ground.UnionWith(fight.EnabledCells);
             return ground;
         }
@@ -661,13 +670,15 @@ namespace Jondo.Unity.Server
         public static HashSet<int> GetStandable(long mapId)
         {
             if (!EdgeCells.TryGetValue(mapId, out var edge)) return null;
-            var set = new HashSet<int>(edge);
-            if (WalkableCells.TryGetValue(mapId, out var list)) set.UnionWith(list);
+            WalkableCells.TryGetValue(mapId, out var floor);
+            var set = new HashSet<int>(edge.Count + (floor?.Count ?? 0));
+            set.UnionWith(edge);
+            if (floor != null) set.UnionWith(floor);
             return set;
         }
 
         /// <summary>Cells that break the line of sight; empty if the map has none.</summary>
-        public static HashSet<int> GetLosBlockers(long mapId)
+        public static IReadOnlySet<int> GetLosBlockers(long mapId)
             => LosBlockingCells.TryGetValue(mapId, out var set) ? set : null;
 
         /// <summary>
@@ -732,7 +743,7 @@ namespace Jondo.Unity.Server
             int targetRow = targetCellId / 14;
             int targetCol = targetCellId % 14;
 
-            int bestCell = cells[0];
+            int bestCell = cells.First();
             double minDistance = double.MaxValue;
 
             foreach (var cell in cells)

@@ -6,6 +6,9 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <param name="day">The date that what is of a season goes by; that of now unless it is held somewhere else.</param>
 public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now, DateTime day)
 {
+    /// <summary>The hero that is asked about, with what it carries and wears, when it is not the character that its player leads.</summary>
+    public (Characters.WakfuCharacter Character, Items.Belongings? Bags, Builds.CharacterBuilds? Builds)? Hero { get; init; }
+
     internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
@@ -17,6 +20,14 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<bool> IsFighting { get; init; } = () => false;
     public Func<bool> IsInRanch { get; init; } = () => false;
     public Func<int, bool> CanBridge { get; init; } = _ => false;
+
+    /// <summary>What it has done for each nation, or against it.</summary>
+    public Func<int, int> NationScore { get; init; } = _ => 0;
+
+    /// <summary>The client knows these worlds by their numbers, and the highest level there is.</summary>
+    private const int HavenBag = 9, AdminJail = 725, HighestLevel = 245;
+
+    private const int Nothing = -1;
 
     /// <summary>How the conditions of conversations call who is talked to.</summary>
     private const string Target = "target";
@@ -68,7 +79,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     {
         int first = given.Count > 0 ? (int)given[0].Number : 0;
         string? text = given.Select(each => each.Text).FirstOrDefault(each => each is not null);
-        var character = client.Character!;
+        var character = Hero?.Character ?? client.Character!;
         int level = Experience.LevelAt(character.Experience);
         return name switch
         {
@@ -82,7 +93,17 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),
             "getachievementcategorycompletecount" => Of(first).Count(quest => log.Finished.ContainsKey(quest.Id)),
             "getachievementcategorycount" => Of(first).Count(),
-            "hasstate" => Yes(client.States.ContainsKey(first)),
+            "getachievementcategorycanberesetcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && Answer("canresetachievement", [new CriterionValue(quest.Id, null)]) != 0),
+            "hasstate" => Yes(client.States.TryGetValue(first, out var state) && (given.Count(each => each.Text is null) < 2 || state.Level == (int)given[1].Number)),
+            "hasstatefromlevel" => Yes(client.States.TryGetValue(first, out var state) && (given.Count(each => each.Text is null) < 2 || state.Level >= (int)given[1].Number)),
+            "getstatelevel" => client.States.TryGetValue(first, out var state) ? state.Level : Nothing,
+            "ishero" => Yes(Hero is not null),
+            "isinhavenbag" => Yes(character.Place.World == HavenBag),
+            "isinadminjail" => Yes(character.Place.World == AdminJail),
+            "isdungeon" => Yes(client.Run is not null),
+            "getguildlevel" => client.Guild.Level,
+            "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),
+            "getplayermaxlevel" => HighestLevel,
             "hasworldproperty" => Yes(client.States.Values.Any(state => state.Properties.Contains(first))),
             "getcharacinpct" => 100,                     // out of a fight everybody is whole
             "getbattlegroundterritoryid" => -1,
@@ -94,8 +115,9 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getnationid" => character.Nation,
             "isbreed" => Yes(given.Any(each => each.Text is { } breed && Breeds.GetValueOrDefault(breed) == character.Breed)),
             "isbreedid" => Yes(given.Any(each => each.Text is null && (int)each.Number == character.Breed)),
-            "getitemquantity" => client.Belongings?.Count(first) ?? 0,
-            "hasequipmentid" => Yes(client.Builds?.Worn.Any(each => each.Item.Kind == first) == true),
+            "getitemquantity" => given.Where(each => each.Text is null).Sum(each => (Hero is { } hero ? hero.Bags : client.Belongings)?.Count((int)each.Number) ?? 0),
+            "hasequipmentid" => Yes((Hero is { } hero ? hero.Builds : client.Builds)?.Worn.Any(each => given.Any(one => one.Text is null && (int)one.Number == each.Item.Kind)) == true),
+            "getequipment" => (Hero is { } hero ? hero.Builds : client.Builds)?.Worn.Where(each => each.Position == first).Select(each => (double)each.Item.Kind).DefaultIfEmpty(Nothing).First() ?? Nothing,
             "getkamascount" => kamas(),
             "getcraftlevel" => CraftLevel(first),
             "isknownrecipe" => Yes(given.Count > 1 && KnowsRecipe((int)given[1].Number)),

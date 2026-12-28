@@ -63,6 +63,7 @@ namespace JondoFix
         {
             if (string.IsNullOrEmpty(FileName)) return;
             OsatopiaFrames.Tick();
+            try { Mobedex.Tick(); } catch(Exception e) { MelonLoader.MelonLogger.Warning("[Mobedex] "+e.Message); }
             if (++attempts % 60 != 1) return;
             OsatopiaModels.Register();
             try
@@ -89,6 +90,7 @@ namespace JondoFix
                 texts = data.GetProperty("translations").Deserialize<System.Collections.Generic.Dictionary<int,System.Collections.Generic.Dictionary<string,string>>>();
                 OsatopiaIcons.Install(data, starters);
                 AddSpells(data);
+                Mobedex.Load(data);
                 var super = data.GetProperty("superRace");
                 var supers = DataCenterModule.monsterSuperRacesDataRoot.objectsById;
                 if (!supers.ContainsKey(super.I("id")))
@@ -127,10 +129,11 @@ namespace JondoFix
                         rawZone = t.S("rawZone"), craftXpRatio = t.I("craftXpRatio")
                     });
                 }
-                foreach (var i in data.GetProperty("items").EnumerateArray())
+                bool bestiology = data.TryGetProperty("bestiology", out _);
+                void AddItem(JsonElement i)
                 {
                     int id = i.I("id");
-                    if (items.ContainsKey(id)) continue;
+                    if (items.ContainsKey(id)) return;
                     var item = new ItemData {
                         id = id, nameId = (uint)i.I("nameId"), typeId = (ushort)i.I("typeId"),
                         descriptionId = (uint)i.I("descriptionId"), iconId = OsatopiaIcons.Item(id,i.I("iconId")),
@@ -146,12 +149,42 @@ namespace JondoFix
                     };
                     if (i.I("typeId") == (starters ? 261 : 293) && data.TryGetProperty("deck", out _))
                         item.usable = true;
+                    if (!starters && data.TryGetProperty("tempofus",out _) && i.I("typeId")==226 &&
+                        id is (>=25821 and <=25844) or 27328 && i.B("usable"))
+                        item.usable = true;
+                    if (bestiology && i.I("typeId") == 226 && i.B("usable") &&
+                        (starters ? id is >= 27125 and <= 27154 : id is >= 29032 and <= 29095 or 29228 or 29229))
+                    {
+                        // Each profile has its own adoption certificate range.
+                        item.usable = true;
+                        item.criterions = "";
+                    }
                     foreach (var e in i.GetProperty("possibleEffects").EnumerateArray())
                         item.possibleEffects.Add(new EffectInstanceDice {
                             effectId = (ActionId)e.I("effectId"), baseEffectId = (short)e.I("baseEffectId"),
                             diceNum = e.I("diceNum"), diceSide = e.I("diceSide"), value = e.I("value"),
                             visibleInTooltip = e.B("visibleInTooltip") });
                     items.Add(id, item);
+                }
+                foreach (var i in data.GetProperty("items").EnumerateArray()) AddItem(i);
+                if (bestiology)
+                {
+                    foreach (var i in data.GetProperty("legacyIngredients").EnumerateArray()) AddItem(i);
+                    foreach (var row in data.GetProperty("bestiology").EnumerateArray())
+                    {
+                        int result = row.I("result");
+                        if (recipes.ContainsKey(result)) continue;
+                        var output = items[result];
+                        var entry = new RecipeData { resultId = result, resultNameId = output.nameId.ToString(),
+                            resultTypeId = output.typeId, resultLevel = row.I("level"), jobId = 78,
+                            skillId = row.I("skill"), ingredientIds = new(), quantities = new() };
+                        foreach (var part in row.GetProperty("ingredients").EnumerateArray())
+                        {
+                            entry.ingredientIds.Add(part.I("item"));
+                            entry.quantities.Add((uint)part.I("count"));
+                        }
+                        recipes.Add(result, entry);
+                    }
                 }
                 if (!starters && data.TryGetProperty("recipe", out var r) && !recipes.ContainsKey(r.I("resultId")))
                 {

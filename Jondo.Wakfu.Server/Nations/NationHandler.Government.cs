@@ -27,7 +27,7 @@ public sealed partial class NationHandler
     private GovernmentNow GovernmentOf(int nation) => new(nation,
     [
         .. SheetOf(nation).Governor is { } governor ? [governor] : Array.Empty<Minister>(),
-        .. store.Ministers(nation).Select(each => CitizenOf(each.Value, nation) is { } who ? new Minister(who, each.Key) : null).OfType<Minister>(),
+        .. store.Ministers(nation).Select(each => CitizenOf(each.Value, nation) is { } who ? new Minister(who, each.Key, nation) : null).OfType<Minister>(),
     ]);
 
     /// <summary>Shows a player how the nations are, with the government of its own.</summary>
@@ -50,7 +50,8 @@ public sealed partial class NationHandler
             : who.Nation != nation ? MinisterNamed.Foreigner
             : who.Id == character.Id || ministers.Values.Contains(who.Id) ? MinisterNamed.HasRank
             : ministers.ContainsKey(asked.Rank) ? MinisterNamed.Occupied
-            : store.Suspended(nation, who.Id, ElectionAt(nation)) || store.ScoresOf(who.Id).GetValueOrDefault(nation) < ToVote ? MinisterNamed.NotEnough : MinisterNamed.None;
+            : store.Suspended(nation, who.Id, ElectionAt(nation)) ? MinisterNamed.Deposed
+            : store.ScoresOf(who.Id).GetValueOrDefault(nation) < ToVote ? MinisterNamed.NotEnough : MinisterNamed.None;
         if (problem != MinisterNamed.None)
         {
             await client.SendAsync(new MinisterNamed(asked.Name, asked.Rank, problem));
@@ -65,11 +66,11 @@ public sealed partial class NationHandler
     {
         if (client.Character is not { } character || !_asked.TryRemove(character.Id, out var asked) || asked != (character.Nation, rank))
             return;
-        if (!yes || store.Governor(asked.Nation) == null || store.Suspended(asked.Nation, character.Id, ElectionAt(asked.Nation))
-            || store.Ministers(asked.Nation).ContainsKey(rank))
+        bool deposed = store.Suspended(asked.Nation, character.Id, ElectionAt(asked.Nation));
+        if (!yes || deposed || store.Governor(asked.Nation) is null || store.Ministers(asked.Nation).ContainsKey(rank))
         {
             if (population.Everybody().FirstOrDefault(each => each.Character?.Id == store.Governor(asked.Nation)?.CharacterId) is { } governor)
-                await governor.SendAsync(new MinisterNamed(character.Name, rank, yes ? MinisterNamed.Occupied : MinisterNamed.Refuses));
+                await governor.SendAsync(new MinisterNamed(character.Name, rank, !yes ? MinisterNamed.Refuses : deposed ? MinisterNamed.Deposed : MinisterNamed.Occupied));
             return;
         }
 
@@ -92,20 +93,35 @@ public sealed partial class NationHandler
         await RankedAsync(minister);
     }
 
+    /// <summary>What an account did at the last election of a nation, and what it thinks of whoever governs it.</summary>
+    public Ballot BallotOf(WakfuCharacter character) =>
+        character.Nation == 0 ? default : store.BallotOf(character.Nation, ElectionAt(character.Nation), character.AccountId);
+
+    /// <summary>Somebody says what it thinks of whoever governs. When too many are against, the government is over and all vote again.</summary>
     private async Task OpineAsync(WakfuConnection client, int opinion)
     {
-        if (client.Character is not { Nation: not 0 and var nation } character || store.Governor(nation) is null)
+        if (client is not { Character: { Nation: not 0 and var nation } character, Account: { } account } || client.IsSimulated
+            || store.Governor(nation) is not { } governor || VotingNow(nation))
             return;
-        if (client.Account is { } account && !client.IsSimulated && !VotingNow(nation)
-            && store.Review(nation, account.Id, opinion, clock.GetUtcNow()))
+        IReadOnlyCollection<long> ministers = [.. store.Ministers(nation).Values];
+        if (!store.Review(nation, account.Id, opinion, clock.GetUtcNow()))
         {
-            foreach (var invitation in _asked.Where(pair => pair.Value.Nation == nation))
-                _asked.TryRemove(invitation.Key, out _);
-            await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
-            await TellAsync(nation, GovernmentOf(nation));
+            await RankedAsync(character.Id);              // its own client only knows of its opinion by this
+            await client.SendAsync(GovernmentOf(nation));
+            await TellAsync(nation, store.Survey(nation));
             return;
         }
-        await client.SendAsync(GovernmentOf(nation));
+
+        log($"character {governor.CharacterId} does not govern nation {nation} any more: those who voted do not want it");
+        foreach (var invitation in _asked.Where(pair => pair.Value.Nation == nation))
+            _asked.TryRemove(invitation.Key, out _);
+        _begun[nation] = 0;
+        await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
+        await TellAsync(nation, GovernmentOf(nation));
+        foreach (long member in ministers.Append(governor.CharacterId))
+            await RankedAsync(member);
+        if (population.Everybody().FirstOrDefault(each => each.Character?.Id == governor.CharacterId) is { } former)
+            await former.SendAsync(new CitizenScore(governor.CharacterId, store.ScoresOf(governor.CharacterId)));
     }
 
     /// <summary>A nation breaks with another at once, but both have to want to be allies; none can be so with more than one.</summary>

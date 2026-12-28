@@ -94,7 +94,7 @@ public sealed class Challengers(
         };
     }
 
-    /// <summary>The enemy count is fixed. A smaller party receives a bonus instead.</summary>
+    /// <summary>Those who come in a wave of a rift: always as many, and at least as good as the players. A small party has the client's own state for it.</summary>
     /// <param name="next">Gives out numbers for them.</param>
     public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
     {
@@ -176,8 +176,9 @@ public sealed class Challengers(
     {
         Breed breed = breeds[character.Breed];
         int ownLevel = Experience.LevelAt(character.Experience);
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, ownLevel, builds?.Current ?? new Build(0, character.Name));
-        int level = builds?.Current.LevelAt(ownLevel) ?? ownLevel;
+        int most = client?.Run?.LevelOf(ownLevel) ?? ownLevel;
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, most, builds?.Current ?? new Build(0, character.Name));
+        int level = builds?.Current.LevelAt(most) ?? most;
         Bonuses more = builds?.Bonuses(items, abilities, book, level) ?? new Bonuses();
         int Has(FighterStat stat) => breed.At(stat, level) + more[stat]
             + (stat is FighterStat.Prospecting or FighterStat.Wisdom ? NaturalBonus(level) : 0);
@@ -186,6 +187,7 @@ public sealed class Challengers(
             Name = character.Name,
             IsLowered = level < ownLevel,
             Female = character.Sex == 1,
+            Appearance = character.Appearance,
             Health = HealthAt(breed, level, more),
             ActionPoints = Has(FighterStat.ActionPoints),
             MovementPoints = Has(FighterStat.MovementPoints),

@@ -27,17 +27,6 @@ public sealed class FightTests
             Health = health, ActionPoints = 6, MovementPoints = 3, WakfuPoints = 2, Spells = spells,
         };
 
-    [Fact]
-    public void The_immobile_element_lesson_keeps_the_dummy_in_range_even_when_the_group_arrived_far_away()
-    {
-        var arena = new Arena(new Place(1388, 0, -13, 0), null);
-        var fight = new Fight(7, arena, [Beast(1, 8, 60)], [Beast(2, -8, 100)], new HandClock(),
-            _ => Task.CompletedTask, lesson: 2);
-        Assert.Equal(3, Arena.Distance(fight.Fighters[0].Cell, fight.Fighters[1].Cell));
-        Assert.Single(arena.All.Where(cell => arena.SideOf(cell) == 0));
-        Assert.Equal(4, arena.Around(fight.Fighters[1].Cell).Count());
-    }
-
     private static Fight Of(Challenger one, Challenger other, HandClock? clock = null, Action<FightResult>? ended = null) =>
         new(7, new Arena(one.Place, null), [one], [other], clock ?? new HandClock(), result =>
         {

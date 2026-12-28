@@ -53,7 +53,7 @@ public sealed class WorkshopTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_locked_or_outdated_ingredient_preserves_the_other_stacks(bool locked)
+    public void A_locked_ingredient_is_used_and_an_outdated_one_preserves_the_other_stacks(bool locked)
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -67,11 +67,33 @@ public sealed class WorkshopTests
             bags.Lock([grain.Uid], true);
         else
             db.Save([grain with { Quantity = 4 }], []);
-        Assert.False(bags.Manufacture(new Dictionary<int, int> { [Straw] = 5, [Grain] = 5 }, [(Flour, 1)], out _, out _));
+        Assert.Equal(locked, bags.Manufacture(new Dictionary<int, int> { [Straw] = 5, [Grain] = 5 }, [(Flour, 1)], out _, out _));
+        if (locked)                                      // the client says that machines may take them
+        {
+            Assert.Equal((0, 0, 1), (bags.Count(Straw), bags.Count(Grain), bags.Count(Flour)));
+            return;
+        }
+
         Assert.Equal(5, db.Of(1).Single(i => i.Kind == Straw).Quantity);
         Assert.Equal(5, bags.Count(Straw));
         Assert.Empty(db.Waiting(1));
         Assert.Equal(0, bags.Count(Flour));
+    }
+
+    [Fact]
+    public void What_is_locked_is_used_after_the_rest()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        var book = new ItemBook(folder);
+        var bags = new Belongings(1, store.Storage.Items, book);
+        int stack = book.Items[Straw].Stack;
+        bags.Add(Straw, stack + 5, out _);
+        var few = bags.In(bags.Bags.First().Uid).Single(i => i.Kind == Straw && i.Quantity == 5);
+        bags.Lock([few.Uid], true);
+        Assert.True(bags.Manufacture(new Dictionary<int, int> { [Straw] = 5 }, [(Flour, 1)], out _, out _));
+        Assert.Equal((5, stack), (bags.Find(few.Uid)!.Quantity, bags.Count(Straw)));
     }
 
     [Fact]

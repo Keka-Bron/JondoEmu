@@ -8,6 +8,9 @@ namespace Jondo.Wakfu.Server.Shop;
 /// <summary>Local test currency. The game connection, not an HTTP parameter, selects the recipient.</summary>
 public sealed partial class ShopWallet
 {
+    /// <summary>The most Ogrines an account can have.</summary>
+    internal const int Most = 10_000_000;
+
     private readonly string _connection;
     private readonly bool _simulateReloads;
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
@@ -57,7 +60,7 @@ public sealed partial class ShopWallet
 
     internal int Credit(long account, int amount)
     {
-        if (amount is < 0 or > 10000000) return -1;
+        if (amount is < 0 or > Most) return -1;
         using var db = Open();
         using var command = db.CreateCommand();
         command.CommandText = """
@@ -115,7 +118,7 @@ public sealed partial class ShopWallet
             return new(cmd.ExecuteScalar() != null, balance);
         }
         if (balance < price || !session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
-        if (balance - price + offer.Bonus > 10000000) return new(false, balance);
+        if (balance - price + offer.Bonus > Most) return new(false, balance);
         cmd.CommandText = """
             INSERT INTO ShopBalances(Account,Amount) VALUES($account,$bonus)
             ON CONFLICT(Account) DO UPDATE SET Amount=Amount-$price+$bonus
@@ -124,7 +127,7 @@ public sealed partial class ShopWallet
         if (offer.Days + offer.Vault + offer.Slots > 0)
         {
             cmd.Parameters.AddWithValue("$slots", offer.Slots);
-            cmd.Parameters.AddWithValue("$limit", 35 - BaseSlots);
+            cmd.Parameters.AddWithValue("$limit", MostSlots - BaseSlots());
             cmd.Parameters.AddWithValue("$vault", offer.Vault);
             cmd.Parameters.AddWithValue("$ms", offer.Days * 86400000L);
             cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());

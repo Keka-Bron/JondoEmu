@@ -158,6 +158,7 @@ namespace Jondo.Unity.Server.Managers
             _byElement.Clear();
             _sameOnMaps.Clear();
             lock (HarvestGate) { _spent.Clear(); _busy.Clear(); }
+            ResourceAges.Load();
 
             string path = Paths.Resolve("recursos_3.6.10.10.json");
             if (!File.Exists(path))
@@ -483,14 +484,27 @@ namespace Jondo.Unity.Server.Managers
 
         internal static bool Spend(Harvest harvest, TimeSpan regrowth)
         {
+            var back = DateTime.UtcNow + regrowth;
             lock (HarvestGate)
             {
                 if (_busy.GetValueOrDefault(harvest.Key) != harvest) return false;
-                _spent[harvest.Key] = DateTime.UtcNow + regrowth;
+                _spent[harvest.Key] = back;
                 _busy.Remove(harvest.Key);
-                return true;
             }
+            if (Ages(harvest.Resource)) ResourceAges.Restart(harvest.Key, back);
+            return true;
         }
+
+        /// <summary>Whether a resource gains a bonus while it waits: a job's do, and not what anybody picks up
+        /// (skills of the base job, which the captures send without it) nor what always gives the same.</summary>
+        private static bool Ages(Resource resource) => resource.JobId != Handlers.WorkshopHandler.BaseJob
+            && resource.Yield == 0 && !GuildRaidSaltDeposits.IsDeposit(resource);
+
+        /// <summary>The bonus percent a resource has for having waited, or null for one without any, or taken.</summary>
+        internal static int? AgeBonusOf(long mapId, int elementId)
+            => _byElement.TryGetValue((mapId, elementId), out var resource) && Ages(resource)
+               && StateOf(mapId, elementId) != ResourceState.Depleted
+                ? ResourceAges.Of(resource.StateKey, DateTime.UtcNow) : null;
 
         /// <summary>
         /// Is the profession level of the player looking at this map enough?

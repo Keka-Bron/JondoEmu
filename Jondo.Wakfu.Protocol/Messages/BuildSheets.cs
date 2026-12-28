@@ -8,7 +8,14 @@ public sealed record BuildSheet(int Index, string Name, int Level = BuildSheet.O
 {
     public const int OwnLevel = -1;
 
-    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Index).Text(2, Name).Number(3, Level).Number(7, Icon);
+    /// <summary>It is one of those that everybody has for each bracket of levels: it is not deleted, and its level stays.</summary>
+    public bool IsFixed { get; init; }
+
+    internal ProtoWriter Pack()
+    {
+        ProtoWriter sheet = new ProtoWriter().Number(1, Index).Text(2, Name).Number(3, Level).Number(7, Icon);
+        return IsFixed ? sheet.Flag(8, true) : sheet;
+    }
 
     internal static BuildSheet Read(byte[] bytes)
     {
@@ -57,7 +64,7 @@ public sealed record BuildSaveRequest(long CharacterId, BuildSheet Sheet)
 public enum BuildSaved
 {
     /// <summary>The first after all is a second build before its level; the next, one saved once the places of a fight are taken.</summary>
-    Ok = 0, SomeItemsLeftOut = 1, TooSoon = 2, InFight = 3, WrongLevel = 6, WrongItems = 7, WrongSpells = 8, WrongPoints = 9, CannotBeMade = 10,
+    Ok = 0, SomeItemsLeftOut = 1, TooSoon = 2, InFight = 3, FixedLevel = 4, WrongLevel = 6, WrongItems = 7, WrongSpells = 8, WrongPoints = 9, CannotBeMade = 10,
 }
 
 /// <summary>A build is now like this, saved or not: the client cannot do without the sheets when it is refused.</summary>
@@ -73,9 +80,32 @@ public sealed record BuildNow(long CharacterId, int Index, BuildSaved Result) : 
         writer.Long(CharacterId).Int(Index).Byte((int)Result).Bool(Sheet is not null);
         if (Sheet is null)
             return;
-        var deck = new WireWriter();
-        Deck.Write(deck);
-        writer.Block(Sheet.Pack().ToArray()).Block(Worn.PackItems().ToArray()).Block(deck.ToArray()).Block(Points.PackPoints().ToArray());
+        writer.Block(Sheet.Pack().ToArray());
+        WriteParts(writer, Worn, Deck, Points);
+    }
+
+    internal static void WriteParts(WireWriter writer, EquipmentSheet worn, DeckSheet deck, AptitudeSheet points)
+    {
+        var spells = new WireWriter();
+        deck.Write(spells);
+        writer.Block(worn.PackItems().ToArray()).Block(spells.ToArray()).Block(points.PackPoints().ToArray());
+    }
+}
+
+/// <summary>Somebody who is taking its place in a fight comes to it at another level.</summary>
+/// <param name="Lowered">-1 is its own.</param>
+public sealed record FighterLevelNow(int FightId, long CharacterId, int Lowered) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(FightId).Long(CharacterId).Int(Lowered);
+}
+
+/// <summary>A character has the build of a bracket of levels from now on.</summary>
+public sealed record LevelBuildOpened(long CharacterId, BuildSheet Sheet, EquipmentSheet Worn, DeckSheet Deck, AptitudeSheet Points) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(CharacterId).Byte(Sheet.Index).Short(Sheet.Level).Int(Sheet.Icon).Bool(true);
+        BuildNow.WriteParts(writer, Worn, Deck, Points);
     }
 }
 

@@ -40,6 +40,9 @@ public sealed class DeathHandler(
 
     public bool IsDead(WakfuConnection client) => _dead.ContainsKey(client);
 
+    /// <summary>Told of whoever is on its feet again in the world where it had fallen.</summary>
+    public Func<WakfuConnection, Task> Stands { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Somebody has lost its fight: it will be dead as soon as its client has left the fight.</summary>
     public Task BeatenAsync(WakfuConnection client)
     {
@@ -73,7 +76,10 @@ public sealed class DeathHandler(
             return;
         await TellAsync(client, new Dead(character.Id, false, Occupation.Cancelled));
         await states.PutAsync(client, Weakness, WorldStates.AnyRow, WeaknessLevel);
+        long fell = character.Place.World;
         await worlds.TravelAsync(client, PlaceOf(character));
+        if (client.Character?.Place.World == fell)       // with another world to load it is told once there
+            await Stands(client);
     }
 
     /// <summary>A player gives the drink to a dead one, or takes it itself.</summary>
@@ -90,6 +96,7 @@ public sealed class DeathHandler(
 
         await items.TakeAsync(client, Reviver, 1);
         await TellAsync(target, new Dead(id, true, Occupation.Cancelled));
+        await Stands(target);
     }
 
     /// <summary>Somebody leaves the game: if it is dead, it is at its phoenix when it comes again.</summary>

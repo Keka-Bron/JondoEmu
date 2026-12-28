@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
 
@@ -43,6 +44,13 @@ namespace Jondo.Unity.Server
         /// <summary>Close the optional Emerald replay at this instant. Absent or null keeps it closed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? AerafalUntil { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? IvoryUntil { get; set; }
+
+        /// <summary>One chance per eligible victory of ten extra lights. The published guides
+        /// describe a rare bonus without a rate. 1% is a configurable replay estimate.</summary>
+        public double IvoryBonusPercent { get; set; } = 1;
 
         /// <summary>The season Osavora is held in, or null to let them turn every week.</summary>
         public OsavoraSeasons.Season? Osavora { get; set; }
@@ -97,6 +105,7 @@ namespace Jondo.Unity.Server
         {
             get
             {
+                if (_ofTheTest.Value is { } mine) return mine;
                 lock (Gate) return _current ??= Load();
             }
         }
@@ -104,11 +113,10 @@ namespace Jondo.Unity.Server
         /// <summary>Raised after <see cref="Apply"/>, with the new settings.</summary>
         public static event Action<EventSettings>? Changed;
 
-        /// <summary>For the tests: the settings to run with, or null to read the file again.</summary>
-        internal static void UseForTests(EventSettings? settings)
-        {
-            lock (Gate) _current = settings;
-        }
+        private static readonly AsyncLocal<EventSettings?> _ofTheTest = new();
+
+        /// <summary>For the tests: the settings to run with, or null for the file's. Only the test that asks for them and what it starts sees them.</summary>
+        internal static void UseForTests(EventSettings? settings) => _ofTheTest.Value = settings;
 
         /// <summary>The settings as the file has them, or the defaults (every event on its calendar).</summary>
         public static EventSettings Load()

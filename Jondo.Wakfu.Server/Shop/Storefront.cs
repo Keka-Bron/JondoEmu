@@ -1,6 +1,6 @@
 namespace Jondo.Wakfu.Server.Shop;
 
-// Client 1.94.3, French shop listings supplied by the PTS operator. Shared offers have one key.
+// What the shop of 1.94.3 listed, by its French names. Shared offers have one key.
 // Price in Ogrines, price in EUR, game item and quantity. Bundles and account benefits are defined in Offer.
 public static partial class PreviewCatalog
 {

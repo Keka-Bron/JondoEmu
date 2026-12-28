@@ -50,12 +50,23 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
     {
         if (client.Character is not { } character || Challengers is null)
             return;
+        await TellCompanyAsync(client);
         IReadOnlyList<Companion> all = store.Of(character.AccountId);
-        var owned = characters.Of(character.AccountId).ToDictionary(each => each.Id, each => (int)Experience.LevelAt(each.Experience));
-        int levels = owned.Values.Sum() + all.Sum(each => Experience.LevelAt(each.Experience));
-        await client.SendAsync(new Company(character.AccountId, character.Id, levels) { CharacterLevels = owned, Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name });
         if (all.Count > 0)
             await client.SendAsync(new CompanionList([.. all.Select(each => SheetOf(client, each))]));
+    }
+
+    /// <summary>Tells a player the levels of all that its account has.</summary>
+    public Task TellCompanyAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return Task.CompletedTask;
+        var owned = characters.Of(character.AccountId).ToDictionary(each => each.Id, each => Experience.LevelAt(each.Experience));
+        int levels = owned.Values.Sum() + store.Of(character.AccountId).Sum(each => Experience.LevelAt(each.Experience));
+        return client.SendAsync(new Company(character.AccountId, character.Id, levels)
+        {
+            CharacterLevels = owned.ToDictionary(each => each.Key, each => LevelBracket.Told(each.Value)), Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name,
+        });
     }
 
     /// <summary>Whether a player could have a companion: of a kind that is one, and not there yet.</summary>
@@ -108,7 +119,7 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
             else
                 wanted.Remove(position);
         IReadOnlyDictionary<int, long> worn = items.Wearable(companion.MemberId,
-            uid => before.FirstOrDefault(item => item.Uid == uid) ?? (belongings.Find(uid) is { Bag: > 0 } carried ? carried : null), wanted, companion.LevelWith(character.Experience));
+            uid => before.FirstOrDefault(item => item.Uid == uid) ?? (items.With(client, uid)?.Find(uid) is { Bag: > 0 } carried ? carried : null), wanted, companion.LevelWith(character.Experience));
         long[] off = [.. before.Select(item => item.Uid).Except(worn.Values)], on = [.. worn.Values.Except(before.Select(item => item.Uid))];
         if (off.Length > belongings.FreePlaces + on.Length)
         {

@@ -46,6 +46,9 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
     /// <summary>Only what changes all the time.</summary>
     public byte[] PackNews() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Natural, Where, Healthy, Lowered);
 
+    /// <summary>Only where it is, and whether it fights: that is the same for the heroes that go along with it.</summary>
+    public byte[] PackPlace() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Where);
+
     private (int, byte[]) Natural => (LevelPart, new WireWriter().Short(Level).ToArray());
 
     private (int, byte[]) Lowered => (LoweredPart, new WireWriter().Short(

@@ -70,6 +70,9 @@ public sealed class GameplayTests
         Assert.Equal(1, SteleHandler.Select(january, new(8, trials, [.. picks, january.Tiers[0].Choose[1].Id]))!.Extras);
         var same = Stele.All(folder)[7];
         Assert.Equal(3820, SteleHandler.Cost(same, 1)![Item.Powder]);
+        var all = Stele.All(folder).Values;
+        Assert.Equal((38, 34), (all.Count(each => each.Rotates), all.Count(each => each.OnlyCompetitive)));
+        Assert.All(all.Where(each => !each.Rotates), each => Assert.Same(each, SteleHandler.Monthly(each, DateTimeOffset.UnixEpoch)));
     }
 
     [Theory]
@@ -124,10 +127,52 @@ public sealed class GameplayTests
     public void Rain_affects_ordinary_seeds_but_not_quest_supplies()
     {
         Resource plant = new(1, ResourceKind.Crop) { BestRain = 2 };
-        Assert.Equal(56, ResourceFields.Chance(plant, Rain.None));
-        Assert.Equal(70, ResourceFields.Chance(plant, Rain.Light));
-        Assert.Equal(70, ResourceFields.Chance(plant, null));
-        Assert.Equal(100, ResourceFields.Chance(plant with { Kind = ResourceKind.Supplies }, Rain.None));
+        Assert.Equal([100, 100, 100, 80, 80], new Rain?[] { null, Rain.None, Rain.Light, Rain.Heavy, Rain.Storm }.Select(rain => ResourceFields.Chance(plant, 100, rain)));
+        Assert.Equal([100, 80, 100, 100], new[] { Rain.None, Rain.Light, Rain.Heavy, Rain.Storm }.Select(rain => ResourceFields.Chance(plant with { BestRain = 3 }, 100, rain)));
+        Assert.Equal((70, 56), (ResourceFields.Chance(plant, 70, Rain.Light), ResourceFields.Chance(plant, 70, Rain.Storm)));
+        Assert.Equal(0, ResourceFields.Chance(plant, 0, null));
+        Assert.Equal(100, ResourceFields.Chance(plant with { Kind = ResourceKind.Supplies, BestRain = 0 }, 100, Rain.Storm));
+    }
+
+    [Fact]
+    public void Every_plant_is_sure_to_grow_in_its_best_soil()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var soils = Soil.All(folder).Values;
+        Assert.All(Resource.All(folder).Values.Where(each => each.Kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant or ResourceKind.Sprout),
+            each => Assert.Equal(100, ResourceFields.Chance(each, soils.Max(soil => soil.For(each)), Rain.None)));
+    }
+
+    [Fact]
+    public async Task What_somebody_plants_is_for_its_account_for_a_while_and_what_grows_by_itself_for_anybody()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        var kinds = Monster.All(folder);
+        await using var fields = new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), new Population());
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        Jondo.Wakfu.Server.WakfuConnection Somebody(long account, long id) => new(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+        {
+            Account = new(account, $"{account}", $"{account}"), Character = new(id, account, $"{id}", 8, [], new Place(527, 0, 0, 0)),
+        };
+        var (planter, hero, stranger) = (Somebody(3, 1), Somebody(3, 2), Somebody(5, 3));
+        GrowingResource wild = fields.In(527).First(each => each.Kind is { Kind: ResourceKind.Crop, Level: 1 } && each.Step == 2);
+        Assert.True(fields.Hold(wild, planter));
+        await fields.LetGoAsync(wild, taken: true, next: 1);
+        Assert.True(fields.Hold(wild, stranger));
+
+        Place free = (from x in Enumerable.Range(-3, 7) from y in Enumerable.Range(-3, 7) select wild.Place with { X = wild.Place.X + x, Y = wild.Place.Y + y })
+            .First(cell => fields.FloorAt(cell) is { } floor && fields.WouldGrow(wild.Kind.Id, floor));
+        GrowingResource sown = (await fields.PlantAsync(wild.Kind.Id, fields.FloorAt(free)!.Value, planter.Account!.Id))!;
+        Assert.False(fields.Hold(sown, stranger));
+        Assert.True(fields.Hold(sown, hero));
+        await fields.LetGoAsync(sown, taken: false);
+        Assert.Equal(300, Math.Round((sown.ProtectedUntil - DateTimeOffset.UtcNow).TotalSeconds / 10) * 10);
     }
 
     [Fact]
@@ -138,6 +183,8 @@ public sealed class GameplayTests
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0.015));
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0));
         Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => true, () => 0.015));
+        Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09));
+        Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09, bonus: 900));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Ore, true));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Fish, true));
     }
@@ -149,8 +196,8 @@ public sealed class GameplayTests
         GrowingResource crop = new(new(1, ResourceKind.Crop), new Place(1, 0, 0, 0), 1);
         crop.Protect(1, now);
         Assert.True(crop.CanGather(1, now));
-        Assert.False(crop.CanGather(2, now.AddMinutes(1)));
-        Assert.True(crop.CanGather(2, now.AddMinutes(2)));
+        Assert.False(crop.CanGather(2, now.AddSeconds(299)));
+        Assert.True(crop.CanGather(2, now.AddSeconds(300)));
         GrowingResource quest = new(crop.Kind, crop.Place, 1) { Always = 1 };
         quest.Protect(1, now);
         Assert.True(quest.CanGather(2, now));

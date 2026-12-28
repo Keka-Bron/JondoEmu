@@ -17,7 +17,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     internal static class Use
     {
         public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Home = 31, Restat = 33, Items = 36, Bomb = 38, Companion = 39, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
+            LootList = 28, Home = 31, Restat = 33, Items = 36, Bomb = 38, Companion = 39, Change = 43, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
     /// <summary>How many numbers there are, in what teaches of the ranches, before the list of what it is about.</summary>
@@ -34,6 +34,15 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     /// <summary>Gives back all the points of its characteristics; null when none has been given out.</summary>
     public Func<WakfuConnection, Func<Task>?> GivePointsBack { get; init; } = _ => null;
+
+    /// <summary>Takes somebody to where characters are made, with what it may change; see <see cref="LookChange"/>.</summary>
+    public Func<WakfuConnection, int, Task> ChangeLook { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>What each kind of change lets one do, in the client's order: everything, the breed, the sex, the look, the colours and the name.</summary>
+    private static readonly int[] Changes =
+    [
+        LookChange.Everything, LookChange.NewBreed, LookChange.Sex | LookChange.Colour | LookChange.Look, LookChange.Colour | LookChange.Look, LookChange.Colour, LookChange.Name,
+    ];
 
     public void UseClient(string folder) => (_loot, _recipes) = (LootList.All(folder), Recipe.All(folder));
 
@@ -94,6 +103,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             Use.Cosmetic when !looks.Knows(client, (CosmeticKind)first, kind.Id) => () => looks.LearnAsync(client, (CosmeticKind)first, kind.Id),
             Use.Experience when first > 0 => () => quests.EarnAsync(client, first),
             Use.Merge when numbers.Length > 1 => () => GiveAsync(client, [(numbers[1], 1)]),
+            Use.Change when Changes.ElementAtOrDefault(first) is > 0 and var what && Holds(client, kind.ToUse)
+                && ((what & LookChange.Breed) == 0 || client.Character?.Breed != Lineage.Breed) => () => ChangeLook(client, what),
             Use.Companion when companions.HasRoomFor(client, first) => () => companions.AddAsync(client, first, item.Companion ?? numbers.Skip(1).LastOrDefault()),
             Use.SplitSet when items.Book?.Sets.GetValueOrDefault(first) is { } set => () => GiveAsync(client, [.. set.Items.Select(each => (each, 1))]),
             Use.LootList when _loot.GetValueOrDefault(first) is { } list => () => GiveAsync(client, list.Draw(Random.Shared)),
@@ -111,6 +122,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             _ => null,
         };
     }
+
+    private bool Holds(WakfuConnection client, string criterion) => quests.QuestionsOf(client)?.Holds(criterion) != false;
 
     private async Task GiveAsync(WakfuConnection client, IReadOnlyList<(int Item, int Quantity)> all)
     {

@@ -17,7 +17,13 @@ public sealed class WorldCopies
     /// <summary>Those who go with somebody, itself among them.</summary>
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
-    /// <summary>The place with its copy: where it already is, where its party is, where it was a while ago, or a new one.</summary>
+    /// <summary>Where one comes in to a world that is made anew; null when it is not known.</summary>
+    public Func<long, Place?> DoorOf { get; set; } = _ => null;
+
+    /// <summary>
+    /// The place with its copy: where it already is, where its party is, where it was if it has only been in its own
+    /// bag or out of the game, or a new one. Whoever leaves a dungeon by its door finds it new when it comes back.
+    /// </summary>
     /// <param name="leaving">It stays in its world, or comes from another one; null when it has just come into the game.</param>
     public Place Into(WakfuConnection client, long character, Place place, Place? leaving)
     {
@@ -27,8 +33,17 @@ public sealed class WorldCopies
         if (leaving is { } from && from.World == place.World)
             copy = from.Copy;
         else if (IsForParties(place.World))
+        {
             copy = PartyOf(client).Where(each => each != client && each.InWorld).Select(each => each.Character?.Place).FirstOrDefault(other => other?.World == place.World && other?.Copy != 0)?.Copy
-                ?? (_last.TryGetValue(character, out Place last) && last.World == place.World && IsKept(last.World, last.Copy) ? last.Copy : Interlocked.Increment(ref _made));
+                ?? (leaving is null or { Copy: < 0 } && _last.TryGetValue(character, out Place last) && last.World == place.World && IsKept(last.World, last.Copy) ? last.Copy : 0);
+            if (copy == 0)
+            {
+                copy = Interlocked.Increment(ref _made);
+                if (leaving is null or { Copy: < 0 } && DoorOf(place.World) is { } door)
+                    place = door;                        // the rooms on the way to where it was are shut again
+            }
+        }
+
         place = place with { Copy = copy };
         if (copy != 0)
             _last[character] = place;

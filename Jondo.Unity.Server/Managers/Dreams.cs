@@ -864,12 +864,7 @@ namespace Jondo.Unity.Server.Managers
         private static readonly ConcurrentDictionary<long, Sueno> _enCurso = new();
         private static readonly Random _azar = new Random();
 
-        /// <summary>The groups that can be placed in a room, by level.</summary>
-        /// <remarks>
-        /// They are read once and kept: they are 38,744 rows and querying them per room would be a full read
-        /// per fork. Only the map, the cell and the group's level matter.
-        /// </remarks>
-        private static List<(int Id, long MapaId, int Casilla, int Nivel, string Miembros)>? _grupos;
+        private static volatile MonsterPool? _monsters;
         private static readonly object _candado = new object();
 
         /// <summary>
@@ -947,7 +942,6 @@ namespace Jondo.Unity.Server.Managers
                 sala.Plantado = 0;
             }
 
-            Cargar();
             sala.Miembros.Clear();
             var dado = DiceOf(sueno, "storm", sala.Id, ++sala.Rerolls);
             Poblar(sueno, sala, dado, keepReward: true);
@@ -992,44 +986,62 @@ namespace Jondo.Unity.Server.Managers
             => _deDonde.TryGetValue(characterId, out var d) ? d : (0, 0);
 
         /// <summary>How many groups are available to place in the rooms.</summary>
-        public static int GruposDisponibles { get { Cargar(); return _grupos?.Count ?? 0; } }
+        public static int GruposDisponibles => Monsters.Groups.Length;
 
-        private static void Cargar()
+        internal sealed class MonsterPool
         {
-            if (_grupos != null) return;
-            lock (_candado)
+            internal readonly MapMob[] Groups;
+            internal readonly int[] Strong;
+            internal readonly int[] Bounties;
+
+            internal MonsterPool(IEnumerable<MapMob> groups,
+                                 IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates)
             {
-                if (_grupos != null) return;
-                var grupos = new List<(int, long, int, int, string)>();
-
-                try
+                // Room draws use row id order, not spawn order. Strong monsters keep
+                // their first occurrence in that same order for reproducible waves.
+                Groups = groups.Where(g => g.Level > 0 && ServesARoom(g)).OrderBy(g => g.Id).ToArray();
+                var strong = new List<int>();
+                var seen = new HashSet<int>();
+                foreach (var group in Groups)
                 {
-                    using var conexion = new Microsoft.Data.Sqlite.SqliteConnection(
-                        DatabaseManager.WorldConnectionString);
-                    conexion.Open();
+                    if (group.Level < 150) continue;
+                    foreach (var member in group.Members)
+                        if (seen.Add(member.Id)) strong.Add(member.Id);
+                }
+                Strong = strong.ToArray();
+                // Include poster criminals, not just the world's unclaimed bounties.
+                Bounties = templates.Where(p => p.Value.IsBounty).Select(p => p.Key).Order().ToArray();
+            }
+        }
 
-                    var orden = conexion.CreateCommand();
-                    orden.CommandText = "SELECT Id, MapId, CellId, MembersJson FROM MapMobs ORDER BY Id;";
+        internal static void LoadMonsters(IEnumerable<MapMob> groups,
+                                           IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates)
+        {
+            lock (_candado) _monsters = new MonsterPool(groups, templates);
+        }
 
-                    using var lector = orden.ExecuteReader();
-                    while (lector.Read())
+        // Standalone callers can run Dreams without spawning an entire world.
+        // At boot MobSpawnManager has already supplied both sets of definitions.
+        private static MonsterPool Monsters
+        {
+            get
+            {
+                if (_monsters is { } pool) return pool;
+                lock (_candado)
+                {
+                    if (_monsters != null) return _monsters;
+                    try
                     {
-                        if (lector.IsDBNull(3)) continue;
-
-                        int nivel = NivelDe(lector.GetString(3));
-                        if (nivel <= 0 || !ServesARoom(lector.GetInt64(1), lector.GetString(3))) continue;
-
-                        grupos.Add((lector.GetInt32(0), lector.GetInt64(1),
-                                    lector.IsDBNull(2) ? 0 : lector.GetInt32(2), nivel,
-                                    lector.GetString(3)));
+                        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                        connection.Open();
+                        return _monsters = new MonsterPool(MapMob.Read(connection), MonsterCatalogue.Current.Spawns);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[Dreams] Could not read the groups: {ex.Message}");
+                        return _monsters = new MonsterPool([], new Dictionary<int, RareMonsterPool.SpawnTemplate>());
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[Dreams] Could not read the groups: {ex.Message}");
-                }
-
-                _grupos = grupos;
             }
         }
 
@@ -1038,49 +1050,15 @@ namespace Jondo.Unity.Server.Managers
         /// bags of the training rooms, a criminal, a quest's boss -- belong to their own place: a room
         /// of the first dream came out with the Kanojedo's five Punching Bags.
         /// </summary>
-        internal static bool ServesARoom(long mapId, string members)
-            => MiembrosDe(members).All(m => MobSpawnManager.Roams(mapId, m.Monstruo));
-
-        /// <summary>A group's monsters, with the grade they come out with in the world.</summary>
-        private static List<(int Monstruo, int Grado)> MiembrosDe(string miembros)
+        internal static bool ServesARoom(MapMob group)
         {
-            var salen = new List<(int, int)>();
-            try
-            {
-                using var doc = JsonDocument.Parse(miembros);
-                foreach (var m in doc.RootElement.EnumerateArray())
-                {
-                    if (!m.TryGetProperty("id", out var id) || !id.TryGetInt32(out int monstruo)) continue;
-                    int grado = m.TryGetProperty("grade", out var g) && g.TryGetInt32(out int n) ? n : 0;
-                    salen.Add((monstruo, grado));
-                }
-            }
-            catch (Exception) { salen.Clear(); }
-            return salen;
-        }
-
-        /// <summary>A group's level: that of its highest member, which is what makes it hard.</summary>
-        private static int NivelDe(string miembros)
-        {
-            int mayor = 0;
-            try
-            {
-                using var doc = JsonDocument.Parse(miembros);
-                foreach (var m in doc.RootElement.EnumerateArray())
-                {
-                    if (m.TryGetProperty("level", out var n) && n.TryGetInt32(out int nivel))
-                    {
-                        if (nivel > mayor) mayor = nivel;
-                    }
-                }
-            }
-            catch (Exception) { return 0; }
-            return mayor;
+            foreach (var member in group.Members)
+                if (!MobSpawnManager.Roams(group.MapId, member.Id)) return false;
+            return true;
         }
 
         public static void Initialize()
         {
-            Cargar();
             Console.WriteLine($"[Dreams] {GruposDisponibles} groups to plant in the rooms; " +
                               $"{DreamData.Loot.Count} lines of dream loot.");
         }
@@ -1100,8 +1078,6 @@ namespace Jondo.Unity.Server.Managers
                                   long mapaDeVuelta, int casillaDeVuelta, int breed = 0,
                                   string? seed = null, bool training = false)
         {
-            Cargar();
-
             // Starting a new one throws away the previous one, which is what the client does on
             // confirming. It goes through Olvidar so that it takes the groups it left placed with it.
             Olvidar(characterId);
@@ -1197,8 +1173,6 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static void AnadirFranja(Sueno sueno)
         {
-            Cargar();
-
             if (sueno.Franja >= Bands) return;
             var dado = DiceOf(sueno, "rows", sueno.Franja + 1);
             var anchos = AnchosDeLasFilas(dado, FightRowsOf(sueno.Franja + 1));
@@ -1845,33 +1819,16 @@ namespace Jondo.Unity.Server.Managers
         private static void Add(Dictionary<SpellAspect, int> modifiers, SpellAspect aspect, int v)
             => modifiers[aspect] = (modifiers.TryGetValue(aspect, out int had) ? had : 0) + v;
 
-        private static readonly ConcurrentDictionary<int, bool> _bosses = new();
-
         /// <summary>
         /// Whether a monster is a boss: the value-4 bit of its template's m_flags. All 137 bosses
         /// of the dungeons carry it and 209 monsters of 5,134 do; it is the f4 of a monster of the
         /// bestiary, measured on the three that carry one.
         /// </summary>
         public static bool IsBoss(int monsterId)
-            => _bosses.GetOrAdd(monsterId, id =>
-            {
-                try
-                {
-                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
-                    connection.Open();
-                    using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                    command.Parameters.AddWithValue("$id", id);
-                    if (command.ExecuteScalar() is not string data) return false;
-                    using var doc = JsonDocument.Parse(data);
-                    return doc.RootElement.TryGetProperty("m_flags", out var flags)
-                           && flags.TryGetInt64(out long bits) && (bits & BossFlag) != 0;
-                }
-                catch (Exception)
-                {
-                    return false;
-                }
-            });
+        {
+            long bits = MonsterFlags.Of(monsterId);
+            return bits >= 0 && (bits & BossFlag) != 0;
+        }
 
         private const long BossFlag = 4;
 
@@ -2414,13 +2371,14 @@ namespace Jondo.Unity.Server.Managers
         private static void Poblar(Sueno sueno, Sala sala, Random dado, bool keepReward = false)
         {
             int nivel = sueno.Nivel;
-            var candidatos = new List<(int Id, long MapaId, int Casilla, int Nivel, string Miembros)>();
+            var groups = Monsters.Groups;
+            var candidatos = new List<MapMob>();
 
             for (int banda = 20; banda <= 200 && candidatos.Count == 0; banda += 40)
             {
-                foreach (var g in _grupos!)
+                foreach (var g in groups)
                 {
-                    if (Math.Abs(g.Nivel - nivel) <= banda) candidatos.Add(g);
+                    if (Math.Abs(g.Level - nivel) <= banda) candidatos.Add(g);
                 }
             }
             if (candidatos.Count == 0) return;
@@ -2428,11 +2386,11 @@ namespace Jondo.Unity.Server.Managers
             var elegido = candidatos[dado.Next(candidatos.Count)];
 
             sala.Grupo = elegido.Id;
-            sala.MapaId = elegido.MapaId;
-            sala.Casilla = elegido.Casilla;
+            sala.MapaId = elegido.MapId;
+            sala.Casilla = elegido.CellId;
 
             sala.Miembros.Clear();
-            sala.Miembros.AddRange(MiembrosDe(elegido.Miembros));
+            foreach (var member in elegido.Members) sala.Miembros.Add((member.Id, member.Grade));
 
             // A trial with its own enemies puts them in the group's place, as many as it had:
             // REVERSED's adventurers' scraps (DreamTrials).
@@ -2480,8 +2438,6 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static List<(int Monstruo, int Grado)> FinalWave(int wave, Random dado, DreamTrials.Trial? trial = null)
         {
-            Cargar();
-
             // A trial with its own enemies fights its waves with them, the late ones among them.
             if (trial is { Enemies.Count: > 0 })
             {
@@ -2496,16 +2452,16 @@ namespace Jondo.Unity.Server.Managers
             }
 
             var bosses = DungeonManager.All.Values.SelectMany(d => d.Bosses).Distinct().OrderBy(b => b).ToList();
-            var bounties = Bounties();
-            var strong = _strong ??= _grupos!.Where(g => g.Nivel >= 150).SelectMany(g => MiembrosDe(g.Miembros))
-                                             .Select(m => m.Monstruo).Distinct().ToList();
+            var pool = Monsters;
+            var bounties = pool.Bounties;
+            var strong = pool.Strong;
 
             int size = Math.Min(8, 4 + (wave - 1) / 2);
             int bossCount = Math.Min(3, 1 + (wave - 1) / 3);
             var members = new List<(int, int)>();
             for (int i = 0; i < bossCount && bosses.Count > 0; i++) members.Add((bosses[dado.Next(bosses.Count)], TopGrade));
-            if (wave % 2 == 1 && bounties.Count > 0) members.Add((bounties[dado.Next(bounties.Count)], TopGrade));
-            while (members.Count < size && strong.Count > 0) members.Add((strong[dado.Next(strong.Count)], TopGrade));
+            if (wave % 2 == 1 && bounties.Length > 0) members.Add((bounties[dado.Next(bounties.Length)], TopGrade));
+            while (members.Count < size && strong.Length > 0) members.Add((strong[dado.Next(strong.Length)], TopGrade));
             return members;
         }
 
@@ -2514,38 +2470,6 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The most a trial's own enemies put in a room, the size of the waves' largest.</summary>
         private const int MaxTrialGroup = 8;
-
-        private static List<int>? _bounties;
-
-        /// <summary>The monsters of the world's groups of level 150 and more, read once.</summary>
-        private static List<int>? _strong;
-
-        /// <summary>The wanted monsters: the templates with isBounty.</summary>
-        private static List<int> Bounties()
-        {
-            if (_bounties != null) return _bounties;
-            var found = new List<int>();
-            try
-            {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id, Data FROM MonsterTemplates ORDER BY Id;";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    using var doc = JsonDocument.Parse(reader.GetString(1));
-                    if (doc.RootElement.TryGetProperty("isBounty", out var b) && b.ValueKind == JsonValueKind.Number && b.GetInt32() != 0)
-                        found.Add(reader.GetInt32(0));
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Dreams] The wanted monsters could not be read: {ex.Message}");
-            }
-            _bounties = found;
-            return found;
-        }
 
         /// <summary>
         /// The dream's level -- its dreamer's and its monsters' -- in a band: "le niveau du

@@ -117,7 +117,7 @@ public sealed class ElectionTests : IAsyncLifetime
             await citizen.WaitForAsync("GovernmentNow");
             await citizen.SayAsync("OpinionRequest", WorldChannel, [1]);
             await citizen.WaitForAsync("GovernmentNow");
-            Assert.Equal(1, nations.Popularity(Bonta));
+            Assert.Equal(new NationSurvey(Bonta, 1, 1, 0), nations.Survey(Bonta));
 
             // The deputy asks for an alliance, and the other nation agrees; then it breaks it by itself.
             await citizen.SayAsync("DiplomacyChangeRequest", WorldChannel, new WireWriter().Int(sufokia).Byte(1).ToArray());

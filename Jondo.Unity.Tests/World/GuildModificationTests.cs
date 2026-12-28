@@ -46,8 +46,10 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("Jondo Nuevo", GuildStore.GuildOf(7101).Name);
 
             // The result travels as the founding's: nothing for done, the reason in f1 otherwise.
-            Assert.Empty(GuildHandler.BuildResult(GuildHandler.ResultOk));
-            Assert.Equal(new byte[] { 0x08, 0x03 }, GuildHandler.BuildResult(GuildHandler.ResultNameUsed));
+            Assert.Empty(GuildRequestTests.Payload(new Jondo.Unity.Protocol.Game.GuildCreationResultEvent(
+                Jondo.Unity.Protocol.Game.SocialGroupOperationResult.SocialGroupOperationOk)));
+            Assert.Equal(new byte[] { 0x08, 0x03 }, GuildRequestTests.Payload(new Jondo.Unity.Protocol.Game.GuildCreationResultEvent(
+                Jondo.Unity.Protocol.Game.SocialGroupOperationResult.SocialGroupErrorNameAlreadyExists)));
         }
 
         [Fact]
@@ -69,20 +71,20 @@ namespace Jondo.Unity.Tests.World
                     var potion = Equipment.All(pipe.Session).Single(i => i.Template == GuildHandler.RenamePotionTemplate);
 
                     // The editor in its name mode: jje { 3 }.
-                    Assert.True(await GuildHandler.TryUsePotionAsync(pipe.ToClient, potion));
+                    Assert.True(await GuildHandler.TryUsePotionAsync(pipe.Session, potion));
                     Assert.Equal(new byte[] { 0x18, 0x01 }, await Until(pipe, Op.Jje));
 
                     // Another guild's name is refused, and the editor stays with its potion.
-                    await GuildHandler.RenameAsync(pipe.ToClient, Jhv("Jondo Ajeno"));
-                    Assert.Equal(GuildHandler.BuildResult(GuildHandler.ResultNameUsed), await Until(pipe, Op.Jhq));
+                    await GuildHandler.RenameAsync(pipe.Session, new("Jondo Ajeno"));
+                    Assert.Equal(new byte[] { 8, 3 }, await Until(pipe, Op.Jhq));
 
-                    await GuildHandler.RenameAsync(pipe.ToClient, Jhv("Jondo Nuevo"));
+                    await GuildHandler.RenameAsync(pipe.Session, new("Jondo Nuevo"));
                     Assert.Empty(await Until(pipe, Op.Jhq));
                     Assert.Equal("Jondo Nuevo", GuildStore.ById(guild.Id).Name);
                     Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == GuildHandler.RenamePotionTemplate);
 
                     // Without a potion in use the editor's answer changes nothing.
-                    await GuildHandler.RenameAsync(pipe.ToClient, Jhv("Jondo Otro"));
+                    await GuildHandler.RenameAsync(pipe.Session, new("Jondo Otro"));
                     Assert.Equal("Jondo Nuevo", GuildStore.ById(guild.Id).Name);
                 }
             }
@@ -104,9 +106,6 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(1, NpcShops.PriceOf(GuildHandler.RenamePotionTemplate));
             NpcShops.Forget();
         }
-
-        private static byte[] Jhv(string name)
-            => ConnectionProtocol.Push(Op.Jhv, Pb.New().Bytes(1, System.Text.Encoding.UTF8.GetBytes(name)).Build());
 
         /// <summary>The next frame of that opcode, past whatever goes before it.</summary>
         private static async Task<byte[]> Until(ClientPipe pipe, string opcode)

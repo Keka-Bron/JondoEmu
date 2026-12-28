@@ -36,7 +36,10 @@ namespace Jondo.Unity.Server.Managers
         /// santuario. The walkable cell nearest the middle, beside the floor's machine if it is there.
         /// </remarks>
         /// <returns>The chests this call placed, which <see cref="Placed"/> then answers too.</returns>
-        public static IReadOnlyList<Placement> Place()
+        public static IReadOnlyList<Placement> Place() => Place(MapManager.GetNearestWalkableCell);
+
+        /// <param name="nearest">The cell to stand on that is nearest to another one, in a map.</param>
+        internal static IReadOnlyList<Placement> Place(Func<long, int, int> nearest)
         {
             var placed = new List<Placement>();
             foreach (var kind in Raids.All)
@@ -53,9 +56,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // Near the middle, and not on the floor's machine when it stands on the same map.
                 var machineCells = Luminomachines.Placed.Where(m => m.MapId == mapId).Select(m => m.Cell).ToHashSet();
-                int cell = MapManager.GetNearestWalkableCell(mapId, Handlers.TeleportHandler.MapCentre);
+                int cell = nearest(mapId, Handlers.TeleportHandler.MapCentre);
                 for (int step = 2; machineCells.Contains(cell) && step < 60; step += 2)
-                    cell = MapManager.GetNearestWalkableCell(mapId, Handlers.TeleportHandler.MapCentre + step);
+                    cell = nearest(mapId, Handlers.TeleportHandler.MapCentre + step);
                 placed.Add(new Placement(kind.Id, subArea, mapId, cell));
             }
 

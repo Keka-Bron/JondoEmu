@@ -11,6 +11,30 @@ public readonly record struct Ground(short Altitude, byte Height, bool Hollow, s
     public bool SeenThrough { get; init; }
 
     public bool Walkable => !Hollow && Cost != Blocked;
+
+    /// <summary>How much anybody climbs or drops in one step, and how much room there has to be over its cell (eKt.bvd and bcb of the client).</summary>
+    public const int Climb = 4, Tall = 6;
+
+    /// <summary>Between two floors with this mark a step may be of any height.</summary>
+    private const short AnyStep = 64;
+
+    /// <summary>Whether one step goes from a floor of a cell to a floor of the next one: what the client lets its player do (Sr.a of the client).</summary>
+    /// <param name="here">All the floors of the first cell, and all those of the second in <paramref name="there"/>.</param>
+    public static bool IsStep(IReadOnlyList<Ground> here, Ground from, IReadOnlyList<Ground> there, Ground to)
+    {
+        if (!to.Walkable || Math.Abs(to.Altitude - from.Altitude) > Climb && (from.Properties & to.Properties & AnyStep) == 0)
+            return false;
+        return IsOpen(there, to.Altitude, Math.Max(to.Altitude, from.Altitude) + Tall) && (to.Altitude <= from.Altitude || IsOpen(here, from.Altitude, to.Altitude + Tall));
+    }
+
+    /// <summary>Whether nothing solid hangs over a floor lower than some altitude.</summary>
+    private static bool IsOpen(IReadOnlyList<Ground> floors, short over, int upTo)
+    {
+        foreach (Ground each in floors)
+            if (each.Altitude > over && !each.Hollow && each.Altitude - each.Height < upTo)
+                return false;
+        return true;
+    }
 }
 
 /// <summary>

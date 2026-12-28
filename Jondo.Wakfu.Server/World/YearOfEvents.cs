@@ -3,7 +3,7 @@ namespace Jondo.Wakfu.Server.World;
 /// <summary>
 /// The year in which what the game gives by dates happens. The client has them written with their year, from January of
 /// 2026 to January of 2027: the six seasons of two months, each with its quests, its shop and its wanted ones, and the
-/// presents of Kwismas, one more each day. Automatic time follows the real date. Replay is opt-in.
+/// presents of Kwismas, one more each day. Later on the same year goes round again.
 /// </summary>
 public static class YearOfEvents
 {
@@ -21,7 +21,6 @@ public static class YearOfEvents
     /// <summary>The date the world goes by. Where it is held days go by too, round and round, for much changes every day.</summary>
     public static DateTime At(DateTime now, WakfuCalendar held)
     {
-        if (held == WakfuCalendar.Auto) return now;
         DateTime day = InTheYear(now);
         switch (held)
         {

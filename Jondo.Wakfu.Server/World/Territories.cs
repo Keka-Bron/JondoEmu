@@ -11,8 +11,8 @@ public sealed class Territories
     /// <summary>How many monsters go together on average, for as many as a protector wants to become groups.</summary>
     private const int Together = 3;
 
-    /// <summary>The levels from which groups are of three and of four at most.</summary>
-    private const int OfThree = 10, OfFour = 30;
+    /// <summary>Ours: the levels from which groups are of four and of six at most; they are of three before.</summary>
+    private const int OfFour = 10, OfSix = 25;
 
     /// <summary>Whoever is this much above the lowest of its family is another boss of its dungeon.</summary>
     private const int SameKindOfLevel = 12;
@@ -57,11 +57,11 @@ public sealed class Territories
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>
         {
             Monster[] kinds = KindsOf(wanted.Family);
-            int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfThree => 2, < OfFour => 3, _ => 4 };
+            int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfFour => 3, < OfSix => 4, _ => 6 };
             int groups = Math.Max(wanted.Fewest, wanted.Most / 2) / Together;
             return new MonsterArea(world, territory.Protector.X, territory.Protector.Y, 0, kinds.Length == 0 ? 0 : groups, [.. kinds.Select(kind => kind.Id)])
             {
-                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Smallest = most > 2 ? 2 : 1, Biggest = most, Ground = territory.Ground,
+                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Smallest = most > 3 ? 2 : 1, Biggest = most, Ground = territory.Ground,
             };
         }).Where(area => area.Groups > 0)),
     ];

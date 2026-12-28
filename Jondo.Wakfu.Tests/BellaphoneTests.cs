@@ -12,8 +12,8 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The Bellaphone: the dragon it follows, its Bellaura and the charges it gathers, out of the client's own tables.</summary>
 public sealed class BellaphoneTests
 {
-    private const int Candela = 8644, Isthmus = 8650, Nascent = 8657, Xylem = 8652;
-    private const int Emerald = 1, Crimson = 3, Charge = 9420, CrimsonAura = 2181, CrimsonBlessing = 9422, EmeraldBlessing = 9421;
+    private const int Candela = 8644, Isthmus = 8650, Nascent = 8657, Xylem = 8652, Chillgust = 8653, Lagoon = 8648;
+    private const int Emerald = 1, Turquoise = 2, Crimson = 3, Charge = 9420, CrimsonAura = 2181, CrimsonBlessing = 9422, EmeraldBlessing = 9421;
 
     /// <summary>One on its own against two, two and five cells away, with its fight begun and in its first turn.</summary>
     private sealed class Stage
@@ -71,6 +71,8 @@ public sealed class BellaphoneTests
         public void Save(long characterId, Build build) { }
         public void Delete(long characterId, int index) { }
         public void Use(long characterId, int index) { }
+        public int? Before(long characterId) => null;
+        public void Remember(long characterId, int? index) { }
     }
 
     [Fact]
@@ -168,5 +170,40 @@ public sealed class BellaphoneTests
         Assert.Equal(new Cell(-1, 0, 0), stage.Near.Cell); // it was on that side of the cell too
         Assert.True(stage.Near.Health < 5000);
         Assert.Null(stage.Me.InState(CrimsonBlessing));
+    }
+
+    /// <summary>The state of the lineage changes the whole cast of the spell: what it costs and how many times it goes in a turn.</summary>
+    [Theory]
+    [InlineData(0, 2, 1)]
+    [InlineData(1, 1, 2)]
+    public void Chillgust_costs_less_and_goes_twice_from_the_intermediate_emerald_lineage_on(int level, int cost, int times)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var stage = new Stage(folder, Emerald, level);
+        for (int cast = 1; cast <= 3; cast++)
+        {
+            int before = stage.Me.ActionPoints;
+            Assert.Equal(cast <= times, stage.Cast(Chillgust, 0, 3 * cast));
+            Assert.Equal(cast <= times ? cost : 0, before - stage.Me.ActionPoints);
+            Assert.Equal(new Cell(0, 3 * Math.Min(cast, times), 0), stage.Me.Cell);
+        }
+    }
+
+    /// <summary>From the improved turquoise lineage on, Lagoon goes for the cross of cells around its own.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Lagoon_reaches_those_beside_its_target_from_the_improved_turquoise_lineage_on(int level, bool reaches)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var stage = new Stage(folder, Turquoise, level);
+        stage.Far.Cell = new Cell(3, 0, 0);
+        int charges = stage.Charges;
+        Assert.True(stage.Cast(Lagoon, 2, 0));
+        Assert.True(stage.Near.Health < 5000);
+        Assert.Equal(reaches, stage.Far.Health < 5000);
+        Assert.Equal(charges + 4, stage.Charges);        // its four action points, spent in the Bellaura
     }
 }

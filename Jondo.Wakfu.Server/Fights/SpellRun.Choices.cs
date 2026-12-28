@@ -22,7 +22,7 @@ internal sealed partial class SpellRun
     // just to find out, or consume chance rolls while planning.
     internal bool CanAffect(Fighter caster, Fighter enemy)
     {
-        var aim = new Scene(caster, enemy.Cell, null, spell.Level, Facing: Fight.Towards(caster.Cell, enemy.Cell));
+        var aim = new Scene(caster, fight.NearestOf(enemy, caster.Cell), null, spell.Level, Facing: Fight.Towards(caster.Cell, enemy.Cell));
         Dictionary<int, int> granted = [];
         return spell.Effects.Any(effect => Useful(effect, aim, Deepest));
 

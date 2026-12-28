@@ -17,6 +17,17 @@ public sealed class PreviewCatalogTests
     }
 
     [Fact]
+    public void Offers_hold_what_the_client_knows_and_never_give_back_more_than_they_cost()
+    {
+        foreach (var offer in PreviewCatalog.Offers.Where(offer => offer.Reload == 0))
+            Assert.True(offer.Ogrines >= 0 && offer.Bonus + 3000 * offer.Stones <= offer.Ogrines, offer.Key);
+        if (MapTests.Client is not { } client)
+            return;
+        var book = new Jondo.Wakfu.Server.Data.ItemBook(client);
+        Assert.All(PreviewCatalog.Offers.SelectMany(offer => offer.Contents), item => Assert.True(book.Items.ContainsKey(item[0]) && item[1] > 0, $"item {item[0]}"));
+    }
+
+    [Fact]
     public void Every_category_has_its_expected_size_and_every_offer_is_listed()
     {
         int[] counts = [9, 16, 6, 11, 9, 37, 135, 13, 248, 166, 29, 65, 91, 5];

@@ -29,6 +29,19 @@ public sealed class FightToldTests
 
     private const int Header = 4 + 4 + 4, State = 5, Inner = 21;
 
+    /// <summary>The client asks for them before it lets go a spell that wants a glyph with that state near.</summary>
+    [Fact]
+    public void The_states_of_what_lies_on_the_ground_are_told()
+    {
+        var state = new SpellState(8, MaxLevel: 50) { Turns = new PerLevel(-1, 0) };
+        SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 5) with { Turns = new PerLevel(2, 0) };
+        SpellEffect marks = Does(EffectAction.PutState, EffectTargets.InArea | EffectTargets.EffectArea, 8, 40, -1) with { Criterion = "IsOwnSpecificArea(5)" };
+        FightSpell spell = Spell(left, marks) with { AreaOf = _ => new GroundArea(5, "GLYPH") { Shape = AreaShape.Cross, Size = [1], Times = -1 }, StateOf = _ => state };
+        var (fight, me, _, _, told) = Heard(spell);
+        fight.Cast(me, spell, new Cell(me.Cell.X + 1, me.Cell.Y, 0));
+        Assert.Contains(told.OfType<EffectApplication>(), each => each.Effect.TargetId == Assert.Single(fight.Zones).Body.Id && each.Effect.Kind == EffectAction.State);
+    }
+
     /// <summary>Two against two on flat ground, with all that is told from then on.</summary>
     private static (Fight Fight, Fighter Me, Fighter Friend, Fighter Foe, List<IToClient> Told) Heard(params FightSpell[] spells)
     {

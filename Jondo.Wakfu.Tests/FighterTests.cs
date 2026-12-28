@@ -98,7 +98,7 @@ public sealed class FighterTests
     [Fact]
     public void Only_a_player_can_be_raised()
     {
-        FightSpell kills = Spell(Does(EffectAction.Kill, Anybody)), raises = Spell(Does(EffectAction.Raise, Anybody, 30)) with { Uid = 2, Id = 2 };
+        FightSpell kills = Spell(Does(EffectAction.KnockOut, Anybody)), raises = Spell(Does(EffectAction.Raise, Anybody, 30)) with { Uid = 2, Id = 2 };
         var (fight, me, one, other) = Met(kills, (1, 0), (4, 0), kind: ActorKind.Player);
         fight.Cast(me, kills, one.Cell);
         Assert.False(one.Alive);

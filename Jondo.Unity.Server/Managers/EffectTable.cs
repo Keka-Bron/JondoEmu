@@ -82,7 +82,10 @@ namespace Jondo.Unity.Server.Managers
                     int bonus = reader.IsDBNull(2) ? 1 : reader.GetInt32(2);
                     // Zero describes an action (for example a weapon's AP cost), not a bonus.
                     if (bonus == 0) continue;
-                    _byId[reader.GetInt32(0)] = new Effect(characteristic, bonus < 0 ? -1 : 1);
+                    int sign = bonus < 0 ? -1 : 1;
+                    // A resistance bonus lowers the sheet's damage taken multiplier.
+                    if (DamagePercentages.IsTaken(characteristic)) sign = -sign;
+                    _byId[reader.GetInt32(0)] = new Effect(characteristic, sign);
                 }
 
                 Console.WriteLine($"[EffectTable] {_byId.Count} effects that move a characteristic.");

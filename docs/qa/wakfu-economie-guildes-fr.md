@@ -38,7 +38,7 @@ Tests dans `GuildEconomyTests` et `GuildTests`. [MethodWakfu](https://methodwakf
 
 ## Ateliers et inventaire
 
-20. **Fabrication.** Regrouper les besoins par ingrédient, vérifier toutes les piles avant prélèvement et distinguer un jet raté d’une transaction invalide.
+20. **Fabrication.** Regrouper les besoins par ingrédient, vérifier toutes les piles avant prélèvement, objets verrouillés compris (le client l’annonce), et distinguer un jet raté d’une transaction invalide.
 21. **Recettes de quête.** Traiter ingrédients et résultats personnels, partagés et ordinaires ensemble. Réutiliser la place libérée ou mettre le surplus en attente.
 22. **Croupiers.** Vérifier machine, personnage, quantités, jetons et kamas avant de créditer le produit. Le produit reçu ne peut pas financer son propre achat.
 23. **Recyclage.** Contrôler le lot avant destruction, protéger les objets exclus et réserver les 20 % d’éclats supplémentaires aux équipements à châsses non révélées.

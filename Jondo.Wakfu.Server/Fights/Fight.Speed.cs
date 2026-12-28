@@ -31,7 +31,7 @@ public sealed partial class Fight
     private FighterTurnEnd TurnEndOf(Fighter fighter)
     {
         var end = new FighterTurnEnd(Id, NextNumber(), fighter.Id);
-        if (_skippingTurn || IsGame || _lesson > 0 || Bonuses.Count == 0 || fighter.Who is not { Kind: ActorKind.Player, Client: { } player } || _absent.ContainsKey(player))
+        if (_skippingTurn || IsGame || Bonuses.Count == 0 || fighter.Who is not { Kind: ActorKind.Player, Client: { } player } || _absent.ContainsKey(player))
             return end;
         TimeSpan taken = _clock.GetElapsedTime(_turnBegan);
         int before = _speed.GetValueOrDefault(fighter.Id).Points, points = taken < FastTurn ? PointsOfFastTurn : PointsOfTurn;
@@ -42,7 +42,7 @@ public sealed partial class Fight
     private void OfferBonus(Fighter fighter)
     {
         if (_speed.GetValueOrDefault(fighter.Id).Chooses)
-            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)OneTurn.TotalMilliseconds), only: fighter.Who.Client);
+            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)_turnTime.TotalMilliseconds), only: fighter.Who.Client);
     }
 
     /// <param name="bonus">The one it takes, or <see cref="SpeedBonusTaken.None"/>.</param>

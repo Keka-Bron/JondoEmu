@@ -84,7 +84,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (gained > 0) Energy.Set(character, energy + gained);
 
-            bool levelled = await CharacterRewards.GiveExperienceAsync(stream, experience, serverBonus: false);
+            bool levelled = await CharacterRewards.GiveExperienceAsync(stream,
+                SecondaryCharacters.WithMultiplier(experience, me), serverBonus: false);
             if (life > 0)
                 await session.SendAsync(new LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
             if (gained > 0)

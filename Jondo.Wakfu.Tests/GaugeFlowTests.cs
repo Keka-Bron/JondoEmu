@@ -283,7 +283,7 @@ public sealed class GaugeFlowTests
         enemy.SetHealth(100_000_000, true);
         new SpellRun(fight, Spell(Does(EffectAction.SetHealth, Enemy, 60, 0, 1))).Go(me, enemy.Cell);
         Assert.Equal(60_000_000, enemy.Health);
-        fight.Kill(me, enemy, Does(EffectAction.Kill, Enemy));
+        fight.Kill(me, enemy, Does(EffectAction.KnockOut, Enemy));
         new SpellRun(fight, Spell(Does(EffectAction.Raise, EffectTargets.Anybody, 40))).Go(me, enemy.Cell);
         Assert.Equal(40_000_000, enemy.Health);
     }

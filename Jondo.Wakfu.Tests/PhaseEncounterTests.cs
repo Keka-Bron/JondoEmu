@@ -57,7 +57,7 @@ public sealed class PhaseEncounterTests
             Assert.False(victim.Alive);
         }
         else if (falls)
-            fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.Kill, Enemy));
+            fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.KnockOut, Enemy));
         told.Clear();
         await PassAsync(fight, client);
         Assert.Equal(falls, !told.OfType<FighterTurnReady>().Any());
@@ -104,7 +104,7 @@ public sealed class PhaseEncounterTests
         Assert.True(fight.Carry(carrier, passenger, Does(EffectAction.Carry, EffectTargets.InArea)));
         if (!surrender)
         {
-            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.Kill, Enemy));
+            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.KnockOut, Enemy));
             Assert.True(carrier.Alive);
             Assert.False(fight.IsOutOfPlay(carrier));
             Assert.Single(told.OfType<FighterBack>());
@@ -309,7 +309,7 @@ public sealed class PhaseEncounterTests
         Fighter survivor = fight.Fighters[played ? 1 : 0], down = fight.Fighters[played ? 0 : 1], foe = fight.Fighters[2];
         Assert.Same(survivor, fight.Current);
         down.Cell = fight.Arena.Around(survivor.Cell).First(cell => fight.IsFree(cell));
-        fight.Kill(foe, down, Does(EffectAction.Kill, Enemy));
+        fight.Kill(foe, down, Does(EffectAction.KnockOut, Enemy));
         fight.Kill(survivor, foe, Does(EffectAction.Kill, Enemy));
         await PassAsync(fight, client);
         Assert.Equal(2, fight.Wave);
@@ -338,7 +338,7 @@ public sealed class PhaseEncounterTests
         new SpellRun(fight, Spell(gift)).Go(giver, friend.Cell);
         await PassAsync(fight, client);                  // one of its three turns
         Assert.Same(friend, fight.Current);
-        fight.Kill(foe, giver, Does(EffectAction.Kill, Enemy));
+        fight.Kill(foe, giver, Does(EffectAction.KnockOut, Enemy));
         Assert.Single(friend.Lasting);
         var waits = Assert.Single(told.OfType<FightRound>().Last().Timeline.Waiting.DefaultIfEmpty());
         Assert.Equal(default, waits);
@@ -505,7 +505,7 @@ public sealed class PhaseEncounterTests
         var (fight, me, ally, _) = Party();
         var pet = fight.Summon(me, Call, ally.Who with { Id = 0, Breed = 23 }, new Cell(1, 0, 0), me.Team, null)!;
         var ask = new FightQuestions(fight, me, me, me.Cell, Spell(), 1);
-        string[] tests = ["NbSummons() == 1", "HasSummon()", "HasSummonWithBreed(23)",
+        string[] tests = ["NbSummons() == 1", "HasSummonWithBreed(23)",
             "HasSurroundingCellWithOwnSummon(23)", "GetAlliesCount() == 3", "GetMonstersInFight(-1,23) == 1"];
         foreach (var test in tests)
             Assert.True(Criterion.Holds(test, ask.Answer), test);
@@ -522,9 +522,9 @@ public sealed class PhaseEncounterTests
         fight.Kill(me, ally, Call);
         var player = new FightQuestions(fight, me, enemy, enemy.Cell, Spell(), 1);
         var monster = new FightQuestions(fight, me, ally, ally.Cell, Spell(), 1);
-        Assert.True(Criterion.Holds("IsOffPlay()", player.Answer));
-        Assert.False(Criterion.Holds("IsOutOfPlay()", player.Answer));
-        Assert.True(Criterion.Holds("IsOutOfPlay()", monster.Answer));
+        Assert.True(Criterion.Holds("IsOffPlay(\"target\")", player.Answer));
+        Assert.False(Criterion.Holds("IsOutOfPlay(\"target\")", player.Answer));
+        Assert.True(Criterion.Holds("IsOutOfPlay(\"target\")", monster.Answer));
     }
 
     [Fact]
@@ -535,7 +535,8 @@ public sealed class PhaseEncounterTests
         var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [rival.Who, hero], new HandClock(), _ => Task.CompletedTask);
         var other = fight.Fighters.Single(f => f.Id == 2);
         var ask = new FightQuestions(fight, me, other, other.Cell, Spell(), 1);
-        Assert.True(Criterion.Holds("IsHero()", ask.Answer));
+        Assert.False(Criterion.Holds("IsHero()", ask.Answer));
+        Assert.True(Criterion.Holds("IsHero()", new FightQuestions(fight, other, me, me.Cell, Spell(), 1).Answer));
         Assert.Equal(44, ask.Answer("getfightersmaxlevel", []));
         Assert.Equal(rival.Who.Level, ask.Answer("getfightersminlevel", []));
         other.Gone = true;

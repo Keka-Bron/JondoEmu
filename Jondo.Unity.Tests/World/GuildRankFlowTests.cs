@@ -86,9 +86,7 @@ public sealed class GuildRankFlowTests : IDisposable
         await GuildHandler.SendGuildToOwnerAsync(pipe.Session, guild).WaitAsync(TimeSpan.FromSeconds(5));
         var snapshot = await NextRanksAsync(pipe);
         Assert.Equal("Custom member", Assert.Single(snapshot.Ranks, rank => rank.Id == custom.Id).Name);
-        // Joining remains a legacy packet; check its position without decoding it back
-        // into a semantic rank snapshot or using its fields as server expectations.
-        Assert.Equal(ConnectionProtocol.Push(Op.Jgw, GuildProtocol.BuildGuildJoined(guild, custom.Id)), await PacketAsync(pipe));
+        Assert.Equal(custom.Id, Assert.IsType<GuildJoinedEvent>(Codec.Decode(await PacketAsync(pipe)).Content).RankId);
         Assert.IsType<GuildMembersEvent>(Codec.Decode(await PacketAsync(pipe)).Content);
         Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(await PacketAsync(pipe)).Content);
         await pipe.Quiet();
@@ -115,8 +113,7 @@ public sealed class GuildRankFlowTests : IDisposable
         {
             using var context = SessionContext.Push(leader);
             using var turn = await leader.EnterTurnAsync();
-            await GuildHandler.AnswerApplicationAsync(null!, ConnectionProtocol.Push(Op.Jlt,
-                Pb.New().Var(1, 1).Var(2, Member).Build())).WaitAsync(TimeSpan.FromSeconds(5));
+            await GuildHandler.AnswerApplicationAsync(leader, new(true, Member)).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Same(leader, SessionContext.Actual);
             var snapshot = Assert.IsType<GuildRanksEvent>(Codec.Decode(memberPackets[1]).Content);
             var received = Assert.Single(snapshot.Ranks, rank => rank.Id == GuildStore.RankNewcomer);
@@ -124,16 +121,19 @@ public sealed class GuildRankFlowTests : IDisposable
             Assert.Equal(91_002, received.OrderAndGfx!.GfxId);
             Assert.Equal(new[] { 128 }, received.PrivateInformation!.Rights);
             Assert.Contains(snapshot.Ranks, rank => rank.Id == extra.Id);
-            Assert.Equal(ConnectionProtocol.Push(Op.Jgw, GuildProtocol.BuildGuildJoined(guild, GuildStore.RankNewcomer)), memberPackets[2]);
+            Assert.Equal(GuildStore.RankNewcomer, Assert.IsType<GuildJoinedEvent>(Codec.Decode(memberPackets[2]).Content).RankId);
             Assert.DoesNotContain(leaderPackets, IsRanks);
             Assert.Single(memberPackets, IsRanks);
             Assert.Collection(leaderCodec.Encoded,
                 frame => Assert.IsType<GuildMembersEvent>(frame.Content),
                 frame => Assert.IsType<GuildGeneralInformationEvent>(frame.Content));
             Assert.Collection(memberCodec.Encoded,
+                frame => Assert.IsType<GuildApplicationAnswerEvent>(frame.Content),
                 frame => Assert.IsType<GuildRanksEvent>(frame.Content),
+                frame => Assert.IsType<GuildJoinedEvent>(frame.Content),
                 frame => Assert.IsType<GuildMembersEvent>(frame.Content),
-                frame => Assert.IsType<GuildGeneralInformationEvent>(frame.Content));
+                frame => Assert.IsType<GuildGeneralInformationEvent>(frame.Content),
+                frame => Assert.IsType<GuildInvitationStateRecruitedEvent>(frame.Content));
             Assert.Equal(guild.Id, GuildStore.GuildOf(Member)!.Id);
         }
         finally
@@ -151,33 +151,28 @@ public sealed class GuildRankFlowTests : IDisposable
         await using var pipe = await ClientPipe.OpenAsync(8_194_104, Leader, 8_194_204);
         using var context = SessionContext.Push(pipe.Session);
         using var turn = await pipe.Session.EnterTurnAsync();
-        await GuildHandler.RanksAsync(pipe.ToClient, []);
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRanksRequest());
         Assert.Equal("Original", Rank(await NextRanksAsync(pipe), custom.Id).Name);
 
-        await GuildHandler.EditRankAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jct,
-            Pb.New().Msg(1, Pb.New().Str(2, "Edited").Msg(4, Pb.New()).Var(5, custom.Id)).Build()));
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRankUpdateRequest(new("Edited", null, new(0, 0), custom.Id)));
         var edited = Rank(await NextRanksAsync(pipe), custom.Id);
         Assert.Equal("Edited", edited.Name);
         Assert.Equal(91_001, edited.OrderAndGfx!.GfxId); // captured empty graphic block retains the icon
 
-        await GuildHandler.UpdateRanksAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jcu,
-            Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Var(2, 91_005).Var(3, 0)).Var(5, custom.Id)).Build()));
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRankUpdateAllRequest([new("", null, new(91_005, 0), custom.Id)]));
         Assert.Equal(new RankInformationOrderAndGfx(91_005, 0), Rank(await NextRanksAsync(pipe), custom.Id).OrderAndGfx);
 
-        await GuildHandler.SetRightsAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jck,
-            Pb.New().Packed(1, new long[] { 128, 257, 128 }).Var(2, custom.Id).Build()));
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRightsUpdateRequest([128, 257, 128], custom.Id));
         var permissions = Rank(await NextRanksAsync(pipe), custom.Id).PrivateInformation!;
         Assert.True(permissions.Modifiable);
         Assert.Equal(new[] { 128, 257, 128 }, permissions.Rights);
 
-        await GuildHandler.CreateRankAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jcv,
-            Pb.New().Var(1, 2).Str(4, "Created").Var(5, 91_006).Build()));
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRankCreateRequest(2, "Created", 91_006));
         var created = Assert.Single((await NextRanksAsync(pipe)).Ranks, rank => rank.Name == "Created");
         Assert.Equal(new RankInformationOrderAndGfx(91_006, 2), created.OrderAndGfx);
         Assert.Empty(created.PrivateInformation!.Rights);
 
-        await GuildHandler.DeleteRankAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jcn,
-            Pb.New().Var(1, created.Id).Var(2, GuildStore.RankNewcomer).Build()));
+        await GuildRequestTests.Dispatch(pipe.Session, new GuildRankRemoveRequest(created.Id, GuildStore.RankNewcomer));
         Assert.DoesNotContain((await NextRanksAsync(pipe)).Ranks, rank => rank.Id == created.Id);
         await pipe.Quiet();
     }
@@ -232,8 +227,7 @@ public sealed class GuildRankFlowTests : IDisposable
         trigger.ExecuteNonQuery();
         await using var pipe = await ClientPipe.OpenAsync(8_194_105, Leader, 8_194_205);
         using var context = SessionContext.Push(pipe.Session);
-        await Assert.ThrowsAsync<SqliteException>(() => GuildHandler.SetRightsAsync(pipe.ToClient,
-            ConnectionProtocol.Push(Op.Jck, Pb.New().Packed(1, new long[] { 128, 257 }).Var(2, custom.Id).Build())));
+        await Assert.ThrowsAsync<SqliteException>(() => GuildHandler.SetRightsAsync(pipe.Session, new([128, 257], custom.Id)));
         Assert.Empty(Rank(GuildRankService.Live.Snapshot(guild.Id), custom.Id).PrivateInformation!.Rights);
         await pipe.Quiet();
     }

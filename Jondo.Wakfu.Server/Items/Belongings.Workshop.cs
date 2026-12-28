@@ -46,9 +46,6 @@ public sealed partial class Belongings
         return true;
     }
 
-    internal int Available(int kind) => ForQuests(kind) != null ? Count(kind)
-        : Carried.Where(i => i.Kind == kind && !i.Locked).Sum(i => i.Quantity);
-
     // Stage a single craft. Shared quest ingredients, freed slots, results and
     // overflow must either all be durable or all remain as they were.
     internal bool Manufacture(IReadOnlyDictionary<int, int> ingredients, IReadOnlyList<(int Item, int Quantity)> products,
@@ -78,7 +75,7 @@ public sealed partial class Belongings
         }
         foreach (var (kind, count) in ingredients)
         {
-            if (count <= 0 || preview.Available(kind) < count)
+            if (count <= 0 || preview.Count(kind) < count)
                 return false;
             if (ForQuests(kind) != null)
             {
@@ -88,7 +85,8 @@ public sealed partial class Belongings
                 continue;
             }
             int left = count;
-            foreach (var item in preview.Carried.Where(i => i.Kind == kind && !i.Locked).OrderBy(i => i.Quantity).ToArray())
+            // What is locked can be used up as well, by the client's own words, after the rest.
+            foreach (var item in preview.Carried.Where(i => i.Kind == kind).OrderBy(i => i.Locked).ThenBy(i => i.Quantity).ToArray())
             {
                 int amount = Math.Min(left, item.Quantity);
                 news.AddRange(preview.Remove(item.Uid, amount));

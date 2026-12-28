@@ -86,7 +86,7 @@ public sealed class GroundTests
     [Fact]
     public void The_pupil_can_jump_onto_the_destination_before_swapping_the_bag_onto_it()
     {
-        var row = new GroundArea(1807, "GLYPH") { Shape = AreaShape.Point, SetOffBy = [ComesIn], Times = 1, Effects = [9] };
+        var row = new GroundArea(1807, "GLYPH") { Shape = AreaShape.Point, SetOffBy = [ComesIn], Times = 1, Effects = [9], Properties = [1] };   // as the client's row, which spares friends
         var spell = Leaves(row, 3, Does(EffectKind.FireDamage, EffectTargets.InArea, 25));
         var (fight, me, bag, _) = Met(spell, (1, 0), (9, 0));
         bag.Lasting.Add(new Lasting(1, Does(EffectAction.PutState, Enemy, 8011), me, bag, -1) { State = new SpellState(8011, 4), Level = 4 });

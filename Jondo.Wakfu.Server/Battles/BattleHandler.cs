@@ -91,7 +91,7 @@ public sealed partial class BattleHandler(
         HashSet<int> open = [.. _entrances.Values.Select(each => each.Protector.Id)];
         _lands = [.. all.Where(each => each.Fields.Count > 0 && each.Levels.Count > 0).SelectMany(each => byPlace[each.Place].Where(protector => open.Contains(protector.Id)).Take(1).Select(protector => (each, protector)))];
         foreach (long entrance in _entrances.Keys)
-            scenery.Changed[entrance] = StateOf(entrance);
+            scenery.Changed[(entrance, 0)] = StateOf(entrance);
         Plan();
         _going = GoOnAsync();
     }
@@ -240,7 +240,7 @@ public sealed partial class BattleHandler(
     {
         foreach (var (entrance, (world, _)) in _entrances.Where(each => each.Value.Protector.Id == battle.Protector.Id))
         {
-            ElementState now = scenery.Changed[entrance] = StateOf(entrance);
+            ElementState now = scenery.Changed[(entrance, 0)] = StateOf(entrance);
             await ToAllAsync(new ElementChanges(now), client => client.Character?.Place is { Copy: 0 } place && place.World == world);
         }
 

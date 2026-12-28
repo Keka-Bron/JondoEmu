@@ -35,7 +35,7 @@ public sealed class ActionContextTests
     {
         var (fight, me, _, _) = Party();
         var wait = Listen(FightEvent.AfterCast) with
-            { Criterion = "GetTriggeringEffectTarget() == 0 and GetTriggeringEffectTargetBreedId() == 0" };
+            { Criterion = "GetTriggeringEffectTarget() == -1 and GetTriggeringEffectTargetBreedId() == -1" };
         new SpellRun(fight, Watch(wait, Mark)).Stand(me);
         Assert.True(fight.Cast(me, Spell(), new Cell(1, 0, 0)));
         Assert.Equal(97, me.Health);

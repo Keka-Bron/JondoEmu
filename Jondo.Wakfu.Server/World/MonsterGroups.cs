@@ -79,11 +79,20 @@ public sealed class MonsterGroups : IAsyncDisposable
     public Territories? Territories { get; init; }
 
     /// <summary>Those that somebody at a place could meet, in its own copy of the world.</summary>
-    internal IReadOnlyList<MonsterGroup> With(Place place)
+    internal IReadOnlyList<MonsterGroup> With(Place place, bool fighting = false)
     {
         lock (_gate)
-            return [.. Living.Where(group => !group.Fighting && group.Middle.IsWith(place))];
+            return [.. Living.Where(group => (fighting || !group.Fighting) && group.Middle.IsWith(place))];
     }
+
+    /// <summary>Whether the monsters of a world wait for the step of a story each player is at: then each party has its own.</summary>
+    public bool IsOfAStory(long world) => _areas[world].Any(area => area.When.Length > 0 || area.Ally > 0);
+
+    public Monster? KindOf(int kind) => _kinds.GetValueOrDefault(kind);
+
+    /// <summary>Told of a group that is gone for good, and of a copy of a world that is.</summary>
+    public Func<MonsterGroup, Task> Beaten { get; set; } = _ => Task.CompletedTask;
+    public Action<long, long> Dropped { get; set; } = (_, _) => { };
 
     /// <summary>The group of a monster somebody wants to attack; null when it is no monster of ours or it is taken.</summary>
     public MonsterGroup? OfActor(long actorId) => OfActor(actorId, fallen: false);
@@ -96,7 +105,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>Ours: how long the bodies of those beaten are there.</summary>
-    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan Lying = TimeSpan.FromMinutes(5);
 
     /// <summary>The bodies of a group that was beaten stay where it was for a while, if there is anything to get of them.</summary>
     public async Task LeaveBodiesAsync(MonsterGroup beaten)
@@ -213,14 +222,14 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>It is gone for good; after a while another one comes to the same area, but not in a copy of a world.</summary>
-    public Task BeatenAsync(MonsterGroup group)
+    public async Task BeatenAsync(MonsterGroup group)
     {
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
             if (group.LivingId != 0 && _groups.Contains(group)) LivingStore?.RemoveLiving(group.LivingId);
             if (!_groups.Remove(group))
-                return Task.CompletedTask;
+                return;
             Hide(group, news);
             foreach (WorldMonster monster in group.Monsters)
                 _byActor.Remove(monster.Id);
@@ -228,7 +237,9 @@ public sealed class MonsterGroups : IAsyncDisposable
 
         if (group.Middle.Copy == 0 && !group.Area.Passing && group.BodiesOf is null)
             _ = ComeBackAsync(group.Area);
-        return Population.TellAsync(news);
+        await Population.TellAsync(news);
+        if (group.BodiesOf is null)
+            await Beaten(group);
     }
 
     /// <summary>Tells whoever sees a monster that there is nothing else to get of it.</summary>
@@ -242,7 +253,13 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
-        monster.Trapped ? monster.Kind.Collects.Where(collect => collect.Dead == monster.Fallen).Select(collect => new MonsterOffers(monster.Id, collect.Id, Still: false)) : [];
+        TakenOf(monster).Select(collect => new MonsterOffers(monster.Id, collect, Still: false));
+
+    private static int[] TakenOf(WorldMonster monster)
+    {
+        lock (monster)
+            return [.. monster.Taken];
+    }
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public int Count(long world, IReadOnlyCollection<int> kinds)
@@ -420,7 +437,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         foreach (var (old, _) in _empty.Where(each => each.Value + Kept < _clock.GetUtcNow()).ToList())
             Drop(old);
         if (copy == 0) RestoreLiving(world);
-        foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world) ?? []).Concat(Territories?.AreasOf(world) ?? []))
+        foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
                 Gather(area, copy);
     }
@@ -429,6 +446,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     {
         _empty.Remove(old);
         _filled.Remove(old);
+        Dropped(old.World, old.Copy);
         foreach (MonsterGroup group in _groups.Where(group => (group.Middle.World, group.Middle.Copy) == old).ToList())
         {
             _groups.Remove(group);
@@ -461,7 +479,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         HashSet<(int, int)> taken = [];
         for (int left = area.Together ? kinds.Length : _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
         {
-            Place? place = monsters.Count == 0 ? middle : Beside(middle, taken);
+            Place? place = monsters.Count == 0 ? middle : Beside(middle, taken, area.Within);
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
@@ -498,7 +516,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         return found;
     }
 
-    private Place? Beside(Place middle, HashSet<(int, int)> taken)
+    private Place? Beside(Place middle, HashSet<(int, int)> taken, Func<Place, bool>? within)
     {
         Queue<Place> left = new([middle]);
         HashSet<Place> seen = [middle];
@@ -507,7 +525,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             if (!taken.Any(cell => Math.Abs(cell.Item1 - place.X) <= 1 && Math.Abs(cell.Item2 - place.Y) <= 1))
                 return place;
             foreach (var (_, next) in Steps(place))
-                if (Far(middle, next) <= Roam && seen.Add(next))
+                if (Far(middle, next) <= Roam && within?.Invoke(next) != false && seen.Add(next))
                     left.Enqueue(next);
         }
 
@@ -573,7 +591,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         List<Step> steps = [];
         for (int left = _dice.Next(1, LongestWalk + 1); left > 0; left--)
         {
-            var ways = Steps(at).Where(way => way.Place != start && Far(monster.Home, way.Place) <= Roam
+            var ways = Steps(at).Where(way => way.Place != start && Far(monster.Home, way.Place) <= Roam && group.Area.Within?.Invoke(way.Place) != false
                 && group.Monsters.All(other => other == monster || other.Place != way.Place)).ToList();
             if (ways.Count == 0)
                 break;

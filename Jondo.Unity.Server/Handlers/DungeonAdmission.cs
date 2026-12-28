@@ -23,6 +23,9 @@ public static partial class DungeonHandler
         long room, long masterKey, bool masterKeyring, int guardian = 0, bool weigh = false,
         bool warnOnFailure = true, int? itemCell = null)
     {
+        // An item teleport still spends its travel consumable. Only door keys are waived.
+        bool unlimited = ServerSettings.Current.UnlimitedDungeonKeys;
+        if (unlimited) masterKeyring = false;
         var gameplay = ServerModHooks.Get<IDungeonPartyPolicy>();
         IReadOnlyList<ICompanion>? followers = gameplay?.DungeonFollowers(master).ToArray();
         if (gameplay == null || followers is not { Count: > 0 })
@@ -66,7 +69,7 @@ public static partial class DungeonHandler
             members.Add(new(session.CharacterId, inventory.Keys, inventory.HasKeyring, inventory.WantsKey));
         }
 
-        bool requiresKey = dungeon.Required.Count != 0;
+        bool requiresKey = !unlimited && dungeon.Required.Count != 0;
         var plan = gameplay.PlanDungeonAdmission(new(master.CharacterId, leader.Keys, requiresKey, members.AsReadOnly()));
         if (plan.MissingKeys > 0)
         {

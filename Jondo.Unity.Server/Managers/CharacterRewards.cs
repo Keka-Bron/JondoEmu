@@ -71,10 +71,12 @@ namespace Jondo.Unity.Server.Managers
                 int points = Math.Max(0, Math.Min(newLevel, MaxLevelWithPoints)
                                          - Math.Min(state.CharacterLevel, MaxLevelWithPoints));
                 if (points > 0) state.CharacterRemainingPoints += points * 5;
+                int bonusBefore = CombatExperience.BonusPercent(state);
                 state.CharacterLevel = newLevel;
                 up = true;
 
                 await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
+                await SecondaryCharacters.LevelChangedAsync(session, bonusBefore);
 
                 // And what the new level opens, in the book and on the bar.
                 await Handlers.SpellHandler.SendSpellsAndBarAsync(session);

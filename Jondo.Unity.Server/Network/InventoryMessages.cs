@@ -69,6 +69,14 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
     internal static Task WeighAsync(GameSession session) => session.SendAsync(new InventoryWeightEvent(
         checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
 
+    /// <summary>Whether this message changes what the client carries, which it does not weigh by itself.</summary>
+    internal static bool ChangesWeight(GameEvent message) => message is ObjectAddedEvent or ObjectsAddedEvent
+        or ObjectQuantityEvent or ObjectsQuantityEvent or ObjectDeletedEvent;
+
+    /// <summary>The weight, when the bag changed since the client was last told it (<see cref="GameSession.OwesWeight"/>).</summary>
+    internal static Task WeighOwedAsync(GameSession session)
+        => session.OwesWeight && session.HasCharacter ? WeighAsync(session) : Task.CompletedTask;
+
     internal ObjectItemInventory StoredItem(HavenBagStore.StoredItem item)
         => new(Equipment.Bag, false, new(item.Gid, Equipment.ParseEffects(item.Effects)
             .Select(effects.Effect).OfType<ObjectEffect>().ToArray(), Math.Max(1, item.Quantity), checked((int)item.Uid), []));

@@ -60,14 +60,7 @@
     "6694": {"when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721)", "quests": [1726]}
   },
   "snares": [
-    {"world": 747, "arriving": true, "x": 0, "y": 0, "reach": 1, "when": "IsAchievementRunning(2165) and IsAchievementObjectiveComplete(4286) and GetAchievementVariable(\"metGrambo\") == 0", "deed": {"scene": [1729, 14356], "castGroup": 3249, "cast": [3249], "sceneEnd": 14380, "then": {"notes": {"metGrambo": 1}, "attackGroup": 3249}}},
-    {"world": 312, "arriving": true, "x": 0, "y": 0, "reach": 0, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511) and GetAchievementVariable(\"metTristepin\") == 0", "deed": {"scene": [1340, 23920], "then": {"notes": {"metTristepin": 1}}}},
-    {"world": 312, "arriving": true, "x": 148, "y": 125, "reach": 3, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"goals": [11514], "scene": [1340, 23928], "cast": [4135, 4133, 4133, 4133, 4133], "then": {"goals": [11515], "travel": [527, 12, 156, 0]}}}
-  ],
-  "feats": [
-    {"what": "fight", "world": 312, "monsters": [2616], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511)", "deed": {"goals": [11511, 11541], "scene": [1340, 23922], "then": {"travel": [312, 6, 1, 0]}}},
-    {"what": "fight", "world": 312, "monsters": [2617], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11511) and not IsAchievementObjectiveComplete(11512)", "deed": {"goals": [11512], "scene": [1340, 23924], "castGroup": 1816, "cast": [2616, 2617, 1816], "then": {"travel": [312, 22, -4, -11]}}},
-    {"what": "fight", "world": 312, "monsters": [1816], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11512) and not IsAchievementObjectiveComplete(11513)", "deed": {"goals": [11513, 11543], "scene": [1340, 23926], "then": {"travel": [312, 148, 125, 0], "checkArrival": true}}}
+    {"world": 747, "arriving": true, "x": 0, "y": 0, "reach": 1, "when": "IsAchievementRunning(2165) and IsAchievementObjectiveComplete(4286) and GetAchievementVariable(\"metGrambo\") == 0", "deed": {"scene": [1729, 14356], "castGroup": 3249, "cast": [3249], "sceneEnd": 14380, "then": {"notes": {"metGrambo": 1}, "attackGroup": 3249}}}
   ],
   "goals": {
     "3299": {},

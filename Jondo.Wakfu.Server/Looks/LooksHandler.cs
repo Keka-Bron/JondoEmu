@@ -138,7 +138,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     {
         foreach (var preset in store.Presets(account))
             yield return preset;
-        if (client.Account is { Staff: true, IsSimulated: false })
+        if (client.Moderates)
             yield return new CosmeticPreset(ModeratorPreset, NoIcon, Texts.In(client.Language,
                 "Moderator", "Moderador", "Modérateur", "Moderador"))
             {
@@ -335,7 +335,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
             return;
         if (id == ModeratorPreset)
         {
-            var status = !account.Staff || client.IsSimulated ? PresetResult.UnknownPreset
+            var status = !client.Moderates ? PresetResult.UnknownPreset
                 : IsBusy(client) ? PresetResult.InFight : PresetResult.Done;
             await client.SendAsync(new PresetInUse(status, id, characterId));
             if (status == PresetResult.Done)

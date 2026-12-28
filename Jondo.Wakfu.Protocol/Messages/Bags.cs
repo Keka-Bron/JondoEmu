@@ -12,14 +12,14 @@ public readonly record struct SortBagRequest(int Order, long CharacterId, int Sl
 
 /// <summary>The player hands some items from one of its characters to another.</summary>
 /// <param name="Bag">The bag they go to; below 0 for any with room.</param>
-public sealed record HandItemsRequest(long To, long From, IReadOnlyList<long> Uids, long Bag)
+public sealed record HandItemsRequest(long From, long To, IReadOnlyList<long> Uids, long Bag)
 {
     public static HandItemsRequest Read(WireReader body)
     {
-        long to = body.Long(), from = body.Long();
+        long from = body.Long(), to = body.Long();
         var uids = new long[Math.Max((short)0, body.Short())];
         for (int at = 0; at < uids.Length; at++)
             uids[at] = body.Long();
-        return new HandItemsRequest(to, from, uids, body.Long());
+        return new HandItemsRequest(from, to, uids, body.Long());
     }
 }

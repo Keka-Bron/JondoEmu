@@ -30,9 +30,14 @@ namespace Jondo.Unity.Server.Managers
             public bool GivesAll => Items.Count > 0 && Items.All(i => i.Weight < 0);
         }
 
-        private sealed record Document(List<Group> Groups);
+        /// <summary>One group as the file has it; <c>sameAs</c> gives it another group's items.</summary>
+        private sealed record Entry(int Id, bool DisplayChances, IReadOnlyList<DropItem> Items, int SameAs = 0);
+
+        private sealed record Document(List<Entry> Groups);
 
         private static Dictionary<int, Group> _groups;
+        private static Dictionary<int, Group> _seasonBoxes = new();
+        internal const string SeasonFile = "quests/osatopia_boxes.json";
         private static readonly object _lock = new();
 
         private static Dictionary<int, Group> Groups
@@ -52,6 +57,8 @@ namespace Jondo.Unity.Server.Managers
                         foreach (var (id, group) in Load(authored))
                             groups.TryAdd(id, group);
                     }
+                    var seasonFile = Paths.ContentFile(SeasonFile);
+                    _seasonBoxes = File.Exists(seasonFile) ? Load(seasonFile) : new();
                     _groups = groups;
                     return _groups;
                 }
@@ -76,8 +83,20 @@ namespace Jondo.Unity.Server.Managers
             }
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var document = JsonSerializer.Deserialize<Document>(File.ReadAllText(path), options);
-            return (document?.Groups ?? new()).ToDictionary(g => g.Id);
+            var entries = document?.Groups ?? new();
+            var groups = entries.Where(g => g.SameAs == 0).ToDictionary(g => g.Id, g => new Group(g.Id, g.DisplayChances, g.Items));
+            foreach (var g in entries.Where(g => g.SameAs != 0))
+                groups.Add(g.Id, new Group(g.Id, g.DisplayChances, groups[g.SameAs].Items));
+            return groups;
         }
+
+        internal static bool IsSeasonBox(int item, int group) => (item, group) is
+            (27092, 233) or (27093, 234) or (27094 or 27100, 235);
+
+        internal static bool ValidEstimate(Group group, Func<int, int> typeOf)
+            => group.Items is { Count: > 0 } && group.Items.All(d =>
+                d.Weight > 0 && double.IsFinite(d.Weight) && d.MinQuantity > 0 &&
+                d.MaxQuantity >= d.MinQuantity && d.MaxQuantity <= 100 && typeOf(d.ItemId) > 0);
 
         public static Group GroupOf(int id) => Groups.TryGetValue(id, out var group) ? group : null;
 
@@ -97,6 +116,12 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (effect.EffectId != OpensIntoEffect) continue;
                 var group = GroupOf(effect.Value);
+                // VIII only. Two distinct chests share group 235 in the archive.
+                // Keep estimates keyed by template and let real drop groups win.
+                if (group == null && IsSeasonBox(gid, effect.Value) && OsatopiaSeason.ItemSeason("ST") == 7 &&
+                    _seasonBoxes.TryGetValue(gid, out var estimate) &&
+                    ValidEstimate(estimate, DatabaseManager.GetItemTemplateType))
+                    group = estimate;
                 // The four Ripate groups are missing in 3.6.10.11. Prefer extracted rows
                 // whenever available. Native 209 gives the potion. Cosmetic bags and
                 // equal weights inferred from DPLN « Chasse au trésor des pirates ».
@@ -112,6 +137,19 @@ namespace Jondo.Unity.Server.Managers
             }
             return null;
         }
+
+        /// <summary>
+        /// Whether an item is a box and nothing else whose contents nobody here knows: its group is in
+        /// neither file. It is kept when used, and the random loot does not hand it out.
+        /// </summary>
+        public static bool IsUnknownBox(IReadOnlyCollection<DatabaseManager.ItemEffectData> effects)
+            => effects.Any(e => e.EffectId == OpensIntoEffect && GroupOf(e.Value) == null)
+               && !effects.Any(e => e.EffectId == OpensIntoEffect && GroupOf(e.Value) != null)
+               && effects.All(e => e.EffectId is OpensIntoEffect or LinkedToAccount or LinkedToCharacter or DismountsFirst);
+
+        // What a box carries besides without doing anything of its own: how it is bound, and that its
+        // user gets off his mount.
+        private const int LinkedToAccount = 981, LinkedToCharacter = 983, DismountsFirst = 949;
 
         /// <summary>Grants the guaranteed rewards and picks one weighted reward for each draw.</summary>
         public static List<(int ItemId, int Quantity)> Open(Group group, int draws, Random dice)
