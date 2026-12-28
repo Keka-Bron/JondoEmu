@@ -29,7 +29,9 @@ namespace Jondo.Unity.Server.Handlers
         public static (long Question, long[] Replies) Opening(long characterId)
         {
             var talk = Expeditions.Lines!;
-            var replies = new System.Collections.Generic.List<long> { talk.WhichExpeditions, talk.WhatAreThey };
+            var replies = new System.Collections.Generic.List<long>();
+            if (Available(characterId).Count > 0) replies.Add(talk.WhichExpeditions);
+            replies.Add(talk.WhatAreThey);
             if (talk.Abandon != 0 && Expeditions.Offers.Any(o => Saved(o, characterId) != 0)) replies.Add(talk.Abandon);
             return (talk.Opening, replies.Where(r => r != 0).ToArray());
         }
@@ -39,7 +41,7 @@ namespace Jondo.Unity.Server.Handlers
             var talk = Expeditions.Lines!;
             var state = session.State;
 
-            if (reply == talk.WhichExpeditions) return Which();
+            if (reply == talk.WhichExpeditions) return Which(state.CharacterId);
             if (reply == talk.Thanks) return Close;
             if (reply == talk.Abandon)
             {
@@ -52,14 +54,16 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // What an expedition is: four lines, each answered by the reply that goes on.
-            if (reply == talk.WhatAreThey && talk.Explanation.Length > 0) return Explain(talk, 0);
+            if (reply == talk.WhatAreThey && talk.Explanation.Length > 0) return Explain(talk, 0, state.CharacterId);
             int onward = Array.IndexOf(talk.ExplanationReplies, reply);
-            if (onward >= 0 && onward + 1 < talk.Explanation.Length) return Explain(talk, onward + 1);
+            if (onward >= 0 && onward + 1 < talk.Explanation.Length) return Explain(talk, onward + 1, state.CharacterId);
 
             var chosen = Expeditions.ByReply(reply);
             if (chosen == null || DungeonManager.Get(chosen.DungeonId) is not { } expedition) return Close;
 
-            if (reply == chosen.Other) return Which();
+            if (reply == chosen.Other) return Which(state.CharacterId);
+            // The draw may have changed since the selection or confirmation was sent.
+            if (!Available(state.CharacterId).Contains(chosen)) return Close;
             if (reply == chosen.Select)
             {
                 var options = new System.Collections.Generic.List<long> { chosen.Begin };
@@ -100,17 +104,37 @@ namespace Jondo.Unity.Server.Handlers
             return (Done, Array.Empty<long>());
         }
 
-        private static (long, long[]) Which()
+        private static System.Collections.Generic.IReadOnlyList<Expeditions.Offer> Available(long characterId)
         {
-            var talk = Expeditions.Lines!;
-            return (talk.Which, Expeditions.Offers.Select(o => o.Select).ToArray());
+            if (!ServerSettings.Current.RequireGuildExpeditionMission) return Expeditions.Offers;
+            var guild = GuildStore.GuildOf(characterId);
+            if (guild == null) return Array.Empty<Expeditions.Offer>();
+            return ForContracts(Expeditions.Offers, GuildMissions.Of(guild.Id, DateTimeOffset.UtcNow)
+                .Select(draw => GuildMissions.ObjectiveOf(draw.ObjectiveId)));
         }
 
-        private static (long, long[]) Explain(Expeditions.Talk talk, int line)
+        internal static Expeditions.Offer[] ForContracts(
+            System.Collections.Generic.IEnumerable<Expeditions.Offer> offers,
+            System.Collections.Generic.IEnumerable<GuildMissions.Objective> objectives)
+        {
+            var contracts = objectives
+                .Where(o => o != null && o.SuperCategoryId == 5)
+                .Select(o => o.ActivationCriterion).ToHashSet();
+            return offers.Where(o => o.SubArea > 0 && contracts.Contains($"PB={o.SubArea}")).ToArray();
+        }
+
+        private static (long, long[]) Which(long characterId)
+        {
+            var talk = Expeditions.Lines!;
+            var offers = Available(characterId);
+            return offers.Count == 0 ? Close : (talk.Which, offers.Select(o => o.Select).ToArray());
+        }
+
+        private static (long, long[]) Explain(Expeditions.Talk talk, int line, long characterId)
         {
             bool last = line == talk.Explanation.Length - 1;
             long[] replies = last
-                ? new[] { talk.WhichExpeditions, talk.Thanks }
+                ? new[] { Available(characterId).Count > 0 ? talk.WhichExpeditions : 0, talk.Thanks }
                 : new[] { line < talk.ExplanationReplies.Length ? talk.ExplanationReplies[line] : talk.Thanks };
             return (talk.Explanation[line], replies.Where(r => r != 0).ToArray());
         }
