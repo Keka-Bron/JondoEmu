@@ -33,6 +33,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>Whether what is called may come to the cell of its caster, to take it up.</summary>
         public bool Beneath { get; init; }
 
+        /// <summary>Whether the group it is in goes by cells: then it has been given nobody (fcv.a of the client).</summary>
+        public bool ByCells { get; init; }
+
         /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
         public bool IsHanded { get; init; }
 
@@ -221,6 +224,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 // An aura is always where its bearer is: what is grouped for the aura is not done once more for the bearer.
                 || EffectAction.Gathers(effect.Action) && fight.Zones.Any(zone => zone.Body == body && zone.Carrier is not null)))
             return !body.Gone && CanGo(body) ? [body] : [];
+        // With nobody given it is for whoever meets its condition, wherever that is: the Transition looks so for the one it has marked.
+        if (who == EffectTargets.Anybody && scene.ByCells && effect.Criterion.Contains("\"target\"", StringComparison.OrdinalIgnoreCase))
+            return fight.Fighters.Where(each => each.Present && CanGo(each));
         if (who == EffectTargets.Anybody && scene.Target is { } given)
             return CanGo(given) ? [given] : [];
         // What has come beneath its caster shares the cell with it until it takes it up: each has only what is its own.
@@ -771,7 +777,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Turn(caster, target, effect, amount, scene.Cell);
                 return 0;
             case EffectAction.NoProperty:
-                target.Lose(amount);
+                if (target.Lasting.Find(each => each.Shown && each.Effect.Action == EffectAction.Property && each.Value == amount) is { } told)
+                    fight.TakeAway(told);
+                else
+                    target.Lose(amount);
                 return 0;
             case EffectAction.Kill or EffectAction.KnockOut or EffectAction.SendAway or EffectAction.Overrun or EffectAction.Flee:
                 fight.Kill(caster, target, effect, quiet: effect.Action == EffectAction.Flee || effect.Action == EffectAction.Kill && ValueOf(effect, 0, scene.Level) == 1);
@@ -838,7 +847,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
-                    Shown = effect is { Action: EffectAction.Nothing, Script: > 0 } && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
+                    Shown = (effect is { Action: EffectAction.Nothing, Script: > 0 } || effect.Action == EffectAction.Property && FightProperty.IsForWalking(amount)) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
         }
@@ -1167,6 +1176,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         int outer = scene.Level;
         int Says(int index, int otherwise) => ValueOf(group, index, outer) ?? otherwise;
         bool gathers = EffectAction.Gathers(group.Action);
+        scene = scene with { ByCells = group.Action == EffectAction.Group && Says(2, 1) == 0 };
         (int most, bool onlyDone) = gathers ? (Says(0, 0), Says(1, 0) == 1) : (0, false);
         if (gathers && Says(5, 0) is 1 or 2 && scene.Target is { } turned)
             scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true } : scene with { Caster = turned, IsHanded = true };

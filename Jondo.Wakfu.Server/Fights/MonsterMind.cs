@@ -349,7 +349,7 @@ public static class MonsterMind
             if (ap < 0 || mp < 0)
                 continue;
             foreach (Cell next in fight.Arena.Around(here.Cell))
-                if (fight.HasRoom(self, next) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
+                if (fight.HasRoom(self, next) && (!self.Has(FightProperty.OnlyOnRails) || fight.HasRails(self, next)) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
     }
@@ -405,8 +405,7 @@ public static class MonsterMind
                 }
             if (retreat && Arena.Distance(here.Cell, nearest) > distance
                 && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
-                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
-                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                    && o.Spell.IsAligned(here.Cell, o.Target)))
                 (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
         }
 

@@ -35,6 +35,7 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     public int MovementCost { get; init; }
     public int WakfuCost { get; init; }
+    public int StasisCost { get; init; }
 
     /// <summary>How many times it goes in a turn, and at the same one; zero is no limit.</summary>
     public int PerTurn { get; init; }
@@ -46,6 +47,16 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     public bool InLineOnly { get; init; }
     public bool OnFreeCellOnly { get; init; }
     public bool DiagonallyOnly { get; init; }
+
+    /// <summary>On the diagonal: besides in line, for those that go in line, and in no other way for the rest (fgy.a of the client).</summary>
+    public bool Diagonally { get; init; }
+
+    /// <summary>Whether a cell is in one of the ways it goes.</summary>
+    public bool IsAligned(Cell from, Cell target)
+    {
+        bool line = from.X == target.X || from.Y == target.Y, diagonal = Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y);
+        return (!DiagonallyOnly || diagonal) && (InLineOnly ? line || Diagonally && diagonal : !Diagonally || diagonal);
+    }
 
     /// <summary>Its caster has to see where it goes.</summary>
     public bool NeedsSight { get; init; }
@@ -142,6 +153,12 @@ public static class FightProperty
 
     /// <summary>Walking costs it twice as much, or half as much.</summary>
     public const int Lame = 35, GreatStrides = 36;
+
+    /// <summary>It goes only where there are rails; and a way over them costs it one point, however long.</summary>
+    public const int OnlyOnRails = 77, RidesForOne = 98;
+
+    /// <summary>Those by which the client works out where one can go and for how much: it has to be told of them.</summary>
+    internal static bool IsForWalking(int property) => property is OnlyOnRails or RidesForOne or Lame or GreatStrides or DoesNotMove;
 
     public const int CanBeCaptured = 40, CannotBeCaptured = 28;
 
@@ -418,6 +435,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         WakfuPoints -= spell.WakfuCost;
         if (Lasting.Exists(each => each.Effect.Action == EffectAction.ActionIsMovement))
             MovementPoints = Math.Max(0, MovementPoints - spell.Cost);
+        SpendStasis(spell.StasisCost);
     }
 
     /// <summary>Pays for a spell and remembers that it went.</summary>
@@ -428,6 +446,12 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         if (!spell.IsItem)
             _spellOf[spell.Uid] = spell.Id;
         _casts.Add((spell.Uid, cell, target));
+    }
+
+    public void SpendStasis(int amount)
+    {
+        if (amount > 0)
+            SetStat(FighterStat.StasisPoints, Math.Max(0, Stat(FighterStat.StasisPoints) - amount));
     }
 
     /// <summary>What it has cast, by the number of each spell: in which round it went last, and how many times in this turn.</summary>

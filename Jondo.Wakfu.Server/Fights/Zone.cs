@@ -41,6 +41,9 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
         return new WireWriter().Int(most).Int(most).ToArray();
     }
 
+    /// <summary>The way it was told to look, when it was told one.</summary>
+    public int? Faces { get; init; }
+
     private readonly HashSet<(int X, int Y)> _cells = [.. EffectArea.Cells(row.Shape, row.Size, cell, facing)];
 
     public bool Covers(Cell at) => CoversFrom(Cell, at);
@@ -87,6 +90,12 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
         || Body.Lasting.Exists(each => each.Effect.Action == EffectAction.AreaProperty && each.Value == property);
 
     public bool SparesAllies => Has(SparesFriends);
+
+    /// <summary>By the first of its numbers the client tells apart what has a body: a microbot, and the rails between two of them.</summary>
+    public bool IsMicrobot => IsThing(4);
+    public bool IsRail => IsThing(6);
+
+    private bool IsThing(int which) => Row.Kind == "FAKE_FIGHTER" && Row.Values.Count > 0 && (int)Row.Values[0] == which;
 
     private bool Says(int at) => Stands && (Row.Values.Count <= at || Row.Values[at] == 1);
 

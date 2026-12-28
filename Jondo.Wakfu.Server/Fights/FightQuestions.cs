@@ -467,6 +467,7 @@ internal sealed class FightQuestions(
         "iop_resource" => FighterStat.FecaResource + 13,
         "pandawa_resource" => FighterStat.FecaResource + 14,
         "bellaphone_resource" => FighterStat.FoggernautResource,
+        "steamer_microbot_max_distance" => FighterStat.RailLength,
         "ouginak_resource" => FighterStat.OuginakResource,
         "huppermage_resource" => FighterStat.QuadramentalBreeze,
         _ => null,

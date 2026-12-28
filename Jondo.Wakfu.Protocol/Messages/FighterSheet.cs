@@ -55,9 +55,7 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
         if (Called is { } called)
             writer.Raw((called with { Slot = slot }).PackForSheet());
         WriteGauges(writer, Gauges);
-        writer.Bool(Properties.Count > 0);
-        if (Properties.Count > 0)
-            writer.Short(Properties.Count);
+        writer.Bool(true).Short(Properties.Count);       // though there are none: without the list the client has nowhere to put those that come (eKz.zm)
         foreach (int property in Properties)
             writer.Byte(property).Byte(1);               // and how many times over
         writer.Short(Breed);

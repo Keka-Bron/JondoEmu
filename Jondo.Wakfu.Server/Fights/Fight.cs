@@ -573,12 +573,15 @@ public sealed partial class Fight
         if (Over || !fighter.Alive || fighter.Gone || fighter.Has(FightProperty.DoesNotMove)
             || way.Count < 2 || way[0] != fighter.Cell)
             return false;
+        bool rides = Rides(fighter, way);
+        if (!rides && fighter.Has(FightProperty.OnlyOnRails))
+            return false;
         _setOff = 0;
         int start = 0;
         while (start < way.Count - 1 && !Over && fighter.Alive && !fighter.Gone
             && !fighter.Has(FightProperty.DoesNotMove) && fighter.Cell == way[start])
         {
-            int moved = WalkSegment(fighter, way, start, out bool interrupted);
+            int moved = WalkSegment(fighter, way, start, rides, out bool interrupted);
             if (moved == 0)
                 break;
             start += moved;
@@ -590,16 +593,18 @@ public sealed partial class Fight
 
     // Keep an ordinary walk in one packet. Stop at a ground transition to
     // resolve its effects before committing to the rest of the path.
-    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start, out bool interrupted)
+    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start, bool rides, out bool interrupted)
     {
         interrupted = false;
+        // On rails it is the whole way that is rounded, whatever stops there are in it.
+        int Price(int steps) => rides ? RailCost(fighter, start + steps) - RailCost(fighter, start) : steps;
         if (way.Count == 2 && way[1] != fighter.Cell && fighter.WakfuPoints >= DialCost && IsOnOwnHour(fighter, way[0]) && IsOnOwnHour(fighter, way[1]) && IsFree(way[1]))
         {
             GoByDial(fighter, way[1]);
             return 1;
         }
         List<Cell> done = [fighter.Cell];
-        int lostAction = 0, lostMovement = 0, reach = fighter.Reach;
+        int lostAction = 0, lostMovement = 0, reach = rides ? fighter.MovementPoints : fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
         if (byGate)
@@ -609,11 +614,11 @@ public sealed partial class Fight
         {
             Cell next = way[i];
             (int action, int movement) = LossAt(fighter, done[^1]);
-            if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + done.Count > reach)
+            if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + Price(done.Count) > reach)
                 break;
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
             done.Add(next);
-            if (i + 1 < way.Count && lostMovement + done.Count <= reach
+            if (i + 1 < way.Count && lostMovement + Price(done.Count) <= reach
                 && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && HasRoom(fighter, way[i + 1]))
             {
                 crossing = true;
@@ -623,14 +628,14 @@ public sealed partial class Fight
 
         if (done.Count < 2)
             return 0;
-        int spent = byGate ? 1 : fighter.CostOf(done.Count - 1 + lostMovement);
+        int spent = byGate ? 1 : rides ? Price(done.Count - 1) + lostMovement : fighter.CostOf(done.Count - 1 + lostMovement);
         fighter.MovementPoints -= spent;
         fighter.ActionPoints -= lostAction;
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         if (!byGate)
             fighter.Direction = Towards(done[^2], done[^1]);
-        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : FighterMove.Walking });
+        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : rides ? FighterMove.OnRails : FighterMove.Walking });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
@@ -641,7 +646,7 @@ public sealed partial class Fight
         {
             var loss = LossAt(fighter, fighter.Cell);
             interrupted = fighter.Has(FightProperty.DoesNotMove) || fighter.ActionPoints < loss.Action
-                || fighter.Reach <= loss.Movement || !HasRoom(fighter, way[start + done.Count]);
+                || (rides ? fighter.MovementPoints < loss.Movement + Price(done.Count) - Price(done.Count - 1) : fighter.Reach <= loss.Movement) || !HasRoom(fighter, way[start + done.Count]);
             if (interrupted)
                 StoppedAtCrossing(fighter, before);
         }
@@ -657,6 +662,7 @@ public sealed partial class Fight
     internal bool CanPay(Fighter fighter, FightSpell spell, Cell target) =>
         !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.At(target.X, target.Y) == target
             && fighter.ActionPoints >= spell.Cost && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
+            && (spell.StasisCost <= 0 || fighter.Stat(FighterStat.StasisPoints) >= spell.StasisCost)
             && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.HasLeft(spell, target, StandingAt(target));
 
     internal bool InReach(Fighter fighter, FightSpell spell, Cell from, Cell target) =>
@@ -688,8 +694,7 @@ public sealed partial class Fight
         int far = Arena.Distance(from, target);
         int most = Math.Max(spell.MinRange, spell.MaxRange + (spell.RangeCanGrow ? fighter.Stat(FighterStat.Range) : 0));
         return (far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most)
-            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y)
-            && (!spell.DiagonallyOnly || Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y))
+            && spell.IsAligned(from, target)
             && (!spell.NeedsSight || Sees(from, target, leaving));
     }
 
@@ -744,7 +749,7 @@ public sealed partial class Fight
             if (start.Elsewhere is { } elsewhere)
                 (target, aimed) = (elsewhere, (elsewhere, StandingAt(elsewhere)));
             fighter.Spend(spell, target, aimed.Item2);
-            Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+            TellCost(fighter, spell);
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
             if (fighter.Alive && !fighter.Gone && !Over)
             {
@@ -774,7 +779,8 @@ public sealed partial class Fight
             Casting = ResolveCast(fighter, spell, cell);
             if (pays)
             {
-                if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost)
+                if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost
+                    || Casting.StasisCost > 0 && fighter.Stat(FighterStat.StasisPoints) < Casting.StasisCost)
                     return false;
                 Pay(fighter, Casting);
                 if (!fighter.Alive || fighter.Gone || Over)

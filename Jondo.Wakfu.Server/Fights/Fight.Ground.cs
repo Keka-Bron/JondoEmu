@@ -26,7 +26,7 @@ public sealed partial class Fight
     {
         const int gone = 0;
         owner ??= caster;
-        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, owner, level, facing ?? owner.Direction, run) { Carrier = carrier };
+        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, owner, level, facing ?? owner.Direction, run) { Carrier = carrier, Faces = facing };
         _zones.Add(zone);
         if (turns != gone)
             Stay(new Lasting(NextNumber(), effect, caster, carrier ?? caster, turns)
@@ -37,13 +37,15 @@ public sealed partial class Fight
             Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
         foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Touches(each)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
+        if (zone.IsMicrobot && _zones.Contains(zone))
+            LayRails(zone);
         return zone;
     }
 
     /// <summary>Far from the numbers of anybody else in the fight.</summary>
     private const long ZoneIds = 1L << 40;
 
-    private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level);
+    private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level) { Facing = zone.Faces ?? GroundLeft.AsItsCaster };
 
     /// <summary>Takes something away from the ground, and from those it was acting on.</summary>
     internal void Clear(Zone zone, bool told = false)
@@ -61,6 +63,8 @@ public sealed partial class Fight
             TakeAway(holds);
         else if (!told)
             Tell(new GroundCleared(Id, NextNumber(), zone.Uid));
+        if (zone.IsMicrobot)
+            LayRails(zone);
     }
 
     private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events) =>

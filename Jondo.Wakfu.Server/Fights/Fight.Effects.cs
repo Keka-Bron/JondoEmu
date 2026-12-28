@@ -447,7 +447,7 @@ public sealed partial class Fight
             {
                 EffectAction.HealthShare => [(35, Says(effect, 1) || effect.Values.Count < 3 ? 1 : 0)],
                 EffectAction.MostGain or EffectAction.MostLoss => [(12, effect.Values[0].Rounded(1))],
-                _ => [],
+                _ => Naming(effect, value),
             },
             Value = value, Source = state, From = from, EndsWithTurn = effect.EndsWithTurn, Shown = shown && target.Who.Kind != ActorKind.Ground,
         });
@@ -474,8 +474,15 @@ public sealed partial class Fight
     internal void Pay(Fighter who, FightSpell spell)
     {
         who.Pay(spell);
-        Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        TellCost(who, spell);
         RaisePaid(who, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
+    }
+
+    private void TellCost(Fighter who, FightSpell spell)
+    {
+        Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        if (spell.StasisCost > 0)
+            Tell(EffectExecution.SpendStasis(Id, NextNumber(), who.Id, spell.StasisCost));
     }
 
     private static bool Says(SpellEffect effect, int index) => effect.Values.Count > index && effect.Values[index].Rounded(1) != 0;
@@ -578,5 +585,9 @@ public sealed partial class Fight
         };
 
     private EffectExecution Of(Fighter caster, Fighter target, SpellEffect effect, int value) =>
-        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value) { SetOff = effect.Waits };
+        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value) { SetOff = effect.Waits, Detail = Naming(effect, value) };
+
+    /// <summary>For the gain or the loss of any characteristic, which one and how much: without it the client changes nothing (fbl.f).</summary>
+    private static IReadOnlyList<(int Field, long Value)> Naming(SpellEffect effect, int value) =>
+        effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss && StatChange.Of(effect) is { } change ? [(12, (int)change.Stat), (25, value)] : [];
 }

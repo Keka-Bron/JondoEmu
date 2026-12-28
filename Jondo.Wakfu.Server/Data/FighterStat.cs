@@ -48,6 +48,9 @@ public enum FighterStat
     StasisMastery = 90,
     StasisResistance = 91,
     VirtualHealth = 92,
+
+    /// <summary>How far one from the other two microbots may be to have rails between them.</summary>
+    RailLength = 93,
     CriticalResistance = 95,
     Armor = 97,
     Barrier = 100,

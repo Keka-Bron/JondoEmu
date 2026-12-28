@@ -468,8 +468,8 @@ public sealed record FighterTurned(int FightId, int Number, long FighterId, int 
 public sealed record FighterMove(int FightId, int Number, long FighterId, int Direction, IReadOnlyList<Cell> Path)
     : FightAction(FightId, Number)
 {
-    /// <summary>Step by step; from one hour of a dial to another, going and coming in the client's drawing; from one portal to another.</summary>
-    public const int Walking = 0, OnDial = 2, ThroughGate = 3;
+    /// <summary>Step by step; from one hour of a dial to another, going and coming in the client's drawing; from one portal to another; over rails.</summary>
+    public const int Walking = 0, OnDial = 2, ThroughGate = 3, OnRails = 4;
 
     public int Way { get; init; } = Walking;
 
@@ -618,6 +618,10 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
         new(fight, number, EffectKind.Spending, NoRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
 
+    /// <summary>The stasis points of a cast, which go apart from the others.</summary>
+    public static EffectExecution SpendStasis(int fight, int number, long fighter, int stasis) =>
+        new(fight, number, EffectKind.SpendingStasis, NoRow, fighter, fighter, stasis);
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
@@ -643,8 +647,8 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
         }
 
-        else if (Ground is { } ground)                  // looking the way of its caster, and going when the effect does
-            effect.Message(8, new ProtoWriter().Number(14, ground.Level).Number(16, -1).Flag(17, false).Number(21, ground.Uid));
+        else if (Ground is { } ground)                  // and going when the effect does
+            effect.Message(8, new ProtoWriter().Number(14, ground.Level).Number(16, ground.Facing).Flag(17, false).Number(21, ground.Uid));
         else if (Summon is { } summon)
             effect.Message(8, new ProtoWriter().Bytes(1, summon.Pack())).Message(12, new ProtoWriter().Number(4, summon.Id));
         else if (Room is { } room)
@@ -758,7 +762,12 @@ public sealed record DoubleSheet(int Kind, int Percent, byte[] Appearance, IRead
 }
 
 /// <summary>Something on the ground of a fight, by the number it is known by from then on.</summary>
-public readonly record struct GroundLeft(long Uid, int Level);
+public readonly record struct GroundLeft(long Uid, int Level)
+{
+    public const int AsItsCaster = -1;
+
+    public int Facing { get; init; } = AsItsCaster;
+}
 
 /// <summary>Something that was on the ground is no longer there.</summary>
 public sealed record GroundCleared(int FightId, int Number, long Uid) : FightAction(FightId, Number)
@@ -862,7 +871,7 @@ public static class EffectKind
     public const int WaterDamage = 4;
     public const int AirDamage = 5;
     public const int NeutralHeal = 25;
-    public const int Spending = 30;
+    public const int Spending = 30, SpendingStasis = 1203;
 
     public static bool IsDamage(int kind) => kind is >= NeutralDamage and <= AirDamage;
 }
