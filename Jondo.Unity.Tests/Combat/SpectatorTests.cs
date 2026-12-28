@@ -187,6 +187,37 @@ namespace Jondo.Unity.Tests.Combat
             }
         }
 
+        /// <summary>
+        /// A sequence with nothing in it stops the client for good: whoever watched a fight saw one step and no more.
+        /// </summary>
+        [Fact]
+        public async Task A_sequence_that_brings_a_client_nothing_is_not_told_to_it()
+        {
+            var (session, frames) = SessionOn(Map + 62);
+            var blow = new GameActionFightEvent(-1, 98, new FightActionCaseLifePointsLost(new(-2, 5, 0, 0, null)));
+
+            // The inner one is empty for it, the outer one is not.
+            await session.SendAsync(new SequenceStartEvent(SequenceType.Move));
+            await session.SendAsync(new SequenceStartEvent(SequenceType.Triggered));
+            await session.SendAsync(new SequenceEndEvent(11, -1));
+            Assert.Empty(frames);
+            await session.SendAsync(blow);
+            await session.SendAsync(new SequenceEndEvent(12, -1));
+            Assert.Equal(new[] { typeof(SequenceStartEvent), typeof(GameActionFightEvent), typeof(SequenceEndEvent) },
+                frames.Select(frame => frame.Content.GetType()));
+            Assert.Equal(SequenceType.Move, ((SequenceStartEvent)frames[0].Content).SequenceType);
+            Assert.Equal(12, ((SequenceEndEvent)frames[2].Content).ActionId);
+            frames.Clear();
+
+            // Nothing at all: not a word. Its own fighter's is told as it is, for that client answers it.
+            await session.SendAsync(new SequenceStartEvent(SequenceType.Spell));
+            await session.SendAsync(new SequenceEndEvent(13, -1));
+            Assert.Empty(frames);
+            await session.SendAsync(new SequenceStartEvent(SequenceType.Spell));
+            await session.SendAsync(new SequenceEndEvent(14, session.CharacterId));
+            Assert.Equal(2, frames.Count);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

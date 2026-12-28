@@ -2796,13 +2796,14 @@ namespace Jondo.Unity.Server.Handlers
             if (quitter == null) return;
 
             var others = Publico(fight).Where(sesion => sesion.State.CharacterId != characterId).ToList();
+            var seeing = others.Concat(WatchingNow(fight)).ToList();
             if (fight.State == Jondo.Unity.World.Fights.FightState.Ongoing && quitter.IsAlive)
             {
                 if (fight.CurrentFighter == quitter) PararElReloj(fight);
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
                 var timeline = FightTimeline(fight);
-                foreach (var otro in others)
+                foreach (var otro in seeing)
                 {
                     await otro.SendAsync(new Game.SequenceStartEvent(Game.SequenceType.CharacterDeath));
                     await otro.SendAsync(new Game.GameActionFightEvent(quitter.Id, Network.FightProtocol.Died,
@@ -8266,7 +8267,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task SendToFightAsync(FightInstance fight, Func<GameSession, Task> send)
         {
             await AbrirLoDebidoAsync(fight);
-            foreach (var session in Publico(fight).Concat(SpectatorsOf(fight)))
+            foreach (var session in Publico(fight).Concat(WatchingNow(fight)))
             {
                 try { await send(session); }
                 catch (Exception ex) { Program.LogDebug($"[Fight] Could not write to {session.Id}: {ex.Message}"); }
@@ -8366,7 +8367,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task SalvoASuBandoAsync(FightInstance fight, int teamId, Game.GameEvent frame)
         {
             await AbrirLoDebidoAsync(fight);
-            foreach (var sesion in Publico(fight))
+            foreach (var sesion in Publico(fight).Concat(WatchingNow(fight)))
             {
                 var suyo = fight.Buscar(sesion.State.CharacterId);
                 if (suyo != null && suyo.TeamId == teamId) continue;
@@ -8437,7 +8438,7 @@ namespace Jondo.Unity.Server.Handlers
                     scrolls?.GetValueOrDefault(c.Characteristic) ?? 0, fighterId != sesion.CharacterId, c.Buff)).ToArray();
                 return sesion.SendAsync(new Game.FightRefreshCharacterStatsEvent(fighterId,
                     new(0, Game.FightInvisibilityState.Visible, false, stats)));
-            });
+            }, watching: true);
 
         /// <summary>Each his own, built from his own session context.</summary>
         /// <remarks>
@@ -8446,10 +8447,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Pushing his session is the only way to read it: <c>GameState</c> reads the connection being
         /// served.
         /// </remarks>
-        private static async Task ACadaUnoAsync(FightInstance fight, Func<GameSession, Task> loSuyo)
+        /// <param name="watching">Whether those who only watch the fight get it as well.</param>
+        private static async Task ACadaUnoAsync(FightInstance fight, Func<GameSession, Task> loSuyo, bool watching = false)
         {
             await AbrirLoDebidoAsync(fight);
-            foreach (var sesion in Publico(fight))
+            foreach (var sesion in watching ? Publico(fight).Concat(WatchingNow(fight)) : Publico(fight))
             {
                 try
                 {
@@ -8958,7 +8960,7 @@ namespace Jondo.Unity.Server.Handlers
             // and MP ones go to all), and the real server has no JondoBots to measure.
             await ACadaUnoAsync(fight, async sesion =>
             {
-                if (sesion.State.CharacterId != quien.Id && !quien.IsBot) return;
+                if (sesion.State.CharacterId != quien.Id && !quien.IsBot && sesion.State.SpectatingFightId == 0) return;
 
                 await sesion.SendAsync(new Game.SequenceStartEvent(Game.SequenceType.Triggered));
                 // The life he is missing against the maximum he started with (the sheet's 0, see
@@ -8974,7 +8976,7 @@ namespace Jondo.Unity.Server.Handlers
                     new(0, Game.FightInvisibilityState.Visible, false,
                         [BoardStat(FightProtocol.TemporaryLifeMalus, LifeToldAgainstTheTop(quien), 0, 0, false)])));
                 await sesion.SendAsync(new Game.SequenceEndEvent(fight.SiguienteAccion(), quien.Id));
-            });
+            }, watching: true);
         }
 
         /// <summary>
@@ -14480,6 +14482,7 @@ namespace Jondo.Unity.Server.Handlers
                 return TerminarParaUnoAsync(sesion, fight,
                                             fight.HaGanado(sesion.State.CharacterId), azulGana);
             });
+            await SpectatorsSeeTheEndAsync(fight, azulGana);
             SettleControlledParticipants(fight);
             ForgetRewards(fight);
             ForgetSurrenderVotes(fight);
@@ -14783,44 +14786,9 @@ namespace Jondo.Unity.Server.Handlers
             // swapped around.
             // People and monsters, not summons: the real jyg of the Tymobot fight lists the
             // Rogue and the four monsters, and none of the eight bombs and bots he put out.
-            var results = new List<Network.FightProtocol.FightResult>();
             long yo = GameState.CharacterId;
-            foreach (var f in fight.Azul)
-            {
-                if (f.EsInvocado || f.EsIlusion) continue;
-                results.Add(FinDe(f, azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
-                if (f.Id == yo) results[^1].Lineage = lineage;
-            }
-            int lastWave = fight.Rojo.Count == 0 ? 0 : fight.Rojo.Max(f => f.Wave);
-            // A monster of the group brought back by another is still one of the group: Sylargh
-            // killed and revived by a zombie was missing from the end screen's enemies.
-            foreach (var f in fight.Rojo)
-            {
-                if (!f.BeatenAsGroupMember || f.EsIlusion) continue;
-                if (FellInAnEarlierWave(f, lastWave)) continue;
-                results.Add(FinDe(f, !azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
-            }
-
-            // An aggression between the cities: each one's honour, in the end screen's honour column.
-            foreach (var result in results) result.Pvp = AlignmentWar.ResultOf(fight, result.Fighter);
-            // And the tax collectors of the territory, among the winners, with what they took.
-
-            // The tax collector that was fought is a row on its side, the same for both sides, with
-            // its level: the client names it after its first and last name, which it knows from the
-            // fight. A bare entry, with no level, was «???», level 0; told again as monster 3859
-            // before the end, the screen drew it as an enemy's icon on the losers' side whatever it
-            // did -- under the defenders' winners and the attackers' losers alike. Its head stays a
-            // «?»: the client draws one for a player only.
-            if (fight.TaxCollectorUuid != null)
-            {
-                foreach (var result in results)
-                {
-                    var collector = fight.Buscar(result.Fighter);
-                    if (collector == null || collector.TaxCollectorFirstName <= 0) continue;
-                    result.Level = Math.Max(1, collector.Level);
-                    result.Xp = ExperienceTable.LevelFloor(result.Level);
-                }
-            }
+            var results = EndScreenOf(fight, azulGana, yo, xpGained, spoils, gane);
+            if (lineage != null && results.Find(r => r.Fighter == yo) is { } mine) mine.Lineage = lineage;
 
             int duration = (int)Math.Max(0, (DateTime.UtcNow - fight.StartedAt).TotalMilliseconds);
             ActivityJournal.Current.Write("fight.ended", SessionContext.Current.AccountId,

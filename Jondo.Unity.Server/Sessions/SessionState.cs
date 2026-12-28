@@ -357,6 +357,9 @@ namespace Jondo.Unity.Server
         /// <summary>Whether his client still waits for the board of the fight he watches.</summary>
         public bool SpectatorBoardPending { get; set; }
 
+        /// <summary>Whether his client was shown the end screen of the fight he watches.</summary>
+        public bool SpectatorSawTheEnd { get; set; }
+
         /// <summary>The house window this character has open -- a sale, a purchase, a code keypad -- if any.</summary>
         public Handlers.HouseHandler.Dialog? HouseDialog { get; set; }
 
