@@ -295,6 +295,8 @@ public sealed partial class Fight
 
     private int Join(Challenger who, long beside, Func<IEnumerable<WakfuConnection>, bool> mayEnter)
     {
+        if (Against?.Ordeal.Solo == true)
+            return FightJoinError.Locked;
         // Rift parties enter together. Their bonuses already reflect the admitted roster.
         if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;

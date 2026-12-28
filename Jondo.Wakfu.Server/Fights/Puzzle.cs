@@ -15,6 +15,7 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
 
     /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
     public bool FromBehind { get; init; }
+    public bool Solo { get; init; }
 
     /// <summary>The cells where it begins, the player's first and then those of the others; what some of them ask for cannot be done from anywhere.</summary>
     public IReadOnlyList<IReadOnlyList<int>>? Starts { get; init; }

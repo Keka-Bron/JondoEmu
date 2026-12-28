@@ -320,8 +320,8 @@ public sealed partial class FightHandler(
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
-        List<Challenger> friends = [.. FollowersOf(client)];
-        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        List<Challenger> friends = group.Ordeal.Solo ? [] : [.. FollowersOf(client)];
+        if (!group.Ordeal.Solo && group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.
