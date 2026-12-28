@@ -513,9 +513,10 @@ namespace Jondo.Unity.Server.Managers
         public static double PoolOf(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Where(e => e.Effect == PoolEffect).Sum(e => e.Value) / 100.0;
 
-        /// <summary>Equipping and listing consume the remaining pool. Trading and
-        /// returning a failed listing preserve it. Keep unrelated effects unchanged.</summary>
-        internal static string ListedEffects(string original)
+        internal static string ListedEffects(string original) => WithoutPool(original);
+
+        /// <summary>Remove only the smithmagic pool on a listing or completed player trade.</summary>
+        internal static string WithoutPool(string original)
         {
             if (string.IsNullOrEmpty(original) || !original.Contains("-1", StringComparison.Ordinal)) return original;
             var effects = Equipment.ParseEffects(original);
