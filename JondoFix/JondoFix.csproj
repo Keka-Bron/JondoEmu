@@ -5,6 +5,7 @@
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <JondoClientMod>true</JondoClientMod>
     <!-- Where the Dofus client is. It used to carry the absolute path of one specific machine,
          so here it finds itself and can be passed from outside:
 
@@ -24,9 +25,6 @@
     <JondoClientVersion Condition="'$(JondoClientVersion)' == '' And $(DofusClientDir.Contains('3.8.2.5'))">3.8.2.5</JondoClientVersion>
     <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">3.6.10.11</JondoClientVersion>
     <DefineConstants Condition="'$(JondoClientVersion)' == '3.8.2.5'">$(DefineConstants);JONDO_CLIENT_DECEMBER</DefineConstants>
-    <!-- The usual client's DLL stands beside the project; another's, in a folder of its own. -->
-    <StagedDllDir>$(MSBuildProjectDirectory)</StagedDllDir>
-    <StagedDllDir Condition="'$(JondoClientVersion)' != '3.6.10.11'">$(MSBuildProjectDirectory)\Clients\$(JondoClientVersion)</StagedDllDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Clients\*.cs" />

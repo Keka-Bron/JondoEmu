@@ -3,6 +3,7 @@
        out only while its owner turns «Open world (experimental)» on in Settings; Ctrl+F9 in game. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
+    <JondoClientMod>true</JondoClientMod>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -46,10 +46,16 @@ launcher plays both. Each has a client and a server of its own:
   small zip in the release. Its `bases/accounts.path` names the emulator's account database, so the
   accounts are the same and the characters are not. An emulator update leaves it to be updated too.
 
-- **Mod.** The experimental client is played without the emulator's mods. On Windows the installer also
-  puts MelonLoader and a `JondoFix` built for that client (`JondoFix/` in the version's folder), which is
-  what the friends' chat needs; if it cannot, the game is played without it. The launcher keeps that DLL up
-  to date and gives it the version's own data folder. The Linux package brings none.
+- **Mods.** The experimental version has its own, in its folder and never the stable one's: `mods/` with
+  Heroes, Headhunters, Playerbots and Dynamic economy, each client DLL built for that client, plus
+  `JondoFix/` and `JondoModLoader/`. On Windows the installer puts MelonLoader and `JondoFix` in the
+  client; at every launch the launcher hands it the mods its server gives out, as with the stable one.
+  Without MelonLoader the game is played with no client mods. The Linux package brings the same ones, for
+  the Windows client under Wine once it has MelonLoader; the native Linux client is played without them.
+- **A mod of another client is never loaded.** Every client DLL says which client it was built for, and one
+  that uses the game's code and says none is taken for the stable client's. The server does not give out
+  the others and its Mods page says so, and the launcher leaves them out and sets aside the copies of ours
+  somebody put by hand in the client's `Mods/`. NPC portraits and Open world have no 3.8.2.5 build.
 
 Both servers use the same ports, so one runs at a time: choosing a version, or pressing play, closes
 the other's, after asking when somebody is playing. With an external server there is nothing to choose:

@@ -386,13 +386,14 @@ namespace Jondo.Unity.Launcher
                     };
                 }
 
-                var modPlan = Setup.VersionSetup.UsesBundledMods(game)
+                // A version played without the emulator's mods may have come with its own, built for its client.
+                string? ownMod = installation.IsWindows && installation.HasMelonLoader ? Setup.VersionSetup.OwnModRoot(game) : null;
+                string modRoot = ownMod ?? Paths.Root;
+                var modPlan = Setup.VersionSetup.UsesBundledMods(game) || (ownMod != null && Setup.VersionSetup.HasModLoader(ownMod))
                     ? ClientModSync.Prepare(UI.LauncherPreferences.ServerAddress, installation,
-                        UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
+                        ownMod == null && UI.LauncherPreferences.NativeClientModsEnabled, approveMods, game, modRoot)
                     : null;
                 bool preloadNativeMods = modPlan != null && !installation.IsWindows;
-                // A version played without the emulator's mods may have come with one of its own.
-                string? ownMod = installation.IsWindows && installation.HasMelonLoader ? Setup.VersionSetup.OwnModRoot(game) : null;
 
                 // The game's language, which may be one the launcher has no texts for: the server
                 // keeps it for the Zaap's "language" setting and answers its own messages in the
@@ -443,20 +444,19 @@ namespace Jondo.Unity.Launcher
                     if (cuerpo.Value.TryGetProperty("temporis", out var season) && season.TryGetInt32(out int edition)
                         && TemporisEditions.All.Contains(edition))
                         SetEditionEnvironment(startInfo, Paths.Root, edition);
+                    if (ownMod != null) startInfo.Environment["JONDO_EMULATOR_ROOT"] = ownMod;
                     if (modPlan != null)
                     {
-                        if (!modPlan.UsesManifest) InstallMod(clientPath);
+                        if (!modPlan.UsesManifest && ownMod == null) InstallMod(clientPath);
                         if (preloadNativeMods) installation.LinkDataFolderForMelonLoader();
-                        ClientModSync.Activate(installation, modPlan, startInfo);
+                        ClientModSync.Activate(installation, modPlan, startInfo, game, modRoot);
                         SetClientAccountEnvironment(startInfo, modPlan, accountRole, token);
                         if (!modPlan.BundledOnly)
                             Console.WriteLine("[Launcher] Server mod contents differ from the installed bundle; session-backed features such as Heroes and Headhunters stay disabled. Install the matching server release kit.");
                     }
-
-                    if (ownMod != null)
+                    else if (ownMod != null)
                     {
                         BundledClientMods.InstallRequiredClientDll(ownMod, installation.Root);
-                        startInfo.Environment["JONDO_EMULATOR_ROOT"] = ownMod;
                         SetClientAccountEnvironment(startInfo, bundledOnly: true, accountRole, token);
                     }
 

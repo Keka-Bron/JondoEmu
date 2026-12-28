@@ -17,6 +17,7 @@ internal sealed class ModsPage : UserControl, IServerPage
     private readonly Func<ServerSettings> _saved, _running;
     private readonly Func<ServerModDescription[]> _packages;
     private readonly Func<string[]> _clientFiles;
+    private readonly Func<string, string?> _otherClientOf;
     private readonly Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? _startupIssues;
     private IReadOnlyDictionary<string, ServerModStartupIssue>? _shownIssues;
     private readonly StackPanel _rows = new() { Name = "ModRows", Spacing = 4 };
@@ -45,7 +46,8 @@ internal sealed class ModsPage : UserControl, IServerPage
 
     internal ModsPage(Language language, Func<ServerSettings> saved, Func<ServerSettings> running,
         Func<ServerModDescription[]>? packages = null, Func<string[]>? clientFiles = null,
-        Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? startupIssues = null)
+        Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? startupIssues = null,
+        Func<string, string?>? otherClientOf = null)
     {
         _language = language;
         _saved = saved;
@@ -53,6 +55,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         _startupIssues = startupIssues;
         _packages = packages ?? (() => ServerModLoader.ListInstalled(Paths.ModsDirectory));
         _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory));
+        _otherClientOf = otherClientOf ?? (name => ClientModCatalog.OtherClientOf(Path.Combine(Paths.ModsDirectory, name)));
         var card = ServerTheme.Card(_rows);
         card.Padding = new Thickness(18, 14);
         card.Background = ServerTheme.Brush(0xE61A130C);
@@ -204,6 +207,9 @@ internal sealed class ModsPage : UserControl, IServerPage
                           : !server && ClientModNames.TryGetValue(id, out var textKey) ? T(textKey) : id);
         int index = Array.FindIndex(activeOrder, item => Ids.Equals(item, id));
         bool active = index >= 0;
+        // Built for another version's client: the server part of a package still runs, the game is not given the rest.
+        string? forClient = server ? mod?.ForClient : installed ? _otherClientOf(id) : null;
+        if (!server && forClient != null) canEnable = false;
         string rowId = (server ? "Server." : "Client.") + id;
         var toggle = new ToggleSwitch
         {
@@ -228,7 +234,9 @@ internal sealed class ModsPage : UserControl, IServerPage
         };
         AddCell(grid, toggle, 0);
 
-        var title = ServerTheme.Text(installed ? name : $"{name} ({T("ModMissing")})", 13, LauncherPalette.CardText);
+        // Ours and not in this version's folder: nobody lost it, there is none for this client.
+        bool notMade = !server && !installed && GameVersion.Compiled != GameVersion.Stable && ClientModNames.ContainsKey(id);
+        var title = ServerTheme.Text(installed ? name : $"{name} ({Clients(notMade ? "ModNotMade" : "ModMissing")})", 13, LauncherPalette.CardText);
         title.FontWeight = FontWeight.SemiBold;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         ToolTip.SetTip(title, title.Text);
@@ -239,6 +247,12 @@ internal sealed class ModsPage : UserControl, IServerPage
             ToolTip.SetTip(status, issue.Message);
             AutomationProperties.SetHelpText(status, issue.Message);
             AddCell(grid, new StackPanel { Children = { title, status } }, 1);
+        }
+        else if (forClient != null)
+        {
+            var note = ServerTheme.Text(Clients("ModOtherClient"), 12, LauncherPalette.SoftGold);
+            note.TextWrapping = TextWrapping.Wrap;
+            AddCell(grid, new StackPanel { Children = { title, note } }, 1);
         }
         else AddCell(grid, title, 1);
         var version = ServerTheme.Text(mod?.Version ?? "—", 12, LauncherPalette.TextSecondary);
@@ -269,6 +283,8 @@ internal sealed class ModsPage : UserControl, IServerPage
 
         var focused = new Control[] { toggle, up, down }.FirstOrDefault(control => control.Name == focusName);
         if (focused != null) (focused.IsEnabled ? focused : toggle).Focus();
+
+        string Clients(string key) => string.Format(T(key), forClient, GameVersion.Compiled.Client);
 
         Button RowButton(string text, string key, string buttonId, bool enabled, Action click)
         {

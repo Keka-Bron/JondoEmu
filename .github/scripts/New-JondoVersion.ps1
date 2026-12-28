@@ -10,9 +10,13 @@
   not in the repository as they are. The launcher copies the rest from the emulator already
   installed, so that a whole second server is a small download.
 
+  The server mods go in it as in the emulator's own release, in mods/, each with its client DLL built for
+  this version's client (Build-ClientMods.ps1 -ClientVersion), and the loader that hands them to it.
+
 .EXAMPLE
   ./New-JondoVersion.ps1 -Tag v1.0.77 -Platform win-x64 -OutDir release -Key experimental `
-      -Client 3.8.2.5 -Server 'Jondo Server.exe' -Staged host-artifacts/december-data/3.8.2.5
+      -Client 3.8.2.5 -Server 'Jondo Server.exe' -Staged host-artifacts/december-data/3.8.2.5 `
+      -ClientMod JondoFix/Clients/3.8.2.5/JondoFix.dll -BundleServerMods
 #>
 param(
     [Parameter(Mandatory)] [string] $Tag,
@@ -26,6 +30,7 @@ param(
     [Parameter(Mandatory)] [string] $Staged,
     # Its client's mod (JondoFix built for it); without one that client is played with no mods.
     [string] $ClientMod = '',
+    [switch] $BundleServerMods,
     [string] $Ref = 'HEAD',
     [string[]] $Data = @('.jondo-root', 'datos', 'content')
 )
@@ -68,6 +73,35 @@ if ($ClientMod) {
     New-Item -ItemType Directory -Force (Join-Path $stage 'JondoFix') | Out-Null
     Copy-Item -LiteralPath $ClientMod -Destination (Join-Path $stage 'JondoFix/JondoFix.dll')
     $own['JondoFix/JondoFix.dll'] = $true
+}
+if ($BundleServerMods) {
+    $root = Resolve-Path (Join-Path $PSScriptRoot '../..')
+    foreach ($path in 'JondoModLoader/JondoModLoader.dll', "ModSources/Heroes/Clients/$Client/Heroes.dll",
+                      "ModSources/Headhunters/Clients/$Client/Headhunters.dll") {
+        if (-not (Test-Path -LiteralPath (Join-Path $root $path) -PathType Leaf)) {
+            throw "Missing built client DLL: $path. Run Build-ClientMods.ps1 -ClientVersion $Client before packaging."
+        }
+    }
+    New-Item -ItemType Directory -Force (Join-Path $stage 'JondoModLoader') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root 'JondoModLoader/JondoModLoader.dll') -Destination (Join-Path $stage 'JondoModLoader')
+    $own['JondoModLoader/JondoModLoader.dll'] = $true
+
+    $mods = Join-Path $stage 'mods'
+    New-Item -ItemType Directory -Force $mods | Out-Null
+    & (Join-Path $PSScriptRoot 'New-ServerModPackages.ps1') -OutDir $OutDir -BundledModsDirectory $mods `
+        -ClientVersion $Client -SkipArchives
+    # What each says of itself (ClientModTarget): one built for the usual client breaks in this one.
+    $says = [char]11 + 'JondoClient' + [char]$Client.Length + $Client
+    foreach ($path in 'JondoFix/JondoFix.dll', 'mods/heroes/Heroes.dll', 'mods/headhunters/Headhunters.dll') {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $stage $path))
+        if (-not [Text.Encoding]::GetEncoding(28591).GetString($bytes).Contains($says)) { throw "$path was not built for the client $Client." }
+    }
+    foreach ($path in 'mods/heroes/manifest.json', 'mods/headhunters/manifest.json', 'mods/playerbots/manifest.json', 'mods/DynamicEconomy.dll') {
+        if (-not (Test-Path -LiteralPath (Join-Path $stage $path) -PathType Leaf)) { throw "Missing server mod: $path." }
+    }
+    foreach ($file in Get-ChildItem -LiteralPath $mods -Recurse -File) {
+        $own['mods/' + $file.FullName.Substring($mods.Length + 1).Replace('\', '/')] = $true
+    }
 }
 
 $prefix = $stage.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar

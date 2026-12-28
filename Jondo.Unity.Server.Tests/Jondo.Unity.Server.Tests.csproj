@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Fixtures\**\*.cs" />
+    <Compile Include="..\Jondo.Unity.Tests\Launcher\ClientModDll.cs" Link="ClientModDll.cs" />
     <None Include="..\ModSources\Playerbots.Server\manifest.json" Link="PlayerbotsFixture\manifest.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\ModSources\Playerbots.Server\Playerbots.Server.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="PlayerbotsModFixture" />

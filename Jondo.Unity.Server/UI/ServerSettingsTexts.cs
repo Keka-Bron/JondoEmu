@@ -109,6 +109,10 @@ internal static class ServerSettingsTexts
         ["ModUp"] = ("Subir", "Move up", "Monter", "Subir"),
         ["ModDown"] = ("Bajar", "Move down", "Descendre", "Descer"),
         ["ModMissing"] = ("no disponible", "missing", "absent", "não disponível"),
+        // {0} is the client the mod was built for; {1}, this server's.
+        ["ModOtherClient"] = ("Su parte del cliente es para {0}: con {1} no se carga", "Its client part is for {0}: not loaded with {1}",
+                              "Sa partie client est pour {0} : non chargée avec {1}", "A parte do cliente é para {0}: não é carregada com {1}"),
+        ["ModNotMade"] = ("sin versión para {1}", "not made for {1}", "pas de version pour {1}", "sem versão para {1}"),
         ["ModFailed"] = ("Error al iniciar", "Failed to start", "Échec du démarrage", "Erro ao iniciar"),
         ["ModSkipped"] = ("Omitido", "Skipped", "Ignoré", "Ignorado"),
         ["NpcPortraits"] = ("Retratos de PNJ", "NPC portraits", "Portraits des PNJ", "Retratos dos NPCs"),

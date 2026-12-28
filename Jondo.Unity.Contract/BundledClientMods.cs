@@ -11,6 +11,9 @@ public static class BundledClientMods
     // Launchers before manifest support installed these directly without receipts.
     private static readonly string[] LegacyDllNames = ["Cazacabezas.dll", "Heroes.dll"];
 
+    // Ours, by name: somebody may have copied the usual client's into another one by hand.
+    private static readonly string[] OwnDllNames = ["Cazacabezas.dll", "Heroes.dll", "Headhunters.dll", "NpcPortraits.dll", "JondoOpenWorld.dll"];
+
     public static IReadOnlyDictionary<string, string> Discover(string root)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -173,6 +176,14 @@ public static class BundledClientMods
             try { File.Move(legacy, legacy + ".jondo-legacy-" + Guid.NewGuid().ToString("N")); }
             catch (FileNotFoundException) { } // Another launch already moved this copy.
         }
+    }
+
+    /// <summary>The mods of ours in the client's folder that were built for another client.</summary>
+    public static string[] ForAnotherClient(string clientRoot, GameVersion game)
+    {
+        string mods = Path.Combine(clientRoot, "Mods");
+        return OwnDllNames.Where(name => File.Exists(Path.Combine(mods, name)) &&
+                                         !ClientModTarget.Fits(Path.Combine(mods, name), game)).ToArray();
     }
 
     public static bool SameContent(string a, string b)

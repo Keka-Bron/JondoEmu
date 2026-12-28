@@ -13,12 +13,14 @@ public static class ClientModDeployment
         bool BundledOnly);
 
     public static Plan Prepare(Uri server, string bundleRoot, string cache, string trusted,
-        bool hasMelonLoader, Func<string, ClientModManifest, string, bool>? approve)
-        => Prepare(Http, server, bundleRoot, cache, trusted, hasMelonLoader, approve);
+        bool hasMelonLoader, Func<string, ClientModManifest, string, bool>? approve, GameVersion? game = null)
+        => Prepare(Http, server, bundleRoot, cache, trusted, hasMelonLoader, approve, game);
 
+    /// <param name="game">The version whose client is launched, the usual one when not said: a mod built for another is left out.</param>
     public static Plan Prepare(HttpClient http, Uri server, string bundleRoot, string cache, string trusted,
-        bool hasMelonLoader, Func<string, ClientModManifest, string, bool>? approve)
+        bool hasMelonLoader, Func<string, ClientModManifest, string, bool>? approve, GameVersion? game = null)
     {
+        game ??= GameVersion.Stable;
         if (!hasMelonLoader)
             throw new InvalidOperationException("Install MelonLoader to launch the Jondo client.");
 
@@ -86,6 +88,21 @@ public static class ClientModDeployment
             }
         }
 
+        // A server's folder may hold mods of another client (copied there by hand, or by an older release).
+        var fitting = manifest.Mods.Where(mod =>
+        {
+            string? client = ClientModTarget.Of(Path.Combine(blobs, mod.Sha256.ToLowerInvariant() + ".dll"));
+            if (client == null || game.Supports(client)) return true;
+            Console.WriteLine($"[Launcher] {mod.Name} was built for the client {client}: it is not loaded in {game.Client}.");
+            return false;
+        }).ToArray();
+        if (fitting.Length == 0) return new Plan("", UsesManifest: true, newApproval, managedNames, bundledOnly);
+        if (fitting.Length != manifest.Mods.Length)
+        {
+            manifest = new ClientModManifest(fitting);
+            json = JsonSerializer.SerializeToUtf8Bytes(manifest);
+        }
+
         string manifestDirectory = Path.Combine(cache, "manifests");
         Directory.CreateDirectory(manifestDirectory);
         string launchFingerprint = Convert.ToHexStringLower(SHA256.HashData(json));
@@ -125,11 +142,16 @@ public static class ClientModDeployment
     }
 
     public static void Activate(string clientRoot, string bundleRoot, Plan plan, ProcessStartInfo start,
-        Func<string, string>? translatePath = null)
+        Func<string, string>? translatePath = null, GameVersion? game = null)
     {
         start.Environment.Remove(ClientModManifest.LaunchManifestEnvironmentVariable);
         BundledClientMods.InstallRequiredClientDll(bundleRoot, clientRoot);
-        if (!plan.UsesManifest) return;
+        string[] misfits = BundledClientMods.ForAnotherClient(clientRoot, game ?? GameVersion.Stable);
+        if (!plan.UsesManifest)
+        {
+            if (misfits.Length > 0) BundledClientMods.SetAsideLegacyCopies(clientRoot, misfits);
+            return;
+        }
         if (plan.ManifestPath.Length > 0)
         {
             string melonLoader = Path.Combine(clientRoot, "MelonLoader", "net6", "MelonLoader.dll");
@@ -148,7 +170,7 @@ public static class ClientModDeployment
         }
 
         // Older launchers and first-run setup placed these in MelonLoader's default scan folder.
-        BundledClientMods.SetAsideLegacyCopies(clientRoot, plan.ManagedNames.Concat(BundledClientMods.ManagedNames(clientRoot)));
+        BundledClientMods.SetAsideLegacyCopies(clientRoot, plan.ManagedNames.Concat(BundledClientMods.ManagedNames(clientRoot)).Concat(misfits));
     }
 
     private static bool Matches(string? path, ClientModEntry mod) => Matches(path, mod.Size, mod.Sha256);

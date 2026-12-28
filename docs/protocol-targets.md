@@ -314,9 +314,14 @@ the others are left out. The DLL of the usual client stands beside the project, 
 `JondoFix/Clients/<client>/`. What only one client needs goes in its own file as well, such as the chat
 library's check in 3.6.10.11, which 3.8.2.5 no longer has.
 
-Version 3.8.2.5 is played without the mod, with the address of the emulator in the client's own settings. Only
+Version 3.8.2.5 can be played without the mod, with the address of the emulator in the client's own settings. Only
 the chat service (friends and the launcher's contacts) needs it: that connection is always TLS and the client
 checks the certificate against the machine's.
+
+Heroes and Headhunters are built for a client the same way, with `-p:JondoProtocolTarget=<version>`: Heroes has
+`HeroesMod.December.cs` for 3.8.2.5, and Headhunters names nothing scrambled, so its source serves both. Every client
+mod (`JondoClientMod` in its project) carries its client's number in the assembly metadata `JondoClient`, which
+`ClientModTarget` reads: the server and the launcher refuse a DLL of another client.
 
 ### In a release
 

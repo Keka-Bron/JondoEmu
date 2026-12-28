@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Headhunters.Server.csproj" OutputItemType="ModuleAssembly" />
-    <ModuleClientAsset Include="../../Headhunters/Headhunters.dll" />
+    <ModuleClientAsset Include="../../Headhunters/Headhunters.dll" Condition="'$(JondoProtocolTarget)' == ''" />
+    <ModuleClientAsset Include="../../Headhunters/Clients/$(JondoProtocolTarget)/Headhunters.dll" Condition="'$(JondoProtocolTarget)' != ''" />
   </ItemGroup>
 </Project>

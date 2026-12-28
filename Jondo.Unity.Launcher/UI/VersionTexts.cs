@@ -155,8 +155,8 @@ namespace Jondo.Unity.Launcher.UI
         public static string NoMod(Language i)
             => T(i, "No hace falta en esta versión", "Not needed in this version", "Pas nécessaire dans cette version", "Não é necessário nesta versão");
         public static string ModFailed(Language i)
-            => T(i, "No se pudo instalar: se juega igual, sin el chat de amigos", "It could not be installed: you can still play, without the friends' chat",
-                    "Installation impossible : tu peux jouer quand même, sans le chat des amis", "Não foi possível instalar: dá para jogar mesmo assim, sem o chat de amigos");
+            => T(i, "No se pudo instalar: se juega igual, sin el chat de amigos ni los mods", "It could not be installed: you can still play, without the friends' chat or the mods",
+                    "Installation impossible : tu peux jouer quand même, sans le chat des amis ni les mods", "Não foi possível instalar: dá para jogar mesmo assim, sem o chat de amigos nem os mods");
 
         public static string NotInRelease(Language i, string tag, string version)
             => T(i, $"La versión {tag} del emulador no trae la {version} para este sistema.",

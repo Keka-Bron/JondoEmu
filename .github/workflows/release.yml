@@ -68,7 +68,7 @@ jobs:
 
       - name: Build client mods
         uses: ./.github/actions/build-client-mods
-      - name: Build the experimental client's mod
+      - name: Build the experimental client's mods
         uses: ./.github/actions/build-client-mods
         with:
           client: ${{ env.EXPERIMENTAL }}
@@ -192,7 +192,7 @@ jobs:
           ./.github/scripts/New-JondoVersion.ps1 -Tag '${{ steps.version.outputs.tag }}' -Platform win-x64 -OutDir release `
             -Key experimental -Client $env:EXPERIMENTAL -Staged "host-artifacts/december-data/$env:EXPERIMENTAL" `
             -Server "host-artifacts/experimental/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_win-x64/Jondo Server.exe" `
-            -ClientMod "JondoFix/Clients/$env:EXPERIMENTAL/JondoFix.dll"
+            -ClientMod "JondoFix/Clients/$env:EXPERIMENTAL/JondoFix.dll" -BundleServerMods
 
       # The Linux package takes the same data.
       - name: Upload the experimental version's data
@@ -259,6 +259,9 @@ jobs:
           name: client-mods
       - uses: actions/download-artifact@v6
         with:
+          name: client-mods-${{ env.EXPERIMENTAL }}
+      - uses: actions/download-artifact@v6
+        with:
           name: experimental-data
           path: host-artifacts/experimental-data
       - uses: actions/setup-dotnet@v5
@@ -305,7 +308,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./.github/scripts/New-JondoVersion.ps1 -Tag '${{ needs.release.outputs.tag }}' -Platform linux-x64 -OutDir host-artifacts/release `
             -Key experimental -Client $env:EXPERIMENTAL -Staged host-artifacts/experimental-data `
-            -Server "host-artifacts/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_linux-x64/Jondo Server"
+            -Server "host-artifacts/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_linux-x64/Jondo Server" `
+            -ClientMod "JondoFix/Clients/$env:EXPERIMENTAL/JondoFix.dll" -BundleServerMods
       # By the draft's id, not its tag: a draft has no tag yet, so an older draft of the same
       # version (one never published) answers to it too, and `gh release upload <tag>` took the
       # first one -- whose Linux files were already there.

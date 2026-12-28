@@ -27,6 +27,8 @@ Le statut `/api/estado` publie un objet `mods` dont les clés identifient les mo
 
 `serverAssembly` and `clientAsset` are package-relative file paths. Each declared file must exist. Use `/` for nested folders. The loader rejects absolute paths, `.` and `..` components, and links or junctions in package paths. Omit `clientAsset` or set it to `null` for a server-only mod.
 
+A client DLL that uses the game's own assemblies serves one client only, since their scrambled names change with every version. Say which in the project: `<AssemblyMetadata Include="JondoClient" Value="3.8.2.5" />`. One that says none is taken for the stable client's (3.6.10.x); one that references only Unity and MelonLoader needs nothing. The server part of a package runs either way, but a server never gives its client a DLL of another one.
+
 An optional `dependencies` array lists required package IDs or standalone server DLL filenames. For example, `"dependencies": ["example.audit", "Example.Shared.dll"]` requires both entries to be enabled. The loader resolves IDs case-insensitively and starts requirements before their dependents. A missing, inactive, failed, or cyclic requirement causes its dependents to be skipped.
 
 After a package completes startup, its declared client asset contributes one entry to `GET /api/mods` if its filename meets the client DLL naming rules. Download URLs use the exact filename from that manifest. The server looks up the approved file by name. Server assemblies, private dependencies, manifests, and other package paths are private.

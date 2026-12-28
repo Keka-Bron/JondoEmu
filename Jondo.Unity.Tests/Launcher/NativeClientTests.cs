@@ -120,7 +120,7 @@ public sealed class NativeClientTests : IDisposable
         if (hasManagedLoader) File.WriteAllText(Path.Combine(client.Root, "MelonLoader", "net6", "MelonLoader.dll"), "");
 
         var plan = ClientModSync.Prepare("invalid host", client, enableMods,
-            (_, _, _) => throw new InvalidOperationException("Unexpected approval"));
+            (_, _, _) => throw new InvalidOperationException("Unexpected approval"), GameVersion.Stable, _root);
         Assert.Null(plan);
 
         var start = LauncherService.ClientStartInfo(client.Executable, 1280, 720, 24, "hash", "fr", "",

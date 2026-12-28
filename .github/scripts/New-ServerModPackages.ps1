@@ -2,15 +2,19 @@ param(
     [Parameter(Mandatory)] [string] $OutDir,
     [string] $Configuration = 'Release',
     [string] $BundledModsDirectory,
+    # The client whose mods go in the packages, when it is not the usual one (Build-ClientMods.ps1 -ClientVersion).
+    [string] $ClientVersion = '',
     [switch] $SkipArchives
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '../..')
 $output = New-Item -ItemType Directory -Force $OutDir
-$stage = [IO.Directory]::CreateTempSubdirectory('jondo-server-mods-')
+# Not CreateTempSubdirectory: Windows PowerShell 5.1 has none.
+$stage = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "jondo-server-mods-$([guid]::NewGuid().ToString('N'))")
 
 try {
+    $clientOf = @(if ($ClientVersion) { "-p:JondoClientVersion=$ClientVersion" })
     $modules = [ordered]@{
         Headhunters = 'headhunters'
         Heroes = 'heroes'
@@ -20,7 +24,7 @@ try {
         $id = $modules[$module]
         $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
         $package = Join-Path $stage.FullName $id
-        dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
+        dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package" @clientOf
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
 
         if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes', 'playerbots') {

@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     {
         try
         {
-            _downloadedMods = DownloadedMods.Read(Paths.Root,
+            _downloadedMods = DownloadedMods.Read(VersionSetup.LayoutOf(LauncherPreferences.GameVersion).Root,
                 Path.Combine(UserDirectories.Data, "Jondo", "client-mods"),
                 message => Program.LogDebug($"[Launcher] Could not read mod metadata: {message}"));
         }
