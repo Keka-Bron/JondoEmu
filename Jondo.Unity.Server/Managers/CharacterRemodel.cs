@@ -181,8 +181,24 @@ public static class CharacterRemodel
                 stats.Parameters.AddWithValue("$id", characterId);
                 stats.Parameters.AddWithValue("$points", CharacteristicRules.TotalCapitalForLevel(character.Level));
                 stats.ExecuteNonQuery();
-                foreach (string table in new[] { "CharacterSpellChoices", "CharacterSpellBar", "CharacterSpellBarLevel", "KoliseoRatings" })
+                foreach (string table in new[] { "CharacterSpellChoices", "CharacterSpellBar", "CharacterSpellBarLevel" })
                     DeleteIfPresent(connection, transaction, table, characterId);
+                // The new class starts placement again in every mode. BestLeague, the
+                // season identifier and the win counters belong to the character.
+                if (HasTable(connection, transaction, "KoliseoRatings"))
+                {
+                    using var placement = connection.CreateCommand();
+                    placement.Transaction = transaction;
+                    placement.CommandText = """
+                        UPDATE KoliseoRatings SET Rating=$rating, League=$none, PlacementLeft=$placements
+                        WHERE CharacterId=$id;
+                        """;
+                    placement.Parameters.AddWithValue("$rating", KoliseoLadder.StartingRating(character.Level));
+                    placement.Parameters.AddWithValue("$none", KoliseoLeagues.None);
+                    placement.Parameters.AddWithValue("$placements", KoliseoLadder.PlacementFights);
+                    placement.Parameters.AddWithValue("$id", characterId);
+                    placement.ExecuteNonQuery();
+                }
                 // Keep saved builds and their equipment; a former class's spell layout is obsolete.
                 if (HasTable(connection, transaction, "CharacterPresets"))
                 {
