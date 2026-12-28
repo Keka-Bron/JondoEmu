@@ -46,6 +46,12 @@ public sealed record FightItemUseRequest(long FighterId, long ItemUid, Cell Targ
     }
 }
 
+/// <summary>The player has one of its fighters look another way, with the arrows or the keys.</summary>
+public sealed record FightDirectionRequest(long FighterId, int Direction)
+{
+    public static FightDirectionRequest Read(WireReader body) => new(body.Long(), body.Byte());
+}
+
 /// <summary>A fighter wants to walk along those cells.</summary>
 public sealed record FighterPathRequest(long FighterId, IReadOnlyList<Cell> Path)
 {

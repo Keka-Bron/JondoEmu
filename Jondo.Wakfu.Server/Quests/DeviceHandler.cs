@@ -16,17 +16,21 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>What is looked into with a window of its own: who is told that a player opens it, or closes it.</summary>
     public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
 
-    /// <summary>Begins the fight of the rift somebody is in; false when it is in none.</summary>
     /// <summary>What builds a bridge of a ranch.</summary>
     public Func<WakfuConnection, int, Task> BridgeAsync { get; set; } = (_, _) => Task.CompletedTask;
 
-    public Func<WakfuConnection, Task<bool>> RiftBegins { get; set; } = _ => Task.FromResult(false);
+    /// <summary>Null outside a rift. Collect the entry fee only once the fight can start.</summary>
+    public Func<WakfuConnection, Func<Task<bool>>, Task<bool?>> RiftBegins { get; set; } = (_, _) => Task.FromResult<bool?>(null);
 
     /// <summary>What its owner does with the furniture it has put; false for all the others.</summary>
     public Func<WakfuConnection, long, int, Task<bool>> Furniture { get; set; } = (_, _, _) => Task.FromResult(false);
 
     /// <summary>Those that work by themselves; false for all the others.</summary>
     public Func<WakfuConnection, WorldElement, int, Task<bool>> Machines { get; set; } = (_, _, _) => Task.FromResult(false);
+
+    /// <summary>Begins a fight against those that keep something, and tells whether it was won.</summary>
+    internal Func<WakfuConnection, IReadOnlyList<int>, Fights.Ordeal, Func<WakfuConnection, bool, Task>, Task> MeetAsync { get; set; }
+        = (_, _, _, _) => Task.CompletedTask;
 
     public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
 
@@ -46,6 +50,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>Told of what somebody has done with something, by the number of the action.</summary>
     public Func<WakfuConnection, WorldElement, int, Task> Did { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    /// <summary>Whether something is there to be used by now.</summary>
+    public Func<WakfuConnection, WorldElement, bool> Works { get; set; } = (_, _) => true;
+
     /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
     public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
 
@@ -62,9 +69,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await quests.UsedAsync(client, board.Id);    // its client shows what is on it by itself
         else if (travels.AtHand(client, asked.ElementId) is { } machine && await Machines(client, machine, asked.Action))
             await quests.UsedAsync(client, machine.Id);
-        else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
+        else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions && Works(client, element))
         {
-            if (await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
+            if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
                 await Did(client, element, done.Id);
             await quests.UsedAsync(client, element.Id);
         }
@@ -73,15 +80,14 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>Takes one of the contracts of a board that is at hand.</summary>
     private async Task TakeAsync(WakfuConnection client, int quest)
     {
-        if (quests.Book?.Quests.GetValueOrDefault(quest) is not { } wanted || client.Character is not { } character || quests.QuestionsOf(client) is not { } questions)
+        if (quests.Book?.Quests.GetValueOrDefault(quest) is not { } wanted || client.Character is not { } character)
             return;
-        bool offered = travels.Near(client).Where(element => element.Kind == ElementKind.Activable).SelectMany(element => ActionsOf(element) ?? []).SelectMany(action => action.Groups)
-            .SelectMany(group => group.Steps).Any(step => step is { Effect: ActivableEffect.Contracts, Parameters: [var category, ..] }
+        ActivableGroup[] near = [.. travels.Near(client).Where(element => element.Kind == ElementKind.Activable).SelectMany(element => ActionsOf(element) ?? []).SelectMany(action => action.Groups)];
+        bool IsOffered(PlayerQuestions questions) => near
+            .Where(group => questions.Holds(group.When)).SelectMany(group => group.Steps).Any(step => step is { Effect: ActivableEffect.Contracts, Parameters: [var category, ..] }
                 && int.TryParse(category, out int number) && number == wanted.Category && questions.Holds(step.When));
-        if (!offered || wanted.Level > Experience.LevelAt(character.Experience))
+        if (!await quests.TakeAsync(client, wanted, IsOffered))
             log($"character {character.Id} asks for quest {quest}, which no board at hand has for it");
-        else
-            await quests.StartAsync(client, quest);
     }
 
     private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>
@@ -91,7 +97,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         quests.QuestionsOf(client) is { } questions ? action.Groups.Where(group => questions.Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => questions.Holds(step.When)))) : [];
 
     /// <returns>What has been done; null when it could not be.</returns>
-    private async Task<ActivableAction?> UseAsync(WakfuConnection client, ActivableAction? action)
+    private async Task<ActivableAction?> UseAsync(WakfuConnection client, long elementId, ActivableAction? action)
     {
         if (action is null || client is not { Character: { } character, Belongings: { } belongings, Account: { } account } || quests.QuestionsOf(client) is not { } questions
             || GroupsFor(client, action).ToList() is not { Count: > 0 } groups)
@@ -103,28 +109,95 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             return null;
         }
 
-        if (action is { Item: not 0, TakesItem: true })
-            await items.TakeAsync(client, action.Item, quantity);
-        if (action.Kamas > 0)
-            await items.PayAsync(client, -action.Kamas);
+        async Task<bool> Pay()
+        {
+            if (action is { Item: not 0, TakesItem: true } && !await items.TakeAsync(client, action.Item, quantity))
+                return false;
+            if (action.Kamas > 0)
+                await items.PayAsync(client, -action.Kamas);
+            return true;
+        }
+
+        if (groups is [{ Steps: [{ Effect: ActivableEffect.Script, Parameters.Count: 0 }] }]
+            && await RiftBegins(client, Pay) is bool started)
+            return started ? action : null;
+        if (!await Pay())
+            return null;
 
         double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
         ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
         log($"character {character.Id} does action {action.Id}");
-        foreach (ActivableStep step in chosen.Steps.Where(step => questions.Holds(step.When)).ToList())
-            await StepAsync(client, step);
+        // A shared action has one visual effect and one price. The conditions of its quests are looked at
+        // for each character apart: the leader may have done before what a hero has still to do.
+        var steps = chosen.Steps.Where(step => questions.Holds(step.When)).ToList();
+        var ofHeroes = quests.AskHeroes(client, own => own.Holds(chosen.When) ? chosen.Steps.Where(step => own.Holds(step.When)).ToList() : []);
+        // Picking up the guarded shipments and searching the cult's caches both
+        // play an animation before starting combat. Do not treat it as success.
+        if (ofHeroes.Values.Prepend(steps).FirstOrDefault(own => own.Any(IsGuarded)) is { } keen)
+        {
+            ActivableStep ambush = keen.First(IsGuarded);
+            foreach (var animation in keen.Where(step => step.Effect == ActivableEffect.Script))
+                await client.SendAsync(new ElementScript(elementId, animation.Id, character.Id));
+            await MeetAsync(client, Guards(ambush), default, (fighter, won) => won ? quests.DoneAsync(fighter, GuardedGoals(ambush)) : Task.CompletedTask);
+            return action;
+        }
+
+        foreach (ActivableStep step in chosen.Steps)
+        {
+            bool Counts(long who) => (who == character.Id ? steps : ofHeroes.GetValueOrDefault(who))?.Contains(step) == true;
+            if (steps.Contains(step))
+                await StepAsync(client, elementId, step);
+            if (step.Effect == ActivableEffect.Quest)
+                await quests.StartAsync(client, Number(step, 0), Counts);
+            else if (step.Effect == ActivableEffect.Script && !IsInspectionFallback(step.Id))
+                await quests.DoneAsync(client, step.Goals, Counts);
+        }
+
         return action;
     }
 
-    private async Task StepAsync(WakfuConnection client, ActivableStep step)
+    /// <summary>The goals that are done by winning the fight of a step. The nest and the rat cache name the quest but omit its objective.</summary>
+    internal static IEnumerable<int> GuardedGoals(ActivableStep step) => !IsGuarded(step) ? [] : step.Id switch { 1458 => [4682], 1569 => [4235], _ => step.Goals };
+
+    private static bool IsGuarded(ActivableStep step) => step.Effect == ActivableEffect.Scenario && Guards(step).Count > 0;
+
+    // The scenario identifies the fight. Compositions are based on the
+    // corresponding Astrub overworld and sewer contract families.
+    private static IReadOnlyList<int> Guards(ActivableStep step) => step.Parameters switch
     {
-        int Number(int at) => at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
+        ["1737"] => [3262, 3265],
+        ["1738"] => [3261, 3264],
+        ["1739"] => [3263, 3266],
+        ["1743"] when step.Id == 1569 => [3277],
+        ["1749"] => [3285],
+        ["1751"] => [3286],
+        ["1753"] => [3287],
+        ["1764"] => [3289],
+        ["1766"] => [3290],
+        ["1768"] => [3291],
+        ["1726"] when step.Id == 1458 => [3253, 3254, 3255],
+        _ => []
+    };
+
+    // These scripts show the negative response, whose inverted criterion also
+    // mentions the objective. It must never count as a successful inspection.
+    private static bool IsInspectionFallback(int id) => id is >= 2638 and <= 2641;
+
+    private static int Number(ActivableStep step, int at) =>
+        at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
+
+    /// <summary>What a step does to the player. The goals of a script, and the quests that are given, are each character's own matter.</summary>
+    private async Task StepAsync(WakfuConnection client, long elementId, ActivableStep step)
+    {
+        int Number(int at) => DeviceHandler.Number(step, at);
         switch (step.Effect)
         {
-            case ActivableEffect.Script when step.Parameters.Count == 0 && await RiftBegins(client):
-                break;
             case ActivableEffect.Script:
-                await quests.DoneAsync(client, step.Goals);
+                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
+                    await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
+                // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
+                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
+                    await client.SendAsync(new ElementScript(elementId, step.Id));
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
                 await worlds.TravelAsync(client, place);
@@ -140,10 +213,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             case ActivableEffect.Emote:
                 await quests.LearnEmoteAsync(client, Number(0));
                 break;
-            case ActivableEffect.Contracts:
-                break;
-            case ActivableEffect.Quest:
-                await quests.StartAsync(client, Number(0));
+            case ActivableEffect.Contracts or ActivableEffect.Quest:
                 break;
             case ActivableEffect.Bridge:
                 await BridgeAsync(client, Number(0));

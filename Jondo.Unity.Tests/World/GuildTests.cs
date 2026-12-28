@@ -1,9 +1,12 @@
 ﻿using System;
+using Game = Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.GuildRequestTests;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -65,7 +68,7 @@ namespace Jondo.Unity.Tests.World
         public void The_guild_you_belong_to_is_the_capture()
         {
             Assert.Equal("10011a200a111a0f08a5011008188080fe0728b2afc20410bbc8021a054a6f6e646f2001",
-                         Hex(GuildProtocol.BuildGuildJoined(Jondo(), rank: 1)));
+                         Hex(Payload(new Game.GuildJoinedEvent(1, GuildStateMessages.Information(Jondo())))));
         }
 
         /// <summary>
@@ -150,8 +153,8 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_guild_of_an_actor_carries_the_same_block()
         {
-            byte[] jhe = GuildProtocol.BuildActorGuild(Jondo(), rank: 1, memberExperience: 10);
-            byte[] jgw = GuildProtocol.BuildGuildJoined(Jondo(), rank: 1);
+            byte[] jhe = Payload(new Game.GuildMembershipEvent(GuildStateMessages.Information(Jondo()), 1, 10, 1791));
+            byte[] jgw = Payload(new Game.GuildJoinedEvent(1, GuildStateMessages.Information(Jondo())));
 
             // The jgw's guild block goes in its f3 and the jhe's in its f1: the same bytes.
             string bloque = "0a111a0f08a5011008188080fe0728b2afc20410bbc8021a054a6f6e646f2001";
@@ -176,7 +179,7 @@ namespace Jondo.Unity.Tests.World
             };
 
             Assert.Equal("0a210a111a0f08ce0210221885e2ef072896d2820110be351a074775696c642d41200512064c6561646572",
-                         Hex(GuildProtocol.BuildInvitation(invitingGuild, "Leader")));
+                         Hex(Payload(new Game.GuildInvitedEvent(GuildStateMessages.Information(invitingGuild), "Leader"))));
         }
 
         /// <summary>
@@ -188,7 +191,7 @@ namespace Jondo.Unity.Tests.World
         {
             Assert.Equal("12400804120a08011206085012021a00120a08021206085012021a00120b0803120708a00612021a00" +
                          "120b0804120708c80112021a00120a08051206085012021a00",
-                         Hex(GuildProtocol.BuildShop(accounts: 4)));
+                         Hex(Payload(GuildShopMessages.List(accounts: 4))));
         }
 
         /// <summary>
@@ -200,7 +203,7 @@ namespace Jondo.Unity.Tests.World
         {
             Assert.Equal("123f0801120a08011206081412021a00120a08021206081412021a00120b0803120708c8011" +
                          "2021a00120a08041206083212021a00120a08051206081412021a00",
-                         Hex(GuildProtocol.BuildShop(accounts: 1)));
+                         Hex(Payload(GuildShopMessages.List(accounts: 1))));
             Assert.Equal(20, GuildOracles.PriceFor(1, 1));
             Assert.Equal(200, GuildOracles.PriceFor(3, 1));
             Assert.Equal(50, GuildOracles.PriceFor(4, 1));
@@ -215,10 +218,12 @@ namespace Jondo.Unity.Tests.World
         public void The_pending_oracle_is_the_capture()
         {
             Assert.Equal("0a24122208051a1e323032362d30392d30325432333a31333a30372e3437393237363538335a1001",
-                         Hex(GuildProtocol.BuildPendingOracle(1, "2026-09-02T23:13:07.479276583Z")));
-            Assert.Equal("0801", Hex(GuildProtocol.BuildShopBought(1)));
-            Assert.Empty(GuildProtocol.BuildShopRefused());
-            Assert.Equal("089204", Hex(GuildProtocol.BuildGuildKamas(530)));
+                         Hex(Payload(GuildShopMessages.Pending(1, "2026-09-02T23:13:07.479276583Z"))));
+#if !JONDO_MODERN_PROTOCOL
+            Assert.Equal("0801", Hex(Payload(new Game.GuildShopBuyBoostEvent(true))));
+            Assert.Empty(Payload(new Game.GuildShopBuyBoostEvent(false)));
+#endif
+            Assert.Equal("089204", Hex(Payload(new Game.GuildKamasUpdatedEvent(530))));
         }
 
         /// <summary>
@@ -242,7 +247,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_contribution_is_the_capture()
         {
-            Assert.Equal("08904e1003", Hex(GuildProtocol.BuildContribution(10000, 3)));
+            Assert.Equal("08904e1003", Hex(Payload(new Game.GuildContributionResultEvent(10000, 3))));
             Assert.Equal(10000, GuildStore.ContributionKamas);
             Assert.Equal(10, GuildStore.ContributionGuildKamas);
         }
@@ -262,7 +267,7 @@ namespace Jondo.Unity.Tests.World
 
         /// <summary>A guild is full at 350 members, the «/350» the directory and the card show.</summary>
         [Fact]
-        public void A_guild_is_full_at_three_hundred_and_fifty()
+        public async System.Threading.Tasks.Task A_guild_is_full_at_three_hundred_and_fifty_and_refuses_in_the_recruiters_language()
         {
             string file = Path.Combine(Path.GetTempPath(), $"jondo-guild-{Guid.NewGuid():N}.db");
             GuildStore.ConnectionStringOverride = $"Data Source={file}";
@@ -275,6 +280,18 @@ namespace Jondo.Unity.Tests.World
                 GuildStore.Join(7_400_000 + GuildStore.MaxMembers - 1, guild.Id);
                 Assert.Equal(GuildStore.MaxMembers, GuildStore.Members(guild.Id).Count);
                 Assert.True(GuildStore.IsFull(guild.Id));
+
+                await using var recruiter = await ClientPipe.OpenAsync(7_400_000, 7_400_000, 91700008);
+                await using var target = await ClientPipe.OpenAsync(7_401_000, 7_401_000, 91700009);
+                recruiter.Session.State.Language = "en";
+                target.Session.State.Language = "fr";
+                using var context = SessionContext.Push(target.Session);
+                await GuildHandler.InviteFromClientAsync(recruiter.Session, new(target.Session.CharacterId));
+                Assert.Same(target.Session, SessionContext.Actual);
+                var refusal = await recruiter.NextEvent<Game.TextInformationEvent>();
+                Assert.Equal("<color=#FF0000><b>Your guild is full, you cannot accept new members.</b></color>",
+                    Assert.Single(refusal.Parameters));
+                await target.Quiet();
             }
             finally
             {

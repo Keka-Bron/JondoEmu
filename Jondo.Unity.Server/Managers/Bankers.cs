@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -108,17 +107,19 @@ namespace Jondo.Unity.Server.Managers
         /// NPCs standing somewhere -- as <see cref="DungeonDoor"/> does. A banker nobody placed
         /// needs no reply.
         /// </remarks>
-        public static void Initialize()
+        public static void Initialize() => Initialize(NpcReplyTexts.Load(ConsultWording, RefusalWording));
+
+        internal static void Initialize(NpcReplyTexts texts)
         {
             _byNpc.Clear();
 
-            var consult = TextKeysSaying(ConsultWording);
+            var consult = texts.Keys(ConsultWording);
             if (consult.Count == 0)
             {
                 Console.WriteLine("[Bank] No text says \"" + ConsultWording + "\": no banker will offer the bank.");
                 return;
             }
-            var refusals = TextKeysSaying(RefusalWording);
+            var refusals = texts.Keys(RefusalWording);
 
             foreach (var template in Npcs.Templates)
             {
@@ -165,28 +166,6 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The translation keys whose text starts with that sentence.</summary>
         internal static HashSet<long> TextKeysSaying(string wording)
-        {
-            var found = new HashSet<long>();
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Key FROM Translations WHERE Text LIKE $like;";
-                command.Parameters.AddWithValue("$like", wording + "%");
-
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    if (long.TryParse(reader.GetString(0), out long key)) found.Add(key);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Bank] The bankers' texts could not be read: {ex.Message}");
-            }
-            return found;
-        }
+            => NpcReplyTexts.Load(wording).Keys(wording);
     }
 }

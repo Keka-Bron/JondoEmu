@@ -16,7 +16,14 @@ namespace Jondo.Wakfu.Server.Pacts;
 public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery scenery, Population population, TimeProvider clock, Action<string> log)
 {
     /// <summary>The client's own times and shares: of what is found, what each pact adds and how much of it all goes to its bag.</summary>
-    public static readonly TimeSpan Settling = TimeSpan.FromSeconds(20);
+    public static readonly TimeSpan Settling = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan Channel = TimeSpan.FromSeconds(20);
+    internal const int PlunderRoom = 200;
+
+    /// <summary>What is left of the bar of the client when it is over here, for what is said then to come before its end.</summary>
+    private static readonly TimeSpan Hurry = TimeSpan.FromMilliseconds(300);
+    private readonly ConcurrentDictionary<WakfuConnection, object> _channels = new();
+    private readonly ConcurrentDictionary<WakfuConnection, object> _pending = new();
     internal static readonly TimeSpan Convoking = TimeSpan.FromMinutes(4), Active = TimeSpan.FromMinutes(10), Resting = TimeSpan.FromMinutes(30);
     private const int LevelsBelow = 50;
 
@@ -28,7 +35,6 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     };
 
     private readonly ConcurrentDictionary<long, PactLedger> _ledgers = new();
-    private readonly ConcurrentDictionary<WakfuConnection, Pact> _choosing = new();
     private readonly Dictionary<long, (long World, WorldElement Element)> _places = [];
     private readonly ConcurrentDictionary<long, Altar> _altars = new();
     private readonly ConcurrentDictionary<(long Altar, long Account), bool> _used = new();
@@ -47,7 +53,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             {
                 _places[altar.Id] = (world, altar);
                 _altars[altar.Id] = new Altar(world, AltarState.Inactive, clock.GetUtcNow());
-                scenery.Changed[altar.Id] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
+                scenery.Changed[(altar.Id, 0)] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
             }
     }
 
@@ -65,8 +71,8 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
 
     private void Keep(PactLedger ledger)
     {
-        _ledgers[ledger.Account] = ledger;
         store.Save(ledger);
+        _ledgers[ledger.Account] = ledger;
     }
 
     /// <summary>What the client has to know before it shows its character.</summary>
@@ -83,30 +89,41 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     {
         if (client.Account is not { } account || client.Greeted)
             return;
-        await client.SendAsync(new PactBag(LedgerOf(account.Id).Items));
+        await client.SendAsync(BagOf(account.Id));
         if (_altars.Values.Where(altar => altar.State != AltarState.Inactive).ToList() is { Count: > 0 } awake)
             await client.SendAsync(new AltarsNow(awake));
     }
 
-    public void Forget(WakfuConnection client) => _choosing.TryRemove(client, out _);
+    public void Forget(WakfuConnection client)
+    {
+        _pending.TryRemove(client, out _);
+        _channels.TryRemove(client, out _);
+    }
+
+    /// <summary>Whoever goes away leaves what it was doing at an altar. A pact that is being chosen goes on: its client waits for it.</summary>
+    public Task StopAsync(WakfuConnection client) =>
+        _channels.TryRemove(client, out _) ? client.SendAsync(ActionTakes.Stops) : Task.CompletedTask;
 
     /// <summary>A pact is chosen where they are offered, and it takes a while to be so.</summary>
     private async Task ChooseAsync(WakfuConnection client, Pact pact)
     {
+        object token = new();
         if (client is not { Character: { } character, Account: { } account } || !Enum.IsDefined(pact) || pact == client.Pact || IsFighting(client)
-            || !scenery.IsBeside(character.Place, ElementKind.PactBoard) || !_choosing.TryAdd(client, pact))
+            || !scenery.IsBeside(character.Place, ElementKind.PactBoard) || !_pending.TryAdd(client, token))
             return;
         await client.SendAsync(new PactPending(pact));
         _ = SettleAsync();
 
         async Task SettleAsync()
         {
-            await Task.Delay(Settling, clock);
-            if (!_choosing.TryRemove(client, out _) || client.Character is not { } now)
+            if (pact != Pact.None)
+                await Task.Delay(Settling, clock);
+            if (!_pending.TryRemove(new(client, token)) || client.Character is not { } now)
                 return;
             try
             {
-                Keep(LedgerOf(account.Id) with { Pact = pact, Since = clock.GetUtcNow() });
+                lock (_writing)
+                    Keep(LedgerOf(account.Id) with { Pact = pact, Since = clock.GetUtcNow() });
                 client.Pact = pact;
                 log($"character {now.Id} has the pact {pact}");
                 await client.SendAsync(new OwnPact(pact, clock.GetUtcNow()));
@@ -132,31 +149,53 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     /// <returns>How many are left for its own bags, and how many have gone to that of the pact.</returns>
     public async Task<(int Own, int Apart)> ShareAsync(WakfuConnection client, int item, int quantity)
     {
-        if (client is not { Pact: not Pact.None, Account: { } account } || quantity <= 0 || items.Book?.Items.GetValueOrDefault(item) is not { } kind || !kind.CanBeTraded
-            || LedgerOf(account.Id).Items is var bag && bag.Count >= PactBag.Room && !bag.ContainsKey(item))
+        if (client is not { Pact: not Pact.None, Account: { } account } || quantity <= 0 || items.Book?.Items.GetValueOrDefault(item) is not { } kind || !kind.CanBeTraded)
             return (quantity, 0);
-        (double gain, double share) = TermsOf(client.Pact);
-        double all = quantity * gain, whole = all * share;
-        int apart = (int)whole + (Random.Shared.NextDouble() < whole - (int)whole ? 1 : 0);
-        if (apart > 0)
-        {
-            Dictionary<int, int> news = new() { [item] = apart };
-            Add(account.Id, news);
-            await client.SendAsync(new PactGives(news));
-        }
+        var (own, apart) = Allocate(client.Pact, quantity, Random.Shared.NextDouble());
+        if (apart == 0)
+            return (own, 0);
+        var accepted = Add(account.Id, new Dictionary<int, int> { [item] = apart }, PactBag.Room);
+        if (accepted.Count == 0)
+            return (quantity, 0);                        // no room for it there: it is found as without a pact
+        await client.SendAsync(new PactGives(accepted));
+        return (own, accepted.GetValueOrDefault(item));
+    }
 
+    internal static (int Own, int Apart) Allocate(Pact pact, int quantity, double roll)
+    {
+        (double gain, double share) = TermsOf(pact);
+        double all = quantity * gain, whole = all * share;
+        int apart = (int)Math.Min(int.MaxValue, Math.Floor(whole) + (roll < whole - Math.Floor(whole) ? 1 : 0));
         return ((int)Math.Round(all - whole), apart);
     }
 
-    private void Add(long account, IReadOnlyDictionary<int, int> news)
+    internal static Dictionary<int, int> Deposit(Dictionary<int, int> bag, IReadOnlyDictionary<int, int> news, int capacity)
+    {
+        Dictionary<int, int> accepted = [];
+        foreach (var (item, quantity) in news)
+        {
+            if (quantity <= 0 || (bag.Count >= capacity && !bag.ContainsKey(item)))
+                continue;
+            int current = bag.GetValueOrDefault(item);
+            int added = Math.Min(quantity, int.MaxValue - current);
+            if (added <= 0)
+                continue;
+            accepted[item] = added;
+            bag[item] = current + added;
+        }
+        return accepted;
+    }
+
+    private Dictionary<int, int> Add(long account, IReadOnlyDictionary<int, int> news, int capacity)
     {
         lock (_writing)
         {
             PactLedger ledger = LedgerOf(account);
             var all = new Dictionary<int, int>(ledger.Items);
-            foreach (var (item, quantity) in news)
-                all[item] = all.GetValueOrDefault(item) + quantity;
-            Keep(ledger with { Items = all });
+            var accepted = Deposit(all, news, capacity);
+            if (accepted.Count > 0)
+                Keep(ledger with { Items = all });
+            return accepted;
         }
     }
 
@@ -176,59 +215,118 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             return;
         Empty(account.Id);
         await client.SendAsync(new PactBagEmptied());
+        await client.SendAsync(BagOf(account.Id));
     }
 
     /// <summary>Somebody does something at an altar.</summary>
-    public async Task<bool> UseAsync(WakfuConnection client, WorldElement element, int action)
+    public Task<bool> UseAsync(WakfuConnection client, WorldElement element, int action)
     {
         const int convokes = 0, takesOut = 31;
-        if (element.Kind != ElementKind.PactAltar || !_altars.TryGetValue(element.Id, out Altar altar) || client is not { Account: { } account, Character: { } character })
-            return false;
-        if (client.Pact == Pact.None || LedgerOf(account.Id).Items.Count == 0 || IsFighting(client))
-            return true;
-        if (action == convokes && altar.State == AltarState.Inactive)
-        {
-            log($"character {character.Id} convokes the altar {element.Id}");
-            _ = WakeAsync(element.Id);
-        }
-        else if (action == takesOut && altar.State == AltarState.Active && _used.TryAdd((element.Id, account.Id), true))
-        {
-            Dictionary<int, int> taken = Empty(account.Id);
-            await client.SendAsync(new PactBagEmptied());
-            Dictionary<int, int> left = [];
-            foreach (var (item, quantity) in taken)
-                if (quantity - await items.GiveAsync(client, item, quantity, waits: false) is > 0 and var rest)
-                    left[item] = rest;
-            if (left.Count > 0)
-            {
-                Add(account.Id, left);
-                await client.SendAsync(new PactGives(left));
-                _used.TryRemove((element.Id, account.Id), out _); // the rest can be taken once there is room for it
-            }
-            else
-                await client.SendAsync(new AltarUsed(element.Id));
-            log($"character {character.Id} takes {taken.Count - left.Count} kinds of things out of its pact");
-        }
+        if (element.Kind != ElementKind.PactAltar || !_altars.TryGetValue(element.Id, out Altar altar)
+            || client is not { Account: { } account, Character: { } character })
+            return Task.FromResult(false);
 
-        return true;
+        bool ready = action == convokes && altar.State == AltarState.Inactive
+            || action == takesOut && altar.State == AltarState.Active && !_used.ContainsKey((element.Id, account.Id));
+        bool Eligible() => client.Pact != Pact.None && client.Character?.Id == character.Id && client.Account?.Id == account.Id
+            && client.Character.Place == character.Place && character.Place.World == altar.World
+            && Math.Max(Math.Abs(element.X - character.Place.X), Math.Abs(element.Y - character.Place.Y)) <= 6
+            && !IsFighting(client) && !items.IsBusy(client) && LedgerOf(account.Id) is var ledger
+            && (ledger.Items.Count > 0 || action == takesOut && ledger.Secured.Count > 0);
+        object token = new();
+        if (ready && Eligible() && _channels.TryAdd(client, token))
+            _ = FinishAsync();
+        return Task.FromResult(true);
+
+        async Task FinishAsync()
+        {
+            try
+            {
+                await client.SendAsync(ActionTakes.Begins(Channel));
+                await Task.Delay(Channel - Hurry, clock);
+                if (!_channels.TryRemove(new(client, token)))
+                    return;
+                if (!Eligible() || _altars[element.Id] != altar)
+                {
+                    await client.SendAsync(ActionTakes.Stops);
+                    return;
+                }
+
+                if (action == convokes)
+                {
+                    if (_altars.TryUpdate(element.Id, altar with { State = AltarState.Convoking }, altar))
+                        await WakeAsync(element.Id);
+                    return;
+                }
+
+                if (!_used.TryAdd((element.Id, account.Id), true))
+                    return;
+                Dictionary<int, int> secured;
+                lock (_writing)
+                {
+                    var ledger = LedgerOf(account.Id);
+                    secured = new(ledger.Secured);
+                    Deposit(secured, ledger.Items, int.MaxValue);
+                    Keep(ledger with { Items = [], Secured = secured });
+                }
+                await client.SendAsync(new PactBagEmptied());
+                foreach (var (item, quantity) in secured)
+                    if (client.Character?.Id == character.Id)
+                        await WithdrawAsync(client, account.Id, item, quantity);
+                await client.SendAsync(BagOf(account.Id));
+                var left = LedgerOf(account.Id).Secured;
+                if (left.Count > 0)
+                {
+                    _used.TryRemove((element.Id, account.Id), out _);
+                    await client.SendAsync(ActionTakes.Stops);   // at the end of its bar the client would take the altar for used
+                }
+                else
+                    await client.SendAsync(new AltarUsed(element.Id));
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+            {
+                log($"Altar {element.Id}: {e.Message}");
+            }
+        }
     }
 
-    /// <summary>Takes some of one thing out of the pact, beside an altar that is awake.</summary>
+    private PactBag BagOf(long account)
+    {
+        var ledger = LedgerOf(account);
+        var visible = new Dictionary<int, int>(ledger.Items);
+        Deposit(visible, ledger.Secured, int.MaxValue);
+        return new PactBag(visible);
+    }
+
     private async Task TakeAsync(WakfuConnection client, int item, int quantity)
     {
-        const int reach = 6;
-        if (client is not { Account: { } account, Character.Place: var here } || IsFighting(client) || quantity <= 0 || LedgerOf(account.Id).Items.GetValueOrDefault(item) is var there && there < quantity
-            || !_altars.Any(each => each.Value.State == AltarState.Active && _places[each.Key] is var (world, altar) && world == here.World && Math.Max(Math.Abs(altar.X - here.X), Math.Abs(altar.Y - here.Y)) <= reach))
-        {
-            log($"character {client.Character?.Id} cannot take {quantity} of {item} out of its pact");
+        if (client.Account is not { } account || IsFighting(client) || items.IsBusy(client))
             return;
-        }
+        await WithdrawAsync(client, account.Id, item, quantity);
+        await client.SendAsync(BagOf(account.Id));
+    }
 
-        Dictionary<int, int> all = Empty(account.Id);
-        int got = await items.GiveAsync(client, item, quantity, waits: false);
-        all[item] = there - got;
-        Add(account.Id, all.Where(each => each.Value > 0).ToDictionary());
-        await client.SendAsync(new PactBag(LedgerOf(account.Id).Items));
+    private async Task WithdrawAsync(WakfuConnection client, long account, int item, int quantity)
+    {
+        IReadOnlyList<ItemChange> news;
+        lock (_writing)
+        {
+            var ledger = LedgerOf(account);
+            int available = ledger.Secured.GetValueOrDefault(item);
+            if (client.Belongings is not { } belongings || quantity <= 0 || available < quantity)
+                return;
+            news = belongings.Add(item, quantity, out int left);
+            if (left == quantity)
+                return;
+            var remaining = new Dictionary<int, int>(ledger.Secured);
+            int rest = available - quantity + left;
+            if (rest == 0)
+                remaining.Remove(item);
+            else
+                remaining[item] = rest;
+            Keep(ledger with { Secured = remaining });
+        }
+        await client.SendAsync(new InventoryChanges(news, Announced: true));
     }
 
     /// <summary>An altar goes through all its states, which everybody hears of, and is quiet again.</summary>
@@ -248,7 +346,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     {
         (long world, WorldElement element) = _places[id];
         Altar now = _altars[id] = new Altar(world, state, clock.GetUtcNow() + lasts);
-        ElementState shown = scenery.Changed[id] = Scenery.AsMade(element) with { State = (short)state };
+        ElementState shown = scenery.Changed[(id, 0)] = Scenery.AsMade(element) with { State = (short)state };
         await Population.TellAsync(population.Everybody().SelectMany(client => client.Character?.Place.World == world
             ? new (WakfuConnection, IToClient)[] { (client, new AltarsNow(now)), (client, new ElementChanges(shown)) } : [(client, new AltarsNow(now))]));
     }
@@ -289,6 +387,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     private async Task RobAsync(IReadOnlyList<WakfuConnection> winners, IReadOnlyList<WakfuConnection> losers)
     {
         List<WakfuConnection> heirs = [.. winners.Where(each => each is { Pact: not Pact.None, Account: not null }).DistinctBy(each => each.Account!.Id)];
+        if (heirs.Count == 0)
+            return;
+        heirs = [.. heirs.Shuffle()];
         foreach (WakfuConnection client in losers.Where(each => each is { Pact: not Pact.None, Account: not null }))
         {
             if (Empty(client.Account!.Id) is not { Count: > 0 } prize)
@@ -300,8 +401,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
                     .Where(each => each.Many > 0).ToDictionary(each => each.Key, each => each.Many);
                 if (share.Count > 0)
                 {
-                    Add(heirs[i].Account!.Id, share);
-                    await Population.TellAsync([(heirs[i], new PactGives(share))]);
+                    var accepted = Add(heirs[i].Account!.Id, share, PlunderRoom);
+                    if (accepted.Count > 0)
+                        await Population.TellAsync([(heirs[i], new PactGives(accepted))]);
                 }
             }
         }

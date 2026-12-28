@@ -14,6 +14,9 @@ public sealed partial class QuestHandler(
     /// <summary>What each monster gives by itself is so many hundredths of this reward.</summary>
     private const int Hundredths = 100;
 
+    /// <summary>The world of Astrub, the quest that goes round it and the one that leaves it.</summary>
+    private const int Astrub = 527, TourOfAstrub = 5569, LeavingAstrub = 2675;
+
     /// <summary>How near of its first goal a quest that nobody gives begins, in cells.</summary>
     private const int InView = 15;
 
@@ -29,7 +32,10 @@ public sealed partial class QuestHandler(
     /// <summary>The quests that come with what is said or done, which do not begin by being near.</summary>
     public IReadOnlyCollection<int> GivenByPeople { get; set; } = [];
 
-    public void UseClient(string folder) => Book = new QuestBook(Quest.All(folder), Quest.Variables(folder), content, GivenByPeople);
+    /// <summary>The quests the client asks for by itself, such as when its player reaches some level.</summary>
+    private ILookup<int, string> _askedByClient = Array.Empty<(int Quest, string When)>().ToLookup(each => each.Quest, each => each.When);
+
+    public void UseClient(string folder) => (_askedByClient, Book) = (ClientEvent.Quests(folder), new QuestBook(Quest.All(folder), Quest.Variables(folder), content, GivenByPeople));
 
     /// <summary>Gives the guild of a player its points.</summary>
     public Func<WakfuConnection, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
@@ -38,7 +44,8 @@ public sealed partial class QuestHandler(
     {
         handlers["QuestStartRequest"] = async (client, body) =>
         {
-            if (Book?.Quests.GetValueOrDefault(body.Int()) is { Category: OfGuilds } wanted)
+            if (Book?.Quests.GetValueOrDefault(body.Int()) is { } wanted
+                && (wanted.Category == OfGuilds || QuestionsOf(client) is { } questions && _askedByClient[wanted.Id].Any(questions.Holds)))
                 await StartAsync(client, wanted.Id);
         };
         handlers["QuestShareRequest"] = (client, body) => ShareAsync(client, body.Int());
@@ -75,9 +82,12 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Tells a player which of its quests are new again.</summary>
-    private async Task RenewAsync(WakfuConnection client)
+    internal Task RenewAsync(WakfuConnection client) => LeaderOf(client) is { } leader ? RenewAsync(leader) : Task.CompletedTask;
+
+    private async Task RenewAsync(Doer client)
     {
-        if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || Renew(book, quests) is not { Count: > 0 } old)
+        (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
+        if (Book is not { } book || Renew(book, quests) is not { Count: > 0 } old)
             return;
         store.Save(character.Id, quests);
         foreach (var (quest, done) in old)
@@ -89,18 +99,28 @@ public sealed partial class QuestHandler(
     /// <summary>Takes out what a character has done, for its sheet.</summary>
     public QuestSheet Open(WakfuConnection client, long character)
     {
-        QuestSheet sheet = SheetOf(character);
+        QuestSheet sheet = SheetOf(character, client.Character is { } who ? Experience.LevelAt(who.Experience) : int.MaxValue);
         client.Quests = LogOf(character);
         return sheet;
     }
 
     /// <summary>What a character has done, for its client.</summary>
-    public QuestSheet SheetOf(long character)
+    public QuestSheet SheetOf(long character, int level = int.MaxValue)
     {
         QuestLog quests = store.Of(character);
         if (Book is not { } book)
             return QuestSheet.Fresh;
-        if (Renew(book, quests).Count > 0)
+        bool changed = Renew(book, quests).Count > 0;
+        // Old Astrub welcomes offered the Wild Estate invitation even to level-one characters.
+        // Drop only an untouched invitation. The two versions exclude one another at level 50.
+        if (book.Quests.TryGetValue(1612, out var invitation) && level < invitation.Level
+            && quests.Started.ContainsKey(invitation.Id) && !quests.Finished.ContainsKey(invitation.Id)
+            && invitation.Goals.All(goal => !quests.Goals.Contains(goal.Id) && !quests.Progress.ContainsKey(goal.Id)))
+        {
+            quests.Forget(invitation);
+            changed = true;
+        }
+        if (changed)
             store.Save(character, quests);
         IEnumerable<int> known = quests.Started.Keys.Union(quests.Finished.Keys).Where(book.Quests.ContainsKey);
         return new QuestSheet(
@@ -115,14 +135,19 @@ public sealed partial class QuestHandler(
         };
     }
 
-    public PlayerQuestions? QuestionsOf(WakfuConnection client) =>
-        client is { Quests: { } quests, Account: { } account, Character: not null } && Book is { } book
-            ? new PlayerQuestions(client, book, quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
+    public PlayerQuestions? QuestionsOf(WakfuConnection client) => LeaderOf(client) is { } leader ? QuestionsOf(leader) : null;
+
+    private PlayerQuestions? QuestionsOf(Doer who) =>
+        who is { IsHere: true, Client: { Account: { } account } client } && Book is { } book
+            ? new PlayerQuestions(client, book, who.Quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
             {
+                Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null,
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
+                OgrestDown = () => Calm(clock.GetUtcNow()),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
+                NationScore = nation => NationScoresOf(who.Character.Id).GetValueOrDefault(nation),
             } : null;
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
@@ -131,6 +156,9 @@ public sealed partial class QuestHandler(
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 
     public Func<WakfuConnection, int, bool> CanBridge { get; set; } = (_, _) => false;
+
+    /// <summary>What somebody has done for each nation.</summary>
+    public Func<long, IReadOnlyDictionary<int, int>> NationScoresOf { get; set; } = _ => new Dictionary<int, int>();
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public Func<long, IReadOnlyCollection<int>, int> MonstersIn { get; set; } = (_, _) => 0;
@@ -148,17 +176,21 @@ public sealed partial class QuestHandler(
         await CountAsync(client, how => how.Collect.Contains(resource.Id) ? 1 : 0);
     }
 
-    /// <summary>Something has been made.</summary>
-    public async Task ChallengedAsync(WakfuConnection client, int challenge)
+    /// <summary>A challenge of a territory has been won.</summary>
+    /// <param name="whose">Which of the characters that are together it counts for; all of them when it does not say.</param>
+    public async Task ChallengedAsync(WakfuConnection client, int challenge, Func<long, bool>? whose = null)
     {
-        await DoAsync(client, book => book.ByChallenge[challenge].Select(goal => (goal, 1)));
-        await CountAsync(client, how => how.AnyChallenge ? 1 : 0);
+        Doer[] team = [.. DoersOf(client, whose)];
+        await DoAsync(team, (book, _) => book.ByChallenge[challenge].Select(goal => (goal, 1)));
+        await CountAsync(team, how => how.AnyChallenge ? 1 : 0);
     }
 
-    public async Task MadeAsync(WakfuConnection client, Recipe recipe)
+    /// <summary>Something has been made.</summary>
+    public async Task MadeAsync(WakfuConnection client, Recipe recipe, int? profession = null)
     {
         await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity))));
-        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity));
+        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity),
+            profession.HasValue && Math.Abs((long)profession.Value - recipe.Level) > 35 ? 0 : null);
     }
 
     /// <summary>One of the things that can be done to a resource, or to a monster, has been done.</summary>
@@ -175,21 +207,52 @@ public sealed partial class QuestHandler(
     public bool HasDone(WakfuConnection client, int goal) => client.Quests?.Goals.Contains(goal) == true;
 
     /// <summary>Goals that something of the world was there for.</summary>
-    public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals) => DoAsync(client, _ => goals.Select(goal => (goal, 1)));
+    /// <param name="whose">Which of the characters that are together they count for; all of them when it does not say.</param>
+    public Task DoneAsync(WakfuConnection client, IEnumerable<int> goals, Func<long, bool>? whose = null) =>
+        DoAsync(DoersOf(client, whose), (_, _) => goals.Select(goal => (goal, 1)));
 
     /// <summary>Something of the world has been used, which may be all a goal wants.</summary>
-    public Task UsedAsync(WakfuConnection client, long element) => DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+    public async Task UsedAsync(WakfuConnection client, long element)
+    {
+        if (element != 26910)
+        {
+            await DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
+            return;
+        }
+        foreach (Doer who in DoersOf(client))
+            await PrayAsync(who, element);
+    }
+
+    /// <summary>The daily Almaton and the fifty-day achievement share the same prayer.</summary>
+    private async Task PrayAsync(Doer client, long element)
+    {
+        await RenewAsync(client);
+        QuestLog journal = client.Quests;
+        if (!journal.Started.ContainsKey(5259))
+            await StartAsync(client, 5259);
+        if (QuestionsOf(client)?.IsRunning(5259) == true)
+        {
+            if (!journal.Started.ContainsKey(4249))
+                await StartAsync(client, 4249);
+            await DoAsync(client, _ => [(10934, 1)]);
+            if (journal.Finished.ContainsKey(5259))
+                await DoAsync(client, _ => [(8764, 1)]);
+        }
+        await DoAsync(client, book => book.ByUse[element].Where(id => id is not (8764 or 10934)).Select(goal => (goal, 1)));
+    }
 
     /// <summary>Somebody has been talked to.</summary>
     public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));
 
     /// <summary>Something has been said to somebody: it may give a quest, or be what one asked for.</summary>
-    public async Task RepliedAsync(WakfuConnection client, int reply)
+    /// <param name="criterion">What saying it asks for: the one that talks has met it, and it counts only for the heroes that would too.</param>
+    public async Task RepliedAsync(WakfuConnection client, int reply, string criterion = "")
     {
+        Doer[] team = [.. DoersOf(client).Where(who => !who.IsHero || QuestionsOf(who)?.Holds(criterion) == true)];
         if (content.Starts.TryGetValue(reply, out int quest))
-            await StartAsync(client, quest);
+            await StartAsync(team, quest);
         if (content.Ends.TryGetValue(reply, out int goal))
-            await DoAsync(client, _ => [(goal, 1)]);
+            await DoAsync(team, (_, _) => [(goal, 1)]);
     }
 
     /// <summary>The ones of the window of the guild: the client lets each member take them there, once a day.</summary>
@@ -200,10 +263,9 @@ public sealed partial class QuestHandler(
     {
         if (client.SkipsStories)
             return;
-        await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
-        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains));
-        int level = Experience.LevelAt(client.Character?.Experience ?? 0);
-        await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal].Level <= level).Select(goal => (goal, 1)));
+        await DoAsync(client, (book, who) => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(who, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
+        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
+        await DoAsync(client, (book, who) => book.ByLevel.Where(goal => content.Goals[goal].Level <= who.Level).Select(goal => (goal, 1)));
     }
 
     /// <summary>The boss of a dungeon has been beaten.</summary>
@@ -211,16 +273,27 @@ public sealed partial class QuestHandler(
     /// <param name="last">Whether it fell after them.</param>
     public async Task ClearedAsync(WakfuConnection client, int dungeon, bool first, bool last, FightFacts fight)
     {
+        if (client.Run is { Competitive: true } run && run.Dungeon.Id == dungeon && Calm(clock.GetUtcNow()) && !client.IsSimulated)
+            foreach (Doer who in DoersOf(client).Where(who => who.Quests.Started.ContainsKey(3874) && !who.Quests.Finished.ContainsKey(3874)))
+            {
+                await RenewAsync(who);
+                int quantity = Tears(run.Dungeon.Level, run.Level);
+                if (quantity <= 0 || QuestionsOf(who)?.IsRunning(3874) != true)
+                    continue;
+                await DoAsync(who, _ => [(8194, 1)]);
+                if (who.Quests.Finished.ContainsKey(3874))
+                    await items.GiveToAsync(client, who.Character.Id, 24029, quantity);
+            }
         await CountAsync(client, how => how.AnyBoss || (how.LevelledBoss && client.Run is { Competitive: true }) ? 1 : 0);
-        await DoAsync(client, book => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
-            .Where(goal => content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
-                && Fits(client, how, fight)).Select(goal => (goal, 1)));
+        await DoAsync(client, (book, who) => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
+            .Where(goal => (goal != 2575 || fight.GuildDungeon != false) && content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
+                && Fits(who, how, fight)).Select(goal => (goal, 1)));
     }
 
     /// <summary>Whether a fight has been as a goal asks for.</summary>
-    private static bool Fits(WakfuConnection client, GoalContent how, FightFacts fight) =>
+    private static bool Fits(Doer who, GoalContent how, FightFacts fight) => who.Client is var client &&
         (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
-        && (how.AtLevel == 0 || Experience.LevelAt(client.Character!.Experience) <= how.AtLevel)
+        && (how.AtLevel == 0 || who.Level <= how.AtLevel)
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
@@ -231,10 +304,21 @@ public sealed partial class QuestHandler(
     /// <summary>A character is somewhere else, or of another level.</summary>
     public async Task ArrivedAsync(WakfuConnection client)
     {
-        if (client.SkipsStories || client.Character is not { Place: var place } character)
+        if (client.SkipsStories)
             return;
+        foreach (Doer who in DoersOf(client))
+            await ArrivedAsync(who);
+    }
+
+    private async Task ArrivedAsync(Doer client)
+    {
+        Place place = client.Character.Place;
         await RenewAsync(client);
-        int level = Experience.LevelAt(character.Experience);
+        int level = client.Level;
+        // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
+        // and credited the rescue on the first conversation with Pappy Pal.
+        if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
+            return;
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= InView && await StartAsync(client, quest.Id))
                 return;                                  // which looks around again by itself
@@ -258,12 +342,64 @@ public sealed partial class QuestHandler(
         return wanted.Length > 0 && await StartAsync(client, wanted[Random.Shared.Next(wanted.Length)].Id);
     }
 
-    /// <summary>Gives a quest; nothing happens with one it already has or does not deserve yet.</summary>
-    public async Task<bool> StartAsync(WakfuConnection client, int quest)
+    // MethodWakfu, Quete Modulox, table 1.86. Some cells are estimates.
+    private static readonly int[,] TearAmounts =
     {
-        if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.GetValueOrDefault(quest) is not { } what
-            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !questions.Holds(what.When))
+        {5,9,14,18,23,28,32,37,42,46}, {6,13,19,25,32,38,44,51,57,64},
+        {6,13,19,26,32,39,45,52,58,65}, {7,15,22,29,36,44,51,58,66,73},
+        {8,16,25,33,41,49,57,66,74,82}, {9,18,27,36,46,55,64,73,82,91},
+        {10,20,30,40,50,60,70,80,89,100}, {11,22,33,43,54,65,76,87,98,108},
+        {12,23,35,47,59,70,82,94,105,117}, {13,25,38,51,63,76,89,102,114,127},
+        {13,27,41,54,68,81,95,108,122,135}, {14,29,43,57,72,86,100,115,129,144},
+        {15,31,46,61,76,92,107,122,137,153}
+    };
+    internal static int Tears(int level, int stasis) => level is >= 51 and <= 245 && stasis is >= 1 and <= 10
+        ? TearAmounts[(level - 51) / 15, stasis - 1] : 0;
+
+    internal Func<DateTimeOffset, bool> Calm { get; set; } = _ => false;
+
+    /// <summary>Gives a quest to a player and to the heroes that are with it; nothing happens to who already has it or does not deserve it yet.</summary>
+    /// <param name="whose">Which of them may get it; all of them when it does not say.</param>
+    /// <returns>Whether the character it leads has got it.</returns>
+    public Task<bool> StartAsync(WakfuConnection client, int quest, Func<long, bool>? whose = null) => StartAsync([.. DoersOf(client, whose)], quest);
+
+    private async Task<bool> StartAsync(IReadOnlyList<Doer> team, int quest)
+    {
+        if (quest == 3874 && (!Calm(clock.GetUtcNow()) || team.Any(who => who.Client.IsSimulated)))
             return false;
+        bool started = false;
+        foreach (Doer who in team)
+            started |= await StartAsync(who, quest) && !who.IsHero;
+        return started;
+    }
+
+    /// <summary>Gives a contract of a board to each of the characters that are together that is of its level and has it offered.</summary>
+    /// <returns>Whether it was for any of them.</returns>
+    internal async Task<bool> TakeAsync(WakfuConnection client, Quest contract, Func<PlayerQuestions, bool> isOffered)
+    {
+        Doer[] team = [.. DoersOf(client).Where(who => contract.Level <= who.Level && QuestionsOf(who) is { } questions && isOffered(questions))];
+        await StartAsync(team, contract.Id);
+        if (team is [{ IsHero: false } leader, ..] && !leader.Quests.Started.ContainsKey(contract.Id) && Book?.LowerRanks(contract.Id).All(leader.Quests.Finished.ContainsKey) == false)
+            await StaffCommands.SayAsync(client, Texts.LowerRanksFirst(client.Language)); // the client shows it as if it could be taken
+        return team.Length > 0;
+    }
+
+    private async Task<bool> StartAsync(Doer client, int quest)
+    {
+        (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
+        if (quest == 3874 || Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
+            await RenewAsync(client);
+        if (Book?.Quests.GetValueOrDefault(quest) is not { } what
+            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !Book.Unlocked(quest, quests) || !questions.Holds(what.When))
+            return false;
+        if (client.IsHero && what.ContractRank > 0 && what.Level > client.Level)
+            return false;                                // it does not come by a contract too hard for it because of who it goes with
+        if (what.Category == OfGuilds)
+        {
+            if (client.IsHero || client.Client.Guild.Id == 0)
+                return false;
+            quests.GuildAtStart[quest] = client.Client.Guild.Id;
+        }
         quests.Started[quest] = Now;
         if (what.Kind != 0)
             quests.Followed.Add(quest);
@@ -272,21 +408,38 @@ public sealed partial class QuestHandler(
         await client.SendAsync(new QuestStarted(character.Id, quest));
         if (what.Kind != 0)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
+        if (quest == TourOfAstrub)                       // what it asks to have finished may be from before it was given
+            await DoAsync(client, book => quests.Finished.Keys.SelectMany(id => book.ByQuest[id])
+                .Where(goal => book.OfGoal[goal].Id == quest).Distinct().Select(goal => (goal, 1)));
         await ArrivedAsync(client);                      // what it asks for may be done already
         return true;
     }
 
     private long Now => clock.GetUtcNow().ToUnixTimeMilliseconds();
 
-    /// <summary>Moves goals on, and ends whatever that ends.</summary>
-    private async Task DoAsync(WakfuConnection client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which)
+    private Task DoAsync(WakfuConnection client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which) => DoAsync(client, (book, _) => which(book));
+
+    /// <summary>What a player does counts for the quests of the character it leads, and for those of the heroes that are with it.</summary>
+    private Task DoAsync(WakfuConnection client, Func<QuestBook, Doer, IEnumerable<(int Goal, int Times)>> which) => DoAsync(DoersOf(client), which);
+
+    private async Task DoAsync(IEnumerable<Doer> team, Func<QuestBook, Doer, IEnumerable<(int Goal, int Times)>> which)
     {
-        if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book)
+        HashSet<int> done = [];
+        foreach (Doer who in team)
+            await DoAsync(who, book => which(book, who), done);
+    }
+
+    /// <summary>Moves goals on, and ends whatever that ends.</summary>
+    /// <param name="done">Those the one who leads has just done: what it has handed over for one is not asked again of its heroes.</param>
+    private async Task DoAsync(Doer client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which, HashSet<int>? done = null)
+    {
+        if (Book is not { } book)
             return;
+        (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
         foreach (var (goal, times) in which(book).ToList())
         {
             if (quests.Goals.Contains(goal) || QuestionsOf(client) is not { } questions || !book.OfGoal.TryGetValue(goal, out Quest? quest)
-                || !questions.IsRunning(quest.Id) || !questions.Holds(book.Goals[goal].Before))
+                || !questions.IsRunning(quest.Id) || !Eligible(client, quests, quest) || !questions.Holds(book.Goals[goal].Before))
                 continue;
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
@@ -298,14 +451,16 @@ public sealed partial class QuestHandler(
                 continue;
             }
 
-            if (how is { Items.Count: > 0 } && !await HandOverAsync(client, how.Items))
+            if (how is { Items.Count: > 0 } && !(client.IsHero && done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
                 continue;
+            if (!client.IsHero)
+                done?.Add(goal);
             quests.Progress.Remove(goal);
             quests.Goals.Add(goal);
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
             await client.SendAsync(new QuestGoalDone(character.Id, goal));
-            if (content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
+            if (!client.IsHero && content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
                 await client.SendAsync(new SceneMoment(scene[0], scene[1]));
             if (quest.Goals.All(each => quests.Goals.Contains(each.Id)))
                 await FinishAsync(client, quest);
@@ -315,32 +470,58 @@ public sealed partial class QuestHandler(
     /// <summary>Keeps something of ours about a character, which its client does not hear of.</summary>
     public void Note(WakfuConnection client, string name, long value)
     {
-        if (client is not { Character: { } character, Quests: { } quests })
-            return;
-        quests.Variables[name] = value;
-        store.Save(character.Id, quests);
+        foreach (Doer who in DoersOf(client))
+        {
+            who.Quests.Variables[name] = value;
+            store.Save(who.Character.Id, who.Quests);
+        }
     }
 
     /// <summary>Moves a count of a character and tells its client.</summary>
-    private async Task SetAsync(WakfuConnection client, string name, long value)
+    private async Task SetAsync(Doer client, string name, long value)
     {
-        client.Quests!.Variables[name] = value;
+        client.Quests.Variables[name] = value;
         if (Book!.Variables.TryGetValue(name, out int number))
-            await client.SendAsync(new QuestCount(client.Character!.Id, number, value));
+            await client.SendAsync(new QuestCount(client.Character.Id, number, value));
     }
 
+    /// <summary>Whether what is done counts for a quest that is running: the one that leaves Astrub may be given before its level, and those of guilds are of one guild and one day.</summary>
+    private bool Eligible(Doer client, QuestLog quests, Quest quest) =>
+        (quest.Id != LeavingAstrub || client.Level >= quest.Level)
+        && (quest.Category != OfGuilds || (client is { IsHero: false, Client.Guild.Id: not 0 and var guild }
+            && quests.GuildAtStart.GetValueOrDefault(quest.Id, guild) == guild
+            && quests.Started.TryGetValue(quest.Id, out long start)
+            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));
+
+    private Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, int? guildCount = null) => CountAsync(DoersOf(client), times, guildCount);
+
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>
-    private async Task CountAsync(WakfuConnection client, Func<CounterContent, int> times)
+    private async Task CountAsync(IEnumerable<Doer> team, Func<CounterContent, int> times, int? guildCount = null)
     {
-        if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book || content.Counters.Count == 0)
+        foreach (Doer who in team)
+            await CountAsync(who, times, guildCount);
+    }
+
+    private async Task CountAsync(Doer client, Func<CounterContent, int> times, int? guildCount = null)
+    {
+        if (Book is not { } book || content.Counters.Count == 0)
             return;
+        (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
         HashSet<int> moved = [];
         foreach (var (name, how) in content.Counters)
         {
-            int[] waiting = [.. book.ByCount[name].Where(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true)];
+            int[] waiting = [.. book.ByCount[name].Where(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true && Eligible(client, quests, book.OfGoal[goal]))];
             if (waiting.Length == 0 || times(how) is not (> 0 and var more))
                 continue;
-            await SetAsync(client, name, quests.Variables.GetValueOrDefault(name) + more);
+            if (name is "nbGuildMonsterKilled" or "nbGuildItemCrafted")
+            {
+                more = Math.Min(10, guildCount ?? more);
+                if (more <= 0)
+                    continue;
+                await SetAsync(client, name, Math.Min(10, quests.Variables.GetValueOrDefault(name) + more));
+            }
+            else
+                await SetAsync(client, name, quests.Variables.GetValueOrDefault(name) + more);
             moved.UnionWith(waiting);
         }
 
@@ -358,6 +539,17 @@ public sealed partial class QuestHandler(
     public bool Wants(WakfuConnection client, int item) => Book is { } book && client.Quests is { } quests && content.Counters.Any(counter => counter.Value.Item.Contains(item)
         && book.ByCount[counter.Key].Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true));
 
+    private async Task<bool> HandOverAsync(Doer who, IReadOnlyDictionary<int, int> wanted)
+    {
+        if (!who.IsHero)
+            return await HandOverAsync(who.Client, wanted);
+        if (who.Bags is not { } belongings || wanted.Any(each => belongings.Count(each.Key) < each.Value))
+            return false;
+        foreach (var (item, quantity) in wanted)
+            await ItemHandler.TellAsync(who.Client, who.Character.Id, belongings.Take(item, quantity) ?? []);
+        return true;
+    }
+
     /// <summary>Takes from a player all that a goal wants, or nothing.</summary>
     public async Task<bool> HandOverAsync(WakfuConnection client, IReadOnlyDictionary<int, int> wanted, int kamas = 0)
     {
@@ -368,10 +560,13 @@ public sealed partial class QuestHandler(
         return true;
     }
 
-    internal async Task FinishAsync(WakfuConnection client, Quest quest)
+    internal Task FinishAsync(WakfuConnection client, Quest quest) => LeaderOf(client) is { } leader ? FinishAsync(leader, quest) : Task.CompletedTask;
+
+    private async Task FinishAsync(Doer client, Quest quest)
     {
-        if (client is not { Character: { } character, Quests: { } quests } || Book is not { } book)
+        if (Book is not { } book)
             return;
+        (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
         quests.Finished[quest.Id] = Now;
         bool followed = quests.Followed.Remove(quest.Id);
         store.Save(character.Id, quests);
@@ -380,7 +575,13 @@ public sealed partial class QuestHandler(
         if (followed)
             await client.SendAsync(new QuestFollowed(character.Id, quest.Id, Followed: false));
         foreach (QuestReward reward in quest.Rewards)
+        {
+            // The compass comes from the temple chest before the quest ends. The journal also
+            // lists it as a reward, including for a character who already owns the account artifact.
+            if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Bags?.Count(18722) > 0)
+                continue;
             await RewardAsync(client, reward);
+        }
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));
         await CountAsync(client, how => how.Quest.Contains(quest.Id) || how.Category.Contains(quest.Category) ? 1 : 0);
@@ -388,15 +589,16 @@ public sealed partial class QuestHandler(
             await StartAsync(client, next);
     }
 
-    private async Task RewardAsync(WakfuConnection client, QuestReward reward)
+    private async Task RewardAsync(Doer who, QuestReward reward)
     {
-        if (client.Character is not { } character || reward.Values.Count == 0)
+        if (reward.Values.Count == 0)
             return;
+        (WakfuConnection client, WakfuCharacter character) = (who.Client, who.Character);
         int first = reward.Values[0];
         switch (reward.Kind)
         {
             case QuestReward.Item:
-                await items.GiveAsync(client, first, reward.Values.Count > 1 ? reward.Values[1] : 1);
+                await items.GiveToAsync(client, character.Id, first, reward.Values.Count > 1 ? reward.Values[1] : 1);
                 break;
             case QuestReward.Title:
                 await looks.LearnAsync(client, CosmeticKind.Title, first);
@@ -407,6 +609,8 @@ public sealed partial class QuestHandler(
             case QuestReward.Recipe when reward.Values.Count > 1:
                 await looks.LearnRecipeAsync(client, first, reward.Values[1]);
                 break;
+            case QuestReward.GuildPoints when who.IsHero:
+                break;                                   // its guild gets them once
             case QuestReward.GuildPoints:
                 await EarnForGuildAsync(client, first);
                 break;
@@ -414,10 +618,10 @@ public sealed partial class QuestHandler(
                 await items.PayAsync(client, WakfuRules.More(first, Rules().KamasBonusPercent));
                 break;
             case QuestReward.Experience:
-                await RewardAsync(client, first);
+                await RewardAsync(who, Experience.FixedQuest(first));
                 break;
             case QuestReward.ExperienceByLevel:
-                await RewardAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
+                await RewardAsync(who, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths * Experience.OfRewards);
                 break;
             default:
                 log($"character {character.Id}: reward {reward.Id} is of kind {reward.Kind}, which is not given yet");
@@ -428,12 +632,31 @@ public sealed partial class QuestHandler(
     /// <summary>Tells of what is learned.</summary>
     public Learning Learning { get; set; } = new();
 
-    /// <summary>How many times over somebody learns, for there being others of its account that know more.</summary>
-    public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
+    /// <summary>How many times over somebody learns, for there being others of its account that know more; some of them as they were before what all are given.</summary>
+    internal Func<WakfuCharacter, IReadOnlyList<WakfuCharacter>, float> FactorOf { get; set; } = (_, _) => 1;
 
-    /// <summary>The experience of a quest or a challenge, as much as the journal of its player promises.</summary>
-    public Task RewardAsync(WakfuConnection client, double amount) =>
-        EarnAsync(client, amount * Experience.OfRewards * FactorOf(client.Character!));
+    /// <summary>The experience of a challenge for one of the characters of a player that are together, as much as the journal promises.</summary>
+    /// <param name="before">Those that are given it too, as they were before any was.</param>
+    internal Task RewardAsync(WakfuConnection client, long character, int amount, IReadOnlyList<WakfuCharacter> before) =>
+        DoersOf(client, id => id == character).FirstOrDefault() is { } who ? RewardAsync(who, Experience.FixedQuest(amount), before) : Task.CompletedTask;
+
+    private async Task RewardAsync(Doer who, double amount, IReadOnlyList<WakfuCharacter>? before = null)
+    {
+        amount *= FactorOf(who.Character, before ?? who.Before);
+        if (!who.IsHero)
+        {
+            await EarnAsync(who.Client, amount);
+            return;
+        }
+
+        long earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
+        if (earned <= 0)
+            return;
+        who.Character = who.Character with { Experience = who.Character.Experience + earned };
+        HeroEarns(who.Client, who.Character.Id, earned);
+        await Learning.TellAsync(who.Client, who.Character, earned);
+        await HeroWiser(who.Client, who.Character);
+    }
 
     /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)

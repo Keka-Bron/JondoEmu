@@ -96,11 +96,17 @@ public sealed class AccountChest
     public AccountChest(long account, IWakfuItems items, IWakfuChests tabs, ItemBook book, int count = Tabs, int size = Size)
     {
         (_account, _items, _tabStore, _book, _size) = (account, items, tabs, book, size);
-        for (int tab = 0; tab < count; tab++)
-            _tabs[$"{tab + 1}"] = new ChestTab($"{tab + 1}", tab);
         foreach (ChestTab tab in tabs.Of(account))
             _tabs[tab.Id] = tab;
+        Grow(count);
         _cells = items.Of(-account).ToDictionary(item => ($"{item.Bag}", item.Place));
+    }
+
+    /// <summary>Gives it the tabs it lacks to have so many; it never loses any.</summary>
+    public void Grow(int count)
+    {
+        for (int tab = 0; tab < count; tab++)
+            _tabs.TryAdd($"{tab + 1}", new ChestTab($"{tab + 1}", tab));
     }
 
     public IReadOnlyList<ChestTabSheet> Sheets =>
@@ -119,7 +125,9 @@ public sealed class AccountChest
     {
         if (_changed.Count == 0)
             return null;
-        _items.Save(_changed.Select(at => _cells.GetValueOrDefault(at)).OfType<OwnedItem>(), _gone.Except(_cells.Values.Select(item => item.Uid)).ToList());
+        // What was taken whole went with its number, and is already kept as of whoever has it now: only what is still of the chest goes.
+        List<long> gone = _gone.Count == 0 ? [] : [.. _items.Of(-_account).Select(item => item.Uid).Where(_gone.Contains).Except(_cells.Values.Select(item => item.Uid))];
+        _items.Save(_changed.Select(at => _cells.GetValueOrDefault(at)).OfType<OwnedItem>(), gone);
         var news = new AccountChestCells(_changed.GroupBy(at => at.Tab).ToDictionary(tab => tab.Key, tab => (IReadOnlyList<ChestCell>)[.. tab.OrderBy(at => at.Place).Select(CellOf)]));
         _changed.Clear();
         _gone.Clear();

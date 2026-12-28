@@ -64,7 +64,7 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>An arena the general rule can pick: (0,0), the arena flags, forty cells to stand on.</summary>
         private MapInfo Board(long id, int subArea, string name = "")
         {
-            MapManager.WalkableCells[id] = Enumerable.Range(0, 50).ToList();
+            MapManager.WalkableCells[id] = Enumerable.Range(0, 50).ToHashSet();
             _seeded.Add(id);
             return new MapInfo { MapId = id, SubAreaId = subArea, Outdoor = true, Name = name, Flags = MapManager.ArenaFlags };
         }

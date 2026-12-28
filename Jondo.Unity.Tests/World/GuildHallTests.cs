@@ -75,7 +75,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_hall_frames_are_the_captures()
         {
-            Assert.Equal("1008", Hex(GuildProtocol.BuildHallChanged(8)));
+            Assert.Equal("1008", Hex(GuildRequestTests.Payload(new Jondo.Unity.Protocol.Game.GuildHallChangedEvent(8))));
             Assert.Equal("08641064180a", Hex(GuildRaidStagings.BuildPlay(GuildHalls.NeutralStaging, GuildRaidStagings.AtEnd)));
         }
 

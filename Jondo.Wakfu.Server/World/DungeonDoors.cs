@@ -1,0 +1,171 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Data;
+
+namespace Jondo.Wakfu.Server.World;
+
+/// <summary>
+/// What is shut and what is open in each copy of a dungeon. A room lets go on once its group has been beaten, the last
+/// one lets out, and for those who play it at its level it has the altar where an archmonster can be called.
+/// </summary>
+public sealed class DungeonDoors(Scenery scenery, Population population, Action<string> log)
+{
+    private const short Opened = 0, Asleep = 0, Spent = 1;
+
+    /// <summary>Ours: how many go with an archmonster, and how near its altar they come.</summary>
+    private const int WithArchmonster = 4, BesideAltar = 3;
+
+    private sealed class Stay
+    {
+        public HashSet<int> Beaten { get; } = [];
+        public bool BossGone { get; set; }
+
+        /// <summary>The altar is there, and somebody has used it.</summary>
+        public bool Altar { get; set; }
+        public bool Called { get; set; }
+    }
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<(long World, long Copy), Stay> _stays = [];
+
+    private Dungeons? Dungeons => population.Monsters?.Dungeons;
+
+    private Stay StayOf(Place place)
+    {
+        if (!_stays.TryGetValue((place.World, place.Copy), out Stay? stay))
+            _stays[(place.World, place.Copy)] = stay = new Stay();
+        return stay;
+    }
+
+    /// <summary>How something of a dungeon is in the copy of somebody; null when no room has anything to do with it.</summary>
+    public ElementState? StateOf(Place place, WorldElement element)
+    {
+        if (place.Copy == 0 || Dungeons?.PlanOf(place.World) is not { } plan)
+            return null;
+        lock (_gate)
+            return StateIn(plan, StayOf(place), element);
+    }
+
+    private static ElementState? StateIn(DungeonPlan plan, Stay stay, WorldElement element)
+    {
+        if (element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar })
+            return Scenery.AsMade(element) with { State = stay.Called ? Spent : Asleep, Visible = stay.Altar, Usable = stay.Altar && !stay.Called };
+        if (plan.GatesOf(element.Id).ToList() is not { Count: > 0 } gates)
+            return null;
+        HashSet<int> open = plan.Open(stay.Beaten).Gates;
+        bool passes = gates.Any(gate => open.Contains(gate.Id));
+        return element.Kind switch
+        {
+            ElementKind.Door => Scenery.AsMade(element) with { State = passes ? Opened : element.State, Visible = element.Visible || !passes, Usable = false, Blocks = !passes },
+            ElementKind.Teleporter => Scenery.AsMade(element) with { Visible = passes || element.Visible, Usable = passes },
+            _ => null,
+        };
+    }
+
+    /// <summary>Whether somebody can go through a teleporter: those that lead on wait for their room.</summary>
+    public bool Lets(WakfuConnection client, WorldElement element) => client.Character is not { } character || StateOf(character.Place, element) is not { Usable: false };
+
+    /// <summary>Whether a walk stays where its player may be: it goes over nothing that is shut, nor into a room not yet open.</summary>
+    public bool Lets(WakfuConnection client, IReadOnlyList<Place> cells)
+    {
+        if (client.Character is not { Place: { Copy: not 0 } place } || Dungeons?.PlanOf(place.World) is not { } plan)
+            return true;
+        lock (_gate)
+        {
+            (HashSet<int> rooms, HashSet<int> gates) = plan.Open(StayOf(place).Beaten);
+            // Whoever is already where it should not be can still walk about there.
+            bool astray = plan.RoomOf(cells[0]) is >= 0 and var own && !rooms.Contains(own);
+            return cells.Skip(1).All(cell => (plan.GatesAt(cell.X, cell.Y).ToList() is not { Count: > 0 } here || here.Any(gate => gates.Contains(gate.Id)))
+                && (astray || plan.RoomOf(cell) is not (>= 0 and var room) || rooms.Contains(room)));
+        }
+    }
+
+    /// <summary>The cells that are shut in the copy of somebody, for the ground of a fight; null when there are none.</summary>
+    public Func<int, int, bool>? ShutAt(Place place)
+    {
+        if (place.Copy == 0 || Dungeons?.PlanOf(place.World) is not { } plan)
+            return null;
+        HashSet<int> gates;
+        lock (_gate)
+            gates = plan.Open(StayOf(place).Beaten).Gates;
+        return (x, y) => plan.GatesAt(x, y).ToList() is { Count: > 0 } here && !here.Any(gate => gates.Contains(gate.Id));
+    }
+
+    /// <summary>A group of a dungeon has been beaten for good: what waited for it comes, or its room lets go on.</summary>
+    public async Task BeatenAsync(MonsterGroup group)
+    {
+        Place place = group.Middle;
+        if (group.Area is not { Dungeon: > 0, Passing: false } area || place.Copy == 0 || population.Monsters is not { } monsters || Dungeons?.PlanOf(place.World) is not { } plan)
+            return;
+        IReadOnlyList<MonsterArea> rooms = Dungeons.AreasOf(place.World);
+        if (monsters.With(place, fighting: true).Any(other => other.Area is { Passing: false } here && here.Room == area.Room && here.Dungeon == area.Dungeon))
+            return;
+        if (rooms.FirstOrDefault(each => each.Room == area.Room && each.Order == area.Order + 1) is { } next)
+        {
+            await monsters.BringAsync(next, place.Copy);
+            return;
+        }
+
+        List<(WorldElement Element, ElementState? Before, ElementState? Now)> news;
+        lock (_gate)
+        {
+            Stay stay = StayOf(place);
+            List<(WorldElement Element, ElementState? State)> before = [.. ElementsOf(plan).Select(element => (element, StateIn(plan, stay, element)))];
+            stay.Beaten.Add(area.Room);
+            stay.BossGone |= area.Boss != 0;
+            stay.Altar |= stay.BossGone && Dungeons.ArchmonsterOf(plan.Dungeon) is not null
+                && population.Everybody().Any(client => client.Character?.Place.IsWith(place) == true && client.Run is { Competitive: true });
+            news = [.. before.Select(each => (each.Element, each.State, StateIn(plan, stay, each.Element))).Where(each => each.State != each.Item3)];
+        }
+
+        log($"room {area.Room} of dungeon {area.Dungeon} is done: {string.Join(", ", news.Select(each => $"{each.Element.Kind} {each.Element.Id}"))}");
+        foreach (var (element, was, now) in news)
+            if (now is not null)
+                await scenery.ChangeAsync(place, element, now, appears: was?.Visible != true);
+    }
+
+    private IEnumerable<WorldElement> ElementsOf(DungeonPlan plan) => scenery.Elements?.Of(plan.Dungeon.World).Values
+        .Where(element => element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar } || plan.GatesOf(element.Id).Any()) ?? [];
+
+    /// <summary>Whether an altar is there to be used; null for everything else.</summary>
+    public bool? Wakes(WakfuConnection client, WorldElement element) => element is not { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar } ? null
+        : client.Character is { } character && StateOf(character.Place, element) is { Usable: true };
+
+    /// <summary>Somebody has given an archisphere to the altar: the archmonster of the family comes, with some of its own.</summary>
+    public async Task CallAsync(WakfuConnection client, WorldElement element)
+    {
+        if (client.Character is not { Place: { Copy: not 0 } place } || population.Monsters is not { } monsters || Dungeons?.PlanOf(place.World) is not { } plan
+            || Dungeons.ArchmonsterOf(plan.Dungeon) is not { } archmonster)
+            return;
+        lock (_gate)
+        {
+            Stay stay = StayOf(place);
+            if (!stay.Altar || stay.Called)
+                return;
+            stay.Called = true;
+        }
+
+        int boss = Dungeons.BossOf(plan.Dungeon);
+        int[] others = [.. plan.Dungeon.Monsters.Where(kind => kind != boss && kind != archmonster.Id && monsters.KindOf(kind) is { Rank: MonsterRank.Common or MonsterRank.Dominant })];
+        Place[] ground = [.. plan.Rooms[plan.Last].Cells.Keys.Where(cell => Math.Max(Math.Abs(cell.X - element.X), Math.Abs(cell.Y - element.Y)) is > 1 and <= BesideAltar)];
+        await monsters.BringAsync(new MonsterArea(place.World, element.X, element.Y, BesideAltar, 1, others.Length > 0 ? others : [archmonster.Id])
+        {
+            Name = $"Archmonster of dungeon {plan.Dungeon.Id}", Dungeon = plan.Dungeon.Id, Passing = true, Leader = archmonster.Id, Ground = ground, Within = cell => plan.RoomOf(cell) == plan.Last,
+            Smallest = Math.Min(WithArchmonster, others.Length + 1), Biggest = Math.Min(WithArchmonster, others.Length + 1),
+        }, place.Copy);
+        log($"character {client.Character.Id} calls archmonster {archmonster.Id} in dungeon {plan.Dungeon.Id}");
+        if (StateOf(place, element) is { } spent)
+            await scenery.ChangeAsync(place, element, spent, appears: false);
+    }
+
+    /// <summary>Where somebody goes on in a copy that has just been made: at its door, for the rooms beyond are shut again.</summary>
+    public Place? DoorOf(long world) => Dungeons?.PlanOf(world)?.Door;
+
+    /// <summary>A copy is gone, with all that was done in it.</summary>
+    public void Forget(long world, long copy)
+    {
+        lock (_gate)
+            _stays.Remove((world, copy));
+        foreach (var key in scenery.Changed.Keys.Where(key => key.Copy == copy).ToList())
+            scenery.Changed.TryRemove(key, out _);
+    }
+}

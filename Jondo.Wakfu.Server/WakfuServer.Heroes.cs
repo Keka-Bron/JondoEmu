@@ -89,11 +89,13 @@ public sealed partial class WakfuServer
         await _companions.ArriveAsync(client);
         await ladders.ArriveAsync(client);
         await _scenery.RevealAsync(client, _scenery.SecretsOf(client));
+        await _scenery.RefreshAsync(client);
         await _guilds.ShowMemberAsync(client);
         await _friends.ShowAsync(client);
         await _residents.WelcomeAsync(client);
         await _quests.ArrivedAsync(client);
         await _ecosystems.LookAsync(client);
         await pets.ArriveAsync(client);
+        await pets.RideAgainAsync(client);
     }
 }

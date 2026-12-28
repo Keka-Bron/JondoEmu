@@ -3,8 +3,12 @@ namespace Jondo.Wakfu.Server.Data;
 /// <summary>The experience each level asks for, worked out as the client does: so many monsters of the level before.</summary>
 public static class Experience
 {
-    /// <summary>What is left of the experience that the client keeps for quests and challenges: five of each thirteen, and half more for those who pay, as all do here.</summary>
+    /// <summary>Multiplier for level-based rewards only.</summary>
     public const double OfRewards = 5.0 / 13 * 1.5;
+
+    // Fixed achievement rewards in the 1.94.3 journal, rounded before
+    // secondary-character bonuses. Level-based rewards use a different scale.
+    internal static long FixedQuest(int value) => (long)Math.Round(value * 1.1538m, MidpointRounding.AwayFromZero);
 
     public const int MaxLevel = 246;
 

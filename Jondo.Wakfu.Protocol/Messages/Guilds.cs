@@ -86,11 +86,12 @@ public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) :
 
     /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
     public long Rank { get; init; }
+    public Ballot Ballot { get; init; }
 
     public void Write(WireWriter writer)
     {
         var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation);
-        Minister.WriteRank(part, Rank);
+        Minister.WriteRank(part, Rank, Ballot);
         byte[] guild = Guild?.Pack() ?? [];
         part.Short(guild.Length).Raw(guild).Float(0).Raw(new byte[NationMoneySize]);
         writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());

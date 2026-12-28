@@ -67,7 +67,9 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_book != null) return;
 
-                var book = new AchievementCatalogue(null, Console.WriteLine);
+                TemporisWaves.Start();
+                var book = new AchievementCatalogue(null, Console.WriteLine,
+                    OsatopiaSeason.Enabled ? TemporisWaves.Resolve : null);
                 _book = book;
 
                 if (!book.Ready)
@@ -268,7 +270,9 @@ namespace Jondo.Unity.Server.Managers
             if (book == null || Log == null) return;
 
             await AerafalAuspices.EnterAsync(session, mapId);
+            await IvoryColumns.Arrived(session, subAreaId);
             var candidates = ArrivedOn(book, mapId, subAreaId);
+            await OsatopiaTrack.CheckAsync(session);
 
             if (state.AchievementLevelChecked != state.CharacterLevel)
             {
@@ -617,6 +621,12 @@ namespace Jondo.Unity.Server.Managers
 
             var earned = log.CheckAll(candidates.Distinct());
             await AchievementStateService.Live.AnnounceAsync(session, session, earned);
+
+            // Unity 3.6 hides the reward chest if only a seasonal badge remains.
+            // Use the ordinary payout path, scoped to this world's wave badges.
+            if (OsatopiaSeason.Enabled)
+                foreach (int id in earned.Where(TemporisWaves.IsBadge))
+                    await ClaimAsync(session, id);
         }
 
         // ─── The window ───────────────────────────────────────────────────────────
@@ -768,6 +778,12 @@ namespace Jondo.Unity.Server.Managers
                 var payout = log.Payout(id, earnedAt > 0 ? earnedAt : state.CharacterLevel,
                                         CombatExperience.BonusPercent(state));
                 bool itemsTaken = ItemsTaken(id);
+                bool wave = OsatopiaSeason.Enabled && TemporisWaves.IsBadge(id);
+                if (wave && Forgemagic.TemplateOf(20763) == null)
+                {
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "temporis.no_tempoton")));
+                    continue;
+                }
                 if (!log.MarkClaimed(id)) continue;
                 Titles.Grant(state.CharacterId, payout.Titles);
                 // Paid on his own row: every character of the account is paid for what he achieved.
@@ -791,6 +807,9 @@ namespace Jondo.Unity.Server.Managers
                 if (payout.Experience > 0 || payout.Kamas > 0) CharacterRewards.Save();
 
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.AchievementRewardResultEvent(true, id));
+                if (wave && !itemsTaken)
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "temporis.reward",
+                        id, payout.Items.Where(i => i.Item == 20763).Sum(i => i.Count))));
 
                 Console.WriteLine($"[Achievements] {state.CharacterName} claims {id}: {payout.Experience} " +
                                   $"experience, {payout.Kamas} kamas, {(itemsTaken ? 0 : payout.Items.Count)} item(s), " +
@@ -800,6 +819,7 @@ namespace Jondo.Unity.Server.Managers
                                       : "."));
             }
 
+            await OsatopiaTrack.CheckAsync(session);
             if (levelled) await AfterLevelAsync(session);
         }
 
@@ -922,6 +942,8 @@ namespace Jondo.Unity.Server.Managers
                 "Sv" => null,
 
                 // A content switch, on, or a yearly event while it runs (SeasonalEvents): «Sc=967», Halouine.
+                "Tw" => OsatopiaSeason.Enabled ? Tally("Tw", key) : 0,
+                "Sc" when OsatopiaSeason.Enabled && key is 4012 or 4013 => TemporisWaves.Current >= key - 4010 ? 1 : 0,
                 "Sc" => SeasonalEvents.IsOn((int)key, Almanax.Clock()) ? 1 : 0,
 
                 // The days since an item held was received (its 805): «DD>7,31582».

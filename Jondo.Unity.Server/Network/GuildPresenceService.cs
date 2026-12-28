@@ -13,7 +13,7 @@ internal sealed class GuildPresenceService(IGuildPresenceBackend backend)
 {
     internal static GuildPresenceService Live { get; } = new(new LiveBackend());
 
-    internal async Task BroadcastAsync(long guildId, long characterId, bool online, byte[] memberUpdate)
+    internal async Task BroadcastAsync(long guildId, long characterId, bool online, GuildMemberUpdateEvent memberUpdate)
     {
         var members = backend.Members(guildId).ToArray();
         var warning = new GuildMemberOnlineStatusEvent(characterId, true);

@@ -392,7 +392,7 @@ namespace Jondo.Unity.Tests.Combat
             private static void LoadWalkable(long map)
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.WalkableCellsJson));
-                var cells = doc.RootElement.GetProperty(map.ToString()).EnumerateArray().Select(e => e.GetInt32()).ToList();
+                var cells = doc.RootElement.GetProperty(map.ToString()).EnumerateArray().Select(e => e.GetInt32()).ToHashSet();
                 lock (MapManager.WalkableCells) MapManager.WalkableCells[map] = cells;
             }
         }

@@ -104,6 +104,13 @@ public sealed class HavenBagTests : IAsyncLifetime
         Assert.NotEqual(one.Character.Place.Copy, copies.Into(stranger, 3, door, new Place(9, 0, 0, 0)).Copy);
         Assert.Equal(0, copies.Into(one, 1, new Place(9, 0, 0, 0), door).Copy);
         Assert.Equal(one.Character.Place.Copy, copies.Into(one, 1, door, null).Copy);              // back in the game, to the one it left
+        Assert.Equal(one.Character.Place.Copy, copies.Into(one, 1, door, new Place(9, 0, 0, 0) { Copy = -1 }).Copy); // and from its own bag
+        Assert.NotEqual(one.Character.Place.Copy, copies.Into(one, 1, door, new Place(527, 0, 0, 0)).Copy);          // but by the door it is a new one
+
+        // One that is made anew for somebody who was already far inside begins at its door.
+        copies.IsKept = (_, _) => false;
+        copies.DoorOf = _ => door;
+        Assert.Equal((1, 1), copies.Into(one, 1, door with { X = 90 }, null) is var back ? (back.X, back.Y) : default);
     }
 
     private static WakfuConnection Loose()

@@ -50,10 +50,34 @@ public sealed class FirstIslandTests : IAsyncLifetime
         using (client)
         {
             WireReader scene = await client.WaitForAsync("SceneMoment");
+            Assert.Equal((false, 22339, 2536), (scene.Bool(), scene.Int(), scene.Int()));   // the god of its breed on its stand
+            scene = await client.WaitForAsync("SceneMoment");
             Assert.Equal((false, 22360, 2536), (scene.Bool(), scene.Int(), scene.Int()));
         }
 
         Assert.Contains(Island, _store.Storage.Quests.Of(id).Started.Keys);
+    }
+
+    [Fact]
+    public async Task Each_sanctuary_fresco_displays_its_own_page_even_when_read_again()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, _) = await EnterAsync(new Place(1387, -20, 0, 0));
+        using (client)
+        {
+            foreach (var (element, action, step) in new[] { (26731, 245, 467), (26732, 246, 470), (26733, 247, 471), (26731, 245, 467) })
+            {
+                await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(element).Short(action).ToArray());
+                WireReader page = await client.WaitForAsync("ElementScript");
+                Assert.Equal(element, page.Long());
+                Assert.Equal(step, page.Int());
+                Assert.Equal(1, page.Byte());
+                Assert.Equal(1, page.Int());
+                Assert.Equal("elementId", page.LongText());
+                Assert.Equal(element, page.Long());
+            }
+        }
     }
 
     [Fact]

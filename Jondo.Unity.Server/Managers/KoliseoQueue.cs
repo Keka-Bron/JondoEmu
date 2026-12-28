@@ -185,9 +185,32 @@ namespace Jondo.Unity.Server.Managers
                         picked.Add(candidate);
                         count += candidate.Members.Count;
                     }
-                    if (count != teamSize * 2) continue;
-
-                    var split = Split(picked, teamSize);
+                    var split = count == teamSize * 2 ? Split(picked, teamSize) : null;
+                    if (split == null && teamSize is 2 or 3 && units.Count > picked.Count)
+                    {
+                        // Three pairs fill six places but cannot make two teams of three.
+                        // Retry from the oldest player, keeping parties whole. Bound work
+                        // under the queue lock and retain the original greedy fast path.
+                        var options = candidates.Where(u => u.Members.Count <= teamSize && Compatible(anchor, u, window))
+                                                .Take(24).ToArray();
+                        picked.RemoveRange(1, picked.Count - 1);
+                        int attempts = 256;
+                        bool Complete(int index, int left)
+                        {
+                            if (left == 0) return (split = Split(picked, teamSize)) != null;
+                            for (int j = index; j < options.Length; j++)
+                            {
+                                if (--attempts < 0) return false;
+                                var option = options[j];
+                                if (option.Members.Count > left || !picked.All(p => Compatible(p, option, window))) continue;
+                                picked.Add(option);
+                                if (Complete(j + 1, left - option.Members.Count)) return true;
+                                picked.RemoveAt(picked.Count - 1);
+                            }
+                            return false;
+                        }
+                        if (!Complete(0, teamSize * 2 - anchor.Members.Count)) continue;
+                    }
                     if (split == null) continue;
                     foreach (var unit in picked) units.Remove(unit);
                     matched = picked;

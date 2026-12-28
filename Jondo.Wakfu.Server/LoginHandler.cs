@@ -13,6 +13,9 @@ public sealed class LoginHandler(
     WakfuSettings settings, IWakfuAccounts accounts, IWakfuCharacters characters, CharacterHandler choice,
     LoginKey key, WorldTickets tickets, Action<string> log)
 {
+    /// <summary>Whether somebody of the staff has asked for the client's own tools for this time.</summary>
+    internal Func<long, bool> Moderates { get; init; } = _ => false;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["ClientVersion"] = VersionAsync;
@@ -23,7 +26,15 @@ public sealed class LoginHandler(
         handlers["WorldTokenRequest"] = TicketAsync;
         handlers["WorldLogin"] = WorldAsync;
         handlers["ServerPingRequest"] = PingAsync;
-        handlers["HaapiApiKeyRequest"] = (_, _) => Task.CompletedTask;
+        handlers["HaapiApiKeyRequest"] = (client, _) =>
+        {
+            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld)
+                return Task.CompletedTask;
+            long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+            return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));
+        };
+        if (settings.PreviewShop && settings.Store is { } shop)
+            handlers["StonePurchase"] = (client, body) => body.Left == 16 ? shop.BuyAsync(client, body.Long(), body.Long()) : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -108,12 +119,14 @@ public sealed class LoginHandler(
             return;
         }
 
+        var benefits = settings.PreviewShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id) ?? default : default;
         client.Account = account;
         client.InWorld = true;
+        client.Moderates = account is { Staff: true, IsSimulated: false } && Moderates(account.Id);
         log($"account {account.Id} came in");
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
-            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community)));
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = client.Moderates, SubscriptionEnd = benefits.Until }));
         await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
         await choice.SendListAsync(client, account);
     }

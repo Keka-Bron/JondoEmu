@@ -12,19 +12,38 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.World
 {
+    // The room theories read the same catalogues. Keep the load scoped to this class,
+    // not the whole MapManager collection, whose other tests replace server tables.
+    public sealed class DungeonWayOutFixture
+    {
+        private bool _dungeonsLoaded;
+        private bool _routesLoaded;
+
+        internal void Load(long map)
+        {
+            if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
+            if (_dungeonsLoaded) return;
+            DungeonManager.Initialize();
+            _dungeonsLoaded = true;
+        }
+
+        // Door and boss-room checks can run on their own without importing teleports.
+        internal void LoadRoutes()
+        {
+            if (_routesLoaded) return;
+            Interactives.Initialize();
+            TeleportManager.Initialize();
+            _routesLoaded = true;
+        }
+    }
+
     /// <summary>
     /// The rooms some dungeons leave their winners in have a way out the player can take: the NPC's
     /// reply, the map panel where the client offers it, or a door to walk through.
     /// </summary>
     [Collection("MapManager")]
-    public sealed class DungeonWayOutTests
+    public sealed class DungeonWayOutTests(DungeonWayOutFixture world) : IClassFixture<DungeonWayOutFixture>
     {
-        private static void Load(long map)
-        {
-            if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
-            DungeonManager.Initialize();
-        }
-
         public static IEnumerable<object[]> Rooms()
         {
             using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(Paths.ContentFile(DungeonExitRooms.File)));
@@ -37,15 +56,14 @@ namespace Jondo.Unity.Tests.World
         [MemberData(nameof(Rooms))]
         public void A_room_after_a_boss_has_a_way_out(long room)
         {
-            Load(room);
+            world.Load(room);
             bool Leaves(long map) => DungeonExitRooms.At(map)?.Replies.Count > 0
                                      || DungeonExitRooms.DoorsOf(map).Length > 0
                                      || DungeonManager.OfRoom(map) != null;   // the client's list: the map panel
 
             bool written = NpcDialogues.For(DungeonExitRooms.At(room)!.Npc, room)?.Lines
                                .Any(line => line.Choices.Any(choice => choice.TeleportsTo != 0)) == true;
-            Interactives.Initialize();
-            TeleportManager.Initialize();
+            world.LoadRoutes();
             // Some verified exits take two holes rather than one: Tengu alone lands on the
             // forest path, then the exit chamber, then outdoors. Follow actual catalogue
             // routes, with a visited set so a loop can never pass the test.
@@ -71,7 +89,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_rooms_come_after_the_boss_and_not_before()
         {
-            Load(121373185);
+            world.Load(121373185);
             var early = new List<string>();
             using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(Paths.ContentFile(DungeonExitRooms.File)));
             foreach (var row in doc.RootElement.GetProperty("exits").EnumerateArray())
@@ -103,7 +121,7 @@ namespace Jondo.Unity.Tests.World
         [InlineData(98568705, 240, 9009)]
         public async Task Walking_through_the_door_of_the_room_leaves_the_dungeon(long room, int cell, int dungeon)
         {
-            Load(room);
+            world.Load(room);
             long outside = DungeonManager.WayOut(DungeonManager.Get(dungeon)!);
             Assert.NotEqual(0, outside);
 

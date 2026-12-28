@@ -157,7 +157,7 @@ internal sealed partial class StoryPlayer : IDisposable
         await SettleAsync();
         foreach (int other in Log.Started.Keys.Where(each => each != _quest.Id && !Log.Finished.ContainsKey(each) && _arranged.Contains(each)).ToList())
             Finish(other);                               // it was only there for this one to begin
-        for (int left = 3 * _quest.Goals.Count + 6; left > 0 && !Finished; left--)
+        for (int left = 3 * _quest.Goals.Count + 12; left > 0 && !Finished; left--)  // the temple of Astrub has eleven things to do for its one goal
         {
             bool moved = false;
             foreach (QuestGoal goal in _quest.Goals.OrderBy(EndsOthers))
@@ -184,10 +184,34 @@ internal sealed partial class StoryPlayer : IDisposable
             return Finished ? "" : $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
 
+        await CollectOverflowAsync();
         foreach (QuestReward reward in _quest.Rewards.Where(reward => reward is { Kind: QuestReward.Item, Values.Count: > 0 }))
             if (_me.Belongings!.Count(reward.Values[0]) == 0)
                 return $"the reward {reward.Values[0]} did not arrive: {string.Join("; ", Heard().TakeLast(2))}";
         return "";
+    }
+
+    // A long scenario can fill the test character's pockets with random drops.
+    // Use the ordinary client messages to collect pending quest items and keep
+    // the final assertion on the actual inventory, not on the pending list.
+    private async Task CollectOverflowAsync()
+    {
+        var rewards = _quest.Rewards.Where(r => r is { Kind: QuestReward.Item, Values.Count: > 0 })
+            .Select(r => r.Values[0]).ToHashSet();
+        var pending = _me.Waiting.Where(item => rewards.Contains(item.Kind)).ToArray();
+        if (pending.Length == 0)
+            return;
+        var bags = _me.Belongings!;
+        var discard = bags.Bags.SelectMany(bag => bags.In(bag.Uid)).Where(item => !item.Locked && !rewards.Contains(item.Kind))
+            .Take(Math.Max(0, pending.Length - bags.FreePlaces)).ToArray();
+        foreach (var item in discard)
+            await SayAsync("DeleteItemRequest", new WireWriter().Long(item.Uid));
+        long character = _me.Character!.Id;
+        var body = new WireWriter().Long(character).Long(character).Short((short)pending.Length);
+        foreach (var item in pending)
+            body.Long(item.Uid);
+        await SayAsync("WaitingTakeAllRequest", body);
+        await SettleAsync();
     }
 
     /// <summary>The same quest under another number, which came instead: the client has some of them twice, and each asks for the other not to be there.</summary>
@@ -245,7 +269,8 @@ internal sealed partial class StoryPlayer : IDisposable
                 case "SceneMoment":
                     Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
-                    await SayAsync("SceneMomentRequest", new WireWriter().Int(body.Int()));
+                    int moment = body.Int();
+                    await SayAsync("SceneMomentRequest", new WireWriter().Int(_book.SceneEnds.GetValueOrDefault(moment, moment)));
                     asks = true;
                     break;
                 case "DialogOpen" or "DialogStep":
@@ -579,6 +604,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 if (exit.Item > 0)
                     await ObtainAsync(exit.Item, Math.Max(1, (int)exit.Quantity), 3);
+                // What leads on in a dungeon opens when its rooms are done: it beats them one after another.
+                for (int left = 5; left > 0 && !_server.Server.Doors.Lets(_me, where.Element) && await HuntAsync(null, where.World, $"the way through {element}"); left--)
+                    await GoAsync(where.World, where.Element.X, where.Element.Y);
                 await SayAsync("TeleporterUseRequest", new WireWriter().Long(element).Int(exit.Id).Bool(false).Int(0));
             }
 
@@ -718,6 +746,12 @@ internal sealed partial class StoryPlayer : IDisposable
         int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault(each => !System.Text.RegularExpressions.Regex.IsMatch(_quest.When, $@"(not|!)\s*IsAchievementComplete\({each}\)"));
         if (!Holds(_quest.When) && !await ArrangeAsync(_quest.When, true, 0))
             Try($"it asks for {_quest.When}");
+        if (QuestBook.Follows.TryGetValue(_quest.Id, out int follows))
+            Finish(follows);
+        if (QuestBook.Waits.TryGetValue(_quest.Id, out int waits))
+            Finish(waits);
+        foreach (int lower in _book.Quests.LowerRanks(_quest.Id))
+            Finish(lower);
         await SettleAsync();
         if (Started)
             return true;
@@ -897,6 +931,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 _notes.Add($"goal {goal.Id}: {element} was used once and once more, the others of the {times} counted");
                 Log.Progress[goal.Id] = times - 1;
+                // On another day, for what only counts once in each.
+                foreach (int daily in Log.Finished.Keys.Where(each => _book.Quests.Quests.GetValueOrDefault(each)?.Period > TimeSpan.Zero).ToList())
+                    (Log.Started[daily], Log.Finished[daily]) = (1, 1);
                 await UseAsync(element);
                 if (done())
                     return true;
@@ -964,7 +1001,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 return true;
         }
 
-        if (how.Quest != 0 && _book.Quests.Quests.GetValueOrDefault(how.Quest) is { } other)
+        if ((how.Quest != 0 ? how.Quest : how.AnyQuest.FirstOrDefault()) is not 0 and var ended && _book.Quests.Quests.GetValueOrDefault(ended) is { } other)
         {
             _notes.Add($"quest {other.Id} was taken for done");
             await EndAsync(other);

@@ -18,7 +18,11 @@ namespace Jondo.Unity.Server
         public static readonly string WorldConnectionString = Paths.WorldConnectionString;
 
         public static void Initialize()
+            => Initialize(null);
+
+        internal static void Initialize(MapManager.CellPreload? cells)
         {
+            var timing = StartupTimings.Begin("db");
             _ = DefaultServerId;
             Console.WriteLine("[SQLite] Initializing databases...");
 
@@ -72,10 +76,14 @@ namespace Jondo.Unity.Server
             }
 
             // 2. And only now the backup, with both databases sound and before a single migration.
-            DatabaseBackups.CreateBeforeMigration();
+            timing?.Mark("world_check_and_repair");
+            if (cells == null) DatabaseBackups.CreateBeforeMigration();
+            else cells.DuringBackup(() => DatabaseBackups.CreateBeforeMigration());
+            timing?.Mark("backup");
 
             // 3. Initialize auth.db
             EnsureAuthDatabase();
+            timing?.Mark("auth");
 
             using (var worldConnection = new SqliteConnection(WorldConnectionString))
             {
@@ -519,6 +527,7 @@ namespace Jondo.Unity.Server
                     );
                 ";
                 createSpellBarLevel.ExecuteNonQuery();
+                timing?.Mark("world_schema");
 
                 // The weapon is saved on the bar now; the bars saved without it get it once.
                 if (WeaponOnSpellBarMigration.Apply(worldConnection))
@@ -535,6 +544,7 @@ namespace Jondo.Unity.Server
 
                 if (ColorPalettePalettesMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: Character color palette storage is up to date.");
+                timing?.Mark("migrations");
 
                 if (AccountJobsPerServerMigration.Apply(worldConnection, DefaultServerId))
                     Console.WriteLine("[SQLite] Migration: profession experience is shared per account and server.");
@@ -649,6 +659,9 @@ namespace Jondo.Unity.Server
                         MapId INTEGER PRIMARY KEY,
                         SubAreaId INTEGER
                     );
+                    /* MapsOfSubArea reads a whole floor in MapId order. MapId is the rowid,
+                       so the index already orders equal subareas by map. */
+                    CREATE INDEX IF NOT EXISTS IX_MapSubareas_SubAreaId ON MapSubareas(SubAreaId);
                     CREATE TABLE IF NOT EXISTS MapMobs (
                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
                         MapId INTEGER NOT NULL,
@@ -685,10 +698,13 @@ namespace Jondo.Unity.Server
 
                 EnsureProfessionCatalogSchema(worldConnection);
                 EnsureInteractiveTeleportSchema(worldConnection);
+                timing?.Mark("seed_character_and_catalogue_schema");
 
                 // 5. Ensure Monsters, Mobs, Spells, and SpellLevels are seeded
-                EnsureMobsSeeded(worldConnection);
+                EnsureMobsSeeded(worldConnection, cells);
+                timing?.Mark("ensure_mobs");
                 EnsureSpellsSeeded(worldConnection);
+                timing?.Mark("ensure_spells");
 
                 if (count == 0 && TemporisHost.Season == 0)
                 {
@@ -761,6 +777,7 @@ namespace Jondo.Unity.Server
                 }
             }
 
+            timing?.Mark("character_and_monster_repairs");
             Console.WriteLine("[SQLite] Databases initialized successfully.");
         }
 
@@ -1122,17 +1139,25 @@ namespace Jondo.Unity.Server
         }
 
         public static void EnsureMobsSeeded(SqliteConnection connection)
+            => EnsureMobsSeeded(connection, null);
+
+        private static void EnsureMobsSeeded(SqliteConnection connection, MapManager.CellPreload? cells)
         {
+            var timing = StartupTimings.Begin("seed");
             var checkCmd = connection.CreateCommand();
             checkCmd.CommandText = "SELECT COUNT(*) FROM MapMobs;";
             long count = (long)checkCmd.ExecuteScalar();
+            timing?.Mark("count", count);
             if (count > 0)
             {
                 // The subareas a newer client brings have their monsters and not one group yet.
                 var bare = SubareasWithoutGroups(connection);
+                timing?.Mark("subareas_without_groups", bare.Count);
                 if (bare.Count == 0) return;
-                MapManager.Initialize();
+                MapManager.Initialize(cells);
+                timing?.Mark("maps");
                 PopulateMapMobs(connection, bare);
+                timing?.Mark("populate_missing");
                 return;
             }
 
@@ -1244,17 +1269,21 @@ namespace Jondo.Unity.Server
                 }
             }
 
+            timing?.Mark("import");
             PopulateMapMobs(connection);
+            timing?.Mark("populate_all");
         }
 
         /// <summary>The subareas with monsters of their own and maps, none of which has a single group.</summary>
         private static HashSet<int> SubareasWithoutGroups(SqliteConnection connection)
         {
             using var command = connection.CreateCommand();
+            // Subtract occupied subareas once, rather than searching their maps again for every candidate map.
             command.CommandText = """
-                SELECT DISTINCT s.Id FROM Subareas s JOIN MapSubareas m ON m.SubAreaId = s.Id
+                SELECT s.Id FROM Subareas s JOIN MapSubareas m ON m.SubAreaId = s.Id
                 WHERE s.Monsters NOT IN ('[]', '{"Array":[]}')
-                  AND NOT EXISTS (SELECT 1 FROM MapSubareas o JOIN MapMobs g ON g.MapId = o.MapId WHERE o.SubAreaId = s.Id);
+                EXCEPT
+                SELECT m.SubAreaId FROM MapSubareas m JOIN MapMobs g ON g.MapId = m.MapId;
                 """;
             using var reader = command.ExecuteReader();
             var bare = new HashSet<int>();
@@ -2887,6 +2916,7 @@ namespace Jondo.Unity.Server
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterId = characterId;
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterName = reader.GetString(0);
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterLevel = reader.GetInt32(1);
+                Jondo.Unity.Server.Network.SessionContext.State.AccountLevels = SecondaryCharacters.OthersOf(connection, characterId);
                 // Load actual position from the database
                 Jondo.Unity.Server.Network.SessionContext.State.MapId = reader.GetInt64(2);
                 Jondo.Unity.Server.Network.SessionContext.State.CellId = reader.GetInt32(3);
@@ -3929,7 +3959,7 @@ namespace Jondo.Unity.Server
         /// The owner is required on purpose -- it has no default value -- so that a new call that forgets to
         /// pass it does not even compile.
         /// </summary>
-        public static bool SaveItemPosition(long uid, int position, long characterId)
+        public static bool SaveItemPosition(long uid, int position, long characterId, string? wornEffects = null)
         {
             if (characterId <= 0) return false;
 
@@ -3938,7 +3968,9 @@ namespace Jondo.Unity.Server
 
             var command = connection.CreateCommand();
             command.CommandText = "UPDATE CharacterItems SET Position = $pos " +
+                                  (wornEffects == null ? "" : ", Effects = $worn ") +
                                   "WHERE Uid = $uid AND CharacterId = $id;";
+            if (wornEffects != null) command.Parameters.AddWithValue("$worn", wornEffects);
             command.Parameters.AddWithValue("$pos", position);
             command.Parameters.AddWithValue("$uid", uid);
             command.Parameters.AddWithValue("$id", characterId);
@@ -4522,12 +4554,6 @@ namespace Jondo.Unity.Server
         // =========================================================================
 
         /// <summary>
-        /// Retrieves the real stats for a monster at a specific grade index from the Monsters table.
-        /// Returns null if the monster or grade is not found.
-        /// </summary>
-        private static Dictionary<int, int[]>? _monsterSpells;
-
-        /// <summary>
         /// The first monster -- the lowest id, the original before its dream or chaotic copies --
         /// whose spells hold every one of <paramref name="spells"/>, from MonsterTemplates; 0 if none.
         /// A trial's guardian is found so from the spells its choice gives.
@@ -4535,36 +4561,8 @@ namespace Jondo.Unity.Server
         public static int MonsterWithSpells(IReadOnlyCollection<int> spells)
         {
             if (spells.Count == 0) return 0;
-            if (_monsterSpells == null)
-            {
-                var all = new Dictionary<int, int[]>();
-                try
-                {
-                    using var connection = new SqliteConnection(WorldConnectionString);
-                    connection.Open();
-                    var cmd = connection.CreateCommand();
-                    cmd.CommandText = "SELECT Id, Data FROM MonsterTemplates;";
-                    using var reader = cmd.ExecuteReader();
-                    while (reader.Read())
-                    {
-                        if (reader.IsDBNull(1)) continue;
-                        using var doc = System.Text.Json.JsonDocument.Parse(reader.GetString(1));
-                        if (!doc.RootElement.TryGetProperty("spells", out var list)) continue;
-                        if (list.ValueKind == System.Text.Json.JsonValueKind.Object && list.TryGetProperty("Array", out var inner)) list = inner;
-                        if (list.ValueKind != System.Text.Json.JsonValueKind.Array) continue;
-                        all[reader.GetInt32(0)] = list.EnumerateArray()
-                            .Where(s => s.ValueKind == System.Text.Json.JsonValueKind.Number)
-                            .Select(s => s.GetInt32()).ToArray();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[DatabaseManager] Could not read the monsters' spells: {ex.Message}");
-                }
-                _monsterSpells = all;
-            }
-            foreach (var (monster, own) in _monsterSpells.OrderBy(m => m.Key))
-                if (spells.All(own.Contains)) return monster;
+            foreach (var monster in MonsterCatalogue.Current.All)
+                if (spells.All(monster.HasSpell)) return monster.Id;
             return 0;
         }
 
@@ -4600,6 +4598,7 @@ namespace Jondo.Unity.Server
             return below > 0 ? below : grades[0];
         }
 
+        /// <summary>A fresh, mutable sheet. Monsters supplies the placed grade and may add spells of its own.</summary>
         public static MonsterGradeStats? GetMonsterGradeStats(int monsterId, int gradeIndex)
         {
             using var connection = new SqliteConnection(WorldConnectionString);
@@ -4700,75 +4699,18 @@ namespace Jondo.Unity.Server
             }
             catch { }
 
-            // The Monsters.Spells column is empty for all 5134 monsters: the importer never filled
-            // it in. The spells are in MonsterTemplates.Data though, along with the grade that
-            // applies to each one. Without this the AI ended up with no spells and fell back to a
-            // made-up one with range 6, so no monster ever had a reason to move.
-            //
-            //   spells      : {"Array":[626, 4195]}
-            //   spellGrades : {"Array":["3,11;3,12;...", "1,11;1,12;..."]}
-            //
-            // spellGrades[i] describes the spell spells[i]: one "grade,level" entry per monster
-            // grade, separated by ';'.
-            //
-            // It is ALWAYS read. It used to sit behind an «if the list is empty», and that guard
-            // protected nothing: Monsters.Spells is '[]' in all 5,134 monsters, so the list could
-            // only be filled with the startingSpellId, which is not a spell. All the guard achieved
-            // was leaving without spells the monster whose grade carried that number. Repeating
-            // does have to be avoided, and the Contains below takes care of that.
+            // Always merge the template attacks, even when Monsters.Spells was populated.
+            // A startingSpellId is a behaviour level, not one of these spell ids.
+            if (MonsterCatalogue.Current.Find(monsterId) is { } template)
             {
-                try
+                foreach (var spell in template.Spells)
                 {
-                    var tplCmd = connection.CreateCommand();
-                    tplCmd.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                    tplCmd.Parameters.AddWithValue("$id", monsterId);
-                    string? tplJson = tplCmd.ExecuteScalar() as string;
-
-                    if (!string.IsNullOrEmpty(tplJson))
-                    {
-                        using var tplDoc = System.Text.Json.JsonDocument.Parse(tplJson);
-                        var tplRoot = tplDoc.RootElement;
-
-                        static List<System.Text.Json.JsonElement> UnwrapArray(System.Text.Json.JsonElement parent, string name)
-                        {
-                            if (!parent.TryGetProperty(name, out var prop)) return new List<System.Text.Json.JsonElement>();
-                            if (prop.ValueKind == System.Text.Json.JsonValueKind.Object && prop.TryGetProperty("Array", out var inner))
-                                prop = inner;
-                            if (prop.ValueKind != System.Text.Json.JsonValueKind.Array) return new List<System.Text.Json.JsonElement>();
-                            return prop.EnumerateArray().ToList();
-                        }
-
-                        var spellElems = UnwrapArray(tplRoot, "spells");
-                        var gradeElems = UnwrapArray(tplRoot, "spellGrades");
-
-                        for (int i = 0; i < spellElems.Count; i++)
-                        {
-                            if (spellElems[i].ValueKind != System.Text.Json.JsonValueKind.Number) continue;
-                            int sid = spellElems[i].GetInt32();
-                            if (sid <= 0) continue;
-
-                            int spellGrade = 1;
-                            if (i < gradeElems.Count && gradeElems[i].ValueKind == System.Text.Json.JsonValueKind.String)
-                            {
-                                string[] perGrade = (gradeElems[i].GetString() ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-                                if (perGrade.Length > 0)
-                                {
-                                    string entry = perGrade[Math.Clamp(gradeIndex, 0, perGrade.Length - 1)];
-                                    string[] parts = entry.Split(',');
-                                    if (parts.Length > 0 && int.TryParse(parts[0], out int g))
-                                    {
-                                        if (g > 0) spellGrade = g;
-                                        else stats.SpellsAbsentAtGrade.Add(sid);
-                                    }
-                                }
-                            }
-
-                            if (!stats.SpellIds.Contains(sid)) stats.SpellIds.Add(sid);
-                            stats.SpellGrades[sid] = ExistingSpellGrade(connection, sid, spellGrade);
-                        }
-                    }
+                    if (spell.Id <= 0) continue;
+                    int grade = spell.At(gradeIndex);
+                    if (grade == 0) stats.SpellsAbsentAtGrade.Add(spell.Id);
+                    if (!stats.SpellIds.Contains(spell.Id)) stats.SpellIds.Add(spell.Id);
+                    stats.SpellGrades[spell.Id] = ExistingSpellGrade(connection, spell.Id, Math.Max(1, grade));
                 }
-                catch { }
             }
 
             if (stats.SpellIds.Count == 0)
@@ -5147,17 +5089,6 @@ namespace Jondo.Unity.Server
         }
 
         /// <summary>
-        /// A monster's loot table, already resolved for the given grade.
-        ///
-        /// It comes from MonsterTemplates.Data → drops[], where every entry carries the item and
-        /// its per-grade probability (<see cref="DropPercentForGrade"/>). Taking the Red Piwi as an example:
-        /// red piwi feather at 100 %, sesame seeds at 18 %, pouch of lemons at 3 %.
-        ///
-        /// Entries with criteria (`hasCriterions`) are conditional -- quest items mostly,
-        /// «Qa=385&amp;PO&lt;2269,10» -- and carry their criterion for the caller to answer for whoever
-        /// would receive them (PlayerCriteria): a database reader does not know the player.
-        /// </summary>
-        /// <summary>
         /// A monster's «souls»: its named capture stone or a quest-specific soul item, and
         /// the criterion it is given under (MonsterTemplates.Data → souls[]). Of the 409 monsters
         /// that have one, 103 carry a criterion -- the plants of «Plantas contra mediomuertos»
@@ -5166,81 +5097,25 @@ namespace Jondo.Unity.Server
         /// </summary>
         public static List<(int ObjectId, string Criterion)> GetMonsterSouls(int monsterId)
         {
-            var souls = new List<(int, string)>();
-            try
-            {
-                using var connection = new SqliteConnection(WorldConnectionString);
-                connection.Open();
-                var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                cmd.Parameters.AddWithValue("$id", monsterId);
-                string? json = cmd.ExecuteScalar() as string;
-                if (string.IsNullOrEmpty(json)) return souls;
-
-                using var doc = System.Text.Json.JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("souls", out var prop)) return souls;
-                if (prop.ValueKind == System.Text.Json.JsonValueKind.Object && prop.TryGetProperty("Array", out var inner)) prop = inner;
-                if (prop.ValueKind != System.Text.Json.JsonValueKind.Array) return souls;
-                foreach (var e in prop.EnumerateArray())
-                {
-                    if (!e.TryGetProperty("objectId", out var oid) || oid.GetInt32() <= 0) continue;
-                    string criterion = e.TryGetProperty("criterion", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.String
-                        ? c.GetString() ?? "" : "";
-                    souls.Add((oid.GetInt32(), criterion));
-                }
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[DatabaseManager] Error reading the souls of monster {monsterId}: {ex.Message}");
-            }
-            return souls;
+            return MonsterCatalogue.Current.Find(monsterId)?.Souls.ToList() ?? [];
         }
 
+        /// <summary>
+        /// A fresh loot table for the grade. Leave receiver criteria to PlayerCriteria;
+        /// a database reader does not know the player.
+        /// </summary>
         public static List<MonsterDrop> GetMonsterDrops(int monsterId, int gradeIndex)
         {
             var drops = new List<MonsterDrop>();
-            try
+            if (MonsterCatalogue.Current.Find(monsterId) is not { } template) return drops;
+            foreach (var row in template.Drops)
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
-                connection.Open();
-
-                var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                cmd.Parameters.AddWithValue("$id", monsterId);
-                string? json = cmd.ExecuteScalar() as string;
-                if (string.IsNullOrEmpty(json)) return drops;
-
-                using var doc = System.Text.Json.JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("drops", out var dropsProp)) return drops;
-                if (dropsProp.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    dropsProp.TryGetProperty("Array", out var inner)) dropsProp = inner;
-                if (dropsProp.ValueKind != System.Text.Json.JsonValueKind.Array) return drops;
-
-                foreach (var e in dropsProp.EnumerateArray())
-                {
-                    string criterion = "";
-                    if (e.TryGetProperty("hasCriterions", out var hc) && hc.GetInt32() != 0)
-                    {
-                        criterion = e.TryGetProperty("criterions", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.String
-                            ? c.GetString() ?? ""
-                            : "";
-                        if (criterion.Length == 0) continue;   // a condition nobody wrote down: nobody meets it
-                    }
-                    if (!e.TryGetProperty("objectId", out var oid)) continue;
-
-                    double pct = DropPercentForGrade(e, gradeIndex);
-                    if (criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, oid.GetInt32())) pct = 100;
-                    if (pct <= 0) continue;
-
-                    bool noProspecting = e.TryGetProperty("disableDropModificator", out var off)
-                                         && off.ValueKind == System.Text.Json.JsonValueKind.Number && off.GetInt32() != 0;
-                    drops.Add(new MonsterDrop { ObjectId = oid.GetInt32(), PercentDrop = pct, ReceiverCriterion = criterion,
-                                                NoProspecting = noProspecting });
-                }
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[DatabaseManager] Error reading the loot table of monster {monsterId}: {ex.Message}");
+                if (row.Criterion == null) continue;
+                double pct = row.Criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, row.ObjectId)
+                    ? 100 : row.Percent(gradeIndex);
+                if (pct > 0)
+                    drops.Add(new MonsterDrop { ObjectId = row.ObjectId, PercentDrop = pct,
+                        ReceiverCriterion = row.Criterion, NoProspecting = row.NoProspecting });
             }
             return drops;
         }
@@ -5259,16 +5134,8 @@ namespace Jondo.Unity.Server
         /// </remarks>
         internal static double DropPercentForGrade(System.Text.Json.JsonElement drop, int gradeIndex)
         {
-            if (drop.TryGetProperty("percentDropsForGrades", out var perGrade))
-            {
-                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    perGrade.TryGetProperty("Array", out var values)) perGrade = values;
-                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Array && perGrade.GetArrayLength() > 0)
-                    return perGrade[Math.Clamp(gradeIndex, 0, perGrade.GetArrayLength() - 1)].GetDouble();
-            }
-            if (drop.TryGetProperty("percentDropForGrade" + Math.Clamp(gradeIndex + 1, 1, 5), out var p)) return p.GetDouble();
-            if (drop.TryGetProperty("percentDropForGrade1", out var p1)) return p1.GetDouble();
-            return 0;
+            var chances = MonsterTemplate.Chances(drop);
+            return chances[Math.Clamp(gradeIndex, 0, chances.Length - 1)];
         }
 
         /// <summary>
@@ -5294,53 +5161,9 @@ namespace Jondo.Unity.Server
         public static List<MonsterDrop> GetMonsterGlobalDrops(int monsterId)
         {
             var drops = new List<MonsterDrop>();
-            try
-            {
-                using var connection = new SqliteConnection(WorldConnectionString);
-                connection.Open();
-
-                var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                cmd.Parameters.AddWithValue("$id", monsterId);
-                string? json = cmd.ExecuteScalar() as string;
-                if (string.IsNullOrEmpty(json)) return drops;
-
-                using var doc = System.Text.Json.JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("globalDrops", out var list)) return drops;
-                if (list.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    list.TryGetProperty("Array", out var inner)) list = inner;
-                if (list.ValueKind != System.Text.Json.JsonValueKind.Array) return drops;
-
-                foreach (var e in list.EnumerateArray())
-                {
-                    if (!e.TryGetProperty("objectId", out var oid)) continue;
-                    int objectId = oid.GetInt32();
-
-                    // Rows with item -1: they do not hand out an item, they hand out an alteration, and
-                    // none of that is done. They are passed over instead of putting a nonexistent item in
-                    // the bag.
-                    if (objectId <= 0) continue;
-
-                    double pct = 0;
-                    if (e.TryGetProperty("minPercentDrop", out var min)) pct = min.GetDouble();
-                    if (pct <= 0) continue;
-
-                    string criterion = e.TryGetProperty("receiverCriterion", out var c)
-                        ? (c.GetString() ?? "") : "";
-
-                    drops.Add(new MonsterDrop
-                    {
-                        ObjectId = objectId,
-                        PercentDrop = pct,
-                        ReceiverCriterion = criterion,
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[DatabaseManager] Error reading the global loot table of monster " +
-                                 $"{monsterId}: {ex.Message}");
-            }
+            if (MonsterCatalogue.Current.Find(monsterId) is not { } template) return drops;
+            foreach (var row in template.GlobalDrops)
+                drops.Add(new MonsterDrop { ObjectId = row.ObjectId, PercentDrop = row.Percent, ReceiverCriterion = row.Criterion });
             return drops;
         }
 
@@ -6798,26 +6621,7 @@ namespace Jondo.Unity.Server
         /// in the dark.
         /// </summary>
         public static string MonsterAggressiveImmunity(int monsterTemplate)
-        {
-            try
-            {
-                using var connection = new SqliteConnection(WorldConnectionString);
-                connection.Open();
-                var query = connection.CreateCommand();
-                query.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $m;";
-                query.Parameters.AddWithValue("$m", monsterTemplate);
-                if (query.ExecuteScalar() is not string data) return "";
-                using var doc = System.Text.Json.JsonDocument.Parse(data);
-                return doc.RootElement.TryGetProperty("aggressiveImmunityCriterion", out var criterion)
-                    ? criterion.GetString() ?? ""
-                    : "";
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[DatabaseManager] Could not read the criterion of monster {monsterTemplate}: {ex.Message}");
-                return "";
-            }
-        }
+            => MonsterAggression.ProfileOf(monsterTemplate).Immunity ?? "";
 
         /// <summary>
         /// A subarea's name, in the client's language.

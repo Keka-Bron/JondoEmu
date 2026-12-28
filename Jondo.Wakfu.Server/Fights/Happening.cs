@@ -34,6 +34,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>For a spell that is cast, the cell it goes to and whoever stands there.</summary>
     public (Cell Cell, Fighter? Standing)? Aimed { get; init; }
 
+    /// <summary>The cell that a spell goes to instead, once something has turned it aside.</summary>
+    public Cell? Elsewhere { get; set; }
+
     // Cast events are delivered to the caster's listeners. Their external
     // target, however, is the original occupant (possibly nobody).
     public Fighter? OutsideTarget => Aimed is { } aim ? aim.Standing : Target;
@@ -53,6 +56,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
 
     /// <summary>Whether it comes from a state, or from something on the ground, and not from the spell itself.</summary>
     public bool Indirect { get; init; }
+
+    /// <summary>Whether it is something on the ground that does it.</summary>
+    public bool OfGround { get; init; }
 
     /// <summary>How much it comes to: those set off before it is done may change it.</summary>
     public int Value { get; set; }
@@ -98,6 +104,9 @@ public static class FightEvent
     /// <summary>Somebody walks: what a fighter pays with its movement points when it is for no spell.</summary>
     private const int Walk = 74;
 
+    /// <summary>A spell of a Huppermage gives or takes some of its breeze.</summary>
+    private const int Breeze = 2246;
+
     /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
     internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
     {
@@ -107,6 +116,8 @@ public static class FightEvent
                 ids.UnionWith(spell is null ? [any] : [any, forSpell]);
         if (movement > 0 && spell is null)
             ids.Add(Walk);
+        if (spell is { Breeze: not 0 })
+            ids.Add(Breeze);
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 

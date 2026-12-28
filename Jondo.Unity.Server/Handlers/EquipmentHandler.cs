@@ -255,7 +255,13 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                DatabaseManager.SaveItemPosition(uid, position, session.CharacterId);
+                string? wornEffects = null;
+                if (Managers.Equipment.IsWorn(position) && moved != null &&
+                    moved.Effects.Any(e => e.Effect == Managers.Forgemagic.PoolEffect))
+                    wornEffects = Managers.Forgemagic.Serialize(moved.Effects.Where(e => e.Effect != Managers.Forgemagic.PoolEffect));
+                bool stored = DatabaseManager.SaveItemPosition(uid, position, session.CharacterId, wornEffects);
+                if (wornEffects != null && stored)
+                    moved!.Effects.RemoveAll(e => e.Effect == Managers.Forgemagic.PoolEffect);
                 known = Managers.Equipment.Move(session, uid, position);
 
                 // Without making it depend on `known`, and that matters. Managers.Equipment.LoadFrom

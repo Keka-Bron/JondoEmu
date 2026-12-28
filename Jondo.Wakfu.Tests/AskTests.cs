@@ -184,6 +184,67 @@ public sealed class AskTests : IAsyncLifetime
         }
     }
 
+    /// <summary>What a potion gives to who works in the crafts, for as long as its state lasts.</summary>
+    [Theory]
+    [InlineData(27579, 50, 0, 0)]                        // Harvest Potion
+    [InlineData(13551, 0, 100, 100)]                     // Mea Culpa Potion
+    public async Task A_potion_helps_in_the_crafts(int potion, int gathered, int learntMaking, int learntGathering)
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador");
+        using (client)
+        {
+            await _server.Parts.Residents.GiveAsync(SideOf(id), potion, 1);
+            WakfuConnection me = SideOf(id);
+            const int farmer = 64;
+            int[] Now() => [.. new[] { EffectAction.MoreGathered, EffectAction.MoreLearntMaking, EffectAction.MoreLearntGathering }.Select(action => _server.Crafts.Bonus(me, action, farmer))];
+            Assert.Equal([0, 0, 0], Now());
+            long uid = me.Belongings!.Bags.ToList().SelectMany(bag => me.Belongings.In(bag.Uid)).First(item => item.Kind == potion).Uid;
+            await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+            await SettleAsync(client);
+            Assert.Equal([gathered, learntMaking, learntGathering], Now());
+        }
+    }
+
+    [Theory]
+    [InlineData(1, LookChange.NewBreed, 11, "Belnador")]        // another breed, and not another name
+    [InlineData(2, LookChange.Sex | LookChange.Colour | LookChange.Look, 8, "Belnador")]
+    [InlineData(0, LookChange.Everything, 11, "Anothera")]
+    public async Task A_scroll_lets_one_change_what_one_is(int kind, int may, int breed, string name)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Item? scroll = new ItemBook(folder).Items.Values.FirstOrDefault(item => item.Actions is [{ Kind: 43 } only] && only.Values is [var what] && what == $"{kind}");
+        if (scroll is null)
+            return;                                      // no item of the client changes everything
+        byte[] look = [8, 5, 16, 3, 96, 1];
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador");
+        using (client)
+        {
+            await _server.Parts.Residents.GiveAsync(SideOf(id), scroll.Id, 1);
+            var belongings = SideOf(id).Belongings!;
+            long uid = belongings.Bags.ToList().SelectMany(bag => belongings.In(bag.Uid)).First(item => item.Kind == scroll.Id).Uid;
+            await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(scroll.Actions[0].Id).Long(uid).ToArray());
+            Assert.Equal(may, (await client.WaitForAsync("LookChangeWait")).Short());
+            WireReader asked = await client.WaitForAsync("LookChangeStarts");
+            Assert.Equal((id, "Belnador", may), (asked.Long(), asked.ShortText(), asked.Short()));
+        }
+
+        // Cut off in the middle: the list says that it waits, and what it may change.
+        Assert.Equal(may, _store.Find(id)!.Change);
+        using (FakeClient again = (await FakeClient.ArriveAsync(_server.Port, "one")).Client)
+        {
+            await again.SayAsync("CharacterCreationRequest", 2, new WireWriter().Long(id).Short(11).ShortText("Anothera").Bool(false).Short(look.Length).Raw(look).ToArray());
+            Assert.Equal(0, (await again.WaitForAsync("CharacterCreationResult")).Byte());
+            await again.WaitForAsync("EnterWorld");
+        }
+
+        Server.Characters.WakfuCharacter now = Assert.Single(_store.Of(3));
+        Assert.Equal((id, breed, name, 0), (now.Id, now.Breed, now.Name, now.Change));
+        Assert.Equal(look, now.Appearance);
+    }
+
     [Fact]
     public async Task Only_who_governs_a_nation_gives_its_territories_away()
     {

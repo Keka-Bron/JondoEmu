@@ -233,20 +233,31 @@ public sealed record SpeciesAnswer(int Protector, bool Done, SpeciesAction Actio
 /// <param name="Characters">How many an account may have: its choice screen has no more places.</param>
 public sealed record SystemConfiguration(int Characters) : IToClient
 {
-    private const int CharacterSlots = 16;
+    public bool PreviewShop { get; init; }
+
+    /// <summary>How many heroes and companions each player may have with it.</summary>
+    public int Heroes { get; init; } = 2;
+
+    private const int CharacterSlots = 16, OwnCompanions = 621, OwnHeroes = 622, OwnOfBoth = 623;
+
+    /// <summary>What the players have to add up in a month for Ogrest to calm down: the client's own number for it.</summary>
+    public const int OgrestTarget = 25_000_000;
 
     private static readonly (int Option, string Value)[] Own =
     [
-        (15, "false"),      // there is no shop
+        (15, "false"),
+        (613, OgrestTarget.ToString(System.Globalization.CultureInfo.InvariantCulture)), // ogrest.total.score
         (2006, "true"),     // a character keeps its name
         (2901, "true"),     // those who govern set the taxes; without it the client takes them all to be the same
     ];
 
     public void Write(WireWriter writer)
     {
-        WireWriter options = new WireWriter().Int(Own.Length + 1);
-        foreach (var (option, value) in Own.Append((CharacterSlots, Characters.ToString(System.Globalization.CultureInfo.InvariantCulture))))
-            options.Short(option).LongText(value);
+        string characters = Characters.ToString(System.Globalization.CultureInfo.InvariantCulture), heroes = Heroes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        (int Option, string Value)[] all = [.. Own, (CharacterSlots, characters), (OwnCompanions, heroes), (OwnHeroes, heroes), (OwnOfBoth, heroes)];
+        WireWriter options = new WireWriter().Int(all.Length);
+        foreach (var (option, value) in all)
+            options.Short(option).LongText(option == 15 && PreviewShop ? "true" : value);
         writer.Block(options.ToArray());
     }
 }

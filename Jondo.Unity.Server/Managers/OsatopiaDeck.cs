@@ -47,8 +47,10 @@ internal static class OsatopiaDeck
     internal static void Load(JsonElement rows, bool starters = false)
     {
         var forms = rows.Deserialize<Form[]>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        if (starters && (forms is not { Length: 4 } || forms.Any(f=>!ValidStarter(f))
-            || forms.Select(f=>f.Item).Distinct().Count()!=4))
+        if (starters && (forms is not { Length: 4 or 151 } || forms.Count(ValidStarter)!=4
+            || forms.Select(f=>f.Monster).Distinct().Count()!=forms.Length
+            || forms.Any(f=>f.Grades is not [{ Min: 1, Rank: 1, Lock: > 0,
+                Choices: [{ Grade: 1, Condition: 0 }] }] || !f.Grades[0].Choices[0].States.Contains(3372))))
             throw new JsonException("Invalid VII starter set");
         foreach (var form in forms ?? throw new JsonException("Missing forms"))
         {
@@ -158,9 +160,127 @@ internal static class OsatopiaDeck
     private static Task SayTeam(GameSession session, Form[] team) => Say(session, "alteres.team", team.Length, Slots,
         string.Join(" · ",team.Select((x,i) => (i+1) + ". " + x.Name)));
 
+    private static readonly Dictionary<int,int> Adoptions = new();
+
+    internal static void LoadAdoptions(JsonElement book, bool seventh = false)
+    {
+        var recipes = book.EnumerateArray().Where(x => x.GetProperty("skill").GetInt32() == 403)
+            .ToDictionary(x => x.GetProperty("result").GetInt32(), x => x.GetProperty("target").GetInt32());
+        int expected = seventh ? 30 : 66;
+        if (recipes.Count != expected || recipes.Values.Distinct().Count() != expected ||
+            recipes.Any(p => !(seventh ? p.Key is >= 27125 and <= 27154 :
+                p.Key is >= 29032 and <= 29095 or 29228 or 29229) || !ByItem.ContainsKey(p.Value)))
+            throw new JsonException("Invalid Bestiologist adoptions");
+        foreach (var pair in recipes) Adoptions.Add(pair.Key, pair.Value);
+    }
+
+    // Consume the exact certificate and deliver its form in a single transaction.
+    // A stale request or changed stack leaves the certificate untouched.
+    internal static bool Redeem(SqliteConnection db, long character, Equipment.Item source,
+        int target, string effects, long uid, int previous)
+    {
+        if (source.Position != Equipment.Bag || source.Quantity <= 0 || previous < 0 ||
+            previous == int.MaxValue || source.Uid == uid || uid <= 0 || uid > int.MaxValue) return false;
+        using var tx = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("$c", character);
+        cmd.Parameters.AddWithValue("$bag", Equipment.Bag);
+        cmd.Parameters.AddWithValue("$source", source.Uid);
+        cmd.Parameters.AddWithValue("$cert", source.Template);
+        cmd.Parameters.AddWithValue("$qty", source.Quantity);
+        cmd.CommandText = (source.Quantity == 1 ? "DELETE FROM CharacterItems " :
+            "UPDATE CharacterItems SET Quantity=Quantity-1 ") +
+            "WHERE CharacterId=$c AND Uid=$source AND Gid=$cert AND Position=$bag AND Quantity=$qty";
+        if (cmd.ExecuteNonQuery() != 1) return false;
+        cmd.Parameters.AddWithValue("$uid", uid);
+        cmd.Parameters.AddWithValue("$target", target);
+        cmd.Parameters.AddWithValue("$effects", effects);
+        cmd.Parameters.AddWithValue("$old", previous);
+        cmd.CommandText = previous == 0
+            ? "INSERT INTO CharacterItems (CharacterId,Uid,Gid,Position,Quantity,Effects) VALUES ($c,$uid,$target,$bag,1,$effects)"
+            : "UPDATE CharacterItems SET Quantity=Quantity+1 WHERE CharacterId=$c AND Uid=$uid AND Gid=$target AND Position=$bag AND Quantity=$old";
+        if (cmd.ExecuteNonQuery() != 1) return false;
+        tx.Commit();
+        return true;
+    }
+
+    private static async Task Adopt(GameSession session, Equipment.Item source, int target, bool bind=false)
+    {
+        if (session.CharacterId <= 0 || session.State.IsInFight || session.State.FightId != 0 ||
+            Handlers.FightHandler.FightOf(session.CharacterId) != null ||
+            !DatabaseManager.TryGetItemTemplateEffects(target, out string effects)) return;
+        if (bind)
+            effects = Forgemagic.Serialize(Equipment.ParseEffects(effects)
+                .Where(e=>e.Effect is not (ItemBinding.Account or ItemBinding.ExchangeableOn or ItemBinding.Character))
+                .Append(new Equipment.ItemEffect(ItemBinding.Character,0,0,0)));
+        var stack = Equipment.StackFor(session, target, effects);
+        long uid = stack?.Uid ?? DatabaseManager.NextItemUid();
+        using (var db = Open())
+            if (!Redeem(db, session.CharacterId, source, target, effects, uid, stack?.Quantity ?? 0)) return;
+        Equipment.Remove(session, source.Uid, 1);
+        var received = Equipment.Add(session, uid, target, 1, Equipment.Bag, effects);
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+        session.State.ItemsArrived[target] = DateTimeOffset.UtcNow;
+        if (Equipment.ByUid(session, source.Uid) == null)
+            await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)source.Uid)));
+        else
+            await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                new(checked((int)source.Uid), source.Quantity), []));
+        if (stack == null)
+            await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(received, session.State.Language)));
+        else
+            await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                new(checked((int)uid), received.Quantity), []));
+        await Handlers.ItemUseHandler.WeighAsync(session.Stream);
+    }
+
+    private static async Task UseDiploma(GameSession session,Equipment.Item item)
+    {
+        if (session.State.IsInFight || session.State.FightId!=0 || item.Quantity!=1 || !Titles.HasTitle(346)) return;
+        using var db=Open();
+        using var tx=db.BeginTransaction();
+        using var cmd=db.CreateCommand();
+        cmd.Transaction=tx;
+        cmd.Parameters.AddWithValue("$c",session.CharacterId);
+        cmd.Parameters.AddWithValue("$u",item.Uid);
+        cmd.Parameters.AddWithValue("$bag",Equipment.Bag);
+        cmd.CommandText="INSERT OR IGNORE INTO CharacterTitles(CharacterId,TitleId) VALUES ($c,346)";
+        if (cmd.ExecuteNonQuery()!=1) return;
+        cmd.CommandText="DELETE FROM CharacterItems WHERE CharacterId=$c AND Uid=$u AND Gid=27203 AND Quantity=1 AND Position=$bag";
+        if (cmd.ExecuteNonQuery()!=1) return;
+        tx.Commit();
+        Equipment.Remove(session,item.Uid,1);
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+        await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
+        await InventoryMessages.WeighAsync(session);
+    }
+
     internal static async Task<bool> Use(GameSession session, Equipment.Item item)
     {
-        if (!Active || item.Position != Equipment.Bag || !ByItem.TryGetValue(item.Template,out var form)) return false;
+        if (!Active || item.Position != Equipment.Bag) return false;
+        if (OsatopiaSeason.EggsEnabled && item.Template==27203)
+        {
+            await UseDiploma(session,item);
+            return true;
+        }
+        if (OsatopiaSeason.EggsEnabled && OsatopiaSeason.Tempofus.TryGetValue(item.Template,out var egg))
+        {
+            await Adopt(session,item,egg.Target,bind:true);
+            return true;
+        }
+        if (skins && ReverseItem(item.Template) is > 0 and var reverse)
+        {
+            await Adopt(session, item, reverse);
+            return true;
+        }
+        if (Adoptions.TryGetValue(item.Template, out var target))
+        {
+            await Adopt(session, item, target);
+            return true;
+        }
+        if (!ByItem.TryGetValue(item.Template,out var form)) return false;
         var team=Team(session);
         await Update(session,team.Contains(form) ? team.Where(f => f != form).ToArray() : [..team,form]);
         return true;
@@ -176,6 +296,21 @@ internal static class OsatopiaDeck
             await Update(session,team.Where(f=>f!=form).ToArray());
     }
 
+    internal static int[] Inventory(GameSession session) => OwnedList(session).Select(f=>f.Item).ToArray();
+
+    internal static bool Select(GameSession session,int[] ids)
+    {
+        if (ids.Length>Slots || ids.Any(id=>!ByItem.ContainsKey(id)) ||
+            session.State.IsInFight || session.State.FightId!=0 ||
+            Handlers.FightHandler.FightOf(session.CharacterId)!=null) return false;
+        var team=ids.Select(i=>ByItem[i]).ToArray();
+        if (CheckTeam(team,Equipment.All(session))!=null) return false;
+        Save(session,team);
+        return true;
+    }
+
+    internal static int[] CollectionForMiaou() => ByItem.Keys.Where(k=>k!=26988).ToArray();
+
     internal static async Task<bool> Command(GameSession session,string text)
     {
         if (!Active || !text.StartsWith(".alteres",StringComparison.OrdinalIgnoreCase)) return false;
@@ -185,7 +320,10 @@ internal static class OsatopiaDeck
         if (args.Length==1)
         {
             await SayTeam(session,Team(session));
-            await Say(session, "alteres.bag", string.Join(" · ",owned.Select(x=>x.Item+" "+x.Name)));
+            foreach (var page in owned.Chunk(10))
+                await Say(session, "alteres.bag", string.Join(" · ",page.Select(x=>x.Item+" "+x.Name)));
+            if (ByItem.Count==151)
+                await Say(session, "alteres.miaou", owned.Count(x=>x.Item!=26988));
             await Say(session, "alteres.help");
             return true;
         }
@@ -219,8 +357,40 @@ internal static class OsatopiaDeck
         return layout;
     }
 
+    // The reverse item is received on use and persists the appearance across logins.
+    private static readonly (int Base, int Skin, int Enable, int Restore)[] Brutal = [
+        (6988,7148,27058,27161), (6984,7149,27162,27163),
+        (6982,7150,27164,27165), (6986,7151,27166,27167)
+    ];
+    private static bool skins;
+    internal static void LoadSkins(IEnumerable<int> monsters)
+    {
+        skins = Brutal.All(pair => monsters.Contains(pair.Skin));
+        if (skins) foreach (var pair in Brutal) Species.Add(pair.Skin);
+    }
+
+    internal static int Appearance(int monster, Func<int,bool> owns)
+    {
+        foreach (var pair in Brutal)
+            if (pair.Base==monster && owns(pair.Restore)) return pair.Skin;
+        return monster;
+    }
+
+    internal static int ReverseItem(int item)
+    {
+        foreach (var pair in Brutal)
+        {
+            if (item==pair.Enable) return pair.Restore;
+            if (item==pair.Restore) return pair.Enable;
+        }
+        return 0;
+    }
+
     internal static bool IsSpell(int spell) => Active && BySpell.ContainsKey(spell);
     internal static bool IsSpecies(int id) => Active && Species.Contains(id);
+    internal static Fighter? LastFallen(IEnumerable<Fighter> dead, long owner) =>
+        dead.LastOrDefault(f=>!f.IsAlive && f.Invocador==owner && f.IsMonster && IsSpecies(f.MonsterId));
+
     internal static bool HasRoom(IEnumerable<Fighter> fighters,long owner,int species,Func<int,bool> isSpecies)
     {
         var live=fighters.Where(f=>f.IsAlive && f.Invocador==owner && isSpecies(f.MonsterId)).ToArray();
@@ -235,8 +405,17 @@ internal static class OsatopiaDeck
         if (caster.EsInvocado || caster.IsPlayedAlly || caster.IncarnatedMonster!=0 || caster.Id!=SessionContext.State.CharacterId)
             return !BySpell.ContainsKey(spell);
         var team=Team(SessionContext.Current);
+        if (OsatopiaTrainers.Known(spell))
+            return team.Length>0 && OsatopiaTrainers.Grade(SessionContext.State.Breed,caster.Level,spell)>0;
         if (!BySpell.TryGetValue(spell,out var selected)) return team.Length==0;
-        if (!team.Contains(selected) || !HasRoom(fight.Todos,caster.Id,selected.Monster,Species.Contains)) return false;
+        if (!team.Contains(selected)) return false;
+        if (skins)
+        {
+            int id = Appearance(selected.Monster, token => Equipment.All(SessionContext.Current)
+                .Any(i => i.Template==token && i.Position==Equipment.Bag && i.Quantity>0));
+            if (id!=selected.Monster) selected = selected with { Monster=id };
+        }
+        if (!HasRoom(fight.Todos,caster.Id,selected.Monster,Species.Contains)) return false;
         var grade=selected.At(caster.Level);
         if (caster.Buffs.TieneEstado(grade.Lock) || caster.Buffs.TieneEstado(3076)) return false;
         form=selected;

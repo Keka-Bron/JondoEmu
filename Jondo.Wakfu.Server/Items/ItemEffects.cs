@@ -22,6 +22,10 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
     public IEnumerable<SpellEffect> EffectsOf(Item item) =>
         item.Effects.Select(effects.Effect).OfType<SpellEffect>().Where(effect => effect.ParentKind == WhileWorn);
 
+    /// <summary>What somebody wears adds up to for its work; see <see cref="SpellEffect.ForWork"/>.</summary>
+    public int ForWork(IEnumerable<OwnedItem> worn, int action, int craft) =>
+        worn.Select(KindOf).OfType<Item>().Sum(kind => EffectsOf(kind).Sum(effect => effect.ForWork(action, craft, kind.Level)));
+
     /// <summary>What it does when it is used on somebody.</summary>
     public IReadOnlyList<SpellEffect> UsesOf(Item item) =>
         [.. item.Effects.Select(effects.Effect).OfType<SpellEffect>().Where(effect => effect.ParentKind == WhenUsed)];

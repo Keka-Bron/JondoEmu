@@ -281,10 +281,10 @@ namespace Jondo.Unity.Tests.World
 
                 // Cells that do NOT include the centre, so that it shows the closest one is looked for
                 // and the one asked for is not taken as good.
-                var casillas = new Dictionary<long, List<int>>();
+                var casillas = new Dictionary<long, IReadOnlySet<int>>();
                 foreach (int floor in sima.Floors)
                 {
-                    foreach (long map in DatabaseManager.MapsOfSubArea(floor)) casillas[map] = new List<int> { 7, 296 };
+                    foreach (long map in DatabaseManager.MapsOfSubArea(floor)) casillas[map] = new HashSet<int> { 7, 296 };
                 }
 
                 MapManager.WalkableCells = casillas;

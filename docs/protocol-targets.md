@@ -130,6 +130,33 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
+### Guilds and halls
+
+[GuildDispatch](../Jondo.Unity.Server/Network/GuildDispatch.cs) owns 50 requests across the three
+profiles, including refusals. Each recipient encodes its own events. Hall selection reloads the room
+before notifying the guild. Theme changes send the refresh followed by staging only to members in
+rooms of the chosen hall. Rank rights, recruitment lists, mission preferences and all 16 journal cases
+are read from the canonical storage format independently of the selected codec.
+
+`GuildCardEvent` (`jie`) and `GuildWeeklyActivityUpdatedEvent` (`jex`) have no UID. Each member sees
+their own token count. The reroll requester receives `GuildMissionRerollResponse` (`jed`) with the
+original signed UID and old UUID. Other members receive a mission update before the balance event.
+Mission listener start/stop return empty, correlated responses. Application listening retains the
+captured roster refresh on true and silence on false. Application lists honor count and offset;
+the August receiver (`0x518ff10`) references the entries and total, with no usage witness for tags 1/2.
+
+Two local semantic corrections follow `jondo-11-08-2026` client code:
+
+- `GuildMembersUI.ToggleWarnWhenMemberIsOnline` (`0x60275b0`) forwards the checkbox value to
+  `ffr.beex` (`0x51713c0`): true sends `jha` (start), false `jhf` (stop).
+- The shop receiver (`0x5185ae0`) passes the list's integer to `GuildShopUi.OnGuildShopList`
+  (`0x6046c30`), which sets `m_lastActiveAccountCount`. `ActiveAccountCount` drives pricing;
+  `GuildKamasUpdatedEvent` carries the balance separately.
+
+`3.6.10.10` acknowledges boost purchases with a boolean `GuildShopBuyBoostEvent`. Modern profiles
+use `GuildShopBuyBoostResponse` with the boost ID and request UID. The current purchase checks produce
+success or error; restricted (with date) and missing-right cases are also bound.
+
 ### Parties
 
 All three profiles dispatch the 14 party requests through [PartyHandler](../Jondo.Unity.Server/Handlers/PartyHandler.cs).

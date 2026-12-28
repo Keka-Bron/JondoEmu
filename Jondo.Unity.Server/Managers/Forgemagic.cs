@@ -513,6 +513,16 @@ namespace Jondo.Unity.Server.Managers
         public static double PoolOf(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Where(e => e.Effect == PoolEffect).Sum(e => e.Value) / 100.0;
 
+        /// <summary>Equipping and listing consume the remaining pool. Trading and
+        /// returning a failed listing preserve it. Keep unrelated effects unchanged.</summary>
+        internal static string ListedEffects(string original)
+        {
+            if (string.IsNullOrEmpty(original) || !original.Contains("-1", StringComparison.Ordinal)) return original;
+            var effects = Equipment.ParseEffects(original);
+            return effects.Any(e => e.Effect == PoolEffect)
+                ? Serialize(effects.Where(e => e.Effect != PoolEffect)) : original;
+        }
+
         /// <summary>Rolls a rune on an item and says what came of it. The effects are not touched.</summary>
         public static Result Apply(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune, Random dice)
         {

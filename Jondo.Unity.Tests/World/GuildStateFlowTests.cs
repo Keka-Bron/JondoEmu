@@ -72,16 +72,16 @@ public sealed class GuildStateFlowTests : IDisposable
         var guild = Create();
         await using var pipe = await ClientPipe.OpenAsync(8_195_101, Leader, 8_195_201);
         using var context = SessionContext.Push(pipe.Session);
-        await GuildHandler.OpenWindowAsync(pipe.ToClient);
+        await GuildHandler.OpenWindowAsync(pipe.Session);
         Assert.NotEqual(nameof(GuildGeneralInformationEvent), GameBindings.StableName(Codec.ReadEnvelope(await Packet(pipe)).Alias));
-        await GuildHandler.TabAsync(pipe.Session, ConnectionProtocol.Push(Op.Jiy, []));
+        await GuildHandler.TabAsync(pipe.Session, new(GuildInformationType.InfoGeneral));
         var first = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(await Packet(pipe)).Content);
         Assert.Null(first.HallId);
         Assert.Equal(1, first.MembersCount);
         Assert.Equal(new GuildContributionLeftEvent(5), Codec.Decode(await Packet(pipe)).Content);
         GuildHalls.Choose(guild.Id, 83_004, DateTimeOffset.UtcNow);
         GuildHalls.SetTheme(guild.Id, 83_099);
-        await GuildHandler.TabAsync(pipe.Session, ConnectionProtocol.Push(Op.Jiy, []));
+        await GuildHandler.TabAsync(pipe.Session, new(GuildInformationType.InfoGeneral));
         Assert.Equal(83_004, Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(await Packet(pipe)).Content).HallId);
         Assert.Equal(new GuildContributionLeftEvent(5), Codec.Decode(await Packet(pipe)).Content);
         await pipe.Quiet();
@@ -102,7 +102,7 @@ public sealed class GuildStateFlowTests : IDisposable
         using var context = SessionContext.Push(wrong);
         using var turn = await pipe.Session.EnterTurnAsync();
 
-        await GuildHandler.TabAsync(pipe.Session, ConnectionProtocol.Push(Op.Jiy, [])).WaitAsync(TimeSpan.FromSeconds(5));
+        await GuildHandler.TabAsync(pipe.Session, new(GuildInformationType.InfoGeneral)).WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Collection(codec.Frames,
             frame => { Assert.IsType<GuildGeneralInformationEvent>(frame.Content); Assert.Null(frame.Uid); },
@@ -139,7 +139,7 @@ public sealed class GuildStateFlowTests : IDisposable
         using var context = SessionContext.Push(wrong);
         using var turn = await own.EnterTurnAsync();
 
-        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => GuildHandler.TabAsync(own, ConnectionProtocol.Push(Op.Jiy, []))));
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => GuildHandler.TabAsync(own, new(GuildInformationType.InfoGeneral))));
 
         Assert.Equal(failAt + 1, codec.Frames.Count);
         Assert.Equal(failAt, delivered.Count);
@@ -158,7 +158,7 @@ public sealed class GuildStateFlowTests : IDisposable
         var packets = new List<byte[]>();
         var own = new GameSession(codec, packet => { packets.Add(packet); return Task.CompletedTask; });
         own.State.CharacterId = Leader;
-        await GuildHandler.TabAsync(own, ConnectionProtocol.Push(Op.Jiy, guilded ? Pb.New().Var(2, 99).Build() : []));
+        await GuildHandler.TabAsync(own, new(guilded ? GuildInformationType.InfoMembers : GuildInformationType.InfoGeneral));
         Assert.Empty(codec.Frames);
         Assert.Empty(packets);
     }
@@ -189,24 +189,26 @@ public sealed class GuildStateFlowTests : IDisposable
             if (fail) Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => action));
             else await action.WaitAsync(TimeSpan.FromSeconds(5));
 
-            await UntilLegacy(pipe, Op.Jle);
+            for (int i = 1; i <= (fail ? 8 : 10); i++) Assert.Equal(RecordingCodec.Token(i), await Packet(pipe));
             // The balance, token award, notice and weight precede the contribution result.
             Assert.Equal(new KamasUpdateEvent(GuildStore.ContributionKamas), codec.Frames[0].Content);
-            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[1].Content);
+            Assert.Equal(who, Assert.IsType<GuildMemberUpdateEvent>(codec.Frames[1].Content).Member!.Id);
+            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[2].Content);
             Assert.Equal(GuildMissionWatcher.TokenItem, tokens.Object.Item.Gid);
-            var notice = Assert.IsType<TextInformationEvent>(codec.Frames[2].Content);
+            var notice = Assert.IsType<TextInformationEvent>(codec.Frames[3].Content);
             Assert.Equal(InfoMessages.ItemGained, notice.MessageId);
             Assert.Equal(new[] { tokens.Object.Item.Quantity.ToString(), GuildMissionWatcher.TokenItem.ToString() }, notice.Parameters);
-            Assert.IsType<InventoryWeightEvent>(codec.Frames[3].Content);
-            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[4].Content);
+            Assert.IsType<GuildWeeklyActivityUpdatedEvent>(codec.Frames[4].Content);
+            Assert.IsType<GuildKamasUpdatedEvent>(codec.Frames[5].Content);
+            Assert.IsType<InventoryWeightEvent>(codec.Frames[6].Content);
+            Assert.Equal(new GuildContributionResultEvent(GuildStore.ContributionKamas, 4), codec.Frames[7].Content);
+            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[8].Content);
             Assert.All(codec.Frames, frame => Assert.Null(frame.Uid));
-            if (fail) Assert.Equal(5, codec.Frames.Count);
+            if (fail) Assert.Equal(9, codec.Frames.Count);
             else
             {
-                Assert.Equal(RecordingCodec.Token(5), await Packet(pipe));
-                Assert.Equal(RecordingCodec.Token(6), await Packet(pipe));
-                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[5].Content).Experience);
-                Assert.Equal(6, codec.Frames.Count);
+                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[9].Content).Experience);
+                Assert.Equal(10, codec.Frames.Count);
             }
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.Equal(GuildStore.ContributionKamas, pipe.Session.State.Kamas);
@@ -221,19 +223,63 @@ public sealed class GuildStateFlowTests : IDisposable
     }
 
     [Fact]
-    public async Task Expulsion_refreshes_remaining_members_with_the_actual_member_count_after_the_member_list()
+    public async Task Weekly_claim_credits_the_explicit_owner_and_leaves_the_ambient_players_rewards_alone()
     {
-        var guild = Create();
-        GuildStore.Join(Member, guild.Id);
-        await using var leader = await ClientPipe.OpenAsync(8_195_102, Leader, 8_195_202);
-        await using var member = await ClientPipe.OpenAsync(8_195_103, Member, 8_195_203);
-        using var context = SessionContext.Push(leader.Session);
-        Assert.Null(await GuildHandler.KickAsync(Leader, Member));
-        Assert.IsType<GuildMembersEvent>(Codec.Decode(await Packet(leader)).Content);
-        var header = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(await Packet(leader)).Content);
-        Assert.Equal(1, header.MembersCount);
-        Assert.Null(GuildStore.GuildOf(Member));
-        await leader.Quiet();
+        const long account = 8_195_512, otherAccount = 8_195_513;
+        long who = Character(account, "Claim-Owner");
+        long other = Character(otherAccount, "Claim-Other");
+        try
+        {
+            GuildActivity.Acknowledge(who, 7);
+            GuildActivity.Acknowledge(other, 3);
+            await using var owner = await ClientPipe.OpenAsync(account, who, 8_195_222);
+            await using var peer = await ClientPipe.OpenAsync(otherAccount, other, 8_195_223);
+            using var context = SessionContext.Push(peer.Session);
+
+            await GuildHandler.CollectWeeklyRewardsAsync(owner.Session, -42);
+
+            Assert.Same(peer.Session, SessionContext.Actual);
+            Assert.Equal(7, Equipment.HowMany(owner.Session, GuildActivity.AcknowledgmentItem));
+            Assert.Equal(0, Equipment.HowMany(peer.Session, GuildActivity.AcknowledgmentItem));
+            Assert.Equal(0, GuildActivity.AcknowledgmentsOf(who));
+            Assert.Equal(3, GuildActivity.AcknowledgmentsOf(other));
+            var item = (await owner.NextEvent<ObjectAddedEvent>()).Object.Item;
+            Assert.Equal((GuildActivity.AcknowledgmentItem, 7), (item.Gid, item.Quantity));
+            Assert.Equal(InfoMessages.ItemGained, (await owner.NextEvent<TextInformationEvent>()).MessageId);
+            await owner.NextEvent<InventoryWeightEvent>();
+            Assert.Equal(0, (await owner.NextResponse<GuildWeeklyRewardsResponse>(-42)).Rewards!.WeeklyTokens);
+            await peer.Quiet();
+        }
+        finally
+        {
+            DatabaseManager.DeleteCharacter(who, account);
+            DatabaseManager.DeleteCharacter(other, otherAccount);
+        }
+    }
+
+    [Fact]
+    public async Task Expulsion_redraws_the_departing_member_and_refreshes_the_remaining_members_in_order()
+    {
+        const long account = 8_195_103;
+        long who = Character(account, "Expelled-Member");
+        try
+        {
+            var guild = Create();
+            GuildStore.Join(who, guild.Id);
+            await using var leader = await ClientPipe.OpenAsync(8_195_102, Leader, 8_195_202);
+            await using var member = await ClientPipe.OpenAsync(account, who, 8_195_203);
+            using var context = SessionContext.Push(leader.Session);
+            Assert.Null(await GuildHandler.KickAsync(Leader, who));
+            Assert.Same(leader.Session, SessionContext.Actual);
+            Assert.Equal(97, (await member.NextEvent<EmoteRemovedEvent>()).EmoteId);
+            await member.NextEvent<GuildLeftEvent>();
+            Assert.Equal(who, Assert.Single((await member.NextEvent<GameRolePlayShowActorsEvent>()).Actors).ActorId);
+            await leader.NextEvent<GuildMembersEvent>();
+            Assert.Equal(1, (await leader.NextEvent<GuildGeneralInformationEvent>()).MembersCount);
+            Assert.Null(GuildStore.GuildOf(who));
+            await leader.Quiet();
+        }
+        finally { DatabaseManager.DeleteCharacter(who, account); }
     }
 
     [Theory]
@@ -259,13 +305,12 @@ public sealed class GuildStateFlowTests : IDisposable
             using var turn = await leader.Session.EnterTurnAsync();
             int template = emblem ? GuildHandler.ReEmblemPotionTemplate : GuildHandler.RenamePotionTemplate;
             Assert.True(await Equipment.GiveAsync(leader.Session, template, 1));
-            Assert.True(await GuildHandler.TryUsePotionAsync(leader.ToClient, Equipment.All(leader.Session).Single(item => item.Template == template)));
-            await UntilLegacy(leader, Op.Jje);
+            Assert.True(await GuildHandler.TryUsePotionAsync(leader.Session, Equipment.All(leader.Session).Single(item => item.Template == template)));
+            await Until<GuildModificationStartedEvent>(leader);
             if (emblem)
-                await GuildHandler.ReEmblemAsync(leader.ToClient, ConnectionProtocol.Push(Op.Jhz,
-                    Pb.New().Msg(1, Pb.New().Var(1, 303).Var(2, 404).Var(3, 0x234567).Var(5, 0xbcdef0)).Build()));
-            else await GuildHandler.RenameAsync(leader.ToClient, ConnectionProtocol.Push(Op.Jhv, Pb.New().Str(1, "AfterGuild").Build()));
-            await UntilLegacy(leader, Op.Jhq);
+                await GuildHandler.ReEmblemAsync(leader.Session, new(new(303, 404, 0x234567, 0xbcdef0)));
+            else await GuildHandler.RenameAsync(leader.Session, new("AfterGuild"));
+            await Until<GuildCreationResultEvent>(leader);
             var ownMembership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(await Packet(leader)).Content);
             var ownHeader = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(await Packet(leader)).Content);
             var otherMembership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(await Packet(member)).Content);
@@ -333,12 +378,9 @@ public sealed class GuildStateFlowTests : IDisposable
             Assert.Equal(83_006, header.HallId);
             Assert.Equal(1, header.MembersCount);
             Assert.Equal(0, header.Score);
-            // These notifications are still legacy sends; pin only their ordering
-            // before the new typed header, not the converted header's wire format.
-            byte[] rewardNotice = mission
-                ? ConnectionProtocol.Push(Op.Jen, GuildProtocol.BuildMissionDone(selected.Id))
-                : ConnectionProtocol.Push(Op.Jle, GuildProtocol.BuildContribution(GuildStore.ContributionKamas, 4));
-            Assert.Contains(prefix, packet => packet.AsSpan().SequenceEqual(rewardNotice));
+            GameEvent rewardNotice = mission ? new GuildMissionNotificationEvent(selected.Id)
+                : new GuildContributionResultEvent(GuildStore.ContributionKamas, 4);
+            Assert.Contains(prefix, packet => Codec.Decode(packet).Content == rewardNotice);
             Assert.Equal(40, GuildStore.ById(guild.Id).Experience);
             await pipe.Quiet();
         }
@@ -376,18 +418,18 @@ public sealed class GuildStateFlowTests : IDisposable
             using var turn = await own.Session.EnterTurnAsync();
             other.Session.State.WarnGuildConnections = true;
             await GuildHandler.TellConnectionAsync(who, online: true).WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(other), Op.Jgz));
+            Assert.IsType<GuildMemberUpdateEvent>(Codec.Decode(await Packet(other)).Content);
             var frame = Codec.Decode(await Packet(other));
             Assert.Null(frame.Uid);
             Assert.Equal(new GuildMemberOnlineStatusEvent(who, true), frame.Content);
-            Assert.Single(codec.Frames);
+            Assert.Equal(2, codec.Frames.Count);
             other.Session.State.WarnGuildConnections = false;
             await GuildHandler.TellConnectionAsync(who, online: true);
-            Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(other), Op.Jgz));
+            Assert.IsType<GuildMemberUpdateEvent>(Codec.Decode(await Packet(other)).Content);
             other.Session.State.WarnGuildConnections = true;
             await GuildHandler.TellConnectionAsync(who, online: false);
-            Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(other), Op.Jgz));
-            Assert.Single(codec.Frames);
+            Assert.IsType<GuildMemberUpdateEvent>(Codec.Decode(await Packet(other)).Content);
+            Assert.Equal(4, codec.Frames.Count);
             await own.Quiet();
             await other.Quiet();
         }
@@ -423,10 +465,10 @@ public sealed class GuildStateFlowTests : IDisposable
     private static long Character(long account, string name) => DatabaseManager.CreateCharacter(account, 1, name, 4, 0, 1,
         new long[] { -1, -1, -1, -1, -1 }, 191105026, 200, 0, 0, Array.Empty<(int, int)>());
     private static Task<byte[]> Packet(ClientPipe pipe) => Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5));
-    private static async Task UntilLegacy(ClientPipe pipe, string opcode)
+    private static async Task Until<T>(ClientPipe pipe) where T : GameEvent
     {
-        for (int i = 0; i < 32; i++) if (ConnectionProtocol.ReadPayload(await Packet(pipe), opcode) != null) return;
-        throw new Xunit.Sdk.XunitException($"Legacy notification {opcode} did not arrive.");
+        for (int i = 0; i < 32; i++) if (Codec.Decode(await Packet(pipe)).Content is T) return;
+        throw new Xunit.Sdk.XunitException($"Notification {typeof(T).Name} did not arrive.");
     }
 
     private static void SeedMission(long guildId, string week, GuildMissions.Mission mission)

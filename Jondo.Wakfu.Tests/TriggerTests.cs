@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
 using Xunit;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 
@@ -27,7 +28,7 @@ public sealed class TriggerTests
     [InlineData("if 0 then GetRandomNumber(5) else Pick()")]
     [InlineData("value = if 1 then Pick() else if Roll() then Roll() else Roll(); value == 1")]
     [InlineData("Pick() or GetRandomNumber(5)")]
-    [InlineData("0 and GetRandomNumber(5) or Pick()")]
+    [InlineData("(0 and GetRandomNumber(5)) or Pick()")]
     [InlineData("Pick() && (1 || Check(GetRandomNumber(5)))")]
     [InlineData("0 || (0 && Roll()) || Pick()")]
     [InlineData("if false then Roll() else Pick()")]
@@ -353,6 +354,119 @@ public sealed class TriggerTests
         me.SetHealth(10_000, true);
         Assert.True(fight.Cast(me, calls, new Cell(2, 0, 0)));
         Assert.Equal(1 + 3_000, fight.Fighters[3].MostHealth);
+    }
+
+    /// <summary>
+    /// The Turret shoots when the turn of its Foggernaut ends, by the element of the last spell. The shot is a spell cast by an effect, and
+    /// its blow is far inside of it: it has to be played whole.
+    /// </summary>
+    [Fact]
+    public void A_turret_shoots_at_whoever_is_beside_it_when_the_turn_ends()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int foggernaut = 16, turret = 7700, pummel = 6912;
+        var book = new SpellBook(client);
+        var spells = new FightSpells(book, Monster.All(client));
+        FightSpell calls = spells.Of(book.Spell(turret)!, 200), last = spells.Of(book.Spell(pummel)!, 200) with { MinRange = 0, MaxRange = 9, InLineOnly = false };
+        var (fight, me, one, _) = Met(calls, (3, 0), (9, 0));
+        (me.ActionPoints, me.WakfuPoints) = (30, 20);
+        me.SetHealth(10_000, true);
+        one.SetHealth(10_000, true);
+        foreach (var (state, level) in Breed.All(client)[foggernaut].States)
+            new SpellRun(fight, spells.Being(state, level)).Stand(me);
+        Assert.True(fight.Cast(me, calls, new Cell(2, 1, 0)));
+        Assert.True(fight.Cast(me, last, one.Cell));
+        int before = one.Health;
+        fight.Raise(FightEvent.TurnEnding, me);
+        Assert.True(one.Health < before);
+    }
+
+    /// <summary>The Staff of the Feca is a shield that makes its bearer hurt 40% more from its next turn on, at close quarters: within two cells.</summary>
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void The_staff_shield_of_the_feca_makes_an_ally_stronger_at_close_quarters(int distance, bool more)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int feca = 1, staff = 6981;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell shield = spells.OfBreed(feca, 200).Single(spell => spell.Id == staff) with { MinRange = 0, MaxRange = 9, InLineOnly = false };
+        FightSpell hit = Spell(Does(EffectKind.FireDamage, Enemy, 100)) with { Cost = 1, Id = 7, Uid = 7 };
+        var (fight, me, ally, enemy) = TacticsTests.Party(shield, hit);
+        enemy.SetHealth(10_000, true);
+        (ally.Cell, enemy.Cell) = (new Cell(0, 2, 0), new Cell(distance, 2, 0));
+        int Hurt()
+        {
+            int before = enemy.Health;
+            new SpellRun(fight, hit).Go(ally, enemy.Cell);
+            return before - enemy.Health;
+        }
+
+        int bare = Hurt();
+        Assert.True(fight.Cast(me, shield, ally.Cell));
+        fight.Age(ally, starting: true);
+        fight.Raise(FightEvent.TurnStart, ally);
+        Assert.Equal(more ? bare * 14 / 10 : bare, Hurt());
+    }
+
+    /// <summary>The Hand of the Xelor takes up to four action points, and gives back those it has taken when it kills.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(6)]
+    public void The_hand_of_the_xelor_gives_its_cost_back_when_it_kills(int points)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int xelor = 5, handId = 754;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell hand = spells.OfBreed(xelor, 200).Single(spell => spell.Id == handId) with { MinRange = 0, MaxRange = 19, InLineOnly = false, NeedsSight = false };
+        foreach (bool kills in new[] { true, false })
+        {
+            var here = new Place(1, 0, 0, 0);
+            var player = new Challenger(1, ActorKind.Player, xelor, 200, here) { Health = 1000, ActionPoints = 12, MovementPoints = 3, WakfuPoints = 6, Spells = [hand] };
+            var foe = new Challenger(-1, ActorKind.Monster, 17, 10, here) { Health = 100, ActionPoints = 6, MovementPoints = 3 };
+            var fight = new Fight(1, new Arena(here, null), [player], [foe, foe with { Id = -2 }], new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+            var (me, one) = (fight.Fighters[0], fight.Fighters[1]);
+            (me.Cell, one.Cell, fight.Fighters[2].Cell) = (new Cell(0, 0, 0), new Cell(3, 0, 0), new Cell(9, 9, 0));
+            foreach (var (state, level) in Breed.All(client)[xelor].States)
+                new SpellRun(fight, spells.Being(state, level)).Stand(me);
+            fight.Raise(FightEvent.TurnStart, me);
+            me.ActionPoints = points;
+            one.SetHealth(kills ? 1 : 10_000, true);
+            Assert.True(fight.Cast(me, hand, one.Cell));
+            Assert.Equal(!kills, one.Alive);
+            Assert.Equal(kills ? points : Math.Max(0, points - 4), me.ActionPoints);
+        }
+    }
+
+    /// <summary>The spells of a Huppermage go on its breeze, of which it has 75 for each wakfu point there is room for, and 50 more.</summary>
+    [Fact]
+    public void The_spells_of_the_huppermage_take_of_its_breeze()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int huppermage = 19, lightArrow = 5594, itsBreeze = 200;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell arrow = spells.OfBreed(huppermage, 200).Single(spell => spell.Id == lightArrow) with { MinRange = 0, MaxRange = 19, InLineOnly = false, NeedsSight = false, PerTurn = 0, PerTarget = 0, Cooldown = 0 };
+        Assert.Equal(-itsBreeze, arrow.Breeze);
+        var (fight, me, one, _) = Met(arrow, (3, 0), (9, 9));
+        one.SetHealth(100_000, true);
+        me.ActionPoints = 50;
+        int most = 50 + 75 * me.MostWakfuPoints;
+        new SpellRun(fight, Spell(Does(EffectAction.BreezeGain, EffectTargets.Caster, 5000))).Go(me, me.Cell);
+        Assert.Equal((most, most), me.Gauge(FighterStat.QuadramentalBreeze));
+        Assert.True(fight.Cast(me, arrow, one.Cell));
+        Assert.Equal(most - itsBreeze, me.Stat(FighterStat.QuadramentalBreeze));
+        me.SetStat(FighterStat.QuadramentalBreeze, itsBreeze - 1);
+        Assert.False(fight.Cast(me, arrow, one.Cell));
+        me.SetStat(FighterStat.BreezeSpent, -10);               // a tenth less
+        Assert.True(fight.Cast(me, arrow, one.Cell));
+        Assert.Equal(itsBreeze - 1 - 180, me.Stat(FighterStat.QuadramentalBreeze));
     }
 
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>

@@ -5,7 +5,10 @@ public sealed record FeatMember(long Character, long Account, long Guild, int Br
 
 /// <summary>A dungeon done in competition: how hard, how fast and by whom.</summary>
 /// <param name="Turns">Those of all its fights, and those of the one with its boss.</param>
-public sealed record DungeonFeat(long Id, int Dungeon, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<FeatMember> Members);
+public sealed record DungeonFeat(long Id, int Dungeon, int Stasis, DateTimeOffset At, int Turns, int BossTurns, IReadOnlyList<FeatMember> Members)
+{
+    public long Score { get; init; }
+}
 
 /// <summary>Where the best runs of the dungeons are kept.</summary>
 public interface IWakfuFeats
@@ -14,6 +17,8 @@ public interface IWakfuFeats
     IReadOnlyList<DungeonFeat> Of(int dungeon, DateTimeOffset from, DateTimeOffset until);
 
     DungeonFeat Add(DungeonFeat feat);
+
+    IReadOnlyList<(int Dungeon, DateTimeOffset Month)> Unpaid(long character, DateTimeOffset before);
 
     /// <summary>The dungeons a character has done since some moment.</summary>
     IReadOnlyCollection<int> DoneBy(long character, DateTimeOffset from);

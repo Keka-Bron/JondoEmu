@@ -1297,7 +1297,7 @@ namespace Jondo.Unity.Tests.World
             });
             try
             {
-                int start = cells[0], end = cells[cells.Count / 2];
+                int start = cells.First(), end = cells.ElementAt(cells.Count / 2);
                 pipe.Session.State.CellId = start;
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, first));
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, second));

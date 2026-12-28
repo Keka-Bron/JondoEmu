@@ -4,14 +4,14 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>The ground of a fight: the cells around where it broke out that can be reached from there on foot.</summary>
-public sealed class Arena
+public sealed partial class Arena
 {
     /// <summary>How far from the middle it goes, each way.</summary>
     private const int Reach = 9;
     private const int Side = 2 * Reach + 1;
 
-    /// <summary>How much somebody climbs or drops in one step.</summary>
-    private const int Climb = 2;
+    /// <summary>How uneven the ground under one body may be; for its steps there is <see cref="Ground.IsStep"/>.</summary>
+    internal const int Uneven = 2;
 
     private static readonly (int X, int Y)[] Ways = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
@@ -19,12 +19,14 @@ public sealed class Arena
     private readonly Dictionary<Cell, byte> _sides = [];
     private readonly int _x, _y;
     private readonly WorldMaps? _maps;
+    private readonly Dictionary<(Cell, Cell), bool> _steps = [];
     private readonly Dictionary<(int, int), IReadOnlyList<Ground>> _floors = [];
 
     /// <param name="maps">The ground of the worlds; without it the arena is flat and open.</param>
     /// <param name="centre">What it goes around, when it is not the middle, from which all its ground is reached.</param>
     /// <param name="level">Whether it is only the ground at the altitude of the middle.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null)
+    /// <param name="shut">The cells that something closes, such as the doors of a dungeon.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null)
     {
         World = middle.World;
         _maps = maps;
@@ -32,19 +34,24 @@ public sealed class Arena
         (int cx, int cy) = centre ?? (middle.X, middle.Y);
         (_x, _y) = (cx - Reach, cy - Reach);
         Queue<Cell> left = new([new Cell(middle.X, middle.Y, middle.Altitude)]);
-        _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, middle.Altitude) ?? (middle.Altitude, 0);
+        _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, new Cell(middle.X, middle.Y, middle.Altitude)) ?? (middle.Altitude, 0);
         while (left.TryDequeue(out Cell from))
             foreach (var (dx, dy) in Ways)
             {
                 (int x, int y) = (from.X + dx, from.Y + dy);
-                if (Math.Abs(x - cx) > Reach || Math.Abs(y - cy) > Reach || _ground.ContainsKey((x, y)))
+                if (Math.Abs(x - cx) > Reach || Math.Abs(y - cy) > Reach || _ground.ContainsKey((x, y)) || shut?.Invoke(x, y) == true)
                     continue;
-                if (GroundAt(maps, x, y, from.Altitude) is not { } ground || level && ground.Altitude != middle.Altitude)
+                if (GroundAt(maps, x, y, from) is not { } ground || level && ground.Altitude != middle.Altitude)
                     continue;
                 _ground[(x, y)] = ground;
                 left.Enqueue(new Cell(x, y, ground.Altitude));
             }
     }
+
+    /// <summary>The ground reached from a place, as far on every side of the middle between it and another one, when it is not too far.</summary>
+    public static Arena Between(Place from, Place other, WorldMaps? maps, Func<int, int, bool>? shut = null) =>
+        Math.Max(Math.Abs(from.X - other.X), Math.Abs(from.Y - other.Y)) < 2 * Reach
+            ? new Arena(from, maps, centre: ((from.X + other.X) / 2, (from.Y + other.Y) / 2), shut: shut) : new Arena(from, maps, shut: shut);
 
     public long World { get; }
 
@@ -70,7 +77,26 @@ public sealed class Arena
 
     public IEnumerable<Cell> Around(Cell cell) =>
         Ways.Select(way => At(cell.X + way.X, cell.Y + way.Y)).OfType<Cell>()
-            .Where(next => Math.Abs(next.Altitude - cell.Altitude) <= Climb);
+            .Where(next => IsStep(cell, next));
+
+    /// <summary>Whether somebody goes from a cell to the one beside it in one step, over a ledge if there is one.</summary>
+    private bool IsStep(Cell from, Cell to)
+    {
+        if (_maps is null)
+            return true;
+        if (!_steps.TryGetValue((from, to), out bool can))
+            _steps[(from, to)] = can = Floor(from) is { } here && Floor(to) is { } there
+                && Ground.IsStep(FloorsOf(from.X, from.Y), here, FloorsOf(to.X, to.Y), there);
+        return can;
+    }
+
+    private Ground? Floor(Cell cell)
+    {
+        foreach (Ground ground in FloorsOf(cell.X, cell.Y))
+            if (ground.Walkable && ground.Altitude == cell.Altitude)
+                return ground;
+        return null;
+    }
 
     /// <summary>The cells from the nearest to the farthest of one.</summary>
     public IEnumerable<Cell> Nearest(Cell from) =>
@@ -79,14 +105,21 @@ public sealed class Arena
 
     public static int Distance(Cell one, Cell other) => Math.Abs(one.X - other.X) + Math.Abs(one.Y - other.Y);
 
+    /// <param name="bodies">How far the bodies on both ends go from their cells: it is counted between their edges.</param>
+    public static int Distance(Cell one, Cell other, int bodies) =>
+        Math.Max(0, Math.Abs(one.X - other.X) - bodies) + Math.Max(0, Math.Abs(one.Y - other.Y) - bodies);
+
     /// <summary>The shortest way between two cells round the taken ones, both ends in it; null when there is none.</summary>
-    public IReadOnlyList<Cell>? Way(Cell from, Cell to, Func<Cell, bool> taken)
+    public IReadOnlyList<Cell>? Way(Cell from, Cell to, Func<Cell, bool> taken) => Way(from, cell => cell == to, taken);
+
+    /// <summary>The shortest way from a cell to the first one that will do.</summary>
+    public IReadOnlyList<Cell>? Way(Cell from, Func<Cell, bool> arrives, Func<Cell, bool> taken)
     {
         Dictionary<Cell, Cell> before = new() { [from] = from };
         Queue<Cell> left = new([from]);
         while (left.TryDequeue(out Cell cell))
         {
-            if (cell == to)
+            if (arrives(cell))
             {
                 List<Cell> way = [cell];
                 while (cell != from)
@@ -151,18 +184,18 @@ public sealed class Arena
         };
     }
 
-    private (short Altitude, ushort Floor)? GroundAt(WorldMaps? maps, int x, int y, short from)
+    /// <summary>The floor of a cell where a step from another one ends, the most level of them.</summary>
+    private (short Altitude, ushort Floor)? GroundAt(WorldMaps? maps, int x, int y, Cell from)
     {
         if (maps is null)
-            return (from, 0);
-        ushort floor = 0;
-        foreach (Ground ground in maps.At(World, x, y))
-        {
-            if (ground.Walkable && Math.Abs(ground.Altitude - from) <= Climb)
-                return (ground.Altitude, floor);
-            floor++;
-        }
-
-        return null;
+            return (from.Altitude, 0);
+        IReadOnlyList<Ground> here = FloorsOf(from.X, from.Y), there = FloorsOf(x, y);
+        Ground standing = Floor(from) ?? new Ground(from.Altitude, 0, false, 0, 0, 0);
+        (short Altitude, ushort Floor)? best = null;
+        for (ushort floor = 0; floor < there.Count; floor++)
+            if (Ground.IsStep(here, standing, there, there[floor])
+                && (best is not { } other || Math.Abs(there[floor].Altitude - from.Altitude) < Math.Abs(other.Altitude - from.Altitude)))
+                best = (there[floor].Altitude, floor);
+        return best;
     }
 }

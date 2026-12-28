@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Data;
@@ -36,7 +37,16 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
+    public Func<WakfuConnection, long, Task<bool>>? StoryExitAsync { get; set; }
+
+    /// <summary>Somebody has come out of a door into another place of the same world.</summary>
+    public Func<WakfuConnection, Task> JumpedAsync { get; set; } = _ => Task.CompletedTask;
+    public Func<WakfuConnection, Place, bool> HasStoryReturn { get; set; } = (_, _) => false;
+    public Func<WakfuConnection, string, bool> MayTakeExit { get; set; } = (_, _) => true;
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
+
+    /// <summary>Whether a teleporter can be used by now; those of the dungeons open one after another.</summary>
+    public Func<WakfuConnection, WorldElement, bool> IsOpen { get; set; } = (_, _) => true;
 
     /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
     public Task ArriveAsync(WakfuConnection client) => _stations.Count == 0
@@ -77,24 +87,42 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             return;
         }
 
+        if (!IsOpen(client, element))
+        {
+            log($"character {client.Character?.Id} cannot go through {request.ElementId} yet");
+            await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
+            return;
+        }
+
         if (exit.Item > 0 && (client.Belongings?.Count(exit.Item) ?? 0) < exit.Quantity)
         {
             log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
             return;
         }
 
+        if (StoryExitAsync is { } story && await story(client, element.Id))
+            return;
+
+        // A story can intercept the door before the regular exit becomes available.
+        if (exit.Criterion.Length > 0 && !MayTakeExit(client, exit.Criterion))
+            return;
+        var destination = new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude);
+        if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World) && !HasStoryReturn(client, destination))
+        {
+            await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
+            return;
+        }
         if (exit.Kamas > 0 && PayAsync is { } pay && !await pay(client, exit.Kamas))
             return;
         if (exit is { Item: > 0, TakesItem: true } && TakeAsync is { } take)
             await take(client, exit.Item, exit.Quantity);
         if (UsedAsync is { } used)
             await used(client, element.Id);
-        await (exit.World == client.Character!.Place.World || HasWayOut(exit.World)
-            ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude), request)
-            : StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language)));
+        await LandAsync(client, destination, request);
     }
 
     /// <summary>Whether somebody decides for those it goes with; its client only lets the leader choose.</summary>
+    public Func<WakfuConnection, bool> Fighting { get; set; } = _ => false;
     public Func<WakfuConnection, bool> Leads { get; set; } = _ => true;
 
     /// <summary>A dungeon is as hard for all those of a party that are in it.</summary>
@@ -103,12 +131,13 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         if (client is not { Run: { } run, Character: { } character } || !Leads(client))
             return;
         int stasis = DungeonDifficultyRequest.Read(body).Stasis;
-        foreach (WakfuConnection each in worlds.Copies.PartyOf(client))
-            if (each is { Run: { } theirs, Character: { } who } && theirs.Dungeon.Id == run.Dungeon.Id && who.Place.IsWith(character.Place))
-            {
-                each.Run = theirs.Changed(stasis);
-                await each.SendAsync(new DungeonDifficulty(who.Id, each.Run.Sheet));
-            }
+        var group = worlds.Copies.PartyOf(client).Where(each => each.Run?.Dungeon.Id == run.Dungeon.Id
+            && each.Character?.Place.IsWith(character.Place) == true).ToArray();
+        if (group.Any(Fighting) || !DungeonRun.MayChange(group.Select(each => each.Run!), stasis))
+            return;
+        foreach (var each in group)
+            each.Run = each.Run!.Changed(stasis);
+        await Population.TellAsync(group.Select(each => (each, (IToClient)new DungeonDifficulty(each.Character!.Id, each.Run!.Sheet))));
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)
@@ -153,8 +182,11 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         }
 
         log($"character {client.Character!.Id} travels to {place}");
+        Place? from = client.Character?.Place;
         await (into is null ? worlds.TravelAsync(client, place)
             : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
+        if (from?.IsWith(place) == true)                 // in the same world the client loads nothing, and does not say that it has come
+            await JumpedAsync(client);
     }
 
     /// <summary>What there is to use around a player besides the things of the map.</summary>
@@ -168,6 +200,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     public WorldElement? AtHand(WakfuConnection client, long id) =>
         client.Character is { } character
         && (scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) ?? More(client).FirstOrDefault(each => each.Id == id)) is { } element
+        && scenery.Allows(client, character.Place.World, element.Id)
         && Math.Abs(element.X - character.Place.X) <= Reach && Math.Abs(element.Y - character.Place.Y) <= Reach
             ? element
             : null;

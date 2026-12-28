@@ -25,8 +25,7 @@ public sealed class PartyHandler : IAsyncDisposable
     /// <summary>As many as fight together.</summary>
     public const int Most = 6;
 
-    /// <summary>How many companions each one can bring.</summary>
-    private const int MostFollowers = 2;
+    public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 
     private static readonly TimeSpan BetweenNews = TimeSpan.FromSeconds(2);
 
@@ -98,7 +97,7 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             Party? party = _parties.GetValueOrDefault(client);
-            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : _parties.GetValueOrDefault(other)?.Members.Count > 1 ? PartyError.AlreadyInParty
+            error = other is null ? PartyError.NotThere : other == client ? PartyError.Oneself : other.StaffMode ? PartyError.Refused : _parties.GetValueOrDefault(other)?.Members.Count > 1 ? PartyError.AlreadyInParty
                 : party is not null && party.Leader != client ? PartyError.NoRights : party?.Count >= Most ? PartyError.Full
                 : _asked.ContainsKey(other) ? PartyError.Waiting : 0;
             if (error == 0)
@@ -113,7 +112,6 @@ public sealed class PartyHandler : IAsyncDisposable
         Party? party;
         WakfuConnection? from;
         int error = 0;
-        long left = 0;
         lock (_gate)
         {
             if (!_asked.Remove(client, out from))
@@ -129,13 +127,12 @@ public sealed class PartyHandler : IAsyncDisposable
             {
                 party ??= Open(from);
                 party.Members.Add(client);
+                // Its client is not told that it leaves the party it had with its heroes: it would send them away
+                // and put the window of the party away. It takes the one it hears of next instead of its own.
                 if (_parties.GetValueOrDefault(client) is { } alone)
-                {
                     party.Followers.AddRange(alone.Followers);
-                    left = alone.Id;
-                }
-
                 _parties[client] = party;
+                CompositionChanged(party);
             }
         }
 
@@ -146,11 +143,16 @@ public sealed class PartyHandler : IAsyncDisposable
         }
 
         _log($"character {client.Character!.Id} joins party {party!.Id & uint.MaxValue}");
-        if (left != 0)
-            await client.SendAsync(new PartyMembersLeft(left, [client.Character?.Id ?? 0]));
         await TellAllAsync(party);
         if (from!.Character is { } there && client.Character?.Place.IsWith(there.Place) != true)
             await GoOutAsync(client);
+    }
+
+    private static void CompositionChanged(Party party)
+    {
+        foreach (var member in party.Members)
+            if (member.Run is { Competitive: true } run)
+                member.Run = run with { Unranked = true };
     }
 
     private Party Open(WakfuConnection leader) =>
@@ -171,9 +173,10 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             party = _parties.GetValueOrDefault(client) ?? Open(client);
-            if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= MostFollowers || party.Followers.Exists(each => each.Id == id))
+            if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= Rules().HeroesTogether || party.Followers.Exists(each => each.Id == id))
                 return FollowerAnswer.FullParty;
             party.Followers.Add((client, id, sheet));
+            CompositionChanged(party);
         }
 
         await TellAllAsync(party);
@@ -192,6 +195,7 @@ public sealed class PartyHandler : IAsyncDisposable
             if (at < 0)
                 return;
             party.Followers[at] = (client, id, sheet);
+            CompositionChanged(party);
         }
 
         await TellAllAsync(party);
@@ -205,6 +209,7 @@ public sealed class PartyHandler : IAsyncDisposable
         {
             if (!_parties.TryGetValue(client, out Party? party) || party.Followers.RemoveAll(each => each.Id == id && (each.Owner == client || party.Leader == client)) == 0)
                 return;
+            CompositionChanged(party);
             news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, [id]))));
             if (party.Count == 1)
             {
@@ -284,6 +289,7 @@ public sealed class PartyHandler : IAsyncDisposable
             _dungeons.Remove(client);                    // its client forgets them with the party
             if (!_parties.Remove(client, out Party? party))
                 return;
+            CompositionChanged(party);
             party.Members.Remove(client);
             long[] gone = [client.Character?.Id ?? 0, .. party.Followers.Where(each => each.Owner == client).Select(each => each.Id)];
             party.Followers.RemoveAll(each => each.Owner == client);
@@ -358,7 +364,8 @@ public sealed class PartyHandler : IAsyncDisposable
                     foreach (Party party in _parties.Values.Distinct())
                     {
                         List<WakfuConnection> members = [.. party.Members.Where(member => member.Character is not null)];
-                        var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).PackNews()))]);
+                        var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).PackNews())),
+                            .. party.Followers.Where(each => each.Id > 0 && members.Contains(each.Owner)).Select(each => (each.Id, SheetOf(each.Owner).PackPlace()))]);
                         news.AddRange(members.Select(member => (member, (IToClient)update)));
                         news.AddRange(DungeonNews(party, members));
                     }

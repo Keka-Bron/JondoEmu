@@ -110,13 +110,50 @@ public sealed class SteleTests : IAsyncLifetime
         }
     }
 
+    /// <summary>The one stele with nothing asked for in its row wakes for anybody, and not only for who is at the level of the dungeon.</summary>
+    [Fact]
+    public async Task A_stele_asks_only_for_what_its_own_row_says()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int world = 1435, free = 40;
+        WorldElement stone = new WorldElements(folder).Of(world).Values.Single(element => element.Kind == ElementKind.Stele);
+        Stele stele = Stele.All(folder)[free];
+        Assert.False(stele.OnlyCompetitive);
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(245) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {world} {stone.X} {stone.Y + 1}").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            var (item, quantity) = stele.Prices[0];
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} {quantity}").ToArray());
+            await client.WaitForItemAsync();
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
+            Assert.False(side.Run!.Competitive);
+            await client.SayAsync("SteleRequest", WorldChannel, new WireWriter().Long(free).Short(1).Int(stele.Trials[0].Id).Short(0).ToArray());
+            Assert.Equal((free, true), Active(await client.WaitForAsync("SteleSheet")));
+            Assert.Equal((free, 0), (side.Run!.Stele!.Id, side.Belongings!.Count(item)));
+        }
+
+        static (int, bool) Active(WireReader body)
+        {
+            var sheet = new ProtoReader(body.Raw(body.Left));
+            return ((int)sheet.Number(1)!, sheet.Number(4) == 1);
+        }
+    }
+
     [Fact]
     public async Task A_stele_wakes_for_who_pays_in_the_competition()
     {
         if (MapTests.Client is not { } folder)
             return;
         WorldElement stone = new WorldElements(folder).Of(806).Values.Single(element => element.Kind == ElementKind.Stele);
-        Stele stele = Stele.All(folder)[Stone];
+        Stele stele = SteleHandler.Monthly(Stele.All(folder)[Stone], DateTimeOffset.UtcNow);
         long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(130) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
@@ -133,6 +170,13 @@ public sealed class SteleTests : IAsyncLifetime
 
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(stone.Id).Short(Opens).ToArray());
             Assert.Equal((Stone, false), Active(await client.WaitForAsync("SteleSheet")));
+            // A second pick needs powder as well. Failing that must leave the mask untouched.
+            await client.SayAsync("SteleRequest", WorldChannel,
+                new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(2)
+                    .Int(stele.Tiers[0].Choose[0].Id).Int(stele.Tiers[0].Choose[1].Id).ToArray());
+            await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+            await client.WaitForAsync("PingResult");
+            Assert.Equal(1, _server.Parts.Population.Everybody().Single().Belongings!.Count(Mask));
             await client.SayAsync("SteleRequest", WorldChannel,
                 new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
             Assert.Equal(stone.Id, (await client.WaitForAsync("ElementChanges")).Long());

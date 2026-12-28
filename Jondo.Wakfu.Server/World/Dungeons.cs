@@ -1,24 +1,23 @@
+using System.Collections.Concurrent;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
 
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>
-/// The dungeons with their monsters inside. The client says who is in each one, not where: groups stand in the open
-/// ground along the way from where one comes in, and the boss at the far end of it.
+/// The dungeons with their monsters inside. The client says who is in each one, and by its doors and teleporters which
+/// rooms it has: there is a group in the open ground of each of them, and the boss at the far end of the last.
 /// </summary>
 public sealed class Dungeons
 {
-    /// <summary>How much one climbs or drops in a step, and how far a stair may be from the ground it serves.</summary>
-    private const int Climb = 4, AtHand = 2;
+    /// <summary>How far from its place, and how much above or below it, a group may stand.</summary>
+    private const int AtHand = 2;
 
     /// <summary>How much ground around a cell counts, and how much of it makes room for a fight.</summary>
-    private const int Around = 5, Open = 50;
+    private const int Around = 5, Wide = 50, Fight = 80;
 
     /// <summary>How far groups stay from the way in and from one another.</summary>
-    private const int FromTheDoor = 6, Apart = 18;
-
-    /// <summary>The rooms of those whose kind does not say how many.</summary>
-    private const int UsualRooms = 3;
+    private const int FromTheDoor = 10, Apart = 8;
 
     /// <summary>The part of the way where the boss may be.</summary>
     private const double FarEnd = 0.85;
@@ -31,8 +30,14 @@ public sealed class Dungeons
     private readonly IReadOnlyDictionary<int, Teleporter> _teleporters;
     private readonly IReadOnlyDictionary<int, Monster> _kinds;
 
-    public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds)
+    private readonly ConcurrentDictionary<long, Lazy<DungeonPlan>> _plans = new();
+    private readonly ConcurrentDictionary<long, IReadOnlyList<MonsterArea>> _areas = new();
+    private readonly IReadOnlyDictionary<long, IReadOnlyList<(int X, int Y)>> _gaps;
+
+    /// <param name="contentFolder">Where what the client's maps do not close is said.</param>
+    public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds, string? contentFolder = null)
     {
+        _gaps = DungeonPlan.Gaps(contentFolder);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
             .DistinctBy(dungeon => dungeon.World).ToDictionary(dungeon => dungeon.World);
@@ -47,160 +52,98 @@ public sealed class Dungeons
     public int BossOf(Dungeon dungeon) =>
         dungeon.Monsters.Where(_kinds.ContainsKey).Reverse().OrderByDescending(kind => _kinds[kind].MinLevel).FirstOrDefault();
 
+    /// <summary>The rooms of a dungeon and what closes them; null for a world that is none.</summary>
+    public DungeonPlan? PlanOf(long world) =>
+        _byWorld.TryGetValue(world, out Dungeon? dungeon) && _maps.Exists(world) ? _plans.GetOrAdd(world, _ => new Lazy<DungeonPlan>(() => Plan(dungeon))).Value : null;
+
+    private DungeonPlan Plan(Dungeon dungeon)
+    {
+        IReadOnlyCollection<WorldElement> elements = [.. _elements.Of(dungeon.World).Values];
+        // Those of the other servers share teleporters with the first ones, that ask on which of them one is.
+        IEnumerable<long> outside = elements.SelectMany(ExitsOf).Select(exit => (long)exit.World).Prepend(dungeon.Entry).Where(world => !_byWorld.ContainsKey(world) && _maps.Exists(world)).Distinct();
+        Place[] landings = [.. outside.SelectMany(world => _elements.Of(world).Values).Where(element => element is { Kind: ElementKind.Teleporter, Visible: true, Usable: true })
+            .Select(ExitsOf).Select(exits => exits.FirstOrDefault(exit => exit.World == dungeon.World)).OfType<TeleporterExit>().Select(exit => new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)).Distinct()];
+        return DungeonPlan.Of(dungeon, _maps, elements, ExitsOf, landings, _gaps.GetValueOrDefault(dungeon.World) ?? []);
+    }
+
     /// <summary>Where the monsters of a world are, if it is a dungeon; the boss is in the last place.</summary>
-    public IReadOnlyList<MonsterArea> AreasOf(long world)
+    public IReadOnlyList<MonsterArea> AreasOf(long world) => _areas.GetOrAdd(world, Areas);
+
+    private IReadOnlyList<MonsterArea> Areas(long world)
     {
-        if (!_byWorld.TryGetValue(world, out Dungeon? dungeon) || !_maps.Exists(world))
+        if (PlanOf(world) is not { Last: >= 0 } plan || BossOf(plan.Dungeon) is not (not 0 and var boss))
             return [];
-        List<Place> spots = SpotsOf(dungeon);
-        int boss = BossOf(dungeon);
+        Dungeon dungeon = plan.Dungeon;
         int[] others = [.. dungeon.Monsters.Where(kind => kind != boss && _kinds.ContainsKey(kind))];
-        if (others.Length == 0)
-            spots.RemoveRange(0, spots.Count - 1);
-        return
-        [
-            .. spots.Select((spot, at) => new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
-            {
-                Name = $"Dungeon {dungeon.Id}, {at + 1}", Dungeon = dungeon.Id, Boss = at == spots.Count - 1 ? boss : 0,
-                Smallest = at == spots.Count - 1 ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
-                Biggest = at == spots.Count - 1 ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
-            }),
-        ];
-    }
-
-    private List<Place> SpotsOf(Dungeon dungeon)
-    {
-        int groups = (dungeon.Rooms is >= 0 and <= 4 ? Math.Max(1, dungeon.Rooms) : UsualRooms) - 1;
-        List<Place> joined = SpotsOn(StepsInto(dungeon, alsoApart: false), groups);
-        return joined.Count > groups ? joined : SpotsOn(StepsInto(dungeon, alsoApart: true), groups);
-    }
-
-    private static List<Place> SpotsOn(Dictionary<Place, int> steps, int groups)
-    {
-        if (steps.Count == 0)
-            return [];
-        Dictionary<(int, int), int> floor = [];
-        foreach (Place cell in steps.Keys)
-            floor[(cell.X, cell.Y)] = steps[cell];
-        int Room(Place cell)
+        List<MonsterArea> areas = [];
+        foreach (DungeonRoom room in plan.Rooms.Where(room => room.Groups > 0))
         {
-            int room = 0;
+            List<Place> spots = SpotsIn(plan, room, room.Id == plan.Last);
+            for (int at = 0; at < room.Groups; at++)
+            {
+                bool last = room.Id == plan.Last && at == room.Groups - 1;
+                if (!last && others.Length == 0)
+                    continue;
+                Place spot = last ? spots[^1] : spots[at % spots.Count];
+                areas.Add(new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
+                {
+                    Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Room = room.Id, Order = at,
+                    Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
+                    Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
+                    Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
+                });
+            }
+        }
+
+        return [.. areas.OrderBy(area => area.Boss != 0)];
+    }
+
+    /// <summary>The ground of a fight that broke out in a cell, with all the doors shut: one climbs less in a fight than walking.</summary>
+    private Arena ArenaAt(DungeonPlan plan, Place cell) => new(cell, _maps, shut: (x, y) => plan.GatesAt(x, y).Any());
+
+    /// <summary>The cells of the same room where a group may be, so that it never stands beyond a wall or on another floor.</summary>
+    private Place[] GroundAround(DungeonPlan plan, DungeonRoom room, Place spot)
+    {
+        Arena arena = ArenaAt(plan, spot);
+        return [.. room.Cells.Keys.Where(cell => Math.Abs(cell.X - spot.X) <= AtHand && Math.Abs(cell.Y - spot.Y) <= AtHand && arena.At(cell.X, cell.Y)?.Altitude == cell.Altitude)];
+    }
+
+    /// <summary>Where there is most room for each of its groups, in the order in which one gets to them; the boss is at the far end.</summary>
+    private List<Place> SpotsIn(DungeonPlan plan, DungeonRoom room, bool last)
+    {
+        HashSet<(int, int)> floor = [.. room.Cells.Keys.Select(cell => (cell.X, cell.Y))];
+        int Open(Place cell)
+        {
+            int open = 0;
             for (int x = cell.X - Around; x <= cell.X + Around; x++)
                 for (int y = cell.Y - Around; y <= cell.Y + Around; y++)
-                    room += floor.TryGetValue((x, y), out int far) && Math.Abs(far - steps[cell]) <= 4 * Around ? 1 : 0;
-            return room;
+                    open += floor.Contains((x, y)) ? 1 : 0;
+            return open;
         }
 
-        List<(Place Cell, int Steps, int Room)> all = [.. steps.Select(step => (step.Key, step.Value, Room(step.Key)))];
-        List<(Place Cell, int Steps, int Room)> open = [.. all.Where(each => each.Room >= Open)];
-        if (open.Count == 0)
-            open = [all.MaxBy(each => each.Room)];
-        double end = open.Max(each => each.Steps) * FarEnd;
-        var boss = open.Where(each => each.Steps >= end).MaxBy(each => (each.Room, each.Steps));
-        List<(Place Cell, int Steps, int Room)> spots = [];
-        foreach (var each in open.OrderByDescending(each => each.Room).ThenBy(each => each.Steps))
-            if (spots.Count < groups && each.Steps >= FromTheDoor && spots.Append(boss).All(other =>
-                    Math.Max(Math.Abs(other.Cell.X - each.Cell.X), Math.Abs(other.Cell.Y - each.Cell.Y)) >= Apart || Math.Abs(other.Steps - each.Steps) >= 3 * Apart))
-                spots.Add(each);
-        return [.. spots.OrderBy(each => each.Steps).Select(each => each.Cell), boss.Cell];
+        int first = room.Cells.Values.Min();
+        (Place Cell, int Steps, int Room)[] all = [.. room.Cells.Select(cell => (cell.Key, cell.Value - first, Open(cell.Key))).OrderByDescending(each => each.Item3).ThenBy(each => each.Item2)];
+        (Place Cell, int Steps, int Room)[] open = [.. all.Where(each => each.Room >= Wide && each.Steps >= FromTheDoor)];
+        if (open.Length == 0)
+            open = all;
+        double far = open.Max(each => each.Steps) * FarEnd;
+        bool Fits((Place Cell, int Steps, int Room) each) => ArenaAt(plan, each.Cell).Count >= Fight;
+        Place? found = (last ? open.Where(each => each.Steps >= far) : open).Concat(open).Concat(all).Where(Fits).Select(each => (Place?)each.Cell).FirstOrDefault();
+        Place main = found ?? all.Select(each => each.Cell).MaxBy(cell => ArenaAt(plan, cell).Count);
+        List<(Place Cell, int Steps)> spots = [];
+        foreach (var each in open)
+            if (spots.Count < room.Groups - 1 && spots.Select(spot => spot.Cell).Append(main).All(other => Math.Max(Math.Abs(other.X - each.Cell.X), Math.Abs(other.Y - each.Cell.Y)) >= Apart) && Fits(each))
+                spots.Add((each.Cell, each.Steps));
+        return [.. spots.OrderBy(each => each.Steps).Select(each => each.Cell), main];
     }
 
-    /// <summary>The steps from the way in to each cell, by the ground and its stairs.</summary>
-    /// <param name="alsoApart">With what nothing of the client leads to, after the rest.</param>
-    private Dictionary<Place, int> StepsInto(Dungeon dungeon, bool alsoApart)
+    private IReadOnlyList<TeleporterExit> ExitsOf(WorldElement stair) =>
+        stair.Kind == ElementKind.Teleporter && int.TryParse(stair.Parameter, out int id) && _teleporters.TryGetValue(id, out Teleporter? teleporter) ? teleporter.Exits : [];
+
+    /// <summary>The archmonster of the family of a dungeon; null when there is none.</summary>
+    public Monster? ArchmonsterOf(Dungeon dungeon)
     {
-        long world = dungeon.World;
-        HashSet<Place> left = [];
-        foreach (MapBlock block in _maps.BlocksOf(world).Values)
-            for (int x = block.X; x < block.X + MapBlock.Side; x++)
-                for (int y = block.Y; y < block.Y + MapBlock.Side; y++)
-                    left.UnionWith(block.At(x, y).Where(ground => ground.Walkable).Select(ground => new Place(world, x, y, ground.Altitude)));
-
-        List<WorldElement> stairs = [.. _elements.Of(world).Values.Where(element => element.Kind == ElementKind.Teleporter)];
-        ILookup<(int, int), TeleporterExit> ways = stairs
-            .SelectMany(stair => ExitsOf(stair).Where(exit => exit.World == world).SelectMany(exit =>
-                from dx in Enumerable.Range(-AtHand, 2 * AtHand + 1)
-                from dy in Enumerable.Range(-AtHand, 2 * AtHand + 1)
-                select (Cell: (stair.X + dx, stair.Y + dy), Exit: exit)))
-            .ToLookup(way => way.Cell, way => way.Exit);
-
-        Dictionary<Place, int> steps = [];
-        Queue<Place> next = [];
-        void Reach(Place? cell, int far)
-        {
-            if (cell is { } at && left.Remove(at))
-            {
-                steps[at] = far;
-                next.Enqueue(at);
-            }
-        }
-
-        int last = 0;
-        Reach(EntranceOf(dungeon, stairs), 0);
-        while (left.Count > 0)
-        {
-            if (next.Count == 0)
-            {
-                if (!alsoApart && steps.Count > 0)
-                    break;
-                List<Place> piece = PieceOf(left);
-                if (piece.Count < Open)
-                {
-                    left.ExceptWith(piece);
-                    continue;
-                }
-
-                Reach(piece[0], last + 1);
-            }
-
-            while (next.TryDequeue(out Place at))
-            {
-                last = steps[at];
-                foreach (Place beside in Beside(at))
-                    Reach(beside, last + 1);
-                foreach (TeleporterExit exit in ways[(at.X, at.Y)])
-                    Reach(_maps.Nearest(world, exit.X, exit.Y, AtHand), last + 1);
-            }
-        }
-
-        return steps;
-    }
-
-    private Place? EntranceOf(Dungeon dungeon, List<WorldElement> stairs)
-    {
-        TeleporterExit? into = _maps.Exists(dungeon.Entry)
-            ? _elements.Of(dungeon.Entry).Values.Where(element => element.Kind == ElementKind.Teleporter).SelectMany(ExitsOf)
-                .FirstOrDefault(exit => exit.World == dungeon.World)
-            : null;
-        if (into is not null)
-            return _maps.Nearest(dungeon.World, into.X, into.Y);
-        WorldElement? outOf = stairs.FirstOrDefault(stair => ExitsOf(stair).Any(exit => exit.World != dungeon.World));
-        return outOf is null ? null : _maps.Nearest(dungeon.World, outOf.X, outOf.Y);
-    }
-
-    private IEnumerable<TeleporterExit> ExitsOf(WorldElement stair) =>
-        int.TryParse(stair.Parameter, out int id) && _teleporters.TryGetValue(id, out Teleporter? teleporter) ? teleporter.Exits : [];
-
-    private static List<Place> PieceOf(HashSet<Place> ground)
-    {
-        List<Place> piece = [ground.First()];
-        HashSet<Place> seen = [piece[0]];
-        for (int at = 0; at < piece.Count; at++)
-            foreach (Place beside in Beside(piece[at]))
-                if (ground.Contains(beside) && seen.Add(beside))
-                    piece.Add(beside);
-        return piece;
-    }
-
-    private static IEnumerable<Place> Beside(Place cell)
-    {
-        for (int climb = -Climb; climb <= Climb; climb++)
-        {
-            short altitude = (short)(cell.Altitude + climb);
-            yield return cell with { X = cell.X + 1, Altitude = altitude };
-            yield return cell with { X = cell.X - 1, Altitude = altitude };
-            yield return cell with { Y = cell.Y + 1, Altitude = altitude };
-            yield return cell with { Y = cell.Y - 1, Altitude = altitude };
-        }
+        HashSet<int> families = [.. dungeon.Monsters.Select(kind => _kinds.GetValueOrDefault(kind)).OfType<Monster>().Select(kind => kind.Family)];
+        return _kinds.Values.Where(kind => kind.Rank == MonsterRank.Archmonster && families.Contains(kind.Family)).MaxBy(kind => (kind.MaxLevel, kind.Id));
     }
 }

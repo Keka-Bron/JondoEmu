@@ -14,7 +14,7 @@ namespace JondoFix
     {
         private static readonly string Root = Environment.GetEnvironmentVariable("JONDO_OSATOPIA_FRAMES");
         private static readonly HashSet<uint> Models = new() {
-            6912,7598,7604,7605,7606,7607,7610,7654,7655,7656,7657,7660,7661,7662,7663,7668
+            6912,6915,6916,6932,6933,6934,6935,7598,7604,7605,7606,7607,7610,7654,7655,7656,7657,7660,7661,7662,7663,7668
         };
         private static readonly Dictionary<int, Actor> Active = new();
         private static readonly HashSet<int> Seen = new();
@@ -148,7 +148,12 @@ namespace JondoFix
                 string action="Statique";
                 if (a.Contains("Mort") || a.Contains("Death")) action="Mort";
                 else if (a.Contains("Hit")) action="Hit";
-                else if (a.Contains("Attaque") || a.Contains("Cast") || a.Contains("Sort")) action=a.Contains("Attaque1")?"Attaque1":"Attaque0";
+                else if (a.Contains("Attaque") || a.Contains("Cast") || a.Contains("Sort")) {
+                    int start=a.IndexOf("Attaque",StringComparison.Ordinal);
+                    int end=start+7;
+                    if (start>=0) while (end<a.Length && a[end]>='0' && a[end]<='9') end++;
+                    action=start>=0 && end>start+7 ? a.Substring(start,end-start) : "Attaque0";
+                }
                 else if (a.Contains("Course")) action="Course";
                 else if (a.Contains("Marche")) action="Marche";
                 var position=Source.transform.position;
@@ -158,6 +163,8 @@ namespace JondoFix
                 if (moving>0 && action=="Statique") action="Marche";
                 string direction=dir>=5 || dir<0?"5":"1";
                 var next=ClipOf(Path.Combine(basePath,"Anim"+action+"_"+direction));
+                if (next.Files.Length==0 && action.StartsWith("Attaque",StringComparison.Ordinal))
+                    next=ClipOf(Path.Combine(basePath,"AnimAttaque0_"+direction));
                 if (next.Files.Length==0) next=ClipOf(Path.Combine(basePath,"AnimStatique_"+direction));
                 if (next.Files.Length==0) next=ClipOf(Path.Combine(basePath,"AnimStatique_1"));
                 int length=next.Files.Length;
@@ -238,6 +245,8 @@ namespace JondoFix
                     if (old.Render!=null && old.Model==model) continue;
                     old.Release();
                 }
+                // A local installation may have just one of the two season packs.
+                if (ClipOf(Path.Combine(Root,model.ToString(),"AnimStatique_1")).Files.Length==0) continue;
                 Active[key]=new Actor(sprite,model);
             }
             foreach (var pair in Active) if (!Seen.Contains(pair.Key)){pair.Value.Release();Lost.Add(pair.Key);}

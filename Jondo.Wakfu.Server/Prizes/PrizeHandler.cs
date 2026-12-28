@@ -14,6 +14,8 @@ public interface IWakfuPrizes
     /// <returns>The same with the number it is kept by.</returns>
     Prize Add(Prize prize);
 
+    bool GrantSeason(Prize prize, DateTimeOffset month);
+
     void Remove(long id);
 }
 
@@ -45,6 +47,24 @@ public sealed class SqlitePrizes : IWakfuPrizes
         using SqliteCommand command = Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
             prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience);
         return prize with { Id = (long)command.WriteAndRead()! };
+    }
+
+    public bool GrantSeason(Prize prize, DateTimeOffset month)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        using var mark = Command(db, "INSERT OR IGNORE INTO WakfuSeasonAwards VALUES ($0, $1, $2)",
+            prize.CharacterId, prize.From, month.ToUnixTimeSeconds());
+        mark.Transaction = transaction;
+        if (mark.ExecuteNonQuery() != 1)
+            return false;
+        using var grant = Command(db, """
+            INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, 0, $3, 0)
+            """, prize.CharacterId, (int)prize.Origin, prize.From, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })));
+        grant.Transaction = transaction;
+        grant.ExecuteNonQuery();
+        transaction.Commit();
+        return true;
     }
 
     public void Remove(long id) => Run("DELETE FROM WakfuPrizes WHERE Id = $0", id);

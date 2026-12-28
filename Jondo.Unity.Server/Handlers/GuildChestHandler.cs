@@ -69,6 +69,11 @@ namespace Jondo.Unity.Server.Handlers
                 state.CharacterId, state.CharacterName);
         }
 
+        internal static Game.MultiTabStorageEvent Tabs(long guildId)
+            => new(GuildChests.TabsOfGuild(guildId).Select(t =>
+                new Game.StorageTab(t.ItemTypes.Select(i => checked((int)i)).ToArray(), t.Index, t.WithdrawRight,
+                    t.DepositRight, GuildChests.TabF5, t.ConsultRight, t.NameKey)).ToArray());
+
         /// <summary>The chest was used: open it on the first tab, if the character may look at it.</summary>
         public static async Task OpenAsync(GameSession session, int elementId, int skillId)
         {
@@ -99,9 +104,7 @@ namespace Jondo.Unity.Server.Handlers
                 Tab = tab.Index,
             };
 
-            await session.SendAsync(new Game.MultiTabStorageEvent(GuildChests.TabsOfGuild(guild.Id).Select(t =>
-                new Game.StorageTab(t.ItemTypes.Select(i => checked((int)i)).ToArray(), t.Index, t.WithdrawRight,
-                    t.DepositRight, GuildChests.TabF5, t.ConsultRight, t.NameKey)).ToArray()));
+            await session.SendAsync(Tabs(guild.Id));
             await session.SendAsync(new Game.ExchangeStartedWithMultiTabStorageEvent(Game.ExchangeType.GuildChest, tab.Index, StorageProtocol.ChestSlots));
             await StorageHandler.OpenAsync(session, window, null);
 

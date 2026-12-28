@@ -84,6 +84,37 @@ public sealed class GroundTests
     }
 
     [Fact]
+    public void The_pupil_can_jump_onto_the_destination_before_swapping_the_bag_onto_it()
+    {
+        var row = new GroundArea(1807, "GLYPH") { Shape = AreaShape.Point, SetOffBy = [ComesIn], Times = 1, Effects = [9], Properties = [1] };   // as the client's row, which spares friends
+        var spell = Leaves(row, 3, Does(EffectKind.FireDamage, EffectTargets.InArea, 25));
+        var (fight, me, bag, _) = Met(spell, (1, 0), (9, 0));
+        bag.Lasting.Add(new Lasting(1, Does(EffectAction.PutState, Enemy, 8011), me, bag, -1) { State = new SpellState(8011, 4), Level = 4 });
+        var destination = new Cell(0, 2, 0);
+        Assert.True(fight.Cast(me, spell, destination));
+        Assert.True(fight.Teleport(me, me, destination, Does(EffectAction.TeleportCaster, EffectTargets.Caster)));
+        Assert.Single(fight.Zones);
+        Assert.Equal(100, me.Health);
+        bag.Direction = Fight.Towards(destination, bag.Cell);
+        Assert.True(fight.Swap(me, bag, Does(EffectAction.Swap, Enemy)));
+        Assert.Empty(fight.Zones);
+        Assert.Equal(75, bag.Health);
+    }
+
+    [Fact]
+    public void Consuming_a_single_use_glyph_keeps_the_next_lesson_state()
+    {
+        var row = Glyph(ComesIn) with { Times = 1, UndoneBy = [] };
+        var state = new SpellState(8011, 4) { Cumulative = true, Turns = new PerLevel(-1, 0) };
+        var spell = Leaves(row, 3, Does(EffectAction.PutState, EffectTargets.InArea, 8011, 1, -1)) with { StateOf = _ => state };
+        var (fight, me, one, _) = Met(spell, (1, 0), (9, 0));
+        Assert.True(fight.Cast(me, spell, new Cell(4, 0, 0)));
+        Assert.True(fight.Cast(me, Spell(Does(EffectAction.Push, Enemy, 2)), one.Cell));
+        Assert.Empty(fight.Zones);
+        Assert.Equal(1, one.InState(8011)?.Level);
+    }
+
+    [Fact]
     public void Coming_in_puts_something_on_and_going_out_takes_it_off()
     {
         FightSpell spell = Leaves(Glyph(ComesIn), 3, Does(80, EffectTargets.InArea, 50) with { Turns = new PerLevel(-1, 0) });

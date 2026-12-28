@@ -10,14 +10,16 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 
 namespace Jondo.Unity.Tests.Quests;
 
-/// <summary>Focused server/protocol revalidation of the altered Frigost objective routes.
-/// Previous objectives are restored as a checkpoint, not reported as newly played.
-/// The changed transition itself must be performed by the production event handler.</summary>
-[Collection(AlmanaxTests.AlmanaxClock)]
-public sealed class FrigostReviewMigrationTests
+// Only the catalogues are shared. Each checkpoint still creates its own session,
+// restores its own quest log and cleans up its character. The exit registry alone
+// needs none of this setup.
+public sealed class FrigostReviewFixture
 {
-    private static void Init()
+    private bool _loaded;
+
+    internal void Load()
     {
+        if (_loaded) return;
         QuestEngine.Load();
         QuestEngine.ReloadContent();
         DatabaseManager.EnsureProgressionTables();
@@ -25,8 +27,16 @@ public sealed class FrigostReviewMigrationTests
         DungeonManager.Initialize();
         Npcs.Initialize();
         NpcDialogues.Reload();
+        _loaded = true;
     }
+}
 
+/// <summary>Focused server/protocol revalidation of the altered Frigost objective routes.
+/// Previous objectives are restored as a checkpoint, not reported as newly played.
+/// The changed transition itself must be performed by the production event handler.</summary>
+[Collection(AlmanaxTests.AlmanaxClock)]
+public sealed class FrigostReviewMigrationTests(FrigostReviewFixture world) : IClassFixture<FrigostReviewFixture>
+{
     private static void Clean(long character)
     {
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -39,16 +49,16 @@ public sealed class FrigostReviewMigrationTests
         cmd.ExecuteNonQuery();
     }
 
-    private static Task At(int quest, int objective, long map, Func<ClientPipe,Task> test)
+    private Task At(int quest, int objective, long map, Func<ClientPipe,Task> test)
         => AtCheckpoint(quest, objective, map, async pipe =>
         {
             await test(pipe);
             Assert.True(QuestEngine.Log!.ObjectiveDone(objective), $"quest {quest}, objective {objective} did not advance");
         });
 
-    private static async Task AtCheckpoint(int quest, int objective, long map, Func<ClientPipe,Task> test)
+    private async Task AtCheckpoint(int quest, int objective, long map, Func<ClientPipe,Task> test)
     {
-        Init();
+        world.Load();
         long character = 8_906_200_000L + objective;
         Clean(character);
         try
@@ -191,7 +201,7 @@ public sealed class FrigostReviewMigrationTests
     [Fact]
     public async Task The_canonical_start_line_starts_quest_1327()
     {
-        Init();
+        world.Load();
         const long character=8_906_201_327L,map=109577731L;
         Clean(character);
         try
@@ -214,7 +224,7 @@ public sealed class FrigostReviewMigrationTests
     [InlineData(62,57938689L,57939713L,1363,8147,54159661L)]
     public async Task The_boss_exit_room_and_guard_route_are_both_reachable(int dungeon,long boss,long room,int npc,int reply,long destination)
     {
-        Init();
+        world.Load();
         DungeonExitRooms.Forget();
         var exit=DungeonExitRooms.AfterBoss(boss);
         Assert.NotNull(exit);
@@ -245,7 +255,7 @@ public sealed class FrigostReviewMigrationTests
         const int quest = 2011, objective = 14284, water = 19987, element = 516411;
         const long map = 194775300;
         long character = 8_906_214_284L + expected;
-        Init();
+        world.Load();
         Clean(character);
         try
         {

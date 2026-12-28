@@ -316,7 +316,8 @@ namespace Jondo.Unity.Server.Handlers
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
         public static async Task<bool> TryHandleAsync(GameSession session, string text)
-            => await ExecuteAsync(session, text) != CommandResult.Unknown;
+            => await Managers.IvoryExchange.Confirm(session, text) ||
+               await ExecuteAsync(session, text) != CommandResult.Unknown;
 
         // Chat must swallow rejected commands, but the staff console needs a failure completion.
         internal enum CommandResult { Unknown, Rejected, Handled }
@@ -717,6 +718,7 @@ namespace Jondo.Unity.Server.Handlers
             int oldLevel = GameState.CharacterLevel;
             var before = Spells(oldLevel);
 
+            int bonusBefore = CombatExperience.BonusPercent(session.State);
             GameState.CharacterLevel = newLevel;
 
             // The level-up window, with the target level. It goes BEFORE the new characteristics
@@ -727,6 +729,7 @@ namespace Jondo.Unity.Server.Handlers
             if (newLevel != oldLevel)
             {
                 await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
+                await SecondaryCharacters.LevelChangedAsync(session, bonusBefore);
             }
 
             // Experience is only touched if there is a table to put it where it belongs: without it
@@ -1557,7 +1560,7 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
-                await Handlers.GuildHandler.LeaveAsync(session.Stream!, who);
+                await Handlers.GuildHandler.LeaveAsync(session, new(who));
                 await ReplyAsync(session, "guild.left", dejado.Name);
                 return;
             }

@@ -68,5 +68,57 @@ namespace Jondo.Unity.Tests.Movement
         {
             Assert.Equal(555, WorldMoveHandler.ChooseLandingCell(555, null, Roleplay, Nearest));
         }
+
+        /// <summary>
+        /// Dopple Village [-29,-9] from the west: the cell across the border is in the fenced corner,
+        /// from which nothing leads on, and the way in is past the gate. The autopilot stopped there.
+        /// </summary>
+        [Fact]
+        public void A_border_into_a_map_cut_in_two_lands_in_the_part_it_leads_to()
+        {
+            if (!System.IO.File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            Jondo.Unity.Server.MapManager.Initialize();
+            const long village = 100141056, west = 100140544, north = 100141313;
+            int landing = WorldMoveHandler.InThePartEntered(village, west, 168);
+            Assert.NotEqual(168, landing);
+            Assert.True(Joined(village, landing, 307));      // the right border, where the next map is
+            Assert.True(Joined(village, landing, 10));       // and the upper and lower ones, shut as well
+            Assert.True(Joined(village, landing, 552));
+            Assert.False(Joined(village, 168, 307));
+            // From anywhere else the cell across the border stands.
+            Assert.Equal(168, WorldMoveHandler.InThePartEntered(village, north, 168));
+        }
+
+        /// <summary>Every part written is of a map that exists and holds a cell one can stand on.</summary>
+        [Fact]
+        public void Every_part_written_is_there()
+        {
+            if (!System.IO.File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            Jondo.Unity.Server.MapManager.Initialize();
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(
+                Jondo.Unity.Launcher.Paths.ContentFile(Jondo.Unity.Server.Managers.MeasuredArrivals.AuthoredFile)));
+            int seen = 0;
+            foreach (var part in doc.RootElement.GetProperty("parts").EnumerateArray())
+            {
+                long map = part.GetProperty("map").GetInt64(), from = part.GetProperty("from").GetInt64();
+                int cell = part.GetProperty("cell").GetInt32();
+                Assert.NotNull(Jondo.Unity.Server.MapManager.GetMapInfo(from));
+                Assert.Contains(cell, Jondo.Unity.Server.MapManager.GetStandable(map)!);
+                Assert.Equal(cell, WorldMoveHandler.InThePartEntered(map, from, cell));
+                seen++;
+            }
+            Assert.Equal(21, seen);
+        }
+
+        private static bool Joined(long map, int from, int to)
+        {
+            var standable = Jondo.Unity.Server.MapManager.GetStandable(map)!;
+            var seen = new HashSet<int> { from };
+            var queue = new Queue<int>(seen);
+            while (queue.TryDequeue(out int cell))
+                foreach (int next in Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(cell))
+                    if (standable.Contains(next) && seen.Add(next)) queue.Enqueue(next);
+            return seen.Contains(to);
+        }
     }
 }

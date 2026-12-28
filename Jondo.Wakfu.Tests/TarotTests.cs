@@ -62,9 +62,12 @@ public sealed class TarotTests : IAsyncLifetime
             HashSet<int> before = await HandAsync(fight, me);
             Assert.Equal(3, before.Count);
 
-            int card = before.First(each => me.Castable.First(spell => spell.Id == each - FirstCard + FirstSpell).MinRange == 0); // one for itself
+            // They come by chance: one for itself if there is, or one that goes somewhere, better where nobody is.
+            var (card, aim) = before.SelectMany(each => fight.Arena.All.Select(cell => (Card: each, Cell: cell)))
+                .Where(each => fight.CanCast(me, me.Castable.First(spell => spell.Id == each.Card - FirstCard + FirstSpell), me.Cell, each.Cell))
+                .OrderByDescending(each => each.Cell == me.Cell).ThenByDescending(each => fight.IsFree(each.Cell)).First();
             await client.SayAsync("FightSpellCastRequest", WorldChannel, new WireWriter().Long(id).Long(card - FirstCard + FirstSpell)
-                .Int(me.Cell.X).Int(me.Cell.Y).Short(me.Cell.Altitude).ToArray());
+                .Int(aim.X).Int(aim.Y).Short(aim.Altitude).ToArray());
             for (int i = 0; i < 200 && me.InState(Hand)?.Level != 3; i++)
                 await Task.Delay(20);
             Assert.Equal(3, me.InState(Hand)?.Level);

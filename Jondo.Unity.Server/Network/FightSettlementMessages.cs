@@ -12,7 +12,7 @@ internal static class FightSettlementMessages
         if (result.Companion) who = new FighterListEntryCaseMutant(new(result.Level));
         else if (result.Level > 0)
         {
-            var xp = new FightExperienceData(result.XpGained, ExperienceTable.NextLevelFloor(result.Level), 1,
+            var xp = new FightExperienceData(result.XpGained, ExperienceTable.NextLevelFloor(result.Level), result.ExperienceMultiplier,
                 true, result.Xp, ExperienceTable.LevelFloor(result.Level), result.XpGained > 0, result.Lineage);
             List<FightResultAdditionalData> additional = [new(new FightResultAdditionalDataCaseExperienceData(xp))];
             if (result.Pvp is { } pvp) additional.Add(new(new FightResultAdditionalDataCasePvpData(new(pvp.Ceiling, 0))));

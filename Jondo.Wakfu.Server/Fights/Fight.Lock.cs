@@ -15,7 +15,7 @@ public sealed partial class Fight
     {
         if (who.CarriedBy is not null || who.Has(FightProperty.CannotBeLocked))
             return (0, 0);
-        List<Fighter> enemies = [.. Fighters.Where(other => other.Alive && other.Team != who.Team && other.CarriedBy is null && Arena.Distance(other.Cell, cell) == 1
+        List<Fighter> enemies = [.. Fighters.Where(other => other.Alive && other.Team != who.Team && other.CarriedBy is null && Arena.Distance(other.Cell, cell, other.Radius + who.Radius) == 1
                 && !other.Gone && other.Who.Kind != ActorKind.Ground && !other.Has(FightProperty.CannotLock) && other.Visible)
             .OrderByDescending(other => other.Stat(FighterStat.Lock))];
         if (enemies.Count == 0)
@@ -39,7 +39,16 @@ public sealed partial class Fight
     public bool Sees(Cell from, Cell target) => Sees(from, target, null);
 
     // When planning a walk, the old position of the moving fighter will be empty.
-    private bool Sees(Cell from, Cell target, Fighter? leaving) => new Sight(Arena.SeenAt, (x, y) => _fighters.Exists(each =>
-        each != leaving && each.Alive && !each.Gone && each.CarriedBy is null && (each.Cell.X, each.Cell.Y) == (x, y) && each.Who.Kind != ActorKind.Ground
-        && each.Visible && !each.Has(FightProperty.SeenThrough))).IsClear(from, target);
+    // Nobody stands in its own way, however big it is; the near side of a big body hides its far one.
+    private bool Sees(Cell from, Cell target, Fighter? leaving)
+    {
+        Fighter? eyes = leaving ?? _fighters.Find(each => each.Present && each.Cell == from), seen = StandingAt(target);
+        return new Sight(Arena.SeenAt, (x, y) => _fighters.Exists(each =>
+            each != eyes && each.Alive && !each.Gone && each.CarriedBy is null && each.Covers(x, y) && each.Who.Kind != ActorKind.Ground
+            && each.Visible && !each.Has(FightProperty.SeenThrough)) || _zones.Exists(zone => zone.Hides && zone.Covers(new Cell(x, y, 0))))
+            .IsClear(from, target, Sight.EyesAt(eyes?.Who.Height ?? OneHeight), Sight.SeenUpTo(seen?.Who.Height ?? OneHeight));
+    }
+
+    /// <summary>How tall anybody is that nothing is said of.</summary>
+    private const int OneHeight = 6;
 }

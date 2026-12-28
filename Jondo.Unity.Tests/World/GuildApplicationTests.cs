@@ -1,4 +1,6 @@
 using System;
+using Game = Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.GuildRequestTests;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,9 +51,13 @@ namespace Jondo.Unity.Tests.World
                 GuildId = 42043, CharacterId = 180000000005, Message = "Hello, may I join the guild", WhenMs = 1786568006510,
             };
             Assert.Equal("0801125a08eeb681beff331a1b48656c6c6f2c206d61792049206a6f696e20746865206775696c642234080a180120838ece1c2a0c506c617965722d416c706861320430303033388590d8c69e0542074e69636b3030314a02080150c6011881f092cbdd08",
-                         Hex(GuildProtocol.BuildApplicationGone(application, "Player-Alpha", 198, 60000003, "Nick001", "0003",
-                                                                300000000001)));
+                         Hex(Payload(new Game.GuildApplicationModifiedEvent(Game.SocialApplicationState.ApplicationDeleted,
+                             ApplicantInfo(application), 300000000001))));
         }
+
+        private static Game.SocialApplicationInformation ApplicantInfo(GuildStore.Application application)
+            => new(application.WhenMs, application.Message, new(10, Game.Gender.Female, 60000003, "Player-Alpha", "0003",
+                application.CharacterId, "Nick001", new(Game.CharacterStatusStatus.Available, ""), 198));
 
         [Fact]
         public async Task A_refused_application_leaves_and_nobody_joins()
@@ -61,8 +67,7 @@ namespace Jondo.Unity.Tests.World
 
             await using var leader = await Wire.Open(Leader);
             using (SessionContext.Push(leader.Session))
-                await GuildHandler.AnswerApplicationAsync(leader.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlt, Pb.New().Var(2, Applicant).Build()));
+                await Dispatch(leader.Session, new Game.GuildApplicationAnswerRequest(false, Applicant));
 
             Assert.Null(GuildStore.ApplicationOf(guild.Id, Applicant));
             Assert.Null(GuildStore.GuildOf(Applicant));
@@ -76,8 +81,7 @@ namespace Jondo.Unity.Tests.World
 
             await using var leader = await Wire.Open(Leader);
             using (SessionContext.Push(leader.Session))
-                await GuildHandler.AnswerApplicationAsync(leader.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlt, Pb.New().Var(1, 1).Var(2, Applicant).Build()));
+                await Dispatch(leader.Session, new Game.GuildApplicationAnswerRequest(true, Applicant));
 
             Assert.Null(GuildStore.ApplicationOf(guild.Id, Applicant));
             Assert.Equal(guild.Id, GuildStore.GuildOf(Applicant)?.Id);
@@ -94,8 +98,7 @@ namespace Jondo.Unity.Tests.World
 
             await using var member = await Wire.Open(Member);
             using (SessionContext.Push(member.Session))
-                await GuildHandler.AnswerApplicationAsync(member.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlt, Pb.New().Var(1, 1).Var(2, Applicant).Build()));
+                await Dispatch(member.Session, new Game.GuildApplicationAnswerRequest(true, Applicant));
 
             Assert.NotNull(GuildStore.ApplicationOf(guild.Id, Applicant));
             Assert.Null(GuildStore.GuildOf(Applicant));
@@ -113,11 +116,10 @@ namespace Jondo.Unity.Tests.World
             await using var invited = await Wire.Open(Applicant);
 
             using (SessionContext.Push(leader.Session))
-                await GuildHandler.InviteFromClientAsync(leader.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jjn, Pb.New().Var(2, Applicant).Build()));
+                await Dispatch(leader.Session, new Game.GuildInvitationRequest(Applicant));
 
             var told = await leader.Drain();
-            Assert.Equal(GuildProtocol.StatusInvited, Field(Assert.Single(told, f => f.Op == Op.Jin).Payload, 3));
+            Assert.Equal(1, Field(Assert.Single(told, f => f.Op == Op.Jin).Payload, 3));
             Assert.Contains(await invited.Drain(), f => f.Op == Op.Jiq);
 
             await GuildRequestTests.Dispatch(invited.Session, new Jondo.Unity.Protocol.Game.GuildInvitationAnswerRequest(true));
@@ -125,7 +127,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(guild.Id, GuildStore.GuildOf(Applicant)?.Id);
             var after = await leader.Drain();
             Assert.Equal(InfoMessages.GuildMemberJoined, Field(Assert.Single(after, f => f.Op == Op.Lqn).Payload, 2));
-            Assert.Equal(GuildProtocol.StatusJoined, Field(after.Last(f => f.Op == Op.Jin).Payload, 3));
+            Assert.Equal(3, Field(after.Last(f => f.Op == Op.Jin).Payload, 3));
         }
 
         /// <summary>
@@ -141,19 +143,19 @@ namespace Jondo.Unity.Tests.World
 
             await using var leader = await Wire.Open(Leader);
             using (SessionContext.Push(leader.Session))
-                await GuildHandler.LeaveAsync(leader.Session.Stream!, ConnectionProtocol.Push(Op.Jho, Pb.New().Var(1, Member).Build()));
+                await Dispatch(leader.Session, new Game.GuildKickRequest(Member));
             Assert.Null(GuildStore.GuildOf(Member));
             Assert.Equal(guild.Id, GuildStore.GuildOf(Leader)?.Id);
 
             // A newcomer has not right 13, "Excluir a un miembro".
             await using var newcomer = await Wire.Open(Applicant);
             using (SessionContext.Push(newcomer.Session))
-                await GuildHandler.LeaveAsync(newcomer.Session.Stream!, ConnectionProtocol.Push(Op.Jho, Pb.New().Var(1, Leader).Build()));
+                await Dispatch(newcomer.Session, new Game.GuildKickRequest(Leader));
             Assert.Equal(guild.Id, GuildStore.GuildOf(Leader)?.Id);
             Assert.Equal(guild.Id, GuildStore.GuildOf(Applicant)?.Id);
 
             using (SessionContext.Push(newcomer.Session))
-                await GuildHandler.LeaveAsync(newcomer.Session.Stream!, ConnectionProtocol.Push(Op.Jho, Pb.New().Var(1, Applicant).Build()));
+                await Dispatch(newcomer.Session, new Game.GuildKickRequest(Applicant));
             Assert.Null(GuildStore.GuildOf(Applicant));
         }
 
@@ -169,8 +171,7 @@ namespace Jondo.Unity.Tests.World
             await using var applicant = await Wire.Open(Applicant);
 
             using (SessionContext.Push(applicant.Session))
-                await GuildHandler.ApplyFromClientAsync(applicant.Session.Stream!, ConnectionProtocol.Push(Op.Jlw,
-                    Pb.New().Str(1, "Name ASC").Str(11, "Hola, ¿me dejáis entrar?").Var(13, guild.Id).Var(14, 12).Build()));
+                await Dispatch(applicant.Session, new Game.GuildApplicationSubmitRequest("Hola, ¿me dejáis entrar?", (int)guild.Id));
 
             Assert.Equal("Hola, ¿me dejáis entrar?", GuildStore.ApplicationOf(guild.Id, Applicant)?.Message);
             Assert.Equal(Applicant, Field(Assert.Single(await leader.Drain(), f => f.Op == Op.Jma).Payload, 1));
@@ -178,14 +179,12 @@ namespace Jondo.Unity.Tests.World
 
             // Rewritten from the directory (jmo), with the text in f3.
             using (SessionContext.Push(applicant.Session))
-                await GuildHandler.RewriteApplicationAsync(applicant.Session.Stream!, ConnectionProtocol.Push(Op.Jmo,
-                    Pb.New().Var(2, guild.Id).Str(3, new string('a', 300)).Build()));
+                await Dispatch(applicant.Session, new Game.GuildApplicationUpdateRequest((int)guild.Id, new string('a', 300)));
             Assert.Equal(new string('a', 200), GuildStore.ApplicationOf(guild.Id, Applicant)?.Message);
 
             // And answered: the applicant is told (jmp, f2 accepted).
             using (SessionContext.Push(leader.Session))
-                await GuildHandler.AnswerApplicationAsync(leader.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlt, Pb.New().Var(1, 1).Var(2, Applicant).Build()));
+                await Dispatch(leader.Session, new Game.GuildApplicationAnswerRequest(true, Applicant));
             Assert.Equal(1, Field(Assert.Single(await applicant.Drain(), f => f.Op == Op.Jmp).Payload, 2));
         }
 
@@ -199,10 +198,8 @@ namespace Jondo.Unity.Tests.World
 
             using (SessionContext.Push(applicant.Session))
             {
-                await GuildHandler.ApplyFromClientAsync(applicant.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlw, Pb.New().Str(11, "uno").Var(13, first.Id).Build()));
-                await GuildHandler.ApplyFromClientAsync(applicant.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jlw, Pb.New().Str(11, "dos").Var(13, second.Id).Build()));
+                await Dispatch(applicant.Session, new Game.GuildApplicationSubmitRequest("uno", (int)first.Id));
+                await Dispatch(applicant.Session, new Game.GuildApplicationSubmitRequest("dos", (int)second.Id));
             }
 
             Assert.Null(GuildStore.ApplicationOf(first.Id, Applicant));
@@ -218,7 +215,7 @@ namespace Jondo.Unity.Tests.World
         {
             await using var applicant = await Wire.Open(Applicant);
             using (SessionContext.Push(applicant.Session))
-                await GuildHandler.OwnApplicationAsync(applicant.Session.Stream!);
+                await Dispatch(applicant.Session, new Game.GuildApplicationGetOwnRequest());
             Assert.Empty(Assert.Single(await applicant.Drain(), f => f.Op == Op.Jme).Payload);
         }
 
@@ -228,7 +225,7 @@ namespace Jondo.Unity.Tests.World
         {
             var guild = new GuildStore.Guild { Id = 42043, Name = "Jondo", Level = 1 };
             var application = new GuildStore.Application { GuildId = 42043, CharacterId = 180000000005, Message = "hola", WhenMs = 1786568006510 };
-            var jme = ProtoMessage.Parse(GuildProtocol.BuildOwnApplication(guild, application, "Player-Alpha", 198, 60000003, "Nick001", "0003"));
+            var jme = ProtoMessage.Parse(Payload(new Game.GuildApplicationPlayerEvent(new(GuildStateMessages.Information(guild), ApplicantInfo(application)))));
 
             var pair = ProtoMessage.Parse(Assert.Single(jme.Fields).BytesValue).Fields.ToList();
             var block = ProtoMessage.Parse(pair.Single(f => f.FieldNumber == 1).BytesValue).Fields.ToList();
@@ -247,13 +244,13 @@ namespace Jondo.Unity.Tests.World
 
             await using var applicant = await Wire.Open(Applicant);
             using (SessionContext.Push(applicant.Session))
-                await GuildHandler.WithdrawApplicationAsync(applicant.Session.Stream!);
+                await Dispatch(applicant.Session, new Game.GuildApplicationDeleteRequest());
 
             Assert.Null(GuildStore.ApplicationOf(guild.Id, Applicant));
             Assert.Equal(1, Field(Assert.Single(await applicant.Drain(), f => f.Op == Op.Jmi).Payload, 2));
 
             using (SessionContext.Push(applicant.Session))
-                await GuildHandler.WithdrawApplicationAsync(applicant.Session.Stream!);
+                await Dispatch(applicant.Session, new Game.GuildApplicationDeleteRequest());
             Assert.Equal(0, Field(Assert.Single(await applicant.Drain(), f => f.Op == Op.Jmi).Payload, 2));
         }
     }

@@ -59,7 +59,6 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>A group that would jump: its zone, its aggression level, its leader's immunity and delay.</summary>
         public sealed record Threat(MobSpawnManager.MobGroup Group, int Zone, int Level, string Immunity, int DelayMs);
 
-        private static readonly ConcurrentDictionary<int, Profile> _profiles = new();
         private static readonly ConcurrentDictionary<long, bool> _maps = new();
         private static readonly ConcurrentDictionary<long, long> _pending = new();
         private static int _sweeping;
@@ -67,30 +66,7 @@ namespace Jondo.Unity.Server.Managers
         // ─── The data ───────────────────────────────────────────────────────────────────────
 
         /// <summary>A monster's aggression, from its template, read once.</summary>
-        public static Profile ProfileOf(int template) => _profiles.GetOrAdd(template, ReadProfile);
-
-        private static Profile ReadProfile(int template)
-        {
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Data FROM MonsterTemplates WHERE Id = $id;";
-                command.Parameters.AddWithValue("$id", template);
-                if (command.ExecuteScalar() is not string data) return default;
-                using var doc = JsonDocument.Parse(data);
-                var root = doc.RootElement;
-                int Int(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
-                string immunity = root.TryGetProperty("aggressiveImmunityCriterion", out var c) ? c.GetString() ?? "" : "";
-                return new Profile(Int("aggressiveZoneSize"), Int("aggressiveLevelDiff"), immunity, Int("aggressiveAttackDelay"));
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[Aggression] Could not read monster {template}: {ex.Message}");
-                return default;
-            }
-        }
+        public static Profile ProfileOf(int template) => MonsterCatalogue.Current.Find(template)?.Aggression ?? default;
 
         /// <summary>Whether a map lets its monsters aggress, by its flags in the client's data.</summary>
         public static bool MapAllows(long mapId) => _maps.GetOrAdd(mapId, ReadMap);

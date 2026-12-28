@@ -226,8 +226,10 @@ public sealed class GaugeFlowTests
         Assert.Equal(int.MaxValue, Assert.Single(factory.Of(group, run)).Health);
         Assert.Equal(200_000_000, Assert.Single(factory.Of(group)).Health);
         var rift = new Rift(1, 1, 30, 1, [17]) { Ultimate = true };
-        Assert.Equal(220_000_000, Assert.Single(factory.Wave(rift, 2, 1, 30, start, () => -1)).Health);
-        Assert.Equal(int.MaxValue, Assert.Single(factory.Wave(rift, 100, 1, 30, start, () => -1)).Health);
+        var pair = factory.Wave(rift, 2, 1, 30, start, () => -1);
+        Assert.Equal(2, pair.Count);
+        Assert.All(pair, enemy => Assert.Equal(220_000_000, enemy.Health));
+        Assert.All(factory.Wave(rift, 100, 1, 30, start, () => -1), enemy => Assert.Equal(int.MaxValue, enemy.Health));
     }
 
     [Theory]
@@ -281,7 +283,7 @@ public sealed class GaugeFlowTests
         enemy.SetHealth(100_000_000, true);
         new SpellRun(fight, Spell(Does(EffectAction.SetHealth, Enemy, 60, 0, 1))).Go(me, enemy.Cell);
         Assert.Equal(60_000_000, enemy.Health);
-        fight.Kill(me, enemy, Does(EffectAction.Kill, Enemy));
+        fight.Kill(me, enemy, Does(EffectAction.KnockOut, Enemy));
         new SpellRun(fight, Spell(Does(EffectAction.Raise, EffectTargets.Anybody, 40))).Go(me, enemy.Cell);
         Assert.Equal(40_000_000, enemy.Health);
     }

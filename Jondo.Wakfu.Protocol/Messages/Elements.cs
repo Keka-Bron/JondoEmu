@@ -116,6 +116,18 @@ public sealed record ElementsGone(IReadOnlyList<long> Ids) : IToClient
     }
 }
 
+/// <summary>What the player does with an element takes a while: its client shows a bar for it, until it is over or cancelled.</summary>
+public sealed record ActionTakes(byte State, long Milliseconds) : IToClient
+{
+    private const byte Started = 1, Cancelled = 2;
+
+    public static ActionTakes Begins(TimeSpan lasts) => new(Started, (long)lasts.TotalMilliseconds);
+
+    public static readonly ActionTakes Stops = new(Cancelled, 0);
+
+    public void Write(WireWriter writer) => writer.Byte(State).Long(Milliseconds);
+}
+
 /// <summary>Something to use that is around has changed.</summary>
 public sealed record ElementChanges(ElementState Element) : IToClient
 {
@@ -160,6 +172,20 @@ public sealed record ItemsRecycled(int Items, int Got) : IToClient
 public sealed record ElementActionRequest(long ElementId, short Action)
 {
     public static ElementActionRequest Read(WireReader body) => new(body.Long(), body.Short());
+}
+
+/// <summary>Run a generic interactive element action from the client tables, for its reader only.</summary>
+public sealed record ElementScript(long ElementId, int StepId, long? UserId = null) : IToClient
+{
+    private const byte GenericElement = 1;
+
+    public void Write(WireWriter writer)
+    {
+        writer.Long(ElementId).Int(StepId).Byte(GenericElement)
+            .Int(UserId.HasValue ? 2 : 1).LongText("elementId").Long(ElementId);
+        if (UserId is long who)
+            writer.LongText("userId").Long(who);
+    }
 }
 
 /// <summary>The player goes through a teleporter, by the exit it chose or the only one there is.</summary>

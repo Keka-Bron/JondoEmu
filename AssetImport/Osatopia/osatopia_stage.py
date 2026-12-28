@@ -12,7 +12,7 @@ def encode(x):
 
 def effect(row):
     zone = row['rawZone']
-    if not zone or zone[0] not in '*+ACFGLQRTUVXalP' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
+    if not zone or zone[0] not in '*+ACDFGLQRTUVXalPOW#-/' or not all(v.isdecimal() and 0<=int(v)<=255 for v in zone[1:].split(',')):
         raise ValueError(f'Unsupported spell area {zone}')
     args = [int(x) for x in zone[1:].split(',')]
     return dict(row, m_flags=sum(1 << i for i,k in enumerate(
@@ -43,6 +43,21 @@ def insert_spells(conn,data):
              r['initialCooldown'],r['globalCooldown'],r['minCastInterval'],r['maxStack'],r['spellBreed'],
              r['statesCriterion'],server_effects(r,'criticalEffect')))
 
+def insert_items(conn, rows):
+    for row in rows:
+        clean={k:array(v) if isinstance(v,list) else v for k,v in row.items()}
+        clean['criterions']=row['criteria']
+        clean['criterionsTarget']=row['criteriaTarget']
+        effects=[]
+        for effect in row['possibleEffects']:
+            rid=conn.execute('select coalesce(max(Rid),0)+1 from ItemEffects').fetchone()[0]
+            conn.execute('insert into ItemEffects(Rid,EffectId,DiceNum,DiceSide,Value) values(?,?,?,?,?)',
+                         (rid,effect['effectId'],effect['diceNum'],effect['diceSide'],effect['value']))
+            effects.append({'rid':rid})
+        clean['possibleEffects']=array(effects)
+        conn.execute('insert into ItemTemplates(Id,NameId,Type,Data) values(?,?,?,?)',
+                     (row['id'],row['nameId'],row['typeId'],encode(clean)))
+
 def stage(conn, data):
     if data.get("deck"):
         conn.execute("CREATE TABLE OsatopiaTeam(CharacterId INTEGER NOT NULL, Slot INTEGER NOT NULL CHECK(Slot BETWEEN 0 AND 5), Item INTEGER NOT NULL, PRIMARY KEY(CharacterId,Slot), UNIQUE(CharacterId,Item))")
@@ -64,25 +79,20 @@ def stage(conn, data):
                 clean['m_flags']=sum(1 << i for i,key in enumerate(flags) if row.get(key))
                 # Flash lists each species once for every mutually exclusive
                 # HS/HA combination. They must never become ordinary loot rolls.
-                if row['id']==7557:
+                if any(m['opponent'] == row['id'] for m in data.get('milestones', [])):
+                    drop, = row['drops']
+                    clean['drops'] = array([dict(drop, hasCriterions=1, criterions=drop['criteria'],
+                                                 disableDropModificator=1)])
+                if row['id']==7557 or str(row['id']) in data.get('regions', {}):
                     clean['drops']=array([])
                 conn.execute('insert into Monsters(Id,NameId,Look,Grades,Spells) values(?,?,?,?,?)',
                     (row['id'],row['nameId'],row['look'],encode(clean['grades']),encode(clean['spells'])))
             conn.execute('insert into '+table+'(Id,NameId,Look,Data) values(?,?,?,?)',
                          (row['id'],row['nameId'],row['look'],encode(clean)))
-    for row in data['items']:
-        clean={k:array(v) if isinstance(v,list) else v for k,v in row.items()}
-        clean['criterions']=row['criteria']
-        clean['criterionsTarget']=row['criteriaTarget']
-        effects=[]
-        for effect in row['possibleEffects']:
-            rid=conn.execute('select coalesce(max(Rid),0)+1 from ItemEffects').fetchone()[0]
-            conn.execute('insert into ItemEffects(Rid,EffectId,DiceNum,DiceSide,Value) values(?,?,?,?,?)',
-                         (rid,effect['effectId'],effect['diceNum'],effect['diceSide'],effect['value']))
-            effects.append({'rid':rid})
-        clean['possibleEffects']=array(effects)
-        conn.execute('insert into ItemTemplates(Id,NameId,Type,Data) values(?,?,?,?)',
-                     (row['id'],row['nameId'],row['typeId'],encode(clean)))
+    insert_items(conn, data['items'])
+    if 'bestiology' in data:
+        stage_bestiology(conn, data)
+        return
     if data.get('season')==7:
         return
     r=data['recipe']
@@ -93,6 +103,36 @@ def stage(conn, data):
     conn.execute('insert into SkillCraftableItems(SkillId,ItemId,Position) select ?,?,coalesce(max(Position)+1,0) from SkillCraftableItems where SkillId=?',
                  (r['skillId'],r['resultId'],r['skillId']))
     # Keep Jondo's moved.json mapping to 241441793. The legacy Temple does not render in Unity.
+
+def stage_bestiology(conn, data):
+    season = data.get('season', 8)
+    expected = {7:59, 8:95}[season]
+    book = data['bestiology']
+    if len(book) != expected or len({row['result'] for row in book}) != expected:
+        raise ValueError('Incomplete Bestiologist book')
+    def item(i):
+        return conn.execute('select NameId, Type from ItemTemplates where Id=?', (i,)).fetchone()
+    insert_items(conn, [x for x in data['legacyIngredients'] if not item(x['id'])])
+    for row in book:
+        result, skill = row['result'], row['skill']
+        if skill not in (402, 403) or not conn.execute(
+                'select 1 from Skills where Id=? and ParentJobId=78', (skill,)).fetchone():
+            raise ValueError('Missing Bestiologist skill')
+        name, kind = item(result)
+        if skill == 403 and (kind != 226 or item(row['target'])[1] != (261 if season == 7 else 293)):
+            raise ValueError('Invalid adoption certificate')
+        conn.execute('insert into Recipes(ResultId,ResultNameId,ResultTypeId,ResultLevel,JobId,SkillId) values(?,?,?,?,78,?)',
+                     (result, name, kind, row['level'], skill))
+        for pos, part in enumerate(row['ingredients']):
+            if not item(part['item']) or part['count'] <= 0:
+                raise ValueError(f'Invalid ingredient for {result}')
+            conn.execute('insert into RecipeIngredients values(?,?,?,?)',
+                         (result, pos, part['item'], part['count']))
+        # Unity retained the original craftable IDs, even when the recipes disappeared.
+        if not conn.execute('select 1 from SkillCraftableItems where SkillId=? and ItemId=?',
+                            (skill, result)).fetchone():
+            conn.execute('insert into SkillCraftableItems(SkillId,ItemId,Position) select ?,?,coalesce(max(Position)+1,0) from SkillCraftableItems where SkillId=?',
+                         (skill, result, skill))
 
 def seed_incarnam(conn):
     """Reproduce the local capture test, with no assumption about official spawn rates."""

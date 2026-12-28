@@ -19,7 +19,7 @@ public static class MonsterMind
             if (!Chased())
                 return;
             if (self.Castable.Contains(spell))
-                fight.Cast(self, spell, enemy.Cell);
+                fight.Cast(self, spell, fight.NearestOf(enemy, self.Cell));
         }
         if (!Chased() || self.Has(FightProperty.DoesNotMove))
             return;
@@ -29,13 +29,34 @@ public static class MonsterMind
 
     public static void Play(Fight fight, Fighter self)
     {
+        if (fight.MayChooseArtifact(self))
+        {
+            // Search in movement order, keeping the attack budget and avoiding
+            // paths that would walk over a different choice on the way.
+            foreach (var step in Reachable(fight, self))
+            {
+                if (step.Previous == null || step.Action != self.ActionPoints || !fight.SafeArtifact(step.Cell))
+                    continue;
+                bool clear = true;
+                for (Step? via = step.Previous; via?.Previous != null; via = via.Previous)
+                    if (fight.Zones.Any(z => z.Covers(via.Cell)))
+                    {
+                        clear = false;
+                        break;
+                    }
+                if (!clear)
+                    continue;
+                WalkTo(fight, self, step);
+                break;
+            }
+        }
         bool moved = false;
         int left = MostCasts;
         while (left > 0 && !fight.Over && self.Alive && !self.Gone)
         {
             // A blow can remove a target, swap teams or replace the caster's entire deck.
             Fighter[] enemies = [.. fight.Fighters.Where(other => other.Team != self.Team && other.Alive && !other.Gone
-                && other.CarriedBy is null && other.Visible).OrderBy(other => Arena.Distance(self.Cell, other.Cell))];
+                && other.CarriedBy is null && other.Visible).OrderBy(self.DistanceTo)];
             if (enemies.Length == 0)
                 return;
             if (fight.Game is { Flees: true })
@@ -77,6 +98,7 @@ public static class MonsterMind
             return null;
         (Cell, FightSpell)? best = null;
         double score = 0;
+        Cell Aim(Fighter other) => fight.NearestOf(other, self.Cell);
         foreach (FightSpell known in self.Castable)
         {
             if (known.Others.Count == 0 && (!Limited(known) || known.PerTarget == 0 && !self.HasLeft(known, self.Cell)))
@@ -96,7 +118,7 @@ public static class MonsterMind
             IEnumerable<Fighter> ordered = area || bursts.Length > 0 ? enemies.Append(self) : enemies;
             if (point && deterministic)
                 ordered = enemies.OrderByDescending(other => (long)other.Health + other.Armor <= known.Power);
-            IEnumerable<Cell> targets = ordered.Select(enemy => enemy.Cell);
+            IEnumerable<Cell> targets = ordered.Select(Aim);
             if (ground)
                 targets = targets.Concat(fight.Arena.Nearest(self.Cell).Where(fight.IsFree));
             else if (area && deterministic && enemies.Length > 1 && known.PerTarget == 0
@@ -148,17 +170,18 @@ public static class MonsterMind
                     // support spells for Assist without rolling their variants here.
                     if (!new SpellRun(fight, known).CanAffect(self, enemy))
                         continue;
-                    var spell = fight.ResolveCast(self, known, enemy.Cell);
-                    if (!Limited(spell) || !fight.CanPay(self, spell, enemy.Cell))
+                    Cell aim = Aim(enemy);
+                    var spell = fight.ResolveCast(self, known, aim);
+                    if (!Limited(spell) || !fight.CanPay(self, spell, aim))
                         continue;
-                    if (!fight.InReach(self, spell, self.Cell, enemy.Cell))
+                    if (!fight.InReach(self, spell, self.Cell, aim))
                     {
                         if (spell.MovementCost < self.MovementPoints && spell.Criterion.Length == 0 && known.Others.Count == 0)
-                            options.Attacks.Add((enemy.Cell, spell));
+                            options.Attacks.Add((aim, spell));
                         continue;
                     }
-                    if (fight.MeetsCondition(self, spell, enemy.Cell))
-                        return (enemy.Cell, spell);
+                    if (fight.MeetsCondition(self, spell, aim))
+                        return (aim, spell);
                 }
         }
         return best ?? Assist(fight, self, enemies, options);
@@ -326,7 +349,7 @@ public static class MonsterMind
             if (ap < 0 || mp < 0)
                 continue;
             foreach (Cell next in fight.Arena.Around(here.Cell))
-                if (fight.IsFree(next) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
+                if (fight.HasRoom(self, next) && (!self.Has(FightProperty.OnlyOnRails) || fight.HasRails(self, next)) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
     }
@@ -346,7 +369,7 @@ public static class MonsterMind
         var options = plans.Attacks;
         // If every target is inside minimum range, closing in can strand a ranged
         // monster in melee. Keep a partial retreat in case no shot is possible yet.
-        Cell nearest = enemies[0].Cell;
+        Cell nearest = fight.NearestOf(enemies[0], self.Cell);
         bool retreat = pursue && options.Any(o => o.Target == nearest) && options.All(o => o.Spell.Criterion.Length == 0
             && Arena.Distance(self.Cell, o.Target) < o.Spell.MinRange);
         Step? fallback = null;
@@ -382,8 +405,7 @@ public static class MonsterMind
                 }
             if (retreat && Arena.Distance(here.Cell, nearest) > distance
                 && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
-                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
-                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                    && o.Spell.IsAligned(here.Cell, o.Target)))
                 (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
         }
 
@@ -397,9 +419,11 @@ public static class MonsterMind
             return fallback is not null && WalkTo(fight, self, fallback);
         foreach (var enemy in enemies)
         {
-            var way = fight.Arena.Way(self.Cell, enemy.Cell, cell => cell != enemy.Cell && !fight.IsFree(cell));
+            // As far as beside it: from edge to edge, when one of the two is big.
+            var way = fight.Arena.Way(self.Cell, cell => Arena.Distance(cell, enemy.Cell, self.Radius + enemy.Radius) <= 1
+                && (self.Radius + enemy.Radius > 0 || fight.Arena.Around(cell).Contains(enemy.Cell)), cell => !fight.HasRoom(self, cell));
             if (way is not null)
-                return way.Count > 2 && fight.Walk(self, way.Take(way.Count - 1).ToList());
+                return way.Count > 1 && fight.Walk(self, way);
         }
         return false;
     }

@@ -78,7 +78,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The alliance's potions and the guild's: changing its name or its emblem opens the editor.
             if (await AllianceHandler.TryUsePotionAsync(stream, item)) return;
-            if (await GuildHandler.TryUsePotionAsync(stream, item)) return;
+            if (await GuildHandler.TryUsePotionAsync(session, item)) return;
 
             // A mimisymbic: its window opens, to turn a real item into an appearance one.
             if (await MimicryHandler.TryOpenAsync(session, item)) return;
@@ -254,6 +254,16 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (objectives.Count > 0 && await TickQuestObjectivesAsync(session, objectives)) return;
                 if (objectives.Count == 0 && await TurnsIntoAnotherForAnObjectiveAsync(session, item, itemEffects)) return;
+                // A box whose contents the client does not list and no source gives: it stays shut, and
+                // the player is told, instead of a double click that does nothing.
+                if (LootBoxes.IsUnknownBox(itemEffects))
+                    await session.SendAsync(InfoMessages.Notice(SessionContext.State.Language switch
+                    {
+                        "fr" => "Le contenu de cet objet n'est pas connu sur ce serveur : il reste dans votre inventaire.",
+                        "es" => "El contenido de este objeto no se conoce en este servidor: sigue en tu inventario.",
+                        "pt" => "O conteúdo deste item não é conhecido neste servidor: ele continua no seu inventário.",
+                        _ => "What this item holds is not known on this server: it stays in your inventory.",
+                    }));
                 Console.WriteLine($"[Items] Using item {item.Template} (uid {uid}) is not handled yet.");
                 return;
             }
@@ -264,9 +274,17 @@ namespace Jondo.Unity.Server.Handlers
             // energy and without the shell yet; it has no effect 30, and was opened at any time. The
             // Dragopavo boxes (30467, 30468) ask «PL>59»; the recobotín boxes «SC=5», a Temporis server's.
             if (!await CriterionHoldsAsync(session, item)) return;
-            if (!await SpendOneAsync(session, uid)) return;
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
+            // A beer's disguise, a heritage, a stroke of luck: what comes out goes onto the character,
+            // in its slot, and not into the bag.
+            if (given.Exists(g => BonusSlots.SlotsFor(DatabaseManager.GetItemTemplateType(g.ItemId)).Count > 0))
+            {
+                await BonusItemHandler.GiveItemsAsync(session, item, given, []);
+                return;
+            }
+            if (!await SpendOneAsync(session, uid)) return;
+
             TreasureQuests.ReplaceMilivarPoints(item.Template, given,
                 Equipment.HowMany(session, TreasureQuests.MilivarPoint));
             foreach (var (gid, quantity) in given)

@@ -31,6 +31,60 @@ namespace Jondo.Unity.Tests.Content
             File.Delete(_path);
         }
 
+        [Theory]
+        [InlineData("utf-8")]
+        [InlineData("utf-16")]
+        [InlineData("utf-32")]
+        public void Loading_authored_dialogues_recognises_the_text_encoding(string encoding)
+        {
+            const string text = """{"dialogues":[{"npc":7,"why":"Café","lines":[]}]}""";
+            File.WriteAllText(_path, text, Encoding.GetEncoding(encoding));
+            var tree = NpcDialogueContent.Load(_path).Rows.Single().Value.Value;
+            Assert.Equal("Café", tree.Why);
+        }
+
+        [Fact]
+        public void A_quest_branch_and_one_with_an_extra_field_keep_the_same_effects_and_defaults()
+        {
+            const string branch = """
+                "reply":20,"next":4294967297,"quest":4,"criterion":"Qa=4","afterObjective":2,
+                "beforeObjective":8,"completes":5,"params":[[34,2511],42],"startsQuest":7,"beforeQuest":9
+                """;
+            string original = $$$"""
+                {"dialogues":[{"npc":7,"lines":[{"message":10,"choices":[
+                  { {{{branch}}} },
+                  { {{{branch}}}, "extra":{"id":17} },
+                  {"reply":21,"next":null,"afterObjective":null}
+                ]}]}]}
+                """;
+            File.WriteAllText(_path, original);
+            var tree = NpcDialogueContent.Load(_path).Rows.Single().Value.Value;
+            var choices = tree.Lines.Single().Choices;
+            Assert.Equal(3, choices.Count);
+            foreach (var choice in choices.Take(2))
+            {
+                Assert.Equal(4294967297L, choice.Next);
+                Assert.Equal(4, choice.Quest);
+                Assert.Equal("Qa=4", choice.Criterion);
+                Assert.Equal(2, choice.AfterObjective);
+                Assert.Equal(8, choice.BeforeObjective);
+                Assert.Equal(5, choice.Completes);
+                Assert.Equal(new long[] { 34, 42 }, choice.Parameters);
+                Assert.Equal(2511L, Assert.Single(choice.ParameterArgs[0]));
+                Assert.Empty(choice.ParameterArgs[1]);
+                Assert.Equal(7, choice.StartsQuest);
+                Assert.Equal(9, choice.BeforeQuest);
+                Assert.Equal(-1, choice.OtherPlayerCell);
+                Assert.Equal(1, choice.GiftPicks);
+            }
+            Assert.Empty(choices[0].ExtensionFields);
+            Assert.Equal(17, choices[1].ExtensionFields["extra"].GetProperty("id").GetInt32());
+            Assert.Equal(JsonValueKind.Null, choices[2].ExtensionFields["next"].ValueKind);
+            Assert.Equal(JsonValueKind.Null, choices[2].ExtensionFields["afterObjective"].ValueKind);
+            NpcDialogueContent.Save(_path, new[] { tree });
+            Assert.Equal(original, File.ReadAllText(_path));
+        }
+
         [Fact]
         public void Round_trip_keeps_unknown_fields_at_every_level_and_opening_conditions()
         {

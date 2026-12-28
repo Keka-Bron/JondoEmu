@@ -452,7 +452,7 @@ namespace Jondo.Unity.Server.Handlers
             var given = TradeHandler.Give(me, uid, lot);
             if (given == null) return;
             var added = MarketplaceListings.Add(house, me.CharacterId, account, given.Value.Gid, template.Type,
-                                                lot, given.Value.Effects, price, Clock());
+                                                lot, Forgemagic.ListedEffects(given.Value.Effects), price, Clock());
             if (added == null)
             {
                 // Could not be written: the lot goes back where it was.

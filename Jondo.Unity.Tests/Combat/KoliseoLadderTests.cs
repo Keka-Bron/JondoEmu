@@ -195,6 +195,25 @@ namespace Jondo.Unity.Tests.Combat
             => KoliseoQueue.Describe = (id, _) => profiles[id];
 
         [Fact]
+        public void Three_pairs_do_not_block_the_oldest_pair_when_two_solos_wait()
+        {
+            KoliseoQueue.Describe = (_, _) => new KoliseoQueue.Profile(150, 1000, false);
+            foreach (int i in new[] {1, 3, 5})
+                Assert.Equal(2, KoliseoQueue.EnrolUnit(new long[] { i, i+1 }, 2));
+            Assert.Null(KoliseoQueue.TryMatch(2, 3));
+            Assert.True(KoliseoQueue.Enrol(7, 2));
+            Assert.True(KoliseoQueue.Enrol(8, 2));
+            var match = KoliseoQueue.TryMatch(2, 3);
+            Assert.NotNull(match);
+            Assert.Contains(1L, match.Value.Blue);
+            Assert.Contains(2L, match.Value.Blue);
+            Assert.Contains(3L, match.Value.Red);
+            Assert.Contains(4L, match.Value.Red);
+            Assert.True(KoliseoQueue.Waits(5) && KoliseoQueue.Waits(6));
+            Assert.Equal(2, KoliseoQueue.CountIn(2));
+        }
+
+        [Fact]
         public void Levels_far_apart_do_not_meet_unless_the_ladder_says_they_are_even()
         {
             var low = new KoliseoQueue.Profile(50, 1000, false);

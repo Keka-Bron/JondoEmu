@@ -15,9 +15,14 @@ public sealed class WalkHandler(
     /// <summary>Whether a cell has floor where the client's own maps do not say; null where they do.</summary>
     public Func<WakfuConnection, Place, bool?> HasFloor { get; set; } = (_, _) => null;
 
+    /// <summary>Whether nothing that is shut stands in the way.</summary>
+    public Func<WakfuConnection, IReadOnlyList<Place>, bool> IsOpen { get; set; } = (_, _) => true;
+
     public Func<WakfuConnection, Task> Walked { get; set; } = _ => Task.CompletedTask;
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WalkRequest"] = WalkAsync;
+
+    internal HashSet<Cell>? Barriers(WakfuConnection client, long world) => scenery.Barriers(client, world);
 
     private async Task WalkAsync(WakfuConnection client, WireReader body)
     {
@@ -28,14 +33,21 @@ public sealed class WalkHandler(
 
         List<Place> cells =
             [.. path.Cells().Select(cell => character.Place with { X = cell.X, Y = cell.Y, Altitude = cell.Altitude })];
-        if (!IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(cell => HasFloor(client, cell) ?? CanStand(cell)))
+        var barriers = Barriers(client, character.Place.World);
+        bool open = IsOpen(client, cells) && !cells.Skip(1).Any(cell => barriers?.Contains(new Cell(cell.X, cell.Y, cell.Altitude)) == true);
+        if (!open || !IsOnItsWay(client, character, cells[0]) || !cells.Skip(1).All(cell => HasFloor(client, cell) ?? CanStand(cell)))
         {
             log($"character {character.Id} cannot walk from {cells[0]} to {cells[^1]}: back to {character.Place}");
             client.Walk = [];
             await client.SendAsync(
                 new ActorTeleport(character.Id, character.Place.X, character.Place.Y, character.Place.Altitude));
+            if (!open)
+                await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
             return;
         }
+
+        if (await scenery.FallsAsync(client, cells, request.PerCell))
+            return;
 
         client.Walk = cells;
         client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };

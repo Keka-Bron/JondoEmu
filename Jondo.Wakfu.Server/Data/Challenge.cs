@@ -126,7 +126,7 @@ public sealed record Challenge(int Id, ChallengeKind Kind, Rivalry Rivalry, Time
             rewards.Add(new ChallengeReward(rank, reward.Int(), reward.Short(), reward.Int(), reward.Int(), reward.Int()));
         }
 
-        return new Challenge(id, (ChallengeKind)kind, (Rivalry)rivalry, TimeSpan.FromSeconds(seconds), steps, variables, rewards)
+        return new Challenge(id, (ChallengeKind)kind, (Rivalry)rivalry, TimeSpan.FromSeconds(seconds), steps, variables, [.. rewards.OrderBy(reward => reward.Rank)])
         {
             // name|which|value|how much, and a wave between each two of them
             Numbers = numbers.Split('~').Select(each => each.Split('|')).Where(each => each.Length == 4 && int.TryParse(each[3], CultureInfo.InvariantCulture, out _))

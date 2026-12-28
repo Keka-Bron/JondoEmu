@@ -8,8 +8,8 @@ namespace Jondo.Wakfu.Server.Builds;
 /// <summary>The builds of one character with the items they share. There is always one, and always one in use.</summary>
 public sealed class CharacterBuilds
 {
-    /// <summary>How many the client has room for.</summary>
-    public const int Most = 25;
+    /// <summary>How many a player can make: the client counts neither the first one nor those of the brackets of levels.</summary>
+    public const int Most = 24;
 
     private readonly WakfuCharacter _character;
     private readonly IWakfuBuilds _store;
@@ -24,6 +24,39 @@ public sealed class CharacterBuilds
         _all.TryAdd(0, new Build(0, character.Name));
         if (!_all.ContainsKey(InUse))
             InUse = 0;
+        _before = store.Before(character.Id);
+    }
+
+    private int? _before;
+
+    /// <summary>How many of them its player has made.</summary>
+    public int Made => _all.Values.Count(build => !build.Stays);
+
+    /// <summary>The first number that no build has, which is the one the client gives to the next.</summary>
+    public int NextIndex => Enumerable.Range(1, _all.Count).First(index => !_all.ContainsKey(index));
+
+    /// <summary>Plays the build of a bracket of levels for a while.</summary>
+    public bool Lower(Build build)
+    {
+        int now = InUse;
+        if (now == build.Index || !Use(build.Index))
+            return false;
+        if (_before is null)
+        {
+            _store.Save(_character.Id, _all[now]);       // it may have been there only by itself
+            _store.Remember(_character.Id, _before = now);
+        }
+
+        return true;
+    }
+
+    /// <summary>Plays again what it had before it was lowered; false when nothing has lowered it.</summary>
+    public bool Rise()
+    {
+        if (_before is not { } before)
+            return false;
+        _store.Remember(_character.Id, _before = null);
+        return Use(_all.ContainsKey(before) ? before : 0);
     }
 
     /// <summary>The effects it has from others, whatever its build.</summary>
@@ -72,11 +105,12 @@ public sealed class CharacterBuilds
         return Settle();
     }
 
-    /// <summary>Forgets a build; null when it is the first or the one in use.</summary>
+    /// <summary>Forgets a build; null when it is the one in use, which the client changes first, or one that everybody has.</summary>
     public IReadOnlyList<ItemChange>? Delete(int index)
     {
-        if (index == 0 || index == InUse || !_all.Remove(index))
+        if (index == InUse || Find(index) is not { Stays: false })
             return null;
+        _all.Remove(index);
         _store.Delete(_character.Id, index);
         return Settle();
     }
@@ -102,7 +136,7 @@ public sealed class CharacterBuilds
         foreach (long uid in wanted)
             if (_belongings.Find(uid) is { Bag: > 0 } && _belongings.Wear(uid) is { } gone)
                 news.Add(gone);
-        foreach (OwnedItem item in _belongings.Equipment.Where(item => !wanted.Contains(item.Uid)).ToList())
+        foreach (OwnedItem item in _belongings.Equipment.Where(item => !wanted.Contains(item.Uid) && !LevelBracket.IsEmblem(item.Kind)).ToList())
             if (_belongings.TakeOff(item.Uid) is { } back)
                 news.Add(back);
         return news;

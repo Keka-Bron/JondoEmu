@@ -84,13 +84,18 @@ internal sealed class ServerSettingsView : SettingsForm
             Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v),
             Toggle("DisableDungeonPenalties", "DisableDungeonPenaltiesHint", s.DisableDungeonSearchPenalties,
                 v => s.DisableDungeonSearchPenalties = v),
+            Toggle("UnlimitedKeys", "UnlimitedKeysHint", s.UnlimitedDungeonKeys, v => s.UnlimitedDungeonKeys = v),
             Toggle("LobbyBotsOn", "LobbyBotsOnHint", s.EnableLobbyBots,
                 v => { s.EnableLobbyBots = v; lobbyMax.IsEnabled = v; }),
             lobbyMax);
         lobbyMax.IsEnabled = s.EnableLobbyBots;
+        var rotation = Line("OsatopiaRotationIds", string.Join(",", s.OsatopiaDailyRotation ?? []), "OsatopiaRotationPlaceholder",
+            v => s.OsatopiaDailyRotation = Rotation(v));
+        rotation.Width = 190;
         var world = Card("World",
             Toggle("TemporisVII", "TemporisVIIHint", s.EnableTemporisVII, v => s.EnableTemporisVII = v),
             Toggle("TemporisVIII", "TemporisVIIIHint", s.EnableTemporisVIII, v => s.EnableTemporisVIII = v),
+            Row("OsatopiaRotation", "OsatopiaRotationHint", rotation),
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
@@ -121,6 +126,10 @@ internal sealed class ServerSettingsView : SettingsForm
         Content = layout;
         ServerSettingsActions.AttachShortcuts(this, () => _actions);
     }
+
+    /// <summary>The alteration ids of the daily rotation, out of a comma separated line.</summary>
+    internal static int[] Rotation(string text) => text.Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(part => int.TryParse(part.Trim(), out int id) ? id : 0).Where(id => id is >= 29 and <= 34).ToArray();
 
     private Control Rarities()
     {

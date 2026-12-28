@@ -58,6 +58,8 @@ public sealed class WeatherHandler(TimeProvider clock)
     }
 
     /// <summary>How warm it is somewhere; null where there is no weather.</summary>
+    public Rain? RainAt(Place place) => _territories?.At(place) is { } here ? Now(here.Id)?.Day.Rain : null;
+
     public float? TemperatureAt(Place place) => _territories?.At(place) is { } here && Now(here.Id) is { } now ? now.Temperature + now.Day.Warmer : null;
 
     /// <summary>Tells a player the weather when it is not what it was. It is said again every minute, for a client that was not ready for it.</summary>

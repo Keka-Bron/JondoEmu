@@ -13,6 +13,12 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
 {
     /// <summary>What it is, for whoever reads the file.</summary>
     public string Name { get; init; } = "";
+    /// <summary>A story ally and the conditions for the encounter and for joining the party.</summary>
+    public int Ally { get; init; }
+    public string AllyWhen { get; init; } = "";
+    public string When { get; init; } = "";
+    /// <summary>In a story room the encounter is visible only during its step.</summary>
+    public bool Staged { get; init; }
     public int Smallest { get; init; } = 1;
     public int Biggest { get; init; } = 3;
 
@@ -27,7 +33,6 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Leader { get; init; }
 
     /// <summary>Whether every group is one of each kind, as many times as the kind is there.</summary>
-    [JsonIgnore]
     public bool Together { get; init; }
 
     /// <summary>Whether they do not come back once they are gone.</summary>
@@ -41,6 +46,16 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     /// <summary>The dungeon it is a room of, and who is always in its group when it is the last one; 0 is none.</summary>
     public int Dungeon { get; init; }
     public int Boss { get; init; }
+
+    /// <summary>The cells its monsters never leave; null when they only keep near their place.</summary>
+    [JsonIgnore]
+    public Func<Place, bool>? Within { get; init; }
+
+    /// <summary>Which room of it, and how many groups have to be beaten there before this one comes.</summary>
+    [JsonIgnore]
+    public int Room { get; init; }
+    [JsonIgnore]
+    public int Order { get; init; }
 
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)
     {

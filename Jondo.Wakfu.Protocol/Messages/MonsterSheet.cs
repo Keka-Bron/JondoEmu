@@ -8,6 +8,8 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// </summary>
 public sealed record MonsterSheet(long Id, int Breed, int Level, long GroupId)
 {
+    /// <summary>For one that has a name of its own; without it, that of its breed.</summary>
+    public string Name { get; init; } = "";
     public long World { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
@@ -34,7 +36,7 @@ public sealed record MonsterSheet(long Id, int Breed, int Level, long GroupId)
     {
         var writer = new WireWriter().Byte((int)CharacterForm.OtherPlayer);
         writer.Long(Id).Byte(Kind).Long(OwnerId);
-        writer.Text("");                                 // the client has its name
+        writer.Text(Name);
         writer.Short(Breed);
         writer.Int(X).Int(Y).Short(Altitude).Long(World).Byte(Direction).Bool(false);
         writer.Int(X).Int(Y).Short(Altitude).Long(World); // where it was before

@@ -1,0 +1,24 @@
+{
+  "about": "What is seen in Grandmeow's House on the way of A Fateful Encounter, by the scene 1340 of the client: three rooms with Percedal, a film after each, and the door behind the boss, which leads outside another time, where the Nekark waits. Who is in each room is ours.",
+  "npcs": [
+    {"name": "Nekark, outside Grandmeow's House", "kind": 4135, "world": 312, "x": 154, "y": 136, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
+    {"name": "Tentacle of the Nekark", "kind": 4133, "world": 312, "x": 150, "y": 132, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
+    {"name": "Second tentacle of the Nekark", "kind": 4133, "world": 312, "x": 155, "y": 129, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
+    {"name": "Third tentacle of the Nekark", "kind": 4133, "world": 312, "x": 154, "y": 140, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
+    {"name": "Fourth tentacle of the Nekark", "kind": 4133, "world": 312, "x": 157, "y": 141, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"}
+  ],
+  "areas": [
+    {"name": "The hall of Grandmeow's House", "world": 312, "x": 4, "y": 1, "radius": 1, "groups": 1, "maxLevel": 6, "together": true, "monsters": [2616, 2616, 2616], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)"},
+    {"name": "The corridor of Grandmeow's House", "world": 312, "x": 11, "y": -5, "radius": 1, "groups": 1, "maxLevel": 6, "together": true, "monsters": [2617, 2616, 2616], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)", "when": "not IsAchievementRunning(5568) or IsAchievementObjectiveComplete(11511)"},
+    {"name": "Maine Goon, in the cellar of Grandmeow's House", "world": 312, "x": 21, "y": -8, "radius": 1, "groups": 1, "maxLevel": 10, "together": true, "monsters": [1816, 2616, 2617], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)", "when": "not IsAchievementRunning(5568) or IsAchievementObjectiveComplete(11512)"}
+  ],
+  "snares": [
+    {"world": 312, "arriving": true, "x": 0, "y": 0, "reach": 3, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511) and GetAchievementVariable(\"metTristepin\") == 0", "deed": {"notes": {"metTristepin": 1}, "scene": [1340, 23920]}},
+    {"world": 312, "arriving": true, "x": 148, "y": 125, "reach": 6, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"goals": [11514], "scene": [1340, 23928], "cast": [4135, 4133, 4133, 4133, 4133], "then": {"goals": [11515], "travel": [527, 12, 156, 0]}}}
+  ],
+  "feats": [
+    {"what": "fight", "world": 312, "monsters": [2616], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511)", "deed": {"goals": [11511, 11541], "scene": [1340, 23922], "then": {"travel": [312, 6, 1, 0]}}},
+    {"what": "fight", "world": 312, "monsters": [2617], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11511) and not IsAchievementObjectiveComplete(11512)", "deed": {"goals": [11512], "scene": [1340, 23924], "castGroup": 1816, "cast": [2616, 2617, 1816], "then": {"travel": [312, 22, -4, -11]}}},
+    {"what": "fight", "world": 312, "monsters": [1816], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11512) and not IsAchievementObjectiveComplete(11513)", "deed": {"goals": [11513, 11543], "scene": [1340, 23926], "then": {"travel": [312, 21, -5, -11]}}}
+  ]
+}

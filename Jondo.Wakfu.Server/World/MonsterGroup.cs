@@ -18,8 +18,8 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
     /// <summary>Whether it is what is left of one that was beaten: it lies there for whoever wants something of it.</summary>
     public bool Fallen { get; init; }
 
-    /// <summary>Whether somebody has got something of it already.</summary>
-    public bool Trapped { get; set; }
+    /// <summary>What somebody has got of it already: each thing is there once.</summary>
+    public HashSet<int> Taken { get; } = [];
 
     internal MonsterSheet Sheet(MonsterGroup group) => new(Id, Kind.Id, Level, group.Id)
     {
@@ -32,6 +32,7 @@ public sealed class WorldMonster(long id, Monster kind, int level, Place place)
 public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldMonster> monsters)
 {
     public long Id { get; } = id;
+    internal long LivingId { get; set; }
     public IReadOnlyList<WorldMonster> Monsters { get; } = monsters;
 
     /// <summary>What it is all worth to those who beat it.</summary>
