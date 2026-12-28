@@ -211,6 +211,34 @@ public sealed class QuestTests : IAsyncLifetime
         var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
         Assert.Contains(4103, book.ByArriving[exit.World]);
         Assert.DoesNotContain(4074, book.ByArriving[exit.World]);
+        // Residents run before arrival objectives on the first visit.
+        var training = Assert.Single(people.Snares, s => s.World == exit.World && s.Arriving);
+        Assert.DoesNotContain("4103", training.When);
+    }
+
+    [Fact]
+    public void Bologno_requires_the_reserve_then_the_cellar_then_a_report()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var elements = new WorldElements(folder);
+        var doors = Teleporter.All(folder);
+        var outside = elements.Of(527)[23030];
+        var reserve = Assert.Single(doors[int.Parse(outside.Parameter)].Exits);
+        Assert.DoesNotContain(4079, book.ByWorld[527]);
+        Assert.DoesNotContain(4140, book.ByWorld[527]);
+        Assert.Contains(4079, book.ByArriving[reserve.World]);
+        var stairs = elements.Of(reserve.World)[23180];
+        var cellar = Assert.Single(doors[int.Parse(stairs.Parameter)].Exits);
+        var rats = Assert.Single(people.Snares, s => s.When.Contains("IsAchievementRunning(2016)"));
+        Assert.True(rats.Arriving);
+        Assert.Equal(((long)cellar.World, cellar.X, cellar.Y), (rats.World, rats.X, rats.Y));
+        Assert.True(Math.Abs(reserve.Y - rats.Y) > rats.Reach);
+        Assert.Contains(4084, rats.Deed.Won!.Goals);
+        Assert.Equal(4140, book.Content.Ends[6541]);
+        Assert.Contains(4077, people.Deeds[6541].Goals);
     }
 
     [Fact]

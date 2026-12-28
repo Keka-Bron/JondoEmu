@@ -158,6 +158,18 @@ QA96 v6–8. Le simple fait de parler à Melmac terminait Une monture ? et valid
 
 QA97 v5–11, reprise avant la rencontre. Aucun des trois journaux ne valide la quête à l’ouverture. Montrer le permis termine 2013 pour les trois et les deux répliques suivantes restent lisibles. Après la dernière réponse, les trois journaux attendent encore l’entrée. Le franchissement du portail valide 4103 pour les trois. Un déplacement dans l’enclos lance le dressage avec Alizane seule. La variante 5594 est couverte par le contrôle de configuration uniquement.
 
+## Dressage de la Dragodinde — 28 décembre
+
+QA97, session locale 20261228-194624-29436. Après le premier échec (v44), le groupe se retrouve devant le portail avec l’entrée validée et la capture en attente. En rentrant à nouveau, Alizane combat seule (v47). Après Entrave et Harnachement (v58–60), la Dragodinde la repousse et s’enfuit. Alizane lance Apaisement, rejoint la cible (v66) et la capture au tour 13. L’écran de victoire v67 présente une seule combattante et les trois notifications de fin de « Hiiihaaa ! ». La sauvegarde des trois personnages confirme l’objectif 4074 et la quête 2014. De retour chez Melmac, la réponse 6492 lance « Recherches et Apprentissage » pour tous les trois (v69–75).
+
+La condition de lancement attendait la validation de 4103 alors que le serveur traite cet objectif après les rencontres. Le monde de l'enclos et la quête active suffisent. En reprenant la sauvegarde avant le portail (QA99, 20261228-202226-44332, v2-4), le premier passage lance directement le dressage solo. Les trois personnages obtiennent 4103 sans mouvement dans l'enclos.
+
+## La réserve de Bologno — 28 décembre
+
+Avant correction, la prise de « Rôti de Dragodinde ? » validait déjà l’entrée au port. Un pas en (19, −32) déclenchait les rats dehors (QA97, v87). Le client indique la porte 23030 vers le monde 891, puis l’escalier 23180 vers (−11, −159) dans ce même monde. L’objectif 4079 est désormais lié à l’entrée dans le bâtiment, le combat à l’arrivée en bas de l’escalier et le retour 4140 à la réponse 6541 du chef.
+
+QA98, session 20261228-201440-41244. Même dialogue et même pas au port sans validation ni combat (v8–11). Entrée dans la cuisine et validation de 4079 (v12), descente et placement dans la réserve (v13–14), victoire sur trois Rats de Réserve en deux tours (v21). Seuls 4079 et 4084 sont validés à la sortie (v23–24). La réponse au chef déclenche les trois notifications de fin et la remise du livre (v25–26). Les trois sauvegardes portent la fin de 2016 et l’objectif 4077 de « Recherches et Apprentissage ». Le nombre de rats est celui du scénario existant, sans confirmation indépendante de la composition officielle.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
