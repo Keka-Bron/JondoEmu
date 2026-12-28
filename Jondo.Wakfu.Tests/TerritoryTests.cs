@@ -285,6 +285,41 @@ public sealed class TerritoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_empty_territory_starts_its_event_and_keeps_the_deadline_between_visits()
+    {
+        if (MapTests.Client is null)
+            return;
+        await _server.DisposeAsync();
+        var clock = new LaterClock();
+        Begin(clock);
+        var place = _territories.Of(527).Single(x => x.Protector.Id == 300).Ground.First();
+        long id = Add(FakeAccounts.Staff, "Quenaris", 0, place);
+
+        async Task<(int Event, int Seconds, long Began)> VisitAsync()
+        {
+            using var visitor = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
+            WireReader message = await visitor.WaitForAsync("TerritoryChallenge");
+            Assert.Equal((byte)ChallengeState.Running, message.Byte());
+            int challenge = message.Int(), seconds = message.Int();
+            message.Int();
+            long began = message.Long();
+            Assert.Equal(300, message.Int());
+            return (challenge, seconds, began);
+        }
+
+        clock.Later += TimeSpan.FromSeconds(35);
+        await Task.Delay(2100); // Let the server tick with nobody connected.
+        long beforeArrival = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        var first = await VisitAsync();
+        Assert.True(first.Began < beforeArrival);
+        await Task.Delay(2100);
+        clock.Later += TimeSpan.FromSeconds(10);
+        var next = await VisitAsync();
+        Assert.Equal((first.Event, first.Began), (next.Event, next.Began));
+        Assert.InRange(next.Seconds, 1, first.Seconds - 10);
+    }
+
+    [Fact]
     public async Task A_player_below_the_territory_level_is_told_when_to_check_again()
     {
         if (MapTests.Client is null)

@@ -11,8 +11,8 @@ using Jondo.Wakfu.Server.Nations;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>
-/// The challenges of the territories: while there is somebody in one, a challenge of its own list comes up every few
-/// minutes, for each on its own, for the first, for the best or for all together.
+/// Territory events rotate independently of visits. Materialize their creatures and
+/// resources on the first visit and retain the same population and scores until expiry.
 /// </summary>
 public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, IWakfuLands lands) : IAsyncDisposable
 {
@@ -72,6 +72,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public HashSet<MonsterGroup> Left { get; } = [];
         public HashSet<GrowingResource> Resources { get; } = [];
         public int SpawnedResources { get; set; }
+        public bool Spawned { get; set; }
         public Dictionary<int, DateTimeOffset> Timers { get; init; } = [];
     }
 
@@ -107,12 +108,28 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
-        handlers["ChallengeRequest"] = (client, _) => _where.GetValueOrDefault(client) is { } zone ? TellAsync(zone, client) : Task.CompletedTask;
+        handlers["ChallengeRequest"] = async (client, _) =>
+        {
+            await _gate.WaitAsync(_stop.Token);
+            try
+            {
+                if (_where.TryGetValue(client, out Zone? zone))
+                    await TellAsync(zone, client);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        };
 
     public void UseClient(string clientFolder, string contentFolder, Territories territories, ResourceFields fields)
     {
         (_territories, _fields) = (territories, fields);
         (_all, _lists, _groups) = (Challenge.All(clientFolder), Challenge.Lists(clientFolder), Challenge.GroupsIn(contentFolder));
+        // A territory owns the event, even when its last visitor enters a dungeon.
+        foreach (var (_, protector) in territories.All)
+            if (_lists.ContainsKey(protector.Challenges))
+                ZoneOf(protector);
         _looking = LookAsync();
     }
 
@@ -166,26 +183,27 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             return;
         }
 
-        if (now.Inside.Count == 0 && now.Now is null && now.Until < clock.GetUtcNow() + First)
-            now.Until = clock.GetUtcNow() + First;
         now.Inside.Add(client);
         _where[client] = now;
-        await TellAsync(now, client);
+        if (now.Now is { } active && now.Until > clock.GetUtcNow() && !now.Spawned)
+            await SpawnAsync(now, active);
+        else if (now.Until > clock.GetUtcNow())
+            await TellAsync(now, client);
     }
 
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))
-            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id) };
+            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id), Until = clock.GetUtcNow() + First };
         return zone;
     }
 
     private async Task MindAsync(Zone zone)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (zone.Now is not null && (now >= zone.Until || zone.Inside.Count == 0))
+        if (zone.Now is not null && now >= zone.Until)
             await EndAsync(zone);
-        else if (zone.Now is null && now >= zone.Until && zone.Inside.Count > 0)
+        else if (zone.Now is null && now >= zone.Until)
             await BeginAsync(zone);
     }
 
@@ -215,7 +233,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             return Ready(zone.Timers, breed, clock.GetUtcNow()) && NaturalSpawn(entry.When, breed, population.Monsters.CountIn(_territories.LandOf(zone.Protector), breed));
         }
         Challenge? One(Challenge[] some) => some.Length == 0 ? null : some[_dice.Next(some.Length)];
-        if (_lists.TryGetValue(zone.Protector.Rares, out var rares)
+        if (zone.Inside.Count > 0 && _lists.TryGetValue(zone.Protector.Rares, out var rares)
             && One([.. rares.Where(ReadyForRare).Select(entry => _all[entry.Challenge])]) is { } rare)
             return rare;
         Challenge[] bought = [.. Bought(zone.Protector.Id).Select(id => _all.GetValueOrDefault(id)).OfType<Challenge>().Where(each => CanBe(each) && MayOffer(each, "", Current) && zone.Inside.Any(client => Suits(each, client)))];
@@ -226,7 +244,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                                where challenge is not null && challenge.Kind != ChallengeKind.Archmonster
                                    && MayOffer(challenge, entry.When.Trim(), Current) && CanBe(challenge)
                                select challenge];
-        Challenge[] suited = [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
+        Challenge[] suited = zone.Inside.Count == 0 ? usual : [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
         return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }
 
@@ -254,7 +272,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     private async Task BeginAsync(Zone zone)
     {
-        if (Choose(zone) is not { } challenge || _territories is not { } territories || population.Monsters is not { } monsters || _fields is not { } fields)
+        if (Choose(zone) is not { } challenge)
         {
             zone.Until = clock.GetUtcNow() + Between;
             foreach (var client in zone.Inside)
@@ -264,6 +282,17 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
         (zone.Now, zone.Last, zone.Began, zone.Until, zone.All) = (challenge, challenge.Id, clock.GetUtcNow(), clock.GetUtcNow() + challenge.Lasts, new Score());
         zone.Scores.Clear();
+        zone.Spawned = false;
+        // The schedule runs worldwide. Only load map cells when a player can see the event.
+        if (zone.Inside.Count != 0)
+            await SpawnAsync(zone, challenge);
+    }
+
+    private async Task SpawnAsync(Zone zone, Challenge challenge)
+    {
+        if (_territories is not { } territories || population.Monsters is not { } monsters || _fields is not { } fields)
+            return;
+        zone.Spawned = true;
         long world = territories.LandOf(zone.Protector).World;
         IReadOnlyList<Place> ground = territories.Of(world).FirstOrDefault(each => each.Protector.Id == zone.Protector.Id).Ground ?? [];
         zone.Resources.Clear();
@@ -308,6 +337,12 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private async Task EndAsync(Zone zone)
     {
         Challenge challenge = zone.Now!;
+        if (!zone.Spawned)
+        {
+            zone.Now = null;
+            zone.Until = clock.GetUtcNow() + Between;
+            return;
+        }
         var some = Players(zone.Inside).Where(p => zone.Scores.ContainsKey(p.Character.Id))
             .Select(p => (p.Client, p.Character, Score: zone.Scores[p.Character.Id])).ToArray();
         if (challenge.Rivalry == Rivalry.Competitive)
@@ -530,7 +565,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private async Task TellAsync(Zone zone, WakfuConnection client)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (zone.Now is { } challenge && !ScoreOf(zone, client).Won)
+        if (zone.Now is { } challenge && zone.Until > now && Suits(challenge, client) && !ScoreOf(zone, client).Won)
         {
             await SendAsync(client, new TerritoryChallenge(ChallengeState.Running, challenge.Id, zone.Until - now, zone.Began, zone.Protector.Id)
             {
