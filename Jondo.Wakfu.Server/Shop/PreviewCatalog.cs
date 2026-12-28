@@ -16,6 +16,8 @@ public static partial class PreviewCatalog
     internal sealed record Category(string Id, string Name, string[] Keys);
     internal sealed record Offer(string Key, string Name, int? ListedPrice, decimal? Euros, int Item = 0, int Quantity = 1)
     {
+        // Shopi exposes a numeric string for completion events, separate from the catalog key.
+        public string Id => (FirstArticle + Array.IndexOf(Offers, this)).ToString(System.Globalization.CultureInfo.InvariantCulture);
         // Currency reloads use the native free checkout only in the isolated PTS economy.
         public int Reload => Key switch { "og0" => 1000, "og1" => 6000, "og2" => 13000, "og3" => 28000, "og4" => 47000, _ => 0 };
         public int? Ogrines => Reload > 0 ? 0 : ListedPrice;
@@ -70,6 +72,11 @@ public static partial class PreviewCatalog
         };
     }
 
+    private const int FirstArticle = 100000;
+    internal static Offer? ById(string? id) =>
+        int.TryParse(id, out int number) && number >= FirstArticle && number - FirstArticle < Offers.Length &&
+        Offers[number - FirstArticle].Id == id ? Offers[number - FirstArticle] : null;
+
     internal static Offer? Find(string? key) => Offers.FirstOrDefault(x => x.Key == key);
 
     private static object Reference(Offer offer, int item, string? address)
@@ -78,12 +85,29 @@ public static partial class PreviewCatalog
         string name = offer.Name;
         object[] images = address == null ? [] : [new { key = "GALLERY", uri = $"{address}/pts/art/{offer.Key}.png" }];
         if (item == 0)
-            return new { discriminator = "ClassicReference", classic_reference = new { id = offer.Key, name, description = name, images } };
+            return new { discriminator = "ClassicReference", classic_reference = new { id = offer.Id, name, description = name, images } };
         return new { discriminator = "GameActionReference", game_action_reference = new
         {
             id, name, description = name, images,
             definition = new { id, actions = new[] { new { discriminator = "WakfuItemAction", wakfu_item_action = new { item_id = id } } } },
         } };
+    }
+
+    private static IEnumerable<object> References(Offer offer, string? address)
+    {
+        int line = 0;
+        foreach (var item in offer.Contents)
+            yield return new { line_number = ++line, quantity = item[1], reference = Reference(offer, item[0], address) };
+        // The native wallet adds SingleReference.quantity after a successful purchase.
+        if (offer.Bonus > 0)
+            yield return new
+            {
+                line_number = ++line, quantity = offer.Bonus,
+                reference = new { discriminator = "OgrineReference", ogrine_reference = new
+                    { id = "OGR", name = "Ogrines", description = "Ogrines", images = Array.Empty<object>() } },
+            };
+        if (line == 0)
+            yield return new { line_number = 1, quantity = 1, reference = Reference(offer, 0, address) };
     }
 
     internal static object Article(Offer offer, string? address, bool chosen = false)
@@ -103,16 +127,13 @@ public static partial class PreviewCatalog
         object[] media = address == null ? [] : [new { discriminator = "MediaImage", media_image = new {
             type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}.png" } } }];
         if (chosen)
-            return new { id = offer.Key, name = offer.DisplayName, media, chosen_references = empty, payment_modes = prices,
+            return new { id = offer.Id, name = offer.DisplayName, media, chosen_references = empty, payment_modes = prices,
                 promotions = empty, max_quantity = 1 };
         return new
         {
-            id = offer.Key, key = offer.Key, name = offer.DisplayName, type = "CLASSIC",
+            id = offer.Id, key = offer.Key, name = offer.DisplayName, type = "CLASSIC",
             description = label, short_description = label, subtitle = label, media,
-            single_references = offer.Contents.DefaultIfEmpty(new[] { 0, 1 }).Select((line, i) => new
-            {
-                line_number = i + 1, quantity = line[1], reference = Reference(offer, line[0], address),
-            }),
+            single_references = References(offer, address),
             choosable_references = empty, payment_modes = prices,
             promotions = empty, notices = empty, metadata = empty, purchase_alone = true, max_quantity = 1,
         };

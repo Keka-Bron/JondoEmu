@@ -23,7 +23,10 @@ public sealed class PreviewCatalogTests
                 Assert.InRange(page.GetArrayLength(), 1, 12);
                 foreach (var article in page.EnumerateArray())
                 {
-                    Assert.True(category.Add(article.GetProperty("id").GetString()!));
+                    var offer = PreviewCatalog.ById(article.GetProperty("id").GetString());
+                    Assert.NotNull(offer);
+                    Assert.Equal(offer.Key, article.GetProperty("key").GetString());
+                    Assert.True(category.Add(offer.Key));
                     Assert.NotEmpty(article.GetProperty("payment_modes").EnumerateArray());
                     var media = article.GetProperty("media")[0].GetProperty("media_image");
                     Assert.Equal("GALLERY", media.GetProperty("type").GetString());
@@ -31,18 +34,25 @@ public sealed class PreviewCatalogTests
                     // The client filters out offers without a reference, even in preview mode.
                     var lines = article.GetProperty("single_references");
                     Assert.NotEmpty(lines.EnumerateArray());
+                    int credit = 0;
                     foreach (var line in lines.EnumerateArray())
                     {
                         Assert.True(line.GetProperty("quantity").GetInt32() > 0);
                         var reference = line.GetProperty("reference");
                         if (reference.GetProperty("discriminator").GetString() == "ClassicReference")
                             Assert.Equal(article.GetProperty("id").GetString(), reference.GetProperty("classic_reference").GetProperty("id").GetString());
+                        else if (reference.GetProperty("discriminator").GetString() == "OgrineReference")
+                        {
+                            Assert.Equal("OGR", reference.GetProperty("ogrine_reference").GetProperty("id").GetString());
+                            credit += line.GetProperty("quantity").GetInt32();
+                        }
                         else
                         {
                             var action = reference.GetProperty("game_action_reference").GetProperty("definition").GetProperty("actions")[0];
                             Assert.True(int.Parse(action.GetProperty("wakfu_item_action").GetProperty("item_id").GetString()!) > 0);
                         }
                     }
+                    Assert.Equal(offer.Bonus, credit);
                 }
             }
             keys.UnionWith(category);
@@ -85,9 +95,10 @@ public sealed class PreviewCatalogTests
         string key = "pts-" + new string('A', 48);
         http.DefaultRequestHeaders.Authorization = new("Bearer", key);
         const string prefix = "/fr/shops/wakfu_ingame/";
-        using var cart = await http.PostAsync(prefix + "carts", new StringContent("""
-            {"cart_details":[{"cart_detail_classic_request":{"article_id":"storage4","quantity":1}}]}
-            """));
+        using var cart = await http.PostAsync(prefix + "carts", new StringContent(JsonSerializer.Serialize(new
+        {
+            cart_details = new[] { new { cart_detail_classic_request = new { article_id = PreviewCatalog.Find("storage4")!.Id, quantity = 1 } } },
+        })));
         using var data = JsonDocument.Parse(await cart.Content.ReadAsStringAsync());
         string ticket = data.RootElement.GetProperty("id").GetString()!;
         string path = prefix + "payment/providers/ankama/types/ogrine:create-payment";
@@ -113,7 +124,7 @@ public sealed class PreviewCatalogTests
         string key = "pts-" + new string('B', 48);
         var body = JsonSerializer.SerializeToElement(new
         {
-            cart_details = new[] { new { cart_detail_classic_request = new { article_id = "og1", quantity = 1 } } },
+            cart_details = new[] { new { cart_detail_classic_request = new { article_id = PreviewCatalog.Find("og1")!.Id, quantity = 1 } } },
         });
         for (int i = 0; i < 130; i++)
         {

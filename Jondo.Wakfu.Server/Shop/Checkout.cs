@@ -30,7 +30,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
                 !body.TryGetProperty("cart_details", out var details) || details.ValueKind != JsonValueKind.Array ||
                 details.GetArrayLength() != 1 || !details[0].TryGetProperty("cart_detail_classic_request", out var line) ||
                 line.GetProperty("quantity").GetInt32() != 1 ||
-                PreviewCatalog.Find(line.GetProperty("article_id").GetString()) is not { Ogrines: not null } offer)
+                PreviewCatalog.ById(line.GetProperty("article_id").GetString()) is not { Ogrines: not null } offer)
                 return null;
             string id = Guid.NewGuid().ToString("N");
             _pending[id] = new(key, offer, DateTime.UtcNow.AddMinutes(10));
@@ -61,7 +61,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
                         amount, original_amount = amount, currency = "OGR", payment_mode_id = "OG" } };
                 cart.Ordered = true;
                 return JsonSerializer.Serialize(new { id = ticket, type = "CLI", creation_date = DateTimeOffset.UtcNow,
-                    codes = empty, payment, order_details = new[] { new { article_id = cart.Offer.Key,
+                    codes = empty, payment, order_details = new[] { new { article_id = cart.Offer.Id,
                         article_name = cart.Offer.Name, quantity = 1, media = empty, amount, original_amount = amount,
                         chosen_references = empty } } });
             }
