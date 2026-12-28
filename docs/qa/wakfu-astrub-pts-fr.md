@@ -94,6 +94,16 @@ Sur la copie de test en difficulté normale, les trois Iops gagnent les deux pre
 
 À Piou Lahoupe, avec les sacs pleins, chaque nouvelle tentative de marche répétait la confirmation d’abandon alors que la base n’avait plus rien en attente. Sur une copie isolée de la sauvegarde, un bec a été replacé dans l’inventaire temporaire. Après correction, une seule confirmation ferme la fenêtre et deux déplacements successifs sont acceptés. Le test de débordement vérifie que seules les 100 piles visibles sont retirées avant la présentation de la 101ᵉ.
 
+## Cimetière, crypte et Caveau Relevé
+
+Sur le client installé en français, muet et hors du bureau interactif, Alizane, Belliane et Liorane ont échangé chacune 30 jetons contre une Plume Royale, puis vaincu les trois groupes du Caveau Relevé, dont Morfor en sept tours. L’objectif 6193 était coché sur les trois journaux. Aucune corne n’est tombée sur ce passage.
+
+Le trajet vers le Père Lachaise déclenchait 2160 sans dialogue. Sur une copie antérieure à la quête, le passage et les deux premières réponses ont laissé les trois journaux intacts. La réponse 15262 a lancé Piste Chaotique pour les trois. La découverte de la tombe a ensuite débloqué 2161. Le dialogue 3621 du pêcheur Andy Ago remplace celui du gardien qui lui avait été attribué.
+
+Avant correction, la crypte était vide et son entrée validait 4280. Sur la copie ayant déjà vaincu Morfor, l’entrée a laissé cet objectif en attente. Victoires en une puis deux manches, reconnexion dans la galerie, ouverture de la troisième salle, attaque du Fourbe par l’action 1387. Les plantes ont résisté et infligé des dégâts. Vaincre le Fourbe a ouvert le raccourci et validé 4280. Après la sortie, seule la dernière réponse du rapport au gardien a terminé 2161 pour les trois personnages.
+
+Le scénario client 1724 donne les trois combats et distingue l’ancienne cinématique des égouts. Les compositions et emplacements des groupes restent une reconstitution. Les fiches client et le [guide de MethodWakfu](https://www.youtube.com/watch?v=M2xF19svNro) identifient les plantes, et [WakfuLabs](https://wakfulabs.com/quests/astrub-quetes-secondaires/) situe les objectifs. Les sauvegardes déjà créditées de 4280 conservent cet acquis.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

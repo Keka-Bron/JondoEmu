@@ -259,6 +259,16 @@ public sealed partial class FightHandler(
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
         _fights.TryGetValue(client, out Fight? fight) ? what(fight) : Task.CompletedTask;
 
+    // The scythe and the summoner use a scenario action instead of FightAttackRequest.
+    internal async Task<bool> TryCryptAttackAsync(WakfuConnection client, long target, long action)
+    {
+        if (client.Character?.Place.World != 889 || population.Monsters?.OfActor(target) is not { Area: { World: 889, Staged: true } } group
+            || !group.Monsters.Any(m => m.Id == target && m.Kind.Actions.Any(a => a.Id == action && a.Kind == 1)))
+            return false;
+        await AttackAsync(client, target);
+        return true;
+    }
+
     internal async Task AttackAsync(WakfuConnection client, long target)
     {
         if (client.Character is not { } character || IsFighting(client) || IsDead(client)

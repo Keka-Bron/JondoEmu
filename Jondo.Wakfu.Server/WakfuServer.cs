@@ -534,7 +534,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _battles.CollectedAsync(client, resource);
             await _lands.CollectAsync(client, resource);
         };
-        _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
+        _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action)
+            || await _fights.TryCryptAttackAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;

@@ -116,6 +116,11 @@ public sealed partial class Fight
     public int Id { get; }
     public Action<string> Log { private get; init; } = _ => { };
     public Arena Arena { get; }
+
+    // The guardian plants fire at players but are not kill targets. Defeat their summoner.
+    private bool IsCryptGuardian(Fighter fighter) => Arena.World == 889 && fighter.Team == 1
+        && fighter.Who is { Kind: ActorKind.Monster, Breed: 3510 }
+        && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
@@ -1110,7 +1115,7 @@ public sealed partial class Fight
             return true;
         }
 
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null);
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null && !IsCryptGuardian(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without

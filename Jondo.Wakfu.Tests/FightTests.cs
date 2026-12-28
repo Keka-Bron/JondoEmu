@@ -35,6 +35,27 @@ public sealed class FightTests
         });
 
     [Fact]
+    public async Task Crypt_guardians_are_not_damage_or_victory_targets()
+    {
+        var clock = new HandClock();
+        var ended = new TaskCompletionSource<FightResult>();
+        var fight = new Fight(7, new Arena(new Place(889, 0, 0, 0), null), [Beast(-1, 0, 100, Bite)],
+            [Beast(-2, 1, 5) with { Breed = 3511 }, Beast(-3, 5, 5) with { Breed = 3510, MovementPoints = 0 }],
+            clock, result => { ended.SetResult(result); return Task.CompletedTask; });
+        var player = fight.Fighters[0];
+        var plant = fight.Fighters[2];
+        Assert.Equal(0, fight.Hurt(player, plant, Bite.Effects[0], 50, new Happening(new HashSet<int>(), player, plant)));
+        fight.Kill(player, plant, Bite.Effects[0]);
+        Assert.Equal(5, plant.Health);
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        var result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([-1L], result.Winners.Select(each => each.Id));
+        Assert.False(fight.Fighters[1].Alive);
+        Assert.True(plant.Alive);
+    }
+
+    [Fact]
     public async Task A_passive_can_ask_for_the_current_turn_before_the_first_fighter()
     {
         var clock = new HandClock();
