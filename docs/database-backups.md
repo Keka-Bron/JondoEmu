@@ -11,6 +11,7 @@ Backup sets live under `bases/backups/` in UTC timestamp directories:
 bases/backups/20260827-123456-789/
   auth.db
   world.db
+  wakfu.db
   manifest.json
 ```
 
@@ -30,9 +31,10 @@ new set has been verified and published. Temporary directories never count as va
 To restore while the server is stopped:
 
 1. choose a timestamp directory whose `manifest.json` lists `quickCheck` as `ok`;
-2. keep the current `bases/auth.db` and `bases/world.db` somewhere recoverable;
+2. keep the current `bases/auth.db`, `bases/world.db` and `bases/wakfu.db` somewhere recoverable;
 3. **delete `bases/*.db-wal` and `bases/*.db-shm`**, see below;
-4. copy both database files from that same backup set into `bases/`;
+4. copy the database files from that same backup set into `bases/` (a second version of the game keeps
+   `auth.db` and `wakfu.db` in the folder that its `bases/accounts.path` names);
 5. start the server and confirm the database initialization log.
 
 Step 3 is the one that is easy to skip and expensive to skip. The databases run in WAL mode, so a

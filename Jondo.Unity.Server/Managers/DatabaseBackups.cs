@@ -25,7 +25,7 @@ namespace Jondo.Unity.Server
 
         public static Result? CreateBeforeMigration()
         {
-            var databases = new[] { Paths.AuthDb, Paths.WorldDb }
+            var databases = new[] { Paths.AuthDb, Paths.WorldDb, Paths.WakfuDb }
                 .Where(File.Exists)
                 .ToArray();
             if (databases.Length == 0)

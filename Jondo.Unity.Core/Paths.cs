@@ -70,6 +70,13 @@ namespace Jondo.Unity.Launcher
         public static string AuthDb => SharedAccounts ?? ResolveWritable("auth.db", DatabaseFolder);
 
         /// <summary>
+        /// The Wakfu players, beside the accounts and so shared like them: any version's server plays that client, and
+        /// whoever comes in has to find the same characters whichever is open.
+        /// </summary>
+        public static string WakfuDb => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(AuthDb))!, "wakfu.db");
+        public static string WakfuConnectionString => "Data Source=" + WakfuDb.Replace('\\', '/');
+
+        /// <summary>
         /// The name of the file, beside the databases, that says where another installation's accounts are.
         /// </summary>
         /// <remarks>

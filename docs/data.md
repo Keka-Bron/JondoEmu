@@ -228,6 +228,14 @@ remain intact. Resolve the offending row on a copy before retrying. To downgrade
 upgrade, stop the server and restore the verified **pre-upgrade backup set** before starting the
 older binary; this also rolls back any gameplay changes made since the backup.
 
+### `wakfu.db` — the Wakfu players
+
+Beside `auth.db` and shared like it by every installed version, since the server of any of them plays the Wakfu
+client. Until 1.1.1 these tables were in the `world.db` of each version, so who opened another server found other
+characters. On its first start each version brings its own there (`WakfuMove`): the first world as it is, and the
+players of a second joined to it with new numbers (a name that is taken gets a letter behind). The old tables stay
+in `world.db`, untouched and unused.
+
 ### `auth.db` — 16,384 bytes, 1 table
 
 Created from nothing on first run; it is not shipped. One table:
