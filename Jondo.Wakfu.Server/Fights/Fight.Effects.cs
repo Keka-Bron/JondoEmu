@@ -77,6 +77,7 @@ public sealed partial class Fight
         hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
         if (hit.Blocked)
             amount = Blow.AfterBlock(amount);
+        amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         if (taken > 0)
             Show(caster, target, effect, taken);
@@ -285,7 +286,7 @@ public sealed partial class Fight
         if (who.CarriedBy is not null || ResistsMovement(who, through))
             return false;
         (int x, int y) = EffectArea.Step(way);
-        return Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next && Arena.Around(who.Cell).Contains(next) && IsFree(next);
+        return Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next && Arena.Around(who.Cell).Contains(next) && HasRoom(who, next);
     }
 
     /// <summary>Pushes somebody away from another, or pulls it closer with a number below zero, until something is in the way.</summary>
@@ -305,7 +306,7 @@ public sealed partial class Fight
         if (cells <= 0 || who.CarriedBy is not null || ResistsMovement(who, through) || Slide(from, who, effect, cells, way, stop, through) == 0)
             return false;
         (int x, int y) = EffectArea.Step(way);
-        inTheWay = Arena.At(who.Cell.X + x, who.Cell.Y + y) is { } next ? StandingAt(next) : null;
+        inTheWay = who.Body(who.Cell).Select(cell => Arena.At(cell.X + x, cell.Y + y)).OfType<Cell>().Select(StandingAt).FirstOrDefault(each => each is not null && each != who);
         return true;
     }
 
@@ -333,7 +334,7 @@ public sealed partial class Fight
             bool crossing = false;
             Cell? Following(Cell origin)
             {
-                return origin != stop && Arena.At(origin.X + x, origin.Y + y) is { } found && Arena.Around(origin).Contains(found) && IsFree(found) ? found : null;
+                return origin != stop && Arena.At(origin.X + x, origin.Y + y) is { } found && Arena.Around(origin).Contains(found) && HasRoom(who, found) ? found : null;
             }
             while (path.Count < most && Following(at) is { } step)
             {
@@ -370,7 +371,7 @@ public sealed partial class Fight
     /// <param name="taken">Whether it goes there though somebody is on it: two of them change places like that.</param>
     internal bool Teleport(Fighter caster, Fighter who, Cell cell, SpellEffect effect, bool taken = false, bool through = false)
     {
-        if ((!taken && !IsFree(cell)) || caster != who && ResistsMovement(who, through))
+        if ((!taken && !HasRoom(who, cell)) || caster != who && ResistsMovement(who, through))
             return false;
         PutDown(who.CarriedBy);
         Cell before = who.Cell;
@@ -383,7 +384,8 @@ public sealed partial class Fight
     internal bool Swap(Fighter caster, Fighter other, SpellEffect effect, bool through = false)
     {
         if (caster == other || caster.CarriedBy is not null || other.CarriedBy is not null
-            || ResistsMovement(caster, through) || ResistsMovement(other, through))
+            || ResistsMovement(caster, through) || ResistsMovement(other, through)
+            || caster.Radius != other.Radius && !(HasRoom(caster, other.Cell, other) && HasRoom(other, caster.Cell, caster)))
             return false;
         (caster.Cell, other.Cell) = (other.Cell, caster.Cell);
         Tell(Of(caster, other, effect, 0) with { Lands = caster.Cell, OtherLands = other.Cell });

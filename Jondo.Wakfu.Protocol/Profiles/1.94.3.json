@@ -17,6 +17,7 @@
     "FighterTurnStart": { "opcode": 12133, "class": "cyP" },
     "FighterTurnEnd": { "opcode": 12174, "class": "cyQ" },
     "FighterMove": { "opcode": 13106, "class": "cyL" },
+    "FighterTurned": { "opcode": 13247, "class": "cyH" },
     "SpellCast": { "opcode": 12518, "class": "cyW" },
     "EffectExecution": { "opcode": 12545, "class": "cyT" },
     "EffectApplication": { "opcode": 13282, "class": "cyU" },

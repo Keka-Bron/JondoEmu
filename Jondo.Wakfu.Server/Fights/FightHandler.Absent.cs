@@ -43,7 +43,7 @@ public sealed partial class FightHandler
     /// <summary>A player, or one of its heroes, is played with something else than when it came to the fight.</summary>
     public Task RearmAsync(WakfuConnection client, long who) => client.Character is not { } character || Challengers is not { } challengers
         || FollowersOf(client).Prepend(challengers.Of(character, client, client.Builds)).FirstOrDefault(each => each.Id == who) is not { } now ? Task.CompletedTask
-        : In(client, fight => fight.RearmAsync(client, now));
+        : In(client, fight => fight.RearmAsync(client, now.IsPlayer ? challengers.With(now, fight.Against?.Ordeal.OwnStates ?? []) : now));
 
     private async Task GiveUpLaterAsync(WakfuConnection client)
     {

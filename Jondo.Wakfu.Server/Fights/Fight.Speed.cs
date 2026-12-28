@@ -42,7 +42,7 @@ public sealed partial class Fight
     private void OfferBonus(Fighter fighter)
     {
         if (_speed.GetValueOrDefault(fighter.Id).Chooses)
-            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)OneTurn.TotalMilliseconds), only: fighter.Who.Client);
+            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)_turnTime.TotalMilliseconds), only: fighter.Who.Client);
     }
 
     /// <param name="bonus">The one it takes, or <see cref="SpeedBonusTaken.None"/>.</param>

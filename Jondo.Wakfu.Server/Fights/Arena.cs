@@ -4,14 +4,14 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>The ground of a fight: the cells around where it broke out that can be reached from there on foot.</summary>
-public sealed class Arena
+public sealed partial class Arena
 {
     /// <summary>How far from the middle it goes, each way.</summary>
     private const int Reach = 9;
     private const int Side = 2 * Reach + 1;
 
     /// <summary>How much somebody climbs or drops in one step.</summary>
-    private const int Climb = 2;
+    internal const int Climb = 2;
 
     private static readonly (int X, int Y)[] Ways = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
@@ -47,6 +47,11 @@ public sealed class Arena
             }
     }
 
+    /// <summary>The ground reached from a place, as far on every side of the middle between it and another one, when it is not too far.</summary>
+    public static Arena Between(Place from, Place other, WorldMaps? maps, Func<int, int, bool>? shut = null) =>
+        Math.Max(Math.Abs(from.X - other.X), Math.Abs(from.Y - other.Y)) < 2 * Reach
+            ? new Arena(from, maps, centre: ((from.X + other.X) / 2, (from.Y + other.Y) / 2), shut: shut) : new Arena(from, maps, shut: shut);
+
     public long World { get; }
 
     public int Count => _ground.Count;
@@ -80,14 +85,21 @@ public sealed class Arena
 
     public static int Distance(Cell one, Cell other) => Math.Abs(one.X - other.X) + Math.Abs(one.Y - other.Y);
 
+    /// <param name="bodies">How far the bodies on both ends go from their cells: it is counted between their edges.</param>
+    public static int Distance(Cell one, Cell other, int bodies) =>
+        Math.Max(0, Math.Abs(one.X - other.X) - bodies) + Math.Max(0, Math.Abs(one.Y - other.Y) - bodies);
+
     /// <summary>The shortest way between two cells round the taken ones, both ends in it; null when there is none.</summary>
-    public IReadOnlyList<Cell>? Way(Cell from, Cell to, Func<Cell, bool> taken)
+    public IReadOnlyList<Cell>? Way(Cell from, Cell to, Func<Cell, bool> taken) => Way(from, cell => cell == to, taken);
+
+    /// <summary>The shortest way from a cell to the first one that will do.</summary>
+    public IReadOnlyList<Cell>? Way(Cell from, Func<Cell, bool> arrives, Func<Cell, bool> taken)
     {
         Dictionary<Cell, Cell> before = new() { [from] = from };
         Queue<Cell> left = new([from]);
         while (left.TryDequeue(out Cell cell))
         {
-            if (cell == to)
+            if (arrives(cell))
             {
                 List<Cell> way = [cell];
                 while (cell != from)

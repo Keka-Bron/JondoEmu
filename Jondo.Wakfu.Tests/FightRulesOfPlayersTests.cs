@@ -1,0 +1,291 @@
+using System.Net;
+using System.Net.Sockets;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+using Xunit;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What a player has of a fight besides its blows: its time, where it starts, where it looks, and its dial.</summary>
+public sealed class FightRulesOfPlayersTests : IAsyncLifetime
+{
+    private readonly List<IToClient> _told = [];
+    private readonly HandClock _clock = new();
+    private TcpListener _door = null!;
+    private TcpClient _far = null!;
+    private WakfuConnection _player = null!;
+
+    public async Task InitializeAsync()
+    {
+        _door = new TcpListener(IPAddress.Loopback, 0);
+        _door.Start();
+        _far = new TcpClient();
+        Task<TcpClient> comes = _door.AcceptTcpClientAsync();
+        await _far.ConnectAsync((IPEndPoint)_door.LocalEndpoint);
+        _player = new WakfuConnection(await comes, ProtocolProfile.For("1.94.3"));
+        _ = _far.GetStream().CopyToAsync(Stream.Null);
+    }
+
+    public Task DisposeAsync()
+    {
+        _far.Dispose();
+        _door.Stop();
+        return Task.CompletedTask;
+    }
+
+    private Challenger Me(int breed = 1) => new(1, ActorKind.Player, breed, 50, new Place(1, 0, 0, 0))
+    {
+        Client = _player, Health = 1000, ActionPoints = 12, MovementPoints = 6, WakfuPoints = 6, Initiative = 10,
+    };
+
+    private static Challenger Bag(int health = 1000) => new(-2, ActorKind.Monster, 1, 50, new Place(1, 3, 0, 0)) { Health = health };
+
+    private Fight Against(Challenger me, Challenger other, MonsterGroup? group = null) =>
+        new(1, new Arena(new Place(1, 0, 0, 0), null), [me], [other], _clock, _ => Task.CompletedTask)
+            { Lots = new Random(1), Overheard = _told.Add, Against = group, Burying = TimeSpan.Zero };
+
+    private long TurnOf(long who) => _told.OfType<FighterTurnStart>().Last(each => each.FighterId == who).Milliseconds;
+
+    /// <summary>The player ends its turn and its client shows all there is until the next one.</summary>
+    private async Task PassAsync(Fight fight)
+    {
+        await fight.PassAsync(_player);
+        for (int turn = 0; turn < 2; turn++)
+            await fight.ShownAsync(_player);
+    }
+
+    [Fact]
+    public async Task A_turn_is_longer_for_who_has_more_points_and_in_the_first_round_and_what_is_left_of_it_is_kept()
+    {
+        Fight fight = Against(Me(), Bag());
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        Assert.Equal(69_000, TurnOf(1));                 // 30, 30 more the first time and half a second for each of 18 points
+
+        _clock.Advance(TimeSpan.FromSeconds(57));
+        await PassAsync(fight);
+        Assert.Equal((2, 51_000), (fight.Round, TurnOf(1))); // 39 and the 12 that were left
+
+        _clock.Advance(TimeSpan.FromSeconds(51));        // all of it
+        await PassAsync(fight);
+        Assert.Equal((3, 39_000), (fight.Round, TurnOf(1)));
+
+        for (int round = 0; round < 5; round++)          // nothing used: there is a limit to what is kept
+            await PassAsync(fight);
+        Assert.Equal(129_000, TurnOf(1));
+    }
+
+    [Fact]
+    public async Task The_arrows_turn_a_fighter_while_it_takes_place_and_in_its_own_turn_only()
+    {
+        Fight fight = Against(Me(), Bag());
+        await fight.StartAsync();
+        Fighter me = fight.Fighters[0], bag = fight.Fighters[1];
+        await fight.FaceAsync(_player, me.Id, 3);
+        Assert.Equal(3, me.Direction);
+        await fight.ReadyAsync(_player, true);
+        await fight.FaceAsync(_player, me.Id, 5);
+        Assert.Equal(5, me.Direction);
+        Assert.Equal([3, 5], _told.OfType<FighterTurned>().Select(each => each.Direction));
+
+        int before = bag.Direction;
+        await fight.FaceAsync(_player, bag.Id, 3);       // not its own
+        await fight.FaceAsync(_player, me.Id, 2);        // nobody looks along a diagonal in a fight
+        me.Who = me.Who with { Properties = [FightProperty.CannotTurnItself] };
+        await fight.FaceAsync(_player, me.Id, 1);
+        Assert.Equal((5, before, 2), (me.Direction, bag.Direction, _told.OfType<FighterTurned>().Count()));
+    }
+
+    [Fact]
+    public void A_turn_of_the_body_is_read_and_told_as_the_client_does()
+    {
+        var asked = FightDirectionRequest.Read(new WireReader(new WireWriter().Long(7).Byte(5).ToArray()));
+        Assert.Equal((7L, 5), (asked.FighterId, asked.Direction));
+        var writer = new WireWriter();
+        new FighterTurned(1, 2, 7, 5).Write(writer);
+        Assert.Equal(new WireWriter().Int(1).Int(2).Int(-1).Long(7).Byte(5).ToArray(), writer.ToArray());
+    }
+
+    [Fact]
+    public async Task A_Xelor_goes_from_one_hour_of_its_dial_to_another_for_a_wakfu_point()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int xelor = 5, dial = 5345;
+        var book = new SpellBook(folder);
+        FightSpell places = new FightSpells(book, Monster.All(folder)).Of(book.Spell(dial)!, 200);
+        Fight fight = Against(Me(xelor) with { Level = 200, Spells = [places] }, Bag());
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        Fighter me = fight.Fighters[0];
+        (me.Cell, fight.Fighters[1].Cell) = (new Cell(-3, 0, 0), new Cell(8, 8, 0));
+        Assert.True(fight.Cast(me, places, new Cell(0, 0, 0)));
+        me.Cell = new Cell(-4, 0, 0);
+        Cell[] hours = [.. fight.Zones.Where(zone => zone.Row.Kind == "HOUR" && fight.IsFree(zone.Cell)).Select(zone => zone.Cell).Distinct()];
+        Assert.True(hours.Length >= 8);
+
+        (int wakfu, int movement) = (me.WakfuPoints, me.MovementPoints);
+        await fight.WalkAsync(_player, [hours[^1]]);     // from outside the dial it is only a cell too far
+        Assert.Equal(new Cell(-4, 0, 0), me.Cell);
+
+        me.Cell = hours[0];
+        await fight.WalkAsync(_player, [hours[^1]]);     // its client says where to, and nothing of the way
+        Assert.Equal((hours[^1], wakfu - 1, movement), (me.Cell, me.WakfuPoints, me.MovementPoints));
+        Assert.Equal(FighterMove.OnDial, _told.OfType<FighterMove>().Last().Way);
+
+        me.WakfuPoints = 0;
+        await fight.WalkAsync(_player, [hours[0]]);
+        Assert.Equal(hours[^1], me.Cell);
+    }
+
+    [Fact]
+    public void In_the_lesson_of_positions_only_a_blow_from_behind_wins()
+    {
+        SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 500);
+        FightSpell hit = SpellRunTests.Spell(blow);
+        var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 0, 0, [1]), []) { Ordeal = new Ordeal { FromBehind = true } };
+        Fight fight = Against(Me() with { ActionPoints = 40, Spells = [hit] }, Bag(100), group);
+        (Fighter me, Fighter bag) = (fight.Fighters[0], fight.Fighters[1]);
+        (me.Cell, bag.Cell, bag.Direction) = (new Cell(2, 0, 0), new Cell(3, 0, 0), 5);
+        foreach (Cell from in new[] { new Cell(2, 0, 0), new Cell(3, 1, 0) }) // in front of it and at its side
+        {
+            me.Cell = from;
+            Assert.True(fight.Cast(me, hit, bag.Cell));
+            Assert.Equal(1, bag.Health);
+        }
+
+        me.Cell = new Cell(4, 0, 0);
+        Assert.True(fight.Cast(me, hit, bag.Cell));
+        Assert.False(bag.Alive);
+    }
+
+    /// <summary>
+    /// The lessons of the dojo as content/ sets them, on their own ground and each one played as its guide says. The spells and the
+    /// points of the player are those that the client's own states give.
+    /// </summary>
+    [Theory]
+    [InlineData(13323)]
+    [InlineData(13324)]
+    [InlineData(13325)]
+    [InlineData(13326)]
+    [InlineData(13327)]
+    [InlineData(13328)]
+    public async Task Each_lesson_of_the_dojo_can_be_won_as_its_guide_says(int reply)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Deed deed = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[reply];
+        var kinds = Monster.All(folder);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        var maps = new WorldMaps(folder);
+        Place At(int which) => new(1388, deed.Starts[which][0], deed.Starts[which][1], 0);
+        IReadOnlyList<FightSpell> Being(IReadOnlyList<IReadOnlyList<int>> states) => [.. states.Select(state => spells.Being(state[0], state[1]))];
+        Challenger me = Me() with { Level = 200, Place = At(0), Passives = Being(deed.OwnStates) };
+        Challenger[] bags = [.. Enumerable.Range(1, deed.Starts.Count - 1).Select(which => spells.Of(kinds[5466], 1, -1 - which, At(which)) with { Passives = Being(deed.States) })];
+        var over = new TaskCompletionSource<FightResult>();
+        var fight = new Fight(1, new Arena(At(0), maps), [me], bags, _clock, result => { over.TrySetResult(result); return Task.CompletedTask; }, startsInPlace: true)
+            { Lots = new Random(3), Overheard = _told.Add, Burying = TimeSpan.Zero };
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        Fighter self = fight.Fighters[0], bag = fight.Fighters[1];
+        Assert.Equal(deed.Starts.Select(each => (each[0], each[1])), fight.Fighters.Take(deed.Starts.Count).Select(each => (each.Cell.X, each.Cell.Y)));
+
+        int right = 0;
+        for (int turn = 0; turn < 40 && !fight.Over; turn++)
+        {
+            for (int shown = 0; fight.Current != self && shown < 4; shown++)
+                await fight.ShownAsync(_player);
+            int before = bag.Health;
+            FightSpell[] mine = [.. self.Castable];
+            Cell[] free = [.. fight.Arena.All.Where(cell => cell == self.Cell || fight.IsFree(cell))];
+            int Far(Cell cell) => Arena.Distance(cell, bag.Cell);
+            bool Reaches(Cell from) => fight.InReach(self, mine[0], from, bag.Cell);
+            void Hit(FightSpell with, Cell at) => right += fight.Cast(self, with, at) && bag.Health < before ? 1 : 0;
+            switch (reply)
+            {
+                case 13323:                              // each element, for one of them is right in this turn
+                    foreach (FightSpell element in mine.Where(_ => !fight.Over && bag.Health == before))
+                        Hit(element, bag.Cell);
+                    break;
+                case 13324:                              // from near and from afar by turns
+                    self.Cell = free.First(cell => (right % 2 == 0 ? Far(cell) == 1 : Far(cell) >= 3) && Reaches(cell));
+                    Hit(mine[0], bag.Cell);
+                    break;
+                case 13325:                              // from where it is seen, which changes with each blow; it heals when its turn comes
+                    for (; !fight.Over && right < 8; before = bag.Health)
+                    {
+                        Assert.False(Reaches(self.Cell));
+                        self.Cell = fight.Arena.All.Where(fight.IsFree).First(Reaches);
+                        Hit(mine[0], bag.Cell);
+                    }
+                    break;
+                case 13326:                              // all of them at once: the right shape on the right cell
+                    foreach (FightSpell shape in mine)
+                        foreach (Cell cell in fight.Arena.All.Where(cell => fight.InReach(self, shape, self.Cell, cell)))
+                            if (!fight.Over && bag.Health == before)
+                                Hit(shape, cell);
+                    break;
+                case 13327:                              // the bag has to be put on the green glyph, with the tool of each stage
+                    FightSpell Tool(int id) => mine.First(spell => spell.Id == id);
+                    const int pull = 7972, push = 7973, jump = 7974, swap = 7975;
+                    for (int step = 0; !fight.Over && step < 40 && bag.Health == before; step++)
+                    {
+                        Cell glyph = fight.Zones.First(zone => zone.Row.Id == 1807).Cell;
+                        if (bag.InState(8011)!.Level == 4)
+                        {
+                            if (!fight.InReach(self, Tool(jump), self.Cell, glyph))
+                                Assert.True(fight.Cast(self, Tool(jump), free.First(cell => cell != glyph && fight.IsFree(cell)
+                                    && fight.InReach(self, Tool(jump), self.Cell, cell) && fight.InReach(self, Tool(jump), cell, glyph))));
+                            Assert.True(fight.Cast(self, Tool(jump), glyph));
+                            Hit(Tool(swap), bag.Cell);
+                            continue;
+                        }
+
+                        int Left(Cell cell) => Arena.Distance(cell, glyph);
+                        bool Works(Cell from, int tool, out int left)
+                        {
+                            int way = tool == push ? 1 : -1;
+                            Cell to = new(bag.Cell.X + way * Math.Sign(bag.Cell.X - from.X), bag.Cell.Y + way * Math.Sign(bag.Cell.Y - from.Y), 0);
+                            left = Left(to);
+                            return (from.X == bag.Cell.X || from.Y == bag.Cell.Y) && fight.InReach(self, Tool(tool), from, bag.Cell) && left < Left(bag.Cell);
+                        }
+
+                        int[] tools = bag.InState(8011)!.Level switch { 1 => [push], 2 => [pull], _ => [push, pull] };
+                        var (from, with) = free.Where(cell => cell == self.Cell || tools.Length == 2 && fight.InReach(self, Tool(jump), self.Cell, cell))
+                            .SelectMany(cell => tools.Select(tool => (cell, tool))).OrderBy(each => each.cell != self.Cell).First(each => Works(each.cell, each.tool, out _));
+                        if (from != self.Cell)
+                            Assert.True(fight.Cast(self, Tool(jump), from));
+                        Hit(Tool(with), bag.Cell);
+                    }
+                    break;
+                case 13328:                              // what its state says: where to end the turn, or the colour to strike from
+                    bool Has(int state) => bag.InState(state) is not null;
+                    if (Has(8013) || Has(8014))
+                    {
+                        self.Cell = free.First(cell => Has(8013) ? Far(cell) == 1 : Far(cell) >= 6);
+                        await PassAsync(fight);
+                        right += bag.Health < before ? 1 : 0;
+                        continue;
+                    }
+
+                    self.Cell = free.First(cell => Reaches(cell) && fight.Zones.Any(zone => zone.Row.Id == (Has(8015) ? 1103 : 1102) && zone.Covers(cell)));
+                    Hit(mine[0], bag.Cell);
+                    break;
+            }
+
+            if (!fight.Over)
+                await PassAsync(fight);
+        }
+
+        for (int shown = 0; !over.Task.IsCompleted && shown < 4; shown++)
+            await fight.ShownAsync(_player);
+        Assert.True(over.Task.IsCompleted, $"lesson {reply}: the bag still has {bag.Health} of health after {right} good turns");
+        Assert.Equal(me.Id, Assert.Single((await over.Task).Winners).Id);
+        Assert.Equal(4, right);                          // a hundred of health, and twenty-five in each good blow
+    }
+}

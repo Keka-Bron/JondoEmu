@@ -109,6 +109,9 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     public int Look { get; init; }
     public int Height { get; init; }
 
+    /// <summary>How many cells it takes on each side of its own: the big ones are a square of nine or more.</summary>
+    public int Radius { get; init; }
+
     public bool CanBeAttacked => !WorldProperties.Contains(CannotBeAttacked);
 
     public int At(FighterStat of, int level) =>
@@ -157,7 +160,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         row.Short();
         row.Short();
         row.Short();
-        row.Int();
+        int radius = row.Int();
         int[] fight = row.Ints(), world = row.Ints();
         short[] states = row.Shorts();
         MonsterSpell[] spells = row.Many(() => new MonsterSpell(row.Int(), row.Int()));
@@ -188,7 +191,7 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         {
             Health = early[0], WakfuPoints = early[1], ActionPoints = early[2], MovementPoints = early[3],
             Characteristics = all, Spells = spells, Drops = drops, Collects = collects, Actions = actions, FightProperties = fight, WorldProperties = world,
-            LeavesBody = body, States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height, Rank = rank,
+            LeavesBody = body, States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height, Rank = rank, Radius = radius,
         };
     }
 

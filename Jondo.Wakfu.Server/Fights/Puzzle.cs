@@ -7,7 +7,18 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <param name="Health">What the first of them lasts; 0 is what its kind does.</param>
 /// <param name="Rounds">After how many rounds it is won by whoever is still there; 0 is never.</param>
 /// <param name="Damage">How much damage wins it; 0 is any that leaves nobody.</param>
-public readonly record struct Ordeal(int Health, int Rounds, long Damage);
+public readonly record struct Ordeal(int Health, int Rounds, long Damage)
+{
+    /// <summary>The states of the client the monsters and the players come in, each with its level: they say what has to be done to win.</summary>
+    public IReadOnlyList<IReadOnlyList<int>>? States { get; init; }
+    public IReadOnlyList<IReadOnlyList<int>>? OwnStates { get; init; }
+
+    /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
+    public bool FromBehind { get; init; }
+
+    /// <summary>The cells where it begins, the player's first and then those of the others; what some of them ask for cannot be done from anywhere.</summary>
+    public IReadOnlyList<IReadOnlyList<int>>? Starts { get; init; }
+}
 
 /// <summary>A game which the client plays as a fight: pushing crates onto some cells, or fetching things and coming back with them.</summary>
 /// <param name="Start">Where the player begins: x, y and altitude. The ground is that of the same altitude around.</param>

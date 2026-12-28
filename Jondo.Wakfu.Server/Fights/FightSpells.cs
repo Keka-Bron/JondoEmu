@@ -40,6 +40,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             Stat = Has,
             Properties = kind.FightProperties,
             WorldProperties = kind.WorldProperties,
+            Radius = kind.Radius, Height = kind.Height,
             Spells = OfMonster(kind, level),
             Passives =
             [

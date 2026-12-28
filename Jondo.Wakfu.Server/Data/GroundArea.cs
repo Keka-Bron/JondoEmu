@@ -24,6 +24,9 @@ public sealed record GroundArea(int Id, string Kind)
     /// <summary>Marks of the client.</summary>
     public IReadOnlyList<int> Properties { get; init; } = [];
 
+    /// <summary>NOT_ACTIVATED_BY_ALLIES of the client (ffD): nobody of the side of whoever has left it sets it off.</summary>
+    public bool SparesAllies => Properties.Contains(1);
+
     public IReadOnlyList<float> Values { get; init; } = [];
     public IReadOnlyList<float> Delays { get; init; } = [];
     public int Most { get; init; }
