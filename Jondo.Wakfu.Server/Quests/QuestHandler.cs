@@ -282,6 +282,12 @@ public sealed partial class QuestHandler(
             return;
         await RenewAsync(client);
         int level = Experience.LevelAt(character.Experience);
+        // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
+        // and credited the rescue on the first conversation with Pappy Pal.
+        if (place.World == 527 && client.Quests is { } journal && journal.Finished.ContainsKey(5568)
+            && !journal.Finished.ContainsKey(5569) && !journal.Started.ContainsKey(5569)
+            && await StartAsync(client, 5569))
+            return;
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= InView && await StartAsync(client, quest.Id))
                 return;                                  // which looks around again by itself
@@ -344,6 +350,9 @@ public sealed partial class QuestHandler(
         await client.SendAsync(new QuestStarted(character.Id, quest));
         if (what.Kind != 0)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
+        if (quest == 5569)
+            await DoAsync(client, book => quests.Finished.Keys.SelectMany(id => book.ByQuest[id])
+                .Where(goal => book.OfGoal[goal].Id == quest).Distinct().Select(goal => (goal, 1)));
         await ArrivedAsync(client);                      // what it asks for may be done already
         return true;
     }
@@ -403,7 +412,8 @@ public sealed partial class QuestHandler(
 
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>
     private bool Eligible(WakfuConnection client, QuestLog quests, Quest quest) =>
-        Book?.Unlocked(quest.Id, quests) == true && (quest.Category != OfGuilds || (client.Guild.Id != 0
+        (quest.Id != 2675 || Experience.LevelAt(client.Character!.Experience) >= quest.Level)
+        && Book?.Unlocked(quest.Id, quests) == true && (quest.Category != OfGuilds || (client.Guild.Id != 0
             && quests.GuildAtStart.GetValueOrDefault(quest.Id, client.Guild.Id) == client.Guild.Id
             && quests.Started.TryGetValue(quest.Id, out long start)
             && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));

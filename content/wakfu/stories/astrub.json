@@ -13,6 +13,11 @@
     {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 2772, "dialogs": [], "says": [{"dialog": 2136, "when": "IsAchievementActive(1726) or IsAchievementRunning(5568)"}]}
   ],
   "replies": {
+    "7944": 3200,
+    "7946": 3201,
+    "7947": 3202,
+    "7948": 3203,
+    "7949": 0,
     "6690": 7156,
     "6693": 2773,
     "6694": 0,
@@ -39,6 +44,7 @@
     "11518": {"quest": 1708}
   },
   "ends": {
+    "7949": 5319,
     "6849": 4242,
     "6850": 4242,
     "6851": 4242,
