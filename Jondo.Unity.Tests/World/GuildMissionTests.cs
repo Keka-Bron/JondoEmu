@@ -18,6 +18,47 @@ namespace Jondo.Unity.Tests.World
     [Collection("guild raids")]
     public class GuildMissionTests : IDisposable
     {
+        [Fact]
+        public void Amber_is_weekly_for_this_member_in_this_guild_and_does_not_replace_a_draw()
+        {
+            var july = new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero);
+            var guild = GuildStore.Create(7165, "Ambar", 165, 8, 16744448, 9476018);
+            var leader = GuildStore.MemberOf(7165);
+            Assert.False(FossilAmber.Available(7166, july));
+            Assert.True(FossilAmber.Available(7165, july));
+            var eventOnly = Assert.Single(GuildMissions.ForPanel(guild.Id, july));
+            Assert.Equal(508, eventOnly.MissionId);
+            Assert.Equal(512, eventOnly.ObjectiveId);
+            var pool = GuildMissionMessages.Pool([eventOnly]);
+            Assert.Empty(pool.Missions);
+            Assert.Single(pool.EventMissions);
+            var reply = ProtoMessage.Parse(Payload(GuildMissionMessages.List(pool)));
+            var success = ProtoMessage.Parse(reply.Fields.Single(f => f.FieldNumber == 1).BytesValue);
+            var block = ProtoMessage.Parse(success.Fields.Single(f => f.FieldNumber == 1).BytesValue);
+            Assert.Equal(4, Assert.Single(block.Fields).FieldNumber);
+            GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), july);
+            Assert.Equal(12, GuildMissions.Of(guild.Id, july).Count);
+            Assert.Equal(13, GuildMissions.ForPanel(guild.Id, july).Count);
+            Assert.True(FossilAmber.Claim(leader, july, out var paid));
+            Assert.Equal(eventOnly, paid);
+            Assert.False(FossilAmber.Available(7165, july.AddDays(1)));
+            Assert.False(FossilAmber.Claim(leader, july.AddDays(1), out _));
+            Assert.True(FossilAmber.Available(7165, july.AddDays(7)));
+            Assert.NotEqual(paid.Uuid, FossilAmber.Offer(guild.Id, july.AddDays(7)).Uuid);
+        }
+
+        [Fact]
+        public void Amber_reward_requires_a_full_day_except_for_the_leader()
+        {
+            var joined = ThisWeek.ToUnixTimeMilliseconds();
+            var member = new GuildStore.Member { Rank = 2, JoinedUtcMs = joined };
+            Assert.False(FossilAmber.Eligible(null, ThisWeek));
+            Assert.False(FossilAmber.Eligible(member, ThisWeek.AddHours(24).AddMilliseconds(-1)));
+            Assert.True(FossilAmber.Eligible(member, ThisWeek.AddHours(24)));
+            member.Rank = GuildStore.RankLeader;
+            Assert.True(FossilAmber.Eligible(member, ThisWeek));
+        }
+
         private readonly string _file;
 
         /// <summary>A Wednesday, and the Wednesday after: two weeks of the game.</summary>
@@ -110,7 +151,7 @@ namespace Jondo.Unity.Tests.World
             if (GuildMissions.All.Count == 0) return;   // no client data
             var guild = GuildStore.Create(7101, "Encargados", 165, 8, 16744448, 9476018);
             Assert.Empty(GuildMissions.Of(guild.Id, ThisWeek));
-            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([])))));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([], [])))));
 
             var week = GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), ThisWeek);
             var missions = GuildMissions.Of(guild.Id, ThisWeek);
