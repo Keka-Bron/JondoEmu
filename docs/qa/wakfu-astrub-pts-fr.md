@@ -198,6 +198,12 @@ Dans 20261228-211324-34644, la réponse 6518 valide « Éleveur en herbe » pour
 
 Limite observée en v56 et v57 : le dernier texte reste affiché sans réponse cliquable. La seule réponse du dialogue 2715, « Génial ! », exige dans les données du client que 2013 ou 5594 soit en cours. La touche Échap ferme le dialogue (v58).
 
+## Pizz’Larves en mode difficile — commandes et arrivées
+
+QA105, captures 258, 263 et 265. Il restait une seule commande verte. Deux larves vertes supplémentaires traversaient déjà la salle au passage aux trois commandes rouges. Le serveur réserve désormais une commande par larve de la même couleur encore sur une piste. Une larve enfournée ne réserve plus rien. Deux garnitures différentes peuvent donc encore demander deux larves de la même couleur.
+
+QA106, client muet avec Alizane, Belliane et Liorane. Alizane seule en cuisine. Première série servie (18, 23, 28), puis remplacement après échec (59 à 76), nouvelle série (77 à 85) et défaite au tour 37 (103 et 104). Le contrat 2149 reste ouvert chez les deux héroïnes. Le seuil de 400 points avait été franchi en solo uniquement. Le rythme exact des arrivées reste une déduction des observations, sans confirmation officielle.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

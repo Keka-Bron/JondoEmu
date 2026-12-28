@@ -53,6 +53,18 @@ public sealed class PuzzleTests
     }
 
     [Fact]
+    public void Kitchen_reserves_one_order_per_uncooked_larva()
+    {
+        // With only green left, round 19 used to send two extra green
+        // larvae before the next batch of three red orders.
+        Assert.Empty(Fight.NeededColours([3055], [3239]));
+        Assert.Equal(new[] { 0, 2 }, Fight.NeededColours([3054, 3055, 3059], [3239]));
+        Assert.Equal(new[] { 0 }, Fight.NeededColours([3051, 3053, 3054], [3206, 3206]));
+        Assert.Equal(new[] { 2, 2 }, Fight.NeededColours([3058, 3059, 3060], [3239, 3240]));
+        Assert.Empty(Fight.NeededColours([], [3206]));
+    }
+
+    [Fact]
     public void Arcade_requires_four_hundred_points_and_three_misses_are_not_a_surrender()
     {
         Assert.Equal(1, Fight.KitchenLimit(5));
