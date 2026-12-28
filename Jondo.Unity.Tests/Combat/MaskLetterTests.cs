@@ -26,6 +26,32 @@ namespace Jondo.Unity.Tests.Combat
             MaxAP = 6, CurrentAP = 6, MaxMP = 3, CurrentMP = 3, IsMonster = true, MonsterId = 494,
         };
 
+        [Fact]
+        public void Ossuary_only_restores_a_character_or_companion_on_the_black_glyph()
+        {
+            var skeleton = Monster(-1, 231);
+            var player = Character(1, 0, 318, 9);
+            var companion = Monster(-2, 333);
+            companion.CompanionId = 2;
+            var summon = Monster(-3, 372);
+            summon.Invocador = player.Id;
+            const string onGlyph = "C,*h,*d,*E5347"; // 29391 grade 7
+            Assert.False(EffectEngine.CasterQualifies(player, onGlyph));
+            foreach (var actor in new[] { skeleton, player, companion, summon })
+                actor.Buffs.PonerEstado(5347);
+            Assert.False(EffectEngine.CasterQualifies(skeleton, onGlyph));
+            Assert.False(EffectEngine.CasterQualifies(summon, onGlyph));
+            Assert.True(EffectEngine.CasterQualifies(player, onGlyph));
+            Assert.True(EffectEngine.CasterQualifies(companion, onGlyph));
+            Assert.False(EffectEngine.CasterQualifies(player, "C,*d"));
+            Assert.True(EffectEngine.CasterQualifies(companion, "C,*d"));
+            Assert.False(EffectEngine.CasterQualifies(companion, "C,*h"));
+            Assert.True(EffectEngine.CasterQualifies(player, "C,*B9"));
+            Assert.False(EffectEngine.CasterQualifies(player, "C,*B1"));
+            Assert.False(EffectEngine.CasterQualifies(skeleton, "C,*B9"));
+            Assert.True(EffectEngine.CasterQualifies(skeleton, "C,*h,*m,*d,*i"));
+        }
+
         private static int Beside(int cell, int dx, int dy)
         {
             var (x, y) = MapGeometry.CellToPoint(cell);

@@ -4686,9 +4686,9 @@ namespace Jondo.Unity.Server.Managers
         /// monster that is nobody's summon: the Glass Crackler (11703) puts his first number on
         /// himself with «c,*m,*e903», and the copies he splits into, given one by him, are not to
         /// be born with the first as well -- they held two and three numbers at a time and split
-        /// in two for each. Next to other
-        /// starred kinds ("*h,*m,*d,*i") the kinds are alternatives and are not read; the other
-        /// letters starred (h, d, j, B, l, s, Q) are not read either and let the effect through.
+        /// in two for each. In Ossuary, 29391 distinguishes a character or companion (*h,*d)
+        /// from a monster (*m). A starred breed picks the character's tomb. Mixed groups
+        /// containing other kinds still pass through.
         /// </summary>
         /// <remarks>
         /// Against the same snapshot as the targets' states when one is given: judged live, the
@@ -4704,6 +4704,13 @@ namespace Jondo.Unity.Server.Managers
 
             bool hasTemplate = false, matchesTemplate = false;
             var trozos = mascara.Split(',').Select(x => x.Trim()).ToList();
+            if ((trozos.Contains("*h") || trozos.Contains("*d"))
+                && !trozos.Any(x => x.Length == 2 && x[0] == '*' && x != "*h" && x != "*d"))
+            {
+                bool allowed = quienLanza.IsCompanion ? trozos.Contains("*d")
+                    : !quienLanza.IsMonster && !quienLanza.NamedAsSummon && trozos.Contains("*h");
+                if (!allowed) return false;
+            }
             if (trozos.Contains("*i") && !quienLanza.EsInvocado
                 && !trozos.Any(x => x.Length == 2 && x[0] == '*' && x[1] != 'i'))
                 return false;
@@ -4717,6 +4724,7 @@ namespace Jondo.Unity.Server.Managers
                 if (!int.TryParse(t.Substring(2), out int numero)) continue;
                 switch (letra)
                 {
+                    case 'B': if (!quienLanza.IsCharacter || quienLanza.IsCompanion || quienLanza.Breed != numero) return false; break;
                     case 'E': if (!delLanzador.Contains(numero)) return false; break;
                     case 'e': if (delLanzador.Contains(numero)) return false; break;
                     case 'F':
