@@ -23,13 +23,21 @@ public sealed class QuestBook
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
-            .SelectMany(goal => goal.Places.Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
-        ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
+            .SelectMany(goal => goal.Places.Where(place => content.Goals[goal.Id].World == 0 || content.Goals[goal.Id].World == place.World).Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
+        ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && goal.Value.Reach == 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
         ByLeaving = [.. content.Goals.Where(goal => goal.Value.Leave && Goals.GetValueOrDefault(goal.Key)?.Places.Count > 0).Select(goal => goal.Key)];
         ByLevel = [.. content.Goals.Where(goal => goal.Value.Level > 0 && Goals.ContainsKey(goal.Key)).Select(goal => goal.Key)];
         ByCount = Goals.Values.SelectMany(goal => goal.Names.Select(name => (name, goal.Id))).ToLookup(each => each.name, each => each.Id);
         Counted = [.. Goals.Values.Where(goal => goal.Counts.Count > 0).Select(goal => goal.Id)];
         HashSet<int> given = [.. content.Starts.Values, .. givenByPeople ?? []];
+        // Ranked contracts are accepted at a board, never by entering an objective's area.
+        var contracts = quests.Values.Where(q => q.ContractRank > 0).ToLookup(q => q.Category);
+        foreach (var board in contracts)
+            foreach (var contract in board)
+            {
+                given.Add(contract.Id);
+                _requirements[contract.Id] = [.. board.Where(q => q.ContractRank < contract.ContractRank).Select(q => q.Id)];
+            }
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
             .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id))).ToLookup(each => each.before, each => each.Id);
         Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
@@ -69,6 +77,12 @@ public sealed class QuestBook
 
     /// <summary>The goals that are a matter of variables.</summary>
     public IReadOnlyList<int> Counted { get; }
+
+    // The port introduction and the tour have no prerequisite in the client's start field.
+    private readonly Dictionary<int, int[]> _requirements = new() { [1676] = [2170], [5569] = [5568] };
+
+    public bool Unlocked(int id, QuestLog log) =>
+        !_requirements.TryGetValue(id, out var previous) || previous.All(log.Finished.ContainsKey);
 
     /// <summary>The quests that nobody gives and that ask for having finished another: they come by themselves after it.</summary>
     public ILookup<int, int> After { get; }

@@ -318,7 +318,7 @@ public sealed partial class QuestHandler(
         if (quest == 3874 || Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
             await RenewAsync(client);
         if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.GetValueOrDefault(quest) is not { } what
-            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !questions.Holds(what.When))
+            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !Book.Unlocked(quest, quests) || !questions.Holds(what.When))
             return false;
         if (what.Category == OfGuilds)
         {
@@ -393,10 +393,10 @@ public sealed partial class QuestHandler(
 
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>
     private bool Eligible(WakfuConnection client, QuestLog quests, Quest quest) =>
-        quest.Category != OfGuilds || (client.Guild.Id != 0
+        Book?.Unlocked(quest.Id, quests) == true && (quest.Category != OfGuilds || (client.Guild.Id != 0
             && quests.GuildAtStart.GetValueOrDefault(quest.Id, client.Guild.Id) == client.Guild.Id
             && quests.Started.TryGetValue(quest.Id, out long start)
-            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow()));
+            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));
 
     private async Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, int? guildCount = null)
     {
