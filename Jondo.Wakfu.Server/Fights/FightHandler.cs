@@ -258,7 +258,7 @@ public sealed partial class FightHandler(
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
         _fights.TryGetValue(client, out Fight? fight) ? what(fight) : Task.CompletedTask;
 
-    private async Task AttackAsync(WakfuConnection client, long target)
+    internal async Task AttackAsync(WakfuConnection client, long target)
     {
         if (client.Character is not { } character || IsFighting(client) || IsDead(client)
             || Challengers is not { } challengers || population.Monsters is not { } monsters)
@@ -282,6 +282,12 @@ public sealed partial class FightHandler(
             return;
         }
 
+        if (group.Area.When.Length > 0 && quests.QuestionsOf(client)?.Holds(group.Area.When) != true)
+        {
+            await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
+            return;
+        }
+
         if (!MayHunt(client, group))
             return;
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
@@ -295,9 +301,12 @@ public sealed partial class FightHandler(
         // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
         IReadOnlyList<IReadOnlyList<int>>? starts = group.Ordeal.Starts is { Count: > 0 } told ? told : null;
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
-        Func<int, int, bool>? shut = ShutAt(character.Place);
+        Func<int, int, bool>? shut = Shut(client, character.Place);
         Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut)
             : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut), Arena.Between(attacked.Place, character.Place, walks.Maps, shut) }.MaxBy(each => each.Count)!;
+        // Nobody is attacked through a door that is shut.
+        if (walks.Barriers(client, character.Place.World) is not null && (arena.At(character.Place.X, character.Place.Y) is null || arena.At(attacked.Place.X, attacked.Place.Y) is null))
+            return;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
@@ -310,8 +319,15 @@ public sealed partial class FightHandler(
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
+        List<Challenger> friends = [.. FollowersOf(client)];
+        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+            && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
+        {
+            // The group has its own unique id, distinct from each monster's.
+            friends.Add(challengers.Of(new WorldMonster(group.Id, friend, friend.MinLevel, character.Place)) with { FromWave = true });
+        }
         await BeginAsync(new Fight(
-            Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. FollowersOf(client)],
+            Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
             clock, EndAsync, startsInPlace: starts is not null)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
@@ -360,6 +376,16 @@ public sealed partial class FightHandler(
 
     /// <summary>The cells that are closed where a fight breaks out; null where nothing closes any.</summary>
     public Func<Place, Func<int, int, bool>?> ShutAt { get; set; } = _ => null;
+
+    /// <summary>The doors of the dungeon, and what a story keeps shut for that player.</summary>
+    private Func<int, int, bool>? Shut(WakfuConnection client, Place place)
+    {
+        Func<int, int, bool>? doors = ShutAt(place);
+        if (walks.Barriers(client, place.World) is not { } barriers)
+            return doors;
+        HashSet<(int, int)> cells = [.. barriers.Select(cell => (cell.X, cell.Y))];
+        return (x, y) => cells.Contains((x, y)) || doors?.Invoke(x, y) == true;
+    }
 
     /// <summary>Some monsters have been beaten, which may have had something for a quest.</summary>
     public Func<WakfuConnection, IReadOnlyList<int>, Task> Found { get; set; } = (_, _) => Task.CompletedTask;

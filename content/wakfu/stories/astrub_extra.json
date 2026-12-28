@@ -28,7 +28,7 @@
    "world": 887,
    "until": 0,
    "deed": {
-    "when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721)",
+    "when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721) and not IsAchievementActive(1726) and not IsAchievementComplete(1726)",
     "quests": [
      1721
     ]
@@ -38,11 +38,17 @@
  "touches": [
   {
    "element": 23583,
-   "when": "IsAchievementRunning(1721)",
+   "when": "IsAchievementComplete(2170) and IsAchievementRunning(1726)",
+   "deed": {"goals": [3299], "scene": [1722,14273]}
+  },
+  {
+   "element": 23583,
+   "when": "IsAchievementComplete(2170) and IsAchievementRunning(1721)",
    "deed": {
     "goals": [
      3292
-    ]
+    ],
+    "scene": [1722,14273]
    }
   }
  ],

@@ -157,7 +157,7 @@ internal sealed partial class StoryPlayer : IDisposable
         await SettleAsync();
         foreach (int other in Log.Started.Keys.Where(each => each != _quest.Id && !Log.Finished.ContainsKey(each) && _arranged.Contains(each)).ToList())
             Finish(other);                               // it was only there for this one to begin
-        for (int left = 3 * _quest.Goals.Count + 6; left > 0 && !Finished; left--)
+        for (int left = 3 * _quest.Goals.Count + 12; left > 0 && !Finished; left--)  // the temple of Astrub has eleven things to do for its one goal
         {
             bool moved = false;
             foreach (QuestGoal goal in _quest.Goals.OrderBy(EndsOthers))
@@ -269,7 +269,8 @@ internal sealed partial class StoryPlayer : IDisposable
                 case "SceneMoment":
                     Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
-                    await SayAsync("SceneMomentRequest", new WireWriter().Int(body.Int()));
+                    int moment = body.Int();
+                    await SayAsync("SceneMomentRequest", new WireWriter().Int(_book.SceneEnds.GetValueOrDefault(moment, moment)));
                     asks = true;
                     break;
                 case "DialogOpen" or "DialogStep":

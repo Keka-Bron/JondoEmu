@@ -94,7 +94,6 @@ public sealed partial class Fight
         if (!target.Alive)
             return;
         target.Fall();
-        _someoneFell = true;
         Show(caster, target, effect, 0);
         Dies(caster, target, quiet);
     }
@@ -121,7 +120,8 @@ public sealed partial class Fight
     }
 
     /// <summary>Takes from somebody all that its passive spells and what it is by nature have put on it.</summary>
-    internal void WithoutPassives(Fighter target)
+    /// <param name="says">The state that asks for it, which stays: in the games of the client it is also what the player is by nature.</param>
+    internal void WithoutPassives(Fighter target, Lasting? says = null)
     {
         HashSet<int> rows = [], states = [];
         foreach (FightSpell passive in target.Who.Passives)
@@ -135,13 +135,15 @@ public sealed partial class Fight
                         left.Push(inside);
         }
 
-        foreach (Lasting each in target.Lasting.Where(each => each.Source is null && (rows.Contains(each.Effect.Id) || each.State is { } state && states.Contains(state.Id))).ToList())
+        foreach (Lasting each in target.Lasting.Where(each => each != says && each.Source is null && (rows.Contains(each.Effect.Id) || each.State is { } state && states.Contains(state.Id))).ToList())
             TakeAway(each);
     }
 
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead, bool quiet = false)
     {
+        // Normal damage, instant kills, withdrawals and summons all remove a turn on the client.
+        _someoneFell = true;
         _fallen.Add(dead);
         bool canRise = CanBeRaised(dead);
         if (!canRise)
@@ -182,7 +184,6 @@ public sealed partial class Fight
         foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
             summon.Fall();
-            _someoneFell = true;
             Dies(killer, summon);
         }
     }

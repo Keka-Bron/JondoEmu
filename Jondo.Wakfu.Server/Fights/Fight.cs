@@ -535,7 +535,6 @@ public sealed partial class Fight
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
-                _someoneFell = true;
                 Dies(each, each);
             }
 
@@ -814,6 +813,21 @@ public sealed partial class Fight
 
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
+    /// <summary>
+    /// The lesson about positions shows where to hit from: the cell behind the bag with one mark and the other three beside it
+    /// with another, the same that the client's state 4339 leaves around whoever has it.
+    /// </summary>
+    private void MarkSides()
+    {
+        const int right = 1102, wrong = 1103;
+        if (_fighters.Find(each => each.Team == 1) is not { } bag || _fighters[0].Who.Spells.FirstOrDefault() is not { } spell
+            || spell.AreaOf(right) is not { } good || spell.AreaOf(wrong) is not { } bad)
+            return;
+        var run = new SpellRun(this, spell);
+        foreach (Cell cell in Arena.Around(bag.Cell).ToList())
+            Leave(run, Puzzle.Marking, Towards(bag.Cell, cell) == (bag.Direction + 4) % 8 ? good : bad, bag, cell, 1, 0, null, null);
+    }
+
     private void Begin()
     {
         if (_phase != FightPhase.Placement)
@@ -829,6 +843,8 @@ public sealed partial class Fight
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
+        if (Against?.Ordeal.FromBehind == true)
+            MarkSides();
         Broadcast(FightEvent.FightStart);
         if (Finish())
             return;

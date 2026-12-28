@@ -81,6 +81,27 @@ public sealed class FightToldTests
     }
 
     [Fact]
+    public void The_fighter_sheet_receives_a_scriptless_state_marker_and_its_removal()
+    {
+        var marker = Does(EffectAction.Nothing, EffectTargets.InArea) with
+        {
+            Id = Inner, ParentKind = "STATE", Parent = State, Turns = new PerLevel(-1, 0)
+        };
+        var state = new SpellState(State, 1) { Turns = new PerLevel(-1, 0), Effects = [Inner] };
+        var spell = Spell(Does(EffectAction.PutState, Enemy, State, 1, -1)) with
+        {
+            StateOf = _ => state, EffectOf = _ => marker
+        };
+        var (fight, me, _, foe, told) = Heard(spell);
+        Assert.True(fight.Cast(me, spell, foe.Cell));
+        var shown = told.OfType<EffectApplication>().Single(each => each.Effect.EffectUid == Inner).Effect;
+        Assert.Equal((EffectOrigin.State, (long)EffectExecution.StateOf(State, 1)), shown.Origin);
+        Assert.Equal(foe.Id, shown.TargetId);
+        fight.TakeAway(foe.InState(State)!);
+        Assert.Contains(told.OfType<EffectRemoval>(), each => each.Effect.Uid == shown.Uid);
+    }
+
+    [Fact]
     public void A_state_is_told_without_the_row_that_puts_it()
     {
         var state = new SpellState(State, MaxLevel: 60) { Turns = new PerLevel(-1, 0) };

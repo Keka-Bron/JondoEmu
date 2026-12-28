@@ -112,7 +112,9 @@ public sealed class CharacterTests : IAsyncLifetime
         using FakeClient client = await ArriveAsync("one", 0);
         Assert.Equal(0, await CreateAsync(client, "Belnador", tutorial));
         WakfuSettings settings = new();
-        Assert.Equal(tutorial ? settings.Start : settings.StartWithoutTutorial, Assert.Single(_characters.Of(3)).Place);
+        var created = Assert.Single(_characters.Of(3));
+        Assert.Equal(tutorial ? settings.Start : new Server.World.Place(895, 0, 0, 0), created.Place);
+        Assert.Equal(Jondo.Wakfu.Server.Data.Experience.Of(tutorial ? 1 : 6), created.Experience);
     }
 
     [Fact]

@@ -37,6 +37,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
+    public Func<WakfuConnection, long, Task<bool>>? StoryExitAsync { get; set; }
+    public Func<WakfuConnection, Place, bool> HasStoryReturn { get; set; } = (_, _) => false;
+    public Func<WakfuConnection, string, bool> MayTakeExit { get; set; } = (_, _) => true;
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
 
     /// <summary>Whether a teleporter can be used by now; those of the dungeons open one after another.</summary>
@@ -94,7 +97,14 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             return;
         }
 
-        if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World))
+        if (StoryExitAsync is { } story && await story(client, element.Id))
+            return;
+
+        // A story can intercept the door before the regular exit becomes available.
+        if (exit.Criterion.Length > 0 && !MayTakeExit(client, exit.Criterion))
+            return;
+        var destination = new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude);
+        if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World) && !HasStoryReturn(client, destination))
         {
             await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
             return;
@@ -105,7 +115,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             await take(client, exit.Item, exit.Quantity);
         if (UsedAsync is { } used)
             await used(client, element.Id);
-        await LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude), request);
+        await LandAsync(client, destination, request);
     }
 
     /// <summary>Whether somebody decides for those it goes with; its client only lets the leader choose.</summary>
@@ -184,6 +194,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     public WorldElement? AtHand(WakfuConnection client, long id) =>
         client.Character is { } character
         && (scenery.Elements?.Of(character.Place.World).GetValueOrDefault(id) ?? More(client).FirstOrDefault(each => each.Id == id)) is { } element
+        && scenery.Allows(client, character.Place.World, element.Id)
         && Math.Abs(element.X - character.Place.X) <= Reach && Math.Abs(element.Y - character.Place.Y) <= Reach
             ? element
             : null;

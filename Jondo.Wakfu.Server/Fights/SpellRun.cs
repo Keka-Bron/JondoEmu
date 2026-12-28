@@ -722,7 +722,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     Keep(effect, scene, target, amount, -1);
                 return 0;
             case EffectAction.NoPassives:
-                fight.WithoutPassives(target);
+                fight.WithoutPassives(target, scene.State);
                 return 0;
             case EffectAction.AreaProperty when target.Who.Kind == ActorKind.Ground && (scene.State is null || scene.State.Holder == target):
                 Keep(effect, scene, target, amount, turns);
@@ -847,7 +847,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
-                    Shown = (effect is { Action: EffectAction.Nothing, Script: > 0 } || effect.Action == EffectAction.Property && FightProperty.IsForWalking(amount)) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
+                    // A mark of a state is told even without a picture: the sheet of a fighter lists its states by what is active of them.
+                    Shown = (effect.Action == EffectAction.Nothing && (effect.Script > 0 || effect.ParentKind == "STATE" && scene.State is not null)
+                        || effect.Action == EffectAction.Property && FightProperty.IsForWalking(amount)) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
         }

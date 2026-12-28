@@ -197,7 +197,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels.IsOpen = (client, element) => doors.Lets(client, element) || _scenery.Reveals(client, element.Id);
         _devices.Works = (client, element) => doors.Wakes(client, element) != false;
         world.Copies.DoorOf = doors.DoorOf;
-        world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
+        world.Copies.IsForParties = each => _population.Monsters is { } monsters && (monsters.Dungeons?.Of(each) is not null || monsters.IsOfAStory(each));
         _parties.IsInTheirs = client => client is { InWorld: true, Character: { } character } && world.Copies.IsForParties(character.Place.World);
         _parties.GoHome = _uses.GoHome;
         _travels.Leads = _parties.Leads;
@@ -278,9 +278,17 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.GivenByPeople = people.Quests;
         _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
+        _travels.StoryExitAsync = _residents.TryExitAsync;
+        _travels.HasStoryReturn = _residents.HasStoryReturn;
+        _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
         _scenery.Reveals = _residents.Reveals;
+        _scenery.Stages(people.Reveals);
+        _scenery.Clock = clock ?? TimeProvider.System;
+        _scenery.FallAsync = (client, fall) => _residents.DoAsync(client, fall);
+        _scenery.Holds = (client, condition) => _quests.QuestionsOf(client)?.Holds(condition) == true;
+        _residents.RefreshAsync = _scenery.RefreshAsync;
         _fights.Found = _residents.FindAsync;
         (_residents.TakeAsync, _residents.GiveAsync) = (async (client, wanted, kamas) => await _quests.HandOverAsync(client, wanted, kamas), (client, item, quantity) => _items.GiveAsync(client, item, quantity));
         looks.Emoted = async (client, emote) =>
@@ -510,7 +518,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living, Beaten = _doors.BeatenAsync, Dropped = _doors.Forget };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living, Beaten = _doors.BeatenAsync, Dropped = _doors.Forget };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
@@ -523,7 +531,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
+        _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;
+        _residents.AttackAsync = _fights.AttackAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
         _fights.Back = _residents.OutOfFightAsync;
         _quests.MonstersIn = _population.Monsters.Count;
@@ -645,6 +655,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _manners.Leave(client);
         _pacts.Forget(client);
         await _battles.PartAsync(client);
+        _scenery.Forget(client);
         _quests.Forget(client);
         await (client.Lost ? _fights.DropAsync(client) : _fights.LeaveAsync(client));
         _fights.Forget(client);

@@ -12,6 +12,8 @@ namespace Jondo.Wakfu.Server.World;
 /// <param name="Dialog">What it says when there is nothing better; 0 is nothing.</param>
 public sealed record Npc(string Name, int Kind, long World, int X, int Y, short Altitude, byte Direction, int Dialog)
 {
+    public string When { get; init; } = "";
+
     /// <summary>What it begins with when their conditions hold, the first ones before the others.</summary>
     public IReadOnlyList<int> Dialogs { get; init; } = [];
 
@@ -63,6 +65,16 @@ public sealed record Deed
 
     /// <summary>The kinds of people it has to know its own ones of.</summary>
     public IReadOnlyList<int> Cast { get; init; } = [];
+
+    /// <summary>Use the living group of this leader for the cast, in the same instance as the player.</summary>
+    public int CastGroup { get; init; }
+    /// <summary>Some client scripts signal completion with a different event from the one that began the scene.</summary>
+    public int SceneEnd { get; init; }
+    /// <summary>For scenes that run on a fixed timeline without a client completion event.</summary>
+    public int SceneDurationMs { get; init; }
+    public bool OnlyMissing { get; init; }
+    public int AttackGroup { get; init; }
+    public bool CheckArrival { get; init; }
 
     /// <summary>What happens when the client has played that scene.</summary>
     public Deed? Then { get; init; }
@@ -121,6 +133,8 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
 
     /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
     public bool Arriving { get; init; }
+    public long Door { get; init; }
+    public bool AlongPath { get; init; }
 }
 
 /// <summary>What somebody finds on the monsters it beats while a quest wants it.</summary>
@@ -150,7 +164,13 @@ public sealed record Feat(string What, string When, Deed Deed)
 }
 
 /// <summary>Something of a world that is only there for whom its condition holds.</summary>
-public sealed record Reveal(long Element, string When);
+public sealed record Reveal(long Element, string When)
+{
+    /// <summary>In a story instance this controls both showing and removing the element, even if visible by default.</summary>
+    public long World { get; init; }
+    public bool Barrier { get; init; }
+    public Trapdoor? Trap { get; init; }
+}
 
 /// <summary>What happens to whoever uses something of a world.</summary>
 /// <param name="Element">Its number, among the elements of the client.</param>
@@ -281,9 +301,12 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>Somebody does something to a creature that is none of ours; false when it cannot.</summary>
     public Func<WakfuConnection, long, long, Task<bool>> Touched { get; set; } = (_, _, _) => Task.FromResult(false);
 
+    private bool Visible(WakfuConnection client, Npc npc) =>
+        npc.When.Length == 0 || quests.QuestionsOf(client)?.Holds(npc.When) == true;
+
     public async Task ArriveAsync(WakfuConnection client)
     {
-        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
+        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World && Visible(client, npc.Item)).Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
         await WelcomeAsync(client);
@@ -293,7 +316,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public void Forget(WakfuConnection client)
     {
         client.ModuleOffer = null;
-        _playing.Remove(client);
+        lock (_playing)
+            _playing.Remove(client);
         _waiting.Remove(client);
     }
 
@@ -304,7 +328,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         if (client.SkipsStories)
             return;
         foreach (Welcome welcome in content.Welcomes)
-            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until == Welcome.Always || welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
+            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World
+                && (welcome.Deed.When.Length == 0 || quests.QuestionsOf(client)?.Holds(welcome.Deed.When) == true)
+                && (welcome.Until == Welcome.Always || welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
         await WalkedAsync(client, arriving: true);
     }
@@ -321,7 +347,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private const int Myself = -1;
 
     /// <summary>What each client is playing, and what comes after it.</summary>
-    private readonly ConditionalWeakTable<WakfuConnection, Deed> _playing = [];
+    private sealed record Playback(Deed Deed);
+    private readonly ConditionalWeakTable<WakfuConnection, Playback> _playing = [];
 
     /// <summary>What each client is to be shown once it has closed the fight it is in.</summary>
     private readonly ConditionalWeakTable<WakfuConnection, List<Deed>> _waiting = [];
@@ -345,27 +372,82 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private async Task PlayedAsync(WakfuConnection client, WireReader body)
     {
         int moment = body.Int();
-        if (!_playing.TryGetValue(client, out Deed? deed) || deed.Scene[1] != moment)
+        if (!_playing.TryGetValue(client, out var playing))
             return;
-        _playing.Remove(client);
-        if (deed.Then is { } then)
+        Deed deed = playing.Deed;
+        if (deed.SceneDurationMs > 0 || (deed.SceneEnd == 0 ? deed.Scene[1] : deed.SceneEnd) != moment)
+            return;
+        await FinishAsync(client, playing);
+    }
+
+    private async Task FinishAsync(WakfuConnection client, Playback playing)
+    {
+        lock (_playing)
+        {
+            if (!_playing.TryGetValue(client, out var current) || !ReferenceEquals(current, playing))
+                return;
+            _playing.Remove(client);
+        }
+        if (playing.Deed.Then is { } then)
             await DoAsync(client, then);
+    }
+
+    private async Task EndOnTimelineAsync(WakfuConnection client, Playback playing)
+    {
+        if (client.Character is not { Id: var id, Place: var origin })
+            return;
+        await Task.Delay(playing.Deed.SceneDurationMs);
+        if (client.Lost || client.Character is not { } player || player.Id != id || !origin.IsWith(player.Place))
+        {
+            // It is somewhere else already: the scene is over for it, and what came after it does not happen.
+            lock (_playing)
+                if (_playing.TryGetValue(client, out var left) && ReferenceEquals(left, playing))
+                    _playing.Remove(client);
+            return;
+        }
+
+        try
+        {
+            await FinishAsync(client, playing);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+            // The connection closed during the transition.
+        }
     }
 
     /// <summary>A player has walked: something may be waiting there.</summary>
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
 
-    private async Task WalkedAsync(WakfuConnection client, bool arriving)
+    private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
+
+    // Some cutscene maps have no interactable exits. Only admit the player if the
+    // arrival scene itself schedules a guaranteed transfer back to another world.
+    internal bool HasStoryReturn(WakfuConnection client, Place at) =>
+        !client.SkipsStories && _dialogs.Count > 0 && content.Snares.Any(snare =>
+            snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
+            && snare.Deed is { Scene.Count: 2, SceneDurationMs: > 0, Then.Travel: [var world, _, _, _] }
+            && world != at.World && quests.QuestionsOf(client)?.Holds(snare.When) == true);
+
+    // Direct use of a nearby door need not end a walk on its exact cell.
+    public Task<bool> TryExitAsync(WakfuConnection client, long door) => TrySnareAsync(client, false, door);
+
+    private async Task<bool> TrySnareAsync(WakfuConnection client, bool arriving, long? door)
     {
-        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0)
-            return;
+        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
+            return false;
+        static bool Near(Snare snare, Place cell) =>
+            Math.Max(Math.Abs(snare.X - cell.X), Math.Abs(snare.Y - cell.Y)) <= snare.Reach;
         foreach (Snare snare in content.Snares)
-            if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
+            if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World
+                && (door.HasValue ? snare.Door != 0 && snare.Door == door : Near(snare, place)
+                    || (!arriving && snare.AlongPath && client.Walk.Any(cell => cell.IsWith(place) && Near(snare, cell))))
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
                 await DoAsync(client, snare.Deed);
-                return;
+                return true;
             }
+        return false;
     }
 
     /// <summary>A player does something for others to see: a rite may ask for it there.</summary>
@@ -404,7 +486,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         long world = client.Character?.Place.World ?? 0;
         if (_dialogs.Count > 0 && content.Feats.FirstOrDefault(feat => feat.What == what && (feat.World == 0 || feat.World == world)
                 && (feat.Monsters.Count == 0 || beaten?.Any(feat.Monsters.Contains) == true) && quests.QuestionsOf(client)?.Holds(feat.When) == true) is { } done)
-            await DoAsync(client, done.Deed);
+            await DoAsync(client, done.Deed, afterFight: what == "fight");
     }
 
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
@@ -417,7 +499,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <param name="afterFight">Whether its client has still to close a fight, and sees nothing of the world until then.</param>
-    private async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
+    internal async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
     {
         if (deed.When.Length > 0 && quests.QuestionsOf(client)?.Holds(deed.When) != true || deed.Takes.Count + deed.Pays > 0 && !await TakeAsync(client, deed.Takes, deed.Pays))
         {
@@ -427,7 +509,11 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
 
         foreach (var (item, quantity) in deed.Gives)
-            await GiveAsync(client, item, quantity);
+        {
+            int missing = quantity - (deed.OnlyMissing ? client.Belongings?.Count(item) ?? 0 : 0);
+            if (missing > 0)
+                await GiveAsync(client, item, missing);
+        }
         await quests.DoneAsync(client, deed.Goals);
         foreach (int quest in deed.Quests)
             await quests.StartAsync(client, quest);
@@ -441,35 +527,61 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await ShowAsync(client, deed);
     }
 
-    /// <summary>Who plays a scene: one of each kind that there is in the world, and when a kind is asked for again, the next one of it.</summary>
+    internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
+    internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
+
+    /// <summary>Who plays a scene: one of each kind that there is, or of a group of monsters, and when a kind is asked for again, the next one of it.</summary>
     private long[] CastOf(WakfuConnection client, Deed deed)
     {
-        ILookup<int, long> here = _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).ToLookup(npc => npc.Item.Kind, npc => FirstId - npc.Index);
-        Dictionary<int, int> taken = [];
-        List<long> cast = [];
-        foreach (int kind in deed.Cast)
+        if (deed.Cast.Count == 0 || client.Character is not { } character)
+            return [];
+        var actors = deed.CastGroup != 0
+            ? MonstersHere(character.Place).Where(group => group.Monsters[0].Kind.Id == deed.CastGroup)
+                .SelectMany(group => group.Monsters).ToLookup(monster => monster.Kind.Id, monster => monster.Id)
+            : _npcs.Index().Where(npc => npc.Item.World == character.Place.World && Visible(client, npc.Item))
+                .ToLookup(npc => npc.Item.Kind, npc => FirstId - npc.Index);
+        Dictionary<int, int> used = [];
+        return [.. deed.Cast.Select(kind =>
         {
-            int before = taken.GetValueOrDefault(kind);
-            taken[kind] = before + 1;
-            cast.Add(kind == Myself ? client.Character?.Id ?? 0 : here[kind].ElementAtOrDefault(before) is not 0 and var one ? one : here[kind].LastOrDefault());
-        }
-        return [.. cast];
+            if (kind == Myself)
+                return character.Id;
+            int next = used.GetValueOrDefault(kind);
+            used[kind] = next + 1;
+            return actors[kind].Skip(next).DefaultIfEmpty(actors[kind].LastOrDefault()).First();
+        })];
     }
 
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
+    internal Func<WakfuConnection, Task> RefreshAsync { get; set; } = _ => Task.CompletedTask;
+
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
+        if (deed.Notes.Count > 0 || deed.Goals.Count > 0 || deed.Gives.Count > 0)
+            await RefreshAsync(client);
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
+        {
+            var from = client.Character?.Place;
             await TravelAsync(client, new Place(world, x, y, (short)altitude));
+            // An in-instance jump sends only a teleport, so no client arrival packet follows it.
+            if (deed.CheckArrival && client.Character is { Place: var to } && from?.IsWith(to) == true && from != to)
+                await WalkedAsync(client, arriving: true);
+        }
         if (deed.Scene.Count == 2)
         {
+            var playing = new Playback(deed);
             if (deed.Then is not null)
-                _playing.AddOrUpdate(client, deed);
+                lock (_playing)
+                    _playing.AddOrUpdate(client, playing);
             await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
+            if (deed.Then is not null && deed.SceneDurationMs > 0)
+                _ = EndOnTimelineAsync(client, playing);
         }
 
+        if (deed.AttackGroup != 0 && client.Character is { } player
+            && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
+            await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
             await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
@@ -528,7 +640,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
-            || client.Character is not { Place: var place } || place.World != npc.World
+            || client.Character is not { Place: var place } || place.World != npc.World || !Visible(client, npc)
             || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
         {
             if (!await Touched(client, id, action))

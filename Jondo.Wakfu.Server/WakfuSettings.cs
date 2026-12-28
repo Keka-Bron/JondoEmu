@@ -35,6 +35,6 @@ public sealed record WakfuSettings
     /// <summary>Where a new character opens its eyes: the Celestial Island, which teaches how to play.</summary>
     public Place Start { get; init; } = new(1385, 27, 1, 1);
 
-    /// <summary>Ours: where one that wants no lessons does, by the zaap of Astrub.</summary>
-    public Place StartWithoutTutorial { get; init; } = new(527, 0, 32, 0);
+    /// <summary>Ours: where one that wants no lessons does, at the start of the Astrub prologue.</summary>
+    public Place StartWithoutTutorial { get; init; } = new(895, 0, 0, 0);
 }

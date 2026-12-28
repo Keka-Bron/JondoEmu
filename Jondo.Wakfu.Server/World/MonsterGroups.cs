@@ -85,6 +85,9 @@ public sealed class MonsterGroups : IAsyncDisposable
             return [.. Living.Where(group => (fighting || !group.Fighting) && group.Middle.IsWith(place))];
     }
 
+    /// <summary>Whether the monsters of a world wait for the step of a story each player is at: then each party has its own.</summary>
+    public bool IsOfAStory(long world) => _areas[world].Any(area => area.When.Length > 0 || area.Ally > 0);
+
     public Monster? KindOf(int kind) => _kinds.GetValueOrDefault(kind);
 
     /// <summary>Told of a group that is gone for good, and of a copy of a world that is.</summary>
@@ -185,7 +188,10 @@ public sealed class MonsterGroups : IAsyncDisposable
         await LookAsync(fighter);
     }
 
-    private bool MaySee(WakfuConnection client, MonsterGroup group) => _fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf);
+    internal Func<WakfuConnection, string, bool> Holds { get; init; } = (_, _) => false;
+    private bool MaySee(WakfuConnection client, MonsterGroup group) =>
+        (_fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf))
+        && (!group.Area.Staged || Holds(client, group.Area.When));
 
     /// <summary>The fight ended without beating it: it is back where it was.</summary>
     public Task FreeAsync(MonsterGroup group)
@@ -374,9 +380,10 @@ public sealed class MonsterGroups : IAsyncDisposable
             foreach (MonsterGroup group in _groups)
             {
                 bool near = Population.InSight(character.Place, group.Middle);
-                if (near && MaySee(client, group) && group.Watchers.Add(client))
+                bool visible = near && MaySee(client, group);
+                if (visible && group.Watchers.Add(client))
                     news.AddRange(Seen(group).Select(each => (client, each)));
-                else if (!near && group.Watchers.Remove(client))
+                else if ((!near || (group.Area.Staged && !visible)) && group.Watchers.Remove(client))
                     news.Add((client, Despawn(group)));
             }
         }
