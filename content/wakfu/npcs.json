@@ -54,8 +54,8 @@
     {"world": 1388, "until": 10606, "deed": {"scene": [2543, 22490], "then": {"travel": [1388, 0, -13, 0]}}}
   ],
   "snares": [
-    {"world": 895, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementObjectiveComplete(11508) and not IsAchievementObjectiveComplete(11509)", "deed": {"scene": [2120, 23938], "then": {"travel": [527, 12, 156, 0]}}},
-    {"world": 895, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11508)", "deed": {"scene": [2120, 23937]}},
+    {"world": 895, "door": 23625, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementObjectiveComplete(11508) and not IsAchievementObjectiveComplete(11509)", "deed": {"scene": [2120, 23938], "then": {"travel": [527, 12, 156, 0]}}},
+    {"world": 895, "door": 23625, "x": 0, "y": 1, "reach": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11508)", "deed": {"scene": [2120, 23937]}},
     {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "IsAchievementRunning(5161)", "deed": {"goals": [10637], "scene": [2536, 22534], "then": {"travel": [895, 0, 0, 0]}}},
     {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "not IsAchievementObjectiveComplete(10637) and not IsAchievementComplete(5161)", "deed": {"goals": [10637], "scene": [2536, 22533], "then": {"travel": [1385, 3, -13, 1]}}}
   ],

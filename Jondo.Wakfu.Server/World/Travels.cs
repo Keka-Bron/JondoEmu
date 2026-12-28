@@ -37,6 +37,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     }
 
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
+    public Func<WakfuConnection, long, Task<bool>>? StoryExitAsync { get; set; }
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
 
     /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
@@ -83,6 +84,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
             return;
         }
+
+        if (StoryExitAsync is { } story && await story(client, element.Id))
+            return;
 
         if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World))
         {

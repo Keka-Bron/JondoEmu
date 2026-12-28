@@ -89,6 +89,21 @@ public sealed class QuestTests : IAsyncLifetime
         WireReader started = await me.WaitForAsync("QuestStarted");
         Assert.Equal((id, Meeting), (started.Long(), started.Int()));
 
+        async Task MomentAsync(int expected, bool respond = true)
+        {
+            WireReader scene = await me.WaitForAsync("SceneMoment");
+            Assert.False(scene.Bool());
+            Assert.Equal((expected, 2120), (scene.Int(), scene.Int()));
+            if (respond)
+                await me.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(expected).ToArray());
+        }
+        Task LeaveAsync() => me.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(23625).Int(4767).Bool(false).Int(0).ToArray());
+        await MomentAsync(23936);
+        await MomentAsync(17022);
+        await LeaveAsync();
+        await MomentAsync(23937, false);
+        Assert.DoesNotContain(11509, _store.Storage.Quests.Of(id).Goals);
+
         const int welcome = 7115, last = 7118;
         long mammy = -1_000_001 - NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index().First(npc => npc.Item.World == House).Index;
         await me.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(mammy).Long(1).ToArray());
@@ -103,6 +118,18 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal((id, 11508), (goal.Long(), goal.Int()));
         QuestLog log = _store.Storage.Quests.Of(id);
         Assert.True(log.Started.ContainsKey(Meeting) && log.Goals.Contains(11508) && log.Followed.Contains(Meeting));
+
+        await LeaveAsync();
+        await MomentAsync(23938);
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        WireReader gone = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, 11509), (gone.Long(), gone.Int()));
+        Assert.Equal(new Place(527, 12, 156, 0), _store.Of(3).Single().Place);
+        Assert.DoesNotContain(1612, _store.Storage.Quests.Of(id).Started.Keys);
+        var replies = NpcContent.Load(new WakfuSettings().ContentFolder).Replies;
+        Assert.Equal(7122, replies[15215]);
+        Assert.Equal(7122, replies[15223]);
     }
 
     [Fact]

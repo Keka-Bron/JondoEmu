@@ -39,6 +39,7 @@
    "world": 527,
    "until": 0,
    "deed": {
+    "when": "GetRealLevel() >= 50",
     "quests": [
      1612
     ]

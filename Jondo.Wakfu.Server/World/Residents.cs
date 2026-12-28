@@ -12,6 +12,8 @@ namespace Jondo.Wakfu.Server.World;
 /// <param name="Dialog">What it says when there is nothing better; 0 is nothing.</param>
 public sealed record Npc(string Name, int Kind, long World, int X, int Y, short Altitude, byte Direction, int Dialog)
 {
+    public string When { get; init; } = "";
+
     /// <summary>What it begins with when their conditions hold, the first ones before the others.</summary>
     public IReadOnlyList<int> Dialogs { get; init; } = [];
 
@@ -111,6 +113,7 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
 
     /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
     public bool Arriving { get; init; }
+    public long Door { get; init; }
 }
 
 /// <summary>What somebody finds on the monsters it beats while a quest wants it.</summary>
@@ -271,9 +274,12 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>Somebody does something to a creature that is none of ours; false when it cannot.</summary>
     public Func<WakfuConnection, long, long, Task<bool>> Touched { get; set; } = (_, _, _) => Task.FromResult(false);
 
+    private bool Visible(WakfuConnection client, Npc npc) =>
+        npc.When.Length == 0 || quests.QuestionsOf(client)?.Holds(npc.When) == true;
+
     public async Task ArriveAsync(WakfuConnection client)
     {
-        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(Spawn)];
+        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World && Visible(client, npc.Item)).Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
         await WelcomeAsync(client);
@@ -294,7 +300,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         if (client.SkipsStories)
             return;
         foreach (Welcome welcome in content.Welcomes)
-            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
+            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World
+                && (welcome.Deed.When.Length == 0 || quests.QuestionsOf(client)?.Holds(welcome.Deed.When) == true)
+                && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
         await WalkedAsync(client, arriving: true);
     }
@@ -345,17 +353,24 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player has walked: something may be waiting there.</summary>
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
 
-    private async Task WalkedAsync(WakfuConnection client, bool arriving)
+    private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
+
+    // Direct use of a nearby door need not end a walk on its exact cell.
+    public Task<bool> TryExitAsync(WakfuConnection client, long door) => TrySnareAsync(client, false, door);
+
+    private async Task<bool> TrySnareAsync(WakfuConnection client, bool arriving, long? door)
     {
-        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0)
-            return;
+        if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
+            return false;
         foreach (Snare snare in content.Snares)
-            if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World && Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach && !_playing.TryGetValue(client, out _)
+            if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World
+                && (door.HasValue ? snare.Door != 0 && snare.Door == door : Math.Max(Math.Abs(snare.X - place.X), Math.Abs(snare.Y - place.Y)) <= snare.Reach)
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
                 await DoAsync(client, snare.Deed);
-                return;
+                return true;
             }
+        return false;
     }
 
     /// <summary>A player does something for others to see: a rite may ask for it there.</summary>
@@ -504,7 +519,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
-            || client.Character is not { Place: var place } || place.World != npc.World
+            || client.Character is not { Place: var place } || place.World != npc.World || !Visible(client, npc)
             || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
         {
             if (!await Touched(client, id, action))
