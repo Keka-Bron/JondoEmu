@@ -1,0 +1,8 @@
+{
+  // The rooms of the dungeons and their doors are in the client's own maps. These are cells where one could walk around
+  // a closed door: they are closed with it.
+  "gaps": [
+    { "world": 1372, "cells": [[28, -51]] },
+    { "world": 1416, "cells": [[-16, 19]] }
+  ]
+}

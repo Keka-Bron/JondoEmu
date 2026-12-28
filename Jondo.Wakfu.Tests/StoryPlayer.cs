@@ -603,6 +603,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 if (exit.Item > 0)
                     await ObtainAsync(exit.Item, Math.Max(1, (int)exit.Quantity), 3);
+                // What leads on in a dungeon opens when its rooms are done: it beats them one after another.
+                for (int left = 5; left > 0 && !_server.Server.Doors.Lets(_me, where.Element) && await HuntAsync(null, where.World, $"the way through {element}"); left--)
+                    await GoAsync(where.World, where.Element.X, where.Element.Y);
                 await SayAsync("TeleporterUseRequest", new WireWriter().Long(element).Int(exit.Id).Bool(false).Int(0));
             }
 

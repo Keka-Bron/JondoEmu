@@ -13,6 +13,10 @@ internal static class Texts
         "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
         "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.");
 
+    public static string RoomNotDone(string language) => In(language,
+        "The way stays closed until the monsters of this room are beaten.", "El paso sigue cerrado hasta que se venza a los monstruos de esta sala.",
+        "Le passage reste fermé tant que les monstres de cette salle ne sont pas vaincus.", "A passagem fica fechada até que os monstros desta sala sejam vencidos.");
+
     public static string CannotAttack(string language, string who) => In(language,
         $"You cannot attack {who}: both of you need a pact, you cannot be in one group, and its level cannot be far above yours.",
         $"No puedes atacar a {who}: hace falta que los dos tengáis un pacto, que no vayáis en el mismo grupo y que su nivel no sea muy superior al tuyo.",

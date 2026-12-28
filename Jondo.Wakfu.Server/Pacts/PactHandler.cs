@@ -53,7 +53,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             {
                 _places[altar.Id] = (world, altar);
                 _altars[altar.Id] = new Altar(world, AltarState.Inactive, clock.GetUtcNow());
-                scenery.Changed[altar.Id] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
+                scenery.Changed[(altar.Id, 0)] = Scenery.AsMade(altar) with { State = (short)AltarState.Inactive };
             }
     }
 
@@ -346,7 +346,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     {
         (long world, WorldElement element) = _places[id];
         Altar now = _altars[id] = new Altar(world, state, clock.GetUtcNow() + lasts);
-        ElementState shown = scenery.Changed[id] = Scenery.AsMade(element) with { State = (short)state };
+        ElementState shown = scenery.Changed[(id, 0)] = Scenery.AsMade(element) with { State = (short)state };
         await Population.TellAsync(population.Everybody().SelectMany(client => client.Character?.Place.World == world
             ? new (WakfuConnection, IToClient)[] { (client, new AltarsNow(now)), (client, new ElementChanges(shown)) } : [(client, new AltarsNow(now))]));
     }

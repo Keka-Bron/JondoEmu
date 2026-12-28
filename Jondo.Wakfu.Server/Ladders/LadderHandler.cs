@@ -98,17 +98,11 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     }
 
     /// <summary>Some players have beaten the boss of a dungeon together.</summary>
-    private static bool AboveCap(WakfuConnection player, int cap)
-    {
-        int level = Data.Experience.LevelAt(player.Character!.Experience);
-        return (player.Builds?.Current.LevelAt(level) ?? level) > cap;
-    }
-
     public async Task DoneAsync(IReadOnlyList<WakfuConnection> players, DungeonRun run, int bossTurns)
     {
         WakfuCharacter[] characters = [.. players.Select(client => client.Character).OfType<WakfuCharacter>()];
         if (characters.Length == 0 || characters.Length != players.Count || !run.Competitive || !run.Dungeon.HasStasis
-            || players.Any(player => player.IsSimulated || AboveCap(player, run.Dungeon.HighestLevel))
+            || players.Any(player => player.IsSimulated)
             || run.Register(characters.Select(each => each.Id)).Unranked)
             return;
         DungeonFeat feat = store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,

@@ -46,6 +46,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>Told of what somebody has done with something, by the number of the action.</summary>
     public Func<WakfuConnection, WorldElement, int, Task> Did { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    /// <summary>Whether something is there to be used by now.</summary>
+    public Func<WakfuConnection, WorldElement, bool> Works { get; set; } = (_, _) => true;
+
     /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
     public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
 
@@ -62,7 +65,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await quests.UsedAsync(client, board.Id);    // its client shows what is on it by itself
         else if (travels.AtHand(client, asked.ElementId) is { } machine && await Machines(client, machine, asked.Action))
             await quests.UsedAsync(client, machine.Id);
-        else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions)
+        else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions && Works(client, element))
         {
             if (await UseAsync(client, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
                 await Did(client, element, done.Id);
