@@ -298,6 +298,8 @@ public sealed partial class Fight
         // Rift parties enter together. Their bonuses already reflect the admitted roster.
         if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;
+        if (IsGame || Against?.Ordeal.IsLesson == true)
+            return FightJoinError.Full;                  // for one only, whose spells are those of the game
         if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
         // Departed fighters keep their slot for the result. Never allocate a second one for the same id.

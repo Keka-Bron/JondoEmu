@@ -319,6 +319,9 @@ public sealed class TerritoryTests : IAsyncLifetime
         Assert.InRange(next.Seconds, 1, first.Seconds - 10);
     }
 
+    /// <summary>The first events begin a few seconds after the server, with whoever is there: the clock is put back for a player that takes its time to be.</summary>
+    private static readonly TimeSpan Early = TimeSpan.FromMinutes(10);
+
     [Fact]
     public async Task A_player_below_the_territory_level_is_told_when_to_check_again()
     {
@@ -328,11 +331,12 @@ public sealed class TerritoryTests : IAsyncLifetime
         await _server.DisposeAsync();
         var clock = new LaterClock();
         Begin(clock);
+        clock.Later = -Early;
         var place = _territories.Of(1124).Single(x => x.Protector.Id == area).Ground.First();
         long id = Add(FakeAccounts.Staff, "Quenaris", 0, place);
         using var visitor = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
         await visitor.WaitForAsync("TerritoryChallenge");
-        clock.Later += TimeSpan.FromSeconds(35);
+        clock.Later += Early + TimeSpan.FromSeconds(35);
         var update = await visitor.WaitForAsync("TerritoryChallenge");
         Assert.Equal((byte)ChallengeState.WaitingForNext, update.Byte());
         Assert.Equal(TerritoryChallenge.None, update.Int());
@@ -358,6 +362,7 @@ public sealed class TerritoryTests : IAsyncLifetime
             {
                 await _server.DisposeAsync();
                 Begin(clock);
+                clock.Later -= Early;
             }
 
             using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
@@ -365,7 +370,7 @@ public sealed class TerritoryTests : IAsyncLifetime
             Assert.Equal((byte)(anew ? ChallengeState.WaitingForNext : ChallengeState.Running), (await client.WaitForAsync("TerritoryChallenge")).Byte());
             if (anew)
             {
-                clock.Later += TimeSpan.FromSeconds(35);
+                clock.Later += Early + TimeSpan.FromSeconds(35);
                 var update = await client.WaitForAsync("TerritoryChallenge");
                 Assert.Equal((byte)(hours > 0 ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
             }
