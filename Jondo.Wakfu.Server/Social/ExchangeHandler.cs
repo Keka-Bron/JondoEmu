@@ -74,7 +74,7 @@ public sealed class ExchangeHandler(ItemHandler items, Population population, Ac
             return;
         Exchange? exchange = null;
         lock (_gate)
-            if (!_running.ContainsKey(client) && !_running.ContainsKey(to) && !IsBusy(client) && !IsBusy(to)
+            if (!to.StaffMode && !_running.ContainsKey(client) && !_running.ContainsKey(to) && !IsBusy(client) && !IsBusy(to)
                 && Math.Max(Math.Abs(other.Place.X - character.Place.X), Math.Abs(other.Place.Y - character.Place.Y)) <= Reach)
                 _running[client] = _running[to] = exchange = new Exchange(++_lastId, client, to);
         if (exchange is null)

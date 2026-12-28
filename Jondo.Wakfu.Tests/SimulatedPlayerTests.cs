@@ -232,8 +232,9 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
                         const int blackBowMeow = 7944;
                         Fighter master = fight.Fighters.Single(each => each.Who.Client == bot);
                         FightSpell card = new FightSpells(new SpellBook(MapTests.Client!), Monster.All(MapTests.Client!)).Of([blackBowMeow], 40)[0];
+                        Fighter[] before = [.. fight.Fighters];              // it may have called one of its own already
                         new SpellRun(fight, card).Go(master, fight.Arena.Nearest(master.Cell).First(fight.IsFree));
-                        called = fight.Fighters.Single(each => each.Summoner == master && each.ActsAlone == false);
+                        called = fight.Fighters.Except(before).Single(each => each.Summoner == master && each.ActsAlone == false);
                     }
 
                     await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());

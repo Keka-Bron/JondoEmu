@@ -27,9 +27,14 @@ public sealed class LoginHandler(
         handlers["WorldLogin"] = WorldAsync;
         handlers["ServerPingRequest"] = PingAsync;
         handlers["HaapiApiKeyRequest"] = (client, _) =>
-            settings.PreviewShop && client.Account is { IsSimulated: false } && client.InWorld
-                ? client.SendAsync(new CatalogSession(DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds()))
-                : Task.CompletedTask;
+        {
+            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld)
+                return Task.CompletedTask;
+            long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+            return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));
+        };
+        if (settings.PreviewShop && settings.Store is { } shop)
+            handlers["StonePurchase"] = (client, body) => body.Left == 16 ? shop.BuyAsync(client, body.Long(), body.Long()) : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -114,13 +119,14 @@ public sealed class LoginHandler(
             return;
         }
 
+        var benefits = settings.PreviewShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id) ?? default : default;
         client.Account = account;
         client.InWorld = true;
         client.Moderates = account is { Staff: true, IsSimulated: false } && Moderates(account.Id);
         log($"account {account.Id} came in");
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
-            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = client.Moderates }));
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = client.Moderates, SubscriptionEnd = benefits.Until }));
         await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
         await choice.SendListAsync(client, account);
     }

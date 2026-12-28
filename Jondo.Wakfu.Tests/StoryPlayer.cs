@@ -745,6 +745,8 @@ internal sealed partial class StoryPlayer : IDisposable
         int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault(each => !System.Text.RegularExpressions.Regex.IsMatch(_quest.When, $@"(not|!)\s*IsAchievementComplete\({each}\)"));
         if (!Holds(_quest.When) && !await ArrangeAsync(_quest.When, true, 0))
             Try($"it asks for {_quest.When}");
+        if (QuestBook.Follows.TryGetValue(_quest.Id, out int follows))
+            Finish(follows);
         await SettleAsync();
         if (Started)
             return true;
@@ -924,6 +926,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 _notes.Add($"goal {goal.Id}: {element} was used once and once more, the others of the {times} counted");
                 Log.Progress[goal.Id] = times - 1;
+                // On another day, for what only counts once in each.
+                foreach (int daily in Log.Finished.Keys.Where(each => _book.Quests.Quests.GetValueOrDefault(each)?.Period > TimeSpan.Zero).ToList())
+                    (Log.Started[daily], Log.Finished[daily]) = (1, 1);
                 await UseAsync(element);
                 if (done())
                     return true;
