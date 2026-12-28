@@ -448,9 +448,8 @@ namespace Jondo.Unity.World.Quests
                 At++;
 
                 // One value, or several separated by commas. Usually a number, but not always:
-                // PJ>a,199 in quest 1751 starts with a letter. Both operators that do this are
-                // unknown to this engine, so the value is read as a token and only turned into a
-                // number when something is going to use it.
+                // PJ>a,199 in quest 1751 starts with a letter. Keep each token intact
+                // until the operation determines whether it represents a number.
                 var values = new List<string>();
                 while (true)
                 {
@@ -500,6 +499,15 @@ namespace Jondo.Unity.World.Quests
                 bool worn = comparison == 'E';
                 if (worn) comparison = '=';
                 if (worn && op == "PO") op = "POE";
+
+                // JobItemCriterion: "a" means at least one profession. For a strict
+                // lower bound it is enough to compare the highest trained level.
+                if (op == "PJ" && comparison == '>' && values.Count == 2 && values[0] == "a"
+                    && long.TryParse(values[1], out long minimum))
+                {
+                    long? highest = _facts.Count(op, 0, "a");
+                    return highest.HasValue ? highest.Value > minimum : null;
+                }
 
                 // A word for a value -- «PX=A», «PN~Silaisie» -- is the facts' to read as it is.
                 if (!long.TryParse(values[0], out long first))

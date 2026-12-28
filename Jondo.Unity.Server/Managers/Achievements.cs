@@ -872,8 +872,7 @@ namespace Jondo.Unity.Server.Managers
                 // young's equipment the monsters drop keeps it from the fifth Temporis only.
                 "ST" => ServerSeason,
 
-                // Sv is the server-wide, week-long world quest where players gather items to open
-                // the Grozilla and Grasmera door. Its event ID and state are not mapped yet.
+                // Sv needs a key. Only the sheet for Bo Peye's wager is identified.
                 "Sv" => null,
 
                 // The date on the server's clock, Paris's, the client's DayCriterion and
@@ -937,9 +936,10 @@ namespace Jondo.Unity.Server.Managers
                 // A world event going on (WorldEvents): «WE=230», Osavora's Repos.
                 "WE" => WorldEvents.IsActive((int)key, new DateTimeOffset(Almanax.Clock())) ? 1 : 0,
 
-                // Keep Sv unresolved until its world-quest event ID and state are mapped; guessing
-                // here could turn the Grozilla and Grasmera door requirement into a false match.
+                // Use the same week as the NPC dialogue in PlayerCriteria and quest 758.
+                "Sv" when key == 970 && flag == "" => VulkaniaWager.Sheet(QuestLog.Clock()),
                 "Sv" => null,
+                "PJ" when key == 0 && flag == "a" => S.Jobs.Values.Select(job => job.Level).DefaultIfEmpty(1).Max(),
 
                 // A content switch, on, or a yearly event while it runs (SeasonalEvents): «Sc=967», Halouine.
                 "Tw" => OsatopiaSeason.Enabled ? Tally("Tw", key) : 0,
