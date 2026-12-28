@@ -47,11 +47,13 @@ public sealed class AchievementStateFlowTests : IDisposable
         var codec = new RecordingCodec { FailAt = fail ? 2 : -1 }; // fail delivery of the achievement after the job events
         var sent = new List<byte[]>();
         var source = new GameSession(codec, packet => { sent.Add(packet); return Task.CompletedTask; });
+        source.BindAccount(Account, 1);
         source.State.CharacterId = Character;
         source.State.CharacterLevel = 137;
         source.State.IsInFight = true;
         source.State.Achievements = new(_book, new Achievements.CharacterFacts());
         var wrong = GameSession.SinSocket();
+        wrong.BindAccount(Account + 1, 1);
         wrong.State.CharacterId = Character + 9;
         wrong.State.Jobs[job] = new() { JobId = job, Experience = JobExperience.Floor(200) };
         using var context = SessionContext.Push(wrong);
@@ -63,9 +65,9 @@ public sealed class AchievementStateFlowTests : IDisposable
 
         Assert.Equal(10, source.State.JobLevel(job));
         Assert.Equal(experience, source.State.Jobs[job].Experience);
-        Assert.Equal(experience, DatabaseManager.LoadJobExperience(Character)[job]);
+        Assert.Equal(experience, DatabaseManager.LoadJobExperience(Account, 1)[job]);
         Assert.Equal(200, wrong.State.JobLevel(job));
-        Assert.Empty(DatabaseManager.LoadJobExperience(wrong.CharacterId));
+        Assert.Empty(DatabaseManager.LoadJobExperience(wrong.AccountId, wrong.ServerId));
         Assert.Equal(3, codec.Frames.Count);
         var up = Assert.IsType<JobLevelUpEvent>(codec.Frames[0].Content);
         Assert.Equal((job, 10), (up.Job!.JobId, up.NewLevel));
@@ -348,7 +350,7 @@ public sealed class AchievementStateFlowTests : IDisposable
     {
         using var db = Open();
         using var command = db.CreateCommand();
-        command.CommandText = $"DELETE FROM CharacterAchievements WHERE CharacterId = {Character}; DELETE FROM CharacterAchievementCounters WHERE CharacterId = {Character}; DELETE FROM CharacterJobs WHERE CharacterId = {Character};";
+        command.CommandText = $"DELETE FROM CharacterAchievements WHERE CharacterId = {Character}; DELETE FROM CharacterAchievementCounters WHERE CharacterId = {Character}; DELETE FROM AccountJobs WHERE AccountId = {Account};";
         command.ExecuteNonQuery();
     }
     private static SqliteConnection Open() { var db = new SqliteConnection(DatabaseManager.WorldConnectionString); db.Open(); return db; }

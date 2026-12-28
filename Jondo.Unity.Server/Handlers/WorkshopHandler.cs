@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
@@ -1072,6 +1072,10 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── Shared ─────────────────────────────────────────────────────────────────────────
 
+        /// <summary>Account and server owning a session's shared professions.</summary>
+        internal static (long AccountId, int ServerId) JobOwnerOf(GameSession session)
+            => (session.AccountId, session.ServerId > 0 ? session.ServerId : DatabaseManager.DefaultServerId);
+
         /// <summary>Experience for a job, its level-up if there is one, and the save.</summary>
         /// <param name="bonus">
         /// Whether the bonuses apply -- the Almanax's and the server's (JobExperienceBonusPercent): they do
@@ -1083,10 +1087,79 @@ namespace Jondo.Unity.Server.Handlers
             if (amount <= 0) return;
             if (bonus) amount = WithJobBonus(jobId, amount, session.CharacterId);
             bool up = session.State.AddJobExperience(jobId, amount, out long total, out int level);
-            DatabaseManager.SaveJobExperience(session.CharacterId, jobId, total);
+            var (accountId, serverId) = JobOwnerOf(session);
+            long saved = DatabaseManager.SaveJobExperience(accountId, serverId, jobId, total, allowDecrease: false);
+            if (saved > total)
+            {
+                int newLevel = Managers.JobExperience.LevelOf(saved);
+                up |= newLevel > level;
+                level = newLevel;
+                total = saved;
+                session.State.Jobs[jobId] = new Managers.JobExperience.Progress { JobId = jobId, Experience = total };
+            }
             if (up) await SendLevelUpAsync(session, jobId, level);
             await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(jobId, JobExperience.Next(level), level, JobExperience.Floor(level), total)]));
             if (up) await Managers.Achievements.AfterJobLevelAsync(session);
+            await SyncJobExperienceAsync(session, [(jobId, total)]);
+        }
+
+        /// <summary>
+        /// Propagates updated account-shared professions to every other live session (and attached
+        /// companion/hero sessions) on the same account and server.
+        /// </summary>
+        internal static async Task SyncJobExperienceAsync(GameSession source,
+            IReadOnlyList<(int JobId, long Experience)> updates, bool notifyLevelUp = true)
+        {
+            if (updates.Count == 0 || source.AccountId <= 0) return;
+            int serverId = source.ServerId > 0 ? source.ServerId : DatabaseManager.DefaultServerId;
+            var targets = new HashSet<GameSession>();
+            foreach (var candidate in SessionRegistry.All())
+            {
+                if (!candidate.IsInWorld || !candidate.HasCharacter) continue;
+                if (candidate.AccountId == source.AccountId && candidate.ServerId == serverId)
+                    targets.Add(candidate);
+                foreach (var companion in CompanionSessions.Of(candidate.CharacterId))
+                {
+                    if (companion.Session is GameSession hero
+                        && hero.AccountId == source.AccountId && hero.ServerId == serverId)
+                        targets.Add(hero);
+                }
+            }
+            targets.Remove(source);
+
+            foreach (var target in targets)
+            {
+                var changed = new List<Game.JobExperience>(updates.Count);
+                var leveledUp = new List<(int JobId, int Level)>();
+                foreach (var (jobId, experience) in updates)
+                {
+                    int before = target.State.JobLevel(jobId);
+                    if (target.State.JobExperienceOf(jobId) == experience) continue;
+                    target.State.Jobs[jobId] = new Managers.JobExperience.Progress
+                    {
+                        JobId = jobId,
+                        Experience = experience,
+                    };
+                    int level = Managers.JobExperience.LevelOf(experience);
+                    if (level > before) leveledUp.Add((jobId, level));
+                    changed.Add(new Game.JobExperience(jobId, Managers.JobExperience.Next(level), level,
+                        Managers.JobExperience.Floor(level), experience));
+                }
+                if (changed.Count == 0 || !target.IsInWorld || !target.HasTransport) continue;
+                try
+                {
+                    if (notifyLevelUp)
+                        foreach (var (jobId, level) in leveledUp)
+                            await SendLevelUpAsync(target, jobId, level);
+                    await target.SendAsync(new Game.JobExperiencesUpdateEvent(changed.ToArray()));
+                    if (leveledUp.Count > 0)
+                        await InventoryMessages.WeighAsync(target);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Jobs] Could not sync jobs to {target.State.CharacterName}: {ex.Message}");
+                }
+            }
         }
 
         /// <summary>

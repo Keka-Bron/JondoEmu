@@ -443,6 +443,8 @@ public sealed partial class MainWindow
             _cuentas.Clear();
             CampoUsuario.Text = CampoClave.Text = CampoNuevoUsuario.Text = CampoNuevaClave.Text = CampoApodo.Text = "";
             _servidorEnLinea = false;
+            _activeMods = null;
+            if (_seccion == Seccion.Mods) RenderMods();
             _protocoloDelServidor = "";
             _firmaDeActivas = "";
             DisplayServerProfiles(LauncherPreferences.ReadSavedServers(), next.Id);

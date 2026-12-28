@@ -32,4 +32,9 @@ public sealed record ClientModManifest([property: JsonPropertyName("mods")] Clie
 public sealed record ClientModEntry(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("size")] long Size,
-    [property: JsonPropertyName("sha256")] string Sha256);
+    [property: JsonPropertyName("sha256")] string Sha256,
+    [property: JsonPropertyName("id"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Id = null,
+    [property: JsonPropertyName("description"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    System.Collections.Generic.Dictionary<string, string>? Description = null,
+    [property: JsonPropertyName("title"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    System.Collections.Generic.Dictionary<string, string>? Title = null);

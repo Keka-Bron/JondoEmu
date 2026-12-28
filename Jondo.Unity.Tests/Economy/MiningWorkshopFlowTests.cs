@@ -100,7 +100,7 @@ public sealed class MiningWorkshopFlowTests
             var progress = Assert.Single((await Until<JobExperiencesUpdateEvent>(pipe)).Experiences);
             Assert.Equal(recipe.JobId, progress.JobId);
             Assert.True(progress.JobXp > before);
-            Assert.Equal(progress.JobXp, DatabaseManager.LoadJobExperience(character)[recipe.JobId]);
+            Assert.Equal(progress.JobXp, DatabaseManager.LoadJobExperience(character, 1)[recipe.JobId]);
             await pipe.NextEvent<InventoryWeightEvent>();
             Assert.Contains(Equipment.All(pipe.Session), item => item.Template == result && item.Quantity > 0);
             foreach (var ingredient in recipe.Ingredients)
@@ -140,7 +140,7 @@ public sealed class MiningWorkshopFlowTests
         using var command = db.CreateCommand();
         command.CommandText = """
             DELETE FROM CharacterItems WHERE CharacterId = $id;
-            DELETE FROM CharacterJobs WHERE CharacterId = $id;
+            DELETE FROM AccountJobs WHERE AccountId = $id;
             DELETE FROM CharacterAchievementCounters WHERE CharacterId = $id;
             """;
         command.Parameters.AddWithValue("$id", character);

@@ -86,7 +86,7 @@ public class HavenBagHarvestTests
             (await pipe.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
         await pipe.NextEvent<InteractiveElementUpdatedEvent>();
         Assert.Equal(item.Quantity, Assert.Single(DatabaseManager.LoadInventory(Character)).Quantity);
-        Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(Character)[resource.JobId]);
+        Assert.Equal(xp.JobXp, DatabaseManager.LoadJobExperience(Character, 1)[resource.JobId]);
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class HavenBagHarvestTests
                 Assert.Equal(ResourceState.Full, Resources.StateOf(Map, Element));
                 Assert.Equal(Jobs.Floor(10), pipe.Session.State.Jobs[resource.JobId].Experience);
                 Assert.Empty(DatabaseManager.LoadInventory(Character));
-                Assert.Empty(DatabaseManager.LoadJobExperience(Character));
+                Assert.Empty(DatabaseManager.LoadJobExperience(Character, 1));
 
                 await EnterBag(pipe); // H again returns to the mine.
                 Assert.Equal(Map, pipe.Session.MapId);
@@ -202,7 +202,7 @@ public class HavenBagHarvestTests
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $id; " +
-                              "DELETE FROM CharacterJobs WHERE CharacterId = $id; " +
+                              "DELETE FROM AccountJobs WHERE AccountId = $id; " +
                               "DELETE FROM HavenBagRooms WHERE CharacterId IN ($id, $host); " +
                               "DELETE FROM HavenBag WHERE CharacterId IN ($id, $host);";
         command.Parameters.AddWithValue("$id", Character);

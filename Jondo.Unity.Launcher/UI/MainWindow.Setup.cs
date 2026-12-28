@@ -148,6 +148,7 @@ namespace Jondo.Unity.Launcher.UI
             PanelJugar.IsVisible = false;
             PanelCuentas.IsVisible = false;
             PanelAjustes.IsVisible = false;
+            PanelMods.IsVisible = false;
             return true;
         }
 

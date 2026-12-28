@@ -35,6 +35,12 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" SkipUnchangedFiles="true" />
   </Target>
 
+  <Target Name="StageClientMod" AfterTargets="Build" Condition="'$(StageClientMod)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\manifest.json"
+          DestinationFiles="$(MSBuildProjectDirectory)\..\mods\JondoOpenWorld.dll;$(MSBuildProjectDirectory)\..\mods\JondoOpenWorld.manifest.json"
+          SkipUnchangedFiles="true" />
+  </Target>
+
   <Target Name="DesplegarMod" AfterTargets="Build"
           Condition="'$(SkipModDeploy)' != 'true' And Exists('$(DofusClientDir)\Mods')">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DofusClientDir)\Mods"
