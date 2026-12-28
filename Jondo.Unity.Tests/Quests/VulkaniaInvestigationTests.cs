@@ -12,7 +12,7 @@ using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Quests;
 
-[Collection(AlmanaxTests.AlmanaxClock)]
+[Collection(HeldEvents.Alone)]
 public sealed class VulkaniaInvestigationTests
 {
     private const long Village = 76288010;

@@ -939,10 +939,10 @@ namespace Jondo.Unity.Server.Managers
                 "Nf" when key == FossilAmber.Mission =>
                     FossilAmber.Available(S.CharacterId, new DateTimeOffset(QuestLog.Clock())) ? 0 : 1,
 
-                // Keep Sv unresolved until its world-quest event ID and state are mapped; guessing
-                // here could turn the Grozilla and Grasmera door requirement into a false match.
                 // Use the same week as the NPC dialogue in PlayerCriteria and quest 758.
                 "Sv" when key == 970 && flag == "" => VulkaniaWager.Sheet(QuestLog.Clock()),
+                // Keep the rest of Sv unresolved until its world-quest event ID and state are mapped; guessing
+                // here could turn the Grozilla and Grasmera door requirement into a false match.
                 "Sv" => null,
                 "PJ" when key == 0 && flag == "a" => S.Jobs.Values.Select(job => job.Level).DefaultIfEmpty(1).Max(),
 

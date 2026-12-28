@@ -12,7 +12,7 @@ using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Quests;
 
-[Collection(AlmanaxTests.AlmanaxClock)]
+[Collection(HeldEvents.Alone)]
 public sealed class VulkaniaShellTests
 {
     private const int Thomas = 1460, Cards = 12527, Stamp = 726;
