@@ -673,7 +673,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            var pool = guild == null ? new Game.GuildMissionPool([], []) : Pool(guild.Id, who, DateTimeOffset.UtcNow);
+            var pool = guild == null ? GuildMissionMessages.Pool([]) : Pool(guild.Id, who, DateTimeOffset.UtcNow);
             await owner.SendAsync(GuildMissionMessages.List(pool), uid);
         }
 
