@@ -70,6 +70,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
 
+    /// <summary>Who is about to take a ship, where, and by which reply: its client asks again before it leaves.</summary>
+    internal (long Character, World.Place At, int Reply)? Boarding { get; set; }
+
     /// <summary>Where the last one it has talked to is.</summary>
     public World.Place TalksTo { get; set; }
 
@@ -129,6 +132,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         ModuleOffer = null;
+        Boarding = null;
         ModeratorId = null;
         StaffMode = false;
         ShopVisit++;
