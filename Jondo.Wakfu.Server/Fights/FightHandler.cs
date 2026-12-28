@@ -35,6 +35,8 @@ public sealed partial class FightHandler(
     private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, IReadOnlyList<(WakfuCharacter Character, long Earned)>> _gains = new();
 
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _larvaHelp = new();
+
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
     private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
     private int _lastId;
@@ -197,6 +199,7 @@ public sealed partial class FightHandler(
     /// <summary>Somebody is out of the game, and will not close its last fight.</summary>
     public void Forget(WakfuConnection client)
     {
+        _larvaHelp.TryRemove(client, out _);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
     }
@@ -223,6 +226,10 @@ public sealed partial class FightHandler(
     {
         if (client.Character is null)
             return;
+        // The shared larva spells open an instruction panel even outside the kitchen.
+        // Wait for FightLeft before asking the client to run UI.unloadTutorialDialog().
+        if (_larvaHelp.TryRemove(client, out _))
+            await client.SendAsync(new SceneMoment(1844, 15522));
         if (_partings.TryRemove(client, out ActorDespawn? partings))
             await client.SendAsync(partings);
         if (population.Monsters is { } monsters)
@@ -345,6 +352,7 @@ public sealed partial class FightHandler(
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
+                NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == 2819 ? challengers.NestLesson : null,
                 Against = group, DungeonRun = run, Challenges = challengers.Challenges });
     }
 
@@ -617,6 +625,8 @@ public sealed partial class FightHandler(
     {
         if (fight.IsAbsent(client))
             return;
+        if (fight.NestLesson != null || fight.Game is { Kitchen: > 0 })
+            _larvaHelp[client] = 0;
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
         if (fight.PartingsFor(client) is { } partings)
             _partings[client] = partings;

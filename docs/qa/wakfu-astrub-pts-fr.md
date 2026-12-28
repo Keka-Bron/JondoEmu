@@ -114,6 +114,16 @@ Après l’échange de trois Pattes d’Abraknelle, les soldes sont passés de 1
 
 Sur le quai, Goultard présente le dialogue 7142. Avant la réponse, les objectifs 11516 à 11518 étaient validés, et le Tour était encore en cours. Après « Je repasserai vous voir. À très vite ! », l’objectif 11519 et la fin du Tour sont enregistrés pour Alizane, avec notification en jeu. Les deux héros sans cette quête ne l’ont pas terminée par procuration.
 
+## Nid de la Larve Nourricière — 28 décembre
+
+Quête 2162, Alizane, Belliane et Liorane sur un client de test isolé et muet. Le trio de niveau 44 a été préparé sur une copie locale pour tester le parcours, sans modifier les objectifs. Les reprises avant le boss servent à comparer les versions.
+
+- La discussion avec Donallangelo reste proposée après le récit principal. Entrer dans les égouts ne valide plus l’entrée du Nid. La carte 728 valide 4283. Chaque victoire ouvre sa propre porte, la seconde valide 4284. Après reconnexion le suivi réduit est tronqué, mais le carnet de bord affiche les deux coches et le boss à vaincre.
+- La Larve Nourricière 2819 apparaît après les deux salles. Son initiative négative bloquait le premier tour. Le serveur applique le plancher à zéro de la jauge. Les trois personnages obtiennent le jeu de sorts du client. Ramasser dans le tonneau, Attendrir, Garnir puis Enfourner sur un piège valide 4285. L’aide des sorts de cuisine disparaît après la sortie du combat.
+- Le passage de sortie ramène aux égouts. La dernière réplique de Donallangelo valide 4299 et affiche une récompense pour chacun. Les trois journaux contiennent les quatre objectifs.
+- Captures locales du 28 décembre, sessions 170106-46684 (v3, v10, v23), 173027-46968 (v3), 173216-32112 (v5, v23), 173902-37240 (v19, v24 à v26), 174628-41612 (v7 à v15). Le dernier essai a pris deux tours.
+- [WakfuLabs](https://wakfulabs.com/quests/astrub-quetes-secondaires/) et le client confirment les étapes. Les deux portes, la sortie, l’état 3134, les tonneaux 789 et le piège 790 proviennent des données locales. La composition des deux groupes, la position des pièges et leur signalisation par la case rouge 1102 sont des choix de restitution. Les larves blanches évoquées par l’aide ne sont pas reproduites.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

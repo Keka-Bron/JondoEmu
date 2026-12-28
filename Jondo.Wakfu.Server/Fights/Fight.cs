@@ -125,6 +125,8 @@ public sealed partial class Fight
         && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
+    internal FightSpell? NestLesson { get; init; }
+
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
     internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
@@ -865,6 +867,8 @@ public sealed partial class Fight
             MarkSides();
         if (_puzzle is { Kitchen: > 0 })
             OpenKitchen();
+        if (NestLesson is { } lesson && _fighters.Find(f => f.Team == 1 && f.Who.Breed == 2819) is { } nanny)
+            OpenNest(lesson, nanny);
         OfferChallenges();
         Broadcast(FightEvent.FightStart);
         if (Finish())

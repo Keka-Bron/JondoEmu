@@ -20,6 +20,38 @@ public sealed partial class Fight
 
     internal static int KitchenLimit(int round) => round < 6 ? 1 : round < 10 ? 2 : 3;
 
+    // The disciple's four spells and the trap's weapon check come from the client.
+    // The nest has no fixed placement grid. Leave room to push the Nanny by two cells.
+    internal void OpenNest(FightSpell lesson, Fighter nanny)
+    {
+        if (lesson.AreaOf(789) is not { } barrel || lesson.AreaOf(790) is not { } trap)
+            return;
+        var run = new SpellRun(this, lesson);
+        Cell centre = nanny.Cell;
+        foreach (Cell side in Arena.Around(centre))
+        {
+            if (Arena.At(2 * side.X - centre.X, 2 * side.Y - centre.Y) is { } end && IsFree(end))
+            {
+                // Trap 790 has a tooltip but no visible floor texture on this map.
+                // Reuse the client's red lesson tile for the footprint only.
+                if (lesson.AreaOf(1102) is { } warning)
+                    Leave(run, Puzzle.Marking, warning, nanny, end, 1, 0, null, null);
+                Leave(run, Puzzle.Marking, trap, nanny, end, 1, 0, null, null);
+            }
+        }
+        foreach (var pupil in _fighters.Where(f => f.Team == 0 && f.Present && (f.Who.Kind == ActorKind.Player || f.Who.Hero != null)).ToList())
+        {
+            new SpellRun(this, lesson).Stand(pupil);
+            foreach (Cell cell in Arena.Around(pupil.Cell).OrderByDescending(c => Arena.Distance(c, centre)))
+            {
+                if (!IsFree(cell) || Arena.Distance(cell, centre) < 2 || _zones.Exists(z => z.Cell == cell))
+                    continue;
+                Leave(run, Puzzle.Marking, barrel, pupil, cell, 1, 0, null, null);
+                break;
+            }
+        }
+    }
+
     private void OpenKitchen()
     {
         Fighter chef = _fighters[0];

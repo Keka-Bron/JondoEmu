@@ -5,7 +5,6 @@
     {"name": "Bilbiza Gladiators: Defeat the Bilbiboyz", "world": 553, "x": -1, "y": -9, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 104, "monsters": [2496, 2497, 2465, 2468, 2466, 2519, 2520, 2495, 2467, 2648, 2494, 2518, 2521]},
     {"name": "Second Choice Mission: Defeat the Rats", "world": 610, "x": -9, "y": 0, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 88, "monsters": [1790, 1787, 1789, 2313, 4481, 2129]},
     {"name": "Rescuing the Astrub Knight: Fight the Grambo Breaker", "world": 747, "x": 0, "y": -3, "radius": 1, "groups": 1, "maxLevel": 15, "together": true, "monsters": [3249], "when": "IsAchievementObjectiveComplete(4286)"},
-    {"name": "Super Sewers: Defeat the Nanny Larva", "world": 728, "x": 0, "y": 42, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 5, "monsters": [2819]},
     {"name": "Dark Rooms: Find and defeat Shreddie", "world": 887, "staged": true, "x": 0, "y": -57, "radius": 1, "groups": 1, "maxLevel": 12, "together": true, "monsters": [3234, 3235, 3236, 3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 10 and GetAchievementVariable(\"metSchredderche\") == 1"},
     {"name": "Sorting the Wheat from the Chaff: Destroy the contents of the case of Seeds of Chaos", "world": 546, "x": 59, "y": -33, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 1, "monsters": [3907]},
     {"name": "The End of the World: Confront Count Harebourg", "world": 929, "x": 0, "y": -9, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 3000, "monsters": [5155, 2595, 5097, 5164, 5760]},

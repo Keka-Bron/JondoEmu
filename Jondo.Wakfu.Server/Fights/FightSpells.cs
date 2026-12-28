@@ -36,7 +36,8 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             ActionPoints = Has(FighterStat.ActionPoints),
             MovementPoints = Has(FighterStat.MovementPoints),
             WakfuPoints = Has(FighterStat.WakfuPoints),
-            Initiative = Has(FighterStat.Initiative),
+            // The timeline uses the non-negative gauge, even for the Nanny Larva (-10 in the table).
+            Initiative = Math.Max(0, Has(FighterStat.Initiative)),
             Stat = Has,
             Properties = kind.FightProperties,
             WorldProperties = kind.WorldProperties,
