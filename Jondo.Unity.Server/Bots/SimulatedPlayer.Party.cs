@@ -64,14 +64,15 @@ internal sealed partial class SimulatedPlayer
         && session.State.OpenNpcShopId == 0 && session.State.OpenDialogueNpcId == 0
         && Matchmaking.BanLeft(_characterId, DateTime.UtcNow) <= TimeSpan.Zero;
 
-    internal bool HasDungeonAdmission(DungeonManager.Dungeon dungeon)
+    internal bool HasDungeonAdmission(DungeonManager.Dungeon dungeon, bool random = false)
     {
         var session = Session;
         if (session == null || !session.IsInWorld || session.State.IsInFight) return false;
         return MapManager.GetMapInfo(dungeon.FirstRoom) != null
             && Jail.HoldNotice(session) == null
             && GuildRaidManager.ClosedFloorNotice(_characterId, dungeon.FirstRoom, session.State.Language) == null
-            && DungeonHandler.CanEnterByMatch(session, dungeon);
+            && (random ? dungeon.FirstRoom != 0 && session.State.CharacterLevel >= dungeon.MinLevel
+                       : DungeonHandler.CanEnterByMatch(session, dungeon));
     }
 
     internal bool ReserveDungeon(PlayerbotDungeonReserve.Assignment assignment)
@@ -200,7 +201,7 @@ internal sealed partial class SimulatedPlayer
                     PlayerbotPartyComposition.IsHealer(SessionRegistry.FindByCharacter(id)?.State.Breed ?? 0)))
                 || !PlayerbotPartyRules.DungeonLevelFits(session.State.CharacterLevel,
                     humans.Min(other => other!.State.CharacterLevel), dungeon.MinLevel)
-                || !HasDungeonAdmission(dungeon))
+                || !HasDungeonAdmission(dungeon, offer.RandomFor(_characterId)))
             {
                 await SendAsync(new Game.DungeonMatchmakingRefuseRequest());
                 return;
@@ -377,7 +378,8 @@ internal sealed partial class SimulatedPlayer
             if (now < _dungeonFormingUntil || now < _nextDungeonSearch) return true;
             var dungeon = DungeonManager.Get(assignment.DungeonId);
             if (dungeon == null) { await CancelDungeonReservationAsync(); return true; }
-            if (!HasDungeonAdmission(dungeon))
+            bool random = Matchmaking.SeekerOf(assignment.HumanLeaderId)?.RandomSearch == true;
+            if (!random && !HasDungeonAdmission(dungeon))
             {
                 var key = dungeon.Required.OrderBy(required => required.Count).FirstOrDefault();
                 if (key.Item != 0)
@@ -396,7 +398,8 @@ internal sealed partial class SimulatedPlayer
             if (!ReferenceEquals(DungeonAssignment, assignment)
                 || !PlayerbotDungeonReserve.SearchStillNeeds(assignment)) return true;
             _nextDungeonSearch = DateTime.UtcNow.AddSeconds(15);
-            var search = new Game.DungeonMatchmakingSearchRequest(new Game.DungeonMatchmakingSearchRequestCaseClassic(new([dungeon.Id])));
+            var search = MatchmakingHandler.ReservedSearch(dungeon, random);
+            if (search == null) { await CancelDungeonReservationAsync(); return true; }
             await SendAsync(search);
             PartyActivity = $"Searching dungeon {dungeon.Id}";
             return true;
