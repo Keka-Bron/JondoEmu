@@ -599,8 +599,17 @@ namespace Jondo.Unity.Server.Managers
             bool loses = outcome == Outcome.Partial
                          || (outcome == Outcome.Failure && dice.NextDouble() >= HarmlessFailure);
             if (loses)
-                pool = Lose(template, lines, rune, rune.Weight, pool, lost, dice,
+            {
+                double cost = rune.Weight;
+                // Add has already applied the rune. A neutral success still below
+                // zero pays the malus line's own weight. Clearing it costs full price.
+                int opposite = InfoOf(rune.Effect).Opposite;
+                if (outcome == Outcome.Partial && opposite != 0 && WeightOf(opposite) < 0
+                    && lines.TryGetValue(opposite, out int remaining) && remaining > 0)
+                    cost = -WeightOf(opposite) * rune.Points;
+                pool = Lose(template, lines, rune, cost, pool, lost, dice,
                             spareTarget: outcome == Outcome.Partial);
+            }
 
             var result = new List<Equipment.ItemEffect>(others);
             foreach (int effect in order)
