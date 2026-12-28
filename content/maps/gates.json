@@ -379,6 +379,16 @@
         296
       ],
       "why": "Eight level-200 artisans hold the measured plates while a quest holder works the grille."
+    },
+    {
+      "map": 82314497,
+      "elements": [
+        463826
+      ],
+      "plates": [
+        99
+      ],
+      "openSeconds": 15
     }
   ]
 }
