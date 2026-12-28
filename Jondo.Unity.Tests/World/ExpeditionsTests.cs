@@ -10,6 +10,24 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class ExpeditionsTests
     {
+        [Fact]
+        public void Weekly_loot_is_independent_for_each_winner_room_and_expedition()
+        {
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+            db.Open();
+            Expeditions.EnsureTable(db);
+            var monday = new System.DateTimeOffset(2026, 12, 28, 12, 0, 0, System.TimeSpan.Zero);
+            Assert.True(Expeditions.ClaimRoom(db, 1, 143, 101, monday));
+            Expeditions.EnsureTable(db);
+            Assert.False(Expeditions.ClaimRoom(db, 1, 143, 101, monday.AddHours(1)));
+            Assert.True(Expeditions.ClaimRoom(db, 1, 143, 102, monday));
+            Assert.True(Expeditions.ClaimRoom(db, 2, 143, 101, monday));
+            Assert.True(Expeditions.ClaimRoom(db, 1, 144, 101, monday));
+            Assert.True(Expeditions.ClaimRoom(db, 1, 143, 101, monday.AddDays(1)));
+            Assert.False(Expeditions.ClaimRoom(db, 1, 143, 101, monday));
+            Assert.False(Expeditions.ClaimRoom(db, 1, 143, 101, monday.AddDays(2)));
+        }
+
         private static readonly (int, string, bool)[] Catalogue =
         {
             (143, "Expedición - Tofullinero Real", true),

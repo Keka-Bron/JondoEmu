@@ -49,6 +49,7 @@ namespace Jondo.Unity.Server.Managers
         public sealed record Objective(int Id, int MissionId, int Order)
         {
             public int MonsterId { get; init; }
+            public string ActivationCriterion { get; init; } = "";
             public bool InDungeon { get; init; }
             public int Quantity { get; init; }
             public int FamilyId { get; init; }

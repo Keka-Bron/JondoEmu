@@ -15607,6 +15607,7 @@ namespace Jondo.Unity.Server.Handlers
             var session = SessionContext.Current;
             var worn = Managers.Equipment.WornTemplates(session);
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
+            bool? rollResources = null;
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
             int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
             // His prospecting, which the client's tooltip applies to the monster's own table.
@@ -15669,7 +15670,13 @@ namespace Jondo.Unity.Server.Handlers
                 // WantedHandler awards this captive when the quest registers the capture.
                 // The client's loot tables also list it and would otherwise replace the occupied follower slot.
                 int captive = Managers.WantedPosters.ByMonster(monster.MonsterId)?.Follower ?? 0;
-                var table = DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex);
+                // Claim once per winner, at the first paying monster. Do not suppress
+                // the server's own currency, quest hooks or XP on a repeat visit.
+                rollResources ??= !inDungeon || Managers.Expeditions.CanRollResources(
+                    session.CharacterId, fight.RoleplayMapId, DateTimeOffset.UtcNow);
+                var table = rollResources.Value
+                    ? DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex)
+                    : new List<MonsterDrop>();
                 if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId))
                     table.Clear(); // The event uses one roll against the revealed species.
                 foreach (var drop in Enumerable.Repeat(table, passes).SelectMany(t => t))
