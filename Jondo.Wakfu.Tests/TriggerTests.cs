@@ -381,6 +381,35 @@ public sealed class TriggerTests
         Assert.True(one.Health < before);
     }
 
+    /// <summary>The Staff of the Feca is a shield that makes its bearer hurt 40% more from its next turn on, at close quarters: within two cells.</summary>
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void The_staff_shield_of_the_feca_makes_an_ally_stronger_at_close_quarters(int distance, bool more)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int feca = 1, staff = 6981;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell shield = spells.OfBreed(feca, 200).Single(spell => spell.Id == staff) with { MinRange = 0, MaxRange = 9, InLineOnly = false };
+        FightSpell hit = Spell(Does(EffectKind.FireDamage, Enemy, 100)) with { Cost = 1, Id = 7, Uid = 7 };
+        var (fight, me, ally, enemy) = TacticsTests.Party(shield, hit);
+        enemy.SetHealth(10_000, true);
+        (ally.Cell, enemy.Cell) = (new Cell(0, 2, 0), new Cell(distance, 2, 0));
+        int Hurt()
+        {
+            int before = enemy.Health;
+            new SpellRun(fight, hit).Go(ally, enemy.Cell);
+            return before - enemy.Health;
+        }
+
+        int bare = Hurt();
+        Assert.True(fight.Cast(me, shield, ally.Cell));
+        fight.Age(ally, starting: true);
+        fight.Raise(FightEvent.TurnStart, ally);
+        Assert.Equal(more ? bare * 14 / 10 : bare, Hurt());
+    }
+
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>
     [Fact]
     public void Points_that_come_for_a_turn_go_with_it()

@@ -89,7 +89,7 @@ internal sealed class FightQuestions(
             "isactivatedbyelement" => Yes(cause?.TriggeringElement is { } element && (int)element == (int)first),
             "isactivatedbyspell" => Yes(cause is not null && (cause.Spell ?? fight.Casting)?.Id == (int)first),
             "istriggeredbyindirecteffect" => Yes(cause?.Indirect == true),
-            "istriggeredbymeleeeffect" => Yes(cause?.Effect?.Has(EffectMark.Close) == true),
+            "istriggeredbymeleeeffect" => Yes(cause is { Effect: { } blow, Caster: { } from, OutsideTarget: { } to } && Blow.IsMelee(blow, from, to)),
             "istriggeredbyzoneeffect" => Yes(cause?.Effect?.Has(EffectMark.Area) == true),
             "istriggeredbyeffectwithrep" => Yes(cause?.Effect?.Marks.Contains((int)first) == true),
             "isspecific" or "isspecificarea" or "isownspecificarea" => Yes(ZoneOf(target) is { } zone
