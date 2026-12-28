@@ -31,6 +31,22 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
 
     public bool Holds(string criterion) => Criterion.Holds(criterion, Answer);
 
+    /// <summary>Enforce story-only branches of a teleporter. Leave unrelated transport rules to Travels.</summary>
+    internal bool AllowsStoryExit(string condition)
+    {
+        if (!condition.Contains("IsAchievement", StringComparison.OrdinalIgnoreCase))
+            return true;
+        bool storyOnly = true;
+        bool allowed = Criterion.Holds(condition, (name, args) =>
+        {
+            if (name is "isachievementrunning" or "isachievementactive" or "isachievementcomplete" or "isachievementobjectivecomplete")
+                return Answer(name, args);
+            storyOnly = false;
+            return 0;
+        }, inspectAll: true);
+        return !storyOnly || allowed;
+    }
+
     /// <summary>Whether somebody has a quest, finished or not.</summary>
     public bool Has(int quest) => log.Started.ContainsKey(quest) || log.Finished.ContainsKey(quest) || book.Quests.GetValueOrDefault(quest)?.StartsActive == true;
 

@@ -66,6 +66,10 @@ public sealed record Deed
     /// <summary>The kinds of people it has to know its own ones of.</summary>
     public IReadOnlyList<int> Cast { get; init; } = [];
 
+    /// <summary>Use the living group of this leader for the cast, in the same instance as the player.</summary>
+    public int CastGroup { get; init; }
+    public bool CheckArrival { get; init; }
+
     /// <summary>What happens when the client has played that scene.</summary>
     public Deed? Then { get; init; }
 
@@ -409,7 +413,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         long world = client.Character?.Place.World ?? 0;
         if (_dialogs.Count > 0 && content.Feats.FirstOrDefault(feat => feat.What == what && (feat.World == 0 || feat.World == world)
                 && (feat.Monsters.Count == 0 || beaten?.Any(feat.Monsters.Contains) == true) && quests.QuestionsOf(client)?.Holds(feat.When) == true) is { } done)
-            await DoAsync(client, done.Deed);
+            await DoAsync(client, done.Deed, afterFight: what == "fight");
     }
 
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
@@ -446,19 +450,46 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await ShowAsync(client, deed);
     }
 
+    internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
+
+    private long[] CastOf(WakfuConnection client, Deed deed)
+    {
+        if (deed.Cast.Count == 0 || client.Character is not { } character)
+            return [];
+        var actors = deed.CastGroup != 0
+            ? MonstersHere(character.Place).Where(group => group.Monsters[0].Kind.Id == deed.CastGroup)
+                .SelectMany(group => group.Monsters).ToLookup(monster => monster.Kind.Id, monster => monster.Id)
+            : _npcs.Index().Where(npc => npc.Item.World == character.Place.World && Visible(client, npc.Item))
+                .ToLookup(npc => npc.Item.Kind, npc => FirstId - npc.Index);
+        Dictionary<int, int> used = [];
+        return [.. deed.Cast.Select(kind =>
+        {
+            if (kind == Myself)
+                return character.Id;
+            int next = used.GetValueOrDefault(kind);
+            used[kind] = next + 1;
+            return actors[kind].Skip(next).DefaultIfEmpty(actors[kind].FirstOrDefault()).First();
+        })];
+    }
+
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
+        {
+            var from = client.Character?.Place;
             await TravelAsync(client, new Place(world, x, y, (short)altitude));
+            // An in-instance jump sends only a teleport, so no client arrival packet follows it.
+            if (deed.CheckArrival && client.Character is { Place: var to } && from?.IsWith(to) == true && from != to)
+                await WalkedAsync(client, arriving: true);
+        }
         if (deed.Scene.Count == 2)
         {
             if (deed.Then is not null)
                 _playing.AddOrUpdate(client, deed);
-            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1],
-                [.. deed.Cast.Select(kind => kind == Myself ? client.Character?.Id ?? 0 : _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == client.Character?.Place.World).Select(npc => FirstId - npc.Index).FirstOrDefault())]));
+            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
         }
 
         if (deed.Fight != 0)

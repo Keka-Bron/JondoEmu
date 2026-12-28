@@ -265,6 +265,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
+        _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
         _scenery.Reveals = _residents.Reveals;
@@ -485,6 +486,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
+        _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
         _fights.Back = _residents.OutOfFightAsync;

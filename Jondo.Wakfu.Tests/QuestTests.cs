@@ -154,6 +154,65 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Grandmeows_rooms_follow_the_prologue_and_only_the_boss_unlocks_the_waterfront()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(312, 0, 0, 0)) { Experience = Level10 } };
+        var log = new QuestLog();
+        log.Started[Meeting] = 1;
+        log.Goals.UnionWith([11508, 11509, 11510]);
+        var questions = new PlayerQuestions(client, Book(folder), log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string content = new WakfuSettings().ContentFolder;
+        var rooms = MonsterArea.Load(content).Where(room => room.World == 312 && room.Ally == 4691).OrderBy(room => room.X).ToArray();
+        Assert.Equal(3, rooms.Length);
+        Assert.All(rooms, room => Assert.True(room.Together && questions.Holds(room.AllyWhen)));
+        Assert.Equal([2616, 2616, 2616], rooms[0].Monsters);
+        Assert.Equal([2617, 2616, 2616], rooms[1].Monsters);
+        Assert.Equal([1816, 2616, 2617], rooms[2].Monsters);
+        var people = NpcContent.Load(content);
+        var fights = people.Feats.Where(feat => feat.What == "fight" && feat.World == 312).ToArray();
+        var elements = new WorldElements(folder);
+        var doors = Teleporter.All(folder);
+        void CheckDoor(long world, int door, int expected)
+        {
+            var exits = doors[int.Parse(elements.Of(world)[door].Parameter)].Exits;
+            Assert.Equal(expected, Assert.Single(exits.Where(exit => questions.AllowsStoryExit(exit.Criterion))).Id);
+        }
+
+        CheckDoor(527, 18736, 713);
+        CheckDoor(312, 14513, 704);
+        for (int i = 0; i < rooms.Length; i++)
+        {
+            var room = rooms[i];
+            Assert.True(questions.Holds(room.When));
+            Assert.All(rooms.Skip(i + 1), later => Assert.False(questions.Holds(later.When)));
+            var step = Assert.Single(fights.Where(feat => questions.Holds(feat.When) && feat.Monsters.Any(room.Monsters.Contains))).Deed;
+            Assert.Equal([1340, 23922 + i * 2], step.Scene);
+            Assert.Contains(11511 + i, step.Goals);
+            log.Goals.UnionWith(step.Goals);
+        }
+        CheckDoor(527, 18736, 4770);
+        CheckDoor(312, 14514, 4769);
+        Assert.All(rooms, room => Assert.False(questions.Holds(room.AllyWhen)));
+        var pier = Assert.Single(people.Snares.Where(snare => snare.World == 312 && snare.X == 148 && questions.Holds(snare.When)));
+        Assert.Equal([11514], pier.Deed.Goals);
+        Assert.Equal([1340, 23928], pier.Deed.Scene);
+        Assert.Equal([11515], pier.Deed.Then!.Goals);
+        Assert.Equal([527, 12, 156, 0], pier.Deed.Then.Travel);
+        log.Goals.UnionWith([11514, 11515]);
+        Assert.False(questions.Holds(pier.When));
+        CheckDoor(527, 18736, 713);
+        CheckDoor(312, 14514, 704);
+    }
+
+    [Fact]
     public void Things_of_the_world_say_which_goals_they_are_for()
     {
         var step = new ActivableStep(ActivableEffect.Script, "IsAchievementRunning(12) and !IsAchievementObjectiveComplete(34) and not  IsAchievementObjectiveComplete(56) and IsAchievementObjectiveComplete(78)", []);

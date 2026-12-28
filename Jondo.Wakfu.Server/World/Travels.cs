@@ -38,6 +38,7 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
     public Func<WakfuConnection, long, Task<bool>>? StoryExitAsync { get; set; }
+    public Func<WakfuConnection, string, bool> MayTakeExit { get; set; } = (_, _) => true;
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
 
     /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
@@ -88,6 +89,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         if (StoryExitAsync is { } story && await story(client, element.Id))
             return;
 
+        // A story can intercept the door before the regular exit becomes available.
+        if (exit.Criterion.Length > 0 && !MayTakeExit(client, exit.Criterion))
+            return;
         if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World))
         {
             await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));

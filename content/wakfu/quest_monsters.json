@@ -1,11 +1,12 @@
 {
   "about": "Ours: where the goals of the client say that what has to be beaten is.",
   "areas": [
-    {"name": "A Fateful Encounter: Defeat Maine Goon", "world": 312, "x": 21, "y": -8, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 10, "monsters": [1816]},
+    {"name": "A Fateful Encounter: Defeat Maine Goon", "world": 312, "x": 21, "y": -8, "radius": 1, "groups": 1, "together": true, "monsters": [1816, 2616, 2617], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)", "when": "not IsAchievementRunning(5568) or IsAchievementObjectiveComplete(11512)"},
     {"name": "Croc-Mimi: Find and defeat the Boowerewolf Beanie-Baba", "world": 327, "x": 65, "y": 16, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 76, "monsters": [3736]},
     {"name": "Bilbiza Gladiators: Defeat the Bilbiboyz", "world": 553, "x": -1, "y": -9, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 104, "monsters": [2496, 2497, 2465, 2468, 2466, 2519, 2520, 2495, 2467, 2648, 2494, 2518, 2521]},
     {"name": "Second Choice Mission: Defeat the Rats", "world": 610, "x": -9, "y": 0, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 88, "monsters": [1790, 1787, 1789, 2313, 4481, 2129]},
-    {"name": "A Fateful Encounter: Fight the Bow Meows at Grandmeow's House", "world": 312, "x": 157, "y": 125, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 6, "monsters": [2616]},
+    {"name": "A Fateful Encounter: Fight the Bow Meows at Grandmeow's House", "world": 312, "x": 4, "y": 1, "radius": 1, "groups": 1, "together": true, "monsters": [2616, 2616, 2616], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)"},
+    {"name": "A Fateful Encounter: Second room", "world": 312, "x": 12, "y": -5, "radius": 1, "groups": 1, "together": true, "monsters": [2617, 2616, 2616], "ally": 4691, "allyWhen": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11513)", "when": "not IsAchievementRunning(5568) or IsAchievementObjectiveComplete(11511)"},
     {"name": "Rescuing the Astrub Knight: Fight the Grambo Breaker", "world": 546, "x": 7, "y": 14, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 15, "monsters": [3249, 3779]},
     {"name": "Super Sewers: Defeat the Nanny Larva", "world": 728, "x": 0, "y": 42, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 5, "monsters": [2819]},
     {"name": "Dark Rooms: Find and defeat Shreddie", "world": 747, "x": 7, "y": -2, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 12, "monsters": [3234, 2603]},

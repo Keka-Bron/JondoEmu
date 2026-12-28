@@ -265,6 +265,8 @@ public sealed partial class FightHandler(
             return;
         }
 
+        if (group.Area.When.Length > 0 && quests.QuestionsOf(client)?.Holds(group.Area.When) != true)
+            return;
         if (!MayHunt(client, group))
             return;
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
@@ -298,8 +300,15 @@ public sealed partial class FightHandler(
             leader = challengers.With(leader, [[8003, 1]]);
             enemies = enemies.Select(monster => challengers.With(monster, [[lesson, 1]]));
         }
+        List<Challenger> party = dojo ? [leader] : [leader, .. FollowersOf(client)];
+        if (party.Count < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+            && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
+        {
+            // The group has its own unique id, distinct from each monster's.
+            party.Add(challengers.Of(new WorldMonster(group.Id, friend, friend.MinLevel, character.Place)) with { FromWave = true });
+        }
         await BeginAsync(new Fight(
-            Interlocked.Increment(ref _lastId), arena, dojo ? [leader] : [leader, .. FollowersOf(client)],
+            Interlocked.Increment(ref _lastId), arena, party,
             [.. enemies], clock, EndAsync, lesson: group.Ordeal.Lesson)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 Against = group, DungeonRun = run });
