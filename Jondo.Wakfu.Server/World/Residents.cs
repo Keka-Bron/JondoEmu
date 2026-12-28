@@ -419,6 +419,9 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player has walked: something may be waiting there.</summary>
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
 
+    /// <summary>A door has taken somebody to another place of the same world: what waits there for who arrives.</summary>
+    public Task JumpedAsync(WakfuConnection client) => WalkedAsync(client, arriving: true);
+
     private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
 
     // Some cutscene maps have no interactable exits. Only admit the player if the

@@ -38,6 +38,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
 
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
     public Func<WakfuConnection, long, Task<bool>>? StoryExitAsync { get; set; }
+
+    /// <summary>Somebody has come out of a door into another place of the same world.</summary>
+    public Func<WakfuConnection, Task> JumpedAsync { get; set; } = _ => Task.CompletedTask;
     public Func<WakfuConnection, Place, bool> HasStoryReturn { get; set; } = (_, _) => false;
     public Func<WakfuConnection, string, bool> MayTakeExit { get; set; } = (_, _) => true;
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
@@ -179,8 +182,11 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
         }
 
         log($"character {client.Character!.Id} travels to {place}");
+        Place? from = client.Character?.Place;
         await (into is null ? worlds.TravelAsync(client, place)
             : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
+        if (from?.IsWith(place) == true)                 // in the same world the client loads nothing, and does not say that it has come
+            await JumpedAsync(client);
     }
 
     /// <summary>What there is to use around a player besides the things of the map.</summary>
