@@ -9,7 +9,7 @@ public sealed partial class ItemHandler
     /// <summary>The use of an item that gives the pieces of a set.</summary>
     private const int Splits = 26;
 
-    /// <summary>For the place of a bag: all of them, each by itself.</summary>
+    /// <summary>For the place of a bag: all of them, as if they were one.</summary>
     private const int EveryBag = byte.MaxValue;
 
     public ItemNames? Names { get; set; }
@@ -68,8 +68,8 @@ public sealed partial class ItemHandler
         };
         if (key is null)
             return;
-        foreach (OwnedItem bag in belongings.Bags.Where(bag => asked.Slot == EveryBag || bag.Place == asked.Slot).ToList())
-            await TellAsync(client, asked.CharacterId, belongings.Sort(bag, key, fromTheMost: (asked.Order & 1) != 0));
+        OwnedItem[] bags = [.. belongings.Bags.Where(bag => asked.Slot == EveryBag || bag.Place == asked.Slot)];
+        await TellAsync(client, asked.CharacterId, belongings.Sort(bags, key, fromTheMost: (asked.Order & 1) != 0));
     }
 
     private async Task HandAsync(WakfuConnection client, HandItemsRequest asked)

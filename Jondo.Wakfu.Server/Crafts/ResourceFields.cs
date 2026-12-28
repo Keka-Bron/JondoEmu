@@ -15,11 +15,18 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
         get;
         set
         {
+            ComesBack = field == Resource.Taken && value != Resource.Taken;
             field = value;
             Rolled = false;
         }
     } = step;
     internal bool Rolled { get; set; }
+
+    /// <summary>Whether it was not there before its step of now.</summary>
+    internal bool ComesBack { get; private set; }
+
+    /// <summary>What grew there by itself before somebody planted this one, and will again after it.</summary>
+    internal GrowingResource? Before { get; init; }
     internal long Keeper { get; private set; }
     internal DateTimeOffset ProtectedUntil { get; private set; }
 
@@ -45,6 +52,9 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>Somebody put it there: once taken it is gone.</summary>
     public bool Planted { get; init; }
 
+    /// <summary>Whether it has been taken and will grow again by itself.</summary>
+    internal bool IsAway => Step == Resource.Taken && Always == 0 && !Planted && GrowsAt != DateTimeOffset.MaxValue;
+
     /// <summary>The step it is always at, when it is there for a quest; 0 for those that grow.</summary>
     public int Always { get; init; }
 
@@ -52,9 +62,16 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
 
     /// <summary>
     /// What tells of its step to who sees it already. There, one that is taken falls and goes away at step 0;
-    /// the other number is for those who come later, and changes nothing of what is seen.
+    /// the other number changes nothing of what is seen, and those who come later are not told of what is not there.
     /// </summary>
     public ResourceGrows Growth => new(Place.X, Place.Y, Place.Altitude, Step == Resource.Taken ? ResourceGrows.Gone : Step);
+
+    /// <summary>
+    /// The client forgets one that has been taken as soon as it has fallen (bRj), and then its next step says nothing to it:
+    /// it has to be told that there is one again. If it still has it, the step comes first and it goes on growing from there.
+    /// </summary>
+    internal IEnumerable<IToClient> News(Place seer, bool isNew = false) =>
+        (isNew || ComesBack) && Scenery.IsAround(seer, Place) ? [Growth, new ResourceAppears(Sheet)] : [Growth];
 }
 
 /// <summary>
@@ -83,7 +100,7 @@ public sealed class ResourceFields : IAsyncDisposable
     internal ResourceKind KindOf(int kind) => _all[kind].Kind;
 
     internal int ChanceAt(int kind, Place cell) =>
-        Chance(_all[kind], _soils.GetValueOrDefault(_elements.SoilAt(cell.World, cell.X, cell.Y))?.For(_all[kind]) ?? 0, RainAt(cell));
+        Chance(_all[kind], _soils.GetValueOrDefault(SoilAt(cell))?.For(_all[kind]) ?? 0, RainAt(cell));
 
     /// <summary>Ours: how many a territory has of the sorts its protector says nothing of.</summary>
     private const int Untold = 24;
@@ -142,6 +159,14 @@ public sealed class ResourceFields : IAsyncDisposable
             return [.. Of(place).Values];
     }
 
+    /// <summary>The kind of ground of a cell of somebody's own; null where the map of the client says it.</summary>
+    public Func<Place, int?> OwnSoil { get; set; } = _ => null;
+
+    /// <summary>Whether there is something else in a cell of somebody's own.</summary>
+    public Func<Place, bool> IsTaken { get; set; } = _ => false;
+
+    private int SoilAt(Place cell) => OwnSoil(cell) ?? _elements.SoilAt(cell.World, cell.X, cell.Y);
+
     public GrowingResource? At(Place cell)
     {
         lock (_gate)
@@ -152,24 +177,35 @@ public sealed class ResourceFields : IAsyncDisposable
     public Place? FloorAt(Place cell) => _maps.At(cell.World, cell.X, cell.Y).Select(ground => cell with { Altitude = ground.Altitude })
         .Where(each => _maps.CanStand(each)).OrderBy(each => Math.Abs(each.Altitude - cell.Altitude)).Select(each => (Place?)each).FirstOrDefault();
 
-    /// <summary>Whether a seed would have room in a cell.</summary>
-    public bool HasRoom(Place cell) => _maps.CanStand(cell) && At(cell) is null
+    /// <summary>
+    /// Whether a seed would have room in a cell. Where one that grows by itself has been taken there is room: its client has
+    /// nothing there any more, and offers the cell.
+    /// </summary>
+    public bool HasRoom(Place cell) => _maps.CanStand(cell) && !IsTaken(cell) && At(cell) is null or { IsAway: true }
         && !_elements.Of(cell.World).Values.Any(element => (element.X, element.Y) == (cell.X, cell.Y));
 
     /// <summary>Whether something would grow in a cell: it has room, and soil that is good for it.</summary>
     public bool WouldGrow(int kind, Place cell) =>
-        _all.TryGetValue(kind, out Resource? what) && HasRoom(cell) && Grows(what, _elements.SoilAt(cell.World, cell.X, cell.Y));
+        _all.TryGetValue(kind, out Resource? what) && HasRoom(cell) && Grows(what, SoilAt(cell));
 
     /// <summary>Puts in the ground something that will grow.</summary>
     public async Task<GrowingResource?> PlantAsync(int kind, Place cell, long owner = 0)
     {
         if (!WouldGrow(kind, cell) || !_all.TryGetValue(kind, out Resource? what))
             return null;
-        var made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min()) { Planted = true, GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell) };
-        made.Protect(owner, _clock.GetUtcNow());
+        GrowingResource made;
         lock (_gate)
-            if (!Of(cell).TryAdd((cell.X, cell.Y), made))
+        {
+            if (!HasRoom(cell))
                 return null;
+            made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min())
+            {
+                Planted = true, Before = At(cell), GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell),
+            };
+            made.Protect(owner, _clock.GetUtcNow());
+            Of(cell)[(cell.X, cell.Y)] = made;
+        }
+
         Tell(cell);
         await AppearAsync(made);
         return made;
@@ -200,13 +236,18 @@ public sealed class ResourceFields : IAsyncDisposable
         return made;
     }
 
-    /// <summary>The client never forgets what there was in a cell: when it is the same again, it only has to change its step.</summary>
-    private Task AppearAsync(GrowingResource made) => Population.TellAsync(_population.Everybody()
-        .Where(client => client.Character is { } character && Population.InSight(character.Place, made.Place))
-        .SelectMany(client => new (WakfuConnection, IToClient)[]
-        {
-            (client, new ResourceAppears(made.Sheet)), (client, made.Growth),
-        }));
+    private Task AppearAsync(GrowingResource made) => TellAsync([made], isNew: true);
+
+    /// <summary>One is gone for good: what grew there before it takes its time to come back.</summary>
+    private void Remove(GrowingResource resource)
+    {
+        Dictionary<(int, int), GrowingResource> field = Of(resource.Place);
+        field.Remove((resource.Place.X, resource.Place.Y));
+        if (resource.Before is not { } before)
+            return;
+        before.GrowsAt = _clock.GetUtcNow() + GrowthOf(before.Kind, before.Place);
+        field[(before.Place.X, before.Place.Y)] = before;
+    }
 
     /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
     public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step)
@@ -237,7 +278,7 @@ public sealed class ResourceFields : IAsyncDisposable
                 if (Of(resource.Place).GetValueOrDefault((resource.Place.X, resource.Place.Y)) == resource && resource.Taker is null)
                 {
                     resource.Step = Resource.Taken;
-                    Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
+                    Remove(resource);
                     gone.Add(resource);
                 }
 
@@ -279,7 +320,7 @@ public sealed class ResourceFields : IAsyncDisposable
             if (resource.GrowsAt != DateTimeOffset.MaxValue)
                 resource.GrowsAt = _clock.GetUtcNow() + GrowthOf(resource.Kind, resource.Place);
             if (resource.Planted && !stays)
-                Of(resource.Place).Remove((resource.Place.X, resource.Place.Y));
+                Remove(resource);
         }
 
         Tell(resource.Place);
@@ -367,7 +408,7 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         luck.Shuffle(ground);
         int apart = ground.Length > count * Wide ? Apart : 0;
-        int[] steps = [.. kind.Steps.Keys.Where(step => step != Resource.Taken && step != kind.LastStep).DefaultIfEmpty(1)];
+        int[] steps = [.. kind.Steps.Keys.Where(step => step != Resource.Taken && step != kind.RareStep).DefaultIfEmpty(1)];
         foreach (Place cell in ground)
         {
             if (count == 0)
@@ -444,16 +485,17 @@ public sealed class ResourceFields : IAsyncDisposable
             return resource.Step == resource.Always ? null : resource.Always;
         if (resource.Step == Resource.Taken)
             return 1;
-        int next = resource.Step + 1;
-        if (resource.Rolled || !resource.Kind.Steps.ContainsKey(next) || next == Resource.Taken)
+        if (resource.Rolled || resource.Step == resource.Kind.RareStep)
             return null;
-        if (next == resource.Kind.LastStep && resource.Kind.Family == 0)
+        int next = resource.Step + 1;
+        if (next == resource.Kind.RareStep)
         {
             resource.Rolled = true;
-            if (roll() >= RareChance(resource.Kind.Kind, balanced(resource)) * (1 + bonus / 100.0))
-                return null;
+            if (roll() < RareChance(resource.Kind.Kind, balanced(resource)) * (1 + bonus / 100.0))
+                return next;
+            next++;                                      // trees that give fruit have it after the rare step
         }
-        return next;
+        return next != Resource.Taken && resource.Kind.Steps.ContainsKey(next) ? next : null;
     }
 
     internal static IEnumerable<GrowingResource> VisibleTo(WakfuConnection client, IEnumerable<GrowingResource> changes)
@@ -470,10 +512,11 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    private Task TellAsync(IReadOnlyList<GrowingResource> changed) => changed.Count == 0 ? Task.CompletedTask
+    private Task TellAsync(IReadOnlyList<GrowingResource> changed, bool isNew = false) => changed.Count == 0 ? Task.CompletedTask
         : Population.TellAsync(_population.Everybody().SelectMany(client =>
             VisibleTo(client, changed)
-                .Select(each => (client, (IToClient)each.Growth))));
+                .SelectMany(each => client.Character is { } character ? each.News(character.Place, isNew) : [])
+                .Select(news => (client, news))));
 
     public async ValueTask DisposeAsync()
     {

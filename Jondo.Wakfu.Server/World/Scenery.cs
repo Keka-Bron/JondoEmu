@@ -246,6 +246,9 @@ public sealed partial class Scenery
     private static bool Touch((int X, int Y) one, (int X, int Y) other) =>
         Math.Abs(one.X - other.X) <= 1 && Math.Abs(one.Y - other.Y) <= 1;
 
+    /// <summary>Whether somebody has the square of a cell, which is one of those around its own.</summary>
+    internal static bool IsAround(Place seer, Place cell) => Touch(SquareOf(seer), SquareOf(cell));
+
     public static (int X, int Y) SquareOf(Place place) => SquareOf(place.X, place.Y);
 
     private static (int X, int Y) SquareOf(int x, int y) =>

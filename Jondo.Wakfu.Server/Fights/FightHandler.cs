@@ -551,7 +551,7 @@ public sealed partial class FightHandler(
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
-                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
+                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, winner.Id, item)).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
             if (apart + await items.GiveToAsync(client, winner.Id, item, own, announced: false) is > 0 and var got)

@@ -48,7 +48,7 @@ public sealed class CraftTests : IAsyncLifetime
     [Fact]
     public void A_ripe_plant_does_not_become_rare_by_being_looked_at_again_and_again()
     {
-        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, _ => (IReadOnlyList<Collect>)[]) };
+        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, step => (IReadOnlyList<Collect>)[new(step, 72, 1, 1500, LootList: step, 1)]) };
         GrowingResource[] ripe = [.. Enumerable.Range(0, 1000).Select(x => new GrowingResource(kind, new Place(527, x, 0, 0), 3))];
         int rare = ripe.Count(each => Enumerable.Range(0, 100).Any(_ => ResourceFields.NextOf(each) is not null));
         Assert.InRange(rare, 1, 150);

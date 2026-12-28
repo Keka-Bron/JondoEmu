@@ -65,6 +65,13 @@ public sealed partial class QuestHandler
     /// <summary>The character a player leads, and then the heroes that are with it.</summary>
     internal IReadOnlyList<WakfuCharacter> TeamOf(WakfuConnection client) => client.Character is { } leader ? [leader, .. HeroesOf(client)] : [];
 
+    /// <summary>
+    /// Whether something that monsters only leave under conditions may fall to one of the characters of a player. Of those that are
+    /// for a quest we know which one: only who is at it, and still wants some, gets it.
+    /// </summary>
+    internal bool MayFall(WakfuConnection client, long character, int item) => !content.Drops.TryGetValue(item, out string? when)
+        || (DoersOf(client, id => id == character).FirstOrDefault() is { } who && QuestionsOf(who)?.Holds(when) == true);
+
     /// <summary>What each hero that is with a player answers for itself, by its number.</summary>
     internal IReadOnlyDictionary<long, T> AskHeroes<T>(WakfuConnection client, Func<PlayerQuestions, T> what)
     {

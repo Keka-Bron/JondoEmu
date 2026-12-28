@@ -45,6 +45,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly DeviceHandler _devices;
     private readonly SeasonRewards _seasons;
     private readonly CraftHandler _crafts;
+    private readonly HavenBagHandler _bags;
     private readonly PartyHandler _parties;
     private readonly FriendHandler _friends;
     private readonly ExchangeHandler _exchanges;
@@ -230,6 +231,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.OgrestVictory = ladders.OgrestAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
         bags.AddTo(_handlers);
+        _bags = bags;
+        _crafts.MayTouch = bags.MayGarden;
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
@@ -552,6 +555,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);
+        _bags.UseFields(fields);
+        fields.IsTaken = cell => cell.Copy < 0 && _furniture.HasFloor(cell) == false;
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;

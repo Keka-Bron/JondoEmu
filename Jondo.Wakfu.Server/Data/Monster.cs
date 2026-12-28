@@ -35,6 +35,9 @@ public readonly record struct MonsterDrop(int Item, double Rate, int Fewest = 1,
 
     /// <summary>The prospecting it asks for.</summary>
     public int Prospecting { get; init; }
+
+    /// <summary>Whether it asks for something more, of which the client only knows that there is something ("m_hasComplexCriterion").</summary>
+    public bool Conditional { get; init; }
 }
 
 /// <summary>What one can get of a monster that is about in the world.</summary>
@@ -253,10 +256,10 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         int prospecting = row.Short();
         double rate = row.Double();
         var conditions = row.Ints();
-        row.Bool();
+        bool more = row.Bool();
         var drop = new MonsterDrop(item, rate, Math.Max(1, min), Math.Max(1, Math.Max(min, max)))
         {
-            Tries = tries, Limit = limit, IsList = list, Prospecting = prospecting,
+            Tries = tries, Limit = limit, IsList = list, Prospecting = prospecting, Conditional = more,
         };
         for (int i = 0; i + 1 < conditions.Length; i += 2)
             drop = conditions[i] switch                  // 6, not known yet, and 8, of the Neo servers, are in no row

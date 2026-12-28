@@ -178,13 +178,14 @@ public sealed class GameplayTests
     [Fact]
     public void A_failed_rare_roll_is_not_repeated_every_five_seconds()
     {
-        Resource plant = new(1, ResourceKind.Crop) { Steps = new Dictionary<int, IReadOnlyList<Collect>> { [1] = [], [2] = [] } };
-        GrowingResource crop = new(plant, new Place(1, 0, 0, 0), 1);
+        const int ripe = 3, rare = 4;
+        Resource plant = new(1, ResourceKind.Crop) { Steps = new Dictionary<int, IReadOnlyList<Collect>> { [1] = [], [2] = [], [ripe] = [], [rare] = [new(1, 64, 1, 1500, LootList: 9, 1)] } };
+        GrowingResource crop = new(plant, new Place(1, 0, 0, 0), ripe);
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0.015));
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0));
-        Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => true, () => 0.015));
-        Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09));
-        Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09, bonus: 900));
+        Assert.Equal(rare, ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => true, () => 0.015));
+        Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09));
+        Assert.Equal(rare, ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09, bonus: 900));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Ore, true));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Fish, true));
     }
