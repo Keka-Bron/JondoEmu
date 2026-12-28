@@ -21,10 +21,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Has the clients play what an effect is only there to show, on somebody or on a cell.</summary>
-    internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell)
+    internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell, IReadOnlyList<(int Field, long Value)>? detail = null)
     {
         if (effect.Script > 0)
-            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell });
+            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell, Detail = detail ?? [] });
     }
 
     /// <summary>Tells of a characteristic that is so much from now on.</summary>
@@ -39,7 +39,8 @@ public sealed partial class Fight
     {
         int Share(int amount) => Blow.Percent(amount, share);
         (int now, int most) = caster.Gauge(stat);
-        (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints ? Share(most) : int.MaxValue);
+        (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints or FighterStat.ActionPoints or FighterStat.MovementPoints
+            ? Share(most) : int.MaxValue);
         switch (stat)
         {
             case FighterStat.Armor:
@@ -57,8 +58,9 @@ public sealed partial class Fight
                 (now, most) = target.Gauge(stat);
                 break;
             case FighterStat.ActionPoints or FighterStat.MovementPoints:
-                now = Math.Max(0, now);
-                target.SetPoints(stat == FighterStat.ActionPoints, now, everyTurn: true);
+                (now, most) = (Math.Max(0, now), Math.Max(0, most));
+                target.SetPoints(stat == FighterStat.ActionPoints, most, everyTurn: true); // its turns begin with all that the other one can have
+                target.SetPoints(stat == FighterStat.ActionPoints, now, everyTurn: false);
                 break;
             default:
                 target.SetStat(stat, now);
@@ -92,8 +94,9 @@ public sealed partial class Fight
         if (!target.Alive)
             return;
         target.Fall();
-        _someoneFell = true;
         Show(caster, target, effect, 0);
+        if (effect.Action == EffectAction.Kill && target.Who.Kind == ActorKind.Player)
+            _outOfPlay.Add(target);                      // the client leaves it no round to be raised in; a knock-out does
         Dies(caster, target, quiet);
     }
 
@@ -101,11 +104,53 @@ public sealed partial class Fight
     // still has its original listeners, including any reaction currently in use.
     private readonly HashSet<Fighter> _pendingDeaths = [];
 
+    /// <summary>A share of a blow or of a heal goes to somebody else, as if it had been for them; what is left goes on.</summary>
+    /// <param name="most">No more than this; zero is no limit.</param>
+    internal int TakeShare(Fighter target, Happening cause, int percent, int most)
+    {
+        int part = (int)((long)cause.Value * Math.Clamp(percent, 0, 100) / 100);
+        if (most > 0)
+            part = Math.Min(part, most);
+        if (part <= 0 || cause is not { Effect: { } effect, Caster: { } from })
+            return 0;
+        bool heals = EffectAction.HealElement(effect.Action) is not null;
+        if (!heals && effect.DamageElement is null)
+            return 0;
+        cause.Value -= part;
+        return heals ? Heal(from, target, effect, part)
+            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical });
+    }
+
+    /// <summary>Takes from somebody all that its passive spells and what it is by nature have put on it.</summary>
+    /// <param name="says">The state that asks for it, which stays: in the games of the client it is also what the player is by nature.</param>
+    internal void WithoutPassives(Fighter target, Lasting? says = null)
+    {
+        HashSet<int> rows = [], states = [];
+        foreach (FightSpell passive in target.Who.Passives)
+        {
+            if (passive.Id < 0)                          // what somebody is, and not a spell of the tables
+                states.Add(-passive.Id);
+            Stack<SpellEffect> left = new(passive.Effects);
+            while (passive.Id >= 0 && left.TryPop(out SpellEffect? effect))
+                if (rows.Add(effect.Id))
+                    foreach (SpellEffect inside in passive.Inside(effect))
+                        left.Push(inside);
+        }
+
+        foreach (Lasting each in target.Lasting.Where(each => each != says && each.Source is null && (rows.Contains(each.Effect.Id) || each.State is { } state && states.Contains(state.Id))).ToList())
+            TakeAway(each);
+    }
+
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead, bool quiet = false)
     {
+        // Normal damage, instant kills, withdrawals and summons all remove a turn on the client.
+        _someoneFell = true;
         _fallen.Add(dead);
         bool canRise = CanBeRaised(dead);
+        if (dead.RoundsDown is { } rounds)
+            dead.RoundsDown = dead.Lasting.Exists(each => each.Effect.Action == EffectAction.FewestRoundsDown && each.Value > 0) ? null
+                : rounds + dead.Lasting.Where(each => each.Effect.Action == EffectAction.MoreRoundsDown).Sum(each => each.Value);
         if (!canRise)
             _outOfPlay.Add(dead);
         Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = canRise });
@@ -144,7 +189,6 @@ public sealed partial class Fight
         foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
             summon.Fall();
-            _someoneFell = true;
             Dies(killer, summon);
         }
     }
@@ -162,6 +206,7 @@ public sealed partial class Fight
         if (target.Alive || !CanBeRaised(target) || !IsFree(target.Cell))
             return 0;
         target.Rise(health);
+        target.Raised = true;
         bool interrupted = _pendingDeaths.Remove(target);
         int restored = target.Health;
         _fallen.Remove(target);
@@ -201,7 +246,7 @@ public sealed partial class Fight
     {
         if (caster.Carries is not { } load)
             return false;
-        List<Cell> free = [.. new[] { cell }.Concat(around).Where(IsFree).Take(1)];
+        List<Cell> free = overAnything && Arena.At(cell.X, cell.Y) == cell ? [cell] : [.. new[] { cell }.Concat(around).Where(IsFree).Take(1)];
         if (free.Count == 0)
             return false;
         Cell before = load.Cell;
@@ -408,7 +453,7 @@ public sealed partial class Fight
             {
                 EffectAction.HealthShare => [(35, Says(effect, 1) || effect.Values.Count < 3 ? 1 : 0)],
                 EffectAction.MostGain or EffectAction.MostLoss => [(12, effect.Values[0].Rounded(1))],
-                _ => [],
+                _ => Naming(effect, value),
             },
             Value = value, Source = state, From = from, EndsWithTurn = effect.EndsWithTurn, Shown = shown && target.Who.Kind != ActorKind.Ground,
         });
@@ -434,11 +479,18 @@ public sealed partial class Fight
     /// <summary>What a spell costs to somebody whom something else has made cast it.</summary>
     internal void Pay(Fighter who, FightSpell spell)
     {
-        who.ActionPoints -= spell.Cost;
-        who.MovementPoints -= spell.MovementCost;
-        who.WakfuPoints -= spell.WakfuCost;
-        Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        who.Pay(spell);
+        TellCost(who, spell);
         RaisePaid(who, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
+    }
+
+    private void TellCost(Fighter who, FightSpell spell)
+    {
+        Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        if (spell.StasisCost > 0)
+            Tell(EffectExecution.SpendStasis(Id, NextNumber(), who.Id, spell.StasisCost));
+        if (spell.Breeze != 0)
+            Tell(EffectExecution.SpendBreeze(Id, NextNumber(), who.Id, who.BreezeOf(spell)));
     }
 
     private static bool Says(SpellEffect effect, int index) => effect.Values.Count > index && effect.Values[index].Rounded(1) != 0;
@@ -446,10 +498,12 @@ public sealed partial class Fight
     // Applying a state may cast a different spell, with its own SpellRun, in the same call chain.
     internal HashSet<(Fighter Target, int State, int Level)> ApplyingStates { get; } = [];
 
+    // The states of what lies on the ground are told too: the client looks for them before it lets some spells go,
+    // such as the Avalanche of the Feca on an ally, which wants one of its glyphs near.
     internal Lasting PutOn(Fighter caster, Fighter target, SpellEffect effect, SpellState state, int level, Zone? from) => Stay(
         new Lasting(NextNumber(), effect, caster, target, state.Turns.Whole(level) is > 0 and var turns ? turns : -1)
         {
-            State = state, Level = level, From = from, Shown = target.Who.Kind != ActorKind.Ground, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
+            State = state, Level = level, From = from, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
         });
 
     internal Lasting Stay(Lasting what)
@@ -496,11 +550,22 @@ public sealed partial class Fight
     }
 
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
-    internal void Age(Fighter fighter, bool starting)
+    /// <returns>Those that wait for the start of a turn, which have to hear it before they run out: most of them last one turn and are for that start alone.
+    /// They are for <see cref="Age(IEnumerable{Lasting}, bool)"/> once it has been told.</returns>
+    internal IReadOnlyList<Lasting> Age(Fighter fighter, bool starting)
     {
-        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
+        ILookup<bool, Lasting> all = Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0)
+            .ToLookup(each => starting && WaitsForTurnStart(each.Effect));
+        Lasting[] waiting = [.. all[true]];
+        Age([.. all[false]], starting);
+        return waiting;
+    }
+
+    private void Age(IEnumerable<Lasting> all, bool starting)
+    {
+        foreach (Lasting what in all)
         {
-            if (starting == what.EndsWithTurn)
+            if (starting == what.EndsWithTurn || !what.Holder.Lasting.Contains(what))
                 continue;                                // it counts the starts of the turns, or their ends
             if (what.Turns > 0)
                 what.Turns--;
@@ -509,12 +574,23 @@ public sealed partial class Fight
         }
     }
 
+    private static bool WaitsForTurnStart(SpellEffect effect) => effect.Waits && effect.Triggers.Count > (int)Moment.Event
+        && effect.Triggers[(int)Moment.Event].Any(id => id is FightEvent.TurnStart or FightEvent.AnyTurnStart);
+
     /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
     private void AgeOfTheFallen()
     {
         foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
             if (--what.Turns == 0)
                 TakeAway(what);
+        // The client counts these rounds too, and shows them over the body.
+        foreach (Fighter body in _fighters.Where(each => !each.Alive && CanBeRaised(each) && each.RoundsDown is > 0).ToList())
+            if (--body.RoundsDown == 0)
+            {
+                _outOfPlay.Add(body);
+                Tell(new FighterDeath(Id, NextNumber(), body.Id));
+                Raise(FightEvent.OutOfPlay, body, body);
+            }
     }
 
     private EffectExecution Of(Lasting what) =>
@@ -527,5 +603,9 @@ public sealed partial class Fight
         };
 
     private EffectExecution Of(Fighter caster, Fighter target, SpellEffect effect, int value) =>
-        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value);
+        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value) { SetOff = effect.Waits, Detail = Naming(effect, value) };
+
+    /// <summary>For the gain or the loss of any characteristic, which one and how much: without it the client changes nothing (fbl.f).</summary>
+    private static IReadOnlyList<(int Field, long Value)> Naming(SpellEffect effect, int value) =>
+        effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss && StatChange.Of(effect) is { } change ? [(12, (int)change.Stat), (25, value)] : [];
 }

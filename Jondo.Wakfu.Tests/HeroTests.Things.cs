@@ -5,6 +5,7 @@ using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -149,6 +150,9 @@ public sealed partial class HeroTests
         Assert.Single(Pockets(_first));
     }
 
+    /// <summary>What it wears, without the emblems of its builds of other levels.</summary>
+    private static IEnumerable<long> GearOf(Belongings its) => its.Equipment.Where(item => !LevelBracket.IsEmblem(item.Kind)).Select(item => item.Uid).Order();
+
     [Fact]
     public async Task A_hero_puts_on_what_its_leader_carries()
     {
@@ -179,14 +183,14 @@ public sealed partial class HeroTests
 
         Assert.Equal(BuildSaved.Ok, await WearAsync(_hero, ((int)WornAt.Head, hat), ((int)WornAt.FirstWeapon, sword)));
         Assert.Empty(Pockets(_first));
-        Assert.Equal([hat, sword], Has(_hero).Equipment.Select(item => item.Uid).Order());
-        Assert.Equal(2, _store.Storage.Builds.Of(_hero).Builds.Single().Worn.Count);
+        Assert.Equal([hat, sword], GearOf(Has(_hero)));
+        Assert.Equal(2, _store.Storage.Builds.Of(_hero).Builds.Single(build => build.Index == 0).Worn.Count);
 
         // What another one wears is not in any bag, and stays on it.
         Assert.Equal(BuildSaved.SomeItemsLeftOut, await WearAsync(_first, ((int)WornAt.Head, hat)));
         Assert.Equal(BuildSaved.Ok, await WearAsync(_hero));
         Assert.Equal(BuildSaved.Ok, await WearAsync(_first, ((int)WornAt.Head, hat)));
-        Assert.Equal(hat, Of(Player).Belongings!.Equipment.Single().Uid);
+        Assert.Equal([hat], GearOf(Of(Player).Belongings!));
         Assert.Equal([(Sword, 1)], Pockets(_hero).Select(item => (item.Kind, item.Quantity)));
     }
 
@@ -222,6 +226,28 @@ public sealed partial class HeroTests
             await SettleAsync(near);
             Assert.DoesNotContain(near.Heard, each => each.Name == "PartyMembersLeft");              // with it, its client would let go of them
         }
+    }
+
+    /// <summary>A new client knows nothing of the hero it had in its fight: it is told of it, and of its party, before it is told of the fight.</summary>
+    [Fact]
+    public async Task A_hero_is_with_its_player_again_when_it_comes_back_to_the_fight()
+    {
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await FightAsync(client);
+            await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            await client.WaitForAsync("FighterTurnStart");
+        }
+
+        for (int wait = 0; wait < 250 && _server.Parts.Population.Everybody().Any(each => each.Account?.Id == Player); wait++)
+            await Task.Delay(20);
+        using FakeClient again = await EnterAsync("one", _first, "Belnador");
+        List<string> told = [.. again.Heard.Select(each => each.Name)];
+        Assert.InRange(told.IndexOf("HeroInformation"), 0, told.IndexOf("FightCreation"));
+        Assert.True(told.IndexOf("FightCreation") < told.IndexOf("FightReturn"));
+        Fight fight = _server.Parts.Fights.Of(Of(Player))!;
+        Assert.Equal([_first, _hero], fight.Fighters.Where(each => each.Who.Client == Of(Player)).Select(each => each.Id).Order());
+        Assert.Equal(_hero, Assert.Single(_server.Parts.Fights.FollowersOf(Of(Player))).Id);
     }
 
     private Task FightAsync(FakeClient client) => FightAsync(client, _server.Parts.Fights, Of(Player));
@@ -263,6 +289,36 @@ public sealed partial class HeroTests
             Assert.Equal([hero], Spawned(client).Except([_other]));                                  // each has its own already
             Assert.Equal([_hero], Spawned(near).Except([_first, _other]));
         }
+    }
+
+    /// <summary>The lessons of the dojo of Rii (quest 5143, "Principles of Combat"), as its replies begin them.</summary>
+    [Theory]
+    [InlineData(13322, 10574)]
+    [InlineData(13323, 10575)]
+    public async Task A_lesson_is_fought_by_the_leader_alone_and_counts_for_its_heroes(int reply, int goal)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int principles = 5143, right = 1102, wrong = 1103;
+        _store.Save(Kept(_first) with { Place = new Place(1388, 0, -17, 0) });
+        foreach (long id in new[] { _first, _hero })
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [principles] = 1 }, Goals = [10606, .. goal == 10574 ? Array.Empty<int>() : [10574]] });
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        Deed lesson = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[reply];
+        await _server.Parts.Residents.DoAsync(me, lesson);
+        await client.WaitForAsync("FightCreationEnd");
+        Fight fight = _server.Parts.Fights.Of(me)!;
+        Assert.Equal(_first, Assert.Single(fight.Fighters, each => each.Team == 0).Id);
+        await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+        await client.WaitForAsync("FighterTurnStart");
+        if (lesson.FromBehind)                           // the cell behind the bag, and those from where it is not hit well
+            Assert.Equal((1, 3), (fight.Zones.Count(zone => zone.Row.Id == right), fight.Zones.Count(zone => zone.Row.Id == wrong)));
+
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        Assert.All(new[] { _first, _hero }, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
     }
 
     /// <summary>The players that have come into sight.</summary>
@@ -358,6 +414,51 @@ public sealed partial class HeroTests
 
         await ChangeAsync(client, _hero);
         Assert.Contains(tofus, me.Quests!.Finished.Keys);
+    }
+
+    [Fact]
+    public async Task A_challenge_of_a_territory_is_won_by_each_that_is_there_and_counts_once()
+    {
+        if (MapTests.Client is null)
+            return;
+        const string counter = "nbEnvironmentalChallengeDone";
+        const BindingFlags any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        QuestBook book = _server.Parts.Quests.Book!;
+        Quest quest = book.ByCount[counter].Select(goal => book.OfGoal[goal]).First(each => each.Rewards.All(reward => reward.Kind != QuestReward.Experience));
+        Challenge challenge = Challenge.All(MapTests.Client).Values.First(each => each is { Kind: ChallengeKind.Beat, Rivalry: Rivalry.Solo, Breeds.Count: > 0, MinLevel: <= 50, MaxLevel: > 51 }
+            && each.Of("nbMobForReward") > 0 && each.Of("nbGroupForReward") == 0 && each.Rewards is [{ Experience: > 0 }, ..]);
+        long knew = Experience.Of(51) - 1, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(Kept(id) with { Experience = knew });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [quest.Id] = now } });
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        ChallengeHandler challenges = _server.Challenges;
+        object Field(string name) => typeof(ChallengeHandler).GetField(name, any)!.GetValue(challenges)!;
+        object? zone = null;
+        for (int wait = 0; wait < 250 && zone is null; wait++, await Task.Delay(20))
+            zone = ((System.Collections.IDictionary)Field("_where"))[me];
+        Assert.NotNull(zone);
+        var gate = (SemaphoreSlim)Field("_gate");
+        await gate.WaitAsync();
+        foreach (var (name, value) in new (string, object)[] { ("Now", challenge), ("Until", DateTimeOffset.UtcNow.AddMinutes(5)), ("Spawned", true) })
+            zone.GetType().GetProperty(name)!.SetValue(zone, value);
+        zone.GetType().GetProperty("Scores")!.GetValue(zone)!.GetType().GetMethod("Clear")!.Invoke(zone.GetType().GetProperty("Scores")!.GetValue(zone), []);
+        gate.Release();
+
+        await challenges.BeatenAsync([me], [.. Enumerable.Repeat(challenge.Breeds[0], challenge.Of("nbMobForReward"))], null!);
+        await SettleAsync(client);
+        foreach (long id in new[] { _first, _hero })
+        {
+            // The leader is of a higher level by then, and the hero learns no faster for it.
+            Assert.Equal(knew + Experience.FixedQuest(challenge.Rewards[0].Experience), Kept(id).Experience);
+            Assert.Equal(1, _store.Storage.Quests.Of(id).Variables[counter]);
+        }
+
+        Assert.Single(client.Heard, each => each.Name == "ChallengeWon");
     }
 
     private static async Task<bool> HearsAsync(FakeClient client, string name, long who)

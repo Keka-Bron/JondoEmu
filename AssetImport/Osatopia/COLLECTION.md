@@ -108,7 +108,7 @@ Keep the UI archive, artwork and generated catalogues local.
 ## Daily rewards in VIII
 
 In the VIII world's config/server_settings.json set
-`"OsatopiaDailyRotation": [29, 49, 45, 40, 35, 32, 38, 30, 33, 39, 31, 34, 41, 46, 42, 36]` and restart. An empty
+`"OsatopiaDailyRotation": [29, 49, 45, 40, 35, 32, 38, 30, 33, 39, 31, 34, 41, 46, 42, 36, 37, 43, 44, 47, 48]` and restart. An empty
 array leaves the existing explicit schedule in control. The example is a
 custom cycle anchored on 26 September 2023 using the server quest day (07:00).
 A dated JONDO_OSATOPIA_CALENDAR entry overrides that date, even if disabled.
@@ -131,11 +131,20 @@ do not establish the historical sequence. The example above is a custom cycle.
 | --- | --- |
 | 45, 46 | +50% or +25% job XP on gathering and crafting |
 | 38, 39, 40, 41, 42 | One personal roll per eligible victory for a treat at 5%, 5%, 10%, 5% or 5% respectively |
-| 37, 44, 47, 48 | Box rolls require working loot groups 233–235. Leave these days off in 3.6 when the groups are missing. |
+| 37 | 5% for one box containing one bound dimensional Ankre, equally likely across three dimensions |
+| 43 | 10% for one 1,000-kama purse (8815) |
+| 44 | 5% for one artisan chest with a stack of 3 to 10 common crafting resources |
+| 47 | 25% for one bestiologist chest with one mutagen (65/25/10 by tier) |
+| 48 | 5% for one gatherer chest with one of five low-tier Rékloot boxes |
 
-Day 43 specifies a 10% purse roll but gives no verified amount. Keep it
-and the four missing chest groups off the rotation. Unsupported days never
-debit the player. The cycle only applies to VIII.
+The last five rows use the documented chances. **Their contents and the
+purse amount are estimates for this emulator.** The original item descriptions
+identify the professions. The two chests 27100 and 27094 both point to group
+235, so the fallback uses the chest template as its key. Edit
+`content/quests/osatopia_boxes.json` in the VIII profile and restart to tune
+quantities and weights. Native groups take priority. Remove the five day IDs
+from the rotation for a schedule without these estimates. Missing rewards
+prevent the charge. The cycle only applies to VIII.
 
 ## Optional VIII Mobédex illustrations
 

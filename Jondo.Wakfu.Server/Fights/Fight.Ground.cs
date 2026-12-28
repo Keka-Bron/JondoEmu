@@ -22,10 +22,11 @@ public sealed partial class Fight
 
     /// <summary>Leaves something on the ground for as long as the effect says; with no turns, until it is taken away.</summary>
     internal Zone Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
-        Fighter? carrier = null)
+        Fighter? carrier = null, Fighter? owner = null)
     {
         const int gone = 0;
-        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, caster, level, facing ?? caster.Direction, run) { Carrier = carrier };
+        owner ??= caster;
+        var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, owner, level, facing ?? owner.Direction, run) { Carrier = carrier, Faces = facing };
         _zones.Add(zone);
         if (turns != gone)
             Stay(new Lasting(NextNumber(), effect, caster, carrier ?? caster, turns)
@@ -36,13 +37,15 @@ public sealed partial class Fight
             Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
         foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Touches(each)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
+        if (zone.IsMicrobot && _zones.Contains(zone))
+            LayRails(zone);
         return zone;
     }
 
     /// <summary>Far from the numbers of anybody else in the fight.</summary>
     private const long ZoneIds = 1L << 40;
 
-    private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level);
+    private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level) { Facing = zone.Faces ?? GroundLeft.AsItsCaster };
 
     /// <summary>Takes something away from the ground, and from those it was acting on.</summary>
     internal void Clear(Zone zone, bool told = false)
@@ -60,6 +63,8 @@ public sealed partial class Fight
             TakeAway(holds);
         else if (!told)
             Tell(new GroundCleared(Id, NextNumber(), zone.Uid));
+        if (zone.IsMicrobot)
+            LayRails(zone);
     }
 
     private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events) =>
@@ -67,7 +72,9 @@ public sealed partial class Fight
 
     private void ResolveGround(Zone zone, Fighter fighter, ReadOnlySpan<int> events, bool alreadyTriggered)
     {
-        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.Row.SparesAllies && fighter.Team == zone.Caster.Team))
+        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.SparesAllies && fighter.Team == zone.Caster.Team))
+            return;
+        if (_puzzle is { Kitchen: > 0 } && fighter.Team == 0 && zone.Row.Id is 768 or 772)
             return;
         bool due = false, undo = false, end = false;
         foreach (int id in events)

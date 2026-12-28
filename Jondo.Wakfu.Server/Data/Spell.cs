@@ -68,6 +68,9 @@ public sealed record Spell(int Id, int MaxLevel, int Breed)
 
     public bool IsPassive => Kind != SpellKind.Active;
 
+    /// <summary>LIGHT_SPELL of the client (fDk): it is of light, whatever its element says.</summary>
+    public bool IsOfLight => Marks.Contains(17);
+
     internal static Spell Read(RowReader row)
     {
         int id = row.Int();

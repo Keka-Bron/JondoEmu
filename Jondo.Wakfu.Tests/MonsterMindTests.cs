@@ -82,7 +82,7 @@ public sealed class MonsterMindTests
     public void An_illegal_landing_or_an_empty_blast_does_not_spend_points()
     {
         var hit = Does(EffectKind.FireDamage, Enemy, 5) with { Area = AreaShape.Circle, AreaSize = [1] };
-        var spell = Shot with { Effects = [hit], MaxRange = 2, OnFreeCellOnly = true, Criterion = "IsFreeCell(\"target\", 1, 0)" };
+        var spell = Shot with { Effects = [hit], MaxRange = 2, OnFreeCellOnly = true, Criterion = "IsFreeCell(\"target\", -1, 0)" };
         var (fight, me, near, _) = Met(spell, (3, 0), (7, 0));
         me.MovementPoints = 0;
         MonsterMind.Play(fight, me);
@@ -135,7 +135,7 @@ public sealed class MonsterMindTests
     [Fact]
     public void A_free_target_cell_can_have_conditions_on_the_neighbouring_cells()
     {
-        var spell = Shot with { OnFreeCellOnly = true, Criterion = "IsTargetCellFree() and IsFreeCell(\"target\", 1, 0)" };
+        var spell = Shot with { OnFreeCellOnly = true, Criterion = "IsTargetCellFree() and IsFreeCell(\"target\", -1, 0)" };
         var (fight, me, near, _) = Met(spell, (3, 0), (6, 0));
         Assert.True(fight.CanCast(me, spell, me.Cell, new Cell(1, 0, 0)));
         Assert.False(fight.CanCast(me, spell, me.Cell, new Cell(2, 0, 0)));
@@ -450,7 +450,7 @@ public sealed class MonsterMindTests
     [Fact]
     public void A_fleeing_monster_stops_when_its_pursuer_changes_sides()
     {
-        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 1));
+        var switchSide = Spell(Does(EffectAction.ChangeSide, Enemy, 0));
         var (fight, runner, player, _) = Chase(switchSide, Shot with { Id = 2, Uid = 2 });
         var start = runner.Cell;
         MonsterMind.Play(fight, runner);

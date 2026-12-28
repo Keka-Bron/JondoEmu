@@ -10,8 +10,8 @@ using Jondo.Wakfu.Server.Quests;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>
-/// The challenges of the territories: while there is somebody in one, a challenge of its own list comes up every few
-/// minutes, for each on its own, for the first, for the best or for all together.
+/// Territory events rotate independently of visits. Materialize their creatures and
+/// resources on the first visit and retain the same population and scores until expiry.
 /// </summary>
 public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, Nations.IWakfuLands lands) : IAsyncDisposable
 {
@@ -72,6 +72,12 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public HashSet<GrowingResource> Resources { get; } = [];
         public int SpawnedResources { get; set; }
 
+        /// <summary>Whether its creatures and resources are there: they are not until somebody comes to see them.</summary>
+        public bool Spawned { get; set; }
+
+        /// <summary>The characters for whose quests this one has counted already.</summary>
+        public HashSet<long> Counted { get; } = [];
+
         /// <summary>When each archmonster may come again. It is kept, and so are they, for a server that begins anew.</summary>
         public Dictionary<int, DateTimeOffset> Timers { get; init; } = [];
     }
@@ -92,7 +98,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     public Func<WakfuConnection, Task> Done { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Somebody has done something good for a territory of a nation.</summary>
-    public Func<WakfuConnection, int, int, Task> Served { get; set; } = (_, _, _) => Task.CompletedTask;
+    public Func<WakfuConnection, WakfuCharacter, int, int, Task> Served { get; set; } = (_, _, _, _) => Task.CompletedTask;
 
     /// <summary>What a territory has bought besides its own, and has come up.</summary>
     public Func<int, IReadOnlyList<int>> Bought { get; set; } = _ => [];
@@ -108,12 +114,28 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
-        handlers["ChallengeRequest"] = (client, _) => _where.GetValueOrDefault(client) is { } zone ? TellAsync(zone, client) : Task.CompletedTask;
+        handlers["ChallengeRequest"] = async (client, _) =>
+        {
+            await _gate.WaitAsync(_stop.Token);
+            try
+            {
+                if (_where.TryGetValue(client, out Zone? zone))
+                    await TellAsync(zone, client);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        };
 
     public void UseClient(string clientFolder, string contentFolder, Territories territories, ResourceFields fields)
     {
         (_territories, _fields) = (territories, fields);
         (_all, _lists, _groups) = (Challenge.All(clientFolder), Challenge.Lists(clientFolder), Challenge.GroupsIn(contentFolder));
+        // A territory owns the event, even when its last visitor enters a dungeon.
+        foreach (var (_, protector) in territories.All)
+            if (_lists.ContainsKey(protector.Challenges))
+                ZoneOf(protector);
         _looking = LookAsync();
     }
 
@@ -167,20 +189,24 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             return;
         }
 
-        if (now.Inside.Count == 0 && now.Now is null && now.Until < clock.GetUtcNow() + First)
-            now.Until = clock.GetUtcNow() + First;
         now.Inside.Add(client);
         _where[client] = now;
-        await TellAsync(now, client);
+        if (now.Now is { } active && now.Until > clock.GetUtcNow() && !now.Spawned)
+            await SpawnAsync(now, active);
+        else if (now.Until > clock.GetUtcNow())
+            await TellAsync(now, client);
     }
 
     /// <summary>When the archmonsters that have come to a territory may come again.</summary>
     internal IReadOnlyDictionary<int, DateTimeOffset> RareTimersOf(int protector) => _zones.TryGetValue(protector, out Zone? zone) ? zone.Timers : new Dictionary<int, DateTimeOffset>();
 
+    /// <summary>Whether that protector's land has an event going on now.</summary>
+    internal bool IsRunning(int protector) => _zones.TryGetValue(protector, out Zone? zone) && zone.Now is not null;
+
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))
-            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id) };
+            _zones[protector.Id] = zone = new Zone(protector) { Timers = lands.RareTimers(protector.Id), Until = clock.GetUtcNow() + First };
         return zone;
     }
 
@@ -189,7 +215,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         DateTimeOffset now = clock.GetUtcNow();
         if (zone.Now is not null && now >= zone.Until)        // it goes on while nobody is there, for whoever comes back
             await EndAsync(zone);
-        else if (zone.Now is null && now >= zone.Until && zone.Inside.Count > 0)
+        else if (zone.Now is null && now >= zone.Until)
             await BeginAsync(zone);
     }
 
@@ -219,7 +245,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             return Ready(zone.Timers, breed, clock.GetUtcNow()) && NaturalSpawn(entry.When, breed, population.Monsters.CountIn(_territories.LandOf(zone.Protector), breed));
         }
         Challenge? One(Challenge[] some) => some.Length == 0 ? null : some[_dice.Next(some.Length)];
-        if (_lists.TryGetValue(zone.Protector.Rares, out var rares)
+        if (zone.Inside.Count > 0 && _lists.TryGetValue(zone.Protector.Rares, out var rares)
             && One([.. rares.Where(ReadyForRare).Select(entry => _all[entry.Challenge])]) is { } rare)
             return rare;
         Challenge[] bought = [.. Bought(zone.Protector.Id).Select(id => _all.GetValueOrDefault(id)).OfType<Challenge>().Where(each => CanBe(each) && MayOffer(each, "", Current) && zone.Inside.Any(client => Suits(each, client)))];
@@ -230,7 +256,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                                where challenge is not null && challenge.Kind != ChallengeKind.Archmonster
                                    && MayOffer(challenge, entry.When.Trim(), Current) && CanBe(challenge)
                                select challenge];
-        Challenge[] suited = [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
+        Challenge[] suited = zone.Inside.Count == 0 ? usual : [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
         return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }
 
@@ -258,7 +284,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     private async Task BeginAsync(Zone zone)
     {
-        if (Choose(zone) is not { } challenge || _territories is not { } territories || population.Monsters is not { } monsters || _fields is not { } fields)
+        if (Choose(zone) is not { } challenge)
         {
             zone.Until = clock.GetUtcNow() + Between;
             foreach (var client in zone.Inside)
@@ -268,6 +294,18 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
         (zone.Now, zone.Last, zone.Began, zone.Until, zone.All) = (challenge, challenge.Id, clock.GetUtcNow(), clock.GetUtcNow() + challenge.Lasts, new Score());
         zone.Scores.Clear();
+        zone.Counted.Clear();
+        zone.Spawned = false;
+        // The schedule runs worldwide. Only load map cells when a player can see the event.
+        if (zone.Inside.Count != 0)
+            await SpawnAsync(zone, challenge);
+    }
+
+    private async Task SpawnAsync(Zone zone, Challenge challenge)
+    {
+        if (_territories is not { } territories || population.Monsters is not { } monsters || _fields is not { } fields)
+            return;
+        zone.Spawned = true;
         long world = territories.LandOf(zone.Protector).World;
         IReadOnlyList<Place> ground = territories.Of(world).FirstOrDefault(each => each.Protector.Id == zone.Protector.Id).Ground ?? [];
         zone.Resources.Clear();
@@ -312,24 +350,32 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private async Task EndAsync(Zone zone)
     {
         Challenge challenge = zone.Now!;
-        var some = Players(zone.Inside).Where(p => zone.Scores.ContainsKey(p.Character.Id))
+        if (!zone.Spawned)
+        {
+            zone.Now = null;
+            zone.Until = clock.GetUtcNow() + Between;
+            return;
+        }
+        var some = Players(zone.Inside, quests.TeamOf).Where(p => zone.Scores.ContainsKey(p.Character.Id))
             .Select(p => (p.Client, p.Character, Score: zone.Scores[p.Character.Id])).ToArray();
+        WakfuCharacter[] before = [.. some.Select(each => each.Character)];
         if (challenge.Rivalry == Rivalry.Competitive)
         {
             var order = some.Where(each => Reaches(challenge, each.Score)).OrderByDescending(each => each.Score.Most)
-                .ThenBy(each => each.Character.Id).ToArray();
-            var ranks = Ranks(order.Select(each => each.Score.Most));
+                .ThenByDescending(each => Leads(each.Client, each.Character)).ThenBy(each => each.Character.Id).ToArray();
+            // Those who go together take one place among all: the heroes of one player do not push the others down.
+            var bests = order.GroupBy(each => each.Client).Select(each => (Client: each.Key, Most: each.Max(one => one.Score.Most))).ToArray();
             foreach (var (client, character, score) in order)
-                if (client.Character?.Id == character.Id)
-                    await WinAsync(zone, client, score, ranks[score.Most], order[0].Character.Name);
+                if (IsWith(client, character))
+                    await WinAsync(zone, client, character, score, bests.Where(each => each.Client != client && each.Most > score.Most).Select(each => each.Most).Distinct().Count(), order[0].Character.Name, before);
         }
         else if (challenge.Rivalry == Rivalry.Collaborative && IsDoneByAll(zone))
             foreach (var (client, character, score) in some.Where(each => Reaches(challenge, each.Score)))
-                if (client.Character?.Id == character.Id)
-                    await WinAsync(zone, client, score, 0, "");
+                if (IsWith(client, character))
+                    await WinAsync(zone, client, character, score, 0, "", before);
 
         foreach (var (client, character, score) in some)
-            if (!score.Won && client.Character?.Id == character.Id)
+            if (!score.Won && Leads(client, character))
                 await SendAsync(client, new ChallengeLost(challenge.Id, 0));
         log($"territory {zone.Protector.Id}: challenge {challenge.Id} is over, {some.Count(each => each.Score.Won)} of {some.Length} won");
         zone.Now = null;
@@ -369,26 +415,48 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         (monsters > 0 || groups > 0 || resources > 0) && monsters >= challenge.Of("nbMobForReward")
             && groups >= challenge.Of("nbGroupForReward") && resources >= challenge.Of("nbResourceForReward");
 
-    private async Task WinAsync(Zone zone, WakfuConnection client, Score score, int rank, string winner)
+    // Use the position in the rank-sorted client list for
+    // ChallengeWon, selecting the highest threshold the player has reached.
+    internal static int RewardIndex(IReadOnlyList<ChallengeReward> rewards, int rank)
     {
+        int chosen = -1;
+        for (int i = 0; i < rewards.Count; i++)
+            if (rewards[i].Rank <= rank && (chosen < 0 || rewards[i].Rank > rewards[chosen].Rank))
+                chosen = i;
+        return chosen;
+    }
+
+    private static bool Leads(WakfuConnection client, WakfuCharacter character) => client.Character?.Id == character.Id;
+
+    /// <summary>Whether a character is still with its player, leading or not.</summary>
+    private bool IsWith(WakfuConnection client, WakfuCharacter character) => quests.TeamOf(client).Any(each => each.Id == character.Id);
+
+    /// <summary>One of the characters of a player wins, and is given what is its own. Its client only shows how the one that leads has done.</summary>
+    /// <param name="before">Those that may win with it, as they were before any was given anything.</param>
+    private async Task WinAsync(Zone zone, WakfuConnection client, WakfuCharacter character, Score score, int rank, string winner, IReadOnlyList<WakfuCharacter> before)
+    {
+        bool leads = Leads(client, character);
         Challenge challenge = zone.Now!;
         score.Won = true;
-        int index = challenge.Rewards.Index().Where(each => each.Item.Rank <= rank).Select(each => each.Index).DefaultIfEmpty(-1).Last();
-        await SendAsync(client, new ChallengeWon(challenge.Id, winner, score.Most, rank, index));
-        log($"character {client.Character?.Id} wins challenge {challenge.Id}, rank {rank}");
+        int index = RewardIndex(challenge.Rewards, rank);
+        if (leads)
+            await SendAsync(client, new ChallengeWon(challenge.Id, winner, score.Most, rank, index));
+        log($"character {character.Id} wins challenge {challenge.Id}, rank {rank}");
         if (index >= 0)
         {
             ChallengeReward reward = challenge.Rewards[index];
             if (reward is { Item: > 0, Quantity: > 0 })
-                await items.GiveAsync(client, reward.Item, reward.Quantity);
+                await items.GiveToAsync(client, character.Id, reward.Item, reward.Quantity);
             if (reward.Kamas > 0)
                 await items.PayAsync(client, WakfuRules.More(reward.Kamas, quests.Rules().KamasBonusPercent));
-            await Served(client, zone.Protector.Nation, reward.Citizenship);
-            await quests.RewardAsync(client, reward.Experience);
+            await Served(client, character, zone.Protector.Nation, reward.Citizenship);
+            await quests.RewardAsync(client, character.Id, reward.Experience, before);
         }
 
-        await quests.ChallengedAsync(client, challenge.Id);
-        await Done(client);
+        // What the leader wins counts for the quests of all that are with it, and what a hero wins for its own, once for each.
+        await quests.ChallengedAsync(client, challenge.Id, who => (leads || who == character.Id) && zone.Counted.Add(who));
+        if (leads)
+            await Done(client);
     }
 
     /// <summary>Somebody has won a fight.</summary>
@@ -432,12 +500,15 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     }
 
     // A session can leave or switch characters between two network writes.
-    internal static IEnumerable<(WakfuConnection Client, WakfuCharacter Character)> Players(IEnumerable<WakfuConnection> clients)
+    // A company contributes one action to the territory, while each character
+    // present for that action keeps an individual score across changes of leader.
+    internal static IEnumerable<(WakfuConnection Client, WakfuCharacter Character)> Players(IEnumerable<WakfuConnection> clients, Func<WakfuConnection, IReadOnlyList<WakfuCharacter>>? teamOf = null)
     {
         HashSet<long> seen = [];
         foreach (var client in clients)
-            if (client.Character is { } character && seen.Add(character.Id))
-                yield return (client, character);
+            foreach (var character in teamOf?.Invoke(client) ?? (client.Character is { } one ? [one] : []))
+                if (seen.Add(character.Id))
+                    yield return (client, character);
     }
 
     private async Task ScoreAsync(WakfuConnection[] participants, Func<Zone, Challenge?, Score?> what)
@@ -446,10 +517,10 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         try
         {
             var zone = participants.Select(c => _where.GetValueOrDefault(c)).FirstOrDefault(z => z != null);
-            if (zone == null || what(zone, zone.Now) is not { } more || zone.Now is not { } challenge)
+            if (zone == null || zone.Until <= clock.GetUtcNow() || what(zone, zone.Now) is not { } more || zone.Now is not { } challenge)
                 return;
             List<(WakfuConnection Player, WakfuCharacter Character, Score Personal)> credited = [];
-            foreach (var (member, character) in Players(participants.Where(zone.Inside.Contains)))
+            foreach (var (member, character) in Players(participants.Where(zone.Inside.Contains), quests.TeamOf))
             {
                 if (!Suits(challenge, character))
                     continue;
@@ -468,6 +539,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                 ? Ranks(zone.Inside.Select(c => ScoreOf(zone, c).Most)) : null;
             foreach (WakfuConnection other in zone.Inside)
             {
+                if (!Suits(challenge, other) || ScoreOf(zone, other).Won)
+                    continue;
                 await SendAsync(other, CountsOf(zone, other));
                 if (ranks != null && ScoreOf(zone, other).Most is > 0 and var most && ranks.TryGetValue(most, out int rank))
                     await SendAsync(other, new ChallengeRank(1 + rank));
@@ -476,18 +549,19 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             bool over = zone.Left.Count + zone.Resources.Count == 0;
             if (challenge.Rivalry is Rivalry.Solo or Rivalry.Race)
             {
+                WakfuCharacter[] before = [.. credited.Select(pair => pair.Character)];
                 foreach (var (member, character, score) in credited.Where(pair => Reaches(challenge, pair.Personal)))
                 {
-                    if (member.Character?.Id != character.Id)
+                    if (!IsWith(member, character))
                         continue;
                     bool race = challenge.Rivalry == Rivalry.Race;
-                    await WinAsync(zone, member, score, 0, race ? character.Name : "");
+                    await WinAsync(zone, member, character, score, 0, race ? character.Name : "", before);
                     if (race)
                     {
                         over = true;
                         break;
                     }
-                    if (!over)
+                    if (!over && Leads(member, character))
                         await TellAsync(zone, member);
                 }
             }
@@ -534,7 +608,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private async Task TellAsync(Zone zone, WakfuConnection client)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        if (zone.Now is { } challenge && !ScoreOf(zone, client).Won)
+        if (zone.Now is { } challenge && zone.Until > now && Suits(challenge, client) && !ScoreOf(zone, client).Won)
         {
             await SendAsync(client, new TerritoryChallenge(ChallengeState.Running, challenge.Id, zone.Until - now, zone.Began, zone.Protector.Id)
             {

@@ -48,6 +48,8 @@ internal sealed class StoryBook
         Speakers = Dialogs.Values.Where(dialog => dialog.Speaker != 0 && dialog.When.Length > 0).ToLookup(dialog => dialog.Speaker);
         People = NpcContent.Load(folder);
         Quests = new QuestBook(Quest.All(client), Quest.Variables(client), QuestContent.Load(folder), People.Quests);
+        SceneEnds = People.Deeds.Values.Concat(People.Snares.Select(each => each.Deed)).Concat(People.Feats.Select(each => each.Deed)).Concat(People.Touches.Select(each => each.Deed)).Concat(People.Welcomes.Select(each => each.Deed))
+            .SelectMany(deed => deed.All).Where(deed => deed is { SceneEnd: > 0, Scene.Count: 2 }).DistinctBy(deed => deed.Scene[1]).ToDictionary(deed => deed.Scene[1], deed => deed.SceneEnd);
         Items = new ItemBook(client).Items;
         Monsters = Monster.All(client);
         Activables = Activable.All(client);
@@ -67,8 +69,8 @@ internal sealed class StoryBook
             .SelectMany(group => group.Steps.Select(step => (each.Id, step, group)))).ToLookup(each => each.Id);
         List<(WorldElement Element, ActivableStep Step, ActivableGroup Group)> things = [.. ActivableElements.SelectMany(each => steps[NumberOf(each.Element)].Select(step => (each.Element, step.Step, step.Group)))];
         IReadOnlyDictionary<int, LootList> lists = LootList.All(client);
-        ByScript = things.Where(each => each.Step.Effect is ActivableEffect.Script or ActivableEffect.LootList or ActivableEffect.Item)
-            .SelectMany(each => each.Step.Goals.Select(goal => (goal, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.goal, each => (each.Element, each.When));
+        ByScript = things.Where(each => each.Step.Effect is ActivableEffect.Script or ActivableEffect.LootList or ActivableEffect.Item or ActivableEffect.Scenario)
+            .SelectMany(each => (each.Step.Effect == ActivableEffect.Scenario ? Server.Quests.DeviceHandler.GuardedGoals(each.Step) : each.Step.Goals).Select(goal => (goal, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.goal, each => (each.Element, each.When));
         Boards = things.Where(each => each.Step.Effect == ActivableEffect.Contracts).ToLookup(each => First(each.Step), each => (each.Element, When: Both(each.Group.When, each.Step.When)));
         QuestThings = things.Where(each => each.Step.Effect == ActivableEffect.Quest).ToLookup(each => First(each.Step), each => (each.Element, When: Both(each.Group.When, each.Step.When)));
         ItemThings = things.Where(each => each.Step.Effect is ActivableEffect.Item or ActivableEffect.LootList)
@@ -113,6 +115,9 @@ internal sealed class StoryBook
     public IReadOnlySet<long> Rifts { get; }
     public ILookup<int, (WorldElement Element, string When)> ByScript { get; }
     public ILookup<int, (WorldElement Element, string When)> Boards { get; }
+
+    /// <summary>The scenes whose script tells of its end by another number than its own.</summary>
+    public IReadOnlyDictionary<int, int> SceneEnds { get; }
     public ILookup<int, (WorldElement Element, string When)> QuestThings { get; }
     public ILookup<int, (WorldElement Element, string When)> ItemThings { get; }
 

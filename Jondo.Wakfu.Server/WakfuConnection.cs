@@ -43,11 +43,13 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public OutfitSheet Outfit
     {
         get => ModeratorId is long id && Character?.Id == id && Account is { Staff: true, IsSimulated: false }
-            ? _outfit with { Costume = 27345, Title = 138, ShowsHat = false }
+            ? _outfit with { Costume = 27345, Title = 138, ShowsHat = true }
             : _outfit;
         set => _outfit = value;
     }
     private OutfitSheet _outfit = OutfitSheet.None;
+    internal bool StaffMode { get; set; }
+    internal long ShopVisit { get; private set; }
     internal long? ModeratorId { get; set; }
 
     /// <summary>Whether its character is on its mount.</summary>
@@ -67,6 +69,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
+
+    /// <summary>Who is about to take a ship, where, and by which reply: its client asks again before it leaves.</summary>
+    internal (long Character, World.Place At, int Reply)? Boarding { get; set; }
 
     /// <summary>Where the last one it has talked to is.</summary>
     public World.Place TalksTo { get; set; }
@@ -117,6 +122,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
     public bool InWorld { get; set; }
+    internal bool AwaitingWorldLoad { get; set; }
 
     /// <summary>Whether its client has been told that it is of the staff: it shows its tools then, with the number of everything beside its name.</summary>
     public bool Moderates { get; set; }
@@ -126,7 +132,10 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
         ModuleOffer = null;
+        Boarding = null;
         ModeratorId = null;
+        StaffMode = false;
+        ShopVisit++;
         (Outfit, Guild, Walk, TalksTo) = (OutfitSheet.None, GuildMark.None, [], default);
         (Rides, LikesToRide, Rests, Greeted, Changes, AsksAgain, Strength) = (false, false, false, false, false, false, 100);
         States.Clear();

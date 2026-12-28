@@ -47,7 +47,7 @@ public sealed class ReinforcementTests
         var (fight, me, _, _) = Party();
         var listener = Listen(2130, 3) with
         {
-            Listens = TriggerListener.Caster, Criterion = "GetTriggeringContainerType() == 3 && GetTriggeringContainerStateId() == 42",
+            Listens = TriggerListener.Caster, Criterion = "GetTriggeringContainerType() == 1 && GetTriggeringContainerStateId() == 42",
         };
         new SpellRun(fight, Watch(listener, Does(EffectAction.ArmorGain, EffectTargets.Caster, 7))).Stand(me);
         var run = new SpellRun(fight, Spell(Call) with { SummonOf = (_, _) => Who(0, 0) });

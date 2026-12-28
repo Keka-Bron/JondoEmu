@@ -174,6 +174,20 @@ public sealed record ElementActionRequest(long ElementId, short Action)
     public static ElementActionRequest Read(WireReader body) => new(body.Long(), body.Short());
 }
 
+/// <summary>Run a generic interactive element action from the client tables, for its reader only.</summary>
+public sealed record ElementScript(long ElementId, int StepId, long? UserId = null) : IToClient
+{
+    private const byte GenericElement = 1;
+
+    public void Write(WireWriter writer)
+    {
+        writer.Long(ElementId).Int(StepId).Byte(GenericElement)
+            .Int(UserId.HasValue ? 2 : 1).LongText("elementId").Long(ElementId);
+        if (UserId is long who)
+            writer.LongText("userId").Long(who);
+    }
+}
+
 /// <summary>The player goes through a teleporter, by the exit it chose or the only one there is.</summary>
 public sealed record TeleporterUseRequest(long ElementId, int ExitId)
 {

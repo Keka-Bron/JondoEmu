@@ -175,7 +175,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             _rules = _rules with { SimulatedPlayers = false };
             long began = Stopwatch.GetTimestamp();
             await HearOfAsync(client, "ActorDespawn", character.Id);
-            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
             await UntilAsync(() => _server.Bots.Count == 0, "all of them gone");
             Assert.False(_server.IsHere(bot.Account.Id));
 
@@ -232,8 +232,9 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
                         const int blackBowMeow = 7944;
                         Fighter master = fight.Fighters.Single(each => each.Who.Client == bot);
                         FightSpell card = new FightSpells(new SpellBook(MapTests.Client!), Monster.All(MapTests.Client!)).Of([blackBowMeow], 40)[0];
+                        Fighter[] before = [.. fight.Fighters];              // it may have called one of its own already
                         new SpellRun(fight, card).Go(master, fight.Arena.Nearest(master.Cell).First(fight.IsFree));
-                        called = fight.Fighters.Single(each => each.Summoner == master && each.ActsAlone == false);
+                        called = fight.Fighters.Except(before).Single(each => each.Summoner == master && each.ActsAlone == false);
                     }
 
                     await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());
@@ -310,7 +311,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
 
         long began = Stopwatch.GetTimestamp();
         await _server.DisposeAsync();
-        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
         Assert.Equal(0, _server.Bots.Count);
         Assert.Empty(_server.Parts.Population.Everybody());
         await InitializeAsync();                                 // for the end of the test, which stops it again

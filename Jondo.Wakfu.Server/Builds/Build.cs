@@ -10,6 +10,13 @@ public sealed record Build(int Index, string Name)
     public int LevelAt(int characterLevel) => Level > 0 ? Math.Min(Level, characterLevel) : characterLevel;
     public int Icon { get; init; }
 
+    /// <summary>It is the one of its bracket of levels, which a character has by itself once it gets there.</summary>
+    public bool IsFixed { get; init; }
+
+    /// <summary>Everybody has it, and it keeps its level: that of its bracket, or for the first one the own level.</summary>
+    public bool Stays => IsFixed || Index == 0;
+    internal int LevelToStay => IsFixed ? Level : BuildSheet.OwnLevel;
+
     /// <summary>The number of the item at each position.</summary>
     public IReadOnlyDictionary<int, long> Worn { get; init; } = new Dictionary<int, long>();
 
@@ -21,7 +28,7 @@ public sealed record Build(int Index, string Name)
     /// <summary>The points in each characteristic.</summary>
     public IReadOnlyDictionary<int, int> Points { get; init; } = new Dictionary<int, int>();
 
-    public BuildSheet Sheet => new(Index, Name, Level, Icon);
+    public BuildSheet Sheet => new(Index, Name, Level, Icon) { IsFixed = IsFixed };
     public EquipmentSheet Equipment => new(Index, Level) { Worn = Worn };
     public AptitudeSheet Aptitudes => new(Index, Level) { Points = Points };
 }
@@ -35,4 +42,8 @@ public interface IWakfuBuilds
     void Save(long characterId, Build build);
     void Delete(long characterId, int index);
     void Use(long characterId, int index);
+
+    /// <summary>The build that a character goes back to when it leaves the dungeon that has lowered it; null when there is none.</summary>
+    int? Before(long characterId);
+    void Remember(long characterId, int? index);
 }

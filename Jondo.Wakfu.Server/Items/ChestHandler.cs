@@ -48,15 +48,26 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         handlers["ChestSwapRequest"] = SwapAsync;
     }
 
+    /// <summary>How many tabs an account has besides those of everybody.</summary>
+    internal Func<long, int> ExtraTabs { get; set; } = _ => 0;
+
+    private int TabsOf(WakfuConnection client) => AccountChest.Tabs + (client is { IsSimulated: false, Account: { } account } ? ExtraTabs(account.Id) : 0);
+
     private AccountChest? Of(WakfuConnection client) =>
-        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book)) : null;
+        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, TabsOf(client))) : null;
 
     /// <summary>Somebody has just come in: its client opens the chest by itself, and needs all of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
         if (client.Greeted || Of(client) is not { } chest)
             return;
-        IReadOnlyList<ChestTabSheet> sheets = chest.Sheets;
+        IReadOnlyList<ChestTabSheet> sheets;
+        lock (chest)
+        {
+            chest.Grow(TabsOf(client));                  // it may have got another since it was last here
+            sheets = chest.Sheets;
+        }
+
         for (int tab = 0; tab < sheets.Count; tab++)
             await client.SendAsync(new AccountChestTabs([sheets[tab]], Last: tab == sheets.Count - 1));
     }

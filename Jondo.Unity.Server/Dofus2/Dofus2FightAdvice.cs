@@ -25,19 +25,61 @@ internal sealed partial class Dofus2Fight
         {
             if (_phase != Phase.Turn || _turn < 0 || _fighters[_turn] is not { Alive: true } me || me.Player != player || _endsTurn || Decided) return null;
             if (refused >= 0) me.GiveUp(refused);
-            if ((SummonPlan(me) ?? BestCast(me, me.Cell, Hurts)) is { } attack) return Cast(attack);
-            if (me.Mp <= 0 || Nearest(me) is not { } foe) return Cast(BestCast(me, me.Cell));
+            if (SummonPlan(me) is { } summon) return Cast(summon);
+            var attack = BestCast(me, me.Cell, Hurts);
+            if (me.Mp <= 0 || Nearest(me) is not { } foe) return Cast(attack ?? BestCast(me, me.Cell));
             var reach = Reachable(me.Cell, me.Mp);
-            int stop = reach.Keys.Where(c => c != me.Cell).OrderBy(c => reach[c].Steps)
-                .FirstOrDefault(c => BestCast(me, c, Hurts) is not null && Arrives(me, reach, c), -1);
+            if (BetterStand(me, reach) is { } better) return Walk(better);
+            if (attack is not null) return Cast(attack);
             // Out of everybody's way still: what strengthens it is cast before it goes nearer.
-            if (stop < 0 && BestCast(me, me.Cell) is { } boost) return Cast(boost);
-            if (stop < 0) stop = Closest(me, foe, reach);
-            return stop == me.Cell ? null : new Dofus2Move(-1, stop, Keys(PathTo(reach, stop)));
+            if (BestCast(me, me.Cell) is { } boost) return Cast(boost);
+            int closest = Closest(me, foe, reach);
+            return closest == me.Cell ? null : Walk(closest);
+
+            Dofus2Move Walk(int to) => new(-1, to, Keys(PathTo(reach, to)));
         }
         finally { _lock.Release(); }
 
         static Dofus2Move? Cast(Plan? plan) => plan is null ? null : new Dofus2Move(plan.Spell.SpellId, plan.Cell, []);
+    }
+
+    /// <summary>
+    /// The cell it can walk to from which the rest of its turn does clearly more harm than from where it is: many spells
+    /// have a least range or go only in line, so that next to its foe it may be left with a feeble blow. The nearest of
+    /// the best; null when it is well enough where it stands. What leaving a foe costs in AP counts against the cell.
+    /// </summary>
+    private int? BetterStand(Dofus2Fighter me, Dictionary<int, (int Previous, int Steps)> reach)
+    {
+        double best = Harm(me, me.Cell, me.Ap) * WorthAWalk;
+        int? stand = null;
+        foreach (int cell in reach.Keys.Where(c => c != me.Cell).OrderBy(c => reach[c].Steps).ThenBy(c => c))
+        {
+            var path = PathTo(reach, cell);
+            var (steps, holds) = HoldsOn(me, path);
+            if (steps != path.Count - 1) continue;
+            double harm = Harm(me, cell, me.Ap - holds.Sum(h => h.Ap));
+            if (harm > best) (best, stand) = (harm, cell);
+        }
+        return stand;
+    }
+
+    /// <summary>How much more harm makes it worth moving from where it can already hit.</summary>
+    private const double WorthAWalk = 1.25;
+
+    /// <summary>About what so many AP do to the foes from a cell: the spells that give the most for them first.</summary>
+    private double Harm(Dofus2Fighter me, int from, int ap)
+    {
+        double harm = 0;
+        var used = new HashSet<int>();
+        foreach (var (plan, aimed) in Casts(me, from, Hurts).OrderByDescending(c => c.Plan.Worth))
+        {
+            int cost = Math.Max(1, plan.Spell.ApCost);
+            int times = Math.Min(ap / cost, me.CastsLeft(plan.Spell, aimed));
+            if (times <= 0 || !used.Add(plan.Spell.SpellId)) continue;
+            harm += times * cost * plan.Worth;
+            ap -= times * cost;
+        }
+        return harm;
     }
 
     private static bool Hurts(Dofus2SpellLevel spell) =>

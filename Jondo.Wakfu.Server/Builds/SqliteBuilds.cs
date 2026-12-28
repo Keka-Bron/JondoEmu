@@ -27,13 +27,25 @@ public sealed class SqliteBuilds : IWakfuBuilds
                 InUse INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (Owner, Build));
             """);
+        foreach (string later in new[] { "Fixed", "Before" })
+            if (!Has(later))
+                Run($"ALTER TABLE WakfuBuilds ADD COLUMN {later} INTEGER NOT NULL DEFAULT 0");
+    }
+
+    private bool Has(string column)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('WakfuBuilds') WHERE name = $column";
+        command.Parameters.AddWithValue("$column", column);
+        return (long)command.ExecuteScalar()! > 0;
     }
 
     public (IReadOnlyList<Build> Builds, int InUse) Of(long characterId)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Build, Name, Level, Icon, Worn, Active, Passive, Mechanic, Points, InUse FROM WakfuBuilds WHERE Owner = $owner ORDER BY Build";
+        command.CommandText = "SELECT Build, Name, Level, Icon, Worn, Active, Passive, Mechanic, Points, InUse, Fixed FROM WakfuBuilds WHERE Owner = $owner ORDER BY Build";
         command.Parameters.AddWithValue("$owner", characterId);
         using SqliteDataReader row = command.ExecuteReader();
         List<Build> builds = [];
@@ -45,6 +57,7 @@ public sealed class SqliteBuilds : IWakfuBuilds
                 Level = row.GetInt32(2), Icon = row.GetInt32(3), Worn = Pairs(row.GetString(4)).ToDictionary(pair => (int)pair.Key, pair => pair.Value),
                 Active = row.IsDBNull(5) ? null : Many(row.GetString(5)), Passive = row.IsDBNull(6) ? null : Many(row.GetString(6)),
                 Mechanic = row.GetInt32(7), Points = Pairs(row.GetString(8)).ToDictionary(pair => (int)pair.Key, pair => (int)pair.Value),
+                IsFixed = row.GetBoolean(10),
             });
             if (row.GetBoolean(9))
                 inUse = builds[^1].Index;
@@ -55,21 +68,33 @@ public sealed class SqliteBuilds : IWakfuBuilds
 
     public void Save(long characterId, Build build) => Run(
         """
-        INSERT INTO WakfuBuilds (Owner, Build, Name, Level, Icon, Worn, Active, Passive, Mechanic, Points)
-        VALUES ($owner, $build, $name, $level, $icon, $worn, $active, $passive, $mechanic, $points)
+        INSERT INTO WakfuBuilds (Owner, Build, Name, Level, Icon, Worn, Active, Passive, Mechanic, Points, Fixed)
+        VALUES ($owner, $build, $name, $level, $icon, $worn, $active, $passive, $mechanic, $points, $fixed)
         ON CONFLICT (Owner, Build) DO UPDATE SET Name = $name, Level = $level, Icon = $icon, Worn = $worn, Active = $active,
-            Passive = $passive, Mechanic = $mechanic, Points = $points
+            Passive = $passive, Mechanic = $mechanic, Points = $points, Fixed = $fixed
         """,
         ("$owner", characterId), ("$build", build.Index), ("$name", build.Name), ("$level", build.Level), ("$icon", build.Icon),
         ("$worn", string.Join(',', build.Worn.Select(each => Invariant($"{each.Key}:{each.Value}")))),
         ("$active", build.Active is { } active ? string.Join(',', active) : null), ("$passive", build.Passive is { } passive ? string.Join(',', passive) : null),
-        ("$mechanic", build.Mechanic), ("$points", string.Join(',', build.Points.Select(each => Invariant($"{each.Key}:{each.Value}")))));
+        ("$fixed", build.IsFixed), ("$mechanic", build.Mechanic), ("$points", string.Join(',', build.Points.Select(each => Invariant($"{each.Key}:{each.Value}")))));
 
     public void Delete(long characterId, int index) =>
         Run("DELETE FROM WakfuBuilds WHERE Owner = $owner AND Build = $build", ("$owner", characterId), ("$build", index));
 
     public void Use(long characterId, int index) =>
         Run("UPDATE WakfuBuilds SET InUse = (Build = $build) WHERE Owner = $owner", ("$owner", characterId), ("$build", index));
+
+    public int? Before(long characterId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Build FROM WakfuBuilds WHERE Owner = $owner AND Before";
+        command.Parameters.AddWithValue("$owner", characterId);
+        return command.ExecuteScalar() is long index ? (int)index : null;
+    }
+
+    public void Remember(long characterId, int? index) =>
+        Run("UPDATE WakfuBuilds SET Before = (Build = $build) WHERE Owner = $owner", ("$owner", characterId), ("$build", index ?? -1));
 
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 

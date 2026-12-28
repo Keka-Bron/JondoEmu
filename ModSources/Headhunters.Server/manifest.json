@@ -1,5 +1,11 @@
 {
   "id": "headhunters",
+  "description": {
+    "es": "Añade órdenes de caza PvP contra personajes de la ciudad rival, con objetivos, recompensas y descansos entre cazas.",
+    "en": "Adds PvP hunt orders against characters from the rival city, with targets, rewards and breaks between hunts.",
+    "fr": "Ajoute des ordres de traque PvP contre les personnages de la cité rivale, avec des cibles, des récompenses et un délai entre les traques.",
+    "pt": "Adiciona ordens de caça PvP contra personagens da cidade rival, com alvos, recompensas e intervalos entre caçadas."
+  },
   "version": "1.0.0",
   "serverApiVersion": 2,
   "serverAssembly": "Headhunters.Server.dll",

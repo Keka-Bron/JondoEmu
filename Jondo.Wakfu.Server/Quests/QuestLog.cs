@@ -23,6 +23,9 @@ public sealed class QuestLog
         init => field = value.GroupBy(each => each.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(each => each.Key, each => each.Last().Value, StringComparer.OrdinalIgnoreCase);
     } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Boss victories witnessed before accepting the Disciple's list (dialog 2406).</summary>
+    public HashSet<int> DiscipleVictories { get; init; } = [];
+
     public HashSet<int> Followed { get; init; } = [];
 
     /// <summary>Forgets all of a quest.</summary>

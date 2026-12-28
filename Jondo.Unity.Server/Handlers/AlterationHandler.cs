@@ -31,6 +31,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The list asked for on entering the world (lzh): every alteration (lzp).</summary>
         public static Task ListAsync(GameSession session) => Snapshots.ListAsync(session);
+        internal static Task RefreshMercenaryAsync(GameSession session) => Snapshots.RefreshMercenaryAsync(session);
 
         /// <summary>An alteration set on whoever is in session: lzs. Null when the client does not know it.</summary>
         public static async Task<Alterations.Active?> GainAsync(GameSession session, int alteration, long untilMs = 0)
@@ -144,6 +145,9 @@ namespace Jondo.Unity.Server.Handlers
             var me = session.State;
             if (me.CharacterId == 0 || me.IsInFight || me.FightId != 0) return;
             var stream = session.Stream ?? throw new InvalidOperationException("Alteration feature hooks require a connected game session.");
+
+            // The party can change without a map change.
+            await RefreshMercenaryAsync(session);
 
             // An idle client may not ping across Tuesday. The session clock still runs.
             if (me.KeyringRefreshAt is { } reset && DateTime.Now >= reset)

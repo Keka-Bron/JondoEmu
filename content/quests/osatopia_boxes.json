@@ -1,0 +1,125 @@
+{
+  "note": "Osatopia II estimates by chest template. One weighted draw. Native groups take priority.",
+  "groups": [
+    {
+      "id": 27092,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 27483,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 27484,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 27485,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": 27093,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 303,
+          "weight": 1,
+          "minQuantity": 5,
+          "maxQuantity": 10
+        },
+        {
+          "itemId": 312,
+          "weight": 1,
+          "minQuantity": 5,
+          "maxQuantity": 10
+        },
+        {
+          "itemId": 384,
+          "weight": 1,
+          "minQuantity": 5,
+          "maxQuantity": 10
+        },
+        {
+          "itemId": 442,
+          "weight": 1,
+          "minQuantity": 3,
+          "maxQuantity": 5
+        },
+        {
+          "itemId": 426,
+          "weight": 1,
+          "minQuantity": 3,
+          "maxQuantity": 5
+        }
+      ]
+    },
+    {
+      "id": 27094,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 25049,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 25054,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 25059,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 25069,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 25127,
+          "weight": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": 27100,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 27021,
+          "weight": 65,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 27022,
+          "weight": 25,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 27023,
+          "weight": 10,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ]
+    }
+  ]
+}

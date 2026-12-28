@@ -6,6 +6,9 @@ namespace Jondo.Wakfu.Server.Items;
 /// <summary>What a character has been given without room for it in its bags: it waits until it is put somewhere, broken or given up.</summary>
 public sealed class WaitingItems(Action<string> log)
 {
+    // The 1.94.3 temporary inventory (fqU) rejects a 101st entry.
+    private const int Capacity = 100;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["WaitingMoveRequest"] = (client, body) => MoveAsync(client, WaitingMoveRequest.Read(body));
@@ -16,8 +19,9 @@ public sealed class WaitingItems(Action<string> log)
                 return Task.CompletedTask;
             if (client.Waiting.Count > 0)
                 log($"character {client.Character?.Id} gives up {client.Waiting.Count} items");
-            client.Waiting.Clear();                      // its client has told its player so
-            return Task.CompletedTask;
+            bool full = client.Waiting.Count == Capacity;
+            client.Waiting.Clear();
+            return full ? RefillAsync(client) : Task.CompletedTask;
         };
     }
 
@@ -34,10 +38,16 @@ public sealed class WaitingItems(Action<string> log)
     {
         if (items.Count == 0 || client.Character is not { Id: var id } || items.Any(i => i.Owner != id))
             return;
-        client.Waiting.AddRange(items);
-        foreach (var batch in items.Chunk(1024))
-            await client.SendAsync(new ItemsWait(id, [.. batch.Select(item => item.Sheet)]));
+        var visible = items.Where(item => !client.Waiting.Any(w => w.Uid == item.Uid))
+            .Take(Capacity - client.Waiting.Count).ToArray();
+        if (visible.Length == 0) return;
+        client.Waiting.AddRange(visible);
+        await client.SendAsync(new ItemsWait(id, [.. visible.Select(item => item.Sheet)]));
     }
+
+    // Only the items the player has actually seen may be discarded on close.
+    private static Task RefillAsync(WakfuConnection client) =>
+        client.Belongings is { } bags ? ShowAsync(client, bags.Pending()) : Task.CompletedTask;
 
     private static async Task MoveAsync(WakfuConnection client, WaitingMoveRequest asked)
     {
@@ -75,8 +85,9 @@ public sealed class WaitingItems(Action<string> log)
     }
 
     /// <summary>So many are left of some of those that waited.</summary>
-    public static Task TakenAsync(WakfuConnection client, IReadOnlyList<(OwnedItem Item, int Left)> taken)
+    public static async Task TakenAsync(WakfuConnection client, IReadOnlyList<(OwnedItem Item, int Left)> taken)
     {
+        bool full = client.Waiting.Count == Capacity;
         foreach (var (item, left) in taken)
         {
             int place = client.Waiting.IndexOf(item);
@@ -88,6 +99,8 @@ public sealed class WaitingItems(Action<string> log)
                 client.Waiting.RemoveAt(place);
         }
 
-        return client.SendAsync(new WaitingTaken(client.Character!.Id, [.. taken.Select(each => (each.Item.Uid, each.Left))]));
+        await client.SendAsync(new WaitingTaken(client.Character!.Id, [.. taken.Select(each => (each.Item.Uid, each.Left))]));
+        if (full && client.Waiting.Count < Capacity)
+            await RefillAsync(client);
     }
 }

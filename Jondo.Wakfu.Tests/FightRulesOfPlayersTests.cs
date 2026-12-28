@@ -256,8 +256,17 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
                         }
 
                         int[] tools = bag.InState(8011)!.Level switch { 1 => [push], 2 => [pull], _ => [push, pull] };
-                        var (from, with) = free.Where(cell => cell == self.Cell || tools.Length == 2 && fight.InReach(self, Tool(jump), self.Cell, cell))
-                            .SelectMany(cell => tools.Select(tool => (cell, tool))).OrderBy(each => each.cell != self.Cell).First(each => Works(each.cell, each.tool, out _));
+                        // The glyph of the third stage is never in line with the one before: it takes both tools, and perhaps a jump or two to go round.
+                        Cell[] jumps = [.. free.Where(cell => tools.Length == 2 && fight.IsFree(cell) && fight.InReach(self, Tool(jump), self.Cell, cell))];
+                        var good = free.Where(cell => cell == self.Cell || tools.Length == 2 && fight.IsFree(cell)).SelectMany(cell => tools.Select(tool => (Cell: cell, Tool: tool)))
+                            .Where(each => Works(each.Cell, each.Tool, out _)).ToList();
+                        if (good.OrderBy(each => each.Cell != self.Cell).Where(each => each.Cell == self.Cell || jumps.Contains(each.Cell)).Take(1).ToList() is not [var (from, with)])
+                        {
+                            if (jumps.Length == 0 || good.Count == 0 || !fight.Cast(self, Tool(jump), jumps.MinBy(cell => good.Min(each => Arena.Distance(cell, each.Cell)))))
+                                break;
+                            continue;
+                        }
+
                         if (from != self.Cell)
                             Assert.True(fight.Cast(self, Tool(jump), from));
                         Hit(Tool(with), bag.Cell);
@@ -362,5 +371,94 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
         await fight.WalkAsync(_player, [bag.Cell]);
         FighterPlaced stays = Assert.IsType<FighterPlaced>(Assert.Single(_told));
         Assert.Equal((me.Id, from), (stays.FighterId, stays.Cell));
+    }
+
+    /// <summary>What its text says: a copy of the caster with 40 % of its health, 6 AP and 6 WP, played by it, and whose wounds it feels.</summary>
+    [Fact]
+    public async Task The_Masked_Spirit_is_a_copy_of_its_Masqueraider()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int masqueraider = 14, maskedSpirit = 8559, spiritKind = 2382;
+        var spells = new FightSpells(new SpellBook(folder), Monster.All(folder));
+        const int ofBreed = 3769;                        // the state that every Masqueraider has says what goes to its spirit
+        FightSpell mask = spells.Of(new SpellBook(folder).Spell(maskedSpirit)!, 200);
+        Fight fight = Against(Me(masqueraider) with { Level = 200, Name = "Belnador", Health = 5000, Spells = [mask], Passives = [spells.Being(ofBreed, 1)] }, Bag(90_000));
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
+        (Fighter me, Fighter foe) = (fight.Fighters[0], fight.Fighters[1]);
+        (me.Cell, foe.Cell) = (new Cell(0, 0, 0), new Cell(3, 0, 0));
+        _told.Clear();
+        Assert.True(fight.Cast(me, mask, new Cell(1, 0, 0)));
+        Fighter spirit = Assert.Single(fight.Fighters, each => each.Who.Breed == spiritKind);
+        Assert.Equal((me, me.Team, new Cell(1, 0, 0), me.Who.Level), (spirit.Summoner, spirit.Team, spirit.Cell, spirit.Who.Level));
+        Assert.Equal((me.MostHealth * 40 / 100, 6, 6), (spirit.MostHealth, spirit.ActionPoints, spirit.WakfuPoints));
+        Assert.Equal(spirit.MostHealth, spirit.Health);
+        Assert.False(spirit.ActsAlone);                  // so its player plays it
+        Assert.Equal(me.Who.Spells.Select(each => each.Id), spirit.Who.Spells.Select(each => each.Id));
+        int mine = me.Health, its = spirit.Health;
+        SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 10);
+        new SpellRun(fight, SpellRunTests.Spell(blow)).Go(foe, spirit.Cell);
+        Assert.True(spirit.Health < its);
+        Assert.Equal(its - spirit.Health, mine - me.Health);
+
+        await PassAsync(fight);
+        Assert.Equal(spirit, fight.Current);             // its turn comes after that of its caster
+        Assert.Equal([maskedSpirit, 7081, 7082, 7083], spirit.Castable.Select(each => each.Id)); // and it has the masks in it
+
+        // What it copies waits for the call, so the client has to be told that it is time for it: it would keep the health of its caster.
+        EffectExecution health = Assert.Single(_told.OfType<EffectExecution>(), each => each.Kind == 1001 && each.Detail.Contains((12, 1)));
+        Assert.True(health.SetOff);
+        Assert.Equal((spirit.Id, spirit.MostHealth), (health.TargetId, health.Value));
+
+        EffectExecution steps = Assert.Single(_told.OfType<EffectExecution>(), each => each.Kind == 1001 && each.Detail.Contains((12, (int)FighterStat.MovementPoints)));
+        Assert.Contains((10, me.MostMovementPoints), steps.Detail); // the client fills it up to that in each turn
+
+        // On the wire (vL and ur of the client): what a summon has, and in the middle all that it has copied.
+        EffectExecution call = Assert.Single(_told.OfType<EffectExecution>(), each => each.Summon is not null);
+        Assert.Equal(1002, call.Kind);
+        var sheet = new WireReader(call.Summon!.Pack());
+        Assert.Equal(((short)spiritKind, me.Who.Name), (sheet.Short(), sheet.Text()));
+        sheet.Int();
+        Assert.Equal((spirit.Id, (short)me.Who.Level, (byte)2), (sheet.Long(), sheet.Short(), sheet.Byte()));
+        Assert.True(sheet.Bool());
+        Assert.Equal((100, 0, 0, 1), (sheet.Int(), sheet.Int(), sheet.Raw(sheet.Short()).Length, sheet.Byte()));
+        Assert.Equal(1, sheet.Short());
+        Assert.Equal((me.Who.Spells[0].Uid, maskedSpirit, (short)me.Who.Spells[0].Level), (sheet.Long(), sheet.Int(), sheet.Short()));
+        for (int gauges = sheet.Short(); gauges > 0; gauges--)
+            sheet.Raw(1 + 4 * sizeof(int));
+        Assert.Equal((0, false), (sheet.Short(), sheet.Bool()));
+        sheet.Raw(sizeof(int) + sizeof(long) + 1);
+        Assert.Equal(0, sheet.Left);
+    }
+
+    /// <summary>The other two doubles are of their target, with a few of those of its spells that hit, and never one that calls more.</summary>
+    [Theory]
+    [InlineData(839, 1549, 2, 3)]                        // of the bulb of a Bellaphone, where the bulb is
+    [InlineData(994, 2349, 3, 4)]                        // of ice, as near its target as there is room
+    public void A_double_of_somebody_else_has_what_its_target_has(int action, int kind, int wire, int most)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var spells = new FightSpells(new SpellBook(folder), Monster.All(folder));
+        const int summons = 4603, count = 6;
+        SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 10), help = SpellRunTests.Does(EffectAction.ActionPointsGain, SpellRunTests.Enemy, 1);
+        FightSpell Of(int uid, Element element, SpellEffect does) => SpellRunTests.Spell(does) with { Uid = uid, Id = 1000 + uid, Level = 50, Element = element };
+        FightSpell calls = spells.Of(new SpellBook(folder).Spell(summons)!, 200) with { Element = Element.Fire };
+        FightSpell[] known = [calls, Of(1, Element.Support, help), .. Enumerable.Range(2, count).Select(uid => Of(uid, Element.Fire, blow))];
+        Fight fight = Against(Me(1) with { Level = 200 }, Bag(3000) with { Level = 120, Name = "Bag", Spells = known, ActionPoints = 9 });
+        (Fighter me, Fighter foe) = (fight.Fighters[0], fight.Fighters[1]);
+        (me.Cell, foe.Cell) = (new Cell(0, 0, 0), new Cell(2, 0, 0));
+        FightSpell cast = SpellRunTests.Spell(SpellRunTests.Does(action, SpellRunTests.Enemy)) with { SummonOf = calls.SummonOf };
+        new SpellRun(fight, cast).Go(me, foe.Cell);
+
+        Fighter copy = Assert.Single(fight.Fighters, each => each.Who.Breed == kind);
+        Assert.Equal((me, me.Team, "Bag", 120), (copy.Summoner, copy.Team, copy.Who.Name, copy.Who.Level));
+        Assert.Equal((foe.MostHealth, 9), (copy.MostHealth, copy.ActionPoints));
+        Assert.Equal(Enumerable.Range(1002, most), copy.Who.Spells.Select(each => each.Id));
+        DoubleSheet sheet = copy.Called!.Copy!;
+        Assert.Equal((wire, 100, most, true), (sheet.Kind, sheet.Percent, sheet.Spells.Count, sheet.TellsLevels));
+        Assert.Contains(sheet.Gauges, each => each.What == Characteristic.ActionPoints && each.Now == 9);
+        Assert.True(copy.Cell == me.Cell || fight.Arena.Nearest(foe.Cell).Contains(copy.Cell));
     }
 }

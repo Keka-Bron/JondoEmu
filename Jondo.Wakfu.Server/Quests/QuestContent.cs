@@ -16,6 +16,9 @@ public sealed record GoalContent
     /// <summary>Talking to one of these kinds of people is enough.</summary>
     public IReadOnlyList<int> Talk { get; init; } = [];
 
+    /// <summary>For representatives sharing a kind, only count a visit at the client's objective marker.</summary>
+    public bool TalkAtMarker { get; init; }
+
     /// <summary>Beating these kinds of monsters, so many of them all together.</summary>
     public IReadOnlyList<int> Kill { get; init; } = [];
     public int Times { get; init; } = 1;
@@ -59,6 +62,9 @@ public sealed record GoalContent
 
     /// <summary>Having finished this other quest.</summary>
     public int Quest { get; init; }
+
+    /// <summary>Having finished any of these.</summary>
+    public IReadOnlyList<int> AnyQuest { get; init; } = [];
 
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];

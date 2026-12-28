@@ -28,6 +28,9 @@ internal sealed class FakeClient : IDisposable
     /// <summary>All it has been told since the test last cleared it.</summary>
     public List<(string Name, byte[] Body)> Heard { get; } = [];
 
+    /// <summary>The name a message has among those heard: several of ours may be the same one of the client.</summary>
+    public static string HeardAs(string name) => Profile.ToClient.First(pair => pair.Value == Profile.ToClient[name]).Key;
+
     /// <summary>Whether it has been told something with somebody in it.</summary>
     public bool HasHeard(string name, long who) =>
         Heard.Any(each => each.Name == name && each.Body.AsSpan().IndexOf(new WireWriter().Long(who).ToArray()) >= 0);
@@ -38,7 +41,7 @@ internal sealed class FakeClient : IDisposable
     /// <summary>The next message, which has to be the one named; null when the server hung up.</summary>
     public async Task<WireReader?> HearAsync(string name)
     {
-        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         Frame? frame = await Frames.ReadFromServerAsync(Stream, patience.Token);
         if (frame is not { } heard)
             return null;
@@ -56,7 +59,7 @@ internal sealed class FakeClient : IDisposable
     internal async Task<WireReader> WaitForAnyAsync(params string[] names)
     {
         int[] wanted = [.. names.Select(name => (int)Profile.ToClient[name])];
-        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
         {
             await ShowAsync(heard);

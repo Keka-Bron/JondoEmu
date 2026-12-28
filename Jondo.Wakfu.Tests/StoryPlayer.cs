@@ -57,9 +57,6 @@ internal sealed partial class StoryPlayer : IDisposable
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const int Archer = 9, Strong = 10_000, LeastLevel = 30, Unbeaten = 45;
-
-    /// <summary>The quest of praying at the altar of the Almanax, once a day.</summary>
-    private const int PrayerOfTheDay = 5259;
     private static readonly TimeSpan MostTime = TimeSpan.FromMinutes(4);
     private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
     private static readonly IReadOnlyDictionary<int, string> Names = Profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(same => same.Key, same => same.First().Key);
@@ -160,7 +157,7 @@ internal sealed partial class StoryPlayer : IDisposable
         await SettleAsync();
         foreach (int other in Log.Started.Keys.Where(each => each != _quest.Id && !Log.Finished.ContainsKey(each) && _arranged.Contains(each)).ToList())
             Finish(other);                               // it was only there for this one to begin
-        for (int left = 3 * _quest.Goals.Count + 6; left > 0 && !Finished; left--)
+        for (int left = 3 * _quest.Goals.Count + 12; left > 0 && !Finished; left--)  // the temple of Astrub has eleven things to do for its one goal
         {
             bool moved = false;
             foreach (QuestGoal goal in _quest.Goals.OrderBy(EndsOthers))
@@ -272,7 +269,8 @@ internal sealed partial class StoryPlayer : IDisposable
                 case "SceneMoment":
                     Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
-                    await SayAsync("SceneMomentRequest", new WireWriter().Int(body.Int()));
+                    int moment = body.Int();
+                    await SayAsync("SceneMomentRequest", new WireWriter().Int(_book.SceneEnds.GetValueOrDefault(moment, moment)));
                     asks = true;
                     break;
                 case "DialogOpen" or "DialogStep":
@@ -748,6 +746,12 @@ internal sealed partial class StoryPlayer : IDisposable
         int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault(each => !System.Text.RegularExpressions.Regex.IsMatch(_quest.When, $@"(not|!)\s*IsAchievementComplete\({each}\)"));
         if (!Holds(_quest.When) && !await ArrangeAsync(_quest.When, true, 0))
             Try($"it asks for {_quest.When}");
+        if (QuestBook.Follows.TryGetValue(_quest.Id, out int follows))
+            Finish(follows);
+        if (QuestBook.Waits.TryGetValue(_quest.Id, out int waits))
+            Finish(waits);
+        foreach (int lower in _book.Quests.LowerRanks(_quest.Id))
+            Finish(lower);
         await SettleAsync();
         if (Started)
             return true;
@@ -927,9 +931,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 _notes.Add($"goal {goal.Id}: {element} was used once and once more, the others of the {times} counted");
                 Log.Progress[goal.Id] = times - 1;
-                foreach (var log in new[] { Log.Started, Log.Finished })   // the altar of the Almanax counts once a day: it is another one
-                    log.Remove(PrayerOfTheDay);
-                Log.Goals.ExceptWith(_book.Quests.Quests[PrayerOfTheDay].Goals.Select(each => each.Id));
+                // On another day, for what only counts once in each.
+                foreach (int daily in Log.Finished.Keys.Where(each => _book.Quests.Quests.GetValueOrDefault(each)?.Period > TimeSpan.Zero).ToList())
+                    (Log.Started[daily], Log.Finished[daily]) = (1, 1);
                 await UseAsync(element);
                 if (done())
                     return true;
@@ -997,7 +1001,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 return true;
         }
 
-        if (how.Quest != 0 && _book.Quests.Quests.GetValueOrDefault(how.Quest) is { } other)
+        if ((how.Quest != 0 ? how.Quest : how.AnyQuest.FirstOrDefault()) is not 0 and var ended && _book.Quests.Quests.GetValueOrDefault(ended) is { } other)
         {
             _notes.Add($"quest {other.Id} was taken for done");
             await EndAsync(other);

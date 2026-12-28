@@ -48,6 +48,7 @@ public sealed partial class Fight
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, 0, DialCost));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, 0, DialCost, null);
+        Raise(FightEvent.ByDial, fighter);
         if (fighter.Present && fighter.Cell == hour)
             Moved(fighter, before);
         Tell(new FightActionsEnd(Id));

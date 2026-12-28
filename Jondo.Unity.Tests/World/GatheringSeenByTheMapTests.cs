@@ -105,7 +105,7 @@ public class GatheringSeenByTheMapTests
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId IN ($a, $b); " +
-                              "DELETE FROM CharacterJobs WHERE CharacterId IN ($a, $b);";
+                              "DELETE FROM AccountJobs WHERE AccountId IN ($a, $b);";
         command.Parameters.AddWithValue("$a", Gatherer);
         command.Parameters.AddWithValue("$b", Watcher);
         command.ExecuteNonQuery();

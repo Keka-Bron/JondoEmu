@@ -24,7 +24,8 @@ namespace Jondo.Unity.Server.Network
             // Serialize leaving the world with companion control and the harvest timer.
             using (await session.EnterTurnAsync())
             {
-                session.State.CancelHarvest();
+                // Freed and told to the map at once; nobody is left on this end to tell.
+                await GatheringHandler.StopAsync(session, tellHimself: false);
                 if (session.IsInWorld)
                 {
                     try

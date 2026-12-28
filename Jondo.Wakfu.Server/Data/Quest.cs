@@ -43,6 +43,9 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
 {
     /// <summary>1 epic, 2 main, 3 secondary, 4 that can be done again, 5 of an event; 0 for achievements.</summary>
     public int Kind { get; init; }
+
+    /// <summary>1 to 3 for what a board of contracts gives, only for show; 0 for the rest.</summary>
+    public sbyte ContractRank { get; init; }
     public const int Main = 2, Secondary = 3;
 
     /// <summary>The level it is for.</summary>
@@ -125,12 +128,12 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
         row.Int();
         row.Bool();
         row.Int();
-        row.Byte();
+        sbyte contractRank = row.Byte();
         row.Int();
         row.Text();
         return new Quest(id, category, visible, active, when, goals, rewards) 
         {
-            Kind = row.Int(), Level = level, Repeats = repeats, Lasts = TimeSpan.FromSeconds(lasts), Rests = TimeSpan.FromSeconds(rests),
+            Kind = row.Int(), ContractRank = contractRank, Level = level, Repeats = repeats, Lasts = TimeSpan.FromSeconds(lasts), Rests = TimeSpan.FromSeconds(rests),
             Period = TimeSpan.FromSeconds(period), PeriodsFrom = DateTimeOffset.FromUnixTimeMilliseconds(from),
         };
     }

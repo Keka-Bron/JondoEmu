@@ -13,6 +13,15 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
 {
     /// <summary>What it is, for whoever reads the file.</summary>
     public string Name { get; init; } = "";
+    /// <summary>The cells the game starts a fight from in this room of a dungeon, where they are known.</summary>
+    public Placement? Placement { get; init; }
+
+    /// <summary>A story ally and the conditions for the encounter and for joining the party.</summary>
+    public int Ally { get; init; }
+    public string AllyWhen { get; init; } = "";
+    public string When { get; init; } = "";
+    /// <summary>In a story room the encounter is visible only during its step.</summary>
+    public bool Staged { get; init; }
     public int Smallest { get; init; } = 1;
     public int Biggest { get; init; } = 3;
 
@@ -27,7 +36,6 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Leader { get; init; }
 
     /// <summary>Whether every group is one of each kind, as many times as the kind is there.</summary>
-    [JsonIgnore]
     public bool Together { get; init; }
 
     /// <summary>Whether they do not come back once they are gone.</summary>

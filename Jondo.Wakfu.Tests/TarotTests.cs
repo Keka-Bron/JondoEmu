@@ -58,6 +58,7 @@ public sealed class TarotTests : IAsyncLifetime
             Fight fight = _server.Parts.Fights.Of(side)!;
             await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
             Fighter me = fight.FighterOf(side)!;
+            await client.WaitForAsync("FightRound");           // until then its states are still being put on
             me.SetHealth(9000, most: true);
             HashSet<int> before = await HandAsync(fight, me);
             Assert.Equal(3, before.Count);

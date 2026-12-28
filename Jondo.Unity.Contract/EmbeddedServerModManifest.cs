@@ -1,15 +1,15 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
-namespace Jondo.Unity.Server.Mods;
+namespace Jondo.Unity.Launcher;
 
 /// <summary>Reads mod metadata without loading or running the assembly.</summary>
-internal static class EmbeddedServerModManifest
+public static class EmbeddedServerModManifest
 {
     private const string ResourceName = "Jondo.ServerMod.manifest.json";
     private const int MaxManifestBytes = 1024 * 1024;
 
-    internal static bool IsPresent(Stream stream)
+    public static bool IsPresent(Stream stream)
     {
         try
         {
@@ -21,7 +21,7 @@ internal static class EmbeddedServerModManifest
         finally { stream.Position = 0; }
     }
 
-    internal static byte[]? Read(Stream stream)
+    public static byte[]? Read(Stream stream)
     {
         using var pe = new PEReader(stream, PEStreamOptions.LeaveOpen);
         if (Find(pe) is not { } entry) return null;

@@ -104,10 +104,10 @@ public sealed partial class NationHandler : IAsyncDisposable
         }
     }
 
-    /// <summary>Somebody has served a nation: it counts when it is its own.</summary>
-    public async Task ServeAsync(WakfuConnection client, int nation, int points)
+    /// <summary>One of the characters of a player has served a nation: it counts when it is its own.</summary>
+    public async Task ServeAsync(WakfuConnection client, WakfuCharacter character, int nation, int points)
     {
-        if (client.Character is not { } character || nation == 0 || character.Nation != nation || points <= 0)
+        if (nation == 0 || character.Nation != nation || points <= 0)
             return;
         store.AddScore(character.Id, nation, points);
         await client.SendAsync(new CitizenScore(character.Id, store.ScoresOf(character.Id)));

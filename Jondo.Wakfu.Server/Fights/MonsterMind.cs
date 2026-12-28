@@ -278,7 +278,7 @@ public static class MonsterMind
         int breed = effect.Values[0].Rounded(known.Level);
         if (!known.OnFreeCellOnly || known.PerTurn == 0 && known.Cooldown == 0 || known.Others.Count != 0
             || known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase) || effect.Criterion.Length != 0
-            || effect.Values.Count > 4 && effect.Values[4].Rounded(known.Level) is >= 0 and <= 1 and var side && side != self.Team
+            || effect.Values.Count > 4 && effect.Values[4].Rounded(known.Level) is >= 0 and <= 1 and var side && fight.NumberOf(side) != self.Team
             || fight.Fighters.Any(other => other.Summoner == self && other.Who.Breed == breed && other.Present)
             || !self.HasLeft(known, self.Cell))
             return null;
@@ -349,7 +349,7 @@ public static class MonsterMind
             if (ap < 0 || mp < 0)
                 continue;
             foreach (Cell next in fight.Arena.Around(here.Cell))
-                if (fight.HasRoom(self, next) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
+                if (fight.HasRoom(self, next) && (!self.Has(FightProperty.OnlyOnRails) || fight.HasRails(self, next)) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
     }
@@ -405,8 +405,7 @@ public static class MonsterMind
                 }
             if (retreat && Arena.Distance(here.Cell, nearest) > distance
                 && options.Any(o => o.Target == nearest && Arena.Distance(here.Cell, o.Target) < o.Spell.MinRange
-                    && (!o.Spell.InLineOnly || here.Cell.X == o.Target.X || here.Cell.Y == o.Target.Y)
-                    && (!o.Spell.DiagonallyOnly || Math.Abs(here.Cell.X - o.Target.X) == Math.Abs(here.Cell.Y - o.Target.Y))))
+                    && o.Spell.IsAligned(here.Cell, o.Target)))
                 (fallback, distance) = (here, Arena.Distance(here.Cell, nearest));
         }
 

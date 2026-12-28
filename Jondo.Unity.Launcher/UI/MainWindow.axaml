@@ -56,6 +56,12 @@
                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-9,0" />
               </Panel>
             </Button>
+            <Button x:Name="SeccionMods" Classes="nav" Click="AlPulsarSeccion" Tag="mods">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <w:Icon Kind="box" Width="17" Height="17" VerticalAlignment="Center" />
+                <TextBlock x:Name="TextoSeccionMods" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
             <Button x:Name="SeccionCuentas" Classes="nav" Click="AlPulsarSeccion" Tag="cuentas">
               <StackPanel Orientation="Horizontal" Spacing="9">
                 <w:Icon Kind="users" Width="17" Height="17" VerticalAlignment="Center" />
@@ -121,6 +127,20 @@
 
       <!-- ═══ What each section shows ═══════════════════════════════════════ -->
       <Panel x:Name="Contenido" Grid.Row="1">
+        <Border x:Name="PanelMods" Classes="panel" IsVisible="False" Margin="24">
+          <DockPanel Margin="22">
+            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,18">
+              <TextBlock x:Name="TituloMods" Classes="h1" />
+              <TextBlock x:Name="IntroMods" Classes="desc" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="10">
+                <TextBlock x:Name="ModsVacios" Classes="desc" />
+                <StackPanel x:Name="FilasMods" Spacing="10" />
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
 
         <!-- ─── PLAY ────────────────────────────────────────────────────── -->
         <Border x:Name="PanelJugar" Classes="panel" Width="440"

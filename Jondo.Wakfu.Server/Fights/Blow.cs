@@ -121,13 +121,16 @@ internal static class Blow
 
     public static bool IsFromBehind(Fighter caster, Fighter target) => Facing(caster, target) == FromBehind;
 
+    /// <summary>Whether an effect counts as one at close quarters: by the distance, unless it says so itself (fcT.b of the client).</summary>
+    public static bool IsMelee(SpellEffect effect, Fighter caster, Fighter target) =>
+        effect.Has(EffectMark.Close) || (!effect.Has(EffectMark.Far) && caster.DistanceTo(target) <= CloseBy);
+
     /// <summary>All that adds to an amount of an element, besides what is added at the end.</summary>
     private static int Mastery(Fighter caster, Fighter target, SpellEffect effect, Element element, bool heals, bool facing = false)
     {
-        bool close = effect.Has(EffectMark.Close) || (!effect.Has(EffectMark.Far) && caster.DistanceTo(target) <= CloseBy);
         int all = caster.Stat(FighterStat.ElementalMastery) + caster.Own(element, FighterStat.FireMastery)
             + caster.Stat(effect.Critical ? FighterStat.CriticalMastery : FighterStat.NonCriticalMastery)
-            + caster.Stat(close ? FighterStat.MeleeMastery : FighterStat.DistanceMastery);
+            + caster.Stat(IsMelee(effect, caster, target) ? FighterStat.MeleeMastery : FighterStat.DistanceMastery);
         if (heals)
             all += caster.Stat(FighterStat.HealingMastery);
         else if (facing && IsFromBehind(caster, target))

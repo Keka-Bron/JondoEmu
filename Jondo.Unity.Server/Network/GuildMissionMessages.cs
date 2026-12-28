@@ -38,10 +38,19 @@ internal static class GuildMissionMessages
     internal static GuildMissionPool Pool(IEnumerable<GuildMissions.Drawn> missions,
         IReadOnlyDictionary<int, GuildMissions.Standing>? standings = null,
         IReadOnlyDictionary<int, List<GuildMissionSubscriber>>? subscribers = null)
-        => new(missions.Select(m => Mission(m, standings?.GetValueOrDefault(m.Slot) ?? GuildMissions.Standing.None,
-            subscribers?.GetValueOrDefault(m.Slot))).ToArray());
+    {
+        var regular = new List<GuildMission>();
+        var events = new List<GuildMission>();
+        foreach (var m in missions)
+        {
+            var list = m.MissionId == FossilAmber.Mission ? events : regular;
+            list.Add(Mission(m, standings?.GetValueOrDefault(m.Slot) ?? GuildMissions.Standing.None,
+                subscribers?.GetValueOrDefault(m.Slot)));
+        }
+        return new(regular, events);
+    }
 
     internal static GuildMissionPoolResponse List(GuildMissionPool pool)
-        => new(pool.Missions.Count == 0 ? new GuildMissionPoolResponseCaseError(new())
+        => new(pool.Missions.Count == 0 && pool.EventMissions.Count == 0 ? new GuildMissionPoolResponseCaseError(new())
             : new GuildMissionPoolResponseCaseSuccess(new(pool)));
 }

@@ -673,12 +673,12 @@ namespace Jondo.Unity.Server.Handlers
         {
             long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            var pool = guild == null ? new Game.GuildMissionPool([]) : Pool(guild.Id, who, DateTimeOffset.UtcNow);
+            var pool = guild == null ? new Game.GuildMissionPool([], []) : Pool(guild.Id, who, DateTimeOffset.UtcNow);
             await owner.SendAsync(GuildMissionMessages.List(pool), uid);
         }
 
         private static Game.GuildMissionPool Pool(long guildId, long who, DateTimeOffset now)
-            => GuildMissionMessages.Pool(GuildMissions.Of(guildId, now), GuildMissions.StandingsOf(guildId, who, now),
+            => GuildMissionMessages.Pool(GuildMissions.ForPanel(guildId, now), GuildMissions.StandingsOf(guildId, who, now),
                 GuildMissionWatcher.SubscribersOf(guildId, now));
 
         /// <summary>
@@ -692,7 +692,7 @@ namespace Jondo.Unity.Server.Handlers
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
             var now = DateTimeOffset.UtcNow;
-            var mission = GuildMissions.Of(guild.Id, now).FirstOrDefault(m => m.Uuid == request.MissionUuid);
+            var mission = GuildMissions.ForPanel(guild.Id, now).FirstOrDefault(m => m.Uuid == request.MissionUuid);
             if (mission == null) return;
 
             GuildMissions.SetInterest(guild.Id, mission.Slot, who, request.Subscribe, now);

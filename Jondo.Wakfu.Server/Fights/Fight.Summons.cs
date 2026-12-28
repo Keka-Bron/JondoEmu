@@ -11,7 +11,7 @@ public sealed partial class Fight
     private readonly HashSet<int> _entering = [];
 
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
-    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster, (int Place, float Main, float Other)? captive = null, Happening? arrival = null)
+    internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster, (int Place, float Main, float Other)? captive = null, Happening? arrival = null, DoubleSheet? copy = null)
     {
         if ((!HasRoom(new Fighter(who, team, cell), cell) && StandingAt(cell) != caster) || _entering.Contains(who.Breed))
             return null;
@@ -33,14 +33,11 @@ public sealed partial class Fight
                 _turn++;
         }
 
-        Tell(Of(caster, summon, effect, who.Breed) with
+        summon.Called = new SummonSheet(summon.Id, who.Breed, who.Level, summon.MostHealth, summon.Direction, slot, NumberOf(team), caster.Id, who.Properties)
         {
-            At = cell,
-            Summon = new SummonSheet(summon.Id, who.Breed, who.Level, summon.MostHealth, summon.Direction, slot, team, caster.Id, who.Properties)
-            {
-                Name = who.Name, TurnsAfter = after, From = from, Captive = captive,
-            },
-        });
+            Name = who.Name, TurnsAfter = after, From = from, Captive = captive, Copy = copy,
+        };
+        Tell(Of(caster, summon, effect, who.Breed) with { At = cell, Summon = summon.Called });
         // A newly called creature has the same passive deck as one placed
         // before combat. Avoid a recursive chain of entry summons.
         _entering.Add(who.Breed);

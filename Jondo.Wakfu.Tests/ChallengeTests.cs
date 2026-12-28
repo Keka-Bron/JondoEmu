@@ -102,6 +102,27 @@ public sealed class ChallengeTests
     }
 
     [Fact]
+    public void Astrub_gold_rush_pays_the_selected_tier_regardless_of_table_order()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var challenges = Challenge.All(folder);
+        var rewards = challenges[-963].Rewards;
+        for (int rank = 0; rank <= 2; rank++)
+            Assert.Equal(rank, ChallengeHandler.RewardIndex(rewards, rank));
+        Assert.Equal(4117, Experience.FixedQuest(challenges[-961].Rewards.Single().Experience));
+        Assert.Equal(16878, Experience.FixedQuest(rewards[0].Experience));
+        foreach (var list in new[] { rewards, rewards.Reverse().ToArray() })
+        {
+            Assert.Equal(8, list[ChallengeHandler.RewardIndex(list, 0)].Quantity);
+            Assert.Equal(4, list[ChallengeHandler.RewardIndex(list, 1)].Quantity);
+            Assert.Equal(0, list[ChallengeHandler.RewardIndex(list, 2)].Quantity);
+            Assert.Equal(0, list[ChallengeHandler.RewardIndex(list, 12)].Quantity);
+        }
+        Assert.Equal(-1, ChallengeHandler.RewardIndex([], 0));
+    }
+
+    [Fact]
     public void Competition_requires_its_minimum_and_ties_share_the_same_rank()
     {
         var ranks = ChallengeHandler.Ranks([9, 5, 7, 9]);

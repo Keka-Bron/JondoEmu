@@ -33,7 +33,7 @@ public static partial class Criterion
         }
     }
 
-    [GeneratedRegex("""\d+(?:\.\d+)?|"[^"]*"|\w+|==|!=|<>|<=|>=|&&|\|\||[^\s#]""")]
+    [GeneratedRegex("""\d+(?:\.\d+)?|"[^"]*"|\w+|==|!=|<>|<=|>=|&&|\|\||\S""")]
     private static partial Regex Word();
 
     private sealed class Words(string[] words, Func<string, IReadOnlyList<CriterionValue>, double> answer, bool inspectAll)
@@ -64,8 +64,8 @@ public static partial class Criterion
         private double Chosen()
         {
             if (!Take("if"))
-                return Either();
-            double holds = Either();
+                return Joined();
+            double holds = One();
             Need("then");
             double yes = Read(holds != 0, Chosen);
             double no = Take("else") ? Read(holds == 0, Chosen) : 0;
@@ -104,67 +104,39 @@ public static partial class Criterion
 
         private static double Truth(bool holds) => holds ? 1 : 0;
 
-        private double Either()
+        /// <summary>
+        /// The client's grammar (eUo) has two steps and no more, and both go from right to left: what joins, all of it alike, and
+        /// what compares or multiplies. So "a and b or c" is "a and (b or c)", and "a - b + c" is "a - (b + c)".
+        /// </summary>
+        private double Joined()
         {
-            double value = Both();
-            while (Take("or", "||"))
-                value = Truth(Read(value == 0, Both) != 0 || value != 0);
-            return value;
+            double value = Compared();
+            if (Take("and", "&&")) return Truth(Read(value != 0, Joined) != 0 && value != 0);
+            if (Take("or", "||")) return Truth(Read(value == 0, Joined) != 0 || value != 0);
+            if (Take("xor")) return Truth(Joined() != 0 != (value != 0));
+            if (Take("+")) return value + Joined();
+            return Take("-") ? value - Joined() : value;
         }
-
-        private double Both()
-        {
-            double value = Not();
-            while (Take("and", "&&"))
-                value = Truth(Read(value != 0, Not) != 0 && value != 0);
-            return value;
-        }
-
-        private double Not() => Take("not", "!") ? Truth(Not() == 0) : Compared();
 
         private double Compared()
         {
-            double value = Sum();
-            while (true)
-            {
-                if (Take("==", "=")) value = Truth(value == Sum());
-                else if (Take("!=", "<>")) value = Truth(value != Sum());
-                else if (Take("<=")) value = Truth(value <= Sum());
-                else if (Take(">=")) value = Truth(value >= Sum());
-                else if (Take("<")) value = Truth(value < Sum());
-                else if (Take(">")) value = Truth(value > Sum());
-                else return value;
-            }
-        }
-
-        private double Sum()
-        {
-            double value = Product();
-            while (true)
-            {
-                if (Take("+")) value += Product();
-                else if (Take("-")) value -= Product();
-                else return value;
-            }
-        }
-
-        private double Product()
-        {
             double value = One();
-            while (true)
-            {
-                if (Take("*")) value *= One();
-                else if (Take("/")) value = One() is var by and not 0 ? value / by : 0;
-                else if (Take("%")) value = One() is var rest and not 0 ? value % rest : 0;
-                else return value;
-            }
+            if (Take("==", "=")) return Truth(value == Compared());
+            if (Take("!=", "<>")) return Truth(value != Compared());
+            if (Take("<=")) return Truth(value <= Compared());
+            if (Take(">=")) return Truth(value >= Compared());
+            if (Take("<")) return Truth(value < Compared());
+            if (Take(">")) return Truth(value > Compared());
+            if (Take("*")) return value * Compared();
+            if (Take("/")) return Compared() is var by and not 0 ? value / by : 0;
+            return Take("%") ? Compared() is var rest and not 0 ? value % rest : 0 : value;
         }
 
         private CriterionValue Given()
         {
             if (_at < words.Length && words[_at][0] == '"')
                 return new CriterionValue(0, words[_at++].Trim('"').ToLowerInvariant());
-            return new CriterionValue(Either(), null);
+            return new CriterionValue(Chosen(), null);
         }
 
         private double One()
@@ -175,9 +147,26 @@ public static partial class Criterion
                 return Truth(One() == 0);
             if (Take("("))
             {
-                double inside = Either();
+                double inside = Chosen();
                 Need(")");
                 return inside;
+            }
+
+            if (Take("#"))                               // the client writes what is between them on its own line
+            {
+                double inside = Chosen();
+                Take("#");
+                return inside;
+            }
+
+            if (Take("@"))                               // and says this text in place of what goes after it
+            {
+                Need("(");
+                _at++;
+                Need(")");
+                double told = Chosen();
+                Need("@");
+                return told;
             }
 
             if (_at >= words.Length)

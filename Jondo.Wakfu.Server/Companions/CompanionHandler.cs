@@ -50,11 +50,23 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
     {
         if (client.Character is not { } character || Challengers is null)
             return;
+        await TellCompanyAsync(client);
         IReadOnlyList<Companion> all = store.Of(character.AccountId);
-        int levels = characters.Of(character.AccountId).Select(each => each.Experience).Concat(all.Select(each => each.Experience)).Sum(Experience.LevelAt);
-        await client.SendAsync(new Company(character.AccountId, character.Id, levels) { Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name });
         if (all.Count > 0)
             await client.SendAsync(new CompanionList([.. all.Select(each => SheetOf(client, each))]));
+    }
+
+    /// <summary>Tells a player the levels of all that its account has.</summary>
+    public Task TellCompanyAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return Task.CompletedTask;
+        var owned = characters.Of(character.AccountId).ToDictionary(each => each.Id, each => Experience.LevelAt(each.Experience));
+        int levels = owned.Values.Sum() + store.Of(character.AccountId).Sum(each => Experience.LevelAt(each.Experience));
+        return client.SendAsync(new Company(character.AccountId, character.Id, levels)
+        {
+            CharacterLevels = owned.ToDictionary(each => each.Key, each => LevelBracket.Told(each.Value)), Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name,
+        });
     }
 
     /// <summary>Whether a player could have a companion: of a kind that is one, and not there yet.</summary>

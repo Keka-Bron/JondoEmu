@@ -96,11 +96,17 @@ public sealed class AccountChest
     public AccountChest(long account, IWakfuItems items, IWakfuChests tabs, ItemBook book, int count = Tabs, int size = Size)
     {
         (_account, _items, _tabStore, _book, _size) = (account, items, tabs, book, size);
-        for (int tab = 0; tab < count; tab++)
-            _tabs[$"{tab + 1}"] = new ChestTab($"{tab + 1}", tab);
         foreach (ChestTab tab in tabs.Of(account))
             _tabs[tab.Id] = tab;
+        Grow(count);
         _cells = items.Of(-account).ToDictionary(item => ($"{item.Bag}", item.Place));
+    }
+
+    /// <summary>Gives it the tabs it lacks to have so many; it never loses any.</summary>
+    public void Grow(int count)
+    {
+        for (int tab = 0; tab < count; tab++)
+            _tabs.TryAdd($"{tab + 1}", new ChestTab($"{tab + 1}", tab));
     }
 
     public IReadOnlyList<ChestTabSheet> Sheets =>

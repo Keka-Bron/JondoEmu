@@ -35,6 +35,10 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     public int MovementCost { get; init; }
     public int WakfuCost { get; init; }
+    public int StasisCost { get; init; }
+
+    /// <summary>What it does to the breeze of a Huppermage: below zero it takes some, above it gives some.</summary>
+    public int Breeze { get; init; }
 
     /// <summary>How many times it goes in a turn, and at the same one; zero is no limit.</summary>
     public int PerTurn { get; init; }
@@ -47,6 +51,16 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     public bool OnFreeCellOnly { get; init; }
     public bool DiagonallyOnly { get; init; }
 
+    /// <summary>On the diagonal: besides in line, for those that go in line, and in no other way for the rest (fgy.a of the client).</summary>
+    public bool Diagonally { get; init; }
+
+    /// <summary>Whether a cell is in one of the ways it goes.</summary>
+    public bool IsAligned(Cell from, Cell target)
+    {
+        bool line = from.X == target.X || from.Y == target.Y, diagonal = Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y);
+        return (!DiagonallyOnly || diagonal) && (InLineOnly ? line || Diagonally && diagonal : !Diagonally || diagonal);
+    }
+
     /// <summary>Its caster has to see where it goes.</summary>
     public bool NeedsSight { get; init; }
 
@@ -58,6 +72,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     /// <summary>Whether it is not a spell but a weapon or something else that is used; its id is then the item's.</summary>
     public bool IsItem { get; init; }
+
+    /// <summary>Whether it is never cast: it is just there.</summary>
+    public bool IsPassive { get; init; }
 
     public bool Hurts => Power > 0;
 }
@@ -80,6 +97,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     public int Height { get; init; } = 6;
 
     public bool Female { get; init; }
+
+    /// <summary>How the client draws a player, for whoever is made like it.</summary>
+    public byte[] Appearance { get; init; } = [];
 
     public int Health { get; init; }
     public int ActionPoints { get; init; }
@@ -136,6 +156,12 @@ public static class FightProperty
 
     /// <summary>Walking costs it twice as much, or half as much.</summary>
     public const int Lame = 35, GreatStrides = 36;
+
+    /// <summary>It goes only where there are rails; and a way over them costs it one point, however long.</summary>
+    public const int OnlyOnRails = 77, RidesForOne = 98;
+
+    /// <summary>Those by which the client works out where one can go and for how much: it has to be told of them.</summary>
+    internal static bool IsForWalking(int property) => property is OnlyOnRails or RidesForOne or Lame or GreatStrides or DoesNotMove;
 
     public const int CanBeCaptured = 40, CannotBeCaptured = 28;
 
@@ -199,12 +225,18 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>The round in which each creature last came back to its Gobgob, by its place.</summary>
     public Dictionary<int, int> CameBack { get; } = [];
 
+    /// <summary>Whether it is the server that plays it.</summary>
+    internal bool IsPlayedByServer => ActsAlone ?? Who.Client is null;
+
     /// <summary>Whether it has been told to act by itself, or not to; null when nothing says it.</summary>
-    public bool? ActsAlone => Lasting.FindLast(each => each.Effect.Action == EffectAction.PlaysItself) is { } told ? told.Value != 0 : null;
+    public bool? ActsAlone => Lasting.FindLast(each => each.Effect.Action is EffectAction.PlaysItself or EffectAction.TakesControl) is { } told ? told.Value != 0 : null;
     public bool Ready { get; set; } = who.Client is null;
 
     /// <summary>Its player has gone away and the fight goes on without it.</summary>
     public bool Gone { get; set; }
+
+    /// <summary>Whether it has been brought back in this fight after it was knocked out.</summary>
+    public bool Raised { get; set; }
 
     public int Health { get; private set; } = who.Health;
 
@@ -255,8 +287,25 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path)
     {
         int value = Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
-        return stat is FighterStat.OuginakResource or FighterStat.StasisPoints ? Math.Max(0, value) : value;
+        return IsStore(stat) ? Math.Clamp(value, 0, MostOf(stat)) : value;
     }
+
+    /// <summary>What goes up and down in a fight and is never below nothing.</summary>
+    internal static bool IsStore(FighterStat stat) => stat is FighterStat.OuginakResource or FighterStat.StasisPoints or FighterStat.QuadramentalBreeze;
+
+    /// <summary>The breeze goes by the wakfu points there is room for (fjJ of the client); the others have no end.</summary>
+    internal int MostOf(FighterStat stat) => stat == FighterStat.QuadramentalBreeze ? 50 + 75 * MostWakfuPoints : int.MaxValue;
+
+    /// <summary>What a spell gives or takes of its breeze, with what changes that (fDc of the client).</summary>
+    internal int BreezeOf(FightSpell spell)
+    {
+        int more = spell.Breeze == 0 ? 0 : Stat(spell.Breeze < 0 ? FighterStat.BreezeSpent : FighterStat.BreezeGiven);
+        float part = spell.Breeze * more / 100f;
+        return spell.Breeze + (int)(more > 0 ? Math.Floor(part) : Math.Ceiling(part));
+    }
+
+    /// <summary>Whether it has the breeze a spell asks for.</summary>
+    internal bool HasBreezeFor(FightSpell spell) => spell.Breeze == 0 || Stat(FighterStat.QuadramentalBreeze) + BreezeOf(spell) >= 0;
 
     private int Added(FighterStat stat, HashSet<(Fighter, FighterStat)>? path = null)
     {
@@ -289,7 +338,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     private int _ownActionPoints = who.ActionPoints, _ownMovementPoints = who.MovementPoints, _ownWakfuPoints = who.WakfuPoints;
     private int ActionPointsBoost => Boost(EffectAction.ActionPointsBoost, EffectAction.ActionPointsLower);
-    private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower);
+    private int MovementPointsBoost => Boost(EffectAction.MovementPointsBoost, EffectAction.MovementPointsLower)
+        + Lasting.Where(each => each.Effect.Action == EffectAction.ActionIsMovement).Sum(each => each.Value);
     private int WakfuPointsBoost => Boost(EffectAction.WakfuPointsBoost, EffectAction.WakfuPointsLower);
 
     /// <summary>Leaves it with some points now, and in each of its turns when told so.</summary>
@@ -358,6 +408,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         FighterStat.MovementPoints => (MovementPoints, MostMovementPoints),
         FighterStat.WakfuPoints => (WakfuPoints, MostWakfuPoints),
         FighterStat.Armor => (Armor, Armor + (Who.Kind == ActorKind.Player ? RoomForArmor : 0)),
+        FighterStat.QuadramentalBreeze => (Stat(stat), MostOf(stat)),
+        FighterStat.KnockOutTurns => (RoundsDown ?? 1, RoundsDown ?? 1),
         _ => (Stat(stat), Stat(stat)),
     };
 
@@ -398,16 +450,32 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         && (spell.Cooldown == 0 || !_lastCast.TryGetValue(spell.Uid, out int last)
             || (spell.Cooldown > 0 && _turns - last >= spell.Cooldown));
 
-    /// <summary>Pays for a spell and remembers that it went.</summary>
-    public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
+    internal void Pay(FightSpell spell)
     {
         ActionPoints -= spell.Cost;
         MovementPoints -= spell.MovementCost;
         WakfuPoints -= spell.WakfuCost;
+        if (Lasting.Exists(each => each.Effect.Action == EffectAction.ActionIsMovement))
+            MovementPoints = Math.Max(0, MovementPoints - spell.Cost);
+        SpendStasis(spell.StasisCost);
+        if (spell.Breeze != 0)
+            SetStat(FighterStat.QuadramentalBreeze, Math.Clamp(Stat(FighterStat.QuadramentalBreeze) + BreezeOf(spell), 0, MostOf(FighterStat.QuadramentalBreeze)));
+    }
+
+    /// <summary>Pays for a spell and remembers that it went.</summary>
+    public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
+    {
+        Pay(spell);
         _lastCast[spell.Uid] = _turns;
         if (!spell.IsItem)
             _spellOf[spell.Uid] = spell.Id;
         _casts.Add((spell.Uid, cell, target));
+    }
+
+    public void SpendStasis(int amount)
+    {
+        if (amount > 0)
+            SetStat(FighterStat.StasisPoints, Math.Max(0, Stat(FighterStat.StasisPoints) - amount));
     }
 
     /// <summary>What it has cast, by the number of each spell: in which round it went last, and how many times in this turn.</summary>
@@ -520,6 +588,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public SpawnedActor? Arrival(long world) => Who is { FromWave: true } || Summoner is not null
         ? new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
         {
+            Name = Called?.Name ?? "",
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
         }.Pack())
         : Who.Hero is not null ? Who.Look is not { } look ? null
@@ -551,6 +620,12 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         };
     }
 
+    /// <summary>How many rounds more it can lie there and still be raised, once knocked out; null, for ever.</summary>
+    internal int? RoundsDown { get; set; } = who.Stat(FighterStat.KnockOutTurns) is > 0 and var rounds ? rounds : 3;
+
+    /// <summary>What was told of it when it was called, if it was.</summary>
+    internal SummonSheet? Called { get; set; }
+
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)
         {
@@ -560,6 +635,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
                 .Select(each => each.Value))],
             Level = Who.Level,
             IsLowered = Who.IsLowered,
+            Called = Called is { } called ? called with { Health = Math.Max(1, Health), Direction = Direction } : null,
+            ActsAlone = Summoner is not null && Fight.PlayerOf(this) is null,
             Gauges =
             [
                 CurrentGauge(FighterStat.Health),

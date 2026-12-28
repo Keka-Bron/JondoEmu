@@ -367,6 +367,14 @@ public sealed partial class Belongings
         return new ItemGone(uid);
     }
 
+    /// <summary>Something new that is worn from the start, without ever being in the bags.</summary>
+    public OwnedItem WearNew(int kind)
+    {
+        OwnedItem item = Put(new OwnedItem(_store.NextUid(), Owner, kind) { Bag = OwnedItem.Worn });
+        Keep();
+        return item;
+    }
+
     /// <summary>Puts back in the bags something of the equipment; null when there is no room for it.</summary>
     public ItemChange? TakeOff(long uid)
     {

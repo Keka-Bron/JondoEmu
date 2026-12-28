@@ -1,5 +1,11 @@
 {
   "id": "playerbots",
+  "description": {
+    "es": "Puebla el mundo con personajes autónomos persistentes que realizan actividades y combates y pueden formar grupos con jugadores.",
+    "en": "Populates the world with persistent autonomous characters that take part in activities and fights and can group with players.",
+    "fr": "Peuple le monde de personnages autonomes persistants qui participent à des activités et des combats et peuvent rejoindre les groupes des joueurs.",
+    "pt": "Povoa o mundo com personagens autônomos persistentes que participam de atividades e combates e podem formar grupos com jogadores."
+  },
   "version": "0.1.0",
   "serverApiVersion": 2,
   "serverAssembly": "Playerbots.Server.dll",

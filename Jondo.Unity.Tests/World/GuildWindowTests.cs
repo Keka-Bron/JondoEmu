@@ -309,7 +309,7 @@ namespace Jondo.Unity.Tests.World
         public void An_empty_tab_is_the_captures()
         {
             Assert.Equal("0a00", Hex(Payload(new Game.GuildWeeklyRewardsResponse(new(0)))));
-            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([])))));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([], [])))));
             Assert.Empty(Payload(new Game.GuildMissionListenStartResponse()));
             Assert.Empty(Payload(new Game.GuildMissionListenStopResponse()));
         }

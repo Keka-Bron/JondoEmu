@@ -54,6 +54,23 @@ public sealed class PositionTests
         Assert.Equal((steps, left), (me.Cell.X + me.Cell.Y, me.MovementPoints));
     }
 
+    /// <summary>What the client calls a character is anybody who fights, monsters too: many spells ask for one.</summary>
+    [Theory]
+    [InlineData(ActorKind.Monster)]
+    [InlineData(ActorKind.Player)]
+    public void A_pandawa_takes_up_a_monster_as_it_does_a_player(int kind)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int karcham = 6847;
+        var (fight, me, _, enemy) = Party();
+        (enemy.Who, enemy.Cell) = (enemy.Who with { Kind = kind }, new Cell(1, 0, 0));
+        FightSpell[] spells = [.. new FightSpells(new SpellBook(folder), Monster.All(folder)).Of([karcham], 100)];
+        Assert.True(fight.Cast(me, spells.Single(each => each.Id == karcham), enemy.Cell));
+        Assert.Equal(enemy, me.Carries);
+        Assert.Equal(me.Cell, enemy.Cell);
+    }
+
     [Fact]
     public void A_revealed_opponent_locks_again_and_a_departed_one_does_not_block_sight()
     {

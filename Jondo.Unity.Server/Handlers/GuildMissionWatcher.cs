@@ -237,7 +237,7 @@ namespace Jondo.Unity.Server.Handlers
         /// guild (<see cref="GuildActivity.Credit"/>), the week to everybody, and the header when a
         /// milestone gave the guild experience.
         /// </summary>
-        private static async Task RewardAsync(GameSession session, GuildStore.Guild guild, long who,
+        internal static async Task RewardAsync(GameSession session, GuildStore.Guild guild, long who,
                                               GuildMissions.Drawn mission, DateTimeOffset now)
         {
             var data = GuildMissions.MissionOf(mission.MissionId);
