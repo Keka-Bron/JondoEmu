@@ -1,7 +1,7 @@
 # Remaining raw Game protobuf work
 
-[Legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L177-L386) has **84 explicit aliases**:
-76 call handlers and eight have empty branches. This inventory also covers raw Game packets produced
+[Legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L177-L341) has **61 explicit aliases**:
+53 call handlers and eight have empty branches. This inventory also covers raw Game packets produced
 outside dispatch. It excludes the diagnostic `Silenced` list, test harnesses and unused packet builders.
 Remove a task when its last live path is verified.
 
@@ -10,8 +10,8 @@ Aliases and tags below use [3.6.10.10](../Jondo.Unity.Protocol.Game.Wire/Mapping
 
 | Profile | What to check |
 | --- | --- |
-| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L428-L444) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
-| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers all 84 request aliases. It drops unknown fields. |
+| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L411-L445) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
+| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers all 61 request aliases. It drops unknown fields. |
 
 For each migration, exercise the production dispatcher with the selected codec, including refusals and
 empty inputs. Check populated fields against independent bytes or client evidence, following the
@@ -21,7 +21,7 @@ Check that neither success nor refusal falls through to the raw router.
 
 ## Legacy requests
 
-**Bold request aliases** have semantic request bindings on all three profiles (37 of 84). They still
+**Bold request aliases** have semantic request bindings on all three profiles (13 of 61). They still
 need typed dispatch, and some bindings lack fields. Other request aliases need identification and binding.
 Output aliases describe current server behavior where the client contract is still in question.
 
@@ -59,17 +59,14 @@ The silent close/tab aliases are tracked separately below, as are the raid opera
 
 ### Guild raids
 
-[GuildRaidMessages](../Jondo.Unity.Protocol.Game/GuildRaidMessages.cs) supplies the typed contracts. The
-legacy handler still reads purchase group from tag 2 instead of optional tag 3 and guesses the join
-group instead of using optional tag 2. `RaidUnblockRequest` has no bound UUID or participant key.
-Check legacy output fields omitted from the reviewed bindings before switching delivery: start success
-UUID (`hxp`), timeout count (`icq`), inviter card (`ibo`) and claimed reward IDs (`hyj`).
+[GuildRaidDispatch](../Jondo.Unity.Server/Network/GuildRaidDispatch.cs) handles all 24 operations.
+See [delivery rules and evidence](protocol-targets.md#guild-raids).
 
-- [ ] [Board and staging](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L68-L265): **`hzc idm hzi hym hxu hzk hyb ida ibr hzd`** and [group move](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L608-L614) **`hyt`**. Check UUIDs, captain and exclusion targets, purchase balance, prompts, refusal and timeout. Note edits, unblock and group moves update the board without a direct reply.
-- [ ] [Running raids](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L340-L436): **`iaz hvw icm ibz ibf iaj`**. Check viewer authorization, finish/restart, leave, captain changes and watcher events. Stop `hvw` removes the listener without replying.
-- [ ] [Player raids and claims](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L456-L480): **`hvx icn ibw`**. `hxm` is a response. Verify which updates (`PlayerRaidUpdatedEvent`, `PlayerRaidClearedEvent`) apply [at completion](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L365-L375) and after successful `hyj` instead of pushing `hxm`. The player-list stop `icn` currently returns without action or reply. Verify whether updates should stop.
-- [ ] [Invitations](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L483-L515): **`hwg iag`**. Keep `ibc` and `hzb` correlated to their respective senders and `ibo` private to the invitee.
-- [ ] [Raid ladder](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L517-L530): **`hzq ibl`** (December `ial ict`). Verify `hwu`, incremental updates and the empty stop **response** `hwb`.
+- [ ] Check the weekly rewards screen refresh after claiming.
+
+### Calendar
+
+- [ ] Convert the [calendar week request](../Jondo.Unity.Server/Handlers/CalendarHandler.cs) `mdm`, previously missing from the count.
 
 ### Empty legacy branches
 

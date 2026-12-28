@@ -369,6 +369,10 @@ namespace Jondo.Unity.Server
         /// <summary>Whether he wants to know when a member of his guild comes on line (jha/jhf).</summary>
         public bool WarnGuildConnections { get; set; }
 
+        public bool ListeningPlayerRaids { get; set; }
+        public bool ListeningRaidLadder { get; set; }
+        public string? WatchedRunningRaid { get; set; }
+
         /// <summary>The fight he watches, or 0 (FightHandler, FightSpectators.cs).</summary>
         public long SpectatingFightId
         {

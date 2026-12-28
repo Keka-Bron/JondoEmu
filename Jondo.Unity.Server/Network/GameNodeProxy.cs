@@ -335,55 +335,6 @@ namespace Jondo.Unity.Server.Network
                     // captured, the other two answered by their neighbours). It was answered with
                     // the guild again, jgw first, and every tab printed "acabas de unirte".
                 }
-                // The Raids tab and the raids' own requests (see GuildRaidHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hzc)))
-                    await Handlers.GuildRaidHandler.ShowAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Idm)))
-                    await Handlers.GuildRaidHandler.PurchaseAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hzi)))
-                    await Handlers.GuildRaidHandler.JoinAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hym)))
-                    await Handlers.GuildRaidHandler.LeaveAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hxu)))
-                    await Handlers.GuildRaidHandler.UpdateCaptainAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hzk)))
-                    await Handlers.GuildRaidHandler.UpdateDescriptionAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hyb)))
-                    await Handlers.GuildRaidHandler.RemoveParticipantAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ida)))
-                    await Handlers.GuildRaidHandler.UnblockAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hyt)))
-                    await Handlers.GuildRaidHandler.MoveGroupAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibr)))
-                    await Handlers.GuildRaidHandler.StartAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hzd)))
-                    await Handlers.GuildRaidHandler.AnswerAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iaz)))
-                    await Handlers.GuildRaidHandler.ShowRunningAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hvw)))
-                    await Handlers.GuildRaidHandler.StopListeningAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Icm)))
-                    await Handlers.GuildRaidHandler.FinishAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibz)))
-                    await Handlers.GuildRaidHandler.RestartAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibf)))
-                    await Handlers.GuildRaidHandler.RunningLeaveAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iaj)))
-                    await Handlers.GuildRaidHandler.RunningCaptainAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hvx)))
-                    await Handlers.GuildRaidHandler.PlayerRaidsAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Icn)))
-                    await Handlers.GuildRaidHandler.StopListeningPlayerAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibw)))
-                    await Handlers.GuildRaidHandler.ClaimRewardsAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hzq)))
-                    await Handlers.GuildRaidHandler.LadderAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibl)))
-                    await Handlers.GuildRaidHandler.StopLadderAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hwg)))
-                    await Handlers.GuildRaidHandler.InviteAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iag)))
-                    await Handlers.GuildRaidHandler.InvitationAnswerAsync(stream, payload);
                 else
                 {
                     // Known client notifications that need no answer (UI logs, almanax requests,
@@ -573,6 +524,7 @@ namespace Jondo.Unity.Server.Network
             if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await GuildRaidDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await InventoryBoxHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;

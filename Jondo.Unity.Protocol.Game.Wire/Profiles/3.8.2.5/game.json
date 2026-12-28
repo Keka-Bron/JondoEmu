@@ -15758,7 +15758,10 @@
     "hxw": {
       "name": "RaidUnblockRequest",
       "kind": "request",
-      "fields": {}
+      "fields": {
+        "frzl": "RaidUuid",
+        "frzm": "ParticipantKey"
+      }
     },
     "iak": {
       "name": "RunningRaidLeaveResponse",

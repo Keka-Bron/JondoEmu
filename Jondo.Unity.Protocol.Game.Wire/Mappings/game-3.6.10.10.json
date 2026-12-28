@@ -15810,7 +15810,11 @@
     },
     "ida": {
       "name": "RaidUnblockRequest",
-      "kind": "request"
+      "kind": "request",
+      "fields": {
+        "fouw": "ParticipantKey",
+        "foux": "RaidUuid"
+      }
     },
     "ide": {
       "name": "RunningRaidLeaveResponse",

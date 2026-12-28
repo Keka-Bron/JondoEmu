@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
+using Jondo.Unity.Protocol.Game;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
@@ -87,14 +87,6 @@ namespace Jondo.Unity.Tests.World
             return (board, await GuildRaidManager.LaunchAsync(board));
         }
 
-        private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
-
-        private static List<ProtoField> Inner(List<ProtoField> fields, int number)
-            => Fields(fields.First(f => f.FieldNumber == number && f.WireType == 2).BytesValue);
-
-        private static string Text(List<ProtoField> fields, int number)
-            => Encoding.UTF8.GetString(fields.First(f => f.FieldNumber == number).BytesValue);
-
         [Fact]
         public async Task Rejoin_sends_the_snapshot_only_to_the_entrant_and_presence_to_the_other_participant()
         {
@@ -104,10 +96,10 @@ namespace Jondo.Unity.Tests.World
             using var ambient = SessionContext.Push(peer.Session);
             await Server.Handlers.GuildRaidHandler.OnEnterWorldAsync(entrant.Session);
             Assert.Same(peer.Session, SessionContext.Actual);
-            Assert.Equal(board.Uuid, Text(Fields(await entrant.Next("hvt")), 2));
-            Assert.Equal("7001", Text(Fields(await entrant.Next("hwo")), 1));
-            Assert.Equal("7001", Text(Fields(await peer.Next("iav")), 2));
-            Assert.Equal("7001", Text(Fields(await peer.Next("hwo")), 1));
+            Assert.Equal(board.Uuid, (await entrant.NextEvent<RunningRaidJoinedEvent>()).RaidUuid);
+            Assert.Equal("7001", (await entrant.NextEvent<RunningRaidParticipantStateUpdatedEvent>()).ParticipantKey);
+            Assert.Equal("7001", (await peer.NextEvent<RaidParticipantStatusUpdatedEvent>()).ParticipantKey);
+            Assert.Equal("7001", (await peer.NextEvent<RunningRaidParticipantStateUpdatedEvent>()).ParticipantKey);
             await entrant.Quiet();
             await peer.Quiet();
         }
@@ -149,27 +141,22 @@ namespace Jondo.Unity.Tests.World
             Online(7003);
             raid.Leave(7003);
 
-            var frame = Fields(GuildRaidProtocol.BuildRunningRaid(board, raid, GuildRaidManager.VariablesOf(raid)));
-            Assert.Equal(board.Uuid, Text(frame, 2));
-            var ibj = Inner(frame, 1);
-            Assert.Equal(Raids.Gigalodon, ibj.First(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(raid.EndsUtc.ToUnixTimeSeconds(), DateTimeOffset.Parse(Text(ibj, 3)).ToUnixTimeSeconds());
-            Assert.Equal("7001", Text(ibj, 4));
-
-            var participants = ibj.Where(f => f.FieldNumber == 1).Select(f => Fields(f.BytesValue))
-                                  .ToDictionary(e => Text(e, 1), e => Inner(e, 2));
+            var frame = RaidEntryMessages.Joined(board, raid);
+            Assert.Equal(board.Uuid, frame.RaidUuid);
+            var snapshot = frame.Raid!;
+            Assert.Equal(Raids.Gigalodon, snapshot.RaidId);
+            Assert.Equal(raid.EndsUtc, DateTimeOffset.Parse(snapshot.EndDate));
+            Assert.Equal("7001", snapshot.CaptainKey);
+            var participants = snapshot.Participants;
             Assert.Equal(new[] { "7001", "7002", "7003" }, participants.Keys);
-            int StateOf(string key) => (int)participants[key].First(f => f.FieldNumber == 5).VarIntValue;
-            Assert.Equal((int)GuildRaidProtocol.RunningState.Offline, StateOf("7001"));
-            Assert.Equal((int)GuildRaidProtocol.RunningState.Fighting, StateOf("7002"));
-            Assert.Equal((int)GuildRaidProtocol.RunningState.Left, StateOf("7003"));
-            Assert.Equal(2, participants["7002"].First(f => f.FieldNumber == 1).VarIntValue);   // the group
-            Assert.Equal("7002", Text(Inner(participants["7002"], 4), 6));                         // the card's key
+            Assert.Equal(RunningRaidParticipantState.Offline, participants["7001"].State);
+            Assert.Equal(RunningRaidParticipantState.Fighting, participants["7002"].State);
+            Assert.Equal(RunningRaidParticipantState.Left, participants["7003"].State);
+            Assert.Equal(2, participants["7002"].Group);
+            Assert.Equal("7002", participants["7002"].Player!.ParticipantKey);
 
             // The Gigalodón's one variable, the salt, is there even at nothing.
-            var variables = Inner(ibj, 5).Where(f => f.FieldNumber == 4).Select(f => Fields(f.BytesValue)).ToList();
-            Assert.Single(variables);
-            Assert.Equal(Luminomachine.SaltVariable, variables[0].First(f => f.FieldNumber == 1).VarIntValue);
+            Assert.Equal(Luminomachine.SaltVariable, Assert.Single(snapshot.State!.Variables).Key);
         }
 
         /// <summary>
@@ -188,13 +175,11 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(2000, raid.Score);
             Assert.Equal(new[] { 1 }, GuildRaidManager.MetGoals(raid));
 
-            var state = Fields(GuildRaidProtocol.RunningStateBlock(raid, GuildRaidManager.VariablesOf(raid)).Build());
-            Assert.Equal(2000, state.First(f => f.FieldNumber == 1).VarIntValue);
-            var goals = state.Where(f => f.FieldNumber == 2).Select(f => Fields(f.BytesValue))
-                             .ToDictionary(e => e.First(f => f.FieldNumber == 1).VarIntValue, e => Inner(e, 2));
-            Assert.Contains(goals[1], f => f.FieldNumber == 1);
-            Assert.Equal(4, Inner(goals[3], 2).First(f => f.FieldNumber == 1).VarIntValue);
-            Assert.DoesNotContain(state, f => f.FieldNumber == 4);         // the Santuario has no variables
+            var state = RaidEntryMessages.RunningState(raid);
+            Assert.Equal(2000, state.Score);
+            Assert.IsType<RaidGoalStateCaseCompleted>(state.Goals[1].State);
+            Assert.Equal(4, Assert.IsType<RaidGoalStateCaseInProgress>(state.Goals[3].State).Value.Value);
+            Assert.Empty(state.Variables);
         }
 
         /// <summary>
@@ -438,8 +423,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(20, raid.Health);
             Assert.Equal(new[] { 10, 11 }, GuildRaidManager.FinalGoals(Raids.EternalGardens));
             await GuildRaidManager.LoseHealthAsync(raid, 3);
-            Assert.Equal(17, Fields(GuildRaidProtocol.RunningStateBlock(raid, GuildRaidManager.VariablesOf(raid)).Build())
-                .Single(f => f.FieldNumber == 3).VarIntValue);
+            Assert.Equal(17, RaidEntryMessages.RunningState(raid).Health);
             await GuildRaidManager.LoseHealthAsync(raid, 17);
             Assert.Equal(RaidInstance.Ending.OutOfHealth, raid.Over);
 
@@ -452,8 +436,7 @@ namespace Jondo.Unity.Tests.World
             GuildStore.SpendGuildKamas(GuildStore.GuildOf(7001).Id, -1000);
             var abyss = await GuildRaidManager.LaunchAsync(GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid);
             Assert.Null(abyss.Health);
-            Assert.DoesNotContain(Fields(GuildRaidProtocol.RunningStateBlock(abyss, GuildRaidManager.VariablesOf(abyss)).Build()),
-                                  f => f.FieldNumber == 3);
+            Assert.Null(RaidEntryMessages.RunningState(abyss).Health);
         }
 
         /// <summary>
@@ -516,7 +499,7 @@ namespace Jondo.Unity.Tests.World
         public async Task Only_the_captain_finishes_and_only_the_Santuario()
         {
             var (abyss, abyssRaid) = await Launched(Raids.Gigalodon);
-            Assert.Equal(GuildRaidProtocol.RunningResult.ImpossibleForThisRaid, await GuildRaidManager.CloseAsync(7001));
+            Assert.Equal(RunningRaidFinishResult.ImpossibleForThisRaid, await GuildRaidManager.CloseAsync(7001));
             await GuildRaidManager.FinishAsync(abyssRaid, RaidInstance.Ending.TimeUp);
             GuildRaidBoard.Forget();
 
@@ -526,16 +509,16 @@ namespace Jondo.Unity.Tests.World
             var raid = await GuildRaidManager.LaunchAsync(board);
             await GuildRaidManager.AdvanceGoalAsync(raid, 2, 2);
 
-            Assert.Equal(GuildRaidProtocol.RunningResult.NotCaptain, await GuildRaidManager.CloseAsync(7002));
-            Assert.Equal(GuildRaidProtocol.RunningResult.NotInRaid, await GuildRaidManager.CloseAsync(9999));
-            Assert.Equal(GuildRaidProtocol.RunningResult.Done, await GuildRaidManager.CloseAsync(7001));
+            Assert.Equal(RunningRaidFinishResult.NotCaptain, await GuildRaidManager.CloseAsync(7002));
+            Assert.Equal(RunningRaidFinishResult.NotInRaid, await GuildRaidManager.CloseAsync(9999));
+            Assert.Equal(RunningRaidFinishResult.Success, await GuildRaidManager.CloseAsync(7001));
 
             Assert.Equal(GuildRaidBoard.State.Finished, board.State);
             Assert.Equal(2000, board.Score);
             Assert.Equal(new[] { 2 }, board.ValidatedGoals);
-            var over = Inner(Fields(GuildRaidProtocol.BuildRaidUpdated(board)), 4);
-            Assert.Equal(2000, over.First(f => f.FieldNumber == 6).VarIntValue);
-            Assert.Equal(2, over.First(f => f.FieldNumber == 5).VarIntValue);
+            var over = Assert.IsType<RaidUpdatedEventCaseFinished>(RaidEntryMessages.Updated(board).State).Value;
+            Assert.Equal(2000, over.Score);
+            Assert.Equal(2, Assert.Single(over.ValidatedGoalIds));
             Assert.Equal(2000, GuildStore.BestRaidScore(guild.Id, Raids.EternalGardens, DateTimeOffset.UtcNow));
         }
 
@@ -546,12 +529,12 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_final_score_frame()
         {
-            var frame = Fields(GuildRaidProtocol.BuildRunningFinished(3600, 12345, new[] { 12, 13 }, newHighScore: true));
-            Assert.Equal(3600, frame.Single(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(12345, frame.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(new long[] { 12, 13 }, frame.Where(f => f.FieldNumber == 5).Select(f => f.VarIntValue));
-            Assert.Equal(1, frame.Single(f => f.FieldNumber == 6).VarIntValue);
-            Assert.DoesNotContain(Fields(GuildRaidProtocol.BuildRunningFinished(60, 0, null, false)), f => f.FieldNumber == 6);
+            var frame = RaidEntryMessages.FinalScore(3600, 12345, [12, 13], true, []);
+            Assert.Equal(3600, frame.Duration);
+            Assert.Equal(12345, frame.Score);
+            Assert.Equal(new[] { 12, 13 }, frame.ValidatedGoalIds);
+            Assert.True(frame.NewHighScore);
+            Assert.False(RaidEntryMessages.FinalScore(60, 0, [], false, []).NewHighScore);
         }
 
         /// <summary>Taking the Gigalodón's chest out meets its goal of escaping with it.</summary>
@@ -573,14 +556,14 @@ namespace Jondo.Unity.Tests.World
             var (_, raid) = await Launched(Raids.Gigalodon);
             var fighting = Online(7003);
             fighting.State.IsInFight = true;
-            Assert.Equal(GuildRaidProtocol.LeaveOccupied, await GuildRaidManager.LeaveAsync(7003));
+            Assert.Equal(RunningRaidLeaveResult.TargetIsOccupied, await GuildRaidManager.LeaveAsync(7003));
 
-            Assert.Equal(0, await GuildRaidManager.LeaveAsync(7002));
+            Assert.Equal(RunningRaidLeaveResult.Success, await GuildRaidManager.LeaveAsync(7002));
             Assert.True(raid.HasLeft(7002));
-            Assert.Equal(GuildRaidProtocol.LeaveNotInRaid, await GuildRaidManager.LeaveAsync(7002));
+            Assert.Equal(RunningRaidLeaveResult.NotInRaid, await GuildRaidManager.LeaveAsync(7002));
             Online(7002);
             Assert.False(await GuildRaidManager.EnterAsync(7002));
-            Assert.Equal(GuildRaidProtocol.LeaveNotInRaid, await GuildRaidManager.LeaveAsync(9999));
+            Assert.Equal(RunningRaidLeaveResult.NotInRaid, await GuildRaidManager.LeaveAsync(9999));
         }
 
         /// <summary>
@@ -592,18 +575,18 @@ namespace Jondo.Unity.Tests.World
         {
             var (board, raid) = await Launched(Raids.Gigalodon);
 
-            Assert.Equal(GuildRaidProtocol.RunningCaptainResult.NotCaptain, await GuildRaidManager.HandCaptaincyAsync(7002, 7003));
-            Assert.Equal(GuildRaidProtocol.RunningCaptainResult.InvalidTarget, await GuildRaidManager.HandCaptaincyAsync(7001, 9999));
-            Assert.Equal(GuildRaidProtocol.RunningCaptainResult.TargetDisconnected, await GuildRaidManager.HandCaptaincyAsync(7001, 7002));
+            Assert.Equal(RunningRaidUpdateCaptainResult.NotCaptain, await GuildRaidManager.HandCaptaincyAsync(7002, 7003));
+            Assert.Equal(RunningRaidUpdateCaptainResult.InvalidTarget, await GuildRaidManager.HandCaptaincyAsync(7001, 9999));
+            Assert.Equal(RunningRaidUpdateCaptainResult.TargetIsDisconnected, await GuildRaidManager.HandCaptaincyAsync(7001, 7002));
             Online(7002);
-            Assert.Equal(GuildRaidProtocol.RunningCaptainResult.Done, await GuildRaidManager.HandCaptaincyAsync(7001, 7002));
+            Assert.Equal(RunningRaidUpdateCaptainResult.Success, await GuildRaidManager.HandCaptaincyAsync(7001, 7002));
             Assert.Equal(7002, raid.CaptainId);
             Assert.Equal(7002, board.Captain.CharacterId);
 
             Online(7003);
             raid.Leave(7003);
-            Assert.Equal(GuildRaidProtocol.RunningCaptainResult.TargetHasLeft, await GuildRaidManager.HandCaptaincyAsync(7002, 7003));
-            Assert.Equal("7002", Text(Fields(GuildRaidProtocol.BuildRunningCaptain(board.Uuid, raid.CaptainId)), 1));
+            Assert.Equal(RunningRaidUpdateCaptainResult.TargetHasLeftRaid, await GuildRaidManager.HandCaptaincyAsync(7002, 7003));
+            Assert.Equal("7002", RaidEntryMessages.Snapshot(board, raid).CaptainKey);
         }
 
         /// <summary>
@@ -614,7 +597,7 @@ namespace Jondo.Unity.Tests.World
         public async Task The_Santuario_starts_over()
         {
             var (_, abyss) = await Launched(Raids.Gigalodon);
-            Assert.Equal(GuildRaidProtocol.RunningResult.ImpossibleForThisRaid, await GuildRaidManager.RestartAsync(7001));
+            Assert.Equal(RunningRaidRestartResult.ImpossibleForThisRaid, await GuildRaidManager.RestartAsync(7001));
             await GuildRaidManager.FinishAsync(abyss, RaidInstance.Ending.TimeUp);
 
             var board = GuildRaidBoard.Purchase(7001, Raids.EternalGardens).Raid;
@@ -622,7 +605,7 @@ namespace Jondo.Unity.Tests.World
             await GuildRaidManager.AdvanceGoalAsync(raid, 1, 1);
             Assert.Equal(2000, raid.Score);
 
-            Assert.Equal(GuildRaidProtocol.RunningResult.Done, await GuildRaidManager.RestartAsync(7001));
+            Assert.Equal(RunningRaidRestartResult.Success, await GuildRaidManager.RestartAsync(7001));
             Assert.Equal(0, raid.Score);
             Assert.Empty(raid.Goals);
             Assert.True(raid.Running);

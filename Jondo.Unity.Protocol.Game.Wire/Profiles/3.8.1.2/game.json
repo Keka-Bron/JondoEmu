@@ -15364,7 +15364,10 @@
     "icr": {
       "name": "RaidUnblockRequest",
       "kind": "request",
-      "fields": {}
+      "fields": {
+        "frik": "RaidUuid",
+        "fril": "ParticipantKey"
+      }
     },
     "ibe": {
       "name": "RunningRaidLeaveResponse",

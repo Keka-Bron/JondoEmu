@@ -131,6 +131,35 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
+### Guild raids
+
+[GuildRaidDispatch](../Jondo.Unity.Server/Network/GuildRaidDispatch.cs) claims all 24 requests on each
+profile. [RaidEntryMessages](../Jondo.Unity.Server/Network/RaidEntryMessages.cs) shares the same typed
+cards, running snapshots and state cases across world entry, requests and broadcasts. Purchase and
+join use the mapped optional group (August tags 3 and 2 respectively); the board treats zero or
+absence as the first group. Note edits, unblock and group moves only announce successful changes.
+
+The reviewed `RaidUnblockRequest` mappings bind `ParticipantKey` to tag 1 and `RaidUuid` to tag 2
+on `3.6.10.10` (`ida`). Both `3.8.1.2` (`icr`) and `3.8.2.5` (`hxw`) reverse those tags. The handler
+uses the named fields directly; `GuildRaidBoard.Unblock` checks captaincy and the block list.
+
+The invitation popup goes only to the invitee. On launch, participants receive `RunningRaidJoinedEvent`
+before the running board update so the tracking panel opens. Participants and authorized viewers
+receive tracking changes. Running and player stop requests are silent; ladder stop returns an empty
+correlated response. Session subscriptions end on world exit. Ladder listeners get the changed raid's
+ranking with their own guild's entry after completion.
+
+Only `PlayerRaidShowAndListenRequest` receives the player snapshot (`hxm`). The August client installs
+a constitution raid from `hzy` (`0x51ac2d0`) and clears its current raid on `hwv` (`0x51ac1d0`).
+Jondo sends these events to player listeners on purchase/join and departure/completion respectively;
+accepted invitations carry the player's raid in the answer. Claim replies carry the result, and the next
+player snapshot includes the persisted claims. Native refresh timing remains unverified.
+
+Following the [omission policy](populated-unmapped-fields.md#after-selection-omission-policy), outbound
+construction omits the former start UUID (`hxp` 1), timeout count (`icq` 2), inviter card (`ibo` 4)
+and claimed IDs (`hyj` 2). August properties 193993, 194442, 194354 and 194041 were indeterminate
+with incomplete caller coverage. This does not establish that they are decoys.
+
 ### Guilds and halls
 
 [GuildDispatch](../Jondo.Unity.Server/Network/GuildDispatch.cs) owns 50 requests across the three

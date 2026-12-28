@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
@@ -335,12 +336,10 @@ namespace Jondo.Unity.Tests.World
             Assert.Null(GuildRaidManager.RunningOf(9999));
             Assert.Equal(TimeSpan.FromHours(1), running.EndsUtc - running.StartedUtc);
 
-            var tab = Inner(Fields(GuildRaidProtocol.BuildGuildRaidShow(GuildRaidBoard.VisibleTo(7002))), 1);
-            var entry = Inner(tab, 2);                                     // the running raids' map
-            var block = Inner(entry, 2);
-            Assert.Equal(Raids.Gigalodon, block.First(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(raid.Uuid, System.Text.Encoding.UTF8.GetString(block.First(f => f.FieldNumber == 4).BytesValue));
-            Assert.Contains(Fields(GuildRaidProtocol.BuildRaidUpdated(raid)), f => f.FieldNumber == 1);
+            var block = BoardOf(7002).Running[raid.Uuid];
+            Assert.Equal(Raids.Gigalodon, block.RaidId);
+            Assert.Equal(raid.Uuid, block.RaidUuid);
+            Assert.IsType<RaidUpdatedEventCaseRunning>(RaidEntryMessages.Updated(raid).State);
 
             running.Set(RaidInstance.ScoreVariable, 4321);
             await GuildRaidManager.FinishAsync(running, RaidInstance.Ending.Captain);
@@ -348,8 +347,8 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(4321, raid.Score);
             Assert.Null(GuildRaidManager.RunningOf(7003));
             Assert.Empty(GuildRaidBoard.VisibleTo(7002));
-            var over = Fields(GuildRaidProtocol.BuildRaidUpdated(raid));
-            Assert.Equal(4321, Fields(over.First(f => f.FieldNumber == 4).BytesValue).First(f => f.FieldNumber == 6).VarIntValue);
+            var over = Assert.IsType<RaidUpdatedEventCaseFinished>(RaidEntryMessages.Updated(raid).State);
+            Assert.Equal(4321, over.Value.Score);
         }
 
         /// <summary>
@@ -360,30 +359,28 @@ namespace Jondo.Unity.Tests.World
         public void The_start_frames_are_the_client_s()
         {
             var raid = RaidOfThree();
-            Assert.Equal(raid.Uuid, System.Text.Encoding.UTF8.GetString(
-                Inner(Fields(GuildRaidProtocol.BuildStartResponse(GuildRaidBoard.StartError.Done, raid.Uuid, null)), 2)[0].BytesValue));
-            Assert.Equal(3, Fields(GuildRaidProtocol.BuildStartResponse(GuildRaidBoard.StartError.MalformedRaid, raid.Uuid, null))
-                .Single(f => f.FieldNumber == 4).VarIntValue);
-            var offline = Inner(Fields(GuildRaidProtocol.BuildStartResponse(GuildRaidBoard.StartError.Done, raid.Uuid, new long[] { 7002, 7003 })), 3);
-            Assert.Equal(new long[] { 7002, 7003 },
-                offline.Select(hxd => Inner(Fields(hxd.BytesValue), 1).First(c => c.FieldNumber == 3).VarIntValue));
+            Assert.IsType<RaidStartResponseCaseSuccess>(RaidEntryMessages.Start(GuildRaidBoard.StartError.Done, null).Result);
+            var error = RaidEntryMessages.Start(GuildRaidBoard.StartError.MalformedRaid, null);
+            Assert.Equal(RaidStartError.MalformedRaid, Assert.IsType<RaidStartResponseCaseError>(error.Result).Value);
+            var offline = RaidEntryMessages.Start(GuildRaidBoard.StartError.Done, [7002, 7003]);
+            var missing = Assert.IsType<RaidStartResponseCaseDisconnectedParticipants>(offline.Result).Value.Participants;
+            Assert.Equal(new long[] { 7002, 7003 }, missing.Select(PlayerId));
 
             raid.StartDeadline = new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
-            var prompt = Fields(GuildRaidProtocol.BuildStartPrompt(raid));
-            Assert.Equal(Raids.Gigalodon, prompt.First(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(raid.StartDeadline, DateTimeOffset.Parse(System.Text.Encoding.UTF8.GetString(prompt.First(f => f.FieldNumber == 2).BytesValue)));
-
-            Assert.Contains(Fields(GuildRaidProtocol.BuildStartRefused(7003)), f => f.FieldNumber == 3);
-            var timedOut = Inner(Fields(GuildRaidProtocol.BuildStartTimedOut(new long[] { 7002, 7003 })), 4);
-            Assert.Equal(2, timedOut.Count(f => f.FieldNumber == 1));
-            Assert.Equal(2, timedOut.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Empty(GuildRaidProtocol.BuildStartAnswerResult(0));
+            var prompt = RaidEntryMessages.Prompt(raid);
+            Assert.Equal(Raids.Gigalodon, prompt.RaidId);
+            Assert.Equal(raid.StartDeadline, DateTimeOffset.Parse(prompt.Deadline));
+            var refused = Assert.IsType<RaidStartCanceledEventCaseRefused>(RaidEntryMessages.Refused(7003).Reason);
+            Assert.Equal(7003, PlayerId(refused.Value.Participant!));
+            var timedOut = Assert.IsType<RaidStartCanceledEventCaseTimedOut>(RaidEntryMessages.TimedOut([7002, 7003]).Reason);
+            Assert.Equal(new long[] { 7002, 7003 }, timedOut.Value.MissingParticipants.Select(PlayerId));
         }
 
-        private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
+        private static long PlayerId(OptionalPlayerInformation player)
+            => Assert.IsType<OptionalPlayerInformationCasePlayer>(player.Information).Value.CharacterId;
 
-        private static List<ProtoField> Inner(List<ProtoField> fields, int number)
-            => Fields(fields.First(f => f.FieldNumber == number && f.WireType == 2).BytesValue);
+        private static GuildRaidShowSuccess BoardOf(long id) => Assert.IsType<GuildRaidShowResponseCaseSuccess>(
+            RaidEntryMessages.Board(GuildRaidBoard.VisibleTo(id)).Result).Value;
 
         /// <summary>
         /// The tab's list (ice): f1 the success case, whose f1 maps the uuid to the raid in
@@ -394,27 +391,22 @@ namespace Jondo.Unity.Tests.World
         public void The_tab_lists_each_raid_by_its_uuid()
         {
             Guild();
-            Assert.Equal("0a00", Convert.ToHexString(GuildRaidProtocol.BuildGuildRaidShow(GuildRaidBoard.VisibleTo(7001))).ToLowerInvariant());
+            Assert.Empty(BoardOf(7001).InConstitution);
 
             var raid = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
             GuildRaidBoard.Join(7002, raid.Uuid);
 
-            var entry = Inner(Inner(Fields(GuildRaidProtocol.BuildGuildRaidShow(GuildRaidBoard.VisibleTo(7002))), 1), 1);
-            Assert.Equal(raid.Uuid, System.Text.Encoding.UTF8.GetString(entry.First(f => f.FieldNumber == 1).BytesValue));
-            var block = Inner(entry, 2);
-            Assert.Equal(Raids.Gigalodon, block.First(f => f.FieldNumber == 3).VarIntValue);
-            var participants = block.Where(f => f.FieldNumber == 2).Select(f => Fields(f.BytesValue)).ToList();
+            var block = BoardOf(7002).InConstitution[raid.Uuid];
+            Assert.Equal(Raids.Gigalodon, block.RaidId);
+            var participants = block.Participants;
             Assert.Equal(2, participants.Count);
-            Assert.Equal(1, participants[0].First(f => f.FieldNumber == 4).VarIntValue);           // the captain
-            Assert.DoesNotContain(participants[1], f => f.FieldNumber == 4);
-            Assert.All(participants, p => Assert.Equal(2, p.First(f => f.FieldNumber == 3).VarIntValue));
-            var card = Inner(Inner(participants[1], 6), 1);
-            Assert.Equal(7002, card.First(f => f.FieldNumber == 3).VarIntValue);
-
-            // The raid changed: f2 its uuid and f5 the raid in constitution.
-            var updated = Fields(GuildRaidProtocol.BuildRaidUpdated(raid));
-            Assert.Equal(raid.Uuid, System.Text.Encoding.UTF8.GetString(updated.First(f => f.FieldNumber == 2).BytesValue));
-            Assert.Contains(updated, f => f.FieldNumber == 5);
+            Assert.True(participants[0].IsCaptain);
+            Assert.False(participants[1].IsCaptain);
+            Assert.All(participants, p => Assert.Equal(2, p.GroupId));
+            Assert.Equal(7002, PlayerId(participants[1].Player!));
+            var updated = RaidEntryMessages.Updated(raid);
+            Assert.Equal(raid.Uuid, updated.RaidUuid);
+            Assert.IsType<RaidUpdatedEventCaseInConstitution>(updated.State);
         }
     }
 }
