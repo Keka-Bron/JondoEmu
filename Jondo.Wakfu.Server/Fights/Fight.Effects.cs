@@ -498,10 +498,12 @@ public sealed partial class Fight
     // Applying a state may cast a different spell, with its own SpellRun, in the same call chain.
     internal HashSet<(Fighter Target, int State, int Level)> ApplyingStates { get; } = [];
 
+    // The states of what lies on the ground are told too: the client looks for them before it lets some spells go,
+    // such as the Avalanche of the Feca on an ally, which wants one of its glyphs near.
     internal Lasting PutOn(Fighter caster, Fighter target, SpellEffect effect, SpellState state, int level, Zone? from) => Stay(
         new Lasting(NextNumber(), effect, caster, target, state.Turns.Whole(level) is > 0 and var turns ? turns : -1)
         {
-            State = state, Level = level, From = from, Shown = target.Who.Kind != ActorKind.Ground, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
+            State = state, Level = level, From = from, EndsWithTurn = state.EndsWithTurn, Clock = state.CountsCasterTurns ? caster : target,
         });
 
     internal Lasting Stay(Lasting what)
