@@ -997,7 +997,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 return true;
         }
 
-        if (how.Quest != 0 && _book.Quests.Quests.GetValueOrDefault(how.Quest) is { } other)
+        if ((how.Quest != 0 ? how.Quest : how.AnyQuest.FirstOrDefault()) is not 0 and var ended && _book.Quests.Quests.GetValueOrDefault(ended) is { } other)
         {
             _notes.Add($"quest {other.Id} was taken for done");
             await EndAsync(other);

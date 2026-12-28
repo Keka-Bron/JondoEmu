@@ -635,6 +635,10 @@ public sealed partial class FightHandler(
         long share = !won ? 0 : rift
             ? WakfuRules.More(FightRewards.Share(beaten, Math.Max(1, levels.Length)), fight.RewardPercent - 100)
             : FightRewards.GroupShare(beaten, levels);
+        // Worked out before anybody is paid: what one of them earns here must not make the next one learn faster.
+        Dictionary<long, float> faster = fight.Fighters.Where(each => each.Summoner is null && !each.Gone && each.Who.Client?.Character is not null)
+            .Select(each => each.Who.Hero ?? (each.Who.IsPlayer ? each.Who.Client!.Character : null)).OfType<WakfuCharacter>()
+            .DistinctBy(who => who.Id).ToDictionary(who => who.Id, FactorOf);
         List<FightShare> shares = [];
         var tries = new SharedTries(fight.Fighters.Count(each => each is { Summoner: null, Gone: false } && (each.Who.Hero is not null || each.Who.IsPlayer) && each.Who.Client is { IsSimulated: false, Character: not null }));
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
@@ -651,7 +655,7 @@ public sealed partial class FightHandler(
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {
-                earned = ModulatedExperience.Of((long)(earned * FactorOf(hero)), Experience.LevelAt(hero.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
+                earned = ModulatedExperience.Of((long)(earned * faster[hero.Id]), Experience.LevelAt(hero.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
                 long knew = HeroEarns(client, hero.Id, earned);
                 if (earned > 0)
                     Gains(client, hero with { Experience = knew + earned }, earned);
@@ -676,7 +680,7 @@ public sealed partial class FightHandler(
                 continue;
             }
 
-            earned = ModulatedExperience.Of((long)(earned * FactorOf(client.Character)), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
+            earned = ModulatedExperience.Of((long)(earned * faster[client.Character.Id]), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
             long before = Settle(client, fighter, earned);
             shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }

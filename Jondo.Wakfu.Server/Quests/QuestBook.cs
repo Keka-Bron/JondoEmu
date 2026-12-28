@@ -21,7 +21,7 @@ public sealed class QuestBook
         ByMerge = Look(goal => goal.Merge);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
-        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
+        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : goal.AnyQuest);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
             .SelectMany(goal => goal.Places.Where(place => content.Goals[goal.Id].World == 0 || content.Goals[goal.Id].World == place.World).Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
         ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && goal.Value.Reach == 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
@@ -33,7 +33,9 @@ public sealed class QuestBook
         // The contracts are taken at their board, never by walking past what they ask for. Those with a condition come up in the middle of another.
         given.UnionWith(quests.Values.Where(quest => quest is { ContractRank: > 0, When: "" }).Select(quest => quest.Id));
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
-            .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id))).ToLookup(each => each.before, each => each.Id);
+            .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id)))
+            .Concat(Follows.Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
+            .Distinct().ToLookup(each => each.before, each => each.Id);
         Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
             .Select(quest => (Quest: quest, First: quest.Goals.FirstOrDefault(goal => goal.Places.Count > 0))).Where(each => each.First is not null)
             .Select(each => (each.Quest, each.First!.Places[0])).ToLookup(each => each.Item2.World);

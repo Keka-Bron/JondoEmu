@@ -722,7 +722,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
         await client.SendAsync(new DialogStep(allowed && content.Replies.TryGetValue(request.ReplyId, out int next) && next != 0 ? next : DialogStep.End));
         if (allowed)
-            await quests.RepliedAsync(client, request.ReplyId);
+            await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
         if (allowed && content.Deeds.GetValueOrDefault(request.ReplyId) is { } deed)
             await DoAsync(client, deed);
     }

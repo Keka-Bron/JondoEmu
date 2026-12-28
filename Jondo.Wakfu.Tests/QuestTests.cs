@@ -168,6 +168,15 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(4286, book.ByWorld[546]);
         Assert.Contains(2166, book.After[2165]);
         Assert.Contains(2170, book.After[2166]);
+        Assert.Contains(5569, book.After[5568]);
+        Assert.DoesNotContain(11516, book.ByTalk[1134]);
+        Assert.DoesNotContain(5319, book.ByTalk[1134]);
+        Assert.Contains(11516, book.ByQuest[1721]);
+        Assert.Contains(11516, book.ByQuest[1726]);
+        Assert.Contains(11517, book.ByQuest[1695]);
+        Assert.Contains(11518, book.ByQuest[1708]);
+        Assert.Equal(5319, book.Content.Ends[7949]);
+        Assert.Equal([3200, 3201, 3202, 3203, 0], new[] { 7944, 7946, 7947, 7948, 7949 }.Select(id => people.Replies[id]));
         var groups = MonsterArea.Load(folder);
         var breaker = Assert.Single(book.Content.Goals[4298].Kill);
         var camp = Assert.Single(groups.Where(group => group.Monsters.Contains(breaker)));
@@ -368,6 +377,13 @@ public sealed class QuestTests : IAsyncLifetime
             return;
         QuestBook book = Book(client);
         var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (var (request, answer, goal) in new[] { (6833, 2817, 4232), (6834, 2818, 4233), (6836, 2819, 4234),
+            (6835, 2820, 4336), (6853, 2821, 4242), (6858, 2822, 4243), (6863, 2823, 4244), (6866, 2824, 4245) })
+        {
+            Assert.Equal(answer, stories.Replies[request]);
+            Assert.Equal(goal, book.Content.Ends[request]);
+            Assert.Equal(0, stories.Replies[6841 + answer - 2817]);
+        }
         Assert.DoesNotContain(stories.Snares.Where(s => s.World == 527).SelectMany(s => s.Deed.All).SelectMany(d => d.Quests),
             id => book.Quests[id].ContractRank > 0);
         foreach (int category in new[] { 237, 238, 239 })
@@ -385,6 +401,35 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.False(QuestBook.Unlocked(tour, log));
         log.Finished[arrival] = 1;
         Assert.True(QuestBook.Unlocked(tour, log));
+    }
+
+    [Fact]
+    public async Task Resuming_the_tour_recognizes_the_rescue_but_does_not_skip_to_the_boat()
+    {
+        if (MapTests.Client is null)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 39, 2, 5))
+            { Experience = Level10, IsNew = false })!.Id;
+        var log = new QuestLog();
+        log.Finished[Meeting] = log.Finished[2170] = log.Finished[1721] = 1;
+        log.Started[2675] = 2;
+        _store.Storage.Quests.Save(id, log);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        WireReader goal = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, 11516), (goal.Long(), goal.Int()));
+        await me.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(3203).Int(7949).ToArray());
+        await me.WaitForAsync("DialogStep");
+        await me.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(2745).Int(15271).ToArray());
+        await me.WaitForAsync("DialogStep");
+        var saved = _store.Storage.Quests.Of(id);
+        Assert.Contains(5569, saved.Started.Keys);
+        Assert.DoesNotContain(2676, saved.Started.Keys);
+        Assert.DoesNotContain(5319, saved.Goals);
+        Assert.DoesNotContain(11519, saved.Goals);
     }
 
     [Fact]

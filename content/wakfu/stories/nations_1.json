@@ -7,8 +7,11 @@
     {"name": "Buddy Hully, at the port of Astrub", "kind": 1745, "world": 527, "x": 109, "y": -20, "altitude": 0, "direction": 3, "dialog": 1729},
     {"name": "Buddy Hully, on the reefs", "kind": 3801, "world": 980, "x": 3, "y": -4, "altitude": 0, "direction": 3, "dialog": 3212}
   ],
+  "ends": {
+    "7990": 8335
+  },
   "deeds": {
-    "7990": {"goals": [8335], "travel": [980, 1, -2, 0]},
+    "7990": {"travel": [980, 1, -2, 0]},
     "7991": {"travel": [980, 1, -2, 0]},
     "7973": {"travel": [527, 106, -20, 2]},
     "7974": {"goals": [5305]}

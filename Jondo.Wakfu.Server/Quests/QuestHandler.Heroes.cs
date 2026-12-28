@@ -19,6 +19,9 @@ public sealed partial class QuestHandler
         public QuestLog Quests { get; } = quests;
         public bool IsHero => hero is not null;
 
+        /// <summary>All those that are together as they were when this began: what one of them has just been given does not make the next one learn faster.</summary>
+        public IReadOnlyList<WakfuCharacter> Before { get; init; } = [];
+
         /// <summary>It knows more as it goes on, and so it is another one each time.</summary>
         public WakfuCharacter Character
         {
@@ -47,8 +50,28 @@ public sealed partial class QuestHandler
 
     private Doer? LeaderOf(WakfuConnection client) => client is { Character: not null, Quests: { } quests } ? new Doer(client, null, quests, items) : null;
 
-    private IEnumerable<Doer> HeroesWith(WakfuConnection client) =>
-        Book is null ? [] : [.. HeroesOf(client).Select(hero => new Doer(client, hero, client.HeroQuests.GetOrAdd(hero.Id, store.Of), items))];
+    private IEnumerable<Doer> HeroesWith(WakfuConnection client)
+    {
+        if (Book is null)
+            return [];
+        IReadOnlyList<WakfuCharacter> team = TeamOf(client);
+        return [.. team.Skip(1).Select(hero => new Doer(client, hero, client.HeroQuests.GetOrAdd(hero.Id, store.Of), items) { Before = team })];
+    }
 
     private IEnumerable<Doer> DoersOf(WakfuConnection client) => LeaderOf(client) is { } leader ? [leader, .. HeroesWith(client)] : [];
+
+    private IEnumerable<Doer> DoersOf(WakfuConnection client, Func<long, bool>? whose) => DoersOf(client).Where(who => whose?.Invoke(who.Character.Id) != false);
+
+    /// <summary>The character a player leads, and then the heroes that are with it.</summary>
+    internal IReadOnlyList<WakfuCharacter> TeamOf(WakfuConnection client) => client.Character is { } leader ? [leader, .. HeroesOf(client)] : [];
+
+    /// <summary>What each hero that is with a player answers for itself, by its number.</summary>
+    internal IReadOnlyDictionary<long, T> AskHeroes<T>(WakfuConnection client, Func<PlayerQuestions, T> what)
+    {
+        Dictionary<long, T> answers = [];
+        foreach (Doer hero in HeroesWith(client))
+            if (QuestionsOf(hero) is { } questions)
+                answers[hero.Character.Id] = what(questions);
+        return answers;
+    }
 }

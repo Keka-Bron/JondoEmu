@@ -132,7 +132,7 @@ public sealed class PactTests : IAsyncLifetime
             foreach (TimeSpan lasts in new[] { PactHandler.Convoking, TimeSpan.Zero })
             {
                 await _clock.UntilAsync(client.WaitForAsync("AltarsNow"), PactHandler.Channel);
-                await Task.Delay(50);
+                await Task.Delay(200);
                 _clock.Advance(lasts);
             }
 

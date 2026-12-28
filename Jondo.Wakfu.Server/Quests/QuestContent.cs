@@ -60,6 +60,9 @@ public sealed record GoalContent
     /// <summary>Having finished this other quest.</summary>
     public int Quest { get; init; }
 
+    /// <summary>Having finished any of these.</summary>
+    public IReadOnlyList<int> AnyQuest { get; init; } = [];
+
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];
     public IReadOnlyList<int> Emote { get; init; } = [];
