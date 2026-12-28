@@ -155,6 +155,44 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Each_disciple_hands_over_its_own_resource_once(int quantity)
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(527, -96, -47, 4),
+                Experience = Server.Data.Experience.Of(21) });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [1695] = 1 } });
+        }
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        owner.Belongings!.Add(9256, 2, out int left);
+        Assert.Equal(0, left);
+        if (quantity > 0)
+        {
+            Assert.Single(handler.Followers(owner)).Belongings!.Add(9256, quantity, out int missing);
+            Assert.Equal(0, missing);
+        }
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 527 && pair.Item.Kind == 2873);
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(467).ToArray());
+        Assert.Equal(2408, (await client.WaitForAsync("DialogOpen")).Int());
+        for (int i = 0; i < 2; i++)
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(2408).Int(9021).ToArray());
+            await SettleAsync(client);
+        }
+        Assert.Contains(6190, _store.Storage.Quests.Of(_first).Goals);
+        Assert.Equal(1, owner.Belongings.Count(9256));
+        Assert.Equal(quantity > 0, _store.Storage.Quests.Of(_hero).Goals.Contains(6190));
+        Assert.Equal(Math.Max(0, quantity - 1), Assert.Single(handler.Followers(owner)).Belongings!.Count(9256));
+    }
+
+    [Theory]
     [InlineData(21, false)]
     [InlineData(5, false)]
     [InlineData(21, true)]
