@@ -26,6 +26,9 @@ public sealed record WakfuRules
 
     public int CharactersPerAccount { get; init; } = 5;
 
+    /// <summary>How many heroes and companions go with the character that a player leads.</summary>
+    public int HeroesTogether { get; init; } = 2;
+
     /// <summary>The level a new character begins with.</summary>
     public int StartingLevel { get; init; } = 1;
 
@@ -57,6 +60,7 @@ public sealed record WakfuRules
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
         GrowthBonusPercent = Math.Clamp(GrowthBonusPercent, 0, 10_000),
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
+        HeroesTogether = Math.Clamp(HeroesTogether, 0, Social.PartyHandler.Most - 1),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
         SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),

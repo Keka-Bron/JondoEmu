@@ -131,6 +131,16 @@ public sealed class WorldTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_client_is_told_how_many_heroes_each_player_may_have()
+    {
+        var config = new WireWriter();
+        new SystemConfiguration(5) { Heroes = new WakfuRules { HeroesTogether = 9 }.Sound().HeroesTogether }.Write(config);
+        var options = new WireReader(new WireReader(config.ToArray()).Block());
+        Dictionary<int, string> told = Enumerable.Range(0, options.Int()).Select(_ => ((int)options.Short(), options.LongText())).ToDictionary();
+        Assert.Equal(("5", "5", "5", "5"), (told[16], told[621], told[622], told[623]));
+    }
+
+    [Fact]
     public async Task Staff_panel_queries_and_temporary_moderator_appearance_are_authorized_on_the_server()
     {
         WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");

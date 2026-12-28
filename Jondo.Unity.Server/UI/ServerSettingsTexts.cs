@@ -224,6 +224,8 @@ internal static class ServerSettingsTexts
 
         ["World"] = ("MUNDO", "WORLD", "MONDE", "MUNDO"),
         ["CharacterSlots"] = ("Personajes por cuenta y servidor", "Characters per account and server", "Personnages par compte et serveur", "Personagens por conta e servidor"),
+        ["HeroesTogether"] = ("Héroes y compañeros por jugador", "Heroes and companions per player", "Héros et compagnons par joueur", "Heróis e companheiros por jogador"),
+        ["HeroesTogetherHint"] = ("El servidor oficial permite dos. Cuenta al volver a entrar.", "The official server allows two. It counts on coming in again.", "Le serveur officiel en autorise deux. Compte à la prochaine connexion.", "O servidor oficial permite dois. Vale ao entrar de novo."),
         ["CharacterSlotsHint"] = ("El servidor oficial tiene cinco.", "The official server allows five.", "Le serveur officiel en autorise cinq.", "O servidor oficial permite cinco."),
         ["RequireZaap"] = ("Descubrir los zaaps", "Discover the zaaps", "Découvrir les zaaps", "Descobrir os zaaps"),
         ["RequireZaapHint"] = ("Hay que visitar un zaap antes de viajar a él.", "A zaap must be visited before travelling to it.", "Il faut visiter un zaap avant d'y voyager.", "É preciso visitar um zaap antes de viajar até ele."),

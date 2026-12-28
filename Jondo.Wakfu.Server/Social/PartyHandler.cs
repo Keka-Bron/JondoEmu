@@ -25,8 +25,7 @@ public sealed class PartyHandler : IAsyncDisposable
     /// <summary>As many as fight together.</summary>
     public const int Most = 6;
 
-    /// <summary>How many companions each one can bring.</summary>
-    private const int MostFollowers = 2;
+    public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 
     private static readonly TimeSpan BetweenNews = TimeSpan.FromSeconds(2);
 
@@ -174,7 +173,7 @@ public sealed class PartyHandler : IAsyncDisposable
         lock (_gate)
         {
             party = _parties.GetValueOrDefault(client) ?? Open(client);
-            if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= MostFollowers || party.Followers.Exists(each => each.Id == id))
+            if (party.Count >= Most || party.Followers.Count(each => each.Owner == client) >= Rules().HeroesTogether || party.Followers.Exists(each => each.Id == id))
                 return FollowerAnswer.FullParty;
             party.Followers.Add((client, id, sheet));
             CompositionChanged(party);
