@@ -47,10 +47,18 @@ internal static class GuildMissionMessages
             list.Add(Mission(m, standings?.GetValueOrDefault(m.Slot) ?? GuildMissions.Standing.None,
                 subscribers?.GetValueOrDefault(m.Slot)));
         }
+#if !JONDO_MODERN_PROTOCOL
         return new(regular, events);
+#else
+        return new(regular);
+#endif
     }
 
     internal static GuildMissionPoolResponse List(GuildMissionPool pool)
-        => new(pool.Missions.Count == 0 && pool.EventMissions.Count == 0 ? new GuildMissionPoolResponseCaseError(new())
+        => new(pool.Missions.Count == 0
+#if !JONDO_MODERN_PROTOCOL
+            && pool.EventMissions.Count == 0
+#endif
+            ? new GuildMissionPoolResponseCaseError(new())
             : new GuildMissionPoolResponseCaseSuccess(new(pool)));
 }

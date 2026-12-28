@@ -66,7 +66,11 @@ public sealed record GuildMissionListenStopRequest() : GameRequest;
 public sealed record GuildMissionListenStopResponse() : GameResponse;
 public sealed record GuildMissionNotificationEvent(int MissionId) : GameEvent;
 public sealed record GuildMissionUpdatedEvent(GuildMission? Mission) : GameEvent;
+#if !JONDO_MODERN_PROTOCOL
 public sealed record GuildMissionPool(IReadOnlyList<GuildMission> Missions, IReadOnlyList<GuildMission> EventMissions);
+#else
+public sealed record GuildMissionPool(IReadOnlyList<GuildMission> Missions);
+#endif
 public sealed record GuildMission(string Uuid, IReadOnlyList<GuildMissionSubscriber> Subscribers,
     int MissionId, GuildMissionObjective? Objective);
 public sealed record GuildMissionSubscriber(bool Connected, string PlayerName, int BreedId, int Level,

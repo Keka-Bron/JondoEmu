@@ -241,7 +241,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("120b0a090801106418fa01200a", Hex(Payload(GuildMissionMessages.Week(week, 250, 10))));
 
             var chosen = week with { Points = 0 };
-            Assert.Equal("120b0a00120508011" + "8fa011a00", Hex(Payload(GuildMissionMessages.Tier(chosen, 250, 0, new([], [])))));
+            Assert.Equal("120b0a00120508011" + "8fa011a00", Hex(Payload(GuildMissionMessages.Tier(chosen, 250, 0, GuildMissionMessages.Pool([])))));
 
             // A change waiting for next week goes in f5.
             var waiting = week with { NextActivityId = 3 };

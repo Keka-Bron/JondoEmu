@@ -29,6 +29,7 @@ namespace Jondo.Unity.Tests.World
             var eventOnly = Assert.Single(GuildMissions.ForPanel(guild.Id, july));
             Assert.Equal(508, eventOnly.MissionId);
             Assert.Equal(512, eventOnly.ObjectiveId);
+#if !JONDO_MODERN_PROTOCOL
             var pool = GuildMissionMessages.Pool([eventOnly]);
             Assert.Empty(pool.Missions);
             Assert.Single(pool.EventMissions);
@@ -36,6 +37,7 @@ namespace Jondo.Unity.Tests.World
             var success = ProtoMessage.Parse(reply.Fields.Single(f => f.FieldNumber == 1).BytesValue);
             var block = ProtoMessage.Parse(success.Fields.Single(f => f.FieldNumber == 1).BytesValue);
             Assert.Equal(4, Assert.Single(block.Fields).FieldNumber);
+#endif
             GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), july);
             Assert.Equal(12, GuildMissions.Of(guild.Id, july).Count);
             Assert.Equal(13, GuildMissions.ForPanel(guild.Id, july).Count);
@@ -151,7 +153,7 @@ namespace Jondo.Unity.Tests.World
             if (GuildMissions.All.Count == 0) return;   // no client data
             var guild = GuildStore.Create(7101, "Encargados", 165, 8, 16744448, 9476018);
             Assert.Empty(GuildMissions.Of(guild.Id, ThisWeek));
-            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([], [])))));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(GuildMissionMessages.Pool([])))));
 
             var week = GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), ThisWeek);
             var missions = GuildMissions.Of(guild.Id, ThisWeek);
