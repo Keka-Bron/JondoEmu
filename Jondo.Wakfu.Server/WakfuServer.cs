@@ -315,6 +315,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             if (!deaths.IsDead(client))
                 await pets.RideAgainAsync(client);
         };
+        deaths.Stands = pets.RideAgainAsync;
+        world.Arrivals.Add(client => deaths.IsDead(client) ? Task.CompletedTask : pets.RideAgainAsync(client)); // back at the statue
         _fights.IsDead = deaths.IsDead;
         var consumables = new Consumables(_items, _quests, _states, log) { IsDead = deaths.IsDead };
         consumables.AddTo(_handlers);
