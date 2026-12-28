@@ -131,7 +131,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         Belongings? belongings = items.Of(hero);
         CharacterBuilds builds = items.BuildsOf(hero, belongings);
         await items.SendOutfitsAsync(client, [hero]);
-        CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id), Scores = ScoresOf(hero.Id) };
+        CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id, LevelOf(hero)), Scores = ScoresOf(hero.Id) };
         sheet = sheet with { Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet };
         await client.SendAsync(new HeroInformation(InformationOf(sheet, builds)));
     }

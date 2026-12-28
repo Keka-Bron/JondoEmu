@@ -133,6 +133,27 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void An_early_wild_estate_invitation_is_withdrawn_only_before_any_progress()
+    {
+        if (MapTests.Client is null)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Maloren", 8, [1, 2], new Place(House, 0, 0, 0)))!.Id;
+        QuestLog log = new();
+        log.Started[1612] = log.Started[Meeting] = 1;
+        log.Followed.UnionWith([1612, Meeting]);
+        _store.Storage.Quests.Save(id, log);
+        _server.Parts.Quests.SheetOf(id, 50);
+        Assert.Contains(1612, _store.Storage.Quests.Of(id).Followed);
+        _server.Parts.Quests.SheetOf(id, 7);
+        Assert.Equal([Meeting], _store.Storage.Quests.Of(id).Followed);
+        log.Goals.Add(3012);
+        _store.Storage.Quests.Save(id, log);
+        _server.Parts.Quests.SheetOf(id, 7);
+        Assert.Contains(3012, _store.Storage.Quests.Of(id).Goals);
+        Assert.Contains(1612, _store.Storage.Quests.Of(id).Started.Keys);
+    }
+
+    [Fact]
     public void Things_of_the_world_say_which_goals_they_are_for()
     {
         var step = new ActivableStep(ActivableEffect.Script, "IsAchievementRunning(12) and !IsAchievementObjectiveComplete(34) and not  IsAchievementObjectiveComplete(56) and IsAchievementObjectiveComplete(78)", []);
