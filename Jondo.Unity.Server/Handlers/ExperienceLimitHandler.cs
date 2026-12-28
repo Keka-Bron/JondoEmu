@@ -20,25 +20,26 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The kts: the limit is stored and the client told it, as the real server does.</summary>
         public static Task SetAsync(GameSession session, int percentage)
         {
-            return session.SendAsync(Settings(ExperienceLimit.Set(session.CharacterId, percentage),
-                                              CombatExperience.BonusPercent(session.State)));
+            return session.SendAsync(Settings(ExperienceLimit.Set(session.CharacterId, percentage), session.State));
         }
 
         /// <summary>
-        /// The hox again when what he wears changed his experience bonus: the Dofus de la Fuente
-        /// put on or taken off. The client's tooltips and sheet read the bonus from it alone.
+        /// The hox again when his experience bonus changed: the Dofus de la Fuente put on or taken
+        /// off, or a higher character of his account caught up. The client's tooltips and sheet read
+        /// the bonus from it alone.
         /// </summary>
         public static async Task BonusChangedAsync(GameSession session, int before)
         {
             int now = CombatExperience.BonusPercent(session.State);
             if (now == before) return;
-            await session.SendAsync(Settings(ExperienceLimit.Of(session.CharacterId), now));
+            await session.SendAsync(Settings(ExperienceLimit.Of(session.CharacterId), session.State));
             Program.LogDebug($"[Experience] Bonus {before} % -> {now} % for character {session.CharacterId}.");
         }
 
         /// <summary>
-        /// f2 − 100 of the hox, which the client keeps beside the experience bonus (eet +536). It is 5
-        /// in every capture too; what it is, nothing in the client's tooltip says.
+        /// f2 − 100 of the hox, which the client keeps beside the experience bonus (eet +536) and its
+        /// achievement windows multiply by (epl.basa). It is 5 in every capture of an account's highest
+        /// character, and doubles with the first when he has one above him (210 and 210).
         /// </summary>
         private const int SecondBonusPercent = 5;
 
@@ -47,8 +48,9 @@ namespace Jondo.Unity.Server.Handlers
         /// <see cref="CombatExperience.BonusPercent"/>, which the fights, quests and achievements
         /// pay), 100 + the other bonus in f2, and his limit in f4.
         /// </summary>
-        internal static ServerExperienceModifierEvent Settings(int limit, int bonus = CombatExperience.CharacterBonusPercent)
-            => new(ExperienceLimit.Full + bonus, ExperienceLimit.Full + SecondBonusPercent, limit);
+        internal static ServerExperienceModifierEvent Settings(int limit, SessionState state)
+            => new(ExperienceLimit.Full + CombatExperience.BonusPercent(state),
+                   (ExperienceLimit.Full + SecondBonusPercent) * SecondaryCharacters.Multiplier(state), limit);
 
     }
 }

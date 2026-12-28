@@ -21,6 +21,12 @@ namespace Jondo.Unity.Server
         }
         public string CharacterName { get; set; } = "";
         public int CharacterLevel { get; set; } = 1;
+
+        /// <summary>
+        /// The levels of the other characters of his account on his server, by character: those above
+        /// him multiply his experience (<see cref="Managers.SecondaryCharacters"/>).
+        /// </summary>
+        public Dictionary<long, int> AccountLevels { get; set; } = new();
         public int Breed { get; set; }
         public int Sex { get; set; }
         internal long BallotinPartner { get; set; }

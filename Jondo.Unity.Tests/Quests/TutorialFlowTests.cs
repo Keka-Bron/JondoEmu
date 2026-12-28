@@ -129,6 +129,10 @@ public sealed class TutorialFlowTests
             int[] set = [10784, 10785, 10794, 10797, 10798, 10799, 10800, 10801];
             Assert.Equal(set.Skip(walk ? 1 : 0), exit.OfType<ObjectAddedEvent>().Select(e => e.Object.Item.Gid));
             Assert.All(set, gid => Assert.Equal(1, Equipment.HowMany(session, gid)));
+            // The weight with the items, not on the next connection.
+            var weight = Assert.Single(exit.OfType<InventoryWeightEvent>());
+            Assert.Equal(ConnectionProtocol.Carried(session.State), weight.InventoryWeight);
+            Assert.InRange(exit.IndexOf(weight), exit.FindLastIndex(m => m is ObjectAddedEvent), exit.FindIndex(m => m is MapCurrentEvent));
             Assert.False(NpcHandler.IsDialogueOpen);
             Assert.Equal(walk ? 1 : 0, exit.OfType<DialogLeaveEvent>().Count());
             Assert.Contains(new MapCurrentEvent(Destination), exit);

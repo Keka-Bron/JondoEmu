@@ -748,7 +748,8 @@ namespace Jondo.Unity.Server.Managers
             return await GrantWithEffectsAsync(session, gid, 1, effects) != null;
         }
 
-        private static async Task<HavenBagStore.StoredItem?> GrantWithEffectsAsync(GameSession session,
+        /// <summary>The same, with the effects the item already carries (one picked up off the ground).</summary>
+        internal static async Task<HavenBagStore.StoredItem?> GrantWithEffectsAsync(GameSession session,
             int gid, int quantity, string effects)
         {
             // Onto the bag's stack of the same thing, as the loot goes (DatabaseManager.AddItemsToInventory):

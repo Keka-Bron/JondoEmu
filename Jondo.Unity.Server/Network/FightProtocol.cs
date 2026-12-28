@@ -1753,6 +1753,12 @@ namespace Jondo.Unity.Server.Network
             public long Xp { get; set; }
             public long XpGained { get; set; }
 
+            /// <summary>
+            /// What the higher characters of his account multiplied it by
+            /// (<see cref="Jondo.Unity.Server.Managers.SecondaryCharacters"/>), which the end screen shows beside it.
+            /// </summary>
+            public int ExperienceMultiplier { get; set; } = 1;
+
             /// <summary>What the lineage he follows took from the fight (a Beliade's), or null.</summary>
             public Jondo.Unity.Protocol.Game.FightLineageExperienceData Lineage { get; set; }
 
@@ -1860,7 +1866,7 @@ namespace Jondo.Unity.Server.Network
                     var experiencia = Pb.New()
                         .VarIfNotZero(1, result.XpGained)
                         .Var(2, ExperienceTable.NextLevelFloor(result.Level))
-                        .Var(3, 1)
+                        .Var(3, result.ExperienceMultiplier)
                         .Var(4, 1)
                         .Var(5, result.Xp)
                         .Var(6, ExperienceTable.LevelFloor(result.Level))

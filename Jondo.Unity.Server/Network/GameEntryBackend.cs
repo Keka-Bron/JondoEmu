@@ -196,6 +196,9 @@ internal sealed class GameEntryBackend : IGameEntryBackend
     {
         await MutationHandler.UpdateMapMutationAsync(session);
         await MapInformationService.Live.SendAsync(session, character);
+#if !JONDO_MODERN_PROTOCOL
+        await GroundItemHandler.ShowAsync(session);
+#endif
     }
 
     public Task<bool> TryNeighbourViewAsync(GameSession session, int mapId) => OpenWorldView.RequestAsync(session, mapId);

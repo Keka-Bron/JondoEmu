@@ -1138,6 +1138,61 @@
       "defaultOneofs": {},
       "kind": "request"
     },
+    "iur": {
+      "name": "ObjectDropRequest",
+      "fields": {
+        "frks": "Object"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "itl": {
+      "name": "ObjectGroundAddedEvent",
+      "fields": {
+        "frff": "Object"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "iux": {
+      "name": "ObjectGroundRemovedEvent",
+      "fields": {
+        "frlx": "CellId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "ite": {
+      "name": "ObjectsGroundListEvent",
+      "fields": {
+        "frdv": "Objects"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "lft": {
+      "name": "ObjectOnGround",
+      "fields": {
+        "gase": "Gid",
+        "gasf": "CellId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {}
+    },
     "iuw": {
       "name": "ObjectDeleteRequest",
       "fields": {

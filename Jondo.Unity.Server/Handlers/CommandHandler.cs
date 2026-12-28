@@ -713,6 +713,7 @@ namespace Jondo.Unity.Server.Handlers
             int oldLevel = GameState.CharacterLevel;
             var before = Spells(oldLevel);
 
+            int bonusBefore = CombatExperience.BonusPercent(session.State);
             GameState.CharacterLevel = newLevel;
 
             // The level-up window, with the target level. It goes BEFORE the new characteristics
@@ -723,6 +724,7 @@ namespace Jondo.Unity.Server.Handlers
             if (newLevel != oldLevel)
             {
                 await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
+                await SecondaryCharacters.LevelChangedAsync(session, bonusBefore);
             }
 
             // Experience is only touched if there is a table to put it where it belongs: without it

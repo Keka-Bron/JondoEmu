@@ -2498,6 +2498,7 @@ namespace Jondo.Unity.Server.Managers
                     await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                         InfoMessages.ItemGained, ["1", item.ToString(CultureInfo.InvariantCulture)]));
             }
+            await InventoryMessages.WeighOwedAsync(session);
 
             foreach (int questId in tutorial.Quests)
                 await Achievements.AfterQuestAsync(session, questId);

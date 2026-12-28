@@ -95,9 +95,12 @@ namespace Jondo.Unity.Server.Managers
         /// 2967 has no characteristic of its own (Effects: characteristic 0), so the client cannot
         /// reckon it: the server puts it into that one figure. With the Dofus de la Fuente the hox
         /// says 110 and a fight pays × 1.10, not × 1.05 × 1.05. A capture's level 200 character
-        /// had 110 where every other had 105 (RewardFormula): the figure is the character's.
+        /// had 110 % (x2.1) where every other had 5 (RewardFormula): the second character of his account.
+        /// The higher characters of his account multiply the whole of it (<see cref="SecondaryCharacters"/>):
+        /// a captured level 1 beside a level 173 has 210 in the hox, 2 x 105.
         /// </remarks>
-        public static int BonusPercent(SessionState state) => CharacterBonusPercent + ItemBonusPercent(state);
+        public static int BonusPercent(SessionState state)
+            => (100 + CharacterBonusPercent + ItemBonusPercent(state)) * SecondaryCharacters.Multiplier(state) - 100;
 
         /// <summary>Whether a character's alliance holds the prism of the subarea of a map.</summary>
         public static bool FightsUnderOwnPrism(long characterId, long mapId)

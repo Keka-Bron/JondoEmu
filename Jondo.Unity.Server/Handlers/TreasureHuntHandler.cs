@@ -477,7 +477,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         // This event has no step reward row. DPLN reports 2,625,000 at 200.
                         // Inferred lower brackets use the same scale on the chart level.
-                        long experience = PirateExperience(chart);
+                        long experience = SecondaryCharacters.WithMultiplier(PirateExperience(chart), SessionContext.State);
                         await CharacterRewards.GiveExperienceAsync(stream, experience, limited: true);
                         Console.WriteLine($"[Hunts] Pirate chart {chart.Id} pays {experience} experience.");
                     }
