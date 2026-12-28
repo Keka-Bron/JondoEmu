@@ -33,6 +33,16 @@ Les deux branches ont passé 392 tests ciblés de progression, de combat et de g
 
 La durée exacte des exercices et des trappes ainsi que la composition de certaines embuscades restent à comparer au serveur officiel. Il reste à rejouer la récompense Arcade en équipe, les listes complètes du Disciple puis le dernier retour à Goultard. Les essais ne couvrent pas tous les contrats de tous les grades.
 
+## Dojo de Rii en groupe de trois — 28 décembre
+
+Le groupe comprend Alizane, Belliane et Liorane. Les deux reprises utilisent des copies locales distinctes pour vérifier le début et la fin des leçons.
+
+- Après le dialogue 13258, Alizane combat seule. Les zones de placement sont visibles. La victoire valide l’objectif 10574 dans les trois journaux.
+- Pour la dernière leçon, les deux héros reprennent le même état initial qu’Alizane après les six premières leçons. Le combat reste individuel. Trois notifications apparaissent à la victoire. Les trois journaux enregistrent les objectifs 10611 et 10616, la fin de la quête 5143 et 1 154 XP par personnage.
+- Le test automatisé vérifie aussi qu’une défaite ne valide aucun objectif de placement. Les six victoires suivantes y sont simulées par les actions de fin de combat.
+
+Le PTS a reçu le correctif à 11 h 43. Le contrôle suivant a confirmé la disponibilité du service et les empreintes du serveur et des PNJ. Les essais visuels ont eu lieu sur la version locale destinée au PTS.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
