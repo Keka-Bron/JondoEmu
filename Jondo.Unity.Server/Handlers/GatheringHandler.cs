@@ -432,21 +432,7 @@ namespace Jondo.Unity.Server.Handlers
                 long total = 0;
                 if (teaches)
                 {
-                    subeNivel = SessionContext.State.AddJobExperience(resource.JobId, awardXp, out total, out nivel);
-                    var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
-                    long saved = DatabaseManager.SaveJobExperience(accountId, serverId, resource.JobId, total, allowDecrease: false);
-                    if (saved > total)
-                    {
-                        int newLevel = JobExperience.LevelOf(saved);
-                        subeNivel |= newLevel > nivel;
-                        nivel = newLevel;
-                        total = saved;
-                        SessionContext.State.Jobs[resource.JobId] = new JobExperience.Progress
-                        {
-                            JobId = resource.JobId,
-                            Experience = total,
-                        };
-                    }
+                    subeNivel = WorkshopHandler.EarnJobExperience(session, resource.JobId, awardXp, out total, out nivel);
                 }
 
                 // The new level goes before the experience, as the wheat that took the farmer to

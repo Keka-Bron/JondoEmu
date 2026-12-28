@@ -120,6 +120,8 @@ namespace Jondo.Unity.Tests.Economy
         [Fact]
         public void A_bench_makes_a_recipe_only_with_exactly_its_ingredients()
         {
+            // Beside the real ones: alone, whoever comes next would take it for the whole catalogue.
+            if (RecipeManager.Count == 0) RecipeManager.Initialize();
             RecipeManager.Declare(new RecipeDefinition { ResultId = 19622, ResultLevel = 1, JobId = 16, SkillId = 12 },
                 new RecipeIngredient(289, 1), new RecipeIngredient(303, 1), new RecipeIngredient(312, 1),
                 new RecipeIngredient(421, 1), new RecipeIngredient(1782, 1));

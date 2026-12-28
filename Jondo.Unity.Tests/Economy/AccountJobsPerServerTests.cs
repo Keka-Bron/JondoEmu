@@ -132,6 +132,28 @@ public sealed class AccountJobsPerServerTests
         }
     }
 
+    [Fact]
+    public async Task What_two_characters_of_an_account_earn_at_once_is_added_up()
+    {
+        const long account = 8_995_100_020, map = 990_100_811;
+        const int server = 913, job = 28, times = 25;
+        CleanAccountJobs(account);
+        try
+        {
+            await using var one = await ClientPipe.OpenAsync(account, account + 1, map, "Job-One", serverId: server);
+            await using var other = await ClientPipe.OpenAsync(account, account + 2, map, "Job-Other", serverId: server);
+            await Task.WhenAll(new[] { one, other }.Select(who => Task.Run(() =>
+            {
+                for (int i = 0; i < times; i++) WorkshopHandler.EarnJobExperience(who.Session, job, 10, out _, out _);
+            })));
+            Assert.Equal(2 * times * 10, DatabaseManager.LoadJobExperience(account, server)[job]);
+        }
+        finally
+        {
+            CleanAccountJobs(account);
+        }
+    }
+
     private static void CleanAccountJobs(params long[] accounts)
     {
         DatabaseManager.EnsureProgressionTables();

@@ -67,6 +67,12 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
         foreach (long id in _characters) DatabaseManager.DeleteCharacter(id, _account);
     }
 
+    private Dictionary<int, long> AccountJobs()
+    {
+        var (account, server) = WorkshopHandler.JobOwnerOf(_pipe.Session);
+        return DatabaseManager.LoadJobExperience(account, server);
+    }
+
     [Fact]
     public async Task Off_by_default_nobody_gathers_and_the_heroes_follow_as_ever()
     {
@@ -111,12 +117,13 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
         foreach (var hero in new[] { first, second })
         {
             Assert.Single(DatabaseManager.LoadInventory(hero.CharacterId));
-            Assert.NotEmpty(DatabaseManager.LoadJobExperience(hero.CharacterId));
         }
         Assert.Empty(DatabaseManager.LoadInventory(_master));
-        Assert.Empty(DatabaseManager.LoadJobExperience(_master));
+        // The professions are the account's: what either earns, all of them have.
+        Assert.NotEmpty(AccountJobs());
 
-        // His client sees both gestures, by their makers, and none of what they earned nor an end it would take for his own.
+        // His client sees both gestures, by their makers, and none of the items they earned nor an end it would take for
+        // his own. The experience it does see: the profession is his too.
         Assert.Equal(new[] { first.CharacterId, second.CharacterId }.Order(),
             _seen.Events.OfType<InteractiveUsedEvent>().Select(e => e.EntityId).Order());
         foreach (int element in accepted)
@@ -124,8 +131,8 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
             Assert.DoesNotContain(InteractiveUseMessages.Ended(element), _seen.Events);
             Assert.Contains(new StatedElementUpdatedEvent(new(element, Of(element).Cell, (int)ResourceState.Depleted, false)), _seen.Events);
         }
-        Assert.DoesNotContain(_seen.Events, e => e is ObjectAddedEvent or ObjectQuantityEvent or ObtainedItemEvent
-            or InventoryWeightEvent or JobExperiencesUpdateEvent or JobLevelUpEvent);
+        Assert.DoesNotContain(_seen.Events, e => e is ObjectAddedEvent or ObjectQuantityEvent or ObtainedItemEvent);
+        Assert.Contains(_seen.Events, e => e is JobExperiencesUpdateEvent);
 
         // And, with nothing more to gather, back beside him.
         await Until(() => new[] { first, second }.All(hero => MapGeometry.Distance(_pipe.Session.State.CellId, hero.State.CellId) <= 4));
@@ -235,7 +242,7 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
         // Not an empty bag: one taken in hand is given what every character starts with.
         Assert.DoesNotContain(DatabaseManager.LoadInventory(heroId), item => item.ItemId == Of(element).ItemId);
         // A switch saves the job he came with, and no more.
-        Assert.All(DatabaseManager.LoadJobExperience(heroId), job => Assert.Equal(Jobs.Floor(200), job.Value));
+        Assert.All(AccountJobs(), job => Assert.Equal(Jobs.Floor(200), job.Value));
         Assert.Null(hero.State.Harvest);
         if (interruption == "fight") await EndFight();
     }
