@@ -313,6 +313,10 @@ public sealed partial class FightHandler(
             return;
         }
 
+        // In a room whose cells of the game are known the fight is on the ground around them.
+        Placement? placement = null;
+        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut) is { } own && own.At(character.Place.X, character.Place.Y) is not null)
+            (arena, placement) = (own, known);
         if (!monsters.Take(group))
             return;
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
@@ -329,7 +333,7 @@ public sealed partial class FightHandler(
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
-            clock, EndAsync, startsInPlace: starts is not null)
+            clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 Against = group, DungeonRun = run });
     }

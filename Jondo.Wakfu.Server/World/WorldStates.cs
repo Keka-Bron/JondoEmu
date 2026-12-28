@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.World;
@@ -21,6 +22,24 @@ public sealed class WorldStates(Population population)
     /// <summary>How deep effects are followed inside others.</summary>
     private const int Deepest = 6;
 
+    /// <summary>
+    /// The effects of a state that only say something of its holder: an empty one, those that add to a characteristic and
+    /// those of the work (classes fbT, fbf, fbc and fbM of the client). The client is told of them as of effects of the
+    /// state: its window of states is made of them, and shows nothing of a state that comes alone (bke.w, bmL.dww).
+    /// </summary>
+    private static readonly HashSet<int> Shown =
+    [
+        400, 20, 26, 31, 33, 38, 39, 41, 43, 46, 70, 71, 80, 82, 83, 84, 85, 120, 122, 123, 124, 125, 126, 127, 149, 150, 151, 160, 162, 166,
+        171, 173, 175, 177, 180, 183, 184, 185, 191, 193, 235, 236, 819, 875, 918, 988, 991, 1010, 1050, 1051, 1052, 1053, 1054, 1055, 1067,
+        1085, 1087, 1090, 1095, 2000, 2001, 2002, 2003, 2004, 2006, 2007, 2008,
+    ];
+
+    /// <summary>How the states that last beyond a connection are named among the traits of a character.</summary>
+    private const string Lasting = "state:";
+
+    /// <summary>Where the states from items are written down until they end; without it they go with the connection.</summary>
+    public IWakfuTraits? Traits { get; set; }
+
     private long _lastUid = 1L << 40;                    // far from those of the fights
 
     public TimeProvider Clock { get; init; } = TimeProvider.System;
@@ -31,7 +50,11 @@ public sealed class WorldStates(Population population)
     public Func<WakfuConnection, string, bool> Holds { get; set; } = (_, _) => true;
 
     /// <param name="putBy">The row of the client's table of effects that puts it.</param>
-    public async Task PutAsync(WakfuConnection client, int state, int putBy, int level = 1)
+    /// <param name="keeps">Whether it is still there for who goes and comes back, as what has been drunk or eaten.</param>
+    public async Task PutAsync(WakfuConnection client, int state, int putBy, int level = 1, bool keeps = false) =>
+        await PutAsync(client, state, putBy, level, keeps, null);
+
+    private async Task PutAsync(WakfuConnection client, int state, int putBy, int level, bool keeps, TimeSpan? left)
     {
         if (client.Character is not { } character || Spells?.State(state) is not { } known)
             return;
@@ -39,7 +62,7 @@ public sealed class WorldStates(Population population)
         if (known.IsInstant)
         {
             foreach (SpellEffect each in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(each => each.IsAt(level)))
-                await DoAsync(client, each, level);
+                await DoAsync(client, each, level, keeps);
             return;
         }
 
@@ -63,12 +86,44 @@ public sealed class WorldStates(Population population)
             properties.Add((int)each.Values[0].Base);
         }
 
+        foreach (SpellEffect each in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(each => Shown.Contains(each.Action) && !each.Waits && each.IsAt(level) && Holds(client, each.Criterion)))
+        {
+            WorldEffect more = Told(each.Action, each.Id, each.Values.Count > 0 ? each.Values[0].Whole(level) : 0);
+            effects.Add(more with { Effect = more.Effect with { Stays = true, Origin = (EffectOrigin.State, whole) } });
+        }
+
         var put = new WorldState(state, level, effects, properties);
         client.States[state] = put;
         foreach (WorldEffect effect in effects)
             await TellAsync(client, effect);
         if (known.SecondsAt(level) is > 0 and var seconds)
-            _ = EndLaterAsync(client, put, TimeSpan.FromSeconds(seconds));
+        {
+            TimeSpan time = left ?? TimeSpan.FromSeconds(seconds);
+            if (keeps)
+                Traits?.Set(character.Id, $"{Lasting}{state}:{putBy}:{level}", (Clock.GetUtcNow() + time).ToUnixTimeMilliseconds());
+            _ = EndLaterAsync(client, put, time);
+        }
+    }
+
+    /// <summary>
+    /// Somebody is in a world: it gets back what it had when it left and has not ended. What it has had since it came in
+    /// its client keeps from world to world, and telling it again would have it announced again.
+    /// </summary>
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return;
+        foreach (var (name, until) in Traits?.Starting(character.Id, Lasting) ?? new Dictionary<string, long>())
+        {
+            string[] parts = name[Lasting.Length..].Split(':');
+            if (parts.Length != 3 || !int.TryParse(parts[0], out int state) || !int.TryParse(parts[1], out int putBy) || !int.TryParse(parts[2], out int level))
+                continue;
+            TimeSpan left = DateTimeOffset.FromUnixTimeMilliseconds(until) - Clock.GetUtcNow();
+            if (left <= TimeSpan.Zero)
+                Traits!.Forget(character.Id, name);
+            else if (!client.States.ContainsKey(state))
+                await PutAsync(client, state, putBy, level, true, left);
+        }
     }
 
     private async Task EndLaterAsync(WakfuConnection client, WorldState put, TimeSpan time)
@@ -101,7 +156,7 @@ public sealed class WorldStates(Population population)
         || each.Action == EffectAction.PutState && Spells?.State((int)each.Values[0].Base) is { IsInstant: true } brief && brief.Effects.Select(Spells.Effect).OfType<SpellEffect>().Any(inner => Ends(inner, state))));
 
     /// <summary>Carries out on somebody what an item, or a state that does not stay, does in the world.</summary>
-    public async Task DoAsync(WakfuConnection client, SpellEffect effect, int level)
+    public async Task DoAsync(WakfuConnection client, SpellEffect effect, int level, bool keeps = false)
     {
         if (client.Character is not { } character)
             return;
@@ -109,7 +164,7 @@ public sealed class WorldStates(Population population)
             switch (each.Action)
             {
                 case EffectAction.PutState when each.Values.Count > 0:
-                    await PutAsync(client, (int)each.Values[0].Base, each.Id, each.Values.Count > 1 ? Math.Max(1, each.Values[1].Whole(level)) : 1);
+                    await PutAsync(client, (int)each.Values[0].Base, each.Id, each.Values.Count > 1 ? Math.Max(1, each.Values[1].Whole(level)) : 1, keeps);
                     break;
                 case EffectAction.TakeState when each.Values.Count > 0:
                     await TakeAsync(client, (int)each.Values[0].Base);
@@ -124,6 +179,16 @@ public sealed class WorldStates(Population population)
     }
 
     public async Task TakeAsync(WakfuConnection client, params int[] states)
+    {
+        if (client.Character is { } character && Traits is { } traits)
+            foreach (int state in states)
+                foreach (string name in traits.Starting(character.Id, $"{Lasting}{state}:").Keys)
+                    traits.Forget(character.Id, name);
+        await ShedAsync(client, states);
+    }
+
+    /// <summary>Takes states from what a client shows, such as when it goes on as somebody else: what lasts stays written down.</summary>
+    public async Task ShedAsync(WakfuConnection client, params int[] states)
     {
         foreach (int state in states)
             if (client.States.TryRemove(state, out WorldState? gone) && client.Character is { } character)

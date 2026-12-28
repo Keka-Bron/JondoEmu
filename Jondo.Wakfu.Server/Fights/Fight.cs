@@ -72,7 +72,7 @@ public sealed partial class Fight
 
     public Fight(
         int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
-        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, bool startsInPlace = false)
+        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, bool startsInPlace = false, Placement? placement = null)
     {
         _puzzle = puzzle;
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
@@ -85,6 +85,8 @@ public sealed partial class Fight
         }
         else if (puzzle is not null)
             arena.Share(first, second, CellsToStart);
+        else if (placement is not null && arena.Share(placement) is { } told)
+            (first, second) = told;
         else if (arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), Places()) is { } middles)
             (first, second) = middles;
         Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);

@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
@@ -17,6 +18,27 @@ public sealed partial class Arena
 
     /// <summary>How many pairs of middles are looked at: few enough for the best one not to be always the same.</summary>
     private const int Tries = 24;
+
+    /// <summary>The ground of a fight whose cells are those the game has.</summary>
+    public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null) =>
+        new(placement.Start, maps, centre: placement.Middle, shut: shut);
+
+    /// <summary>Gives each side the cells the game has for it.</summary>
+    /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>
+    public (Cell First, Cell Second)? Share(Placement placement)
+    {
+        Cell[] first = [.. placement.Players.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
+        Cell[] second = [.. placement.Monsters.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
+        if (first.Length == 0 || second.Length == 0)
+            return null;
+        _sides.Clear();
+        foreach (Cell cell in first)
+            _sides[cell] = 0;
+        foreach (Cell cell in second)
+            _sides[cell] = 1;
+        Cell Among(Cell[] side) => side.MinBy(one => side.Sum(other => Distance(one, other)));
+        return (Among(first), Among(second));
+    }
 
     /// <summary>Gives cells to each side, by lot, on ground from which one goes to the other and sees it.</summary>
     /// <param name="cells">How many each side has at the most.</param>

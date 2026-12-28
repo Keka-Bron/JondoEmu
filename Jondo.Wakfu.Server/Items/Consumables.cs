@@ -33,7 +33,7 @@ public sealed class Consumables(ItemHandler items, QuestHandler quests, WorldSta
             return false;
         await client.SendAsync(new InventoryChanges(client.Belongings!.Remove(item.Uid, 1), Announced: false));
         foreach (SpellEffect effect in effects)
-            await states.DoAsync(client, effect, kind.Level);
+            await states.DoAsync(client, effect, kind.Level, keeps: true);
         await quests.UsedItemAsync(client, kind.Id);
         return true;
     }

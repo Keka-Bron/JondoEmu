@@ -907,6 +907,21 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(HeroLeadAnswer.InFight, await AnswerAsync(client, _first));
     }
 
+    /// <summary>The client changes by itself to its first three heroes only: the rest are led from the chat.</summary>
+    [Fact]
+    public async Task A_hero_is_led_from_the_chat_by_its_name()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".hero Nobody").ToArray());
+        await client.WaitForAsync("VicinityChat");
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".HERO tilvena").ToArray());
+        Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());
+        Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, _hero));
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(_hero, Of(Player).Character!.Id);
+    }
+
     [Fact]
     public async Task Those_of_its_party_see_who_leads_and_who_is_a_hero()
     {

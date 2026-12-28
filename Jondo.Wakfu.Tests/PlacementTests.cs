@@ -1,0 +1,84 @@
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>The cells of the game for the sides of a fight, checked one by one against the client's map.</summary>
+public sealed class PlacementTests
+{
+    private static readonly ILookup<long, Placement> _all = Placement.Load(new WakfuSettings().ContentFolder);
+
+    private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+
+    [Fact]
+    public void Every_cell_is_walkable_in_its_room_and_on_the_ground_of_the_fight()
+    {
+        Assert.NotEmpty(_all.SelectMany(each => each));
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        var maps = new WorldMaps(folder);
+        List<string> wrong = [];
+        foreach (Placement placement in _all.SelectMany(each => each))
+        {
+            string name = $"{placement.World}, room {placement.Room}, {placement.Players[0]}";
+            if (dungeons.PlanOf(placement.World) is not { } plan || placement.Room >= plan.Rooms.Count || plan.Rooms[placement.Room].Groups == 0)
+            {
+                wrong.Add($"{name}: no such room with monsters");
+                continue;
+            }
+
+            MonsterArea? area = dungeons.AreasOf(placement.World).FirstOrDefault(each => each.Placement is { } own && own.Players.SequenceEqual(placement.Players));
+            if (area?.Placement is not { } placed)
+            {
+                wrong.Add($"{name}: no group of the dungeon stands on it");
+                continue;
+            }
+
+            (int X, int Y)[] cells = [.. placement.Players, .. placement.Monsters];
+            if (cells.Distinct().Count() != cells.Length)
+                wrong.Add($"{name}: a cell twice");
+            if (placement.Players.Count < 5 || placement.Monsters.Count < 4)
+                wrong.Add($"{name}: too few cells");
+            ILookup<(int, int), short> room = plan.Rooms[placement.Room].Cells.Keys.ToLookup(cell => (cell.X, cell.Y), cell => cell.Altitude);
+            var arena = Arena.Of(placed, maps, (x, y) => plan.GatesAt(x, y).Any());
+            wrong.AddRange(cells.Where(cell => !room[cell].Any()).Select(cell => $"{name}: {cell} is not ground of the room"));
+            // What is in the room and yet not on the ground of the fight is beyond a ledge, or too far.
+            wrong.AddRange(cells.Where(cell => room[cell].Any() && (arena.At(cell.X, cell.Y) is not { } at || !room[cell].Contains(at.Altitude))).Select(cell => $"{name}: {cell} is not reached"));
+        }
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    [Fact]
+    public void Each_side_is_given_the_cells_of_the_game_and_no_others()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        var maps = new WorldMaps(folder);
+        foreach (MonsterArea area in _all.Select(each => each.Key).SelectMany(dungeons.AreasOf).Where(area => area.Placement is not null))
+        {
+            Placement placement = area.Placement!;
+            var arena = Arena.Of(placement, maps);
+            Assert.NotNull(arena.Share(placement));
+            Assert.Equal(placement.Players.Order(), arena.All.Where(cell => arena.SideOf(cell) == 0).Select(cell => (cell.X, cell.Y)).Order());
+            Assert.Equal(placement.Monsters.Order(), arena.All.Where(cell => arena.SideOf(cell) == 1).Select(cell => (cell.X, cell.Y)).Order());
+        }
+    }
+
+    /// <summary>The first room of the Gobballs, as a player saw it was not: whoever comes in by (4, -11) is near its own cells.</summary>
+    [Fact]
+    public void In_the_first_room_of_the_gobballs_the_players_are_by_the_way_in_and_the_monsters_across()
+    {
+        Placement first = _all[1086].First(placement => placement.Room == 0);
+        Assert.All(first.Players, cell => Assert.InRange(cell.Y, -16, -12));
+        Assert.All(first.Monsters, cell => Assert.InRange(cell.Y, -24, -20));
+        if (MapTests.Client is not { } folder)
+            return;
+        MonsterArea area = Load(folder).AreasOf(1086).First(each => each.Room == 0);
+        Assert.InRange(area.Y, -24, -20);
+    }
+}
