@@ -753,7 +753,7 @@ Full workings in **`docs/quests.md`**.
 <!-- wakfu-quest-status:start -->
 ### 📜 Wakfu quests
 
-**52 of 1,465 quests completed (3.5%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**53 of 1,465 quests completed (3.6%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the [game client](docs/qa/wakfu-astrub-pts-fr.md). Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -764,7 +764,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Astrub - Plains | `██████████` **100%** | 5/5 |
 | Astrub - Prologue | `█████░░░░░` **50%** | 5/10 |
 | Astrub - Secondary Quests | `████░░░░░░` **44.4%** | 4/9 |
-| Astrub - Sewers | `████████░░` **80%** | 4/5 |
+| Astrub - Sewers | `██████████` **100%** | 5/5 |
 | Boss Hunt [006-020] | `███░░░░░░░` **25%** | 1/4 |
 | Boss Hunt [021-035] | `███░░░░░░░` **33.3%** | 1/3 |
 | Celestial Island of Rii | `█████████░` **88.9%** | 8/9 |
@@ -773,7 +773,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Nations - Chapter 1 | `███░░░░░░░` **33.3%** | 3/9 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
-| **All quests** | **3.5%** | **52/1465** |
+| **All quests** | **3.6%** | **53/1465** |
 
 <details>
 <summary>Show the 168 remaining areas and categories with no recorded completion</summary>
@@ -965,7 +965,7 @@ Group [Quest.All](Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` set a
 | Astrub - Plains | 2138, 2143, 2144, 2145, 2146 |
 | Astrub - Prologue | 2165, 2166, 2170, 5568, 5569 |
 | Astrub - Secondary Quests | 1721, 2160, 2161, 2162 |
-| Astrub - Sewers | 2147, 2149, 2150, 2151 |
+| Astrub - Sewers | 2139, 2147, 2149, 2150, 2151 |
 | Boss Hunt [006-020] | 4142 |
 | Boss Hunt [021-035] | 4144 |
 | Celestial Island of Rii | 5143, 5145, 5146, 5155, 5156, 5160, 5161, 5163 |
