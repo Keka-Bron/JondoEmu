@@ -408,7 +408,9 @@ public sealed class FightEdgesTests : IAsyncLifetime
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
             end.AddRange(await UpToAsync(client, "PlayedTime"));
             Assert.Contains(end, each => each.Name == "FightEnd");
-            Assert.DoesNotContain(end, each => each.Name is "ActorDespawn" or "ActorSpawn");
+            // Others may come into sight or go out of it: the player is where the fight has left it.
+            bool IsOfThem(byte[] body) => group.Monsters.Any(monster => body.AsSpan().IndexOf(new WireWriter().Long(monster.Id).ToArray()) >= 0);
+            Assert.DoesNotContain(end, each => each.Name is "ActorDespawn" or "ActorSpawn" && IsOfThem(each.Body));
 
             await client.SayAsync("FightLeft", WorldChannel, []);
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);

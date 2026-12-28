@@ -89,6 +89,14 @@ public sealed record Deed
     public int Rounds { get; init; }
     public long Damage { get; init; }
 
+    /// <summary>The states of the client the monsters and the player come in to that fight, and whether only a blow from behind wins it.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
+    public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
+    public bool FromBehind { get; init; }
+
+    /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
+
     /// <summary>What happens when that fight is over: once it is won, or whatever comes of it.</summary>
     public Deed? Won { get; init; }
     public Deed? Lost { get; init; }
@@ -458,7 +466,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
 
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage), AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 

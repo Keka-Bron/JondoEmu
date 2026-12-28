@@ -402,19 +402,29 @@ public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : F
     }
 }
 
+/// <summary>A fighter looks another way, without doing anything else.</summary>
+public sealed record FighterTurned(int FightId, int Number, long FighterId, int Direction) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Byte(Direction);
+    }
+}
+
 /// <summary>A fighter walks; the first cell is where it was.</summary>
 public sealed record FighterMove(int FightId, int Number, long FighterId, int Direction, IReadOnlyList<Cell> Path)
     : FightAction(FightId, Number)
 {
-    private const int Walking = 0, ThroughGate = 3;
+    /// <summary>Step by step; from one hour of a dial to another, going and coming in the client's drawing; from one portal to another.</summary>
+    public const int Walking = 0, OnDial = 2, ThroughGate = 3;
 
-    /// <summary>From one portal to another, with nothing between.</summary>
-    public bool ByGate { get; init; }
+    public int Way { get; init; } = Walking;
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(Direction).Byte(ByGate ? ThroughGate : Walking); // the way first: in the place of the other, half of them are a jump
+        writer.Long(FighterId).Byte(Direction).Byte(Way); // the way first: in the place of the other, half of them are a jump
         foreach (Cell cell in Path)
             cell.Write(writer);
     }

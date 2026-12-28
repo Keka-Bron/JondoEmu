@@ -73,6 +73,12 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 
     public bool IsLowered { get; init; }
 
+    /// <summary>How many cells its body takes on each side of its own; those that are not big take just that one.</summary>
+    public int Radius { get; init; }
+
+    /// <summary>How tall it is, in the steps of the ground: it says how far it sees over things, and is seen.</summary>
+    public int Height { get; init; } = 6;
+
     public bool Female { get; init; }
 
     public int Health { get; init; }
@@ -123,7 +129,7 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 public static class FightProperty
 {
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
-        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
+        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
 
     public const int CanBeCaptured = 40, CannotBeCaptured = 28;
 
@@ -149,6 +155,24 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public Fighter? CarriedBy { get; set; }
     public Cell Cell { get; set; } = cell;
     public int Direction { get; set; }
+
+    public int Radius => Who.Radius;
+
+    /// <summary>Whether its body is on a cell.</summary>
+    public bool Covers(Cell at) => Covers(at.X, at.Y);
+    public bool Covers(int x, int y) => Math.Abs(x - Cell.X) <= Radius && Math.Abs(y - Cell.Y) <= Radius;
+
+    /// <summary>The cells its body takes, or would take somewhere else.</summary>
+    public IEnumerable<(int X, int Y)> Body(Cell at)
+    {
+        for (int x = at.X - Radius; x <= at.X + Radius; x++)
+            for (int y = at.Y - Radius; y <= at.Y + Radius; y++)
+                yield return (x, y);
+    }
+
+    /// <summary>How far it is from a cell or from another: a big body counts from its edge.</summary>
+    public int DistanceTo(Cell at) => Arena.Distance(Cell, at, Radius);
+    public int DistanceTo(Fighter other) => Arena.Distance(Cell, other.Cell, Radius + other.Radius);
 
     /// <summary>Who has called it to the fight; null for those who came by themselves.</summary>
     public Fighter? Summoner { get; init; }

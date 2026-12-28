@@ -110,7 +110,11 @@ public sealed partial class FightHandler(
             return In(client, fight => fight.CallAsync(client, calling));
         };
         handlers["FightActionGroupEnd"] = (client, _) => In(client, fight => fight.ShownAsync(client));
-        handlers["FightDirectionRequest"] = (_, _) => Task.CompletedTask;
+        handlers["FightDirectionRequest"] = (client, body) =>
+        {
+            FightDirectionRequest wanted = FightDirectionRequest.Read(body);
+            return In(client, fight => fight.FaceAsync(client, wanted.FighterId, wanted.Direction));
+        };
     }
 
     /// <summary>Whoever goes together with somebody; its locked fights are open to them.</summary>
@@ -275,7 +279,9 @@ public sealed partial class FightHandler(
         }
 
         // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
-        Arena arena = new Arena[] { new(character.Place, walks.Maps), new(attacked.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        IReadOnlyList<IReadOnlyList<int>>? starts = group.Ordeal.Starts is { Count: > 0 } told ? told : null;
+        Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps) : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps), Arena.Between(attacked.Place, character.Place, walks.Maps) }.MaxBy(each => each.Count)!;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
@@ -289,8 +295,9 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         await BeginAsync(new Fight(
-            Interlocked.Increment(ref _lastId), arena, [challengers.Of(character, client, client.Builds), .. FollowersOf(client)],
-            [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target)], clock, EndAsync)
+            Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. FollowersOf(client)],
+            [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
+            clock, EndAsync, startsInPlace: starts is not null)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 Against = group, DungeonRun = run });
     }
@@ -305,7 +312,9 @@ public sealed partial class FightHandler(
         IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
         foreach (MonsterGroup group in come)
         {
-            (group.After, group.Health, group.Ordeal) = (after, how.Health, how);
+            // Those that the server plays only know how to hit.
+            Ordeal asked = client.IsSimulated ? how with { States = null, OwnStates = null, FromBehind = false } : how;
+            (group.After, group.Health, group.Ordeal) = (after, how.Health, asked);
             await AttackAsync(client, group.Monsters[0].Id);
             if (!group.Fighting)
                 await monsters.SendAwayAsync([group]);

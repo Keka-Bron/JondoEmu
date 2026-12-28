@@ -31,8 +31,9 @@ public sealed partial class Fight
             return false;
         foreach (Challenger who in NextWave(Wave + 1))
         {
-            int Away(Cell cell) => players.Min(player => Arena.Distance(player.Cell, cell));
-            List<Cell> free = [.. Arena.Nearest(players[0].Cell).Where(IsFree)];
+            var arriving = new Fighter(who, 1, players[0].Cell);
+            int Away(Cell cell) => players.Min(player => Arena.Distance(player.Cell, cell, who.Radius));
+            List<Cell> free = [.. Arena.Nearest(players[0].Cell).Where(cell => HasRoom(arriving, cell))];
             if (free.Count == 0)
                 break;
             Cell[] good = [.. free.Where(cell => Arena.SideOf(cell) == 1)];

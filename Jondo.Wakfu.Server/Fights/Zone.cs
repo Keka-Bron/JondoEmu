@@ -22,6 +22,14 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     /// <summary>Whether it would reach a cell from another one.</summary>
     public bool CoversFrom(Cell middle, Cell at) => _cells.Contains((at.X - middle.X + cell.X, at.Y - middle.Y + cell.Y));
 
+    /// <summary>Whether it reaches somebody, by any of the cells of its body, where it is or somewhere else.</summary>
+    public bool Touches(Fighter who) => TouchesFrom(Cell, who, who.Cell);
+    public bool Touches(Fighter who, Cell at) => TouchesFrom(Cell, who, at);
+    public bool TouchesFrom(Cell middle, Fighter who) => TouchesFrom(middle, who, who.Cell);
+
+    private bool TouchesFrom(Cell middle, Fighter who, Cell at) =>
+        who.Radius == 0 ? CoversFrom(middle, at) : who.Body(at).Any(cell => CoversFrom(middle, new Cell(cell.X, cell.Y, at.Altitude)));
+
     /// <summary>The client's number for its kind.</summary>
     public int Type => Row.Kind switch
     {
@@ -39,8 +47,14 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     /// <summary>A portal: whoever stands on it can go on from any other of its side.</summary>
     public bool IsGate => Row.Kind == "GATE";
 
-    /// <summary>Whether nobody can be where it is, as if somebody were.</summary>
-    public bool Blocks => Row.Kind is "WALL" or "FAKE_FIGHTER";
+    /// <summary>What stands there as if it were somebody: a wall, or a thing with a body.</summary>
+    public bool Stands => Row.Kind is "WALL" or "FAKE_FIGHTER";
+
+    /// <summary>Whether nobody can be where it is, and whether nothing is seen through it: its own row says each one (ffs and ffl of the client).</summary>
+    public bool Blocks => Says(Row.Kind == "WALL" ? 2 : 3);
+    public bool Hides => Says(Row.Kind == "WALL" ? 3 : 4);
+
+    private bool Says(int at) => Stands && (Row.Values.Count <= at || Row.Values[at] == 1);
 
     /// <summary>What stands for it where an effect asks for a target: there are states that are put on the ground.</summary>
     public Fighter Body { get; } = new(

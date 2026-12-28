@@ -13,7 +13,7 @@ public sealed partial class Fight
     /// <summary>It plays after who called it, unless the effect says otherwise.</summary>
     internal Fighter? Summon(Fighter caster, SpellEffect effect, Challenger who, Cell cell, int team, int? facing, int after = 1, SummonedAfter from = SummonedAfter.Caster, (int Place, float Main, float Other)? captive = null, Happening? arrival = null)
     {
-        if ((!IsFree(cell) && StandingAt(cell) != caster) || _entering.Contains(who.Breed))
+        if ((!HasRoom(new Fighter(who, team, cell), cell) && StandingAt(cell) != caster) || _entering.Contains(who.Breed))
             return null;
         int slot = _fighters.Count;
         var summon = new Fighter(who with { Id = -(SummonIds | (uint)NextNumber()), Place = who.Place with { X = cell.X, Y = cell.Y, Altitude = cell.Altitude } }, team, cell)

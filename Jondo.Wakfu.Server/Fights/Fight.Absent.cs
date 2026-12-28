@@ -19,7 +19,7 @@ public sealed partial class Fight
     private bool Unattended(Fighter fighter) => _skippingTurn || PlayerOf(fighter) is { } player && IsAbsent(player);
 
     /// <summary>A turn that nobody plays is cut short for those who wait for it; when there are none it lasts its time, and so does whoever is cut off.</summary>
-    private TimeSpan UnplayedTurn => PlayersOf(0).Concat(PlayersOf(1)).Any(player => !IsAbsent(player)) ? AbsentTurn : OneTurn;
+    private TimeSpan UnplayedTurn => PlayersOf(0).Concat(PlayersOf(1)).Any(player => !IsAbsent(player)) ? AbsentTurn : _wholeTurn;
 
     /// <summary>What the current turn was given, whoever has come or gone since.</summary>
     private TimeSpan _turnTime;
@@ -106,8 +106,8 @@ public sealed partial class Fight
         bool own = Mine(client) is not null;
         if (own)
         {
-            (_turnBegan, _turnTime) = (_clock.GetTimestamp(), OneTurn);
-            AfterAsync(OneTurn + Slack, EndTurn);
+            (_turnBegan, _turnTime) = (_clock.GetTimestamp(), _wholeTurn);
+            AfterAsync(_wholeTurn + Slack, EndTurn);
         }
 
         DateTimeOffset at = _clock.GetUtcNow();

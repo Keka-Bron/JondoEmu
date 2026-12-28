@@ -136,10 +136,13 @@ public sealed class FightReturnTests : IAsyncLifetime
         return (end.Long(), end.Int());
     }
 
+    /// <summary>The seconds of those who fight here: half of one for each of their ten points, and thirty more in the first round.</summary>
+    private const int OneTurn = 30 + 5, FirstTurn = OneTurn + 30;
+
     [Theory]
-    [InlineData(false, false, 23)]
-    [InlineData(true, false, 29)]                       // nobody is left to wait: the turn is a whole one
-    [InlineData(true, true, 30)]
+    [InlineData(false, false, FirstTurn - 7)]
+    [InlineData(true, false, FirstTurn - 1)]            // nobody is left to wait: the turn is a whole one
+    [InlineData(true, true, FirstTurn)]
     [InlineData(false, false, 0)]
     public async Task The_return_clock_and_timeline_agree_on_time_left(bool dropActive, bool returnActive, int seconds)
     {
@@ -155,7 +158,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             var other = Side(turn == firstId ? secondId : firstId);
             var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(active));
             await fight.DropAsync(other);
-            _clock.Advance(TimeSpan.FromSeconds(seconds == 0 ? 31 : 6));
+            _clock.Advance(TimeSpan.FromSeconds(seconds == 0 ? FirstTurn + 1 : 6));
             if (dropActive)
                 await fight.DropAsync(active);
             _clock.Advance(TimeSpan.FromSeconds(1));
@@ -246,7 +249,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             await again.WaitForAsync("FightCreationEnd");
             WireReader back = await again.WaitForAsync("FightReturn");
             Assert.Equal((id, (byte)FightStage.Going), (back.Int(), back.Byte()));
-            Assert.InRange(back.Int(), 0, 30);
+            Assert.InRange(back.Int(), 0, FirstTurn);
             back.Long();
             var speed = new WireReader(back.Raw(back.Int()));
             Assert.Equal(SpeedGauge.Full, speed.Int());
@@ -330,7 +333,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             skipped.Who = normal;
             await player.SayAsync("FighterTurnEndRequest", WorldChannel, []);
             await second.WaitForAsync("FighterTurnEnd");
-            Assert.Equal(next, await TurnAsync(first, Fight.TurnTime));
+            Assert.Equal(next, await TurnAsync(first, TimeSpan.FromSeconds(OneTurn)));
             await fight.PassAsync(side);
             Assert.Equal((next, 2), await TurnEndAsync(first));
         }
@@ -391,7 +394,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             // Losing the last outstanding acknowledgement releases the next turn immediately.
             await fight.DropAsync(other);
             Assert.Equal(next, await TurnAsync(played, Fight.AbsentTurn));
-            Assert.Equal((int)Fight.TurnTime.TotalSeconds, await ReturnTimeAsync(other, waiting));
+            Assert.Equal(FirstTurn, await ReturnTimeAsync(other, waiting));
             _clock.Advance(Fight.AbsentTurn + TimeSpan.FromSeconds(1));
             Assert.Equal((InTurn, 1), await TimelineAsync(waiting));
             await waiting.SayAsync("FighterTurnEndRequest", WorldChannel, []);

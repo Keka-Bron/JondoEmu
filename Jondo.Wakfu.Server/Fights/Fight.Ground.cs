@@ -9,7 +9,7 @@ public sealed partial class Fight
     /// <summary>What makes areas act, by the client's numbers.</summary>
     private static class GroundEvent
     {
-        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008;
+        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011;
     }
 
     private readonly List<Zone> _zones = [];
@@ -34,7 +34,7 @@ public sealed partial class Fight
             });
         else
             Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
-        foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Covers(each.Cell)).ToList())
+        foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Touches(each)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
         return zone;
     }
@@ -52,8 +52,10 @@ public sealed partial class Fight
         zone.Body.Gone = true;
         foreach (var attached in zone.Body.Lasting.ToList())
             TakeAway(attached);
-        foreach (Fighter fighter in Holders.ToList())
-            Undo(zone, fighter);
+        // What it has given stays when it goes, unless its row says otherwise (Qx.a and Qv.a of the client); an aura is only itself.
+        if (zone.Carrier is not null || zone.Row.Kind == "AURA" || zone.Row.UndoneBy.Contains(GroundEvent.IsCleared))
+            foreach (Fighter fighter in Holders.ToList())
+                Undo(zone, fighter);
         if (Holders.SelectMany(each => each.Lasting).FirstOrDefault(each => each.Zone == zone) is { } holds)
             TakeAway(holds);
         else if (!told)
@@ -65,7 +67,7 @@ public sealed partial class Fight
 
     private void ResolveGround(Zone zone, Fighter fighter, ReadOnlySpan<int> events, bool alreadyTriggered)
     {
-        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone))
+        if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.Row.SparesAllies && fighter.Team == zone.Caster.Team))
             return;
         bool due = false, undo = false, end = false;
         foreach (int id in events)
@@ -122,7 +124,7 @@ public sealed partial class Fight
             {
                 if (fighter.Cell != arrived || !fighter.Alive || zone.Body.Gone)
                     break;
-                Reach(zone, other, before is { } left && zone.CoversFrom(left, other.Cell), stays: true);
+                Reach(zone, other, before is { } left && zone.TouchesFrom(left, other), stays: true);
             }
         }
 
@@ -131,7 +133,7 @@ public sealed partial class Fight
             if (fighter.Cell != arrived || !fighter.Alive || fighter.Gone)
                 break;
             if (zone.Carrier != fighter)
-                Reach(zone, fighter, before is { } left && zone.Covers(left), stays: false, stops);
+                Reach(zone, fighter, before is { } left && zone.Touches(fighter, left), stays: false, stops);
         }
     }
 
@@ -142,10 +144,10 @@ public sealed partial class Fight
         bool Listens(int id) => zone.Row.SetOffBy.Contains(id) || zone.Row.UndoneBy.Contains(id) || zone.Row.EndedBy.Contains(id);
         if (zone.Carrier == moving || zone.Carrier is not null && zone.Carrier == moving.Carries)
             return _fighters.Any(other => other != moving && other.Alive && !other.Gone
-                && zone.CoversFrom(from, other.Cell) != zone.CoversFrom(to, other.Cell));
+                && zone.TouchesFrom(from, other) != zone.TouchesFrom(to, other));
         // Even an exit-only trap must see the traveller entering its footprint.
-        return zone.Covers(to) ? (Listens(GroundEvent.ComesIn) || Listens(GroundEvent.GoesOut)) && !zone.Covers(from)
-                              : Listens(GroundEvent.GoesOut) && zone.Covers(from);
+        return zone.Touches(moving, to) ? (Listens(GroundEvent.ComesIn) || Listens(GroundEvent.GoesOut)) && !zone.Touches(moving, from)
+                              : Listens(GroundEvent.GoesOut) && zone.Touches(moving, from);
     });
 
     /// <summary>One of the two has moved, and what was in is out, or the other way round.</summary>
@@ -158,7 +160,7 @@ public sealed partial class Fight
                 PickArtifact(zone);
             return;
         }
-        if (!zone.Covers(fighter.Cell))
+        if (!zone.Touches(fighter))
         {
             if (wasIn)
                 Act(zone, fighter, GroundEvent.GoesOut);
@@ -176,19 +178,19 @@ public sealed partial class Fight
     private void StoppedAtCrossing(Fighter fighter, Cell before)
     {
         Cell at = fighter.Cell;
-        foreach (Zone zone in _zones.Where(each => each.Carrier != fighter && each.Covers(at)).ToList())
+        foreach (Zone zone in _zones.Where(each => each.Carrier != fighter && each.Touches(fighter, at)).ToList())
         {
             if (fighter.Cell != at || !fighter.Present)
                 break;
-            bool entered = !zone.Covers(before) && zone.Row.SetOffBy.Contains(GroundEvent.ComesIn);
+            bool entered = !zone.Touches(fighter, before) && zone.Row.SetOffBy.Contains(GroundEvent.ComesIn);
             ResolveGround(zone, fighter, [GroundEvent.StopsIn], entered);
         }
     }
 
     private void StandsAtTurnStart(Fighter fighter)
     {
-        foreach (Zone zone in _zones.Where(each => each.Covers(fighter.Cell)).ToList())
-            if (zone.Covers(fighter.Cell))
+        foreach (Zone zone in _zones.Where(each => each.Touches(fighter)).ToList())
+            if (zone.Touches(fighter))
                 Act(zone, fighter, GroundEvent.TurnStart);
     }
 }
