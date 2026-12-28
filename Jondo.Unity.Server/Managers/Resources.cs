@@ -146,6 +146,8 @@ namespace Jondo.Unity.Server.Managers
             internal Resource Resource { get; } = resource;
             internal long CharacterId { get; } = characterId;
             internal (long, int) Key => Resource.StateKey;
+            /// <summary>The skill instance the click named, to declare the resource again with it.</summary>
+            internal int Instance { get; set; }
         }
 
         public static int Count => _byElement.Count;
