@@ -5986,7 +5986,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             long aQuien = victim?.Id ?? 0;
-            var sharedCasts = Managers.GlobalCasts36.For(fight, spell);
+            var sharedCasts = Managers.SharedCasts.For(fight, spell);
             if (sharedCasts != null && !sharedCasts.Allowed(fight.RoundNumber, caster.TeamId, spell, aQuien))
             {
                 Program.LogDebug($"[Fight] Global cast limit reached for spell {spell} on team {caster.TeamId}.");
