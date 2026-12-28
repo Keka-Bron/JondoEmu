@@ -71,6 +71,8 @@ public sealed class BellaphoneTests
         public void Save(long characterId, Build build) { }
         public void Delete(long characterId, int index) { }
         public void Use(long characterId, int index) { }
+        public int? Before(long characterId) => null;
+        public void Remember(long characterId, int? index) { }
     }
 
     [Fact]

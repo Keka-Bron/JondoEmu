@@ -69,8 +69,12 @@ public sealed partial class Fight
     /// <summary>A player comes with other spells than those it had.</summary>
     public Task RearmAsync(WakfuConnection client, Challenger who) => DoAsync(() =>
     {
-        if (IsPlacing && _fighters.FindIndex(each => each.Id == who.Id && each.Who.Client == client) is >= 0 and var at)
-            _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
+        if (!IsPlacing || _fighters.FindIndex(each => each.Id == who.Id && each.Who.Client == client) is not (>= 0 and var at))
+            return;
+        bool same = _fighters[at].Who.Level == who.Level;
+        _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
+        if (!same)
+            Tell(new FighterLevelNow(Id, who.Id, who.IsLowered ? who.Level : -1));
     });
 
     /// <summary>A state somebody has brought from the world is taken away before the fight begins.</summary>

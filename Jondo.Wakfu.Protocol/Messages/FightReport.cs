@@ -18,6 +18,9 @@ public sealed record FightShare(long Id, int Team, int Breed)
     public long TotalExperience { get; init; }
     public int LevelBefore { get; init; } = 1;
     public int LevelAfter { get; init; } = 1;
+
+    /// <summary>The level it has fought at when its build has a lower one than its own; 0 is its own.</summary>
+    public int LoweredLevel { get; init; }
 }
 
 /// <summary>The sheet the client shows when a fight is over.</summary>
@@ -57,9 +60,12 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
         return share.OwnerId == 0 ? other.Number(3, share.Breed) : other.Number(2, share.OwnerId).Number(3, share.Breed).Message(5, Experience(share));
     }
 
-    private static ProtoWriter Experience(FightShare share) => new ProtoWriter()
-        .Number(1, share.TotalExperience).Number(2, share.Experience).Number(5, share.LevelBefore)
-        .Number(6, share.LevelAfter).Number(8, share.Experience);
+    private static ProtoWriter Experience(FightShare share)
+    {
+        ProtoWriter all = new ProtoWriter()
+            .Number(1, share.TotalExperience).Number(2, share.Experience).Number(5, share.LevelBefore).Number(6, share.LevelAfter);
+        return (share.LoweredLevel > 0 ? all.Number(7, share.LoweredLevel) : all).Number(8, share.Experience);
+    }
 
     private static ProtoWriter Player(FightShare share)
     {

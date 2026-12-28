@@ -8,10 +8,8 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Builds;
 
 /// <summary>Keeps the builds as the players leave them, once it is sure that they can be so.</summary>
-public sealed class BuildHandler(ItemHandler items, Population population, Action<string> log)
+public sealed partial class BuildHandler(ItemHandler items, Population population, Action<string> log)
 {
-    /// <summary>From which level there can be more than one build.</summary>
-    private const int MoreFrom = 50;
     private const int LongestName = 64;
 
     public SpellBook? Spells { get; set; }
@@ -66,10 +64,12 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         int level = Experience.LevelAt(character.Experience);
         Build? known = builds.Find(asked.Sheet.Index);
         BuildSaved result = IsTooLate(client) ? BuildSaved.InFight
-            : asked.Sheet.Index is < 0 or >= CharacterBuilds.Most || (known is null && level < MoreFrom) ? BuildSaved.TooSoon : BuildSaved.Ok;
+            : known is not null ? known.Stays && known.LevelToStay != asked.Sheet.Level ? BuildSaved.FixedLevel : BuildSaved.Ok
+            : !IsOpen(character) ? BuildSaved.TooSoon : asked.Sheet.Index is < 1 or > sbyte.MaxValue || builds.Made >= CharacterBuilds.Most ? BuildSaved.CannotBeMade : BuildSaved.Ok;
         Task RefuseAsync(BuildSaved why) => client.SendAsync(NowOf(character, level, known ?? builds.Current, why)); // with how it still is, or the client goes on showing the other
         Build build = (known ?? new Build(asked.Sheet.Index, asked.Sheet.Name)) with { Level = asked.Sheet.Level };
-        if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && (asked.Sheet.Level < 1 || asked.Sheet.Level > level))
+        if (result == BuildSaved.Ok && asked.Sheet.Level != BuildSheet.OwnLevel && asked.Sheet.Level != known?.Level
+            && (LevelBracket.Of(asked.Sheet.Level) is null || asked.Sheet.Level > level))
             result = BuildSaved.WrongLevel;
         int effectiveLevel = build.LevelAt(level);
         if (result == BuildSaved.Ok && asked.Deck is { } deck && !SpellDeck.Allows(spells, character.Breed, effectiveLevel, deck))
@@ -99,6 +99,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
             Active = asked.Deck?.Active ?? build.Active, Passive = asked.Deck?.Passive ?? build.Passive, Mechanic = asked.Deck?.Mechanic ?? build.Mechanic,
             Points = asked.Points?.Where(each => each.Value > 0).ToDictionary() ?? build.Points,
         };
+        build = WithEmblem(owner.Belongings, build);
         if (!RoomFor(owner.Belongings, builds, build))
         {
             log($"character {character.Id} has no room for what build {build.Index} takes off");
@@ -112,10 +113,19 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
                 news.Add(gone);
             else
                 build = build with { Worn = build.Worn.Where(each => each.Key != position).ToDictionary() };
-        if (asked.Worn is { } wanted && build.Worn.Count < wanted.Count)
+        if (asked.Worn is { } wanted && wanted.Values.Except(build.Worn.Values).Any())
             result = BuildSaved.SomeItemsLeftOut;
         news.AddRange(builds.Save(build));
-        await TellAsync(client, owner, news, async () => await client.SendAsync(NowOf(character, level, build, result)));
+        await TellAsync(client, owner, news, async () =>
+        {
+            // Its client counts already what it could not put on. It only forgets it by playing another build while this one still has it.
+            Build? other = result == BuildSaved.SomeItemsLeftOut && build.Index == builds.InUse ? builds.All.FirstOrDefault(each => each.Index != build.Index) : null;
+            if (other is not null)
+                await client.SendAsync(new BuildInUse(character.Id, other.Index));
+            await client.SendAsync(NowOf(character, level, build, result));
+            if (other is not null)
+                await client.SendAsync(new BuildInUse(character.Id, build.Index));
+        });
         await RearmAsync(client, character.Id);
         log($"character {character.Id} saves build {build.Index}: {build.Worn.Count} items, {build.Points.Values.Sum()} points");
     }
@@ -145,7 +155,7 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
         if (carried is not { } belongings)
             return true;
         HashSet<long> wanted = [.. builds.All.Where(each => each.Index != build.Index).Append(build).SelectMany(each => each.Worn.Values)];
-        int back = belongings.Equipment.Count(item => !wanted.Contains(item.Uid)), gone = wanted.Count(uid => belongings.Find(uid) is { Bag: > 0 });
+        int back = belongings.Equipment.Count(item => !wanted.Contains(item.Uid) && !LevelBracket.IsEmblem(item.Kind)), gone = wanted.Count(uid => belongings.Find(uid) is { Bag: > 0 });
         return back <= belongings.FreePlaces + gone;
     }
 
@@ -189,8 +199,16 @@ public sealed class BuildHandler(ItemHandler items, Population population, Actio
     {
         if (Of(client, asked.CharacterId) is not { } owner || IsTooLate(client) || !owner.Builds.Use(asked.Index))
             return;
-        await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(owner.Character.Id, asked.Index)));
+        await PlayAsync(client, owner);
+    }
+
+    /// <summary>Tells a player which build one of its characters plays now.</summary>
+    private async Task PlayAsync(WakfuConnection client, Owner owner)
+    {
+        Build build = owner.Builds.Current;
+        await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(owner.Character.Id, build.Index)));
         await RearmAsync(client, owner.Character.Id);
+        log($"character {owner.Character.Id} plays build {build.Index} at level {build.LevelAt(Experience.LevelAt(owner.Character.Experience))}");
     }
 
     private async Task DeleteAsync(WakfuConnection client, BuildRequest asked)

@@ -149,6 +149,9 @@ public sealed partial class HeroTests
         Assert.Single(Pockets(_first));
     }
 
+    /// <summary>What it wears, without the emblems of its builds of other levels.</summary>
+    private static IEnumerable<long> GearOf(Belongings its) => its.Equipment.Where(item => !LevelBracket.IsEmblem(item.Kind)).Select(item => item.Uid).Order();
+
     [Fact]
     public async Task A_hero_puts_on_what_its_leader_carries()
     {
@@ -179,14 +182,14 @@ public sealed partial class HeroTests
 
         Assert.Equal(BuildSaved.Ok, await WearAsync(_hero, ((int)WornAt.Head, hat), ((int)WornAt.FirstWeapon, sword)));
         Assert.Empty(Pockets(_first));
-        Assert.Equal([hat, sword], Has(_hero).Equipment.Select(item => item.Uid).Order());
-        Assert.Equal(2, _store.Storage.Builds.Of(_hero).Builds.Single().Worn.Count);
+        Assert.Equal([hat, sword], GearOf(Has(_hero)));
+        Assert.Equal(2, _store.Storage.Builds.Of(_hero).Builds.Single(build => build.Index == 0).Worn.Count);
 
         // What another one wears is not in any bag, and stays on it.
         Assert.Equal(BuildSaved.SomeItemsLeftOut, await WearAsync(_first, ((int)WornAt.Head, hat)));
         Assert.Equal(BuildSaved.Ok, await WearAsync(_hero));
         Assert.Equal(BuildSaved.Ok, await WearAsync(_first, ((int)WornAt.Head, hat)));
-        Assert.Equal(hat, Of(Player).Belongings!.Equipment.Single().Uid);
+        Assert.Equal([hat], GearOf(Of(Player).Belongings!));
         Assert.Equal([(Sword, 1)], Pockets(_hero).Select(item => (item.Kind, item.Quantity)));
     }
 

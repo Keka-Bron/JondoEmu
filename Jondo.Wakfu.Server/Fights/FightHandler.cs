@@ -590,6 +590,7 @@ public sealed partial class FightHandler(
             IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
             Experience = earned, TotalExperience = character.Experience,
             LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
+            LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,
         };
 
     /// <summary>One player is out of a fight: it sees how it went, and lets go of those it was against when it is through.</summary>
@@ -650,7 +651,7 @@ public sealed partial class FightHandler(
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {
-                earned = (long)(earned * FactorOf(hero));
+                earned = ModulatedExperience.Of((long)(earned * FactorOf(hero)), Experience.LevelAt(hero.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
                 long knew = HeroEarns(client, hero.Id, earned);
                 if (earned > 0)
                     Gains(client, hero with { Experience = knew + earned }, earned);
@@ -658,6 +659,7 @@ public sealed partial class FightHandler(
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
                     Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
+                    LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,
                     Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : [],
                 });
                 continue;
@@ -674,7 +676,7 @@ public sealed partial class FightHandler(
                 continue;
             }
 
-            earned = (long)(earned * FactorOf(client.Character));
+            earned = ModulatedExperience.Of((long)(earned * FactorOf(client.Character)), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
             long before = Settle(client, fighter, earned);
             shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }

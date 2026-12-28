@@ -140,14 +140,17 @@ public sealed partial class HeroTests : IAsyncLifetime
     {
         if (MapTests.Client is null)
             return;
+        _store.Save(Kept(_hero) with { Experience = Server.Data.Experience.Of(30) });
+        _store.Storage.Builds.Save(_hero, new Build(1, "Hero"));
+        _store.Storage.Builds.Use(_hero, 1);
         using FakeClient client = await EnterWithHeroAsync();
-        foreach (int level in new[] { 1, BuildSheet.OwnLevel })
+        foreach (int level in new[] { 20, BuildSheet.OwnLevel })
         {
-            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Hero").Number(3, level);
+            var sheet = new ProtoWriter().Number(1, 1).Text(2, "Hero").Number(3, level);
             await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(_hero)
                 .Block(sheet.ToArray()).Block([]).Block([]).Block([]).ToArray());
             var reply = await client.WaitForAsync("BuildNow");
-            Assert.Equal((_hero, 0, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
+            Assert.Equal((_hero, 1, BuildSaved.Ok), (reply.Long(), reply.Int(), (BuildSaved)reply.Byte()));
             WireReader update;
             int remaining = 3;
             do
@@ -437,7 +440,7 @@ public sealed partial class HeroTests : IAsyncLifetime
         if (!participating)
         {
             await client.WaitForAsync("DeckRefused");
-            Assert.Empty(_store.Storage.Builds.Of(_hero).Builds);
+            Assert.All(_store.Storage.Builds.Of(_hero).Builds, build => Assert.True(build.IsFixed && build.Active is null));
             Assert.Same(leader, owner.Builds.Current);
             return;
         }

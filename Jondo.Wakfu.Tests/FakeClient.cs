@@ -28,6 +28,9 @@ internal sealed class FakeClient : IDisposable
     /// <summary>All it has been told since the test last cleared it.</summary>
     public List<(string Name, byte[] Body)> Heard { get; } = [];
 
+    /// <summary>The name a message has among those heard: several of ours may be the same one of the client.</summary>
+    public static string HeardAs(string name) => Profile.ToClient.First(pair => pair.Value == Profile.ToClient[name]).Key;
+
     /// <summary>Whether it has been told something with somebody in it.</summary>
     public bool HasHeard(string name, long who) =>
         Heard.Any(each => each.Name == name && each.Body.AsSpan().IndexOf(new WireWriter().Long(who).ToArray()) >= 0);

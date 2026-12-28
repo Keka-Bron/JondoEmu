@@ -117,6 +117,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
         (_items.BagsOf, _items.AllOf) = (_builds.BagsOf, _builds.AllBagsOf);
+        _builds.CharactersOf = characters.Of;
         _builds.AddTo(_handlers);
         LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log);
         looks.AddTo(_handlers);
@@ -131,6 +132,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
         WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
         world.AddTo(_handlers);
+        (world.OpenBuilds, world.LowerAsync) = (_builds.Open, _builds.LowerAsync);
         world.OutfitOf = character => looks.OutfitOf(character.AccountId, character.Id);
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
@@ -166,6 +168,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.PartyOf = _parties.With;
         CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
         companions.AddTo(_handlers);
+        _builds.Unlocked = companions.TellCompanyAsync;
         _gobgobs = new GobgobHandler(storage.Gobgobs, characters, log);
         _gobgobs.AddTo(_handlers);
         world.GobgobOf = _gobgobs.Of;
@@ -438,7 +441,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _pacts.StopAsync(client);
@@ -555,7 +558,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = _decks.Spells = spells;
-        _fights.Learning = _quests.Learning = new Learning { Spells = spells };
+        _fights.Learning = _quests.Learning = new Learning { Spells = spells, Risen = _builds.RiseAsync };
         _quests.UseClient(folder);
         _devices.UseClient(folder);
         _uses.UseClient(folder);

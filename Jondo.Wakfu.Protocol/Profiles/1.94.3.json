@@ -343,6 +343,8 @@
     "BuildNow": { "opcode": 13742, "class": "cwQ" },
     "BuildInUse": { "opcode": 13142, "class": "cwR" },
     "BuildGone": { "opcode": 13081, "class": "cqJ" },
+    "FighterLevelNow": { "opcode": 12356, "class": "cwN" },
+    "LevelBuildOpened": { "opcode": 13848, "class": "cwO" },
     "WornInNone": { "opcode": 13977, "class": "cwP" },
     "ItemRevealed": { "opcode": 13116, "class": "cAd" },
     "BagCarried": { "opcode": 13832, "class": "czL" },

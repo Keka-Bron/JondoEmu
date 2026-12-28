@@ -65,6 +65,12 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>What a character has done for each nation.</summary>
     public Func<long, IReadOnlyDictionary<int, int>> ScoresOf { get; set; } = _ => new Dictionary<int, int>();
 
+    /// <summary>Gives a character the builds of the brackets of levels it has got to.</summary>
+    public Func<WakfuCharacter, CharacterBuilds, Belongings?, IReadOnlyList<Build>> OpenBuilds { get; set; } = (_, _, _) => [];
+
+    /// <summary>Has somebody play at the level of the dungeon it is about to go into.</summary>
+    public Func<WakfuConnection, Task> LowerAsync { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>What the client has to know before it hears of the character.</summary>
     public Func<WakfuConnection, Task> Before { get; set; } = _ => Task.CompletedTask;
 
@@ -105,6 +111,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         client.Character = character = character with { Place = kept ?? Copies.Into(client, character.Id, Back(character), null) };
         client.Belongings = items.Of(character);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
+        if (!client.IsSimulated)
+            OpenBuilds(character, builds, client.Belongings);
         client.Outfit = OutfitOf(character);
         client.Rides = false;
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character) };
@@ -151,6 +159,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     {
         Belongings? belongings = items.Of(hero);
         CharacterBuilds builds = items.BuildsOf(hero, belongings);
+        OpenBuilds(hero, builds, belongings);
         await items.SendOutfitsAsync(client, [hero]);
         CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id, LevelOf(hero)), Scores = ScoresOf(hero.Id) };
         sheet = sheet with { Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet };
@@ -219,6 +228,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
                         if (member.Run is { } current && member.Character?.Place.IsWith(place) == true)
                             member.Run = current with { Unranked = true };
             }
+            await LowerAsync(client);
             client.AwaitingWorldLoad = true;
             await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
