@@ -467,7 +467,6 @@ public sealed partial class Fight
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
-                _someoneFell = true;
                 Dies(each, each);
             }
 

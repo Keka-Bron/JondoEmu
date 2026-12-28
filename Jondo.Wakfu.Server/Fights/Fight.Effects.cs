@@ -91,7 +91,6 @@ public sealed partial class Fight
         if (!target.Alive)
             return;
         target.Fall();
-        _someoneFell = true;
         Show(caster, target, effect, 0);
         Dies(caster, target, quiet);
     }
@@ -103,6 +102,8 @@ public sealed partial class Fight
     /// <summary>Tells of a death, sets off what waited for it and lets go of all that the dead one had on.</summary>
     private void Dies(Fighter killer, Fighter dead, bool quiet = false)
     {
+        // Normal damage, instant kills, withdrawals and summons all remove a turn on the client.
+        _someoneFell = true;
         _fallen.Add(dead);
         bool canRise = CanBeRaised(dead);
         if (!canRise)
@@ -143,7 +144,6 @@ public sealed partial class Fight
         foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
         {
             summon.Fall();
-            _someoneFell = true;
             Dies(killer, summon);
         }
     }

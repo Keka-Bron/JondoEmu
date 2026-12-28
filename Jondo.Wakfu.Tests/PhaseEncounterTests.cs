@@ -33,9 +33,10 @@ public sealed class PhaseEncounterTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_turn_waits_for_whoever_is_still_falling_in_the_one_before(bool falls)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task A_turn_waits_for_whoever_is_still_falling_in_the_one_before(bool falls, bool normalDamage)
     {
         using var peer = new TcpClient();
         using var socket = await ConnectAsync(peer);
@@ -48,7 +49,14 @@ public sealed class PhaseEncounterTests
             [foe, foe with { Id = foe.Id - 1 }], clock, _ => Task.CompletedTask) { Overheard = told.Add, Burying = TimeSpan.FromSeconds(1) };
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
-        if (falls)
+        if (normalDamage)
+        {
+            var attacker = fight.Fighters[0];
+            var victim = fight.Fighters[^1];
+            fight.Hurt(attacker, victim, Does(EffectKind.FireDamage, Enemy, 999), 999, new Happening(new HashSet<int>(), attacker, victim));
+            Assert.False(victim.Alive);
+        }
+        else if (falls)
             fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.Kill, Enemy));
         told.Clear();
         await PassAsync(fight, client);
