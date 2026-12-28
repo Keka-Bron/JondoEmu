@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Jondo.Unity.Launcher.Setup;
+using Jondo.Unity.Launcher.UI.Widgets;
 
 namespace Jondo.Unity.Launcher.UI;
 
@@ -50,15 +52,31 @@ public sealed partial class MainWindow
             };
             Grid.SetColumn(description, 1);
             row.Children.Add(description);
-            var state = new TextBlock
-            {
-                Text = ModsText.State(_idioma, mod.ActiveOn(_activeMods)),
-                Classes = { "pie" }, TextWrapping = TextWrapping.Wrap,
-            };
+            var state = CreateModStatus(_idioma, mod.ActiveOn(_activeMods));
             Grid.SetColumn(state, 2);
             row.Children.Add(state);
             FilasMods.Children.Add(new Border { Classes = { "card" }, Padding = new Thickness(18), Child = row });
         }
+    }
+
+    internal static Grid CreateModStatus(Language language, bool? active)
+    {
+        var state = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        state.Children.Add(new StatusDot
+        {
+            Online = active == true, IsVisible = active.HasValue,
+            Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 9, 0),
+        });
+        var text = new TextBlock
+        {
+            Text = ModsText.State(language, active),
+            Classes = { "pie" }, TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(text, 1);
+        state.Children.Add(text);
+        return state;
     }
 }
 

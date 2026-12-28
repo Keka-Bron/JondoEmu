@@ -16,6 +16,21 @@ namespace Jondo.Unity.Tests.Launcher;
 [Collection("Launcher runtime")]
 public sealed class StatusPollingTests
 {
+    [AvaloniaTheory]
+    [InlineData(true, "Serveur : actif")]
+    [InlineData(false, "Serveur : inactif")]
+    [InlineData(null, "Serveur : inconnu")]
+    public void Mod_status_shows_the_server_indicator_only_when_its_state_is_known(bool? active, string label)
+    {
+        var status = MainWindow.CreateModStatus(Language.Fr, active);
+        var dot = Assert.IsType<StatusDot>(status.Children[0]);
+        var text = Assert.IsType<TextBlock>(status.Children[1]);
+        Assert.Equal(active.HasValue, dot.IsVisible);
+        Assert.Equal(active == true, dot.Online);
+        Assert.Equal(label, text.Text);
+        Assert.Equal(1, Grid.GetColumn(text));
+    }
+
     [Theory]
     [InlineData(",\"mods\":{\"heroes\":true}", true)]
     [InlineData("", false)]
