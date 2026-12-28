@@ -39,6 +39,9 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
     /// <summary>Whether somebody is at something that takes it elsewhere when it ends.</summary>
     public Func<WakfuConnection, bool> IsHeld { get; set; } = _ => false;
 
+    /// <summary>Whether a teleporter can be used by now; those of the dungeons open one after another.</summary>
+    public Func<WakfuConnection, WorldElement, bool> IsOpen { get; set; } = (_, _) => true;
+
     /// <summary>Ours: every zaap and every drago is known from the start. Nobody has to learn of the boats.</summary>
     public Task ArriveAsync(WakfuConnection client) => _stations.Count == 0
         ? Task.CompletedTask
@@ -75,6 +78,13 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
             || teleporter.Exits.FirstOrDefault(exit => exit.Id == request.ExitId) is not { } exit)
         {
             log($"character {client.Character?.Id} cannot go through {request.ElementId} by {request.ExitId}");
+            return;
+        }
+
+        if (!IsOpen(client, element))
+        {
+            log($"character {client.Character?.Id} cannot go through {request.ElementId} yet");
+            await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
             return;
         }
 

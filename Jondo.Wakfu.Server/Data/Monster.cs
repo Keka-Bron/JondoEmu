@@ -95,6 +95,9 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     public IReadOnlyList<int> FightProperties { get; init; } = [];
     public IReadOnlyList<int> WorldProperties { get; init; } = [];
 
+    /// <summary>What sort of its family it is, by the client's numbers.</summary>
+    public MonsterRank Rank { get; init; }
+
     /// <summary>The states it is always in: three numbers for each, the state, its level and a mark.</summary>
     public IReadOnlyList<short> States { get; init; } = [];
 
@@ -179,13 +182,13 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         int look = row.Int();
         row.Int();
         row.Text();
-        row.Int();
+        var rank = (MonsterRank)row.Int();
 
         return monster with
         {
             Health = early[0], WakfuPoints = early[1], ActionPoints = early[2], MovementPoints = early[3],
             Characteristics = all, Spells = spells, Drops = drops, Collects = collects, Actions = actions, FightProperties = fight, WorldProperties = world,
-            LeavesBody = body, States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height,
+            LeavesBody = body, States = states, WalkSpeed = walk, RunSpeed = run, Look = look, Height = height, Rank = rank,
         };
     }
 
@@ -266,4 +269,19 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
             };
         return drop;
     }
+}
+
+/// <summary>The sorts of monsters of the client's encyclopaedia.</summary>
+public enum MonsterRank : byte
+{
+    Common = 0,
+    Dominant = 1,
+    Archmonster = 2,
+    Boss = 3,
+    UltimateBoss = 4,
+    Intervention = 5,
+    Quest = 6,
+    Challenge = 7,
+    Season = 8,
+    Person = 9,
 }

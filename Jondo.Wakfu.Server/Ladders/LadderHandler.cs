@@ -114,13 +114,7 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
         return new LadderPart(0, own.Length, 0, own);
     }
 
-    /// <summary>Some players have beaten the boss of a dungeon together.</summary>
-    private static bool AboveCap(WakfuConnection player, int cap)
-    {
-        int level = Data.Experience.LevelAt(player.Character!.Experience);
-        return (player.Builds?.Current.LevelAt(level) ?? level) > cap;
-    }
-
+    /// <summary>What a team has done to Ogrest, as a feat of the ladder; nothing when it is no team.</summary>
     internal static DungeonFeat? Scored(FeatMember[] members, long damage, int stasis, int rounds, DateTimeOffset at)
     {
         if (members.Length is < 1 or > 6 || members.Any(m => m.Character <= 0) || damage < members.Length ||
@@ -137,12 +131,13 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
             await AnnounceAsync([.. players.Select(p => p.Client!).Distinct()], store.Add(feat));
     }
 
+    /// <summary>Some players have beaten the boss of a dungeon together.</summary>
     public async Task DoneAsync(IReadOnlyList<WakfuConnection> players, DungeonRun run, int bossTurns)
     {
         if (run.Dungeon.Id == 131) return;
         WakfuCharacter[] characters = [.. players.Select(client => client.Character).OfType<WakfuCharacter>()];
         if (characters.Length == 0 || characters.Length != players.Count || !run.Competitive || !run.Dungeon.HasStasis
-            || players.Any(player => player.IsSimulated || AboveCap(player, run.Dungeon.HighestLevel))
+            || players.Any(player => player.IsSimulated)
             || run.Register(characters.Select(each => each.Id)).Unranked)
             return;
         DungeonFeat feat = store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,

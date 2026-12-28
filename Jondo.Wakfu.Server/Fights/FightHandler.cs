@@ -289,7 +289,7 @@ public sealed partial class FightHandler(
         }
 
         // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
-        Arena arena = new Arena[] { new(character.Place, walks.Maps), new(attacked.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        Arena arena = new Arena[] { new(character.Place, walks.Maps, shut: ShutAt(character.Place)), new(attacked.Place, walks.Maps, shut: ShutAt(character.Place)) }.MaxBy(each => each.Count)!;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
@@ -346,6 +346,9 @@ public sealed partial class FightHandler(
 
     /// <summary>Some players have beaten together the boss of a dungeon, in the competition, in so many turns.</summary>
     public Func<IReadOnlyList<WakfuConnection>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
+
+    /// <summary>The cells that are closed where a fight breaks out; null where nothing closes any.</summary>
+    public Func<Place, Func<int, int, bool>?> ShutAt { get; set; } = _ => null;
 
     /// <summary>Some monsters have been beaten, which may have had something for a quest.</summary>
     public Func<WakfuConnection, IReadOnlyList<int>, Task> Found { get; set; } = (_, _) => Task.CompletedTask;

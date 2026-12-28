@@ -40,6 +40,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly Dictionary<string, WakfuHandler> _handlers = [];
     private readonly Population _population = new();
     private readonly Scenery _scenery = new();
+    private readonly DungeonDoors _doors;
     private readonly Travels _travels;
     private readonly DeviceHandler _devices;
     private readonly SeasonRewards _seasons;
@@ -187,6 +188,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _uses.AddTo(_handlers);
         world.Copies.PartyOf = _parties.With;
+        _scenery.UsePopulation(_population);
+        DungeonDoors doors = _doors = new DungeonDoors(_scenery, _population, log);
+        _scenery.Gated = doors.StateOf;
+        _walks.IsOpen = doors.Lets;
+        _fights.ShutAt = doors.ShutAt;
+        _travels.IsOpen = (client, element) => doors.Lets(client, element) || _scenery.Reveals(client, element.Id);
+        _devices.Works = (client, element) => doors.Wakes(client, element) != false;
+        world.Copies.DoorOf = doors.DoorOf;
         world.Copies.IsForParties = each => _population.Monsters?.Dungeons?.Of(each) is not null;
         _parties.IsInTheirs = client => client is { InWorld: true, Character: { } character } && world.Copies.IsForParties(character.Place.World);
         _parties.GoHome = _uses.GoHome;
@@ -344,7 +353,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         nations.GiveTerritoryAsync = battles.Conquered;
         battles.AddTo(_handlers);
-        _devices.Did = battles.DidAsync;
+        _devices.Did = async (client, element, action) =>
+        {
+            if (_doors.Wakes(client, element) is not null)
+                await _doors.CallAsync(client, element);
+            await battles.DidAsync(client, element, action);
+        };
         _fights.MayAttack = (one, other) => battles.IsIn(one) ? battles.MayAttack(one, other) : _pacts.MayAttack(one, other);
         _fights.MayHunt = battles.MayHunt;
         _fights.Fought = async (id, winners, losers) =>
@@ -452,6 +466,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     internal PactHandler Pacts => _pacts;
 
+    internal DungeonDoors Doors => _doors;
+    internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
 
     /// <summary>
@@ -471,9 +487,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
-        var dungeons = new Dungeons(folder, _walks.Maps, kinds);
+        var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Dungeons = dungeons, Territories = territories, LivingStore = _living, Beaten = _doors.BeatenAsync, Dropped = _doors.Forget };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
@@ -596,6 +612,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <summary>The character of a player goes out of the world, and whatever it was doing is over.</summary>
     private async Task LeaveAsync(WakfuConnection client)
     {
+        _world.Remember(client);
         await _crafts.LeaveAsync(client);
         await _machines.StandAsync(client);
         await _exchanges.LeaveAsync(client);

@@ -19,6 +19,18 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     public WorldCopies Copies { get; } = new();
 
+    /// <summary>How each one played the dungeon it was last in, for when it comes back to the same copy of it from its bag or from out of the game.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, (Place Where, DungeonRun Run)> _runs = new();
+
+    /// <summary>Somebody goes out of its world, or of the game.</summary>
+    public void Remember(WakfuConnection client)
+    {
+        if (client is { Character: { } character, Run: { } run })
+            _runs[character.Id] = (character.Place, run);
+    }
+
+    private DungeonRun? RunLeftIn(long character, Place place) => _runs.TryGetValue(character, out var left) && left.Where.IsWith(place) ? left.Run : null;
+
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
 
@@ -103,7 +115,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await items.SendOutfitsAsync(client, [character]);
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         if (kept is null)
-            client.Run = DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), LevelOf(character), Data.Stasis.Normal, competitive: false);
+            client.Run = RunLeftIn(character.Id, character.Place) ?? DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), Data.Stasis.Normal, competitive: false);
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
@@ -173,6 +185,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await Leaving(client);
         if (!sameWorld)
         {
+            Remember(client);
             await Parting(client);
             await population.LeaveAsync(client, stays: true);
             await client.SendAsync(new WorldLeft());
@@ -191,12 +204,11 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
         else
         {
-            int effective = client.Builds?.Current.LevelAt(LevelOf(character)) ?? LevelOf(character);
-            DungeonRun? own = DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), effective, stasis, competitive);
+            DungeonRun? own = RunLeftIn(character.Id, place) ?? DungeonRun.Into(population.Monsters?.Dungeons?.Of(place.World), stasis, competitive);
             // Whoever comes after its party plays the dungeon as they have it.
             client.Run = own is not null && Copies.PartyOf(client).Where(each => each != client && each.Character?.Place.IsWith(place) == true)
                 .Select(each => each.Run).FirstOrDefault(run => run?.Dungeon.Id == own.Dungeon.Id) is { } theirs
-                ? theirs with { Competitive = theirs.Competitive && effective <= own.Dungeon.HighestLevel } : own;
+                ? theirs : own;
             if (client.Run is { Competitive: true } entered)
             {
                 var party = Copies.PartyOf(client);

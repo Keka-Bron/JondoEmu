@@ -42,6 +42,16 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Dungeon { get; init; }
     public int Boss { get; init; }
 
+    /// <summary>The cells its monsters never leave; null when they only keep near their place.</summary>
+    [JsonIgnore]
+    public Func<Place, bool>? Within { get; init; }
+
+    /// <summary>Which room of it, and how many groups have to be beaten there before this one comes.</summary>
+    [JsonIgnore]
+    public int Room { get; init; }
+    [JsonIgnore]
+    public int Order { get; init; }
+
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)
     {
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
