@@ -261,6 +261,8 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
+                if (rules is Managers.IvoryTrial trial)
+                    Managers.Dreams.ScaleTo(monster, monster.MonsterId is 163 or 166 ? Math.Min(160, trial.Level) : trial.Level);
                 if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId)) OsatopiaSeason.Reveal(monster);
                 if (OsatopiaSeason.Enabled)
                     PrepareOsatopiaDuel(monster, inFront);
@@ -269,6 +271,8 @@ namespace Jondo.Unity.Server.Handlers
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
+            if (fight.Reglas is Managers.IvoryTrial ivory)
+                ivory.Marked.UnionWith(inFront.OrderBy(_ => Random.Shared.Next()).Take(3).Select(x => x.Id));
             // The two trainers watch the duel. Native 14819 normally calls the plush,
             // cancels the trainer's turns and protects it. Here the two plush fighters
             // are placed explicitly so the client gets control from the first round.
@@ -4088,6 +4092,26 @@ namespace Jondo.Unity.Server.Handlers
             if (await Managers.GuildRaidEfedra.QueenTurnAsync(stream, fight, fighter)) return;
             if (await DebugTurnAsync(stream, fight, fighter)) return;
 
+            if (fight.Reglas is Managers.IvoryTrial ivory)
+            {
+                ivory.Refresh(fight, InvulnerableState);
+                if (fighter.Id == fight.OpenerId && fighter.IsAlive)
+                {
+                    if (ivory.InCircle(fighter.CellId))
+                    {
+                        ivory.PoisonUntil = fight.RoundNumber + 2;
+                        await IvoryRangeAsync(fight, fighter);
+                    }
+                    int damage = Math.Clamp(EventSettings.Current.IvoryPoisonBase, 0, 1000);
+                    if (damage > 0 && fight.RoundNumber < ivory.PoisonUntil)
+                    {
+                        await UnGolpeAsync(stream, fight, fighter, 0, new Managers.SpellEffect { EffectId = 100 },
+                            0, fighter, damage, 0, false, 0, fromTurnTrigger: true);
+                        await RefrescarLaVidaAsync(stream, fight, fighter, fighter);
+                        if (!fighter.IsAlive) return;
+                    }
+                }
+            }
             // The Flor Maldita's purple glyph, at its turn in the Princesa's phase II.
             await Managers.GuildRaidPrincesa.OnTurnStartAsync(stream, fight, fighter);
 
@@ -6802,6 +6826,29 @@ namespace Jondo.Unity.Server.Handlers
             });
             fight.RebuildTurnOrderOnFighterDeath();
             await CheckFightOverAsync(stream, fight, skipWaves: skipWaves);
+        }
+
+        internal static async Task IvoryRangeAsync(FightInstance fight, Fighter who)
+        {
+            if(who.Id!=fight.OpenerId || !who.IsAlive || fight.Reglas is not Managers.IvoryTrial trial
+                || !trial.InCircle(who.CellId))return;
+            if(trial.Penalty is { } current && who.Buffs.Puestos.Contains(current))
+            {
+                current.CaducaEnRonda=fight.RoundNumber+2;
+                current.CaeAlAcabarSuTurno=false;
+                return;
+            }
+            var row=who.Buffs.Poner(new Buff
+            {
+                EffectId=116,Caracteristica=19,Cuanto=-2,Quien=who.Id,
+                Disparador=Managers.EffectEngine.AlLanzar,CaducaEnRonda=fight.RoundNumber+2,
+                EmpiezaEnRonda=fight.RoundNumber,CountsHisTurnThisRound=false,
+            },fight.SiguienteEmbrujo);
+            trial.Penalty=row;
+            var (family,boost)=DatabaseManager.EffectFamily(row.EffectId);
+            await InASequenceAsync(fight, who.Id, () => ATodosAsync(fight, CombatActions.Buff(
+                who.Id, who.Id,row.Numero,row.EffectId,row.EffectUid,2,0,
+                0,0,row.Disparador,row.CaducaEnRonda,0,Network.FightProtocol.FamiliaDelEmbrujo(row.EffectId,family,boost),1,false)));
         }
 
         /// <summary>
@@ -12764,6 +12811,15 @@ namespace Jondo.Unity.Server.Handlers
             // The halos he put go out with him, and he is in nobody's.
             await SyncHalosAsync(stream, fight);
 
+            if(fight.Reglas is Managers.IvoryTrial iv && iv.Level>=130 && (muerto.IsMonster || muerto.EsInvocado)
+                && !iv.Centres.Contains(muerto.CellId))
+            {
+                iv.Lost(muerto);
+                var cells=Enumerable.Range(0,560).Where(k=>Jondo.Unity.World.Maps.MapGeometry.Distance(k,muerto.CellId)<=2).ToArray();
+                var mark=fight.Poner(new Glifo(fight.OpenerId,cells,0,1,Network.FightProtocol.GlyphRed,
+                    0,"",Disparo.AlActivarse){Centro=muerto.CellId,Tipo=401});
+                await ATodosAsync(fight,CombatMarks.Glyph(mark,muerto.CellId,0,1));
+            }
             // The last of the Reina's jail monsters opens her jails.
             await Managers.GuildRaidReina.OnDeathAsync(stream, fight, muerto);
             // Monsters bound to the one that fell take their row (the Sectarians' resistance).
@@ -15354,6 +15410,8 @@ namespace Jondo.Unity.Server.Handlers
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
             if (ending.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, ending, false);
             await TurnEndHooksAsync(stream, fight, ending);
+            if (fight.Reglas is Managers.IvoryTrial trial && trial.Exposed(fight, ending))
+                await DefeatAsync(stream, fight, ending, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
             // him cast is put outside it and lives through his next turn.

@@ -316,7 +316,8 @@ namespace Jondo.Unity.Server.Handlers
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
         public static async Task<bool> TryHandleAsync(GameSession session, string text)
-            => await Managers.IvoryExchange.Confirm(session, text) ||
+            => await Managers.IvoryTrial.Start(session, text) ||
+               await Managers.IvoryExchange.Confirm(session, text) ||
                await ExecuteAsync(session, text) != CommandResult.Unknown;
 
         // Chat must swallow rejected commands, but the staff console needs a failure completion.

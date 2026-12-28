@@ -24,6 +24,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A dream's fight: its fragments, won or with the Fin du rêve's waves down, and what
             // it beat, at its intensity.
+            if (fight.Reglas is IvoryTrial trial)
+            {
+                if (won) trial.Credit(SessionContext.State.CharacterId);
+                return;
+            }
             CountTheDream(fight, won);
 
             // Only a real fight against monsters: a duel, the Koliseo and a training session at

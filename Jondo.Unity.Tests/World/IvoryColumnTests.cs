@@ -7,6 +7,23 @@ namespace Jondo.Unity.Tests.World;
 public class IvoryColumnTests
 {
     [Theory]
+    [InlineData(75, 40)]
+    [InlineData(130, 60)]
+    [InlineData(200, 120)]
+    public void Awakening_requires_an_active_column_and_plan(int level, int lights)
+    {
+        foreach (var column in IvoryColumns.Places)
+        {
+            Assert.True(IvoryTrial.Offered(column.Map, level, true, true));
+            Assert.False(IvoryTrial.Offered(column.Map, level, false, true));
+            Assert.False(IvoryTrial.Offered(column.Map, level, true, false));
+            Assert.False(IvoryTrial.Offered(column.Map, 201, true, true));
+        }
+        Assert.False(IvoryTrial.Offered(IvoryColumns.Portal, level, true, true));
+        Assert.Equal(lights, new IvoryTrial(0, level).Lights);
+    }
+
+    [Theory]
     [InlineData(4, 528, 0)]
     [InlineData(103, 528, 0)]
     [InlineData(166, 700, 1)]
