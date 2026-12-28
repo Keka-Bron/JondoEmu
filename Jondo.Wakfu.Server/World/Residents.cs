@@ -49,6 +49,9 @@ public sealed record Deed
 
     /// <summary>The goals it fulfils and the quests it gives.</summary>
     public IReadOnlyList<int> Goals { get; init; } = [];
+
+    /// <summary>Apply just the goals to active heroes, subject to each member's own journal.</summary>
+    public bool ShareGoals { get; init; }
     public IReadOnlyList<int> Quests { get; init; } = [];
 
     /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
@@ -501,7 +504,10 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             if (missing > 0)
                 await GiveAsync(client, item, missing);
         }
-        await quests.DoneAsync(client, deed.Goals);
+        if (deed.ShareGoals)
+            await quests.WithHeroesAsync(client, member => quests.DoneAsync(member, deed.Goals));
+        else
+            await quests.DoneAsync(client, deed.Goals);
         foreach (int quest in deed.Quests)
             await quests.StartAsync(client, quest);
         if (deed.OneOf != 0)

@@ -173,6 +173,38 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.All(team, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Arcade_kitchen_win_rewards_only_party_members_with_the_contract_once(bool accepted)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int xp = 135_638;
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(885, 1, 0, 0), Experience = xp });
+            if (id == _first || accepted)
+                _store.Storage.Quests.Save(id, new QuestLog { Started = { [2149] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() } });
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(23620).Short(542).Short(0).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        var owner = Of(Player);
+        var outcome = _server.Parts.Fights.Of(owner)!.Against!.After!;
+        await outcome(owner, false);
+        foreach (long id in new[] { _first, _hero })
+            Assert.DoesNotContain(4261, _store.Storage.Quests.Of(id).Goals);
+        await outcome(owner, true);
+        await outcome(owner, true);
+        foreach (long id in new[] { _first, _hero })
+        {
+            bool eligible = id == _first || accepted;
+            Assert.Equal(eligible, _store.Storage.Quests.Of(id).Finished.ContainsKey(2149));
+            Assert.Equal(eligible ? xp + 8_851 : xp, _store.Of(Player).Single(c => c.Id == id).Experience);
+        }
+    }
+
     [Fact]
     public async Task Inspecting_a_guard_post_shows_one_bubble_and_rewards_each_eligible_hero_once()
     {

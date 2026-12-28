@@ -27,7 +27,7 @@
    "when": "",
    "deed": {
     "puzzle": { "kitchen": 2, "start": [-1,-5,0], "states": [[3049,1],[3052,1]], "crate": 3206, "crates": [[-4,-12,0]] },
-    "won": { "when": "IsAchievementRunning(2149)", "goals": [4261] }
+    "won": { "shareGoals": true, "goals": [4261] }
    }
   },
   {
