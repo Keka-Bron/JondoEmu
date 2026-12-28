@@ -31,7 +31,7 @@ Les deux branches ont passé 392 tests ciblés de progression, de combat et de g
 
 ## Points restant à contrôler
 
-La durée exacte des exercices et des trappes ainsi que la composition de certaines embuscades restent à comparer au serveur officiel. Il reste à rejouer la récompense Arcade en équipe, les listes complètes du Disciple puis le dernier retour à Goultard. Les essais ne couvrent pas tous les contrats de tous les grades.
+La durée exacte des exercices et des trappes ainsi que la composition de certaines embuscades restent à comparer au serveur officiel. Il reste à rejouer la récompense Arcade en équipe. Les essais ne couvrent pas tous les contrats de tous les grades.
 
 ## Dojo de Rii en groupe de trois — 28 décembre
 
@@ -103,6 +103,16 @@ Le trajet vers le Père Lachaise déclenchait 2160 sans dialogue. Sur une copie 
 Avant correction, la crypte était vide et son entrée validait 4280. Sur la copie ayant déjà vaincu Morfor, l’entrée a laissé cet objectif en attente. Victoires en une puis deux manches, reconnexion dans la galerie, ouverture de la troisième salle, attaque du Fourbe par l’action 1387. Les plantes ont résisté et infligé des dégâts. Vaincre le Fourbe a ouvert le raccourci et validé 4280. Après la sortie, seule la dernière réponse du rapport au gardien a terminé 2161 pour les trois personnages.
 
 Le scénario client 1724 donne les trois combats et distingue l’ancienne cinématique des égouts. Les compositions et emplacements des groupes restent une reconstitution. Les fiches client et le [guide de MethodWakfu](https://www.youtube.com/watch?v=M2xF19svNro) identifient les plantes, et [WakfuLabs](https://wakfulabs.com/quests/astrub-quetes-secondaires/) situe les objectifs. Les sauvegardes déjà créditées de 4280 conservent cet acquis.
+
+## Donjon des Abraknes et retour à Goultard — 28 décembre
+
+Client isolé sans son, avec Alizane, Belliane et Liorane au niveau 43. Les trois Cornes de Morfor ont été obtenues au croupier d’Astrub pour 30 jetons par personnage. Le premier essai aux Abraknes a donné l’impression qu’un Abraknyde sous Sursis ne subissait aucun dégât. À la reprise, la trace des cellules visées montre qu’un clic sur le haut du modèle peut toucher la case voisine. Viser le cercle au sol a permis de terminer les combats. Aucune modification du Sursis.
+
+Dans le Donjon des Abraknes en stasis 2, l’équipe a franchi les deux portes puis vaincu l’Abraknelle et ses alliés en cinq tours. Le dernier Abragland restait à éliminer après la mort du boss. L’objectif 5779 s’est validé pour les trois à la victoire, avec 70 644 XP chacun. Le test AbraknydeTests charge les passifs du boss du client et vérifie, sur une frappe de base de 100 sans variation de résistance, 70 de face, 70 de côté et 130 de dos. Voir [MethodWakfu](https://methodwakfu.com/pvm/donjon-des-abraknes/) et [Wakfuli](https://wakfuli.com/encyclopedia/dungeons/125).
+
+Après l’échange de trois Pattes d’Abraknelle, les soldes sont passés de 102 à 72 jetons chacun. Les réponses du Disciple ont successivement retiré une Plume Royale, une Corne de Morfor et une Patte par personnage. Les trois notifications de fin de la quête 1708 correspondent aux trois journaux persistés. Seule Alizane avait le Tour d’Astrub en cours et a donc reçu l’objectif 11518.
+
+Sur le quai, Goultard présente le dialogue 7142. Avant la réponse, les objectifs 11516 à 11518 étaient validés, et le Tour était encore en cours. Après « Je repasserai vous voir. À très vite ! », l’objectif 11519 et la fin du Tour sont enregistrés pour Alizane, avec notification en jeu. Les deux héros sans cette quête ne l’ont pas terminée par procuration.
 
 ## Repères
 
