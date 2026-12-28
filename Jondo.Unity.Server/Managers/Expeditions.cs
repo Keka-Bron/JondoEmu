@@ -82,8 +82,7 @@ namespace Jondo.Unity.Server.Managers
             var texts = TextsOf(template.ReplyTexts.Concat(template.MessageTexts));
             string[] replyTexts = template.ReplyTexts.Select(k => texts.GetValueOrDefault(k, "")).ToArray();
             string[] messageTexts = template.MessageTexts.Select(k => texts.GetValueOrDefault(k, "")).ToArray();
-            // A room the client has no map for cannot be entered: 144 and 157 have theirs only in
-            // the catalogue.
+            // Check the effective rooms after the 3.6 subarea corrections in world/dungeons.json.
             var dungeons = DungeonManager.All.Values.Select(d => (d.Id, d.Name,
                 d.Rooms.Count > 0 && d.Rooms.All(r => MapManager.GetMapInfo(r) != null && MapManager.WalkableCells.ContainsKey(r))));
 
