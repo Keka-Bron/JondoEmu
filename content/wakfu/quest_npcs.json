@@ -12,7 +12,7 @@
     {"name": "Melmac", "kind": 2622, "world": 527, "x": -89, "y": -59, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Katrina Slevastan", "kind": 2756, "world": 527, "x": -86, "y": -50, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [2284, 4410]},
     {"name": "Missy Amulet", "kind": 2777, "world": 527, "x": -36, "y": 2, "altitude": 3, "direction": 3, "dialog": 0},
-    {"name": "Astrub Sewers Mercenary", "kind": 3293, "world": 546, "x": 11, "y": 14, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Astrub Sewers Mercenary", "kind": 3293, "world": 546, "x": -26, "y": 15, "altitude": 8, "direction": 3, "dialog": 2825},
     {"name": "Ancestor Maui", "kind": 4057, "world": 527, "x": -144, "y": 9, "altitude": 3, "direction": 3, "dialog": 0},
     {"name": "Père Lachaise", "kind": 4067, "world": 527, "x": 40, "y": 86, "altitude": 4, "direction": 3, "dialog": 0},
     {"name": "Bay Toven", "kind": 4069, "world": 527, "x": -219, "y": -46, "altitude": 5, "direction": 3, "dialog": 0},
