@@ -95,6 +95,8 @@ public sealed partial class Fight
             return;
         target.Fall();
         Show(caster, target, effect, 0);
+        if (effect.Action == EffectAction.Kill && target.Who.Kind == ActorKind.Player)
+            _outOfPlay.Add(target);                      // the client leaves it no round to be raised in; a knock-out does
         Dies(caster, target, quiet);
     }
 
@@ -146,6 +148,9 @@ public sealed partial class Fight
         _someoneFell = true;
         _fallen.Add(dead);
         bool canRise = CanBeRaised(dead);
+        if (dead.RoundsDown is { } rounds)
+            dead.RoundsDown = dead.Lasting.Exists(each => each.Effect.Action == EffectAction.FewestRoundsDown && each.Value > 0) ? null
+                : rounds + dead.Lasting.Where(each => each.Effect.Action == EffectAction.MoreRoundsDown).Sum(each => each.Value);
         if (!canRise)
             _outOfPlay.Add(dead);
         Tell(new FighterDeath(Id, NextNumber(), dead.Id) { CanBeRaised = canRise });
@@ -576,6 +581,14 @@ public sealed partial class Fight
         foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
             if (--what.Turns == 0)
                 TakeAway(what);
+        // The client counts these rounds too, and shows them over the body.
+        foreach (Fighter body in _fighters.Where(each => !each.Alive && CanBeRaised(each) && each.RoundsDown is > 0).ToList())
+            if (--body.RoundsDown == 0)
+            {
+                _outOfPlay.Add(body);
+                Tell(new FighterDeath(Id, NextNumber(), body.Id));
+                Raise(FightEvent.OutOfPlay, body, body);
+            }
     }
 
     private EffectExecution Of(Lasting what) =>

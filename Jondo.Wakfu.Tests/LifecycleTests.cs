@@ -90,6 +90,34 @@ public sealed class LifecycleTests
         Assert.Equal(health, player.Health);
     }
 
+    /// <summary>Three rounds, as the client counts and shows; some states give more, or all there are.</summary>
+    [Theory]
+    [InlineData(0, 0, 3)]
+    [InlineData(EffectAction.MoreRoundsDown, 2, 5)]
+    [InlineData(EffectAction.FewestRoundsDown, 1, 0)]
+    public void Who_lies_knocked_out_for_too_long_cannot_come_back(int action, int value, int rounds)
+    {
+        var (fight, me, _, player) = Party();
+        if (action != 0)
+            new SpellRun(fight, Spell(Does(action, Enemy, value) with { Turns = new(-1, 0) })).Go(me, player.Cell);
+        fight.Kill(me, player, Hit);
+        for (int round = 1; round < Math.Max(rounds, 9); round++)
+        {
+            fight.NewRound();
+            Assert.Equal(rounds > 0 && round >= rounds, fight.IsOutOfPlay(player));
+        }
+
+        Assert.Equal(rounds > 0 ? 0 : 20, fight.Rise(me, player, Does(EffectAction.Raise, Enemy), 20));
+    }
+
+    [Fact]
+    public void Who_is_killed_at_once_does_not_come_back()
+    {
+        var (fight, me, _, player) = Party();
+        fight.Kill(me, player, Does(EffectAction.Kill, Enemy));
+        Assert.True(fight.IsOutOfPlay(player));
+    }
+
     [Theory]
     [InlineData(FightEvent.Death)]
     [InlineData(FightEvent.KnockedOut)]

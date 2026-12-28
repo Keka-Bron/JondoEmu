@@ -57,7 +57,7 @@ public sealed class PhaseEncounterTests
             Assert.False(victim.Alive);
         }
         else if (falls)
-            fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.Kill, Enemy));
+            fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.KnockOut, Enemy));
         told.Clear();
         await PassAsync(fight, client);
         Assert.Equal(falls, !told.OfType<FighterTurnReady>().Any());
@@ -104,7 +104,7 @@ public sealed class PhaseEncounterTests
         Assert.True(fight.Carry(carrier, passenger, Does(EffectAction.Carry, EffectTargets.InArea)));
         if (!surrender)
         {
-            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.Kill, Enemy));
+            fight.Kill(fight.Fighters[^1], carrier, Does(EffectAction.KnockOut, Enemy));
             Assert.True(carrier.Alive);
             Assert.False(fight.IsOutOfPlay(carrier));
             Assert.Single(told.OfType<FighterBack>());
@@ -309,7 +309,7 @@ public sealed class PhaseEncounterTests
         Fighter survivor = fight.Fighters[played ? 1 : 0], down = fight.Fighters[played ? 0 : 1], foe = fight.Fighters[2];
         Assert.Same(survivor, fight.Current);
         down.Cell = fight.Arena.Around(survivor.Cell).First(cell => fight.IsFree(cell));
-        fight.Kill(foe, down, Does(EffectAction.Kill, Enemy));
+        fight.Kill(foe, down, Does(EffectAction.KnockOut, Enemy));
         fight.Kill(survivor, foe, Does(EffectAction.Kill, Enemy));
         await PassAsync(fight, client);
         Assert.Equal(2, fight.Wave);
@@ -338,7 +338,7 @@ public sealed class PhaseEncounterTests
         new SpellRun(fight, Spell(gift)).Go(giver, friend.Cell);
         await PassAsync(fight, client);                  // one of its three turns
         Assert.Same(friend, fight.Current);
-        fight.Kill(foe, giver, Does(EffectAction.Kill, Enemy));
+        fight.Kill(foe, giver, Does(EffectAction.KnockOut, Enemy));
         Assert.Single(friend.Lasting);
         var waits = Assert.Single(told.OfType<FightRound>().Last().Timeline.Waiting.DefaultIfEmpty());
         Assert.Equal(default, waits);

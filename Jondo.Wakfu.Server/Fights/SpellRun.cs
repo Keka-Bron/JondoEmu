@@ -843,7 +843,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.Nothing when turns == 0 && !effect.EndsWithTurn:
                 fight.Play(caster, target, effect, scene.Cell);
                 return 0;
-            case EffectAction.Property or EffectAction.Nothing or EffectAction.LeastHealth when turns != 0 || effect.EndsWithTurn:
+            case EffectAction.Property or EffectAction.Nothing or EffectAction.LeastHealth or EffectAction.MoreRoundsDown or EffectAction.FewestRoundsDown when turns != 0 || effect.EndsWithTurn:
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,

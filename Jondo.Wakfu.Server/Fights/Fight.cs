@@ -880,7 +880,7 @@ public sealed partial class Fight
         return true;
     }
 
-    private void NewRound()
+    internal void NewRound()
     {
         _round++;
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)), outside: true);

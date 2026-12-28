@@ -36,6 +36,9 @@ public static class EffectAction
     /// <summary>What a beast that has had enough does to whoever is after it: it is out of the game.</summary>
     public const int Overrun = 934;
 
+    /// <summary>More rounds for somebody knocked out before it cannot come back, and the fewest it may have left.</summary>
+    public const int MoreRoundsDown = 991, FewestRoundsDown = 1003;
+
     public const int Kill = 28, KnockOut = 830, Turn = 303, GoAway = 331, TeleportTarget = 340;
 
     /// <summary>Nothing by itself: it is there to be seen by others.</summary>

@@ -409,6 +409,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         FighterStat.WakfuPoints => (WakfuPoints, MostWakfuPoints),
         FighterStat.Armor => (Armor, Armor + (Who.Kind == ActorKind.Player ? RoomForArmor : 0)),
         FighterStat.QuadramentalBreeze => (Stat(stat), MostOf(stat)),
+        FighterStat.KnockOutTurns => (RoundsDown ?? 1, RoundsDown ?? 1),
         _ => (Stat(stat), Stat(stat)),
     };
 
@@ -618,6 +619,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             Gauges = [new Gauge(Characteristic.Health, Math.Clamp(then.MostHealth + Health - MostHealth, 1, then.MostHealth), then.HealthBefore) { More = share }, .. later.Gauges.Skip(1)],
         };
     }
+
+    /// <summary>How many rounds more it can lie there and still be raised, once knocked out; null, for ever.</summary>
+    internal int? RoundsDown { get; set; } = who.Stat(FighterStat.KnockOutTurns) is > 0 and var rounds ? rounds : 3;
 
     /// <summary>What was told of it when it was called, if it was.</summary>
     internal SummonSheet? Called { get; set; }
