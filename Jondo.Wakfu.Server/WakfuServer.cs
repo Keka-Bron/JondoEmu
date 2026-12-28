@@ -328,7 +328,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             shop.Notify = ShowPurchases;
             world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask : ShowPurchases(client));
         }
-        _states = new WorldStates(_population) { Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);

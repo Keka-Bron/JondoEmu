@@ -64,15 +64,18 @@ public sealed class PotionTests : IAsyncLifetime
             await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
             await Until(() => Me().States.ContainsKey(ExperienceState));
             Shown(Me().States[ExperienceState]);
+            Assert.Equal((long)TimeSpan.FromMinutes(120).TotalMilliseconds, Me().States[ExperienceState].Effects[0].Effect.Lasts!.Value.Left);
             await client.WaitForAsync("WorldEffect");
         }
 
-        // Gone and back: it is told again of what it had drunk.
+        // Gone and back: it is told again of what it had drunk, and of how long it still has.
         await Until(() => !_server.Parts.Population.Everybody().Any());
+        _clock.Ahead = TimeSpan.FromMinutes(10);
         using FakeClient again = await PlayAsync(id);
         Assert.Contains(again.Heard, heard => heard.Name == "WorldEffect");
         await Until(() => Me().States.ContainsKey(ExperienceState));
         Shown(Me().States[ExperienceState]);
+        Assert.InRange(Me().States[ExperienceState].Effects[0].Effect.Lasts!.Value.Left, (long)TimeSpan.FromMinutes(100).TotalMilliseconds, (long)TimeSpan.FromMinutes(110).TotalMilliseconds);
 
         _clock.Ahead = TimeSpan.FromDays(30);
         _clock.Advance(TimeSpan.FromDays(30));

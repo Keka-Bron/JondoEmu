@@ -44,6 +44,9 @@ public sealed class WorldStates(Population population)
 
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>The moment as the clock the client was given counts it (WorldEntry.ClockOf).</summary>
+    public Func<DateTime, DateTime> GameTime { get; set; } = now => now;
+
     public SpellBook? Spells { get; set; }
 
     /// <summary>Whether a condition holds for a player.</summary>
@@ -77,7 +80,11 @@ public sealed class WorldStates(Population population)
         WorldEffect Told(int kind, int row, int value) => new(new EffectExecution(0, 0, kind, row, character.Id, character.Id, value) { Uid = Interlocked.Increment(ref _lastUid) });
         List<WorldEffect> effects = [];
         WorldEffect itself = Told(EffectAction.State, putBy, state);
-        effects.Add(itself with { Effect = itself.Effect with { State = whole } });
+        TimeSpan? time = known.SecondsAt(level) is > 0 and var seconds ? left ?? TimeSpan.FromSeconds(seconds) : null;
+        (long, long)? lasts = time is { } still
+            ? (new DateTimeOffset(GameTime(Clock.GetUtcNow().UtcDateTime - (TimeSpan.FromSeconds(known.SecondsAt(level)) - still)), TimeSpan.Zero).ToUnixTimeMilliseconds(), (long)still.TotalMilliseconds)
+            : null;
+        effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts } });
         List<int> properties = [];
         foreach (SpellEffect each in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(each => each.Action == GivesProperty && each.Values.Count > 0 && Holds(client, each.Criterion)))
         {
@@ -96,12 +103,11 @@ public sealed class WorldStates(Population population)
         client.States[state] = put;
         foreach (WorldEffect effect in effects)
             await TellAsync(client, effect);
-        if (known.SecondsAt(level) is > 0 and var seconds)
+        if (time is { } lasting)
         {
-            TimeSpan time = left ?? TimeSpan.FromSeconds(seconds);
             if (keeps)
-                Traits?.Set(character.Id, $"{Lasting}{state}:{putBy}:{level}", (Clock.GetUtcNow() + time).ToUnixTimeMilliseconds());
-            _ = EndLaterAsync(client, put, time);
+                Traits?.Set(character.Id, $"{Lasting}{state}:{putBy}:{level}", (Clock.GetUtcNow() + lasting).ToUnixTimeMilliseconds());
+            _ = EndLaterAsync(client, put, lasting);
         }
     }
 

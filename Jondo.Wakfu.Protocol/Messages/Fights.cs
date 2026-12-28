@@ -611,6 +611,12 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>For a state, which one and its level, in one number.</summary>
     public int? State { get; init; }
 
+    /// <summary>
+    /// For a state that ends by the clock outside fights: when it began, by the clock of the game, and how long it still has,
+    /// both in milliseconds. The client counts the time left from them; without them it shows none.
+    /// </summary>
+    public (long Since, long Left)? Lasts { get; init; }
+
     /// <summary>The state and its level as the client keeps them together.</summary>
     public static int StateOf(int id, int level) => id << 16 | (level & 0xFFFF);
 
@@ -661,9 +667,9 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, new ProtoWriter().Number(10, boost.Given).Flag(31, boost.Given != 0).Flag(32, boost.Lowers));
         else if (SetsMost is { } most)                   // and the amount is not a share
             effect.Message(8, new ProtoWriter().Flag(17, most).Flag(18, false));
-        else if (State is { } state)                     // no date and no turns: the client knows how long it is
+        else if (State is { } state)                     // no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
-                .Number(21, -1).Number(22, -1).Number(50, 0));
+                .Number(21, -1).Number(22, Lasts?.Left ?? -1).Number(50, Lasts?.Since ?? 0));
         else if (Detail.Count > 0)
             effect.Message(8, Detailed(new ProtoWriter()));
         if (Origin is { } from)
