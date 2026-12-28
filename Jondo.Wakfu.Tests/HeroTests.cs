@@ -114,7 +114,8 @@ public sealed class HeroTests : IAsyncLifetime
             return;
         const int contract = 2144;
         var leader = _store.Of(Player).Single(c => c.Id == _first);
-        _store.Save(leader with { Place = new Place(527, 73, -1, 0) });
+        _store.Save(leader with { Place = new Place(527, 73, -1, 0), Experience = 65_450 });
+        _store.Save(_store.Of(Player).Single(c => c.Id == _hero) with { Experience = 65_450 });
         foreach (long id in new[] { _first, _hero })
             _store.Storage.Quests.Save(id, new QuestLog
             {
@@ -138,8 +139,8 @@ public sealed class HeroTests : IAsyncLifetime
             Assert.True(journal.Finished.ContainsKey(contract));
         }
         var rewarded = _store.Of(Player).ToDictionary(c => c.Id, c => c.Experience);
-        Assert.True(rewarded[_first] > leader.Experience);
-        Assert.True(rewarded[_hero] > 50_000);
+        Assert.Equal(65_450 + 8_851, rewarded[_first]);
+        Assert.Equal(rewarded[_first], rewarded[_hero]);
         await InspectAsync(2638);
         foreach (var character in _store.Of(Player))
             Assert.Equal(rewarded[character.Id], character.Experience);

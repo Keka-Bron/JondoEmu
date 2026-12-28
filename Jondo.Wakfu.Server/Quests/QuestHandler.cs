@@ -17,15 +17,20 @@ public sealed partial class QuestHandler(
     {
         if (leader.IsFollower || leader.Character is not { } main || leader.Account?.Id != main.AccountId)
             yield break;
-        foreach (var hero in HeroesOf(leader))
+        var heroes = HeroesOf(leader);
+        if (heroes.Count == 0)
+            yield break;
+        WakfuCharacter[] before = [main, .. heroes];
+        foreach (var hero in heroes)
             if (hero.Id != main.Id && hero.AccountId == main.AccountId)
-                yield return new WakfuConnection(leader, hero, items.Of(hero), store.Of(hero.Id));
+                yield return new WakfuConnection(leader, hero, items.Of(hero), store.Of(hero.Id)) { BeforeQuest = before };
     }
 
     internal async Task WithHeroesAsync(WakfuConnection client, Func<WakfuConnection, Task> action)
     {
+        var members = Followers(client).ToList();
         await action(client);
-        foreach (var member in Followers(client))
+        foreach (var member in members)
             await action(member);
     }
 
@@ -546,7 +551,7 @@ public sealed partial class QuestHandler(
                 await items.PayAsync(client, WakfuRules.More(first, Rules().KamasBonusPercent));
                 break;
             case QuestReward.Experience:
-                await RewardAsync(client, first);
+                await EarnAsync(client, Experience.FixedQuest(first) * FactorOf(client.Character!, client.BeforeQuest));
                 break;
             case QuestReward.ExperienceByLevel:
                 await RewardAsync(client, Experience.OfMonster(Experience.LevelAt(character.Experience)) * first / Hundredths);
@@ -561,11 +566,11 @@ public sealed partial class QuestHandler(
     public Learning Learning { get; set; } = new();
 
     /// <summary>How many times over somebody learns, for there being others of its account that know more.</summary>
-    public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
+    internal Func<WakfuCharacter, IReadOnlyList<WakfuCharacter>, float> FactorOf { get; set; } = (_, _) => 1;
 
     /// <summary>The experience of a quest or a challenge, as much as the journal of its player promises.</summary>
     public Task RewardAsync(WakfuConnection client, double amount) =>
-        EarnAsync(client, amount * Experience.OfRewards * FactorOf(client.Character!));
+        EarnAsync(client, amount * Experience.OfRewards * FactorOf(client.Character!, client.BeforeQuest));
 
     /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)

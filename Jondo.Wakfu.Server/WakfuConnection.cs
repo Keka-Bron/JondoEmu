@@ -33,6 +33,7 @@ public sealed class WakfuConnection
     }
 
     internal bool IsFollower => _leader is not null;
+    internal IReadOnlyList<Characters.WakfuCharacter> BeforeQuest { get; init; } = [];
 
     private readonly SemaphoreSlim _writing = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
@@ -173,7 +174,7 @@ public sealed class WakfuConnection
                 await leader.SendAsync(new HeroInventoryChanges(Character!.Id, changes.Changes), stop);
             else if (message is QuestStarted or QuestGoalDone or QuestCount or QuestVariable or QuestDone
                 or QuestFailed or QuestAnew or QuestFollowed or ExperienceGain or SpellsLearned
-                or PurseChanged or QuestItemChanges or AccountItemChanged)
+                or CitizenScore or PurseChanged or QuestItemChanges or AccountItemChanged)
                 await leader.SendAsync(message, stop);
             return;
         }

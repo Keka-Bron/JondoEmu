@@ -124,18 +124,19 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         // A shared action has one visual effect and one price. Evaluate the quest
         // conditions separately, including the case where the leader inspected it earlier.
         var steps = chosen.Steps.Where(step => questions.Holds(step.When)).ToList();
+        var followers = !action.TakesItem && action.Kamas == 0 && action.Item == 0
+            ? quests.Followers(client).ToList() : [];
         foreach (ActivableStep step in steps)
             await StepAsync(client, elementId, step);
-        if (!action.TakesItem && action.Kamas == 0 && action.Item == 0)
-            foreach (var member in quests.Followers(client))
-                if (quests.QuestionsOf(member) is { } own && own.Holds(chosen.When))
-                    foreach (var step in chosen.Steps.Where(s => own.Holds(s.When)).ToList())
-                    {
-                        if (step.Effect == ActivableEffect.Quest)
-                            await StepAsync(member, elementId, step);
-                        else if (step.Effect == ActivableEffect.Script && !IsInspectionFallback(step.Id))
-                            await quests.DoneAsync(member, step.Goals);
-                    }
+        foreach (var member in followers)
+            if (quests.QuestionsOf(member) is { } own && own.Holds(chosen.When))
+                foreach (var step in chosen.Steps.Where(s => own.Holds(s.When)).ToList())
+                {
+                    if (step.Effect == ActivableEffect.Quest)
+                        await StepAsync(member, elementId, step);
+                    else if (step.Effect == ActivableEffect.Script && !IsInspectionFallback(step.Id))
+                        await quests.DoneAsync(member, step.Goals);
+                }
         return action;
     }
 
