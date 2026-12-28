@@ -20,10 +20,13 @@
     "5187": 0
   },
   "deeds": {
-    "6694": {"quests": [1726]}
+    "6694": {"when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721)", "quests": [1726]}
   },
+  "snares": [
+    {"world": 747, "arriving": true, "x": 0, "y": 0, "reach": 1, "when": "IsAchievementRunning(2165) and IsAchievementObjectiveComplete(4286) and GetAchievementVariable(\"metGrambo\") == 0", "deed": {"scene": [1729, 14356], "castGroup": 3249, "cast": [3249], "sceneEnd": 14380, "then": {"notes": {"metGrambo": 1}, "attackGroup": 3249}}}
+  ],
   "goals": {
-    "3299": {"kill": [3234, 2603]},
+    "3299": {},
     "9449": {"talk": [3257]},
     "11517": {"quest": 1695},
     "11518": {"quest": 1708}
@@ -53,8 +56,5 @@
     "6836": 4234,
     "6834": 4233,
     "6835": 4336
-  },
-  "snares": [
-    {"world": 527, "x": -29, "y": 120, "reach": 8, "when": "not IsAchievementRunning(2135) and not IsAchievementComplete(2135)", "deed": {"quests": [2135]}}
-  ]
+  }
 }

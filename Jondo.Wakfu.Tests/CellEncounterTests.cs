@@ -319,6 +319,8 @@ public sealed class CellEncounterTests
             "GetFightersWithBreedInRange(1, \"target\", 1) == 1",
             "GetStateCountInRange(1, \"target\", 7) == 1",
             "GetStateCountInRange(4, \"target\", 7) == 2",
+            "GetStateCountInRange(-1, \"caster\", 7, 3) == 1",
+            "GetStateCountInRange(-1, \"caster\", 7, 2) == 0",
             "GetStateCountInRange(4, \"target\", 7, \"caster\") == 1",
             "GetOwnTeamStateCountInRange(4, \"target\", 7) == 1",
             "GetStateMaxLevelCountInRange(2, 4, 7, \"target\") == 3",

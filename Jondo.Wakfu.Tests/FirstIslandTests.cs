@@ -59,6 +59,28 @@ public sealed class FirstIslandTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_sanctuary_fresco_displays_its_own_page_even_when_read_again()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, _) = await EnterAsync(new Place(1387, -20, 0, 0));
+        using (client)
+        {
+            foreach (var (element, action, step) in new[] { (26731, 245, 467), (26732, 246, 470), (26733, 247, 471), (26731, 245, 467) })
+            {
+                await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(element).Short(action).ToArray());
+                WireReader page = await client.WaitForAsync("ElementScript");
+                Assert.Equal(element, page.Long());
+                Assert.Equal(step, page.Int());
+                Assert.Equal(1, page.Byte());
+                Assert.Equal(1, page.Int());
+                Assert.Equal("elementId", page.LongText());
+                Assert.Equal(element, page.Long());
+            }
+        }
+    }
+
+    [Fact]
     public void Trappers_get_seeds_of_a_monster_and_other_things_of_it()
     {
         if (MapTests.Client is not { } client)

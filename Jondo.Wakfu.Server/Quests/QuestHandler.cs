@@ -96,18 +96,28 @@ public sealed partial class QuestHandler(
     /// <summary>Takes out what a character has done, for its sheet.</summary>
     public QuestSheet Open(WakfuConnection client, long character)
     {
-        QuestSheet sheet = SheetOf(character);
+        QuestSheet sheet = SheetOf(character, client.Character is { } who ? Experience.LevelAt(who.Experience) : int.MaxValue);
         client.Quests = LogOf(character);
         return sheet;
     }
 
     /// <summary>What a character has done, for its client.</summary>
-    public QuestSheet SheetOf(long character)
+    public QuestSheet SheetOf(long character, int level = int.MaxValue)
     {
         QuestLog quests = store.Of(character);
         if (Book is not { } book)
             return QuestSheet.Fresh;
-        if (Renew(book, quests).Count > 0)
+        bool changed = Renew(book, quests).Count > 0;
+        // Old Astrub welcomes offered the Wild Estate invitation even to level-one characters.
+        // Drop only an untouched invitation. The two versions exclude one another at level 50.
+        if (book.Quests.TryGetValue(1612, out var invitation) && level < invitation.Level
+            && quests.Started.ContainsKey(invitation.Id) && !quests.Finished.ContainsKey(invitation.Id)
+            && invitation.Goals.All(goal => !quests.Goals.Contains(goal.Id) && !quests.Progress.ContainsKey(goal.Id)))
+        {
+            quests.Forget(invitation);
+            changed = true;
+        }
+        if (changed)
             store.Save(character, quests);
         IEnumerable<int> known = quests.Started.Keys.Union(quests.Finished.Keys).Where(book.Quests.ContainsKey);
         return new QuestSheet(
@@ -524,7 +534,13 @@ public sealed partial class QuestHandler(
         if (followed)
             await client.SendAsync(new QuestFollowed(character.Id, quest.Id, Followed: false));
         foreach (QuestReward reward in quest.Rewards)
+        {
+            // The compass comes from the temple chest before the quest ends. The journal also
+            // lists it as a reward, including for a character who already owns the account artifact.
+            if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Bags?.Count(18722) > 0)
+                continue;
             await RewardAsync(client, reward);
+        }
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));
         await CountAsync(client, how => how.Quest.Contains(quest.Id) || how.Category.Contains(quest.Category) ? 1 : 0);
