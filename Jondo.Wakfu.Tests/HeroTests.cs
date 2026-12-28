@@ -383,7 +383,13 @@ public sealed class HeroTests : IAsyncLifetime
         }
         await client.WaitForAsync("FightCreationEnd");
         var owner = Of(Player);
-        var outcome = _server.Parts.Fights.Of(owner)!.Against!.After!;
+        var fight = _server.Parts.Fights.Of(owner)!;
+        if (goal == 4235)
+        {
+            Assert.Single(fight.Fighters, actor => actor.Who.Breed == 3277);
+            Assert.Equal(2, fight.Fighters.Count(actor => actor.Who.Breed == 3278));
+        }
+        var outcome = fight.Against!.After!;
         Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
         await outcome(owner, false);
         Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
