@@ -155,6 +155,9 @@ public sealed class QuestTests : IAsyncLifetime
             return;
         QuestBook book = Book(client);
         var log = new QuestLog();
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(stories.Snares.Where(s => s.World == 527).SelectMany(s => s.Deed.All).SelectMany(d => d.Quests),
+            id => book.Quests[id].ContractRank > 0);
         foreach (int category in new[] { 237, 238, 239 })
         {
             Quest[] contracts = [.. book.Quests.Values.Where(q => q.Category == category).OrderBy(q => q.ContractRank)];

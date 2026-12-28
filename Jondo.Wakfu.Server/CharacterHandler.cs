@@ -79,7 +79,7 @@ public sealed class CharacterHandler(
         WakfuCharacter? made = characters.Add(
             new WakfuCharacter(0, account.Id, request.Name, request.Breed, request.Appearance, request.Tutorial ? settings.Start : settings.StartWithoutTutorial)
             {
-                Experience = Data.Experience.Of(settings.Rules().StartingLevel),
+                Experience = Data.Experience.Of(Math.Max(request.Tutorial ? 1 : 6, settings.Rules().StartingLevel)),
             });
         return (made is null ? CreationCode.NameTaken : CreationCode.Done, made);
     }
