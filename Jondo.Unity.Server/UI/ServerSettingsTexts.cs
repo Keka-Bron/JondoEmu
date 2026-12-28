@@ -42,6 +42,7 @@ internal static class ServerSettingsTexts
         ["JobXp"] = ("Bonus de experiencia de oficio", "Job experience bonus", "Bonus d'expérience de métier", "Bônus de experiência de profissão"),
         ["Drop"] = ("Bonus de botín", "Drop bonus", "Bonus de butin", "Bônus de espólio"),
         ["Kamas"] = ("Bonus de kamas", "Kamas bonus", "Bonus de kamas", "Bônus de kamas"),
+        ["Growth"] = ("Crecimiento de los recursos", "Growth of the resources", "Croissance des ressources", "Crescimento dos recursos"),
         ["RatesHint"] = ("Un porcentaje extra para todos. 0 = sin bonus.", "An extra percent for everybody. 0 = no bonus.", "Un pourcentage en plus pour tous. 0 = sans bonus.", "Uma porcentagem extra para todos. 0 = sem bônus."),
         ["Characters"] = ("PERSONAJES", "CHARACTERS", "PERSONNAGES", "PERSONAGENS"),
         ["MaxAp"] = ("PA máximos", "Maximum action points", "PA maximum", "Máximo de PA"),

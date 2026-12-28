@@ -18,7 +18,8 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
             Percent("Xp", r.ExperienceBonusPercent, v => Edited = Edited with { ExperienceBonusPercent = v }),
             Percent("JobXp", r.CraftExperienceBonusPercent, v => Edited = Edited with { CraftExperienceBonusPercent = v }),
             Percent("Drop", r.DropBonusPercent, v => Edited = Edited with { DropBonusPercent = v }),
-            Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }), CardHint("RatesHint")));
+            Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }),
+            Percent("Growth", r.GrowthBonusPercent, v => Edited = Edited with { GrowthBonusPercent = v }), CardHint("RatesHint")));
         yield return ("Characters", () => Card("Characters",
             Whole("CharacterSlots", "CharacterSlotsHint", r.CharactersPerAccount, 1, 20, 1, v => Edited = Edited with { CharactersPerAccount = (int)v }),
             Toggle("Hardcore", "HardcoreWakfuHint", r.Hardcore, v => Edited = Edited with { Hardcore = v })));

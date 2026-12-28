@@ -177,14 +177,15 @@ public sealed class WeatherTests
     }
 
     [Fact]
-    public async Task A_plant_grows_slower_in_the_cold()
+    public async Task A_plant_grows_slower_in_the_cold_and_as_fast_as_the_server_wants()
     {
         if (MapTests.Client is not { } folder)
             return;
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var maps = new WorldMaps(folder);
         float? temperature = null;
-        await using var fields = new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), new Population(), new Stopped(_noon)) { TemperatureAt = _ => temperature };
+        var rules = new WakfuRules();
+        await using var fields = new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), new Population(), new Stopped(_noon)) { Rules = () => rules, TemperatureAt = _ => temperature };
         const int world = 527;
         Resource kind = fields.In(world).Select(each => each.Kind).First(each => !each.LikesAnyTemperature);
         async Task<double> SecondsAsync(float? now)
@@ -198,6 +199,8 @@ public sealed class WeatherTests
         int more = (kind.Warmest - kind.Coldest) / 2;
         foreach (var (now, seconds) in new (float?, double)[] { (null, 90), (kind.Coldest, 90), (kind.Coldest - 1, 180), (kind.Coldest - more - 1, 360), (kind.Warmest + more + 1, 360) })
             Assert.Equal(seconds, await SecondsAsync(now));
+        rules = new WakfuRules { GrowthBonusPercent = 200 };
+        Assert.Equal(30, await SecondsAsync(null));
         Assert.Equal(1, Resource.All(folder).Values.First(each => each.Kind == ResourceKind.Ore).SlownessAt(-40));
     }
 

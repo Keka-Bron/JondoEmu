@@ -106,7 +106,11 @@ public sealed class ResourceFields : IAsyncDisposable
     public Func<Place, float?> TemperatureAt { get; set; } = _ => null;
 
     /// <summary>How long something takes to its next step in the weather there is. Monsters come out of the ground in some seconds, whatever the weather.</summary>
-    private TimeSpan GrowthOf(Resource kind, Place place) => kind.Family != 0 ? Hatching : TemperatureAt(place) is { } temperature ? Growing * kind.SlownessAt(temperature) : Growing;
+    private TimeSpan GrowthOf(Resource kind, Place place) =>
+        kind.Family != 0 ? Hatching : Growing * (TemperatureAt(place) is { } temperature ? kind.SlownessAt(temperature) : 1) / (1 + Rules().GrowthBonusPercent / 100.0);
+
+    /// <summary>What the operator of the server has chosen.</summary>
+    public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 
     private readonly Lock _gate = new();
     private readonly WorldElements _elements;
