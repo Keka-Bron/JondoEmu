@@ -343,7 +343,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             zone.Until = clock.GetUtcNow() + Between;
             return;
         }
-        var some = Players(zone.Inside).Where(p => zone.Scores.ContainsKey(p.Character.Id))
+        var some = Participants(zone.Inside).Where(p => zone.Scores.ContainsKey(p.Character.Id))
             .Select(p => (p.Client, p.Character, Score: zone.Scores[p.Character.Id])).ToArray();
         if (challenge.Rivalry == Rivalry.Competitive)
         {
@@ -400,11 +400,22 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         (monsters > 0 || groups > 0 || resources > 0) && monsters >= challenge.Of("nbMobForReward")
             && groups >= challenge.Of("nbGroupForReward") && resources >= challenge.Of("nbResourceForReward");
 
+    // Use the position in the rank-sorted client list for
+    // ChallengeWon, selecting the highest threshold the player has reached.
+    internal static int RewardIndex(IReadOnlyList<ChallengeReward> rewards, int rank)
+    {
+        int chosen = -1;
+        for (int i = 0; i < rewards.Count; i++)
+            if (rewards[i].Rank <= rank && (chosen < 0 || rewards[i].Rank > rewards[chosen].Rank))
+                chosen = i;
+        return chosen;
+    }
+
     private async Task WinAsync(Zone zone, WakfuConnection client, Score score, int rank, string winner)
     {
         Challenge challenge = zone.Now!;
         score.Won = true;
-        int index = challenge.Rewards.Index().Where(each => each.Item.Rank <= rank).Select(each => each.Index).DefaultIfEmpty(-1).Last();
+        int index = RewardIndex(challenge.Rewards, rank);
         await SendAsync(client, new ChallengeWon(challenge.Id, winner, score.Most, rank, index));
         log($"character {client.Character?.Id} wins challenge {challenge.Id}, rank {rank}");
         if (index >= 0)
@@ -419,7 +430,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         }
 
         await quests.ChallengedAsync(client, challenge.Id);
-        await Done(client);
+        if (!client.IsFollower)
+            await Done(client);
     }
 
     /// <summary>Somebody has won a fight.</summary>
@@ -471,16 +483,21 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                 yield return (client, character);
     }
 
+    // A company contributes one action to the territory, while each character
+    // present for that action keeps an individual score across changes of leader.
+    private IEnumerable<(WakfuConnection Client, WakfuCharacter Character)> Participants(IEnumerable<WakfuConnection> clients) =>
+        Players(clients.SelectMany(leader => quests.Followers(leader).Prepend(leader)));
+
     private async Task ScoreAsync(WakfuConnection[] participants, Func<Zone, Challenge?, Score?> what)
     {
         await _gate.WaitAsync(_stop.Token);
         try
         {
             var zone = participants.Select(c => _where.GetValueOrDefault(c)).FirstOrDefault(z => z != null);
-            if (zone == null || what(zone, zone.Now) is not { } more || zone.Now is not { } challenge)
+            if (zone == null || zone.Until <= clock.GetUtcNow() || what(zone, zone.Now) is not { } more || zone.Now is not { } challenge)
                 return;
             List<(WakfuConnection Player, WakfuCharacter Character, Score Personal)> credited = [];
-            foreach (var (member, character) in Players(participants.Where(zone.Inside.Contains)))
+            foreach (var (member, character) in Participants(participants.Where(zone.Inside.Contains)))
             {
                 if (!Suits(challenge, character))
                     continue;
@@ -499,6 +516,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                 ? Ranks(zone.Inside.Select(c => ScoreOf(zone, c).Most)) : null;
             foreach (WakfuConnection other in zone.Inside)
             {
+                if (!Suits(challenge, other) || ScoreOf(zone, other).Won)
+                    continue;
                 await SendAsync(other, CountsOf(zone, other));
                 if (ranks != null && ScoreOf(zone, other).Most is > 0 and var most && ranks.TryGetValue(most, out int rank))
                     await SendAsync(other, new ChallengeRank(1 + rank));
@@ -518,7 +537,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                         over = true;
                         break;
                     }
-                    if (!over)
+                    if (!over && !member.IsFollower)
                         await TellAsync(zone, member);
                 }
             }
