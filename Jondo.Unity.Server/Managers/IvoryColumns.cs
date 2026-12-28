@@ -112,7 +112,7 @@ internal static class IvoryColumns
             hint = Said(plan ? "ivory.beat" : "ivory.examine") + string.Join(", ", clues);
         }
         if (EventSettings.Current.IvoryTrials && marks.Contains(Plan) && IvoryTrial.RegionAt(map) >= 0)
-            hint += " Expédition de l’Éveil en solo • .eveil 75, .eveil 130 ou .eveil 200.";
+            hint += Said("ivory.trial");
         await session.SendAsync(InfoMessages.Notice($"Joris • {hint}"));
         return true;
     }

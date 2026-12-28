@@ -28,7 +28,7 @@ internal sealed class IvoryTrial(int region, int level) : FightRules
                 EventSettings.Current.IvoryTrials && IvoryColumns.Active(DateTimeOffset.UtcNow))
             || state.IsInFight || state.OpenDialogueNpcId > 0 || !session.IsInWorld)
         {
-            await session.SendAsync(InfoMessages.Notice("Expédition indisponible. Après le plan de Joris, choisis .eveil 75, 130 ou 200 devant une colonne active."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "ivory.trial_no")));
             return true;
         }
         if (await Jail.KeepsInAsync(session)) return true;
@@ -37,7 +37,7 @@ internal sealed class IvoryTrial(int region, int level) : FightRules
         var group = MobSpawnManager.ComposeOffMap(Groups[i].Select(x => (x, x is 163 or 166 ? Math.Min(tier,160)/20-1 : 4)));
         if (group == null || group.Members.Count != Groups[i].Length || MapManager.GetMapInfo(Arenas[i]) == null)
         {
-            await session.SendAsync(InfoMessages.Notice("Carte ou groupe de l’Éveil indisponible."));
+            await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "ivory.trial_no")));
             return true;
         }
         await Handlers.FightHandler.InitiateFightFromMobCollision(session.Stream, group, state.MapId,
