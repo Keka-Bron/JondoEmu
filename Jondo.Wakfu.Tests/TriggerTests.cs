@@ -444,6 +444,31 @@ public sealed class TriggerTests
         }
     }
 
+    /// <summary>The spells of a Huppermage go on its breeze, of which it has 75 for each wakfu point there is room for, and 50 more.</summary>
+    [Fact]
+    public void The_spells_of_the_huppermage_take_of_its_breeze()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int huppermage = 19, lightArrow = 5594, itsBreeze = 200;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        FightSpell arrow = spells.OfBreed(huppermage, 200).Single(spell => spell.Id == lightArrow) with { MinRange = 0, MaxRange = 19, InLineOnly = false, NeedsSight = false, PerTurn = 0, PerTarget = 0, Cooldown = 0 };
+        Assert.Equal(-itsBreeze, arrow.Breeze);
+        var (fight, me, one, _) = Met(arrow, (3, 0), (9, 9));
+        one.SetHealth(100_000, true);
+        me.ActionPoints = 50;
+        int most = 50 + 75 * me.MostWakfuPoints;
+        new SpellRun(fight, Spell(Does(EffectAction.BreezeGain, EffectTargets.Caster, 5000))).Go(me, me.Cell);
+        Assert.Equal((most, most), me.Gauge(FighterStat.QuadramentalBreeze));
+        Assert.True(fight.Cast(me, arrow, one.Cell));
+        Assert.Equal(most - itsBreeze, me.Stat(FighterStat.QuadramentalBreeze));
+        me.SetStat(FighterStat.QuadramentalBreeze, itsBreeze - 1);
+        Assert.False(fight.Cast(me, arrow, one.Cell));
+        me.SetStat(FighterStat.BreezeSpent, -10);               // a tenth less
+        Assert.True(fight.Cast(me, arrow, one.Cell));
+        Assert.Equal(itsBreeze - 1 - 180, me.Stat(FighterStat.QuadramentalBreeze));
+    }
+
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>
     [Fact]
     public void Points_that_come_for_a_turn_go_with_it()

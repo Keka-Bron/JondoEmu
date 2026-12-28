@@ -37,6 +37,9 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     public int WakfuCost { get; init; }
     public int StasisCost { get; init; }
 
+    /// <summary>What it does to the breeze of a Huppermage: below zero it takes some, above it gives some.</summary>
+    public int Breeze { get; init; }
+
     /// <summary>How many times it goes in a turn, and at the same one; zero is no limit.</summary>
     public int PerTurn { get; init; }
     public int PerTarget { get; init; }
@@ -284,8 +287,25 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private int Stat(FighterStat stat, HashSet<(Fighter, FighterStat)>? path)
     {
         int value = Lasting.FindLast(each => EffectAction.Sets(each.Effect.Action) == stat)?.Value ?? Own(stat) + Added(stat, path);
-        return stat is FighterStat.OuginakResource or FighterStat.StasisPoints ? Math.Max(0, value) : value;
+        return IsStore(stat) ? Math.Clamp(value, 0, MostOf(stat)) : value;
     }
+
+    /// <summary>What goes up and down in a fight and is never below nothing.</summary>
+    internal static bool IsStore(FighterStat stat) => stat is FighterStat.OuginakResource or FighterStat.StasisPoints or FighterStat.QuadramentalBreeze;
+
+    /// <summary>The breeze goes by the wakfu points there is room for (fjJ of the client); the others have no end.</summary>
+    internal int MostOf(FighterStat stat) => stat == FighterStat.QuadramentalBreeze ? 50 + 75 * MostWakfuPoints : int.MaxValue;
+
+    /// <summary>What a spell gives or takes of its breeze, with what changes that (fDc of the client).</summary>
+    internal int BreezeOf(FightSpell spell)
+    {
+        int more = spell.Breeze == 0 ? 0 : Stat(spell.Breeze < 0 ? FighterStat.BreezeSpent : FighterStat.BreezeGiven);
+        float part = spell.Breeze * more / 100f;
+        return spell.Breeze + (int)(more > 0 ? Math.Floor(part) : Math.Ceiling(part));
+    }
+
+    /// <summary>Whether it has the breeze a spell asks for.</summary>
+    internal bool HasBreezeFor(FightSpell spell) => spell.Breeze == 0 || Stat(FighterStat.QuadramentalBreeze) + BreezeOf(spell) >= 0;
 
     private int Added(FighterStat stat, HashSet<(Fighter, FighterStat)>? path = null)
     {
@@ -388,6 +408,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         FighterStat.MovementPoints => (MovementPoints, MostMovementPoints),
         FighterStat.WakfuPoints => (WakfuPoints, MostWakfuPoints),
         FighterStat.Armor => (Armor, Armor + (Who.Kind == ActorKind.Player ? RoomForArmor : 0)),
+        FighterStat.QuadramentalBreeze => (Stat(stat), MostOf(stat)),
         _ => (Stat(stat), Stat(stat)),
     };
 
@@ -436,6 +457,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         if (Lasting.Exists(each => each.Effect.Action == EffectAction.ActionIsMovement))
             MovementPoints = Math.Max(0, MovementPoints - spell.Cost);
         SpendStasis(spell.StasisCost);
+        if (spell.Breeze != 0)
+            SetStat(FighterStat.QuadramentalBreeze, Math.Clamp(Stat(FighterStat.QuadramentalBreeze) + BreezeOf(spell), 0, MostOf(FighterStat.QuadramentalBreeze)));
     }
 
     /// <summary>Pays for a spell and remembers that it went.</summary>

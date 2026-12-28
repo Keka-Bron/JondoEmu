@@ -48,7 +48,7 @@ public static class EffectAction
     public const int Property = 447, NoProperty = 446;
 
     /// <summary>These change what set them off: how much it comes to, or what is added to it at the end.</summary>
-    public const int ChangeValue = 430, ChangeBonus = 1093;
+    public const int ChangeValue = 430, ChangeBonus = 1093, BreezeGain = 1085;
 
     public const int Summon = 307, SendAway = 332;
 

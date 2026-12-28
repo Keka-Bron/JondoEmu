@@ -104,6 +104,9 @@ public static class FightEvent
     /// <summary>Somebody walks: what a fighter pays with its movement points when it is for no spell.</summary>
     private const int Walk = 74;
 
+    /// <summary>A spell of a Huppermage gives or takes some of its breeze.</summary>
+    private const int Breeze = 2246;
+
     /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
     internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
     {
@@ -113,6 +116,8 @@ public static class FightEvent
                 ids.UnionWith(spell is null ? [any] : [any, forSpell]);
         if (movement > 0 && spell is null)
             ids.Add(Walk);
+        if (spell is { Breeze: not 0 })
+            ids.Add(Breeze);
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
     }
 

@@ -622,6 +622,10 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public static EffectExecution SpendStasis(int fight, int number, long fighter, int stasis) =>
         new(fight, number, EffectKind.SpendingStasis, NoRow, fighter, fighter, stasis);
 
+    /// <summary>The breeze that a spell takes from a Huppermage, below zero, or gives to it.</summary>
+    public static EffectExecution SpendBreeze(int fight, int number, long fighter, int breeze) =>
+        new(fight, number, EffectKind.SpendingBreeze, NoRow, fighter, fighter, breeze);
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
@@ -871,7 +875,7 @@ public static class EffectKind
     public const int WaterDamage = 4;
     public const int AirDamage = 5;
     public const int NeutralHeal = 25;
-    public const int Spending = 30, SpendingStasis = 1203;
+    public const int Spending = 30, SpendingStasis = 1203, SpendingBreeze = 1089;
 
     public static bool IsDamage(int kind) => kind is >= NeutralDamage and <= AirDamage;
 }

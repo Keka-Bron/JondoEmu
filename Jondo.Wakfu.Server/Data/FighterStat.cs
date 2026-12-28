@@ -64,6 +64,10 @@ public enum FighterStat
     LightMastery = 109,
     LightResistance = 110,
     QuadramentalBreeze = 111,
+
+    /// <summary>How much more, in a hundred, the spells of the Huppermage take of its breeze, and how much more they give of it.</summary>
+    BreezeSpent = 112,
+    BreezeGiven = 113,
     HealsPerformed = 114,
     OuginakResource = 117,
     ArmorGiven = 120,

@@ -591,7 +591,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             or EffectAction.MovementPointsGain or EffectAction.MovementPointsLoss
             or EffectAction.WakfuPointsLoss => true,
         EffectAction.AnyGain or EffectAction.AnyLoss =>
-            StatChange.Of(effect)?.Stat is FighterStat.OuginakResource or FighterStat.StasisPoints,
+            StatChange.Of(effect) is { } store && Fighter.IsStore(store.Stat),
         _ => false,
     };
 
@@ -871,11 +871,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
         // Instant resource changes survive removal of the state that triggered them.
         if (turns == 0 && !effect.EndsWithTurn && StatChange.Of(effect) is { } resource
-            && resource.Stat is FighterStat.OuginakResource or FighterStat.StasisPoints)
+            && Fighter.IsStore(resource.Stat))
         {
             // A gain below zero is a loss, here too.
             int sign = resource.Sign * Math.Sign(amount), current = target.Stat(resource.Stat);
-            amount = Math.Min(Math.Abs(amount), sign < 0 ? current : int.MaxValue - current);
+            amount = Math.Min(Math.Abs(amount), sign < 0 ? current : target.MostOf(resource.Stat) - current);
             if (amount <= 0)
                 return 0;
             target.SetStat(resource.Stat, current + sign * amount);

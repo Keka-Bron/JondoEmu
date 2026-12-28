@@ -484,6 +484,8 @@ public sealed partial class Fight
         Tell(EffectExecution.Spend(Id, NextNumber(), who.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
         if (spell.StasisCost > 0)
             Tell(EffectExecution.SpendStasis(Id, NextNumber(), who.Id, spell.StasisCost));
+        if (spell.Breeze != 0)
+            Tell(EffectExecution.SpendBreeze(Id, NextNumber(), who.Id, who.BreezeOf(spell)));
     }
 
     private static bool Says(SpellEffect effect, int index) => effect.Values.Count > index && effect.Values[index].Rounded(1) != 0;
