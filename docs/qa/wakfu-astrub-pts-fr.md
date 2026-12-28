@@ -124,6 +124,10 @@ Quête 2162, Alizane, Belliane et Liorane sur un client de test isolé et muet. 
 - Captures locales du 28 décembre, sessions 170106-46684 (v3, v10, v23), 173027-46968 (v3), 173216-32112 (v5, v23), 173902-37240 (v19, v24 à v26), 174628-41612 (v7 à v15). Le dernier essai a pris deux tours.
 - [WakfuLabs](https://wakfulabs.com/quests/astrub-quetes-secondaires/) et le client confirment les étapes. Les deux portes, la sortie, l’état 3134, les tonneaux 789 et le piège 790 proviennent des données locales. La composition des deux groupes, la position des pièges et leur signalisation par la case rouge 1102 sont des choix de restitution. Les larves blanches évoquées par l’aide ne sont pas reproduites.
 
+## Sortie du Nid depuis le même secteur
+
+Quand le chef terminait en (-1, -3), la victoire validait 4285 sans faire apparaître la sortie 26431. Le secteur de carte ne changeait pas sur le chemin. Les combats de groupe scénarisés actualisent désormais les éléments visibles après le crédit des victoires. Reprise avec les trois personnages le 28 décembre, session 175350-23380, v16 à v19. Depuis (-1, -1), l’escalier devient bleu et mène à la carte 546 en (-14, -31) sans reconnexion.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

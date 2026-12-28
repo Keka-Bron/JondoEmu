@@ -545,7 +545,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.GroupBeaten = _challenges.BeatenAsync;
         _fights.GuildVictory = _guilds.VictoryAsync;
-        _fights.Won = _battles.WonAsync;
+        _fights.Won = async (client, beaten, group) =>
+        {
+            await _battles.WonAsync(client, beaten, group);
+            // A kill objective can reveal an exit without a scripted deed or a map block change.
+            if (group?.Area.Staged == true)
+                await _scenery.RefreshAsync(client);
+        };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
