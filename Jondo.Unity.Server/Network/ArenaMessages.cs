@@ -37,6 +37,16 @@ internal static class ArenaMessages
     internal static ArenaFightPropositionEvent Offer() => new(0, KoliseoOffers.Segundos, []);
     internal static TextInformationEvent Sanction(long epochSeconds) =>
         new(TextInformationType.TextInformationError, 503, [epochSeconds.ToString(CultureInfo.InvariantCulture)]);
+    // Client guide 140, text 1120362. Info messages 326/327 take different parameters.
+    internal const int MinimumLevel = 20;
+    internal static TextInformationEvent BelowMinimumLevel(string? teammate)
+    {
+        string level = MinimumLevel.ToString(CultureInfo.InvariantCulture);
+        return teammate == null
+            ? new(TextInformationType.TextInformationError, 326, [level])
+            : new(TextInformationType.TextInformationError, 327, [teammate, level]);
+    }
+
     internal static TextInformationEvent StillBanned(int minutes) =>
         new(TextInformationType.TextInformationError, 642, [minutes.ToString(CultureInfo.InvariantCulture)]);
 }
