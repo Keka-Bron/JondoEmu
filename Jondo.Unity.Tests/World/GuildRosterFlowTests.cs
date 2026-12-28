@@ -74,11 +74,11 @@ public sealed class GuildRosterFlowTests : IDisposable
         Assert.True(social.GuildMember.HavenBagShared);
         Assert.Equal(new PlayerNote("stored note", 8_000_000_003), social.GuildMember.Note);
         GuildStore.SetNote(_character, "new note", 8_000_000_004);
-        await GuildHandler.MembersAsync(pipe.Session, ConnectionProtocol.Push(Op.Jml, Pb.New().Var(1, 1).Build()));
+        await GuildHandler.MembersAsync(pipe.Session, new(true));
         Assert.Equal(RecordingCodec.Token(4), await Packet(pipe));
         Assert.Equal("stored note", social.GuildMember.Note!.Content);
         Assert.Equal("new note", Social(Assert.Single(Assert.IsType<GuildMembersEvent>(codec.Frames[3].Content).Members)).GuildMember!.Note!.Content);
-        await GuildHandler.MembersAsync(pipe.Session, ConnectionProtocol.Push(Op.Jml, []));
+        await GuildHandler.MembersAsync(pipe.Session, new(false));
         Assert.Equal(4, codec.Frames.Count);
         Assert.Same(ambient, SessionContext.Actual);
         Assert.Equal(0, pipe.Session.UnoCadaVez.CurrentCount);
@@ -101,8 +101,7 @@ public sealed class GuildRosterFlowTests : IDisposable
         var ambient = GameSession.SinSocket();
         using var context = SessionContext.Push(ambient);
         using var turn = await owner.EnterTurnAsync();
-        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => GuildHandler.MembersAsync(owner,
-            ConnectionProtocol.Push(Op.Jml, Pb.New().Var(1, 1).Build()))));
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => GuildHandler.MembersAsync(owner, new(true))));
         Assert.IsType<GuildMembersEvent>(Assert.Single(codec.Frames).Content);
         Assert.Equal(encode ? 0 : 1, sends);
         Assert.Same(ambient, SessionContext.Actual);

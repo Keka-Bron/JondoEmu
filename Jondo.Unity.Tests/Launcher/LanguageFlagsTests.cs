@@ -37,11 +37,13 @@ public sealed class LanguageFlagsTests
     [InlineData(1100, "Fr")]
     [InlineData(1100, "Pt")]
     [InlineData(1280, "Pt")]
+    [InlineData(1600, "Pt")]
     [InlineData(1100, "Es", "Verdana")]
     [InlineData(1100, "En", "Verdana")]
     [InlineData(1100, "Fr", "Verdana")]
     [InlineData(1100, "Pt", "Verdana")]
     [InlineData(1280, "Fr", "Verdana")]
+    [InlineData(1600, "Fr", "Verdana")]
     public void The_flags_are_in_the_top_bar_and_fit(int width, string language, string? letters = null)
     {
         var window = new MainWindow { Width = width, Height = 720 };
@@ -62,8 +64,10 @@ public sealed class LanguageFlagsTests
             Assert.Equal(["es", "en", "fr", "pt"], icons.Select(icon => icon.Code));
             Assert.All(icons, icon => Assert.True(icon.IsEffectivelyVisible && icon.Bounds.Width >= 20));
             Fits(window, width);
-            // The status is written wherever there is room for it, which Windows' letters leave even at the narrowest.
-            if (width >= 1280) Assert.EndsWith("3.6.10.11", window.GetControl<TextBlock>("TextoEstado").Text);
+            // Font widths differ between systems: the version may make way at 1280 but remains in the tooltip.
+            string version = Jondo.Unity.Launcher.GameVersion.Stable.Client;
+            Assert.Contains(version, Assert.IsType<string>(ToolTip.GetTip(window.GetControl<Border>("PildoraEstado"))));
+            if (width >= 1600) Assert.EndsWith(version, window.GetControl<TextBlock>("TextoEstado").Text);
 
             string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
             Directory.CreateDirectory(pictures);

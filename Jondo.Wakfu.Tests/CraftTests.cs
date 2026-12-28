@@ -48,7 +48,7 @@ public sealed class CraftTests : IAsyncLifetime
     [Fact]
     public void A_ripe_plant_does_not_become_rare_by_being_looked_at_again_and_again()
     {
-        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, _ => (IReadOnlyList<Collect>)[]) };
+        var kind = new Resource(1, ResourceKind.Plant) { Steps = Enumerable.Range(1, 4).ToDictionary(step => step, step => (IReadOnlyList<Collect>)[new(step, 72, 1, 1500, LootList: step, 1)]) };
         GrowingResource[] ripe = [.. Enumerable.Range(0, 1000).Select(x => new GrowingResource(kind, new Place(527, x, 0, 0), 3))];
         int rare = ripe.Count(each => Enumerable.Range(0, 100).Any(_ => ResourceFields.NextOf(each) is not null));
         Assert.InRange(rare, 1, 150);
@@ -180,6 +180,40 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
+    /// <summary>What trappers get only of the dead, to the end: the body is still there, and gives it once.</summary>
+    [Fact]
+    public async Task A_trapper_gets_something_of_a_body()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int larva = 1790;
+        MonsterCollect trap = Monster.All(folder)[larva].Collects.First(each => each.Dead);
+        _store.Storage.Crafts.Add(3, trap.Craft, CraftExperience.Of(trap.Level));
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        (FakeClient arrived, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = arrived;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await me.WaitForAsync("ResourcesAppear");
+        Place here = _server.Parts.Population.Everybody().Single().Character!.Place;
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        MonsterGroup group = (await monsters.BringAsync(new MonsterArea(here.World, here.X, here.Y, 2, 1, [larva]) { Smallest = 1, Biggest = 1 }))[0];
+        long before = group.Monsters[0].Id;
+        Assert.True(monsters.Take(group));
+        await monsters.BeatenAsync(group);
+        await monsters.LeaveBodiesAsync(group);
+        long body = Enumerable.Range(1, 200).Select(each => before - each).First(each => monsters.OfActor(each, fallen: true)?.BodiesOf == group);
+
+        async Task TrapAsync() => await me.SayAsync("MonsterCollectRequest", WorldChannel, new ProtoWriter().Number(1, trap.Id).Number(2, body).ToArray());
+        await TrapAsync();
+        await me.WaitForAsync("MonsterCollectStarts");
+        _clock.Ahead += TimeSpan.FromMilliseconds(trap.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Trapping).ToArray());
+        Assert.Equal(trap.Craft, (await me.WaitForAsync("CraftExperienceGain")).Int());
+        Assert.Single(monsters.OfActor(body, fallen: true)!.Monsters[0].Taken);
+    }
+
     [Fact]
     public async Task The_client_is_told_how_each_seed_has_gone()
     {
@@ -201,7 +235,13 @@ public sealed class CraftTests : IAsyncLifetime
             await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await me.WaitForAsync("ResourcesAppear");
             WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == id);
-            await _server.Parts.Residents.GiveAsync(side, seed.Id, 5);
+            await _server.Items.GiveGatheredAsync(side, seed.Id, 5, craft: 64);
+            WireReader gathered = await me.WaitForAsync("CollectDone");       // its client makes a shortcut of it
+            (_, byte done, _, _, byte craft, _, _) = (gathered.Int(), gathered.Byte(), gathered.Int(), gathered.Int(), gathered.Byte(), gathered.Byte(), gathered.Short());
+            Assert.Equal((5, 64, 1), (done, craft, gathered.Short()));
+            (long told, int kind, byte count) = (gathered.Long(), gathered.Int(), gathered.Byte());
+            Assert.Equal((seed.Id, 5), (kind, count));
+            Assert.Contains(side.Belongings!.Bags.ToList(), bag => side.Belongings.In(bag.Uid).Any(item => item.Uid == told));
             long uid = side.Belongings!.Bags.ToList().SelectMany(bag => side.Belongings.In(bag.Uid)).First(item => item.Kind == seed.Id).Uid;
             Task PlantAsync(int x, int y) =>
                 me.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(seed.Actions.First(action => action.Kind == seeds).Id).Long(uid).Int(x).Int(y).ToArray());
@@ -216,10 +256,11 @@ public sealed class CraftTests : IAsyncLifetime
             Assert.False(await EndsAsync());             // there is wheat there
             Place free = (from x in Enumerable.Range(-3, 7) from y in Enumerable.Range(-3, 7) select wheat.Place with { X = wheat.Place.X + x, Y = wheat.Place.Y + y })
                 .First(cell => fields.FloorAt(cell) is { } floor && fields.WouldGrow(wheat.Kind.Id, floor));
+            _server.Crafts.PlantRoll = () => 0;
             await PlantAsync(free.X, free.Y);
             WireReader begins = await me.WaitForAsync("PlantStarts");
             Assert.Equal(Occupation.Begins, begins.Byte());
-            await Task.Delay(2500);
+            _clock.Ahead += TimeSpan.FromSeconds(3);
             await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting).ToArray());
             Assert.True(await EndsAsync());
         }

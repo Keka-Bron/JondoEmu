@@ -62,29 +62,48 @@ public sealed record Citizen(long Id, string Name, int Breed, byte Sex, byte[] A
 
 /// <summary>Somebody of the government of a nation.</summary>
 /// <param name="Rank">What it is in it, a bit for each.</param>
-/// <param name="Title">One of the client's ways to call it.</param>
-/// <param name="Popularity">What its citizens think of it, for whoever governs; null for the others.</param>
-public sealed record Minister(Citizen Who, long Rank, int Title = 0, string Speech = "", int? Popularity = null)
+/// <param name="Title">One of the client's ways to call whoever governs; null for the others.</param>
+public sealed record Minister(Citizen Who, long Rank, int Nation, int? Title = null, string Speech = "")
 {
     /// <summary>The highest of the ranks there are in a government, and the one after it.</summary>
     public const long Governor = 1 << 1, Deputy = 1 << 2, Last = 1 << 10;
 
-    /// <summary>Trades, vote, opinion, candidacy and duel rank, which nobody has yet.</summary>
-    private const int NoneOfTheRest = 19;
-
-    /// <summary>What a character is for its nation, as its own sheets have it.</summary>
-    internal static void WriteRank(WireWriter writer, long rank) => writer.Long(rank).Raw(new byte[NoneOfTheRest]);
+    /// <summary>What a character is for its nation, as its own sheets have it: neither trades, nor candidacy, nor duel rank, which nobody has yet.</summary>
+    internal static void WriteRank(WireWriter writer, long rank, Ballot ballot = default) =>
+        writer.Long(rank).Long(0).Long(ballot.Cast?.ToUnixTimeMilliseconds() ?? 0).Byte(ballot.Opinion).Bool(false).Byte(0);
 
     internal void Write(WireWriter writer)
     {
-        writer.Long(Rank).Int(Title).Long(Who.Id);
+        writer.Long(Rank).Int(Nation).Long(Who.Id);
         Citizen.Text(writer, Who.Name);
         writer.Short(Who.Breed).Byte(Who.Sex);
         Who.WriteRest(writer);
         Citizen.Text(writer, Speech);
-        writer.Bool(Popularity is not null);
-        if (Popularity is { } popularity)
-            writer.Short(popularity).Int(0);
+        writer.Bool(Title is not null);
+        if (Title is { } title)
+            writer.Short(title).Int(0);                  // and its mandates, which nobody counts yet
+    }
+}
+
+/// <summary>What a player has said of whoever governs its nation. Its client lets nobody say it who did not vote in the last election.</summary>
+/// <param name="Cast">When it voted; null when it did not.</param>
+/// <param name="Opinion">-1, 0 or 1.</param>
+public readonly record struct Ballot(DateTimeOffset? Cast, int Opinion);
+
+/// <summary>What those who voted think of whoever governs a nation: a client counts all of them, also those that say nothing.</summary>
+public sealed record NationSurvey(int Nation, int Voters, int Like, int Dislike) : IToClient
+{
+    /// <summary>The parts it goes with, by the client's number for them all together.</summary>
+    private const int SurveyOnly = 5;
+
+    /// <summary>With half of all against, once those in favour are taken off, a governor is out.</summary>
+    public bool Deposes => Voters > 0 && 2 * (Dislike - Like) >= Voters;
+
+    public void Write(WireWriter writer)
+    {
+        WireWriter sheet = new WireWriter().Byte(SurveyOnly).Int(Nation).Short(3)
+            .Byte(-1).Int(Dislike).Byte(0).Int(Voters - Like - Dislike).Byte(1).Int(Like);
+        writer.Int(Nation).Block(sheet.ToArray());
     }
 }
 
@@ -98,7 +117,7 @@ public sealed record MinisterAsked(long Rank) : IToClient
 /// <param name="Problem">One of the client's own numbers; 0 when there is none.</param>
 public sealed record MinisterNamed(string Name, long Rank, int Problem = MinisterNamed.None) : IToClient
 {
-    public const int None = 0, Refuses = 10200, Occupied = 10201, Unknown = 10202, Foreigner = 10203, HasRank = 10204, NotEnough = 10207;
+    public const int None = 0, Refuses = 10200, Occupied = 10201, Unknown = 10202, Foreigner = 10203, HasRank = 10204, NotEnough = 10207, Deposed = 10208;
 
     public void Write(WireWriter writer) => writer.Long(Rank).Int(Problem).Raw(Encoding.UTF8.GetBytes(Name));
 }
@@ -111,7 +130,7 @@ public sealed record MinisterGone(long CharacterId, string Name, long Rank) : IT
 /// <summary>Why something of a nation cannot be done, and for how long.</summary>
 public sealed record NationRefuses(int Problem, TimeSpan Wait) : IToClient
 {
-    public const int HasAlly = 10211, HasAsked = 10212;
+    public const int Deposed = 10209, HasAlly = 10211, HasAsked = 10212;
 
     public void Write(WireWriter writer) => writer.Int(Problem).Long((long)Wait.TotalMilliseconds);
 }

@@ -37,6 +37,9 @@ public interface IWakfuDeals
 
     /// <summary>Keeps some deals as they are now, all or none.</summary>
     void Save(params IReadOnlyList<Deal> deals);
+
+    bool Settle(long account, long amount, IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after,
+        IReadOnlyList<Deal> expected, IReadOnlyList<Deal> changes);
 }
 
 /// <summary>The deals, each a row of its own, in the same database as the characters.</summary>
@@ -72,6 +75,50 @@ public sealed class SqliteDeals : IWakfuDeals
     {
         using SqliteConnection db = Connect();
         using SqliteTransaction all = db.BeginTransaction();
+        Write(db, all, deals);
+        all.Commit();
+    }
+
+    public bool Settle(long account, long amount, IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after,
+        IReadOnlyList<Deal> expected, IReadOnlyList<Deal> changes)
+    {
+        if (amount == long.MinValue || changes.Count == 0 || changes.DistinctBy(d => d.Uid).Count() != changes.Count)
+            return false;
+        using var db = Connect();
+        using var transaction = db.BeginTransaction();
+        foreach (var old in expected)
+        {
+            if (!old.Open || !changes.Any(d => d.Uid == old.Uid && d.Account == old.Account && d.GetType() == old.GetType()))
+                return false;
+            using var check = db.CreateCommand();
+            check.Transaction = transaction;
+            check.CommandText = "SELECT Data FROM WakfuDeals WHERE Uid = $uid AND Kind = $kind";
+            check.Parameters.AddWithValue("$uid", old.Uid);
+            check.Parameters.AddWithValue("$kind", old.GetType().Name);
+            if (check.ExecuteScalar() is not string saved || JsonSerializer.Deserialize(saved, old.GetType()) is not Deal actual
+                || JsonSerializer.Serialize(actual, old.GetType()) != JsonSerializer.Serialize(old, old.GetType()))
+                return false;
+        }
+
+        if (!SqliteItems.Move(db, transaction, account, Math.Max(-amount, 0), Math.Max(amount, 0))
+            || !SqliteItems.Replace(db, transaction, before, after))
+            return false;
+        foreach (var next in changes)
+        {
+            using var check = db.CreateCommand();
+            check.Transaction = transaction;
+            check.CommandText = "SELECT 1 FROM WakfuDeals WHERE Uid = $uid";
+            check.Parameters.AddWithValue("$uid", next.Uid);
+            if (!expected.Any(d => d.Uid == next.Uid) && check.ExecuteScalar() != null)
+                return false;
+        }
+        Write(db, transaction, changes);
+        transaction.Commit();
+        return true;
+    }
+
+    private static void Write(SqliteConnection db, SqliteTransaction all, IReadOnlyList<Deal> deals)
+    {
         foreach (Deal deal in deals)
         {
             using SqliteCommand command = db.CreateCommand();
@@ -82,8 +129,6 @@ public sealed class SqliteDeals : IWakfuDeals
             command.Parameters.AddWithValue("$data", JsonSerializer.Serialize(deal, deal.GetType()));
             command.ExecuteNonQuery();
         }
-
-        all.Commit();
     }
 
     private SqliteConnection Connect()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -53,6 +54,30 @@ namespace Jondo.Unity.Server.Managers
             public bool Wrapped { get; init; }
         }
 
+        // The loaded positions are static. Thousands of arenas share (0,0), and walking
+        // the cycle should not rebuild and sort that same list for every step.
+        internal sealed class RelativeIndex
+        {
+            private readonly Dictionary<long, MapInfo> _source;
+            private readonly int _count;
+            private readonly Dictionary<(int X, int Y), long[]> _groups;
+
+            internal RelativeIndex(Dictionary<long, MapInfo> maps)
+            {
+                _source = maps;
+                _count = maps.Count;
+                _groups = maps.Values.Where(m => m.MapId > 0)
+                    .GroupBy(m => (m.PosX, m.PosY))
+                    .Where(g => g.Count() > 1)
+                    .ToDictionary(g => g.Key, g => g.Select(m => m.MapId).Order().ToArray());
+            }
+
+            internal bool Covers(Dictionary<long, MapInfo> maps)
+                => ReferenceEquals(maps, _source) && maps.Count == _count;
+
+            internal ReadOnlySpan<long> At(int x, int y) => _groups.GetValueOrDefault((x, y));
+        }
+
         /// <summary>
         /// Finds the next map at the same world coordinates, as Giny's <c>.relative</c> command
         /// does. Ordering by MapId makes the cycle reproducible despite dictionary/database order.
@@ -60,32 +85,40 @@ namespace Jondo.Unity.Server.Managers
         /// command and Giny cycles through every map position, not only outdoor roleplay maps.
         /// </summary>
         public static RelativeMatch? NextRelative(long currentMapId)
+            => NextRelative(currentMapId, MapManager.Maps, MapManager.Relatives);
+
+        internal static RelativeMatch? NextRelative(long currentMapId, Dictionary<long, MapInfo> maps,
+                                                   RelativeIndex? index)
         {
-            if (!MapManager.Maps.TryGetValue(currentMapId, out var current)) return null;
+            if (currentMapId <= 0 || !maps.TryGetValue(currentMapId, out var current)) return null;
 
-            var maps = new List<MapInfo>();
-            foreach (var map in MapManager.Maps.Values)
-            {
-                if (map.MapId > 0 && map.PosX == current.PosX && map.PosY == current.PosY)
-                    maps.Add(map);
-            }
-            maps.Sort((a, b) => a.MapId.CompareTo(b.MapId));
-            if (maps.Count <= 1) return null;
+            // A temporary table can replace the loaded one, even with the same number of rows.
+            var ids = index != null && index.Covers(maps)
+                ? index.At(current.PosX, current.PosY)
+                : LiveGroup(maps, current);
+            if (ids.Length <= 1) return null;
 
-            int currentIndex = maps.FindIndex(m => m.MapId == currentMapId);
+            int currentIndex = ids.BinarySearch(currentMapId);
             if (currentIndex < 0) return null;
             int nextIndex = currentIndex + 1;
-            bool wrapped = nextIndex >= maps.Count;
+            bool wrapped = nextIndex >= ids.Length;
             if (wrapped) nextIndex = 0;
+            if (!maps.TryGetValue(ids[nextIndex], out var next) ||
+                next.PosX != current.PosX || next.PosY != current.PosY)
+                return index == null ? null : NextRelative(currentMapId, maps, null);
 
             return new RelativeMatch
             {
-                Map = maps[nextIndex],
-                Candidates = maps.Count,
+                Map = next,
+                Candidates = ids.Length,
                 Position = nextIndex + 1,
                 Wrapped = wrapped,
             };
         }
+
+        private static long[] LiveGroup(Dictionary<long, MapInfo> maps, MapInfo current)
+            => maps.Values.Where(m => m.MapId > 0 && m.PosX == current.PosX && m.PosY == current.PosY)
+                .Select(m => m.MapId).Order().ToArray();
 
         /// <summary>
         /// The map at some coordinates, or null if there is none that will do.

@@ -49,11 +49,11 @@ internal static class Dofus2Reports
     public static void Store(Dofus2Player player, CharacterReportMessage report)
     {
         long reported = Dofus2Ids.CharacterOf((int)report.ReportedId);
-        Store(player, reported, DatabaseManager.GetCharacterById(reported)?.Name ?? "", "", report.Reason, -1, 0);
+        Store(player, reported, Dofus2Roster.Get(reported)?.Name ?? "", "", report.Reason, -1, 0);
     }
 
     public static void Store(Dofus2Player player, ChatMessageReportMessage report) =>
-        Store(player, DatabaseManager.CharacterIdOfName(report.SenderName), report.SenderName, report.Content, report.Reason, (int)report.Channel, report.Timestamp);
+        Store(player, Dofus2Roster.IdOfName(report.SenderName), report.SenderName, report.Content, report.Reason, (int)report.Channel, report.Timestamp);
 
     private static string Short(string text, int most) => text.Length > most ? text[..most] : text;
 

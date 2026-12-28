@@ -16,6 +16,9 @@ public static class EffectAction
     /// <summary>One characteristic or another: its third number says which.</summary>
     public const int AnyGain = 39, AnyLoss = 40;
 
+    /// <summary>So many hundredths more of what is gathered, of what is learnt by making things and of what is learnt by gathering, in one craft or in all.</summary>
+    public const int MoreGathered = 2001, MoreLearntMaking = 2006, MoreLearntGathering = 2008;
+
     /// <summary>What takes the blows before health does: so much of it, or by who gives it and who gets it.</summary>
     public const int ArmorGain = 1010, ArmorLoss = 1011, ArmorGift = 1013;
 
@@ -33,6 +36,9 @@ public static class EffectAction
     /// <summary>What a beast that has had enough does to whoever is after it: it is out of the game.</summary>
     public const int Overrun = 934;
 
+    /// <summary>More rounds for somebody knocked out before it cannot come back, and the fewest it may have left.</summary>
+    public const int MoreRoundsDown = 991, FewestRoundsDown = 1003;
+
     public const int Kill = 28, KnockOut = 830, Turn = 303, GoAway = 331, TeleportTarget = 340;
 
     /// <summary>Nothing by itself: it is there to be seen by others.</summary>
@@ -45,9 +51,12 @@ public static class EffectAction
     public const int Property = 447, NoProperty = 446;
 
     /// <summary>These change what set them off: how much it comes to, or what is added to it at the end.</summary>
-    public const int ChangeValue = 430, ChangeBonus = 1093;
+    public const int ChangeValue = 430, ChangeBonus = 1093, BreezeGain = 1085;
 
     public const int Summon = 307, SendAway = 332;
+
+    /// <summary>Somebody new that is like somebody else: the seed of a Bellaphone, a statue of ice and the spirit of a Masqueraider.</summary>
+    public const int DoubleOfSeed = 839, DoubleOfIce = 994, DoubleOfMask = 1002;
 
     /// <summary>The Gobgob: takes in a beaten monster, calls the chosen one and has it back.</summary>
     public const int Capture = 320, SummonCaptive = 324, BackToGobgob = 859;
@@ -80,7 +89,7 @@ public static class EffectAction
     public const int Link = 802, DeathScript = 1099;
 
     /// <summary>Leaves something on the ground, and takes it away: one kind of them, or all with a number below zero.</summary>
-    public const int LeaveOnGround = 315, LeaveThing = 339, LeaveTrap = 308, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911, ClearBlock = 1021;
+    public const int LeaveOnGround = 315, LeaveThing = 339, LeaveTrap = 308, LeaveForController = 1008, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911, ClearBlock = 1021;
 
     /// <summary>What goes with somebody wherever it goes, and what takes all of that away.</summary>
     public const int AuraAround = 314, AuraOn = 338, ClearAuras = 316;
@@ -126,6 +135,30 @@ public static class EffectAction
     /// <summary>The same, once for each of the others of the side of the caster; and one with the level that a row of powers of its own gives.</summary>
     public const int GroupForEachAlly = 1041, GroupByPowers = 1101;
 
+    /// <summary>One with a level for each difficulty of the dungeon, and one for the least level of it.</summary>
+    public const int GroupByDifficulty = 1100, GroupByDungeon = 1102;
+
+    /// <summary>A share of what set it off falls on somebody else, up to so much, or up to the health there is when it says -1.</summary>
+    public const int TakesShare = 401;
+
+    /// <summary>Somebody is played by whoever plays the caster.</summary>
+    public const int TakesControl = 207;
+
+    /// <summary>What something on the ground can do, or cannot, by the client's numbers; and something else in its place.</summary>
+    public const int AreaProperty = 451, ReplaceThing = 909;
+
+    /// <summary>The spell being cast goes to another cell; and action points that are also movement points.</summary>
+    public const int AimElsewhere = 803, ActionIsMovement = 808;
+
+    /// <summary>One turn more in this round; and a turn that starts or ends as if it did not, so that two of them are one.</summary>
+    public const int OneMoreTurn = 666, QuietTurn = 667;
+
+    /// <summary>Runs away from the fight; and is left without what its passive spells had put on it.</summary>
+    public const int Flee = 342, NoPassives = 982;
+
+    /// <summary>As <see cref="CopyStat"/>, but one for each so many; and so much health as it says.</summary>
+    public const int CopyStatBySteps = 1070, FixHealth = 574;
+
     /// <summary>More room for health, as a share of all that the caster has; and two characteristics that change their values over.</summary>
     public const int HealthBoostByCaster = 250, Exchange = 1049;
 
@@ -164,6 +197,10 @@ public static class EffectAction
         SetEarthMastery => FighterStat.FireMastery + 2,
         SetAirMastery => FighterStat.FireMastery + 3,
         SetElementalMastery => FighterStat.ElementalMastery,
+        570 => FighterStat.WaterResistance,
+        571 => FighterStat.FireResistance,
+        572 => FighterStat.ElementalResistance,
+        573 => FighterStat.HealingMastery,
         _ => null,
     };
 
@@ -181,13 +218,15 @@ public static class EffectAction
 
     /// <summary>What can be done to something on the ground: marks on it, taking it away, and what gathers others.</summary>
     public static bool IsForAreas(int action) =>
-        Gathers(action) || action is PutState or TakeState or ClearGround or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
+        Gathers(action) || action is PutState or TakeState or ClearGround or AreaProperty or ReplaceThing or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
+
+    public static bool IsDouble(int action) => action is DoubleOfSeed or DoubleOfIce or DoubleOfMask;
 
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive
-            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or LeaveForController or ClearBlock or Throw or Summon or SummonCaptive or DoubleOfSeed or DoubleOfIce or DoubleOfMask
+            or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes or AimElsewhere => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,
         ClearGround => (effect.Targets & (EffectTargets.EffectArea | EffectTargets.AreasToo | EffectTargets.OwnArea)) == 0,

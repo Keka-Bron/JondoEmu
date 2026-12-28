@@ -1,3 +1,5 @@
+using Jondo.Unity.Launcher;
+
 namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
@@ -38,11 +40,31 @@ public static class Dofus2Frontend
 
     private static bool _warned;
 
+    /// <summary>Those of when each version kept its own in its world. Failing, they stay there for the next time.</summary>
+    private static void BringPlayers()
+    {
+        // Another version's server that has the ports has its characters in memory: nothing is written under it.
+        Dofus2Auth.Listener.Probe();
+        try
+        {
+            var simulated = new Lazy<HashSet<long>>(Dofus2Bots.Accounts);
+            int came = Dofus2WorldMove.Bring(Paths.WorldConnectionString, Dofus2Ledger.ConnectionString, account => simulated.Value.Contains(account),
+                house => Dofus2EstateData.Doors.TryGetValue(house, out var door) ? door.Price : 0);
+            if (came > 0) Dofus2Log.Info("frontend", $"{came} characters brought from this version's world to {Paths.Dofus2Db}, shared by all of them");
+        }
+        catch (Exception ex)
+        {
+            Dofus2Log.Warn("frontend", $"the characters of this version's world could not be brought: {ex.Message}");
+        }
+    }
+
     private static bool Open(string client, bool quiet = false)
     {
         try
         {
             Dofus2Maps.Open(client);
+            Dofus2EstateData.Open(client);
+            BringPlayers();
             Dofus2Spells.Open(client);
             Dofus2SpellRows.Register();
             Dofus2Monsters.Open(client);
@@ -51,7 +73,6 @@ public static class Dofus2Frontend
             Dofus2Items.Open(client);
             Dofus2Arena.Open(client);
             Dofus2Interactives.Open(client);
-            Dofus2EstateData.Open(client);
             Dofus2JobData.Open(client);
             Dofus2Quests.Open(client);
             Dofus2Npcs.Open(client);

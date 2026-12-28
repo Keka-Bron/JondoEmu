@@ -140,7 +140,7 @@ internal static class Dofus2Souls
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         if (_ready) return connection;
         using var create = connection.CreateCommand();

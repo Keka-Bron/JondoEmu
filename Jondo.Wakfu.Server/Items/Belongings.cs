@@ -7,7 +7,7 @@ namespace Jondo.Wakfu.Server.Items;
 /// What a character has: its bags with what there is in them and its equipment. Every change is kept at once and given
 /// back as the news of it for the client.
 /// </summary>
-public sealed class Belongings
+public sealed partial class Belongings
 {
     /// <summary>The bag everybody has from the start; the others have places of their own, apart those made for some things only.</summary>
     public const int Pockets = 2175;
@@ -17,13 +17,21 @@ public sealed class Belongings
     private readonly ItemBook _book;
     private readonly Dictionary<long, OwnedItem> _items;
     private readonly long _shared;
+    private Dictionary<long, OwnedItem>? _sharedPreview;
     private readonly HashSet<long> _changed = [], _gone = [];
 
     /// <param name="account">Whose it is, for what all its characters share; without it, it is as if it were its own.</param>
     public Belongings(long owner, IWakfuItems store, ItemBook book, long account = 0)
     {
         (Owner, _store, _book, _shared) = (owner, store, book, account == 0 ? 0 : OwnedItem.OwnerOfShared(account));
-        _items = store.Of(owner).Select(item => item.Pet is null && book.Pets.GetValueOrDefault(item.Kind) is { } pet ? item with { Pet = pet.Born } : item).ToDictionary(item => item.Uid);
+        _items = store.Of(owner).ToDictionary(item => item.Uid);
+        // Older characters may own pets created before the pet column existed.
+        foreach (var item in _items.Values.Where(item => item.Pet == null && book.Pets.ContainsKey(item.Kind)).ToArray())
+        {
+            var born = item with { Pet = book.Pets[item.Kind].Born };
+            if (store.Replace([item], [born]))
+                _items[item.Uid] = born;
+        }
         // There were things for quests in the bags once, where the client does not look for them.
         foreach (OwnedItem item in _items.Values.Where(item => item.Bag > 0 && ForQuests(item.Kind) is not null).ToList())
         {
@@ -54,6 +62,11 @@ public sealed class Belongings
 
     private IEnumerable<OwnedItem> Carried => Bags.ToList().SelectMany(bag => In(bag.Uid));
 
+    /// <summary>The bags as the client fills them (frG): those made for some things only before the others, and then by their place.</summary>
+    private List<OwnedItem> BagsToFill => [.. Bags.OrderBy(bag => !IsForSome(bag))];
+
+    private bool IsForSome(OwnedItem bag) => _book.Bags.GetValueOrDefault(bag.Kind) is { Types.Count: > 0 };
+
     /// <summary>Whether something is only for quests, and then whether the account shares it.</summary>
     private bool? ForQuests(int kind) => _book.Items.GetValueOrDefault(kind) switch
     {
@@ -65,7 +78,7 @@ public sealed class Belongings
     /// <summary>Those for quests, by their kind: of the character, and of its account. Those may have changed with another character.</summary>
     public IReadOnlyDictionary<int, int> QuestItems =>
         _items.Values.Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
-    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _store.Of(_shared))
+    public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _sharedPreview?.Values.ToList() ?? _store.Of(_shared))
         .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
 
     /// <summary>Puts some more of something for quests with the others, or takes some away.</summary>
@@ -73,12 +86,19 @@ public sealed class Belongings
     private ItemChange? PutForQuests(int kind, int by)
     {
         bool shared = ForQuests(kind) == true;
-        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
+        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _sharedPreview?.Values.ToList() ?? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
         int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
         if (now == (there?.Quantity ?? 0))
             return null;
         OwnedItem item = (there ?? new OwnedItem(_store.NextUid(), shared ? _shared : Owner, kind) { Bag = OwnedItem.ForQuests }) with { Quantity = now };
-        if (shared)
+        if (shared && _sharedPreview != null)
+        {
+            if (now == 0)
+                _sharedPreview.Remove(item.Uid);
+            else
+                _sharedPreview[item.Uid] = item;
+        }
+        else if (shared)
             _store.Save(now > 0 ? [item] : [], now > 0 ? [] : [item.Uid]);
         else if (now > 0)
             Put(item);
@@ -125,7 +145,7 @@ public sealed class Belongings
         OwnedItem made = like ?? new OwnedItem(0, Owner, kind) { Pet = _book.Pets.GetValueOrDefault(kind)?.Born };
         List<ItemChange> news = [];
         int stack = StackOf(kind);
-        foreach (OwnedItem item in Carried.Where(item => item.Is(made) && item.Quantity < stack).ToList())
+        foreach (OwnedItem item in BagsToFill.SelectMany(bag => In(bag.Uid)).Where(item => item.Is(made) && item.Quantity < stack).ToList())
         {
             int more = Math.Min(left, stack - item.Quantity);
             if (more <= 0)
@@ -134,7 +154,7 @@ public sealed class Belongings
             news.Add(new ItemCount(item.Uid, Put(item with { Quantity = item.Quantity + more }).Quantity));
         }
 
-        foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, kind)).OrderBy(bag => _book.Bags[bag.Kind].Types.Count == 0).ToList())
+        foreach (OwnedItem bag in BagsToFill.Where(bag => Fits(bag, kind)))
             while (left > 0 && FreePlace(bag) is { } place)
             {
                 OwnedItem item = Put(made with
@@ -252,81 +272,109 @@ public sealed class Belongings
     /// them, and with something else there the two change places.
     /// </summary>
     /// <param name="apart">The number the client gives to those that go, when some stay.</param>
+    /// <param name="other">Whose the bag is, when it is of another character of the same player.</param>
     /// <returns>False when the rules say no: the client has to be told how things are.</returns>
-    public bool Move(long uid, long to, int place, long apart = 0, int quantity = 0)
+    public bool Move(long uid, long to, int place, long apart = 0, int quantity = 0, Belongings? other = null)
     {
-        if (Find(uid) is not { Bag: > 0 } item || Find(to) is not { Bag: OwnedItem.IsBag } bag || place < 0 || place >= SizeOf(bag) || !Fits(bag, item.Kind))
+        if (IsAnother(other))
+            return Together(this, other!, (own, its) => own.Place(its, uid, to, place, apart, quantity));
+        if (!Place(this, uid, to, place, apart, quantity))
             return false;
-        OwnedItem? there = In(to).FirstOrDefault(each => each.Place == place);
+        Keep();
+        return true;
+    }
+
+    private bool Place(Belongings its, long uid, long to, int place, long apart, int quantity)
+    {
+        if (Find(uid) is not { Bag: > 0 } item || its.Find(to) is not { Bag: OwnedItem.IsBag } bag || place < 0 || place >= its.SizeOf(bag) || !its.Fits(bag, item.Kind)
+            || !MayGoTo(its, item))
+            return false;
+        OwnedItem? there = its.In(to).FirstOrDefault(each => each.Place == place);
         if (there == item)
             return false;
         if (apart < 0)
             apart = _store.NextUid();                                               // its client had run out of numbers
         int going = apart != 0 ? quantity : item.Quantity;
-        if (going <= 0 || going > item.Quantity || (apart != 0 && _items.ContainsKey(apart)))
+        if (going <= 0 || going > item.Quantity || (apart != 0 && (_items.ContainsKey(apart) || its._items.ContainsKey(apart))))
             return false;
         if (there is null)
         {
             if (going == item.Quantity)
-                Put(item with { Bag = to, Place = place });
+                GiveTo(its, item, to, place);
             else
             {
                 Put(item with { Quantity = item.Quantity - going });
-                Put(item with { Uid = apart, Quantity = going, Bag = to, Place = place, Locked = false });
+                its.Put(item with { Uid = apart, Owner = its.Owner, Quantity = going, Bag = to, Place = place, Locked = false });
             }
         }
         else if (there.Is(item))
         {
             int more = Math.Min(going, StackOf(item.Kind) - there.Quantity);
-            Put(there with { Quantity = there.Quantity + more });
+            its.Put(there with { Quantity = there.Quantity + more });
             Less(item, more);
         }
-        else if (going < item.Quantity || Find(item.Bag) is not { } from || !Fits(from, there.Kind))
+        else if (going < item.Quantity || Find(item.Bag) is not { } from || !Fits(from, there.Kind) || !its.MayGoTo(this, there))
             return false;
         else
         {
-            Put(item with { Bag = to, Place = place });
-            Put(there with { Bag = item.Bag, Place = item.Place });
+            GiveTo(its, item, to, place);
+            its.GiveTo(this, there, item.Bag, item.Place);
         }
 
-        Keep();
         return true;
     }
 
-    /// <summary>Puts what is in a bag in order from its first place on; those that are the same for the order stay as they were.</summary>
-    /// <returns>What has changed place.</returns>
-    public IReadOnlyList<ItemChange> Sort(OwnedItem bag, Func<OwnedItem, IComparable> key, bool fromTheMost)
+    /// <summary>Whether it is of another character; the same one may have been taken out of the database twice.</summary>
+    private bool IsAnother(Belongings? other) => other is not null && other.Owner != Owner;
+
+    /// <summary>What belongs to one character stays with it, whatever its player does.</summary>
+    private bool MayGoTo(Belongings other, OwnedItem item) => other == this || KindOf(item)?.IsOfOneCharacter != true;
+
+    private void GiveTo(Belongings other, OwnedItem item, long bag, int place)
     {
-        List<OwnedItem> before = [.. In(bag.Uid)];
-        List<OwnedItem> after = [.. fromTheMost ? before.OrderByDescending(key) : before.OrderBy(key)];
-        List<OwnedItem> moved = [.. after.Select((item, place) => item with { Place = place }).Where((item, place) => after[place].Place != place)];
+        if (other != this)
+            Drop(item);
+        other.Put(item with { Owner = other.Owner, Bag = bag, Place = place });
+    }
+
+    /// <summary>
+    /// Puts what is in some bags in order from their first places on; those that are the same for the order go by their kind and how
+    /// many they are, as the client has it. With several bags each thing goes to the first that takes it as they are filled, so that
+    /// those made for it have it. What is locked stays where it is, by the client's own words.
+    /// </summary>
+    /// <returns>What has changed place.</returns>
+    public IReadOnlyList<ItemChange> Sort(IReadOnlyCollection<OwnedItem> bags, Func<OwnedItem, IComparable> key, bool fromTheMost)
+    {
+        List<OwnedItem> before = [.. bags.SelectMany(bag => In(bag.Uid)).Where(item => !item.Locked)];
+        List<OwnedItem> after = [.. fromTheMost ? before.OrderByDescending(key).ThenByDescending(item => item.Kind).ThenByDescending(item => item.Quantity)
+            : before.OrderBy(key).ThenBy(item => item.Kind).ThenBy(item => item.Quantity)];
+        List<(OwnedItem Bag, Queue<int> Free)> room = [.. BagsToFill.Where(bag => bags.Any(each => each.Uid == bag.Uid)).Select(bag =>
+            (bag, new Queue<int>(Enumerable.Range(0, SizeOf(bag)).Except(In(bag.Uid).Where(item => item.Locked).Select(item => item.Place)))))];
+        List<OwnedItem> moved = [];
+        foreach (OwnedItem item in after)
+        {
+            // With hardly a place free, two bags for some things may leave one of them without any: then each bag by itself.
+            if (room.FirstOrDefault(each => each.Free.Count > 0 && (room.Count == 1 || Fits(each.Bag, item.Kind))) is not { Bag: { } bag, Free: { } free })
+                return room.Count == 1 ? [] : [.. bags.SelectMany(each => Sort([each], key, fromTheMost))];
+            OwnedItem put = item with { Bag = bag.Uid, Place = free.Dequeue() };
+            if (put != item)
+                moved.Add(put);
+        }
+
         if (moved.Count == 0)
             return [];
         foreach (OwnedItem item in moved)
             Put(item);
         Keep();
-        return [.. moved.Select(item => new ItemGone(item.Uid)), .. moved.Select(item => new ItemPut(item.Sheet, bag.Uid, item.Place, Quiet: true))];
+        return [.. moved.Select(item => new ItemGone(item.Uid)), .. moved.Select(item => new ItemPut(item.Sheet, item.Bag, item.Place, Quiet: true))];
     }
 
-    /// <summary>Takes in something that was somebody else's, as it is.</summary>
-    /// <param name="into">The bag it should go to, if it has room.</param>
-    public IReadOnlyList<ItemChange> Receive(OwnedItem item, long into)
+    /// <summary>Puts an item wherever there is room for it in another bag, which may be of another character of the same player.</summary>
+    public IReadOnlyList<ItemChange> MoveInto(long uid, OwnedItem bag, Belongings? other = null)
     {
-        (OwnedItem Bag, int Place)? room = Find(into) is { Bag: OwnedItem.IsBag } wanted && Fits(wanted, item.Kind) && FreePlace(wanted) is { } free ? (wanted, free) : Room(item.Kind);
-        if (room is not var (bag, place))
+        other = IsAnother(other) ? other! : this;
+        if (Find(uid) is not { Bag: > 0 } item || item.Bag == bag.Uid || !other.Fits(bag, item.Kind) || other.FreePlace(bag) is not { } place || !Move(uid, bag.Uid, place, other: other))
             return [];
-        OwnedItem mine = Put(item with { Owner = Owner, Bag = bag.Uid, Place = place });
-        Keep();
-        return [new ItemPut(mine.Sheet, bag.Uid, place, Quiet: true)];
-    }
-
-    /// <summary>Puts an item wherever there is room for it in another bag.</summary>
-    public IReadOnlyList<ItemChange> MoveInto(long uid, OwnedItem bag)
-    {
-        if (Find(uid) is not { Bag: > 0 } item || item.Bag == bag.Uid || !Fits(bag, item.Kind) || FreePlace(bag) is not { } place)
-            return [];
-        Put(item with { Bag = bag.Uid, Place = place });
-        Keep();
         return [new ItemGone(uid), new ItemPut(item.Sheet, bag.Uid, place, Quiet: true)];
     }
 
@@ -338,6 +386,14 @@ public sealed class Belongings
         Put(item with { Bag = OwnedItem.Worn, Place = 0, Locked = false });
         Keep();
         return new ItemGone(uid);
+    }
+
+    /// <summary>Something new that is worn from the start, without ever being in the bags.</summary>
+    public OwnedItem WearNew(int kind)
+    {
+        OwnedItem item = Put(new OwnedItem(_store.NextUid(), Owner, kind) { Bag = OwnedItem.Worn });
+        Keep();
+        return item;
     }
 
     /// <summary>Puts back in the bags something of the equipment; null when there is no room for it.</summary>
@@ -353,6 +409,29 @@ public sealed class Belongings
     /// <summary>Room left in the bags for things that do not go with others.</summary>
     public int FreePlaces => Bags.Where(bag => _book.Bags[bag.Kind].Types.Count == 0).Sum(bag => SizeOf(bag) - In(bag.Uid).Count());
 
+    /// <summary>Save the pet and consume its supply in one transaction.</summary>
+    internal bool Care(OwnedItem pet, PetSheet next, OwnedItem? supply, int count, out List<ItemChange> news)
+    {
+        news = [];
+        if (pet.Pet == null || pet.Pet.Kind != next.Kind || Find(pet.Uid) != pet || pet.Pet == next
+            || count < 0 || (supply == null) != (count == 0))
+            return false;
+        var preview = new Belongings(this);
+        if (supply != null)
+        {
+            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Quantity < count || Find(supply.Uid) != supply)
+                return false;
+            news.AddRange(preview.Remove(supply.Uid, count));
+        }
+        preview.Change(pet.Uid, item => item with { Pet = next });
+        List<OwnedItem> before = [], after = [];
+        preview.ChangesSince(this, before, after);
+        if (!_store.Replace(before, after))
+            return false;
+        preview.ApplyTo(this);
+        return true;
+    }
+
     /// <summary>Changes something an item has of its own, such as its elements or its sockets.</summary>
     public OwnedItem? Change(long uid, Func<OwnedItem, OwnedItem> how)
     {
@@ -365,16 +444,31 @@ public sealed class Belongings
 
     /// <summary>Carries another bag, which was an item in one of them.</summary>
     /// <param name="slot">Its place among the bags; when it is not for it, the first free one that is.</param>
-    public OwnedItem? Carry(long uid, int slot)
+    /// <param name="from">Who has it, when that is another character of the same player.</param>
+    /// <returns>The bag, and what changes where it was: one of a pile leaves the others there. Null when it cannot be.</returns>
+    public (OwnedItem Bag, ItemChange Left)? Carry(long uid, int slot, Belongings? from = null)
     {
-        if (Find(uid) is not { Bag: > 0, Quantity: 1 } item || _book.Bags.GetValueOrDefault(item.Kind) is not { } kind)
+        (OwnedItem, ItemChange)? carried = null;
+        if (IsAnother(from))
+            return Together(from!, this, (its, own) => (carried = own.CarryOf(its, uid, slot)) is not null) ? carried : null;
+        if ((carried = CarryOf(this, uid, slot)) is not null)
+            Keep();
+        return carried;
+    }
+
+    private (OwnedItem Bag, ItemChange Left)? CarryOf(Belongings its, long uid, int slot)
+    {
+        if (its.Find(uid) is not { Bag: > 0 } item || !its.MayGoTo(this, item) || _book.Bags.GetValueOrDefault(item.Kind) is not { } kind)
             return null;
         IEnumerable<int> free = (kind.Types.Count > 0 ? SlotsForSome : SlotsForAll).Except(Bags.Select(bag => bag.Place));
         if (free.OrderBy(each => each != slot).Select(each => (int?)each).FirstOrDefault() is not { } place)
             return null;
-        OwnedItem bag = Put(item with { Bag = OwnedItem.IsBag, Place = place, Locked = false });
-        Keep();
-        return bag;
+        OwnedItem bag = item with { Owner = Owner, Bag = OwnedItem.IsBag, Place = place, Locked = false, Quantity = 1 };
+        if (item.Quantity > 1)
+            return (Put(bag with { Uid = _store.NextUid() }), its.Less(item, 1)[0]);
+        if (its != this)
+            its.Drop(item);
+        return (Put(bag), new ItemGone(uid));
     }
 
     /// <summary>Takes a bag that is carried to another place, and changes it for the one that is there; never the pockets.</summary>
@@ -390,17 +484,27 @@ public sealed class Belongings
         return moved;
     }
 
-    /// <summary>Puts an empty bag inside another; never the pockets.</summary>
-    public ItemPut? PutAway(long uid, long into, int place)
+    /// <summary>Puts an empty bag inside another, which may be of another character of the same player; never the pockets.</summary>
+    public ItemPut? PutAway(long uid, long into, int place, Belongings? other = null)
     {
-        if (Find(uid) is not { Bag: OwnedItem.IsBag, Place: > 0 } bag || uid == into || In(uid).Any()
-            || Find(into) is not { Bag: OwnedItem.IsBag } to || !Fits(to, bag.Kind))
-            return null;
-        if ((place >= 0 && place < SizeOf(to) && In(into).All(item => item.Place != place) ? place : FreePlace(to)) is not { } where)
-            return null;
-        OwnedItem item = Put(bag with { Bag = into, Place = where });
-        Keep();
-        return new ItemPut(item.Sheet, into, where, Quiet: true);
+        ItemPut? put = null;
+        bool TryPut(Belongings own, Belongings its)
+        {
+            if (own.Find(uid) is not { Bag: OwnedItem.IsBag, Place: > 0 } bag || uid == into || own.In(uid).Any()
+                || its.Find(into) is not { Bag: OwnedItem.IsBag } to || !its.Fits(to, bag.Kind) || !own.MayGoTo(its, bag))
+                return false;
+            if ((place >= 0 && place < its.SizeOf(to) && its.In(into).All(item => item.Place != place) ? place : its.FreePlace(to)) is not { } where)
+                return false;
+            own.GiveTo(its, bag, into, where);
+            put = new ItemPut(bag.Sheet, into, where, Quiet: true);
+            return true;
+        }
+
+        if (IsAnother(other))
+            Together(this, other!, TryPut);
+        else if (TryPut(this, this))
+            Keep();
+        return put;
     }
 
     public void Lock(IEnumerable<long> uids, bool locked)
@@ -412,7 +516,7 @@ public sealed class Belongings
 
     private (OwnedItem Bag, int Place)? Room(int kind)
     {
-        foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, kind)))
+        foreach (OwnedItem bag in BagsToFill.Where(bag => Fits(bag, kind)))
             if (FreePlace(bag) is { } place)
                 return (bag, place);
         return null;
@@ -439,6 +543,8 @@ public sealed class Belongings
 
     private void Keep()
     {
+        if (_preview)
+            return;
         if (_changed.Count + _gone.Count > 0)
             _store.Save(_changed.Where(_items.ContainsKey).Select(uid => _items[uid]), _gone);
         _changed.Clear();

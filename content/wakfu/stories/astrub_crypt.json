@@ -1,0 +1,19 @@
+{
+  "about": "Astrub crypt, scenario 1724. Two victories open the long route to the guardian. The third opens the shortcut back to the entrance.",
+  "areas": [
+    {"name": "Crypt entrance", "world": 889, "x": 0, "y": -8, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3252,3252], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 0"},
+    {"name": "Crypt gallery", "world": 889, "x": 9, "y": -39, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3250,3252], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 1"},
+    {"name": "Crypt guardians", "world": 889, "x": 19, "y": -9, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3511,3510,3510], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 2"}
+  ],
+  "feats": [
+    {"world": 889, "what": "fight", "monsters": [3252], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 0", "deed": {"notes": {"astrubCrypt": 1}}},
+    {"world": 889, "what": "fight", "monsters": [3250], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 1", "deed": {"notes": {"astrubCrypt": 2}}},
+    {"world": 889, "what": "fight", "monsters": [3511], "when": "IsAchievementRunning(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") == 2", "deed": {"goals": [4280]}}
+  ],
+  "reveals": [
+    {"world": 527, "element": 19411, "when": "IsAchievementActive(2161)"},
+    {"world": 889, "element": 23600, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") < 1"},
+    {"world": 889, "element": 23601, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") < 2"},
+    {"world": 889, "element": 23602, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280)"}
+  ]
+}

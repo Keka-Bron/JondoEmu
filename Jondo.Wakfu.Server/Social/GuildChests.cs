@@ -115,10 +115,10 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
         {
             if (asked.Act == GuildChestAct.Put)
             {
-                if (belongings.Find(asked.Uid) is { Bag: > 0, Locked: false } item && belongings.KindOf(item) is { CanBeTraded: true }
+                if (bags.With(client, asked.Uid) is { } giver && giver.Find(asked.Uid) is { Bag: > 0, Locked: false } item && giver.KindOf(item) is { CanBeTraded: true }
                     && Math.Min(Math.Min(asked.Quantity, item.Quantity), chest.RoomFor(tab, asked.Place, item)) is var going and > 0)
                 {
-                    news.AddRange(belongings.Remove(item.Uid, going));
+                    news.AddRange(giver.Remove(item.Uid, going));
                     chest.Put(tab, asked.Place, item with { Uid = going == item.Quantity ? item.Uid : items.NextUid(), Quantity = going });
                 }
             }
@@ -127,7 +127,7 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
                 if (asked.Act == GuildChestAct.Move)
                     chest.Move(tab, at.Place, there.Quantity, tab, asked.Place);
                 else if (MayTake(guild, character.Id, asked.Tab) && Math.Min(asked.Quantity, there.Quantity) is var going and > 0
-                    && belongings.PutAt(there with { Uid = going == there.Quantity ? there.Uid : items.NextUid(), Quantity = going, Locked = false }, asked.Bag, asked.Place) is { } put)
+                    && (bags.With(client, asked.Bag) ?? belongings).PutAt(there with { Uid = going == there.Quantity ? there.Uid : items.NextUid(), Quantity = going, Locked = false }, asked.Bag, asked.Place) is { } put)
                 {
                     news.Add(put);
                     chest.Take(tab, at.Place, going);
@@ -165,17 +165,9 @@ public sealed class GuildChests(GuildHandler guilds, IWakfuItems items, IWakfuCh
         if (amount == 0 || !_open.ContainsKey(client) || client.Character is not { } character || guilds.Of(client) is not { } guild
             || (amount < 0 && !guild.May(character.Id, GuildRight.TakeMoney)))
             return;
-        bool enough = true;
         var move = new GuildMoneyMove(character.Name, clock.GetUtcNow().ToUnixTimeMilliseconds(), amount);
-        if (amount > 0 && !await bags.PayAsync(client, -amount))
-            return;
-        await guilds.KeepAsync(guild.Id, each =>
-        {
-            enough = each.Kamas + amount >= 0;
-            return enough ? each with { Kamas = each.Kamas + amount, MoneyMoves = [move, .. each.MoneyMoves.Take(Remembered - 1)] } : each;
-        });
-        if (amount < 0 && enough)
-            await bags.PayAsync(client, -amount);
+        if (client.Account is { } account && guilds.Transfer(guild.Id, character.Id, account.Id, move, Remembered))
+            await client.SendAsync(new PurseChanged(bags.Kamas(account.Id)));
         if (guilds.Of(client) is { } now)
             await Population.TellAsync(_open.Keys.Where(each => guilds.Of(each)?.Id == guild.Id).Select(each => (each, (IToClient)new GuildChestMoney(now.Kamas, HistoryOf(now)))));
     }

@@ -43,6 +43,9 @@ namespace Jondo.Unity.Server.Handlers
         internal sealed class Reward
         {
             public long Xp { get; set; }
+
+            /// <summary>What the higher characters of his account multiplied it by (<see cref="SecondaryCharacters"/>).</summary>
+            public int ExperienceMultiplier { get; set; } = 1;
             public long Kamas { get; set; }
             public Dictionary<int, int> Loot { get; set; } = new();
             public bool SoulCaptureSettled { get; set; }
@@ -239,10 +242,22 @@ namespace Jondo.Unity.Server.Handlers
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
+                if (dream == null && inDungeon && MercenaryRewards.Active(fighter.Id, fight.RoleplayMapId))
+                {
+                    xp = ServerSettings.WithBonus(xp, MercenaryRewards.Bonus);
+                    var dungeon = DungeonManager.OfRoom(fight.RoleplayMapId);
+                    if (dungeon.LastRoom == fight.RoleplayMapId && paying.Any(m => dungeon.Bosses.Contains(m.MonsterId)) &&
+                        MercenaryRewards.Finish(fighter.Id, dungeon) is > 0 and var chest)
+                    {
+                        loot[chest] = loot.GetValueOrDefault(chest) + 1;
+                        own[chest] = own.GetValueOrDefault(chest) + 1;
+                    }
+                }
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward
                 {
                     Xp = xp,
+                    ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),
                     Kamas = dream != null ? 0 : shared ? KamasShare(kamasAlone, prospectings[i], prospectings) : kamasAlone,
                     Loot = loot,
                     Perfect = perfect,
@@ -366,11 +381,15 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     xp = ExperienceLimit.ApplyFor(fighter.Id,
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
-                            KoliseoRewards.Experiencia(session.State.CharacterLevel), anywhere));
+                            SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel), session.State), anywhere));
                     loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                         loot[KoliseoRewards.Kolicha], anywhere);
                 }
-                plan[fighter.Id] = new Reward { Xp = xp, Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot };
+                plan[fighter.Id] = new Reward
+                {
+                    Xp = xp, ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),
+                    Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot,
+                };
             }
             if (plan.Count > 0) _rewards[fight.FightId] = plan;
         }

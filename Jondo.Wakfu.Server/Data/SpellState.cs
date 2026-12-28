@@ -30,6 +30,9 @@ public sealed record SpellState(int Id, int MaxLevel)
     /// <summary>Whether it is the turns of who put it that count, and not those of who has it.</summary>
     public bool CountsCasterTurns { get; init; }
 
+    /// <summary>Whether it is among those that the client shows on whoever is in it.</summary>
+    public bool IsSeen { get; init; }
+
     public IReadOnlyList<int> Effects { get; init; } = [];
 
     /// <summary>The states that whoever is in this one cannot get.</summary>
@@ -55,8 +58,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         row.Bool();
         row.Byte();
         row.Byte();
-        bool renewed = row.Bool();
-        row.Bool();
+        bool renewed = row.Bool(), seen = row.Bool();
         row.Text();                                      // picture
         row.Bool();
         row.Short();
@@ -68,6 +70,7 @@ public sealed record SpellState(int Id, int MaxLevel)
             EndsWithTurn = endsWithTurn,
             Replaceable = replaceable,
             RenewedAtMost = renewed,
+            IsSeen = seen,
             Cumulative = cumulative,
             CountsCasterTurns = countsCasterTurns,
             Effects = effects,

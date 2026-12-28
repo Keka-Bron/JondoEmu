@@ -1,6 +1,7 @@
 {
   "about": "Ours: Astrub: the craftsmen's taxes, the nations' guards, the Astrub Knight and the prologue's goals.",
   "npcs": [
+    {"name": "Père Lachaise", "kind": 4067, "world": 527, "x": 40, "y": 86, "altitude": 4, "direction": 3, "dialog": 3617},
     {"name": "Ancestor Maui", "kind": 4057, "world": 527, "x": -144, "y": 9, "altitude": 3, "direction": 3, "dialog": 3637},
     {"name": "E.Z. Yeast", "kind": 2775, "world": 527, "x": 25, "y": -34, "altitude": 4, "direction": 3, "dialog": 2297},
     {"name": "N.D. Hammersmith", "kind": 2776, "world": 527, "x": 4, "y": 50, "altitude": 0, "direction": 3, "dialog": 2299},
@@ -13,6 +14,44 @@
     {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 2772, "dialogs": [], "says": [{"dialog": 2136, "when": "IsAchievementActive(1726) or IsAchievementRunning(5568)"}]}
   ],
   "replies": {
+    "15263": 7151,
+    "6833": 2817,
+    "6834": 2818,
+    "6836": 2819,
+    "6835": 2820,
+    "6841": 0,
+    "6842": 0,
+    "6843": 0,
+    "6844": 0,
+    "6845": 0,
+    "6846": 0,
+    "6847": 0,
+    "6848": 0,
+    "6849": 2821,
+    "6850": 2821,
+    "6851": 2821,
+    "6852": 2821,
+    "6853": 2821,
+    "6854": 2822,
+    "6855": 2822,
+    "6856": 2822,
+    "6857": 2822,
+    "6858": 2822,
+    "6859": 2823,
+    "6860": 2823,
+    "6861": 2823,
+    "6862": 2823,
+    "6863": 2823,
+    "6864": 2824,
+    "6866": 2824,
+    "6867": 2824,
+    "6868": 2824,
+    "6869": 2824,
+    "7944": 3200,
+    "7946": 3201,
+    "7947": 3202,
+    "7948": 3203,
+    "7949": 0,
     "6690": 7156,
     "6693": 2773,
     "6694": 0,
@@ -20,15 +59,19 @@
     "5187": 0
   },
   "deeds": {
-    "6694": {"quests": [1726]}
+    "6694": {"when": "not IsAchievementActive(1721) and not IsAchievementComplete(1721)", "quests": [1726]}
   },
+  "snares": [
+    {"world": 747, "arriving": true, "x": 0, "y": 0, "reach": 1, "when": "IsAchievementRunning(2165) and IsAchievementObjectiveComplete(4286) and GetAchievementVariable(\"metGrambo\") == 0", "deed": {"scene": [1729, 14356], "castGroup": 3249, "cast": [3249], "sceneEnd": 14380, "then": {"notes": {"metGrambo": 1}, "attackGroup": 3249}}}
+  ],
   "goals": {
-    "3299": {"kill": [3234, 2603]},
+    "3299": {},
     "9449": {"talk": [3257]},
     "11517": {"quest": 1695},
     "11518": {"quest": 1708}
   },
   "ends": {
+    "7949": 5319,
     "6849": 4242,
     "6850": 4242,
     "6851": 4242,
@@ -53,8 +96,5 @@
     "6836": 4234,
     "6834": 4233,
     "6835": 4336
-  },
-  "snares": [
-    {"world": 527, "x": -29, "y": 120, "reach": 8, "when": "not IsAchievementRunning(2135) and not IsAchievementComplete(2135)", "deed": {"quests": [2135]}}
-  ]
+  }
 }

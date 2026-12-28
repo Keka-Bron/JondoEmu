@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.ServerMods;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -94,12 +96,45 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task GatherAsync(GameSession session, int elementId, int skillId, int instance)
         {
+            if (await StartAsync(session, session, elementId, skillId, instance) is { } started)
+                _ = FinishAsync(session, session, started.Harvest, instance, started.JobLevel);
+        }
+
+        /// <summary>
+        /// A character with no client of his own gathers beside his controller, by the same rules. The turn
+        /// taken is the controller's: whatever moves, saves or lets go of the companions holds it too.
+        /// </summary>
+        internal static async Task<HarvestResult> GatherForAsync(GameSession controller, GameSession follower, int elementId,
+                                                                 CancellationToken stop)
+        {
+            int instance = Interactives.SkillInstanceOf(elementId);
+            (Resources.Harvest Harvest, int JobLevel)? started;
+            using (await controller.EnterTurnAsync())
+            {
+                if (stop.IsCancellationRequested) return HarvestResult.Cancelled;
+                if (!CanGatherBeside(controller, follower) || !Resources.TryGet(follower.MapId, elementId, out var resource))
+                    return HarvestResult.Unavailable;
+                started = await StartAsync(follower, controller, elementId, resource.SkillId, instance);
+            }
+            if (started is not { } harvest) return HarvestResult.Unavailable;
+            return await FinishAsync(follower, controller, harvest.Harvest, instance, harvest.JobLevel, stop)
+                ? HarvestResult.Harvested : HarvestResult.Cancelled;
+        }
+
+        private static bool CanGatherBeside(GameSession controller, GameSession follower)
+            => controller.IsInWorld && controller.MapId == follower.MapId
+               && !controller.State.IsInFight && !follower.State.IsInFight;
+
+        /// <param name="player">Whose client shows it: the gatherer's own, or his controller's.</param>
+        private static async Task<(Resources.Harvest Harvest, int JobLevel)?> StartAsync(GameSession session, GameSession player,
+            int elementId, int skillId, int instance)
+        {
             using var context = SessionContext.Push(session);
             long mapId = session.MapId;
             if (!Resources.TryGet(mapId, elementId, out var resource) || resource.SkillId != skillId)
             {
                 Console.WriteLine($"[Jobs] Unknown resource: map {mapId}, element {elementId}.");
-                return;
+                return null;
             }
 
             // The level has already been filtered by the jss: a resource beyond him reaches him with
@@ -115,7 +150,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Jobs] Job {resource.JobId} level {jobLevel} does not reach " +
                                   $"{resource.LevelMin}; element {elementId} is not gathered. " +
                                   $"They are told: «{InfoMessages.Text(InfoMessages.Warning, InfoMessages.JobLevelTooLow)}»");
-                return;
+                return null;
             }
 
             // One click on a resource nobody can get to walks the player to the nearest free cell and the
@@ -125,22 +160,28 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId}, cell {resource.Cell}, is out of " +
                                   $"reach from cell {session.State.CellId}.");
-                return;
+                return null;
             }
 
             if (session.State.Harvest != null || Resources.TryHold(resource, session.CharacterId) is not { } harvest)
             {
+                // One of his own companions was first: his client offered it to both, and unanswered it would wait
+                // for ever on the use it asked for.
+                if (session.State.Harvest == null && CompanionSessions.Of(session.CharacterId)
+                        .Any(c => ((GameSession)c.Session).State.Harvest?.Resource.StateKey == resource.StateKey))
+                    await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId} is not available.");
-                return;
+                return null;
             }
 
+            harvest.Instance = instance;
             session.State.Harvest = harvest;
             try
             {
                 await ShowStateAsync(session, resource, instance, ResourceState.Busy);
                 await TellTheMapAsync(session, resource, instance);
-                await session.SendAsync(new Game.InteractiveUsedEvent(false, elementId, Resources.GatherTenths, skillId, harvest.CharacterId));
-                _ = FinishAsync(session, harvest, instance, jobLevel);
+                await player.SendAsync(new Game.InteractiveUsedEvent(false, elementId, Resources.GatherTenths, skillId, harvest.CharacterId));
+                return (harvest, jobLevel);
             }
             catch
             {
@@ -183,6 +224,35 @@ namespace Jondo.Unity.Server.Handlers
             return (width * across + half * down, width * across - half * down);
         }
 
+        /// <summary>
+        /// Whoever leaves in the middle of gathering (another character taken in hand, the way back to the
+        /// character list, a connection gone) gets nothing and the resource is whole again at once. Moving away
+        /// cancels it that way, but these leave the client and the map as they are, so both are told here: the one
+        /// who gathered that the use is over, everybody that the resource is free.
+        /// </summary>
+        /// <param name="session">The one gathering.</param>
+        /// <param name="tellHimself">False for a connection that is gone.</param>
+        internal static async Task StopAsync(GameSession session, bool tellHimself = true)
+        {
+            if (session.State.Harvest is not { } harvest) return;
+            var resource = harvest.Resource;
+            session.State.CancelHarvest();
+            using var context = SessionContext.Push(session);
+            try
+            {
+                if (tellHimself) await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
+                // A quest's site is not one of the map's resources: it declares itself.
+                if (!Resources.Is(resource.MapId, resource.ElementId))
+                {
+                    await QuestHarvests.PublishAsync(resource.MapId, resource.ElementId);
+                    return;
+                }
+                if (tellHimself) await ShowStateAsync(session, resource, harvest.Instance, ResourceState.Full);
+                await TellTheMapAsync(session, resource, harvest.Instance);
+            }
+            catch (Exception ex) { Console.WriteLine($"[Jobs] Element {resource.ElementId} was freed but not announced: {ex.Message}"); }
+        }
+
         // A map transfer must close the client's use before discarding the source map.
         // Clearing the reservation first also makes its delayed completion a no-op.
         internal static async Task CancelAsync(GameSession session)
@@ -192,16 +262,30 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InteractiveUseMessages.Ended(harvest.Resource.ElementId));
         }
 
-        private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
-            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.ForGathering(r.LevelMin),
-                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
+        /// <summary>
+        /// A resource let go by a session that stays on its map, played now by another character: it is shown whole to
+        /// everybody there, that client included, by the job of whoever plays it.
+        /// </summary>
+        internal static async Task ShowReleasedAsync(GameSession session, Resources.Resource resource)
+        {
+            int instance = Interactives.SkillInstanceOf(resource.ElementId);
+            using var context = SessionContext.Push(session);
+            if (session.MapId == resource.MapId)
+                await ShowStateAsync(session, resource, instance, Resources.StateOf(resource.MapId, resource.ElementId));
+            await TellTheMapAsync(session, resource, instance);
+        }
+
+        internal static long ExperienceFor(Resources.Resource r, int age, long character = 0) => ServerSettings.WithBonus(
+            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience,
+                ResourceAges.Experience(JobExperience.ForGathering(r.LevelMin), age),
+                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent + Managers.OsatopiaSeason.JobPercent(character));
 
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
         {
             bool usable = state == ResourceState.Full && session.State.JobLevel(r.JobId) >= r.LevelMin;
             await session.SendAsync(new Game.StatedElementUpdatedEvent(new(r.ElementId, r.Cell, (int)state, false)));
             await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(r.ElementId,
-                r.Type, [new(r.SkillId, instance, null)], usable, usable ? 0 : null)));
+                r.Type, [new(r.SkillId, instance, null)], usable, state == ResourceState.Depleted ? null : Resources.AgeBonusOf(r.MapId, r.ElementId))));
         }
 
         /// <summary>
@@ -250,35 +334,46 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The second batch, three seconds later.</summary>
-        private static async Task FinishAsync(GameSession session, Resources.Harvest harvest, int instance, int jobLevel)
+        /// <remarks>
+        /// The end of a companion's gesture is not sent to his controller: the client takes any end of a use
+        /// for its own character's, and would cut short what he is doing. The gesture carries its duration.
+        /// </remarks>
+        /// <returns>Whether the resource was gathered.</returns>
+        private static async Task<bool> FinishAsync(GameSession session, GameSession player, Resources.Harvest harvest, int instance,
+                                                    int jobLevel, CancellationToken stop = default)
         {
+            bool gathered = false;
             var resource = harvest.Resource;
             int skillId = resource.SkillId;
-            await Task.Delay(Resources.GatherTenths * 100);
+            // Cancelled, it ends at once; the resource is let go below, with the turn held.
+            await Task.WhenAny(Task.Delay(Resources.GatherTenths * 100, stop));
             using var context = SessionContext.Push(session);
-            using var turn = await session.EnterTurnAsync();
+            using var turn = await player.EnterTurnAsync();
+            if (stop.IsCancellationRequested || (player != session && !CanGatherBeside(player, session))) session.State.CancelHarvest();
             // Left before it was over (another map, logged out): the others see it whole again once the time is up,
             // unless someone has taken it since, still at it or done (and the map was told so then).
             if (session.State.Harvest != harvest)
             {
                 if (Resources.StateOf(resource.MapId, resource.ElementId) == ResourceState.Full) await TellTheMapAsync(session, resource, instance);
-                return;
+                return false;
             }
             try
             {
-                if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !session.IsInWorld) return;
-                long awardXp = ExperienceFor(resource);
+                if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !player.IsInWorld) return false;
+                // Read before it is spent, which takes it back to nothing.
+                int age = Resources.AgeBonusOf(resource.MapId, resource.ElementId) ?? 0;
+                long awardXp = ExperienceFor(resource, age, session.CharacterId);
                 if (session.State.JobLevel(resource.JobId) < resource.LevelMin)
                 {
                     await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
                     await ShowStateAsync(session, resource, instance, ResourceState.Full);
-                    return;
+                    return false;
                 }
 
                 // A Gigalodón salt deposit gives its one salt to the raid's pool, not to the bag.
                 bool deposit = GuildRaidSaltDeposits.IsDeposit(resource);
                 int cuantos = deposit ? GuildRaidSaltDeposits.SaltPerDeposit
-                    : resource.Yield > 0 ? resource.Yield : Roll(jobLevel, resource.LevelMin);
+                    : resource.Yield > 0 ? resource.Yield : ResourceAges.Quantity(Roll(jobLevel, resource.LevelMin), age);
                 // Today's Almanax may make the harvest bigger: «La cantidad de mineral que consigan los
                 // mineros ... aumentará en un 100%» (type 7, by job or by skill).
                 if (!deposit && resource.Yield == 0)
@@ -289,7 +384,8 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
                 // Commit ownership before crediting anything. A failed notification must never
                 // make an already credited resource harvestable again.
-                if (!Resources.Spend(harvest)) return;
+                if (!Resources.Spend(harvest)) return false;
+                gathered = true;
                 _ = TellRegrowthAsync(resource, instance);
 
                 if (deposit)
@@ -299,7 +395,7 @@ namespace Jondo.Unity.Server.Handlers
                     await GuildRaidHandler.TellRunningStateAsync(characterId);
                     await ShowStateAsync(session, resource, instance, ResourceState.Depleted);
                     Console.WriteLine($"[Raids] {characterId} gathers {cuantos} salt into the raid's pool, map {resource.MapId}.");
-                    return;
+                    return true;
                 }
 
                 // Into the inventory of whoever gathered it, and into the database, otherwise it is lost
@@ -336,21 +432,7 @@ namespace Jondo.Unity.Server.Handlers
                 long total = 0;
                 if (teaches)
                 {
-                    subeNivel = SessionContext.State.AddJobExperience(resource.JobId, awardXp, out total, out nivel);
-                    var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
-                    long saved = DatabaseManager.SaveJobExperience(accountId, serverId, resource.JobId, total, allowDecrease: false);
-                    if (saved > total)
-                    {
-                        int newLevel = JobExperience.LevelOf(saved);
-                        subeNivel |= newLevel > nivel;
-                        nivel = newLevel;
-                        total = saved;
-                        SessionContext.State.Jobs[resource.JobId] = new JobExperience.Progress
-                        {
-                            JobId = resource.JobId,
-                            Experience = total,
-                        };
-                    }
+                    subeNivel = WorkshopHandler.EarnJobExperience(session, resource.JobId, awardXp, out total, out nivel);
                 }
 
                 // The new level goes before the experience, as the wheat that took the farmer to
@@ -377,10 +459,11 @@ namespace Jondo.Unity.Server.Handlers
                 await Managers.Quests.OnGatheredAsync(session, resource.ItemId, resource.MapId);
 
                 // And maybe the resource's protector, which attacks there and then (ResourceProtectors).
-                await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
+                using (SessionContext.Push(player))
+                    await ResourceProtectors.MayComeOutAsync(player.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{(teaches ? ExperienceFor(resource) : 0)} exp, level {nivel}" +
+                                  $"+{(teaches ? awardXp : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)
@@ -394,6 +477,7 @@ namespace Jondo.Unity.Server.Handlers
                 try { await TellTheMapAsync(session, resource, instance); }
                 catch (Exception ex) { Console.WriteLine($"[Jobs] The map was not told of element {resource.ElementId}: {ex.Message}"); }
             }
+            return gathered;
         }
     }
 }

@@ -28,6 +28,9 @@ public sealed record HavenBag(long Owner)
     /// <summary>How it looks inside; 0 is as all of them do at first.</summary>
     public int Look { get; init; }
 
+    /// <summary>What its owner has planted in the gardens.</summary>
+    public IReadOnlyList<RanchGrowth> Growing { get; init; } = [];
+
     /// <summary>Where its owner was when it went in.</summary>
     public Place? Outside { get; init; }
 
@@ -46,6 +49,12 @@ public sealed record HavenBag(long Owner)
 
     /// <summary>Whether one can be in a cell of the rooms: there is floor only where a gem has opened them.</summary>
     public bool HasFloor(int x, int y) => RoomAt(x, y) is { } room && Rooms[room].Gem != 0;
+
+    /// <summary>The place among the kinds of the gem that makes a garden, and the ground that the client puts in the whole of its room (fzH.gB).</summary>
+    private const int Garden = 4, GardenSoil = 28;
+
+    /// <summary>The kind of ground of a cell: only in the gardens does anything grow.</summary>
+    public int SoilAt(int x, int y) => RoomAt(x, y) is { } room && KindOf(Rooms[room].Gem) == Garden ? GardenSoil : 0;
 
     public HavenBag With(int place, HavenRoom room) => this with { Rooms = [.. Rooms.Select((each, at) => at == place ? room : each)] };
 }

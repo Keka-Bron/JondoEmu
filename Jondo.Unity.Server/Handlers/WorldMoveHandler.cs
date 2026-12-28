@@ -264,6 +264,9 @@ namespace Jondo.Unity.Server.Handlers
             // must not erase a fire crossing earlier in this walk (or before a cancel).
             if (await SourceMemoryFlames.WalkedAsync(session, completed ? mapId : session.MapId, crossed)) return;
             if (!completed) return;
+#if !JONDO_MODERN_PROTOCOL
+            await GroundItemHandler.PickUpAsync(session, cellId);
+#endif
             if (InteractiveTriggers.IsBlocked(mapId, cellId))
             {
                 Console.WriteLine($"[Move] Passage on {mapId}:{cellId} is blocked by a closed interactive.");
@@ -414,7 +417,7 @@ namespace Jondo.Unity.Server.Handlers
 
             int arrival = graphLanding >= 0
                 ? graphLanding
-                : Landing(target, Jondo.Unity.Server.Network.SessionContext.State.CellId, way);
+                : InThePartEntered(target, here, Landing(target, Jondo.Unity.Server.Network.SessionContext.State.CellId, way));
             int measuredFacing = -1;
             if (Managers.MeasuredArrivals.TryGet(target, SessionContext.State.MapId, out int measuredCell, out int facing))
             {
@@ -816,6 +819,21 @@ namespace Jondo.Unity.Server.Handlers
             };
 
             return SafeBorderLanding(map, arrival is >= 0 and < 560 ? arrival : cell);
+        }
+
+        /// <summary>
+        /// The landing, or the nearest cell to it of the part of the map its border leads into, where
+        /// the map is cut in two and the cell across the border is in the other part
+        /// (<see cref="Managers.MeasuredArrivals.PartEnteredFrom"/>).
+        /// </summary>
+        internal static int InThePartEntered(long map, long from, int landing)
+        {
+            int inside = Managers.MeasuredArrivals.PartEnteredFrom(map, from);
+            var standable = inside < 0 ? null : (IReadOnlyCollection<int>?)MapManager.GetStandable(map) ?? MapManager.GetFightWalkable(map);
+            if (standable == null || !standable.Contains(inside)) return landing;
+            var part = LeadingInland(standable, new[] { inside }, Jondo.Unity.World.Maps.MapGeometry.GetNeighbors);
+            return part.Contains(landing) ? landing
+                : part.OrderBy(cell => ScreenDistance(landing, cell)).ThenBy(cell => cell).First();
         }
 
         internal static int SafeBorderLanding(long map, int arrival)

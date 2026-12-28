@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Network;
 using Jondo.Wakfu.Server;
+using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Wakfu;
 
@@ -33,7 +34,8 @@ public static class WakfuFrontend
                 Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress, Rules = () => Rules.Current,
                 ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
             };
-            _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WorldConnectionString), Log);
+            BringPlayers();
+            _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WakfuConnectionString), Log);
             _server.Start();
             Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");
             _ = Task.Run(FindTheGroundAsync);
@@ -42,6 +44,20 @@ public static class WakfuFrontend
         {
             // Another server on this machine may have it; the Dofus side does not depend on this one.
             Log($"Wakfu server off, port {ServerPorts.Wakfu}: {e.SocketErrorCode}");
+        }
+    }
+
+    /// <summary>Those of when each version kept its own in its world. Failing, they stay there for the next time.</summary>
+    private static void BringPlayers()
+    {
+        try
+        {
+            if (WakfuMove.Bring(Paths.WorldConnectionString, Paths.WakfuConnectionString) is > 0 and var came)
+                Log($"{came} characters brought from this version's world to {Paths.WakfuDb}, shared by all of them");
+        }
+        catch (Exception e) when (e is SqliteException or IOException or System.Text.Json.JsonException or FormatException)
+        {
+            Log($"the characters of this version's world could not be brought: {e.Message}");
         }
     }
 

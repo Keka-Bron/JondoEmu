@@ -50,7 +50,7 @@ namespace Jondo.Unity.Tests.World
         {
             // "Gremio/muchas acciones en mi gremio como lider", frame 10: a guild with one tab.
             Assert.Equal(Hex("0a92040aed030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f6061626364666768696a6b6c6d6e6f70717273747677797a7b7c7d7e7f8001810182018301840185018601880189018a018b018c018d018e018f0190019101920193019401950196019701980199019a019b019c019d019e019f01a001a101a201a301a401a501a601a701a801a901ab01ac01ad01ae01af01b001b101b201b301b401b501b601b701b801b901ba01bb01bc01bd01be01c001c301c401c501c601c701c801c901ca01cb01cd01ce01cf01d101d301d401d501d601d701d801d901da01db01dc01dd01de01df01e101e201e401e501e601e701e801e901ea01ec01ee01f001f101f201f301f401f501f601f701f801f901fa01fb01fc01fd01fe01ff01800282028302840285028602880289028a028b028c028d028f0290029102920293029402950296029702980299029a029b029c029e029f02a002a102a302a502a602a902aa02ab02ac02ad02ae02af02b002b102b202b302b402b502b602b702b802b902ba02bb02bc02bd02be02bf02c102c202c302c402c502c602c702c802c902ca02cb02cc02cd02ce02100118172018284c30083a166775696c642e63686573742e7461622e342e6e616d65"),
-                         StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(1)));
+                         GuildRequestTests.Payload(GuildChestHandler.Tabs(1)));
         }
 
         [Fact]
@@ -141,7 +141,7 @@ namespace Jondo.Unity.Tests.World
                     // Frames 26-32.
                     await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                     Assert.Equal(CaptureBody.Started(Chest, 184, leader), await pipe.Next(Op.Iwn));
-                    Assert.Equal(StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(GuildId)), await pipe.Next(Op.Ivl));
+                    Assert.Equal(GuildRequestTests.Payload(GuildChestHandler.Tabs(GuildId)), await pipe.Next(Op.Ivl));
                     Assert.Equal(Hex("081610011864"), await pipe.Next(Op.Kbk));
                     Assert.Empty(await pipe.Next(Op.Iwb));
                     Assert.Equal(Hex("0a0c4865726f2d4578616d706c65"), await pipe.Next(Op.Jlo));

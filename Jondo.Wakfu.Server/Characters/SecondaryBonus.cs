@@ -24,11 +24,17 @@ public sealed class SecondaryBonus(IWakfuCharacters characters, IWakfuTraits tra
     public bool IsWanted(long character) => traits.Of(character, Refused) is not 1;
 
     /// <summary>How many times over a character learns.</summary>
-    public float Of(WakfuCharacter character)
+    public float Of(WakfuCharacter character) => Of(character, []);
+
+    // A reward already delivered to a teammate must not increase the bonus
+    // of the next hero receiving that same reward.
+    internal float Of(WakfuCharacter character, IReadOnlyList<WakfuCharacter> before)
     {
         if (character.Breed == Bellaphone || !IsWanted(character.Id))
             return 1;
-        int level = Experience.LevelAt(character.Experience);
-        return Factors[Math.Min(Factors.Length - 1, characters.Of(character.AccountId).Count(each => Experience.LevelAt(each.Experience) > level))];
+        int Level(WakfuCharacter who) => Experience.LevelAt(
+            before.FirstOrDefault(prior => prior.Id == who.Id)?.Experience ?? who.Experience);
+        int level = Level(character);
+        return Factors[Math.Min(Factors.Length - 1, characters.Of(character.AccountId).Count(each => Level(each) > level))];
     }
 }

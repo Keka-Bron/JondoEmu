@@ -23,18 +23,33 @@ public static partial class FightHandler
         var scrolls = !isDouble ? ScrollsOf(fighter) : null;
         // Participant synchronization sets the life baseline; a spectator snapshot does not.
         var sheet = ongoing ? FullSheetOf(fighter, conTraza: tellLife, told: tellLife) : PlacementSheetOf(fighter);
-        // The action and movement points as they are told during the fight: what he has left in his
-        // turn. The official jxg of a client back in the middle of one has those he spent.
-        long BaseOf(int characteristic, long full)
-            => ongoing && characteristic is (ActionPointsCharacteristic or MovementPointsCharacteristic)
-                ? HuecosDeFicha(fighter, characteristic, fight.RoundNumber, fight.CurrentFighter == fighter).Base : full;
-        var stats = sheet.Select(row => BoardStat(row.Characteristic, BaseOf(row.Characteristic, row.Base), row.Gear,
-            scrolls?.GetValueOrDefault(row.Characteristic) ?? 0, ai)).ToArray();
+        CharacterCharacteristic Snapshot((int Characteristic, long Base, long Gear) row)
+        {
+            var (id, value, gear) = row;
+            long buff = 0;
+            // These three refreshes read points directly, without rebuilding the sheet.
+            // AP/MP reflect spending mid-turn. A shield's effect still carries its original grant after a hit.
+            if (ongoing && id is (ActionPointsCharacteristic or MovementPointsCharacteristic or EffectEngine.ShieldCharacteristic))
+                (value, gear, buff) = HuecosDeFicha(fighter, id, fight.RoundNumber, fight.CurrentFighter == fighter);
+            else if (ongoing && HasAdditiveBonus(id))
+                buff = fighter.Buffs.De(id, fight.RoundNumber);
+            return BoardStat(id, value, gear, scrolls?.GetValueOrDefault(id) ?? 0, ai, buff);
+        }
+        var stats = sheet.Select(Snapshot).ToArray();
         var actor = new FightFighterInformation(ai ? 0 : fighter.Id,
             new(summoner, FightInvisibilityState.Visible, summoner != 0, stats), spawn, identity,
             ongoing && ai ? fighter.Wave : 0);
         return new(disposition, new(look, new ActorInformationCaseFightActor(actor)), fighter.Id);
     }
+
+    // Only ordinary additive rows already present in the sheet. Life already reflects vitality
+    // and erosion; effect parameters are not additional contributions.
+    private static bool HasAdditiveBonus(int id)
+        => id is Stat.Strength or Stat.Chance or Stat.Agility or Stat.Intelligence
+            or DanoFijoCaracteristica or Stat.Critical or Stat.Range or Stat.Power or Stat.Summons
+            or Stat.DodgeActionPoints or Stat.DodgeMovementPoints or Stat.Escape or Stat.Lock
+            or (>= 33 and <= 37) or (>= 54 and <= 58) or EveryElementResistance
+            or (>= 85 and <= 92) || Multiplicadores.Contains(id);
 
     private static CharacterCharacteristic BoardStat(int id, long baseValue, long gear, long additional, bool monster, long buff = 0)
     {

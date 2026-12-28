@@ -9,7 +9,7 @@ internal static class Dofus2Family
     public const int Most = 4;
 
     public static int FactorOf(Dofus2Player player) => FactorOf(player.Level,
-        DatabaseManager.GetCharactersByAccountId(player.Connection.AccountId, Dofus2Settings.CharacterServerId)
+        Dofus2Roster.Of(player.Connection.AccountId)
             .Where(c => c.Id != player.Character.Id).Select(c => c.Level));
 
     internal static int FactorOf(int level, IEnumerable<int> others) => Math.Min(Most, 1 + others.Count(o => o > level));

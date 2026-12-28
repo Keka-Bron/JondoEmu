@@ -9,7 +9,7 @@ using Jondo.Unity.ServerMods;
 namespace Jondo.Unity.Server.Network
 {
     /// <summary>One connected game client and all state that belongs exclusively to it.</summary>
-    public sealed class GameSession : ICharacterSession
+    public sealed partial class GameSession : ICharacterSession
     {
         private static readonly IGameCodec DefaultCodec = new GameCodec();
         private static long _nextHaapiSessionUid;
@@ -142,11 +142,21 @@ namespace Jondo.Unity.Server.Network
         /// <summary>Captures this session's current map instance. Safe to retain across an await or map change.</summary>
         public GameMapAudience Map => new(MapAudienceScope.Capture(State), _codec);
 
+        /// <summary>
+        /// Whether his bag changed since he was last told what he carries. A reward, a drop, a
+        /// conversation: each hands items over its own way, and the ones that forgot the weight left
+        /// it as it was until he connected again. It is settled once the request is served.
+        /// </summary>
+        internal bool OwesWeight { get; private set; }
+
         public async Task SendAsync(GameEvent message)
         {
             ArgumentNullException.ThrowIfNull(message);
             if (Managers.InvisibleItems.Hides(message)) return;
 
+            if (message is InventoryWeightEvent) OwesWeight = false;
+            else if (InventoryMessages.ChangesWeight(message)) OwesWeight = true;
+            if (await HoldsSequenceAsync(message)) return;
             await SendAsync(_codec.Encode(new GameFrame(message)));
 
             if (message is InventoryWeightEvent)

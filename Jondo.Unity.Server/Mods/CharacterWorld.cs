@@ -8,7 +8,7 @@ using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Mods;
 
-internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld, IPartyWorld, IMovementWorld, IQuestWorld, ICompanionFightAutomation
+internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld, IPartyWorld, IMovementWorld, IHarvestWorld, IQuestWorld, ICompanionFightAutomation
 {
     public ICharacterSession? FindSelectedSession(long accountId) => ControlApi.InTheWorld(accountId);
 
@@ -51,6 +51,8 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
     {
         var session = (GameSession)master;
         using var context = SessionContext.Push(session);
+        // A harvest belongs to the one who leaves: it ends here, or the next one inherits it.
+        await GatheringHandler.StopAsync(session);
         DatabaseManager.SaveCurrentCharacter();
         await MapPresenceService.Live.RemoveAsync(session.Map, session.CharacterId, reloadMap ? session.Id : Guid.Empty);
     }
@@ -63,7 +65,15 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         long formerId = session.CharacterId;
         var previousNpcs = reload ? Array.Empty<long>()
             : Npcs.Of(session.MapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId).ToArray();
-        if (!backend.SelectCharacter(session, characterId)) return false;
+        // The selection drops the harvest under way, and the client stays on the map waiting for its end: it could
+        // no longer walk nor gather until it connected again.
+        var harvested = session.State.Harvest?.Resource;
+        await GatheringHandler.CancelAsync(session);
+        if (!backend.SelectCharacter(session, characterId))
+        {
+            if (harvested != null) await GatheringHandler.ShowReleasedAsync(session, harvested);
+            return false;
+        }
 
         var state = session.State;
         // Where the controller stood: use the target position supplied by the caller.
@@ -77,6 +87,7 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
 
         if (!reload) ZaapDiscoveries.Discover(characterId, position.MapId);
         await backend.SendInitialStateAsync(session, character);
+        if (harvested != null) await GatheringHandler.ShowReleasedAsync(session, harvested);
         await backend.AnnounceMapPresenceAsync(session, character);
         // The full map load is optional for a hero switch.
         if (reload) await backend.SendMapInitializationAsync(session, character);

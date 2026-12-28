@@ -1,0 +1,87 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>
+/// Where each side starts from. The client draws the cells that it is told: in the rooms whose cells of the game are known
+/// they are those, and everywhere else they are drawn by lot over the whole ground.
+/// </summary>
+public sealed partial class Arena
+{
+    /// <summary>The ground of a fight whose cells are those the game has.</summary>
+    public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
+        new(placement.Start, maps, centre: placement.Middle, shut: shut, taken: taken);
+
+    /// <summary>Gives each side the cells the game has for it.</summary>
+    /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>
+    public (Cell First, Cell Second)? Share(Placement placement)
+    {
+        Cell[] first = [.. placement.Players.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
+        Cell[] second = [.. placement.Monsters.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
+        if (first.Length == 0 || second.Length == 0)
+            return null;
+        _sides.Clear();
+        foreach (Cell cell in first)
+            _sides[cell] = 0;
+        foreach (Cell cell in second)
+            _sides[cell] = 1;
+        Cell Among(Cell[] side) => side.MinBy(one => side.Sum(other => Distance(one, other)));
+        return (Among(first), Among(second));
+    }
+
+    /// <summary>
+    /// Gives cells to each side by lot, as the client's own ground of a fight does (QN.oO): out of all of them, one for a side and
+    /// the next one for the other, wherever they are. So they are mixed, and never the same from one fight to the next.
+    /// Ours: only those of the room where it breaks out, as the client hides what is behind the door, and none of those with
+    /// something drawn over whoever stands there.
+    /// </summary>
+    /// <param name="cells">How many each side has.</param>
+    /// <param name="needed">How many each one cannot do without.</param>
+    /// <returns>Whether they were drawn; when the ground is too little, or is of no world, it is cut in two halves.</returns>
+    public bool Share(Cell first, Cell second, int cells, int needed, Random lots)
+    {
+        _sides.Clear();
+        IReadOnlyList<Cell> good = [.. All.OrderBy(cell => cell.X).ThenBy(cell => cell.Y)];
+        if (Rooms is { } rooms && rooms.Together(World, good, first, second) is var room && room.Count >= 2 * needed)
+            good = room;
+        if (good.Where(IsClear).ToArray() is var clear && clear.Length >= 2 * needed)
+            good = clear;
+        int each = Math.Min(Math.Max(cells, needed), good.Count / 2);
+        if (_maps is null || each < needed)
+        {
+            Share(first, second, Math.Max(cells, needed));
+            return false;
+        }
+
+        Cell[] mixed = [.. good];
+        lots.Shuffle(mixed);
+        for (int at = 0; at < 2 * each; at++)
+            _sides[mixed[at]] = (byte)(at % 2);
+        return true;
+    }
+
+    /// <summary>What the client draws together; nothing is hidden without it.</summary>
+    public WorldRooms? Rooms { private get; set; }
+
+    /// <summary>How much over the highest ground of a fight the client still draws what there is (aJx.a).</summary>
+    private const int DrawnOver = 4;
+
+    /// <summary>Whether nothing that the client draws in a fight is over a cell, such as a lintel: whoever stands there is inside of it.</summary>
+    private bool IsClear(Cell cell)
+    {
+        int highest = _highest ??= _ground.Values.Max(ground => ground.Altitude);
+        return !FloorsOf(cell.X, cell.Y).Any(each => each.Altitude > cell.Altitude && !each.Walkable && each.Altitude - each.Height <= highest + DrawnOver);
+    }
+
+    private int? _highest;
+
+    /// <summary>A cell is no longer, or is now, one of those a side may start from.</summary>
+    internal void Give(Cell cell, int? side)
+    {
+        if (side is { } own)
+            _sides[cell] = (byte)own;
+        else
+            _sides.Remove(cell);
+    }
+}

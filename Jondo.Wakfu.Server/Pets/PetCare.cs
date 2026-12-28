@@ -17,6 +17,7 @@ public static class PetCare
     {
         if (quantity <= 0)
             return null;
+        pet = Later(kind, pet, now);
         if (kind.Sleeps.ContainsKey(food))
             return pet.AsleepWith != 0 ? null : (pet with { AsleepWith = food, AsleepSince = now.ToUnixTimeMilliseconds() }, 1);
         if (pet.AsleepWith != 0)
@@ -28,23 +29,23 @@ public static class PetCare
             int missing = kind.Health - pet.Health;
             if (missing <= 0)
                 return null;
-            int taken = healing < 0 ? 1 : Math.Min(quantity, (missing + healing - 1) / healing);
-            return (pet with { Health = healing < 0 ? kind.Health : Math.Min(kind.Health, pet.Health + healing * taken) }, taken);
+            int taken = healing < 0 ? 1 : (int)Math.Min(quantity, ((long)missing + healing - 1) / healing);
+            return (pet with { Health = healing < 0 ? kind.Health : (int)Math.Min(kind.Health, pet.Health + (long)healing * taken) }, taken);
         }
 
         if (levels > 0)
         {
-            int more = levels * kind.LevelExperience, missing = kind.MostExperience - pet.Experience;
+            long more = (long)levels * kind.LevelExperience, missing = kind.MostExperience - pet.Experience;
             if (missing <= 0 || more <= 0)
                 return null;
-            int taken = Math.Min(quantity, (missing + more - 1) / more);
-            return (pet with { Experience = Math.Min(kind.MostExperience, pet.Experience + more * taken) }, taken);
+            int taken = (int)Math.Min(quantity, (missing + more - 1) / more);
+            return (pet with { Experience = (int)Math.Min(kind.MostExperience, pet.Experience + more * taken) }, taken);
         }
 
         if (!kind.Meals.Contains(food))
             return null;
         // It eats once each day; more does it no good.
-        if (pet.LastMeal != 0 && DateTimeOffset.FromUnixTimeMilliseconds(pet.LastMeal).UtcDateTime.Date == now.UtcDateTime.Date)
+        if (pet.LastMeal != 0 && World.GameCalendar.Day(DateTimeOffset.FromUnixTimeMilliseconds(pet.LastMeal)) >= World.GameCalendar.Day(now))
             return (Harm(kind, pet, PetHarm.TooSoon), 1);
         return (pet with { Experience = Math.Min(kind.MostExperience, pet.Experience + kind.MealExperience), LastMeal = now.ToUnixTimeMilliseconds(), LastHungry = now.ToUnixTimeMilliseconds() }, 1);
     }

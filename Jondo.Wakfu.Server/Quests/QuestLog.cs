@@ -9,6 +9,7 @@ public sealed class QuestLog
 {
     /// <summary>When each quest was given, in milliseconds.</summary>
     public Dictionary<int, long> Started { get; init; } = [];
+    public Dictionary<int, long> GuildAtStart { get; init; } = [];
     public Dictionary<int, long> Finished { get; init; } = [];
     public HashSet<int> Goals { get; init; } = [];
 
@@ -22,12 +23,16 @@ public sealed class QuestLog
         init => field = value.GroupBy(each => each.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(each => each.Key, each => each.Last().Value, StringComparer.OrdinalIgnoreCase);
     } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Boss victories witnessed before accepting the Disciple's list (dialog 2406).</summary>
+    public HashSet<int> DiscipleVictories { get; init; } = [];
+
     public HashSet<int> Followed { get; init; } = [];
 
     /// <summary>Forgets all of a quest.</summary>
     public void Forget(Data.Quest quest)
     {
         Started.Remove(quest.Id);
+        GuildAtStart.Remove(quest.Id);
         Finished.Remove(quest.Id);
         Followed.Remove(quest.Id);
         foreach (int goal in quest.Goals.Select(goal => goal.Id))

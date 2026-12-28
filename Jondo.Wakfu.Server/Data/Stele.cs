@@ -5,16 +5,22 @@ namespace Jondo.Wakfu.Server.Data;
 public sealed record SteleTrial(int Id, int Weight, int State);
 
 /// <summary>Something the boss leaves because of a stele.</summary>
-/// <param name="Chosen">Only when whoever wakes the stele picks it.</param>
-public sealed record SteleReward(int Id, int Item, int Quantity, bool Chosen);
+/// <param name="Fixed">Part of the fixed tier bonus.</param>
+public sealed record SteleReward(int Id, int Item, int Quantity, bool Fixed);
 
 /// <summary>The winnings there are from some difficulty on, and how many of those to choose from.</summary>
 public sealed record SteleTier(int Id, int Weight, int Choices, IReadOnlyList<SteleReward> Choose, IReadOnlyList<SteleReward> Always);
 
 /// <summary>A stone in the room of a boss that makes it harder, for more.</summary>
-/// <param name="Prices">What it takes to wake it: any of these.</param>
+/// <param name="Prices">The activation cost, followed by the price per additional pick.</param>
 public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Quantity)> Prices, IReadOnlyList<SteleTrial> Trials, IReadOnlyList<SteleTier> Tiers)
 {
+    /// <summary>Whether what there is to choose changes from time to time.</summary>
+    public bool Rotates { get; init; }
+
+    /// <summary>Whether it only wakes for those who are there at the level of the dungeon.</summary>
+    public bool OnlyCompetitive => When.Contains("GetInstanceLevelMax");
+
     public static IReadOnlyDictionary<int, Stele> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Stele).Rows(Read, whole: true).ToDictionary(stele => stele.Id);
 
@@ -22,7 +28,7 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
     {
         int id = row.Int();
         row.Int();                                       // how it looks
-        row.Bool();
+        bool rotates = row.Bool();
         string when = row.Text();
         (int, int)[] first = Costs(row), second = Costs(row);
         SteleTrial[] trials = row.Many(() => new SteleTrial(row.Int(), row.Int(), row.Int()));
@@ -31,8 +37,10 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
         {
             int tier = row.Int(), weight = row.Int();
             row.Int();                                   // where it goes in the window
-            return new SteleTier(tier, weight, row.Short(), Rewards(row), Rewards(row));
-        }));
+            int limit = row.Short();
+            var fixedBonus = Rewards(row);
+            return new SteleTier(tier, weight, limit, Rewards(row), fixedBonus);
+        })) { Rotates = rotates };
     }
 
     private static (int, int)[] Costs(RowReader row) => row.Many(() =>

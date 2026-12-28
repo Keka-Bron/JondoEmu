@@ -69,10 +69,29 @@ public sealed record Resource(int Id, ResourceKind Kind)
     /// <summary>The craft level it wants; 0 when it is for none.</summary>
     public int Level => Steps.Values.SelectMany(step => step).Where(collect => collect.LootList != 0).Select(collect => collect.Level).DefaultIfEmpty().Min();
 
-    /// <summary>The last of its steps, the rarest one.</summary>
     public bool StaysAsLeft => Kind == ResourceKind.Supplies;
 
+    /// <summary>The last of its steps.</summary>
     public int LastStep => Steps.Keys.Where(step => step != Taken).DefaultIfEmpty(1).Max();
+
+    /// <summary>
+    /// The step that it seldom gets to; 0 when it has none. For ores, fish and the like it is the last one. Trees, crops and
+    /// plants have it after the ripe one, and one knows it by what it gives, which none of the others does: those of the
+    /// gardens give the same at all their steps, and after it the trees with fruit still have the step where they have it.
+    /// </summary>
+    public int RareStep
+    {
+        get
+        {
+            const int afterRipe = 4;
+            if (Family != 0 || LastStep == 1)
+                return 0;
+            if (Kind is not (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant))
+                return LastStep;
+            return Steps.GetValueOrDefault(afterRipe) is [{ LootList: not 0 and var gives }]
+                && !Steps.Any(step => step.Key != afterRipe && step.Value.Any(collect => collect.LootList == gives)) ? afterRipe : 0;
+        }
+    }
 
     public static IReadOnlyDictionary<int, Resource> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Resource).Rows(Read, whole: false).ToDictionary(resource => resource.Id);

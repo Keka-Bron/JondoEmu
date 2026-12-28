@@ -10,6 +10,9 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
 {
     internal Func<WakfuConnection, string, Task<bool>>? Recruit { get; init; }
 
+    /// <summary>What any player writes with a dot before; false, and it is said, when it is none of these.</summary>
+    internal Func<WakfuConnection, string, Task<bool>>? Command { get; init; }
+
     private const int LongestText = 500;
 
     /// <summary>Those of the side of a player in the battle it is in.</summary>
@@ -17,6 +20,7 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
+        handlers["ModeratorRequest"] = staff.PanelAsync;
         handlers["SpokenLanguagesRequest"] = LanguagesAsync;
         handlers["VicinityChatRequest"] = NearAsync;
         handlers["TradeChatRequest"] = (client, body) =>
@@ -52,7 +56,7 @@ public sealed class ChatHandler(Population population, StaffCommands staff)
     private async Task NearAsync(WakfuConnection client, WireReader body)
     {
         string said = ChatRequest.Read(body);
-        if ((Recruit is null || !await Recruit(client, said)) && !await staff.RunAsync(client, said))
+        if ((Recruit is null || !await Recruit(client, said)) && (Command is null || !await Command(client, said)) && !await staff.RunAsync(client, said))
             await SayAsync(client, said, (from, text) => new VicinityChat(from, text), population.Around(client));
     }
 

@@ -24,7 +24,9 @@ def save(file,content):
 # One certificate and one playable inventory object per completed adoption.
 from osatopia_vii import ADOPTIONS
 gifts = {n:(paper,item) for n,paper,item,spell,mob in ADOPTIONS}
-if {x['item'] for x in data['deck']}!={item for _,item in gifts.values()}:
+expected = 151 if 'regions' in data else 4
+deck = {x['item'] for x in data['deck']}
+if len(deck)!=expected or len(data['deck'])!=expected or not {item for _,item in gifts.values()} <= deck:
  raise ValueError('Inconsistent VII starter items')
 why=("INFERRED. VII only. Objectives 18601/18602, actors 5552 and 6786-89, "
      "adoption papers 27206-09. Current tutorial map and Ganymede. "

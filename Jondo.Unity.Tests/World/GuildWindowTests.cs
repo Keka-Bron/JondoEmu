@@ -1,4 +1,6 @@
 using System;
+using Game = Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.GuildRequestTests;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -44,14 +46,6 @@ namespace Jondo.Unity.Tests.World
             EmblemSymbol = 165, EmblemSymbolColor = 8, EmblemBackground = 16744448, EmblemSymbolRgb = 9476018,
         };
 
-        /// <summary>The founder as he comes out in the founding jgu: sacrier, 8,094 points, no guild coins nor note.</summary>
-        private static GuildStore.Member Recorder(string note = "", long noteMs = 0) => new()
-        {
-            CharacterId = 300000000001, GuildId = 42043, Rank = 1, JoinedUtcMs = 1786567982202, Note = note, NoteMs = noteMs,
-        };
-
-        // GuildRosterTests and GuildRosterFlowTests cover full lists; incremental jgz remains legacy below.
-
         /// <summary>
         /// And the same, brought up to date after a contribution and the note «hola»: the jgz of «muchas
         /// acciones», with the guild coins {10, 10} and the note with its time.
@@ -59,9 +53,13 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_updated_row_carries_the_note_and_the_contributions()
         {
-            Assert.Equal("124e0a45120c4865726f2d4578616d706c6518e2022a321001180120faf8ffbdff33300b3a1a089e3f1204080a100a1803420d0a04686f6c6110808b88bfff334202080150818ece1c1081f092cbdd08",
-                         Hex(GuildProtocol.BuildMemberUpdated(Recorder("hola", 1786570212736), "Hero-Example", 354, 60000001,
-                                                              breed: 11, achievementPoints: 8094, contributed: 10)));
+            var bytes = Convert.FromHexString("124e0a45120c4865726f2d4578616d706c6518e2022a321001180120faf8ffbdff33300b3a1a089e3f1204080a100a1803420d0a04686f6c6110808b88bfff334202080150818ece1c1081f092cbdd08");
+            var codec = new Game.Wire.GameCodec();
+            var update = Assert.IsType<Game.GuildMemberUpdateEvent>(codec.Decode(ConnectionProtocol.Push(Op.Jgz, bytes)).Content);
+            var basic = Assert.IsType<Game.CharacterComplementCaseCharacterBasicInformation>(update.Member!.ComplementCase).Value;
+            var member = Assert.IsType<Game.CharacterBasicInformationComplementCaseSocialMember>(basic.ComplementCase).Value.GuildMember!;
+            Assert.Equal(new Game.GuildMemberHistory(10, 10), member.History);
+            Assert.Equal(new Game.PlayerNote("hola", 1786570212736), member.Note);
         }
 
         /// <summary>
@@ -123,7 +121,7 @@ namespace Jondo.Unity.Tests.World
                 },
             };
             Assert.Equal("0a0f58bbc8028a01009801f8f8ffbdff330a2658bbc8029801dda183beff33a20117108590d8c69e051a0c506c617965722d416c70686120020a2458bbc8029801f4c387beff33a20115108590d8c69e051a0c506c617965722d416c706861",
-                         Hex(GuildLogProtocol.BuildLog(entries)));
+                         Hex(Payload(GuildLogbookMessages.Snapshot(entries))));
 
             // And the store writes it on its own: founding is one line, joining is another.
             var guild = GuildStore.Create(7001, "Jondo", 165, 8, 16744448, 9476018);
@@ -150,7 +148,7 @@ namespace Jondo.Unity.Tests.World
                 Line(GuildLogProtocol.Chest, GuildLogProtocol.ChestLine(7, "Uno", GuildLogProtocol.ChestMove.Withdraw, 2,
                      ConnectionProtocol.ItemBody(289, Array.Empty<Equipment.ItemEffect>(), 2, 99), 1, 0), 4),
             };
-            var tabs = ProtoMessage.Parse(GuildLogProtocol.BuildLog(entries)).Fields.Select(f => f.FieldNumber).ToList();
+            var tabs = ProtoMessage.Parse(Payload(GuildLogbookMessages.Snapshot(entries))).Fields.Select(f => f.FieldNumber).ToList();
             Assert.Equal(new[] { 1, 2, 3, 5 }, tabs);
 
             // lkh { f2 3 }; lks { f1 7, f2 "Uno", f3 417 }; lkc's withdrawal: f2 2, f3 the item, f4 tab 1, f7, f8, f9 1.
@@ -241,17 +239,17 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("Hola", motd.Text);
             Assert.Null(GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin));
 
-            var sent = new GuildStore.Notice("Hola", 5, 7, "Jefe");
-            Assert.Equal("1210" + "0a04486f6c61" + "1005" + "1a044a656665" + "2007", Hex(GuildProtocol.BuildMessageOfTheDay(sent)));
-            Assert.Equal("0a10" + "0a04486f6c61" + "1005" + "1a044a656665" + "2007", Hex(GuildProtocol.BuildBulletin(sent)));
+            var sent = GuildHandler.Notice(new GuildStore.Notice("Hola", 5000, 7, "Jefe"));
+            Assert.Equal("1210" + "0a04486f6c61" + "1005" + "1a044a656665" + "2007", Hex(Payload(new Game.GuildMotdEvent(sent))));
+            Assert.Equal("0a10" + "0a04486f6c61" + "1005" + "1a044a656665" + "2007", Hex(Payload(new Game.GuildBulletinEvent(sent))));
         }
 
         /// <summary>The directory sheet, empty and written, both from the capture of founding «Jondo».</summary>
         [Fact]
         public void The_profile_is_the_capture()
         {
-            Assert.Equal(Hex(GuildProtocol.BuildEmptyGuildMessage(42043)), Hex(GuildProtocol.BuildProfile(Jondo, null, "Hero-Example")));
-            Assert.Equal("120b1801280232010150bbc802", Hex(GuildProtocol.BuildProfile(Jondo, null, "")));
+            Assert.Empty(GuildDirectoryMessages.Profile(Jondo, null, "Hero-Example").LastEditPlayerName);
+            Assert.Equal("120b1801280232010150bbc802", Hex(Payload(new Game.GuildRecruitmentEvent(GuildDirectoryMessages.Profile(Jondo, null, "")))));
 
             var written = new GuildStore.Profile
             {
@@ -260,7 +258,7 @@ namespace Jondo.Unity.Tests.World
                 F5 = 2, F6 = new byte[] { 0x03 }, Title = "Dragon Ball",
             };
             Assert.Equal("1241089da782beff331205486f6c6121181422091d13080e1a120b09102802320103420c4865726f2d4578616d706c65486450bbc8026a0b447261676f6e2042616c6c",
-                         Hex(GuildProtocol.BuildProfile(Jondo, written, "Hero-Example")));
+                         Hex(Payload(new Game.GuildRecruitmentEvent(GuildDirectoryMessages.Profile(Jondo, written, "Hero-Example")))));
 
             // And the store keeps it whole.
             GuildStore.SaveProfile(written);
@@ -274,7 +272,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_window_opening_frames_are_the_capture()
         {
-            Assert.Equal("1a00", Hex(GuildProtocol.BuildWeek(null, 250, 0)));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.Week(null, 250, 0))));
         }
 
         /// <summary>
@@ -310,9 +308,10 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void An_empty_tab_is_the_captures()
         {
-            Assert.Equal("0a00", Hex(GuildProtocol.BuildEmptyTab(1)));   // jfz, jgq, ice
-            Assert.Equal("1a00", Hex(GuildProtocol.BuildEmptyTab(3)));   // jei
-            Assert.Equal("", Hex(GuildProtocol.BuildEmptyTab(0)));       // jfs, jfr, hxm
+            Assert.Equal("0a00", Hex(Payload(new Game.GuildWeeklyRewardsResponse(new(0)))));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([], [])))));
+            Assert.Empty(Payload(new Game.GuildMissionListenStartResponse()));
+            Assert.Empty(Payload(new Game.GuildMissionListenStopResponse()));
         }
 
         /// <summary>
@@ -328,9 +327,9 @@ namespace Jondo.Unity.Tests.World
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7003);
             using (SessionContext.Push(wire.Session))
             {
-                await GuildHandler.OpenWindowAsync(wire.Session.Stream!);
-                await GuildHandler.TabAsync(wire.Session, ConnectionProtocol.Push(Op.Jiy, Array.Empty<byte>()));
-                await GuildHandler.MembersAsync(wire.Session, ConnectionProtocol.Push(Op.Jml, Array.Empty<byte>()));
+                await Dispatch(wire.Session, new Game.GuildWindowOpenRequest());
+                await Dispatch(wire.Session, new Game.GuildInformationRequest(Game.GuildInformationType.InfoGeneral));
+                await Dispatch(wire.Session, new Game.GuildApplicationListenRequest(false));
             }
 
             var ops = (await wire.Drain()).Select(f => f.Op).ToList();
@@ -348,10 +347,8 @@ namespace Jondo.Unity.Tests.World
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7004);
             using (SessionContext.Push(wire.Session))
             {
-                await GuildHandler.ShowGuildAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jhp, Pb.New().Var(1, guild.Id).Build()));
-                await GuildHandler.ShowGuildAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jhp, Pb.New().Var(1, guild.Id + 1000).Build()));
+                await Dispatch(wire.Session, new Game.GuildCardRequest((int)guild.Id));
+                await Dispatch(wire.Session, new Game.GuildCardRequest((int)guild.Id + 1000));
             }
 
             var frames = await wire.Drain();
@@ -386,14 +383,12 @@ namespace Jondo.Unity.Tests.World
         public void A_guild_card_member_carries_his_rank()
         {
             var guild = new GuildStore.Guild { Id = 1, Name = "Jondo", Level = 1 };
-            var member = new GuildStore.Member { CharacterId = 42, GuildId = 1, Rank = 1 };
-            var row = new GuildProtocol.MemberRow(member, "Sley", 200, 1, 8, 0, 0, true);
             var rank = GuildStore.DefaultRanks(1).First();
-            var entry = new GuildProtocol.DirectoryEntry { Guild = guild, LeaderId = 42, LeaderName = "Sley", Members = 1 };
 
             foreach (var given in new[] { rank, null })
             {
-                var jie = ProtoMessage.Parse(GuildProtocol.BuildGuildCard(entry, new[] { (row, given) }, 0));
+                var row = GuildDirectoryMessages.CardMember(42, "Sley", 200, given);
+                var jie = ProtoMessage.Parse(Payload(new Game.GuildCardEvent([row], 0, GuildStateMessages.Information(guild))));
                 var lpg = ProtoMessage.Parse(jie.Fields.Single(f => f.FieldNumber == 1).BytesValue);
                 Assert.Equal(42, lpg.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
                 var lpe = ProtoMessage.Parse(lpg.Fields.Single(f => f.FieldNumber == 1).BytesValue);
@@ -422,10 +417,10 @@ namespace Jondo.Unity.Tests.World
                 GuildStore.Join(comer, guild.Id);
                 await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(watcher);
                 using (SessionContext.Push(wire.Session))
-                    await GuildHandler.WarnConnectionsAsync(true);
+                    await Dispatch(wire.Session, new Game.GuildMemberWarnOnConnectionStartRequest());
                 await GuildHandler.TellConnectionAsync(comer, online: true);
                 using (SessionContext.Push(wire.Session))
-                    await GuildHandler.WarnConnectionsAsync(false);
+                    await Dispatch(wire.Session, new Game.GuildMemberWarnOnConnectionStopRequest());
                 await GuildHandler.TellConnectionAsync(comer, online: true);
 
                 var frames = await wire.Drain();

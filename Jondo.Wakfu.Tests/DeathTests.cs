@@ -93,6 +93,29 @@ public sealed class DeathTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Whoever_rode_rides_again_once_it_is_back_from_death()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        int kind = new ItemBook(folder).Pets.First(pet => pet.Value.IsMount).Key;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(nation: 31);
+        using (client)
+        {
+            side.Belongings!.Add(kind, 1, out _);
+            long mount = side.Belongings.Bags.SelectMany(bag => side.Belongings.In(bag.Uid)).Single(item => item.Kind == kind).Uid;
+            side.Builds!.Save(side.Builds.Current with { Worn = new Dictionary<int, long> { [(int)WornAt.Mount] = mount } });
+            await client.SayAsync("RideRequest", WorldChannel, []);
+            await client.WaitForAsync("RideBegins");
+            await LoseAsync(client, side);
+            await client.WaitForAsync("Dead");
+            Assert.False(side.Rides);
+            await client.SayAsync("RespawnRequest", WorldChannel, []);
+            await client.WaitForAsync("RideBegins");
+            Assert.True(side.Rides);
+        }
+    }
+
+    [Fact]
     public async Task Whoever_dies_where_it_learns_to_play_stays_there()
     {
         if (MapTests.Client is null)

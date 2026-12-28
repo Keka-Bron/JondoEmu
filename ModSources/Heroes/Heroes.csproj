@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="HeroesMod.cs" Condition="'$(JondoProtocolTarget)' == '3.8.2.5'" />
+    <Compile Remove="HeroesMod.cs;HarvestQueue.cs" Condition="'$(JondoProtocolTarget)' == '3.8.2.5'" />
     <Compile Remove="HeroesMod.December.cs;ModernRendering.cs;DecemberIntegration.cs;LegacyLookWire.cs" Condition="'$(JondoProtocolTarget)' != '3.8.2.5'" />
     <Compile Include="..\..\Jondo.Unity.Core\ClientPorts.cs" Link="ClientPorts.cs" />
     <Compile Include="..\..\Jondo.Unity.Core\LaunchPorts.cs" Link="LaunchPorts.cs" />

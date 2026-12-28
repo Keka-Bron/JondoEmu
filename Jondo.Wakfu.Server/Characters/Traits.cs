@@ -7,6 +7,10 @@ public interface IWakfuTraits
 {
     long? Of(long characterId, string name);
     void Set(long characterId, string name, long value);
+    void Forget(long characterId, string name);
+
+    /// <summary>Those whose name starts with something.</summary>
+    IReadOnlyDictionary<string, long> Starting(long characterId, string prefix);
 }
 
 public static class Trait
@@ -47,6 +51,30 @@ public sealed class SqliteTraits : IWakfuTraits
         command.Parameters.AddWithValue("$name", name);
         command.Parameters.AddWithValue("$value", value);
         command.ExecuteNonQuery();
+    }
+
+    public void Forget(long characterId, string name)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "DELETE FROM WakfuTraits WHERE Character = $character AND Name = $name";
+        command.Parameters.AddWithValue("$character", characterId);
+        command.Parameters.AddWithValue("$name", name);
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyDictionary<string, long> Starting(long characterId, string prefix)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Name, Value FROM WakfuTraits WHERE Character = $character AND substr(Name, 1, length($prefix)) = $prefix";
+        command.Parameters.AddWithValue("$character", characterId);
+        command.Parameters.AddWithValue("$prefix", prefix);
+        using SqliteDataReader row = command.ExecuteReader();
+        Dictionary<string, long> found = [];
+        while (row.Read())
+            found[row.GetString(0)] = row.GetInt64(1);
+        return found;
     }
 
     private SqliteConnection Open()

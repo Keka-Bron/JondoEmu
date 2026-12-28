@@ -40,7 +40,7 @@ internal sealed partial class Dofus2Guilds
         Grade = (uint)GradeOf(player),
     };
 
-    private static int GradeOf(Dofus2Player player) => Alignments.Of(player.Character.Id).HonourGrade;
+    private static int GradeOf(Dofus2Player player) => Dofus2Alignment.Oaths.Of(player.Character.Id).HonourGrade;
 
     private static async Task ToSideAsync(int side, params NetworkMessage[] messages)
     {
@@ -213,12 +213,12 @@ internal sealed partial class Dofus2Guilds
         var outcomes = new Dictionary<long, Dofus2Alignment.Outcome>();
         foreach (var attacker in attackers)
         {
-            var before = Alignments.Of(attacker.Character.Id);
+            var before = Dofus2Alignment.Oaths.Of(attacker.Character.Id);
             int honour = attackersWon ? Honour.Base : -Math.Min(Honour.Least, before.Honour);
             if (honour == 0) continue;
             outcomes[attacker.Character.Id] = new Dofus2Alignment.Outcome(
                 new Honour.Change(attacker.Character.Id, honour, 0, honour > 0 ? Honour.Gained : Honour.Lost, Math.Abs(honour)), before.HonourGrade);
-            Alignments.AddHonour(attacker.Character.Id, honour);
+            Dofus2Alignment.Oaths.AddHonour(attacker.Character.Id, honour);
         }
         return outcomes;
     }

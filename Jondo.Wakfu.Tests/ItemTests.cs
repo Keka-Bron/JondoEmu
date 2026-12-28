@@ -61,13 +61,68 @@ public sealed class ItemTests : IDisposable
         const int bigBag = 4838, farmerBox = 15891, barley = 309;
         Belongings mine = Mine(out ItemBook book);
         long pockets = mine.Bags.Single().Uid, bag = Get(mine, bigBag), box = Get(mine, farmerBox);
-        Assert.Equal((2, 4), (mine.Carry(bag, 2)!.Place, mine.Carry(box, 1)!.Place)); // that one has a place of its own
+        Assert.Equal((2, 4), (mine.Carry(bag, 2)?.Bag.Place, mine.Carry(box, 1)?.Bag.Place)); // that one has a place of its own
         mine.Add(book.Items.Values.First(item => item.Type == barley).Id, 1, out _);
         Assert.Single(mine.In(box));
         Assert.Null(mine.PutAway(box, pockets, 0));
         Assert.Null(mine.PutAway(pockets, bag, 0));
         Assert.Equal(3, mine.PutAway(bag, pockets, 3)!.Place);
         Assert.Equal([pockets, box], mine.Bags.Select(each => each.Uid));
+    }
+
+    [Fact]
+    public void Sorting_all_the_bags_puts_first_in_each_what_it_is_made_for()
+    {
+        if (_client is null)
+            return;
+        const int adventurerBox = 23135;
+        Belongings mine = Mine(out ItemBook book);
+        BagKind made = book.Bags[adventurerBox];
+        int[] resources = [.. book.Items.Values.Where(item => item is { IsForQuests: false, IsForAccountQuests: false, Stack: > 1 } && book.FamiliesOf(item.Type).Any(made.Types.Contains)).Select(item => item.Id).Order().Take(4)];
+        long pockets = mine.Bags.Single().Uid;
+        foreach (int kind in new[] { Sword, resources[0], Hat, resources[1], resources[2], resources[3] })
+            mine.Add(kind, 1, out _);
+        long locked = mine.In(pockets).Single(item => item.Kind == resources[3]).Uid, box = Get(mine, adventurerBox);
+        mine.Lock([locked], locked: true);
+        Assert.NotNull(mine.Carry(box, 4));
+
+        IReadOnlyList<ItemChange> news = mine.Sort([.. mine.Bags], item => item.Kind, fromTheMost: true);
+        Assert.Equal([(resources[2], 0), (resources[1], 1), (resources[0], 2)], mine.In(box).Select(item => (item.Kind, item.Place)));
+        Assert.Equal([(Sword, 0), (Hat, 1), (resources[3], 5)], mine.In(pockets).Select(item => (item.Kind, item.Place)));     // what is locked stays
+        Assert.Equal((box, 4), (news.OfType<ItemPut>().First(put => put.Item.Kind == resources[0]).Bag, news.OfType<ItemGone>().Count()));
+        Assert.Empty(mine.Sort([.. mine.Bags], item => item.Kind, fromTheMost: true));
+        Assert.Equal(3, new Belongings(Me, _store.Storage.Items, book).In(box).Count());
+
+        // The one bag that is asked for keeps to its own things.
+        mine.Sort([mine.Bags.First()], item => item.Kind, fromTheMost: false);
+        Assert.Equal([(Hat, 0), (Sword, 1), (resources[3], 5)], mine.In(pockets).Select(item => (item.Kind, item.Place)));
+
+        // What comes goes with those that are in the bag made for it, before those that are anywhere else.
+        mine.Lock([locked], locked: false);
+        Assert.True(mine.Move(mine.In(box).First().Uid, pockets, 9));
+        mine.Add(resources[2], 2, out _);
+        Assert.True(mine.Move(mine.In(pockets).Single(item => item.Place == 9).Uid, box, 7));
+        Assert.True(mine.Move(mine.In(box).Single(item => item.Place == 7).Uid, pockets, 9, apart: mine.NextUid(), quantity: 1));
+        mine.Add(resources[2], 5, out _);
+        Assert.Equal((7, 1), (mine.In(box).Single(item => item.Place == 7).Quantity, mine.In(pockets).Single(item => item.Place == 9).Quantity));
+    }
+
+    [Fact]
+    public void One_bag_of_a_pile_of_them_can_be_carried_by_its_owner_or_by_another()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book), other = new(Me + 1, _store.Storage.Items, book);
+        int kind = book.Bags.Values.First(bag => bag.Types.Count == 0 && bag.Id != Belongings.Pockets && book.Items.GetValueOrDefault(bag.Id) is { IsOfOneCharacter: false, Stack: >= 3 }).Id;
+        mine.Add(kind, 3, out _);
+        long pile = mine.In(mine.Bags.Single().Uid).Single().Uid;
+
+        Assert.True(mine.Carry(pile, 1) is var (first, left) && first is { Place: 1, Quantity: 1 } && first.Uid != pile && left == new ItemCount(pile, 2));
+        Assert.True(other.Carry(pile, 3, mine) is var (second, rest) && second is { Place: 3, Quantity: 1, Owner: Me + 1 } && second.Uid != pile && rest == new ItemCount(pile, 1));
+        Assert.True(mine.Carry(pile, 2) is var (third, gone) && third.Uid == pile && gone == new ItemGone(pile));
+        Belongings kept = new(Me, _store.Storage.Items, book);
+        Assert.Equal((3, 0), (kept.Bags.Count(), kept.Count(kind)));
+        Assert.Equal(2, new Belongings(Me + 1, _store.Storage.Items, book).Bags.Count());
     }
 
     [Fact]
@@ -140,20 +195,107 @@ public sealed class ItemTests : IDisposable
         foreach (int kind in kinds)
             mine.Add(kind, 1, out _);
         mine.Move(mine.In(pockets.Uid).Last().Uid, pockets.Uid, 20);
-        IReadOnlyList<ItemChange> news = mine.Sort(pockets, item => item.Kind, fromTheMost: true);
+        IReadOnlyList<ItemChange> news = mine.Sort([pockets], item => item.Kind, fromTheMost: true);
         Assert.NotEmpty(news);
         Assert.Collection(ItemHandler.InTurns(news),
             going => Assert.All(going, change => Assert.IsType<ItemGone>(change)),
             coming => Assert.All(coming, change => Assert.IsType<ItemPut>(change)));
         Assert.Equal(kinds.OrderDescending().Select((kind, place) => (kind, place)), mine.In(pockets.Uid).Select(item => (item.Kind, item.Place)));
-        Assert.Empty(mine.Sort(pockets, item => item.Kind, fromTheMost: true));
+        Assert.Empty(mine.Sort([pockets], item => item.Kind, fromTheMost: true));
 
         var other = new Belongings(Me + 1, _store.Storage.Items, book);
         OwnedItem gift = mine.In(pockets.Uid).First();
-        mine.Remove(gift.Uid);
-        Assert.Equal(gift.Uid, Assert.Single(other.Receive(gift, -1)).Uid);
+        var (gone, come) = mine.Hand(other, [gift.Uid, gift.Uid, 12345], -1);
+        Assert.Equal((gift.Uid, gift.Uid), (Assert.IsType<ItemGone>(Assert.Single(gone)).Uid, Assert.IsType<ItemPut>(Assert.Single(come)).Uid));
         Assert.Equal((Me + 1, gift.Kind), (new Belongings(Me + 1, _store.Storage.Items, book).Find(gift.Uid) is { } kept ? (kept.Owner, kept.Kind) : default));
         Assert.Null(Mine(out _).Find(gift.Uid));
+    }
+
+    [Fact]
+    public void Things_go_between_two_characters_of_a_player_and_are_kept()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book), other = new(Me + 1, _store.Storage.Items, book);
+        long pockets = mine.Bags.Single().Uid, its = other.Bags.Single().Uid;
+        OwnedItem MineAt(int place) => new Belongings(Me, _store.Storage.Items, book).In(pockets).Single(item => item.Place == place);
+        OwnedItem ItsAt(int place) => new Belongings(Me + 1, _store.Storage.Items, book).In(its).Single(item => item.Place == place);
+
+        long hat = Get(mine, Hat), sword = Get(other, Sword);
+        Assert.True(mine.Move(hat, its, 9, other: other));                                         // to a free place
+        Assert.Equal((hat, Me + 1), (ItsAt(9).Uid, ItsAt(9).Owner));
+        Assert.Null(mine.Find(hat));
+        Assert.True(other.Move(hat, pockets, 4, other: mine));                                     // and back again
+        Assert.True(mine.Move(hat, its, 0, other: other));                                         // the two change places
+        Assert.Equal((sword, hat), (MineAt(4).Uid, ItsAt(0).Uid));
+
+        mine.Add(Balm, 100, out _);
+        long balm = mine.In(pockets).Single(item => item.Kind == Balm).Uid;
+        Assert.True(mine.Move(balm, its, 5, apart: 555_555, quantity: 30, other: other));          // some of them
+        Assert.Equal((70, 30), (MineAt(0).Quantity, ItsAt(5).Quantity));
+        Assert.False(mine.Move(balm, its, 5, apart: 555_555, quantity: 30, other: other));         // that number is taken
+        Assert.True(mine.Move(balm, its, 5, other: other));                                        // with those alike
+        Assert.Equal((0, 100), (mine.Count(Balm), ItsAt(5).Quantity));
+
+        Assert.False(other.Move(hat, pockets, 99, other: mine));
+        int own = book.Items.Values.First(item => item is { IsOfOneCharacter: true, IsForQuests: false, IsForAccountQuests: false }).Id;
+        long bound = Get(mine, own);
+        Assert.False(mine.Move(bound, its, 20, other: other));
+        Assert.Empty(mine.Hand(other, [bound], -1).Gone);
+        Assert.NotNull(new Belongings(Me, _store.Storage.Items, book).Find(bound));
+    }
+
+    [Fact]
+    public void What_is_handed_over_joins_those_alike_and_stays_when_there_is_no_room()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book), other = new(Me + 1, _store.Storage.Items, book);
+        other.Add(Balm, 999 * 29 + 990, out int left);                                             // one pile with room for nine
+        Assert.Equal(0, left);
+        mine.Add(Balm, 8, out _);
+        long hat = Get(mine, Hat), balm = mine.In(mine.Bags.Single().Uid).Single(item => item.Kind == Balm).Uid;
+        var (gone, come) = mine.Hand(other, [balm, hat], -1);
+        Assert.Equal((balm, 998), (Assert.Single(gone).Uid, Assert.IsType<ItemCount>(Assert.Single(come)).Quantity));
+        Belongings kept = new(Me, _store.Storage.Items, book);
+        Assert.Equal((0, hat), (kept.Count(Balm), Assert.Single(kept.In(kept.Bags.Single().Uid)).Uid));
+    }
+
+    [Fact]
+    public void A_bag_goes_from_one_character_to_be_carried_by_another_and_back()
+    {
+        if (_client is null)
+            return;
+        Belongings mine = Mine(out ItemBook book), other = new(Me + 1, _store.Storage.Items, book);
+        int kind = book.Bags.Values.First(bag => bag.Types.Count == 0 && bag.Id != Belongings.Pockets && book.Items.GetValueOrDefault(bag.Id) is { IsOfOneCharacter: false }).Id;
+        long bag = Get(mine, kind);
+        Assert.Equal((bag, 2, Me + 1), other.Carry(bag, 2, mine) is var (carried, _) ? (carried.Uid, carried.Place, carried.Owner) : default);
+        Assert.Null(mine.Find(bag));
+        Assert.Equal(2, new Belongings(Me + 1, _store.Storage.Items, book).Bags.Count());
+        Assert.Null(other.Carry(bag, 2, mine));
+
+        Assert.Equal((bag, 7), other.PutAway(bag, mine.Bags.Single().Uid, 7, mine) is { } put ? (put.Uid, put.Place) : default);
+        Assert.Single(new Belongings(Me + 1, _store.Storage.Items, book).Bags);
+        Assert.Equal((7, Me), new Belongings(Me, _store.Storage.Items, book).Find(bag) is { } back ? (back.Place, back.Owner) : default);
+    }
+
+    [Fact]
+    public void Things_are_put_in_order_as_the_client_has_it()
+    {
+        if (_client is null)
+            return;
+        var book = new ItemBook(_client);
+        var order = new ItemOrder(book, new ItemEffects(book, new SpellBook(_client)));
+        OwnedItem Plain(int kind, params Socket[] sockets) => new(1, Me, kind) { Sockets = sockets };
+        OwnedItem[] bySockets =
+        [
+            Plain(Hat), Plain(Hat, new Socket(1)), Plain(Hat, new Socket(1, 1, 5)), Plain(Hat, new Socket(SocketRolls.White)), Plain(Hat, new Socket(1), new Socket(2)),
+        ];
+        Assert.Equal(bySockets, bySockets.Reverse().OrderBy(ItemOrder.Sockets));
+        int scroll = book.Items.Values.First(item => item.Sublimation is not null && order.Sublimation(Plain(item.Id)) is > 0).Id;
+        OwnedItem[] bySublimation = [Plain(Balm), Plain(Hat), Plain(scroll), Plain(Hat) with { Sublimation = scroll }];
+        Assert.Equal(bySublimation, bySublimation.Reverse().OrderBy(order.Sublimation));
+        Assert.True(book.Types.Values.Select(type => type.Order).Distinct().Count() > 50);
     }
 
     [Fact]

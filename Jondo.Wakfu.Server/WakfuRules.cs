@@ -18,10 +18,19 @@ public sealed record WakfuRules
     /// <summary>Extra kamas out of quests and challenges, in percent: the monsters of this game carry none.</summary>
     public int KamasBonusPercent { get; init; }
 
+    /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>
+    public int GrowthBonusPercent { get; init; }
+
+    /// <summary>How much oftener the resources of the world come up rare, in percent: with 900 they do ten times as often.</summary>
+    public int RareBonusPercent { get; init; }
+
     /// <summary>Monsters with three times their health, that hurt three times as much.</summary>
     public bool Hardcore { get; init; }
 
     public int CharactersPerAccount { get; init; } = 5;
+
+    /// <summary>How many heroes and companions go with the character that a player leads.</summary>
+    public int HeroesTogether { get; init; } = 2;
 
     /// <summary>The level a new character begins with.</summary>
     public int StartingLevel { get; init; } = 1;
@@ -52,7 +61,10 @@ public sealed record WakfuRules
         CraftExperienceBonusPercent = Math.Clamp(CraftExperienceBonusPercent, 0, 10_000),
         DropBonusPercent = Math.Clamp(DropBonusPercent, 0, 10_000),
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
+        GrowthBonusPercent = Math.Clamp(GrowthBonusPercent, 0, 10_000),
+        RareBonusPercent = Math.Clamp(RareBonusPercent, 0, 10_000),
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
+        HeroesTogether = Math.Clamp(HeroesTogether, 0, Social.PartyHandler.Most - 1),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
         SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),

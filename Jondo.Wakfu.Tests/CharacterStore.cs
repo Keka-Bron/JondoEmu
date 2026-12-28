@@ -8,6 +8,7 @@ namespace Jondo.Wakfu.Tests;
 internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 {
     private readonly SqliteConnection _alive;
+    public string Connection => _alive.ConnectionString;
     private readonly SqliteCharacters _store;
 
     public CharacterStore()
@@ -33,6 +34,8 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
     public void Sort(long accountId, IReadOnlyList<long> characterIds) => _store.Sort(accountId, characterIds);
 
     public IReadOnlyDictionary<int, int> Citizens() => _store.Citizens();
+
+    public bool IsTaken(string name) => _store.IsTaken(name);
 
     public WakfuCharacter? Find(long id) => _store.Find(id);
 

@@ -197,11 +197,11 @@ public sealed class Dofus2FrontendTests(ITestOutputHelper output) : IDisposable
             Assert.Equal(name, said.SenderName);
 
             await Task.Delay(200);
-            Assert.Equal((Dofus2Maps.Start.MapId, target), DatabaseManager.PlaceOfOffline(Dofus2Ids.CharacterOf(character.Id)));
+            Assert.Equal((Dofus2Maps.Start.MapId, target), Dofus2Roster.PlaceOf(Dofus2Ids.CharacterOf(character.Id)));
         }
         finally
         {
-            DatabaseManager.DeleteCharacter(Dofus2Ids.CharacterOf(character.Id), DatabaseManager.AccountIdOf(login));
+            Dofus2Roster.Delete(Dofus2Ids.CharacterOf(character.Id), DatabaseManager.AccountIdOf(login));
         }
     }
 }

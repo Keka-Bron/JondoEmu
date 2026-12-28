@@ -41,8 +41,14 @@ public enum EffectTargets : long
     /// <summary>All areas count too; without it only those that are always targets do.</summary>
     AreasToo = 1L << 51,
 
+    /// <summary>Somebody in play: neither knocked out nor out of the fight.</summary>
+    InPlay = 1L << 40,
+
+    /// <summary>Who has called the caster, or who has called that one; the caster itself when nobody has.</summary>
+    OriginalController = 1L << 45,
+
     /// <summary>What nobody in a fight is for now.</summary>
-    OnlySomethingElse = 1L << 9 | 1L << 10 | 1L << 40 | 1L << 45,
+    OnlySomethingElse = 1L << 9 | 1L << 10,
 }
 
 /// <summary>The shape of the cells an effect reaches, by the client's numbers.</summary>
@@ -212,6 +218,10 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     public bool Has(EffectMark mark) => Marks.Contains((int)mark);
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
+
+    /// <summary>What it gives, at a level, to the work in a craft; its second number is the craft it is for, and without it it is for all.</summary>
+    public int ForWork(int action, int craft, int level) =>
+        Action != action || Values.Count == 0 || (Values.Count > 1 && Values[1].Whole(level) is not 0 and var only && only != craft) ? 0 : Values[0].Whole(level);
 
     /// <summary>The element of a blow, or null when the effect is not one.</summary>
     public Element? DamageElement => Action switch

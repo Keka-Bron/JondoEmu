@@ -172,6 +172,75 @@ namespace Jondo.Unity.Tests.Economy
             finally { Forget(); Forget(other); }
         }
 
+        /// <summary>
+        /// Two days and two hours whole: the tooltip's bonus is 50, the harvest pays half as much again in
+        /// experience and quantity, and the count starts again, across a reload of the resources too.
+        /// </summary>
+        [Fact]
+        public async Task A_resource_left_alone_gives_more_and_starts_again()
+        {
+            var r = LoadResource();
+            Forget();
+            ResourceAges.Restart(r.StateKey, DateTime.UtcNow.AddHours(-50.5));
+            Resources.Initialize();                                    // the age is kept in the database
+            Assert.Equal(50, Resources.AgeBonusOf(Map, Element));
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, Map);
+            pipe.Session.State.CellId = r.Cell;
+            long before = Server.Managers.JobExperience.Floor(10);
+            SetXp(pipe, r.JobId, before);
+            try
+            {
+                await Click(pipe);
+                await pipe.NextEvent<StatedElementUpdatedEvent>();
+                Assert.Equal(50, (await pipe.NextEvent<InteractiveElementUpdatedEvent>()).InteractiveElement!.AgeBonus);
+                await pipe.NextEvent<InteractiveUsedEvent>();
+                await pipe.NextEvent<InteractiveUseEndedEvent>();
+                await pipe.NextEvent<ObjectAddedEvent>();
+                await pipe.NextEvent<InventoryWeightEvent>();
+                Assert.True((await pipe.NextEvent<ObtainedItemEvent>()).Quantity >= 3);      // two at least, and half again
+                var xp = Assert.Single((await pipe.NextEvent<JobExperiencesUpdateEvent>()).Experiences);
+                Assert.Equal(before + GatheringHandler.ExperienceFor(r, 50), xp.JobXp);
+                await pipe.NextEvent<StatedElementUpdatedEvent>();
+                Assert.Null((await pipe.NextEvent<InteractiveElementUpdatedEvent>()).InteractiveElement!.AgeBonus);
+                Assert.Null(Resources.AgeBonusOf(Map, Element));                             // taken
+                Resources.Initialize();                                                      // back at once
+                Assert.Equal(0, Resources.AgeBonusOf(Map, Element));
+            }
+            finally { Forget(); }
+        }
+
+        [Theory]
+        [InlineData(0.9, 0)]
+        [InlineData(1, 1)]
+        [InlineData(39.5, 39)]
+        [InlineData(200, 200)]
+        [InlineData(5000, 200)]
+        [InlineData(-0.05, 0)]       // not back yet
+        public void The_bonus_grows_one_percent_an_hour_up_to_two_hundred(double hours, int percent)
+            => Assert.Equal(percent, ResourceAges.Percent(new DateTime(2026, 1, 1), new DateTime(2026, 1, 1).AddHours(hours)));
+
+        /// <summary>26 at 1 percent paid 27 in the capture of the fishing, and 34 at 3 percent, 35.</summary>
+        [Theory]
+        [InlineData(26, 0, 26)]
+        [InlineData(26, 1, 27)]
+        [InlineData(34, 3, 35)]
+        [InlineData(10, 200, 30)]
+        public void The_experience_grows_with_the_bonus(long experience, int percent, long expected)
+            => Assert.Equal(expected, ResourceAges.Experience(experience, percent));
+
+        /// <summary>What needs no profession has no bonus: the wells and the like come without it in the captures.</summary>
+        [Fact]
+        public void Only_a_profession_s_resources_have_it()
+        {
+            LoadResource();
+            foreach (long map in Interactives.MapIds)
+                foreach (var r in Resources.On(map).Where(r => r.JobId == WorkshopHandler.BaseJob))
+                {
+                    Assert.Null(Resources.AgeBonusOf(map, r.ElementId));
+                    return;
+                }
+        }
+
         [Fact]
         public async Task Harvest_crossing_a_level_threshold_uses_only_a_supported_settlement()
         {

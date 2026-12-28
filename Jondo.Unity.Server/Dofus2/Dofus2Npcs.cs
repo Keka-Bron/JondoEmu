@@ -348,7 +348,7 @@ internal static partial class Dofus2Npcs
                 "align.side" => Dofus2Alignment.SideOf(player) == Arg(1),
                 "align.mayChange" => Dofus2Alignment.MayChange(player),
                 "align.clean" => Dofus2Alignment.IsClean(player),
-                "align.minority" => Alignments.Minority() == Arg(1) + Alignments.Neutral,
+                "align.minority" => Dofus2Alignment.Oaths.Minority() == Arg(1) + Alignments.Neutral,
                 "align.step" => Dofus2Alignment.LeaveStep(player) == Arg(1),
                 "level" => player.Level >= Arg(1),
                 "kamas" => player.Progress.Kamas >= Arg(1),

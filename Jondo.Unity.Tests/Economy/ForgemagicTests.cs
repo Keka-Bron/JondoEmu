@@ -16,6 +16,17 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("forgemagic")]
     public class ForgemagicTests
     {
+        [Fact]
+        public void Listing_removes_only_the_pool_and_keeps_signatures()
+        {
+            const string original = "[[118,7,0,0],[-1,950,0,0],[988,0,0,0,\"Test\"]]";
+            string listing = Forgemagic.ListedEffects(original);
+            Assert.Equal("[[118,7,0,0],[988,0,0,0,\"Test\"]]", listing);
+            Assert.Equal(9.5, Forgemagic.PoolOf(Equipment.ParseEffects(original)));
+            Assert.Equal(listing, Forgemagic.ListedEffects(listing));
+            Assert.Equal("[[118,-10]]", Forgemagic.ListedEffects("[[118,-10]]"));
+        }
+
         private const int Strength = 118, Vitality = 125, FireResistance = 430, StrengthMalus = 157;
         private const int AP = 111, MP = 128, Range = 117, WeaponDamage = 96;
 
@@ -126,6 +137,24 @@ namespace Jondo.Unity.Tests.Economy
 
             var twice = Forgemagic.OddsOf(Boots, new List<Effect> { E(AP, 1) }, new Forgemagic.Rune(1, AP, 1));
             Assert.Equal(0, twice.Clean);
+        }
+
+        [Fact]
+        public void Exotic_and_over_lines_share_the_101_budget_after_natural_rolls()
+        {
+            Weights();
+            var mp = new Forgemagic.Rune(1, MP, 1);
+            Assert.True(Forgemagic.OddsOf(Boots, new[] { E(Strength, 31) }, mp).Clean > 0);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 32) }, mp).Clean);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 31), E(Vitality, 21) }, mp).Clean);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 16), E(Strength, 16) }, mp).Clean);
+            var stat = new Forgemagic.Rune(1, Strength, 1);
+            var full = new[] { E(MP, 1), E(Strength, 31), E(Forgemagic.PoolEffect, 500) };
+            Assert.Equal(new Forgemagic.Odds(0, 0, 1), Forgemagic.OddsOf(Boots, full, stat));
+            Assert.Equal(Forgemagic.Outcome.Failure, Forgemagic.Apply(Boots, full, stat, new Scripted(0)).Outcome);
+            var partial = Forgemagic.Apply(Boots, new[] { E(MP, 1), E(Strength, 31) }, stat, new Scripted(0));
+            Assert.Equal(Forgemagic.Outcome.Partial, partial.Outcome);
+            Assert.DoesNotContain(partial.Effects, e => e.Effect == MP);
         }
 
         [Fact]

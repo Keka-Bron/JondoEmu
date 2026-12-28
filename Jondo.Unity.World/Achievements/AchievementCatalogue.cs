@@ -199,9 +199,10 @@ namespace Jondo.Unity.World.Achievements
 
         private List<Achievement>? _all;
 
-        public AchievementCatalogue(ClientText? text = null, Action<string>? report = null)
+        public AchievementCatalogue(ClientText? text = null, Action<string>? report = null,
+            Func<int, string, string>? resolveCriterion = null)
         {
-            Read(text, report);
+            Read(text, report, resolveCriterion);
         }
 
         public bool Ready => _byId.Count > 0;
@@ -242,7 +243,10 @@ namespace Jondo.Unity.World.Achievements
         /// "Événementiel" ne peuvent être obtenus qu'une seule fois par compte et par serveur».
         /// </summary>
         public bool PaysItemsOncePerAccount(int achievementId)
-            => Of(achievementId) is { } achievement && ItemsOncePerAccount.Contains(RootCategoryOf(achievement.CategoryId));
+            // 3.6 guide 140 (text 1120365) limits seasonal Ovaton cosmetics to
+            // one per account. League achievements are in a different branch.
+            => Of(achievementId) is { } achievement &&
+               (achievement.CategoryId == 153 || ItemsOncePerAccount.Contains(RootCategoryOf(achievement.CategoryId)));
 
         /// <summary>The achievements of one category, in the order the category lists them.</summary>
         public IReadOnlyList<Achievement> InCategory(int categoryId)
@@ -273,7 +277,7 @@ namespace Jondo.Unity.World.Achievements
 
         // ─── Reading ──────────────────────────────────────────────────────────────
 
-        private void Read(ClientText? text, Action<string>? report)
+        private void Read(ClientText? text, Action<string>? report, Func<int, string, string>? resolveCriterion)
         {
             string path = Paths.AchievementsJson;
             if (!File.Exists(path))
@@ -304,7 +308,7 @@ namespace Jondo.Unity.World.Achievements
                     }
                 }
 
-                var objectives = ReadObjectives(root, Say);
+                var objectives = ReadObjectives(root, Say, resolveCriterion);
                 ApplyAuthoredCriteria(objectives, report);
                 var eachCharacter = ReadEachCharacter(report);
                 var links = ReadLinks(report);
@@ -478,7 +482,7 @@ namespace Jondo.Unity.World.Achievements
         }
 
         private static Dictionary<int, AchievementObjective> ReadObjectives(
-            JsonElement root, Func<long, string> say)
+            JsonElement root, Func<long, string> say, Func<int, string, string>? resolveCriterion)
         {
             var objectives = new Dictionary<int, AchievementObjective>();
             if (!root.TryGetProperty("objectives", out var table)) return objectives;
@@ -487,6 +491,7 @@ namespace Jondo.Unity.World.Achievements
             {
                 if (!int.TryParse(entry.Name, out int id)) continue;
                 string criterion = Text(entry.Value, "criterion");
+                if (resolveCriterion != null) criterion = resolveCriterion(id, criterion);
                 objectives[id] = new AchievementObjective
                 {
                     Id = id,

@@ -104,6 +104,12 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         lock (_started) return _started.Any(host => Ids.Equals(host.Id, id) && host.Mod != null);
     }
 
+    internal Dictionary<string, bool> ActiveMods()
+    {
+        lock (_started)
+            return _started.Where(host => host.Mod != null).ToDictionary(host => host.Id, _ => true, Ids);
+    }
+
     /// <summary>
     /// Hands saved settings to a running package. True when it applied them all: its <see cref="IServerModHost.Settings"/>
     /// then returns them. False when it is not running, wants a restart, or failed (the failure is logged).
@@ -316,6 +322,17 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value) &&
         value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
+    private Dictionary<string, string>? ReadLocalizedMetadata(JsonElement metadata, string key)
+    {
+        if (!metadata.TryGetProperty(key, out var value)) return null;
+        try { return value.Deserialize<Dictionary<string, string>>(); }
+        catch (JsonException ex)
+        {
+            log($"[Server mods] Could not read localized {key}: {ex.Message}");
+            return null;
+        }
+    }
+
     private sealed record InstalledMod(string Path, JsonElement? Manifest, bool IsLoose = false);
 
     private static string ReadId(JsonElement manifest)
@@ -455,7 +472,14 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             if (ClientModManifest.IsDllName(Path.GetFileName(clientPath)))
             {
                 string root = Path.GetDirectoryName(installed.Path);
-                host.ClientAsset = new ClientModCatalog.Asset(root, Path.GetRelativePath(root, clientPath));
+                var clientManifest = installed.Manifest.GetValueOrDefault();
+                host.ClientAsset = new ClientModCatalog.Asset(root, Path.GetRelativePath(root, clientPath))
+                {
+                    Id = modId,
+                    Description = ReadLocalizedMetadata(clientManifest, "description"),
+                    Title = clientManifest.TryGetProperty("settings", out var clientSettings)
+                        && clientSettings.ValueKind == JsonValueKind.Object ? ReadLocalizedMetadata(clientSettings, "title") : null,
+                };
             }
             string version = manifest == null ? "" : $" (version {manifest.Version})";
             log($"[Server mods] {label} initialized{version}.");
@@ -640,6 +664,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             [typeof(ICompanionFightAutomation)] = Characters,
             [typeof(IPartyWorld)] = Characters,
             [typeof(IMovementWorld)] = Characters,
+            [typeof(IHarvestWorld)] = Characters,
             [typeof(IQuestWorld)] = Characters,
             [typeof(IAlignmentWorld)] = Alignment,
             [typeof(IWorldStorage)] = Alignment,

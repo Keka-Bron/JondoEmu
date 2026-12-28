@@ -119,14 +119,14 @@ namespace Jondo.Unity.Tests.World
                 Assert.Null(codec.Frames[2].Uid);
                 if (!fail)
                 {
-                    Assert.Equal(new byte[] { 0x73, 3 }, await Packet(pipe));
-                    await pipe.Next(Op.Jhq);
-                    Assert.Equal(new byte[] { 0x73, 4 }, await Packet(pipe));
-                    await pipe.Next(Op.Jgw);
-                    await pipe.Next(Op.Khi);
-                    Assert.Equal(new byte[] { 0x73, 5 }, await Packet(pipe));
-                    Assert.IsType<GuildMembersEvent>(codec.Frames[4].Content);
-                    Assert.Equal(new byte[] { 0x73, 6 }, await Packet(pipe));
+                    for (byte i = 3; i <= 9; i++) Assert.Equal(new byte[] { 0x73, i }, await Packet(pipe));
+                    Assert.All(codec.Frames, f => Assert.Null(f.Uid));
+                    Assert.Equal(new GuildCreationResultEvent(SocialGroupOperationResult.SocialGroupOperationOk), codec.Frames[3].Content);
+                    Assert.IsType<GuildRanksEvent>(codec.Frames[4].Content);
+                    Assert.IsType<GuildJoinedEvent>(codec.Frames[5].Content);
+                    Assert.Equal(new EmoteAddedEvent(97), codec.Frames[6].Content);
+                    Assert.IsType<GuildMembersEvent>(codec.Frames[7].Content);
+                    Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[8].Content);
                 }
                 else Assert.Equal(3, codec.Frames.Count);
                 Assert.Equal(0, pipe.Session.UnoCadaVez.CurrentCount);

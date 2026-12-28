@@ -100,7 +100,7 @@ internal static partial class Dofus2Game
 
     /// <summary>The last one played first: after creating a character the client enters with the first of the list.</summary>
     internal static List<DbCharacter> Characters(Dofus2Connection connection) =>
-        ConnectionProtocol.MostRecentFirst(DatabaseManager.GetCharactersByAccountId(connection.AccountId, Dofus2Settings.CharacterServerId));
+        ConnectionProtocol.MostRecentFirst(Dofus2Roster.Of(connection.AccountId));
 
     private static Task SendCharacterListAsync(Dofus2Connection connection)
     {
@@ -144,7 +144,7 @@ internal static partial class Dofus2Game
             var parts = Enumerable.Range(0, Random.Shared.Next(2, 4)).Select(_ => Syllables[Random.Shared.Next(Syllables.Length)]);
             var name = string.Concat(parts);
             name = char.ToUpperInvariant(name[0]) + name[1..];
-            if (!DatabaseManager.CharacterNameTaken(name))
+            if (!Dofus2Roster.NameTaken(name))
                 return connection.SendAsync(new CharacterNameSuggestionSuccessMessage { Suggestion = name });
         }
         return connection.SendAsync(new CharacterNameSuggestionFailureMessage { Reason = 1 });
@@ -159,7 +159,7 @@ internal static partial class Dofus2Game
         {
             if (message.Breed < 1 || message.Breed > 14) return CharacterCreationResultEnum.ERR_NOT_ALLOWED;
             if (!NameShape().IsMatch(message.Name)) return CharacterCreationResultEnum.ERR_INVALID_NAME;
-            if (DatabaseManager.CharacterNameTaken(message.Name)) return CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS;
+            if (Dofus2Roster.NameTaken(message.Name)) return CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS;
             if (Characters(connection).Count >= Dofus2Rules.Current.CharactersPerAccount) return CharacterCreationResultEnum.ERR_TOO_MANY_CHARACTERS;
             return CharacterCreationResultEnum.OK;
         }
@@ -169,9 +169,7 @@ internal static partial class Dofus2Game
         {
             var colors = Colors(message.Colors);
             var start = Dofus2World.StartPosition;
-            long id = DatabaseManager.CreateCharacter(connection.AccountId, Dofus2Settings.CharacterServerId, message.Name,
-                                                      message.Breed, message.Sex ? 1 : 0, 0, colors, start.MapId, 1, 0, 0,
-                                                      [], start.CellId);
+            long id = Dofus2Roster.Create(connection.AccountId, message.Name, message.Breed, message.Sex ? 1 : 0, colors, start);
             if (id == 0) result = CharacterCreationResultEnum.ERR_NO_REASON;
             else if (!connection.Simulated) Endow(connection, id);
         }
@@ -183,7 +181,7 @@ internal static partial class Dofus2Game
     private static void Endow(Dofus2Connection connection, long id)
     {
         var rules = Dofus2Rules.Current;
-        if (rules.StartingLevel > 1) DatabaseManager.SetLevelOffline(id, rules.StartingLevel);
+        if (rules.StartingLevel > 1) Dofus2Roster.SetLevel(id, rules.StartingLevel);
         if (rules.StartingKamas <= 0 || Characters(connection).FirstOrDefault(c => c.Id == id) is not { } made) return;
         var progress = Dofus2Progress.Of(made);
         progress.Kamas = rules.StartingKamas;
@@ -198,7 +196,7 @@ internal static partial class Dofus2Game
             await connection.SendAsync(new CharacterDeletionErrorMessage { Reason = CharacterDeletionErrorEnum.DEL_ERR_NO_REASON });
             return;
         }
-        DatabaseManager.DeleteCharacter(characterId, connection.AccountId, archiveForRestoration: true);
+        Dofus2Roster.Delete(characterId, connection.AccountId);
         await Dofus2Guilds.CharacterDeletedAsync(characterId);
         await SendCharacterListAsync(connection);
     }
@@ -223,7 +221,7 @@ internal static partial class Dofus2Game
             {
                 if (Dofus2World.Online.Any(p => p.Connection.AccountId == connection.AccountId && p.Connection != connection) && turn < 3) continue;
                 connection.CharacterId = character.Id;
-                DatabaseManager.TouchLastConnection(character.Id, connection.RemoteIp);
+                Dofus2Roster.Entered(character.Id);
                 connection.Player = Dofus2World.Load(connection, character);
                 chosen = true;
             }

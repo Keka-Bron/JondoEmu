@@ -150,7 +150,7 @@ internal sealed partial class Dofus2Bot(int number)
 
     private DbCharacter? Choose(long character)
     {
-        var row = DatabaseManager.GetCharactersByAccountId(Dofus2Bots.AccountOf(number), Dofus2Settings.CharacterServerId).FirstOrDefault(c => c.Id == character);
+        var row = Dofus2Roster.Of(Dofus2Bots.AccountOf(number)).FirstOrDefault(c => c.Id == character);
         _characterId = character;
         _element = Dofus2BotKit.ElementOf(row?.Breed ?? 8, number);
         return row;
@@ -161,9 +161,9 @@ internal sealed partial class Dofus2Bot(int number)
     {
         // Of every level, so that there is somebody for everybody; the points it brings are spent in the world.
         int level = _dice.Next(1, Dofus2Experience.MaxLevel + 1);
-        if (born) DatabaseManager.SetLevelOffline(character, level);
+        if (born) Dofus2Roster.SetLevel(character, level);
         if (Choose(character) is { } row) level = Math.Max(1, row.Level);
-        if (Dofus2BotKit.PlaceFor(level, _dice) is { } place) DatabaseManager.SetPlaceOffline(character, place.Map, place.Cell);
+        if (Dofus2BotKit.PlaceFor(level, _dice) is { } place) Dofus2Roster.SetPlace(character, place.Map, place.Cell);
         Dofus2BotKit.Pack(character, level, _element, _dice);
         _grown = true;
     }

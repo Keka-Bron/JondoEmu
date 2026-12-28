@@ -404,6 +404,38 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>How likely a rune is to enter this item.</summary>
         public static Odds OddsOf(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune)
         {
+            var odds = LineOdds(template, effects, rune);
+            if (odds.Clean == 0 && odds.Partial == 0) return odds;
+            var lines = StatTotals(effects);
+            double before = ExcessWeight(template, lines);
+            Add(lines, new List<int>(), rune);
+            if (ExcessWeight(template, lines) <= Math.Max(WeightCap, before) + 1e-9) return odds;
+
+            // Losing another over or exotic line can still make a partial success legal.
+            // A pool covering the entire rune guarantees that no line will fall.
+            double partial = PoolOf(effects) >= rune.Weight - 1e-9 ? 0 : odds.Partial;
+            return new Odds(0, partial, 1 - partial);
+        }
+
+        private static Dictionary<int, int> StatTotals(IEnumerable<Equipment.ItemEffect> effects)
+            => effects.Where(IsStatLine).GroupBy(e => e.Effect)
+                .ToDictionary(g => g.Key, g => g.Sum(e => (int)e.Value));
+
+        // Count only the part above the natural roll. Maluses do not buy extra capacity.
+        private static double ExcessWeight(Template template, Dictionary<int, int> lines)
+        {
+            double total = 0;
+            foreach (var (effect, value) in lines)
+            {
+                if (InfoOf(effect).IsMalus) continue;
+                int natural = Math.Max(0, template.MaxOf(effect) ?? 0);
+                if (value > natural) total += (value - natural) * WeightOf(effect);
+            }
+            return total;
+        }
+
+        private static Odds LineOdds(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune)
+        {
             double w = WeightOf(rune.Effect);
             if (w <= 0) return new Odds(0, 0, 1);
             int current = (int)effects.Where(e => e.Effect == rune.Effect && IsStatLine(e)).Sum(e => e.Value);
@@ -513,6 +545,17 @@ namespace Jondo.Unity.Server.Managers
         public static double PoolOf(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Where(e => e.Effect == PoolEffect).Sum(e => e.Value) / 100.0;
 
+        internal static string ListedEffects(string original) => WithoutPool(original);
+
+        /// <summary>Remove only the smithmagic pool on a listing or completed player trade.</summary>
+        internal static string WithoutPool(string original)
+        {
+            if (string.IsNullOrEmpty(original) || !original.Contains("-1", StringComparison.Ordinal)) return original;
+            var effects = Equipment.ParseEffects(original);
+            return effects.Any(e => e.Effect == PoolEffect)
+                ? Serialize(effects.Where(e => e.Effect != PoolEffect)) : original;
+        }
+
         /// <summary>Rolls a rune on an item and says what came of it. The effects are not touched.</summary>
         public static Result Apply(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune, Random dice)
         {
@@ -521,7 +564,13 @@ namespace Jondo.Unity.Server.Managers
             var outcome = roll < odds.Clean ? Outcome.Clean
                         : roll < odds.Clean + odds.Partial ? Outcome.Partial
                         : Outcome.Failure;
-            return Resolve(template, effects, rune, outcome, odds, dice);
+            var result = Resolve(template, effects, rune, outcome, odds, dice);
+            if (outcome != Outcome.Partial) return result;
+            // Check the actual losses. An attempt paid by a different line can leave the
+            // combined budget exceeded. In that case settle a failure on the original item.
+            double Excess(IEnumerable<Equipment.ItemEffect> rows) => ExcessWeight(template, StatTotals(rows));
+            return Excess(result.Effects) <= Math.Max(WeightCap, Excess(effects)) + 1e-9
+                ? result : Resolve(template, effects, rune, Outcome.Failure, odds, dice);
         }
 
         /// <summary>

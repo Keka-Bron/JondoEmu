@@ -12,6 +12,31 @@ api = runpy.run_path(str(IMPORT / 'retarget-remap.py'))
 
 
 class RetargetTests(unittest.TestCase):
+    def test_target_only_response_preserves_nested_result_and_rejects_kind_change(self):
+        schema = api['game'].Schema('''syntax = "proto3";
+            message reply { int32 id = 1; oneof outcome { reply.ok accepted = 2; } }
+            message reply.ok {}
+            message root {} message ask {} message answer {} message notice {}''')
+        local = {'stableNamespace': 'Jondo.Unity.Protocol.Game', 'generatedNamespace': 'Jondo.Unity.Protocol.Game.Wire',
+                 'className': 'GameBindings', 'conversionException': 'GameConversionException',
+                 'messages': {}, 'enums': {}, 'gameEnvelope': {}}
+        response = {'name': 'PurchaseResponse', 'kind': 'response', 'fields': {'id': 'item_id', 'accepted': 'success'},
+                    'oneofs': {'outcome': 'result'}}
+        envelopes = {'root': 'Message', 'ask': 'Request', 'answer': 'Response', 'notice': 'Event'}
+        target = {'messages': {alias: {'name': role, 'kind': 'envelope', 'fields': {}}
+                               for alias, role in envelopes.items()}, 'enums': {}}
+        target['messages'].update({'reply': response, 'reply.ok': {'name': 'PurchaseResponse.Success', 'fields': {}}})
+        policy = {'addedResponses': ['PurchaseResponse'], 'addedMessages': ['PurchaseResponse.Success']}
+        messages = api['retarget'](local, local, target, schema, policy)['messages']
+        self.assertEqual('PurchaseResponseSuccess', messages['ok']['name'])
+        self.assertEqual({'id': 'ItemId'}, messages['reply']['fields'])
+        result = messages['reply']['oneofs']['outcome']
+        self.assertEqual('PurchaseResponseCaseNone', result['noneType'])
+        self.assertEqual('PurchaseResponseCaseSuccess', result['cases']['accepted']['type'])
+        response['kind'] = 'event'
+        with self.assertRaisesRegex(ValueError, 'Review added response'):
+            api['retarget'](local, local, target, schema, policy)
+
     def test_supplements_reject_conflicting_published_fields_and_roles(self):
         entry = {'name': 'Notice', 'kind': 'event', 'fields': {'a': 'title', 'b': 'text'}}
         policy = {'supplement': {'notice': entry}}

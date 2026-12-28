@@ -230,7 +230,7 @@ public sealed class Dofus2MsgsTests(ITestOutputHelper output)
         using var last = await MsgsSeat.ComeAsync();
         One<FriendAddedMessage>(await me.DoAsync(new FriendAddRequestMessage { Name = first.Name }));
         for (int i = 1; i < Dofus2Social.MostListed; i++)
-            Assert.True(Jondo.Unity.Server.Managers.Contacts.Add(me.Account, 7_700_000_000 + i, Jondo.Unity.Server.Managers.Contacts.Contact));
+            Assert.True(Dofus2Social.Friends.Add(me.Account, 7_700_000_000 + i, Jondo.Unity.Server.Managers.Contacts.Contact));
         Assert.Equal(ListAddFailureEnum.LIST_ADD_FAILURE_OVER_QUOTA,
             One<FriendAddFailureMessage>(await me.DoAsync(new FriendAddRequestMessage { Name = last.Name })).Reason);
         Assert.Equal(ListAddFailureEnum.LIST_ADD_FAILURE_IS_DOUBLE,

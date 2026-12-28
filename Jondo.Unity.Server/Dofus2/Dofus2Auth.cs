@@ -54,7 +54,7 @@ internal static partial class Dofus2Auth
         ServerSelectionMessage selection => SelectServerAsync(connection, selection),
         NicknameChoiceRequestMessage choice => ChooseNicknameAsync(connection, choice.Nickname),
         AcquaintanceSearchMessage search => connection.SendAsync(
-            Dofus2Social.Acquaintance(connection.AccountId, search.Nickname, Dofus2Settings.ServerId, Dofus2Settings.CharacterServerId)),
+            Dofus2Social.Acquaintance(connection.AccountId, search.Nickname, Dofus2Settings.ServerId)),
         _ => Task.CompletedTask,
     };
 
@@ -176,7 +176,7 @@ internal static partial class Dofus2Auth
         Status = status,
         Completion = _population,
         IsSelectable = status == ServerStatusEnum.ONLINE,
-        CharactersCount = (uint)DatabaseManager.GetCharactersByAccountId(accountId, Dofus2Settings.CharacterServerId).Count,
+        CharactersCount = (uint)Dofus2Roster.Of(accountId).Count,
         Date = 0,
     };
 

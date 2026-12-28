@@ -41,6 +41,36 @@ public sealed class PositionTests
         Assert.True(fight.Cast(me, Spell(Hit), enemy.Cell));
     }
 
+    [Theory]
+    [InlineData(FightProperty.Lame, 1, 1)]              // 3 points are only enough for one step
+    [InlineData(FightProperty.GreatStrides, 6, 0)]
+    public void Walking_costs_the_lame_twice_and_great_strides_half(int property, int steps, int left)
+    {
+        var (fight, me, ally, enemy) = Party();
+        enemy.Cell = new Cell(11, 0, 0);
+        ally.Cell = new Cell(10, 0, 0);
+        Give(me, property);
+        Assert.True(fight.Walk(me, [me.Cell, .. Enumerable.Range(0, 6).Select(x => new Cell(x, 1, 0))]));
+        Assert.Equal((steps, left), (me.Cell.X + me.Cell.Y, me.MovementPoints));
+    }
+
+    /// <summary>What the client calls a character is anybody who fights, monsters too: many spells ask for one.</summary>
+    [Theory]
+    [InlineData(ActorKind.Monster)]
+    [InlineData(ActorKind.Player)]
+    public void A_pandawa_takes_up_a_monster_as_it_does_a_player(int kind)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int karcham = 6847;
+        var (fight, me, _, enemy) = Party();
+        (enemy.Who, enemy.Cell) = (enemy.Who with { Kind = kind }, new Cell(1, 0, 0));
+        FightSpell[] spells = [.. new FightSpells(new SpellBook(folder), Monster.All(folder)).Of([karcham], 100)];
+        Assert.True(fight.Cast(me, spells.Single(each => each.Id == karcham), enemy.Cell));
+        Assert.Equal(enemy, me.Carries);
+        Assert.Equal(me.Cell, enemy.Cell);
+    }
+
     [Fact]
     public void A_revealed_opponent_locks_again_and_a_departed_one_does_not_block_sight()
     {

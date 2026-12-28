@@ -423,7 +423,7 @@ internal static class Dofus2Interactives
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2SavePoints (CharacterId INTEGER PRIMARY KEY, MapId INTEGER NOT NULL);";

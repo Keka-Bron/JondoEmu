@@ -9,6 +9,63 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The games the client plays as fights.</summary>
 public sealed class PuzzleTests
 {
+    [Theory]
+    [InlineData(3206, 3046, 3051, 2)]
+    [InlineData(3206, 3047, 3053, 4)]
+    [InlineData(3206, 3048, 3054, 8)]
+    [InlineData(3239, 3046, 3055, 3)]
+    [InlineData(3239, 3047, 3056, 6)]
+    [InlineData(3239, 3048, 3057, 12)]
+    [InlineData(3240, 3046, 3058, 5)]
+    [InlineData(3240, 3047, 3059, 10)]
+    [InlineData(3240, 3048, 3060, 20)]
+    [InlineData(3206, 3046, 3053, 0)] // wrong topping
+    [InlineData(3239, 3046, 3051, 0)] // wrong colour
+    [InlineData(3206, 0, 3051, 0)]    // no topping
+    public void Oven_only_scores_a_matching_order(int breed, int ingredient, int recipe, int level)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        Challenger Who(long id, int kind, int species, int x) => new(id, kind, species, 10, new Place(885, x, 0, 0))
+            { Health = 100, ActionPoints = 6, MovementPoints = 6 };
+        var fight = new Fight(1, new Arena(new Place(885, 0, 0, 0), null),
+            [Who(1, ActorKind.Player, 1, 0)], [Who(-1, ActorKind.Monster, breed, 1)],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter chef = fight.Fighters[0], larva = fight.Fighters[1];
+        (chef.Cell, larva.Cell) = (new Cell(0, 0, 0), new Cell(1, 0, 0));
+        var rules = spells.Being(3049, 1);
+        new SpellRun(fight, rules).Stand(chef);
+        new SpellRun(fight, spells.Being(recipe, 1)).Stand(chef);
+        fight.Leave(new SpellRun(fight, rules), Puzzle.Marking, rules.AreaOf(772)!, chef, new Cell(2, 0, 0), 1, 0, null, null);
+        bool Cast(int id) => fight.Cast(chef, chef.Castable.Single(s => s.Id == id), larva.Cell);
+        if (ingredient != 0)
+        {
+            new SpellRun(fight, spells.Being(ingredient, 1)).Stand(chef);
+            Assert.True(Cast(4535));
+            Assert.True(Cast(4537));
+        }
+        Assert.True(Cast(4536));
+        Assert.Equal(level, chef.InState(3050)?.Level ?? 0);
+        Assert.Equal(level == 0, chef.InState(recipe) != null);
+        Assert.Equal(ingredient == 0, chef.InState(3124) != null);
+        Assert.NotNull(larva.InState(3123));
+    }
+
+    [Fact]
+    public void Arcade_requires_four_hundred_points_and_three_misses_are_not_a_surrender()
+    {
+        Assert.Equal(1, Fight.KitchenLimit(5));
+        Assert.Equal(2, Fight.KitchenLimit(6));
+        Assert.Equal(2, Fight.KitchenLimit(9));
+        Assert.Equal(3, Fight.KitchenLimit(10));
+        Assert.False(Fight.KitchenWon(2, false, false, 395));
+        Assert.True(Fight.KitchenWon(2, false, false, 400));
+        Assert.False(Fight.KitchenWon(2, false, true, 500));
+        Assert.False(Fight.KitchenWon(1, false, false, 400));
+        Assert.True(Fight.KitchenWon(1, true, false, 75));
+    }
+
     private const int Costume = 4573, Diving = 4525, Air = 4086, Laden = 4530, Orichalcum = 1151, PickUp = 5857;
 
     [Fact]

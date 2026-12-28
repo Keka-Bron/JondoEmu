@@ -52,6 +52,8 @@ public static class StatChange
         1055 => (FighterStat.BerserkMastery, 1),
         1067 => (FighterStat.IndirectDamage, 1),
         1085 => (FighterStat.QuadramentalBreeze, 1),
+        1087 => (FighterStat.BreezeSpent, 1),
+        1090 => (FighterStat.BreezeGiven, 1),
         1095 => (FighterStat.HealsPerformed, 1),
         27 => (FighterStat.HealingMastery, -1),
         72 => (FighterStat.HealingResistance, -1),
@@ -93,6 +95,8 @@ public static class StatChange
         1075 => (FighterStat.NonCriticalMastery, -1),
         1081 => (FighterStat.IndirectDamage, -1),
         1086 => (FighterStat.QuadramentalBreeze, -1),
+        1088 => (FighterStat.BreezeSpent, -1),
+        1091 => (FighterStat.BreezeGiven, -1),
         1094 => (FighterStat.HealsPerformed, -1),
         _ => null,
     };

@@ -142,6 +142,9 @@ namespace Jondo.Unity.World.Maps
         /// is preferable to blocking legitimate casts.
         /// </summary>
         public static bool HasLineOfSight(int fromCell, int toCell, HashSet<int> blockers)
+            => HasLineOfSight(fromCell, toCell, (IReadOnlySet<int>)blockers);
+
+        public static bool HasLineOfSight(int fromCell, int toCell, IReadOnlySet<int> blockers)
         {
             if (blockers == null || blockers.Count == 0) return true;
             return HasLineOfSight(fromCell, toCell, blockers.Contains);
@@ -227,6 +230,9 @@ namespace Jondo.Unity.World.Maps
         }
 
         public static List<int> FindShortestPath(int startCell, int targetCell, HashSet<int> walkableCells = null, HashSet<int> occupiedCells = null)
+            => FindShortestPath(startCell, targetCell, (IReadOnlySet<int>)walkableCells, occupiedCells);
+
+        public static List<int> FindShortestPath(int startCell, int targetCell, IReadOnlySet<int> walkableCells, HashSet<int> occupiedCells = null)
         {
             if (startCell == targetCell) return new List<int> { startCell };
             if (!IsValid(startCell) || !IsValid(targetCell)) return new List<int>();
@@ -280,6 +286,10 @@ namespace Jondo.Unity.World.Maps
         /// that is two steps away costs two MP and not one.
         /// </summary>
         public static List<int> ExpandPath(List<int> vertices, HashSet<int> walkableCells = null,
+                                           HashSet<int> occupiedCells = null)
+            => ExpandPath(vertices, (IReadOnlySet<int>)walkableCells, occupiedCells);
+
+        public static List<int> ExpandPath(List<int> vertices, IReadOnlySet<int> walkableCells,
                                            HashSet<int> occupiedCells = null)
         {
             if (vertices == null || vertices.Count == 0) return new List<int>();

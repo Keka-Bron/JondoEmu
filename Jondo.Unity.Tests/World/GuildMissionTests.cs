@@ -1,4 +1,6 @@
 using System;
+using Game = Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.GuildRequestTests;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,6 +18,47 @@ namespace Jondo.Unity.Tests.World
     [Collection("guild raids")]
     public class GuildMissionTests : IDisposable
     {
+        [Fact]
+        public void Amber_is_weekly_for_this_member_in_this_guild_and_does_not_replace_a_draw()
+        {
+            var july = new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero);
+            var guild = GuildStore.Create(7165, "Ambar", 165, 8, 16744448, 9476018);
+            var leader = GuildStore.MemberOf(7165);
+            Assert.False(FossilAmber.Available(7166, july));
+            Assert.True(FossilAmber.Available(7165, july));
+            var eventOnly = Assert.Single(GuildMissions.ForPanel(guild.Id, july));
+            Assert.Equal(508, eventOnly.MissionId);
+            Assert.Equal(512, eventOnly.ObjectiveId);
+            var pool = GuildMissionMessages.Pool([eventOnly]);
+            Assert.Empty(pool.Missions);
+            Assert.Single(pool.EventMissions);
+            var reply = ProtoMessage.Parse(Payload(GuildMissionMessages.List(pool)));
+            var success = ProtoMessage.Parse(reply.Fields.Single(f => f.FieldNumber == 1).BytesValue);
+            var block = ProtoMessage.Parse(success.Fields.Single(f => f.FieldNumber == 1).BytesValue);
+            Assert.Equal(4, Assert.Single(block.Fields).FieldNumber);
+            GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), july);
+            Assert.Equal(12, GuildMissions.Of(guild.Id, july).Count);
+            Assert.Equal(13, GuildMissions.ForPanel(guild.Id, july).Count);
+            Assert.True(FossilAmber.Claim(leader, july, out var paid));
+            Assert.Equal(eventOnly, paid);
+            Assert.False(FossilAmber.Available(7165, july.AddDays(1)));
+            Assert.False(FossilAmber.Claim(leader, july.AddDays(1), out _));
+            Assert.True(FossilAmber.Available(7165, july.AddDays(7)));
+            Assert.NotEqual(paid.Uuid, FossilAmber.Offer(guild.Id, july.AddDays(7)).Uuid);
+        }
+
+        [Fact]
+        public void Amber_reward_requires_a_full_day_except_for_the_leader()
+        {
+            var joined = ThisWeek.ToUnixTimeMilliseconds();
+            var member = new GuildStore.Member { Rank = 2, JoinedUtcMs = joined };
+            Assert.False(FossilAmber.Eligible(null, ThisWeek));
+            Assert.False(FossilAmber.Eligible(member, ThisWeek.AddHours(24).AddMilliseconds(-1)));
+            Assert.True(FossilAmber.Eligible(member, ThisWeek.AddHours(24)));
+            member.Rank = GuildStore.RankLeader;
+            Assert.True(FossilAmber.Eligible(member, ThisWeek));
+        }
+
         private readonly string _file;
 
         /// <summary>A Wednesday, and the Wednesday after: two weeks of the game.</summary>
@@ -37,6 +80,9 @@ namespace Jondo.Unity.Tests.World
 
         private static string Hex(byte[] bytes) => string.Concat(bytes.Select(b => b.ToString("x2")));
 
+        private static byte[] MissionBody(Game.GuildMission mission)
+            => ProtoMessage.Parse(Payload(new Game.GuildMissionUpdatedEvent(mission))).Fields.Single().BytesValue;
+
         /// <summary>
         /// A mission as «muchas acciones en mi gremio como líder» carries it: its uuid, the mission
         /// and { {}, its first objective } -- 65 the regulation of bworks; 417 opens with 418.
@@ -45,7 +91,7 @@ namespace Jondo.Unity.Tests.World
         public void A_mission_goes_as_the_capture_carries_it()
         {
             Assert.Equal("0a2430303030303030302d303030302d343030302d383030302d303030303030303030303038184122040a002041",
-                         Hex(GuildProtocol.Mission(new GuildMissions.Drawn(0, 65, "00000000-0000-4000-8000-000000000008", 65)).Build()));
+                         Hex(MissionBody(GuildMissionMessages.Mission(new(0, 65, "00000000-0000-4000-8000-000000000008", 65)))));
             if (GuildMissions.All.Count == 0) return;   // no client data
             Assert.Equal(418, GuildMissions.FirstObjectiveOf(GuildMissions.MissionOf(417)));
             Assert.Equal(65, GuildMissions.FirstObjectiveOf(GuildMissions.MissionOf(65)));
@@ -60,16 +106,15 @@ namespace Jondo.Unity.Tests.World
         public void The_preferences_and_the_weekly_rewards_go_back_as_the_client_reads_them()
         {
             byte[] jgs = Pb.New().Bytes(1, new byte[] { 1, 2 }).Bytes(2, new byte[] { 4 }).Build();
-            var jgq = ProtoMessage.Parse(GuildProtocol.BuildMissionPreferences(jgs)).Fields.Single();
+            var jgq = ProtoMessage.Parse(Payload(new Game.GuildMissionPreferencesResponse(
+                new Game.GuildMissionPreferencesResponseCaseSuccess(new(GuildMissionMessages.Preferences(jgs)))))).Fields.Single();
             Assert.Equal(3, jgq.FieldNumber);
             var inner = ProtoMessage.Parse(jgq.BytesValue).Fields.Single();
             Assert.Equal(1, inner.FieldNumber);
             Assert.Equal(jgs, inner.BytesValue);
 
-            Assert.Equal("0a03" + "08f001", Convert.ToHexString(GuildProtocol.BuildWeeklyRewards(240)).ToLowerInvariant());
-            Assert.Equal("0a00", Convert.ToHexString(GuildProtocol.BuildWeeklyRewards(0)).ToLowerInvariant());
-            Assert.Equal("0a0a" + "080a" + "1206" + "08b9fd01" + "1001",
-                         Convert.ToHexString(GuildProtocol.BuildWeeklyRewards(10, new[] { (32441, 1) })).ToLowerInvariant());
+            Assert.Equal("0a0308f001", Hex(Payload(new Game.GuildWeeklyRewardsResponse(new(240)))));
+            Assert.Equal("0a00", Hex(Payload(new Game.GuildWeeklyRewardsResponse(new(0)))));
         }
 
         /// <summary>
@@ -106,7 +151,7 @@ namespace Jondo.Unity.Tests.World
             if (GuildMissions.All.Count == 0) return;   // no client data
             var guild = GuildStore.Create(7101, "Encargados", 165, 8, 16744448, 9476018);
             Assert.Empty(GuildMissions.Of(guild.Id, ThisWeek));
-            Assert.Equal("1a00", Hex(GuildProtocol.BuildMissions(Array.Empty<GuildMissions.Drawn>())));
+            Assert.Equal("1a00", Hex(Payload(GuildMissionMessages.List(new([], [])))));
 
             var week = GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), ThisWeek);
             var missions = GuildMissions.Of(guild.Id, ThisWeek);
@@ -114,12 +159,13 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(missions.Select(m => m.Uuid), GuildMissions.Of(guild.Id, ThisWeek.AddDays(1)).Select(m => m.Uuid));
             Assert.NotEqual(missions.Select(m => m.Uuid), GuildMissions.Of(guild.Id, NextWeek).Select(m => m.Uuid));
 
-            var jei = ProtoMessage.Parse(GuildProtocol.BuildMissions(missions.ToList()));
+            var pool = GuildMissionMessages.Pool(missions);
+            var jei = ProtoMessage.Parse(Payload(GuildMissionMessages.List(pool)));
             var jdf = ProtoMessage.Parse(ProtoMessage.Parse(jei.Fields.Single(f => f.FieldNumber == 1).BytesValue)
                                                      .Fields.Single(f => f.FieldNumber == 1).BytesValue);
             Assert.Equal(GuildMissions.PerWeek, jdf.Fields.Count(f => f.FieldNumber == 2));
 
-            var jcy = ProtoMessage.Parse(ProtoMessage.Parse(GuildProtocol.BuildTierChosen(week, 250, 0, missions))
+            var jcy = ProtoMessage.Parse(ProtoMessage.Parse(Payload(GuildMissionMessages.Tier(week, 250, 0, pool)))
                                                      .Fields.Single(f => f.FieldNumber == 2).BytesValue);
             Assert.Equal("080118fa01", Hex(jcy.Fields.Single(f => f.FieldNumber == 2).BytesValue));
             Assert.Equal(GuildMissions.PerWeek, ProtoMessage.Parse(jcy.Fields.Single(f => f.FieldNumber == 3).BytesValue)
@@ -134,7 +180,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void A_reroll_never_brings_back_a_mission_of_the_week()
         {
-            Assert.Equal("1a00", Hex(GuildProtocol.BuildRerollRefused()));
+            Assert.Equal("1a00", Hex(Payload(new Game.GuildMissionRerollResponse(new Game.GuildMissionRerollResponseCaseError(new())))));
             if (GuildMissions.All.Count == 0) return;   // no client data
             var guild = GuildStore.Create(7104, "Relanzadores", 165, 8, 16744448, 9476018);
             GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), ThisWeek);
@@ -163,7 +209,9 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(fresh.Uuid, GuildMissions.Of(guild.Id, ThisWeek)[old.Slot].Uuid);
                 Assert.False(GuildMissions.StandingsOf(guild.Id, 7104, ThisWeek).ContainsKey(old.Slot));
 
-                var jed = ProtoMessage.Parse(ProtoMessage.Parse(GuildProtocol.BuildRerolled(was.Uuid, fresh))
+                var response = new Game.GuildMissionRerollResponse(new Game.GuildMissionRerollResponseCaseSuccess(
+                    new(was.Uuid, GuildMissionMessages.Mission(fresh))));
+                var jed = ProtoMessage.Parse(ProtoMessage.Parse(Payload(response))
                                                          .Fields.Single(f => f.FieldNumber == 2).BytesValue);
                 Assert.Equal(was.Uuid, System.Text.Encoding.UTF8.GetString(jed.Fields.Single(f => f.FieldNumber == 1).BytesValue));
                 current = fresh;
@@ -182,11 +230,12 @@ namespace Jondo.Unity.Tests.World
         public void The_interested_members_ride_with_their_mission()
         {
             var drawn = new GuildMissions.Drawn(0, 65, "00000000-0000-4000-8000-000000000008", 65);
-            var keka = new GuildProtocol.Subscriber(7105, "Keka", 18, 1, 200, true, true);
-            Assert.Equal("080112044b656b61181228c8013001380140c137", Hex(GuildProtocol.SubscriberBlock(keka).Build()));
-            var jdx = ProtoMessage.Parse(GuildProtocol.Mission(drawn, GuildMissions.Standing.None, new[] { keka }).Build());
+            var keka = new Game.GuildMissionSubscriber(true, "Keka", 18, 200, true, Game.Gender.Female, 7105);
+            var card = GuildMissionMessages.Mission(drawn, GuildMissions.Standing.None, [keka]);
+            var jdx = ProtoMessage.Parse(MissionBody(card));
+            Assert.Equal("080112044b656b61181228c8013001380140c137", Hex(jdx.Fields.Single(f => f.FieldNumber == 2).BytesValue));
             Assert.Equal(new[] { 1, 2, 3, 4 }, jdx.Fields.Select(f => f.FieldNumber));
-            var jdk = ProtoMessage.Parse(GuildProtocol.BuildInterestAnswer(drawn, GuildMissions.Standing.None, new[] { keka }));
+            var jdk = ProtoMessage.Parse(Payload(new Game.GuildMissionSubscribeResponse(new Game.GuildMissionSubscribeResponseCaseSuccess(new(card)))));
             var jdh = ProtoMessage.Parse(jdk.Fields.Single(f => f.FieldNumber == 2).BytesValue);
             Assert.Equal(2, jdh.Fields.Single().FieldNumber);
 
@@ -220,13 +269,13 @@ namespace Jondo.Unity.Tests.World
         public void A_mission_carries_where_the_member_stands()
         {
             var drawn = new GuildMissions.Drawn(0, 65, "00000000-0000-4000-8000-000000000008", 65);
-            Assert.Equal("0a002041", ObjectiveState(GuildProtocol.Mission(drawn).Build()));
-            Assert.Equal("1a02080c2041", ObjectiveState(GuildProtocol.Mission(drawn, new GuildMissions.Standing(12, false)).Build()));
-            Assert.Equal("12002041", ObjectiveState(GuildProtocol.Mission(drawn, new GuildMissions.Standing(50, true)).Build()));
+            Assert.Equal("0a002041", ObjectiveState(MissionBody(GuildMissionMessages.Mission(drawn))));
+            Assert.Equal("1a02080c2041", ObjectiveState(MissionBody(GuildMissionMessages.Mission(drawn, new(12, false)))));
+            Assert.Equal("12002041", ObjectiveState(MissionBody(GuildMissionMessages.Mission(drawn, new(50, true)))));
 
-            var jdc = ProtoMessage.Parse(GuildProtocol.BuildMissionChanged(drawn, new GuildMissions.Standing(50, true)));
+            var jdc = ProtoMessage.Parse(Payload(new Game.GuildMissionUpdatedEvent(GuildMissionMessages.Mission(drawn, new(50, true)))));
             Assert.Equal("12002041", ObjectiveState(jdc.Fields.Single(f => f.FieldNumber == 1).BytesValue));
-            Assert.Equal("0841", Hex(GuildProtocol.BuildMissionDone(65)));
+            Assert.Equal("0841", Hex(Payload(new Game.GuildMissionNotificationEvent(65))));
         }
 
         /// <summary>
@@ -301,8 +350,8 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(GuildMissions.StandingsOf(guild.Id, 7103, ThisWeek));
             Assert.Empty(GuildMissions.StandingsOf(guild.Id, 7102, NextWeek));
 
-            var jei = ProtoMessage.Parse(GuildProtocol.BuildMissions(GuildMissions.Of(guild.Id, ThisWeek).ToList(),
-                                                                     GuildMissions.StandingsOf(guild.Id, 7102, ThisWeek)));
+            var pool = GuildMissionMessages.Pool(GuildMissions.Of(guild.Id, ThisWeek), GuildMissions.StandingsOf(guild.Id, 7102, ThisWeek));
+            var jei = ProtoMessage.Parse(Payload(GuildMissionMessages.List(pool)));
             var jdf = ProtoMessage.Parse(ProtoMessage.Parse(jei.Fields.Single(f => f.FieldNumber == 1).BytesValue)
                                                      .Fields.Single(f => f.FieldNumber == 1).BytesValue);
             var states = jdf.Fields.Where(f => f.FieldNumber == 2).Select(f => ObjectiveState(f.BytesValue)).ToList();

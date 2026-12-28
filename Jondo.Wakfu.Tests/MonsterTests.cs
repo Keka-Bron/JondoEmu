@@ -54,7 +54,9 @@ public sealed class MonsterTests
             Assert.All(area.Monsters, id =>
             {
                 Monster kind = kinds[id];
-                Assert.True(kind.CanBeAttacked && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
+                // In a story room some are fought by an action of theirs, and not by a click.
+                bool fought = kind.CanBeAttacked || area is { Staged: true, World: 889 } && kind.Actions.Any(action => action.Kind == 1);
+                Assert.True(fought && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
             });
             Assert.True(area.Name.Contains(": ") || told.Contains(area.Name) // what a quest asks for may be harmless
                 || area.Monsters.All(id => spells.OfMonster(kinds[id], kinds[id].MinLevel).Any(spell => spell is { Hurts: true } and ({ Cost: > 0 } or { PerTurn: > 0 }))), $"{area.Name} has somebody who cannot hurt");
@@ -110,13 +112,14 @@ public sealed class MonsterTests
         Assert.Equal((1300, 280), (Stasis.Health(alone.Rooms, 10), Stasis.Damage(alone.Rooms, 10)));
         Assert.Equal((188, 400), (Stasis.Gain(5, competitive: false), Stasis.Gain(5, competitive: true)));
 
-        DungeonRun run = DungeonRun.Into(three, playerLevel: 50, stasis: 25, competitive: true)!;
+        DungeonRun run = DungeonRun.Into(three, stasis: 25, competitive: true)!;
         Assert.Equal((10, true), (run.Level, run.Competitive));
-        Assert.False(DungeonRun.Into(three, playerLevel: 51, stasis: 3, competitive: true)!.Competitive);
+        Assert.Equal((50, 49), (run.LevelOf(200), run.LevelOf(49)));                               // whoever is above it is lowered
+        Assert.Equal(200, (run with { Competitive = false }).LevelOf(200));
         run = run.Changed(4) with { Begun = true };
         Assert.Equal((4, 3), (run.Changed(6).Level, run.Changed(3).Level));
-        Assert.Equal(2, DungeonRun.Into(three with { HasStasis = false }, 50, 7, true)!.Changed(5).Level);
-        Assert.Null(DungeonRun.Into(null, 50, 2, false));
+        Assert.Equal(2, DungeonRun.Into(three with { HasStasis = false }, 7, true)!.Changed(5).Level);
+        Assert.Null(DungeonRun.Into(null, 2, false));
     }
 
     /// <summary>The bodies of those beaten stay for a while where they were, for trappers: nobody can fight them, and they are not of the living.</summary>

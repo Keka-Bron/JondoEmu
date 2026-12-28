@@ -51,30 +51,10 @@ internal sealed partial class Dofus2Bot
         else await GestureAsync(me);
     }
 
-    /// <summary>
-    /// What came with its level: the points go to its element, with a part for its life, and to that element's spells;
-    /// then it puts on what it brought to wear. The client sends the same, a request each.
-    /// </summary>
     private async Task GrowAsync(Dofus2Player me)
     {
         _grown = false;
-        int points = me.Progress.StatsPoints, health = points / 4;
-        if (health > 0) await _wire.SendAsync(new StatsUpgradeRequestMessage { StatId = Dofus2BotKit.Vitality, BoostPoint = (uint)health });
-        if (points > health) await _wire.SendAsync(new StatsUpgradeRequestMessage { StatId = (uint)_element.Stat, BoostPoint = (uint)(points - health) });
-
-        int left = me.Progress.SpellsPoints;
-        var spells = Dofus2Belongings.SpellsOf(me).OrderByDescending(id => Dofus2Spells.Level(id, 1)!.Damages.Any(d => _element.Damages.Contains(d.EffectId))).ToList();
-        foreach (int id in spells)
-        {
-            int top = Math.Min(Dofus2Spells.LevelCount(id), me.Level >= 100 ? 6 : 5);
-            for (int level = me.Progress.SpellLevel(id); level < top && left >= level && Dofus2Spells.Level(id, level + 1)!.MinPlayerLevel <= me.Level; level++)
-            {
-                await _wire.SendAsync(new SpellUpgradeRequestMessage { SpellId = (uint)id });
-                left -= level;
-            }
-        }
-        foreach (var (item, slot) in Dofus2BotKit.ToWear(me))
-            await _wire.SendAsync(new ObjectSetPositionMessage { ObjectUID = (uint)item.Uid, Position = (uint)slot, Quantity = 1 });
+        foreach (var message in Dofus2BotKit.Growth(me, _element).ToList()) await _wire.SendAsync(message);
     }
 
     /// <summary>With little life left it eats, or sits down until some is back. True while it has to wait.</summary>

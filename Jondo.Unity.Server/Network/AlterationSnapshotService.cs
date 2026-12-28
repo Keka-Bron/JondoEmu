@@ -15,10 +15,33 @@ internal interface IAlterationSnapshotBackend
 /// <summary>Owns typed snapshot delivery and post-fight snapshot/slots/loss ordering.</summary>
 internal sealed class AlterationSnapshotService(AlterationMessages messages, IAlterationSnapshotBackend backend)
 {
+    // Client alteration 875 is only an indicator. The reward calculation already
+    // applies both bonuses, so never put this entry in the character's alterations.
+    internal static IEnumerable<Alterations.Active> Visible(IEnumerable<Alterations.Active> entries, long since)
+    {
+        if (since <= 0) return entries;
+        return entries.Where(a => a.Id != 875).Append(new Alterations.Active
+        {
+            Id = 875, FromMs = since, Kind = Alterations.Kind.Lasting
+        });
+    }
+
+    private static long MercenarySince(GameSession session, DateTime now)
+    {
+        var state = session.State;
+        if (!MercenaryRewards.Active(session.CharacterId, session.MapId)) state.MercenarySince = 0;
+        else if (state.MercenarySince == 0) state.MercenarySince = new DateTimeOffset(now).ToUnixTimeMilliseconds();
+        return state.MercenarySince;
+    }
+
+    internal Task RefreshMercenaryAsync(GameSession session)
+        => (session.State.MercenarySince != 0) == MercenaryRewards.Active(session.CharacterId, session.MapId)
+            ? Task.CompletedTask : ListAsync(session);
+
     internal Task ListAsync(GameSession session)
     {
         var now = backend.UtcNow;
-        return session.SendAsync(messages.Snapshot(backend.Of(session.CharacterId), now));
+        return session.SendAsync(messages.Snapshot(Visible(backend.Of(session.CharacterId), MercenarySince(session, now)), now));
     }
 
     internal async Task AfterFightAsync(GameSession session, bool won)
@@ -29,7 +52,9 @@ internal sealed class AlterationSnapshotService(AlterationMessages messages, IAl
         var (listed, spent) = backend.CountFight(session.CharacterId, won);
         // The exhausted entries still belong to the snapshot. Their losses follow
         // slot updates, and the caller's characteristics refresh comes after all of it.
-        await session.SendAsync(messages.Snapshot(listed, now));
+        // During settlement the session can still point at a separate fight map.
+        // Keep the entry timestamp until the next roleplay map refreshes eligibility.
+        await session.SendAsync(messages.Snapshot(Visible(listed, session.State.MercenarySince), now));
         await backend.RefreshSlotsAsync(session, won);
         foreach (var active in expired.Concat(spent)) await backend.TellLostAsync(session, active, now);
     }

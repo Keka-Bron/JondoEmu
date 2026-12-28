@@ -15,7 +15,7 @@ public sealed partial class HeroesMod : IServerMod
         var settings = host.Settings.Deserialize<HeroesSettings>() ?? new();
         var companions = host.GetService<ICompanionWorld>();
         var groups = Groups = new HeroGroups(companions, host.GetService<IPartyWorld>(),
-            host.GetService<IMovementWorld>(), host.GetService<IQuestWorld>(), settings, host.Log,
+            host.GetService<IMovementWorld>(), host.GetService<IHarvestWorld>(), host.GetService<IQuestWorld>(), settings, host.Log,
             System.IO.Path.Combine(host.DataDirectory, "ai-play.json"));
         host.RegisterHook<ICompanionSessionPolicy>(groups);
         host.RegisterHook<IPartyMembershipPolicy>(groups);
@@ -43,6 +43,7 @@ public sealed partial class HeroesMod : IServerMod
         });
         RegisterAiPlayRoute(host, world, groups, host.GetService<ICompanionFightAutomation>());
         RegisterCharacterRoutes(host, world, companions, groups);
+        RegisterHarvestRoutes(host, world, groups);
         RegisterLifecycle("connect", (master, id, _) =>
         {
             string result = groups.Connect(master, id);

@@ -12,6 +12,9 @@ internal sealed partial class Dofus2Social : IDofus2System
 {
     private const string Tag = "social";
 
+    /// <summary>The friends and enemies of each account in this game: those of the 3.x versions are other lists.</summary>
+    internal static readonly ContactBook Friends = new(() => Dofus2Ledger.ConnectionString);
+
     /// <summary>What lasts as long as the character is connected.</summary>
     internal sealed class Presence
     {
@@ -108,9 +111,9 @@ internal sealed partial class Dofus2Social : IDofus2System
         long account = player.Connection.AccountId;
         await player.Connection.SendAsync(
             new EmoteListMessage { EmoteIds = EmotesOf(player).Select(id => (uint)id).ToList() },
-            new FriendWarnOnConnectionStateMessage { Enable = Contacts.WarnsOnConnection(account) },
+            new FriendWarnOnConnectionStateMessage { Enable = Friends.WarnsOnConnection(account) },
             new FriendWarnOnLevelGainStateMessage { Enable = WarnsOnLevelGain(account) });
-        int friends = Contacts.ContactsOf(account).Count(other => Playing(other) is { } friend && Visible(friend, account));
+        int friends = Friends.ContactsOf(account).Count(other => Playing(other) is { } friend && Visible(friend, account));
         if (friends > 0) await InformAsync(player, Notice, FriendsConnected, friends.ToString());
         await TellConnectionAsync(player);
     }
@@ -141,7 +144,7 @@ internal sealed partial class Dofus2Social : IDofus2System
         // The same account may be back already, on a newer connection.
         if (!Of(player).Entered || Playing(player.Connection.AccountId) is not null) return;
         await RefreshListsAsync(player.Connection.AccountId);
-        Contacts.ForgetSession(player.Connection.AccountId);
+        Friends.ForgetSession(player.Connection.AccountId);
     }
 
     /// <summary>The character of an account that is connected with this client, or null.</summary>
@@ -150,7 +153,7 @@ internal sealed partial class Dofus2Social : IDofus2System
 
     /// <summary>An invisible character is there for its friends only.</summary>
     private static bool Visible(Dofus2Player player, long toAccount) =>
-        !Of(player).Invisible || player.Connection.AccountId == toAccount || Contacts.IsContact(player.Connection.AccountId, toAccount);
+        !Of(player).Invisible || player.Connection.AccountId == toAccount || Friends.IsContact(player.Connection.AccountId, toAccount);
 
     /// <summary>
     /// The account behind what a player types: a connected character, a character that is not, or an account's
@@ -162,7 +165,7 @@ internal sealed partial class Dofus2Social : IDofus2System
         if (name.StartsWith('*')) return DatabaseManager.AccountIdOfNickname(name[1..]);
         if (name.Length == 0) return 0;
         if (Dofus2World.Named(name) is { } online) return online.Connection.AccountId;
-        return DatabaseManager.AccountIdOfCharacterName(name) is > 0 and var account ? account : DatabaseManager.AccountIdOfNickname(name);
+        return Dofus2Roster.AccountOfName(name) is > 0 and var account ? account : DatabaseManager.AccountIdOfNickname(name);
     }
 
     /// <summary>The account of a line of the social window, which is known by its nickname.</summary>

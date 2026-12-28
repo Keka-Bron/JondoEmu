@@ -2,6 +2,7 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
@@ -78,6 +79,60 @@ public sealed class HavenBagTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Trees_are_planted_in_the_gardens_stay_there_and_go_with_their_gem()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int garden = 4266, elm = 679, wheat = 23, garden1 = 1;
+        long staff = FakeAccounts.Staff.Length;
+        long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {garden} 1").ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            await client.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(0).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+
+            ResourceFields fields = _server.Crafts.Fields!;
+            Place cell = new(HavenBag.World, 3, 8, 0) { Copy = HavenBag.CopyOf(id) }, show = cell with { Y = 3 };
+            Assert.False(fields.WouldGrow(elm, cell));
+            OwnedItem gem = _store.Storage.Items.Of(id).Single(item => item.Kind == garden);
+            await client.SayAsync("HavenGemPutRequest", WorldChannel, new WireWriter().Long(gem.Uid).Byte(garden1).Byte(0).ToArray());
+            await client.WaitForAsync("HavenGemPut");
+            Assert.Equal((true, true, false), (fields.WouldGrow(elm, cell), fields.WouldGrow(wheat, cell), fields.WouldGrow(elm, show)));
+            Assert.Equal((100, 60), (fields.ChanceAt(elm, cell), fields.ChanceAt(wheat, cell)));
+
+            Assert.NotNull(await fields.PlantAsync(elm, cell, staff));
+            await client.WaitForAsync("ResourceAppears");
+            Assert.False(fields.WouldGrow(elm, cell));
+            RanchGrowth kept = Assert.Single(_store.Storage.HavenBags.Of(id).Growing);
+            Assert.Equal((elm, 3, 8, true), (kept.Kind, kept.X, kept.Y, kept.Planted));
+            Assert.Null(fields.At(cell with { Copy = HavenBag.CopyOf(id + 1) }));
+
+            // Another server finds it where it was.
+            await using (var again = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }))
+            {
+                again.UseClient(folder);
+                Assert.Equal(elm, again.Crafts.Fields!.At(cell)?.Kind.Id);
+            }
+
+            await client.SayAsync("HavenGemTakeRequest", WorldChannel, new WireWriter().Long(gem.Bag).Byte(gem.Place).Byte(garden1).Bool(true).ToArray());
+            await client.WaitForAsync("HavenGemTaken");
+            WireReader gone = await client.WaitForAsync("ResourceGrows");
+            Assert.Equal((3, 8, 0, ResourceGrows.Gone), (gone.Int(), gone.Int(), gone.Short(), gone.Short()));
+            Assert.Empty(_store.Storage.HavenBags.Of(id).Growing);
+            Assert.Null(fields.At(cell));
+        }
+    }
+
+    [Fact]
     public void Rooms_have_floor_where_a_gem_is()
     {
         var bag = new HavenBag(7);
@@ -104,6 +159,13 @@ public sealed class HavenBagTests : IAsyncLifetime
         Assert.NotEqual(one.Character.Place.Copy, copies.Into(stranger, 3, door, new Place(9, 0, 0, 0)).Copy);
         Assert.Equal(0, copies.Into(one, 1, new Place(9, 0, 0, 0), door).Copy);
         Assert.Equal(one.Character.Place.Copy, copies.Into(one, 1, door, null).Copy);              // back in the game, to the one it left
+        Assert.Equal(one.Character.Place.Copy, copies.Into(one, 1, door, new Place(9, 0, 0, 0) { Copy = -1 }).Copy); // and from its own bag
+        Assert.NotEqual(one.Character.Place.Copy, copies.Into(one, 1, door, new Place(527, 0, 0, 0)).Copy);          // but by the door it is a new one
+
+        // One that is made anew for somebody who was already far inside begins at its door.
+        copies.IsKept = (_, _) => false;
+        copies.DoorOf = _ => door;
+        Assert.Equal((1, 1), copies.Into(one, 1, door with { X = 90 }, null) is var back ? (back.X, back.Y) : default);
     }
 
     private static WakfuConnection Loose()

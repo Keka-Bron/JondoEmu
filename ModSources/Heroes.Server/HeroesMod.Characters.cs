@@ -78,6 +78,7 @@ public sealed partial class HeroesMod
                 connected = 1 + heroes.Count,
                 inFight = master.IsInFight,
                 lootTo = groups.LootTo(masterId),
+                simultaneousHarvesting = groups.HarvestsTogether,
                 slotsLeft = world.CharacterSlotsLeft(master),
                 characters,
             });

@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
-using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -77,16 +75,15 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The client's lbc 1, the old game's PvP_ENABLED_AGGRESSABLE.</summary>
         public const int PvpAggressable = 1;
 
-        private static readonly Alignment Unsworn = new(Neutral, 0, 0);
-        private static readonly ConcurrentDictionary<long, Alignment> _known = new();
-        private static readonly object _tableLock = new();
-        private static bool _tableReady;
+        internal static readonly Alignment Unsworn = new(Neutral, 0, 0);
 
-        public static Alignment Of(long characterId)
-            => characterId == 0 ? Unsworn : _known.GetOrAdd(characterId, Read);
+        /// <summary>Those of this world's characters; the 2.x ones have a book of their own.</summary>
+        private static readonly AlignmentBook World = new(() => DatabaseManager.WorldConnectionString);
+
+        public static Alignment Of(long characterId) => World.Of(characterId);
 
         /// <summary>The side as the criterion «Ps» counts it: 0 neutral, 1 Bonta, 2 Brakmar.</summary>
-        public static int CriterionSide(long characterId) => Of(characterId).Side - Neutral;
+        public static int CriterionSide(long characterId) => World.CriterionSide(characterId);
 
         /// <summary>
         /// Which of the ten steps becoming neutral costs him, from his alignment level: «Les frais de
@@ -103,38 +100,13 @@ namespace Jondo.Unity.Server.Managers
             => alignment.ChangedMs == 0 || nowMs - alignment.ChangedMs >= (long)ChangeLock.TotalMilliseconds;
 
         /// <summary>The city with the fewer sworn characters, or Neutral while both have as many.</summary>
-        public static int Minority()
-        {
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                EnsureTable(connection);
-                var command = connection.CreateCommand();
-                command.CommandText = "SELECT COALESCE(SUM(Side = $b), 0), COALESCE(SUM(Side = $k), 0) FROM CharacterAlignments;";
-                command.Parameters.AddWithValue("$b", Bonta);
-                command.Parameters.AddWithValue("$k", Brakmar);
-                using var reader = command.ExecuteReader();
-                return reader.Read() ? Fewer(reader.GetInt64(0), reader.GetInt64(1)) : Neutral;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Alignment] Could not count the cities: {ex.Message}");
-                return Neutral;
-            }
-        }
+        public static int Minority() => World.Minority();
 
         internal static int Fewer(long bonta, long brakmar) =>
             bonta < brakmar ? Bonta : brakmar < bonta ? Brakmar : Neutral;
 
         /// <summary>Sworn to a city, or back to neutral: kept, with when. PvP starts off.</summary>
-        public static Alignment Set(long characterId, int side, long nowMs)
-        {
-            var alignment = new Alignment(side, 0, nowMs);
-            _known[characterId] = alignment;
-            Store(characterId, alignment);
-            return alignment;
-        }
+        public static Alignment Set(long characterId, int side, long nowMs) => World.Set(characterId, side, nowMs);
 
         /// <summary>
         /// Whether one may attack another for their cities: the client's own rule for offering
@@ -154,21 +126,7 @@ namespace Jondo.Unity.Server.Managers
         /// Honour and dishonour won or lost, neither below nothing nor honour over its most; a
         /// neutral one has none. The grade is the new honour's.
         /// </summary>
-        public static Alignment AddHonour(long characterId, int honour, int dishonour = 0)
-        {
-            var alignment = Of(characterId);
-            if (!alignment.Sworn || (honour == 0 && dishonour == 0)) return alignment;
-            int kept = Math.Clamp(alignment.Honour + honour, 0, Managers.Honour.Most);
-            alignment = alignment with
-            {
-                Honour = kept,
-                Dishonour = Math.Max(0, alignment.Dishonour + dishonour),
-                Grade = Managers.Honour.GradeOf(kept),
-            };
-            _known[characterId] = alignment;
-            Store(characterId, alignment);
-            return alignment;
-        }
+        public static Alignment AddHonour(long characterId, int honour, int dishonour = 0) => World.AddHonour(characterId, honour, dishonour);
 
         /// <summary>The map flag that allows aggressions there (the client's CapabilityAllowAggression).</summary>
         public const long AllowAggressionFlag = 2;
@@ -181,15 +139,7 @@ namespace Jondo.Unity.Server.Managers
             => ((MapManager.GetMapInfo(mapId)?.Flags ?? 0) & AllowAggressionFlag) != 0;
 
         /// <summary>PvP switched on or off; a neutral one has none to switch.</summary>
-        public static Alignment SetPvp(long characterId, bool on)
-        {
-            var alignment = Of(characterId);
-            if (!alignment.Sworn || alignment.Pvp == on) return alignment;
-            alignment = alignment with { Pvp = on };
-            _known[characterId] = alignment;
-            Store(characterId, alignment);
-            return alignment;
-        }
+        public static Alignment SetPvp(long characterId, bool on) => World.SetPvp(characterId, on);
 
         // ─── Level and rank ───────────────────────────────────────────────────
 
@@ -337,83 +287,6 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>For the tests: forget what was read.</summary>
-        internal static void Forget(long characterId) => _known.TryRemove(characterId, out _);
-
-        private static void EnsureTable(SqliteConnection connection)
-        {
-            if (_tableReady) return;
-            lock (_tableLock)
-            {
-                if (_tableReady) return;
-                var command = connection.CreateCommand();
-                command.CommandText = @"CREATE TABLE IF NOT EXISTS CharacterAlignments (
-                        CharacterId INTEGER PRIMARY KEY,
-                        Side        INTEGER NOT NULL,
-                        Grade       INTEGER NOT NULL DEFAULT 0,
-                        ChangedMs   INTEGER NOT NULL DEFAULT 0,
-                        Pvp         INTEGER NOT NULL DEFAULT 0);";
-                command.ExecuteNonQuery();
-
-                // A table made before PvP, or before honour, gets its columns.
-                foreach (string column in new[] { "Pvp", "Honour", "Dishonour" })
-                {
-                    command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('CharacterAlignments') WHERE name = '{column}';";
-                    if (Convert.ToInt64(command.ExecuteScalar()) != 0) continue;
-                    command.CommandText = $"ALTER TABLE CharacterAlignments ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0;";
-                    command.ExecuteNonQuery();
-                }
-                _tableReady = true;
-            }
-        }
-
-        private static Alignment Read(long characterId)
-        {
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                EnsureTable(connection);
-                var command = connection.CreateCommand();
-                command.CommandText = "SELECT Side, Grade, ChangedMs, Pvp, Honour, Dishonour FROM CharacterAlignments WHERE CharacterId = $id;";
-                command.Parameters.AddWithValue("$id", characterId);
-                using var reader = command.ExecuteReader();
-                return reader.Read()
-                    ? new Alignment(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt64(2), reader.GetInt64(3) != 0,
-                                    reader.GetInt32(4), reader.GetInt32(5))
-                    : Unsworn;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Alignment] Could not read {characterId}'s alignment: {ex.Message}");
-                return Unsworn;
-            }
-        }
-
-        private static void Store(long characterId, Alignment alignment)
-        {
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                EnsureTable(connection);
-                var command = connection.CreateCommand();
-                command.CommandText = "INSERT INTO CharacterAlignments (CharacterId, Side, Grade, ChangedMs, Pvp, Honour, Dishonour) " +
-                                      "VALUES ($id, $side, $grade, $when, $pvp, $honour, $dishonour) ON CONFLICT(CharacterId) DO UPDATE SET " +
-                                      "Side = excluded.Side, Grade = excluded.Grade, ChangedMs = excluded.ChangedMs, Pvp = excluded.Pvp, " +
-                                      "Honour = excluded.Honour, Dishonour = excluded.Dishonour;";
-                command.Parameters.AddWithValue("$honour", alignment.Honour);
-                command.Parameters.AddWithValue("$dishonour", alignment.Dishonour);
-                command.Parameters.AddWithValue("$id", characterId);
-                command.Parameters.AddWithValue("$side", alignment.Side);
-                command.Parameters.AddWithValue("$grade", alignment.Grade);
-                command.Parameters.AddWithValue("$when", alignment.ChangedMs);
-                command.Parameters.AddWithValue("$pvp", alignment.Pvp ? 1 : 0);
-                command.ExecuteNonQuery();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Alignment] Could not keep {characterId}'s alignment: {ex.Message}");
-            }
-        }
+        internal static void Forget(long characterId) => World.Forget(characterId);
     }
 }

@@ -145,7 +145,7 @@ internal static class Dofus2EstateData
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, IReadOnlyList<int>> FarmCache = new();
 }
 
-/// <summary>The estates' tables in world.db.</summary>
+/// <summary>The estates' tables in dofus2.db.</summary>
 internal static class Dofus2EstateDb
 {
     public static readonly object Gate = Dofus2Ledger.Gate;

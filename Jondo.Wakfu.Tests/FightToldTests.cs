@@ -29,6 +29,19 @@ public sealed class FightToldTests
 
     private const int Header = 4 + 4 + 4, State = 5, Inner = 21;
 
+    /// <summary>The client asks for them before it lets go a spell that wants a glyph with that state near.</summary>
+    [Fact]
+    public void The_states_of_what_lies_on_the_ground_are_told()
+    {
+        var state = new SpellState(8, MaxLevel: 50) { Turns = new PerLevel(-1, 0) };
+        SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 5) with { Turns = new PerLevel(2, 0) };
+        SpellEffect marks = Does(EffectAction.PutState, EffectTargets.InArea | EffectTargets.EffectArea, 8, 40, -1) with { Criterion = "IsOwnSpecificArea(5)" };
+        FightSpell spell = Spell(left, marks) with { AreaOf = _ => new GroundArea(5, "GLYPH") { Shape = AreaShape.Cross, Size = [1], Times = -1 }, StateOf = _ => state };
+        var (fight, me, _, _, told) = Heard(spell);
+        fight.Cast(me, spell, new Cell(me.Cell.X + 1, me.Cell.Y, 0));
+        Assert.Contains(told.OfType<EffectApplication>(), each => each.Effect.TargetId == Assert.Single(fight.Zones).Body.Id && each.Effect.Kind == EffectAction.State);
+    }
+
     /// <summary>Two against two on flat ground, with all that is told from then on.</summary>
     private static (Fight Fight, Fighter Me, Fighter Friend, Fighter Foe, List<IToClient> Told) Heard(params FightSpell[] spells)
     {
@@ -78,6 +91,27 @@ public sealed class FightToldTests
             [(EffectKind.Spending, EffectExecution.NoRow, 2 << 8), (EffectKind.Spending, EffectExecution.NoRow, 1 << 16 | 2)],
             told.OfType<EffectExecution>().Where(each => each.TargetId == me.Id).Select(each => (each.Kind, each.EffectUid, each.Value)));
         Assert.Equal((4, 3, 5), (me.ActionPoints, me.MovementPoints, me.WakfuPoints));
+    }
+
+    [Fact]
+    public void The_fighter_sheet_receives_a_scriptless_state_marker_and_its_removal()
+    {
+        var marker = Does(EffectAction.Nothing, EffectTargets.InArea) with
+        {
+            Id = Inner, ParentKind = "STATE", Parent = State, Turns = new PerLevel(-1, 0)
+        };
+        var state = new SpellState(State, 1) { Turns = new PerLevel(-1, 0), Effects = [Inner] };
+        var spell = Spell(Does(EffectAction.PutState, Enemy, State, 1, -1)) with
+        {
+            StateOf = _ => state, EffectOf = _ => marker
+        };
+        var (fight, me, _, foe, told) = Heard(spell);
+        Assert.True(fight.Cast(me, spell, foe.Cell));
+        var shown = told.OfType<EffectApplication>().Single(each => each.Effect.EffectUid == Inner).Effect;
+        Assert.Equal((EffectOrigin.State, (long)EffectExecution.StateOf(State, 1)), shown.Origin);
+        Assert.Equal(foe.Id, shown.TargetId);
+        fight.TakeAway(foe.InState(State)!);
+        Assert.Contains(told.OfType<EffectRemoval>(), each => each.Effect.Uid == shown.Uid);
     }
 
     [Fact]

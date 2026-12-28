@@ -30,7 +30,7 @@ public static class MatchmakingHandler
                 var ids = SearchDungeons().Select(d => d.Id).Distinct().Order();
                 var ban = Matchmaking.BanLeft(session.CharacterId, DateTime.UtcNow);
                 await session.SendAsync(new DungeonMatchmakingAvailableDungeonsResponse(
-                    ids.Select(id => new DungeonMatchmakingAvailableDungeon(id, AnomalyPercentage: 0)).ToArray(),
+                    ids.Select(id => new DungeonMatchmakingAvailableDungeon(id, AnomalyPercentage: AnomalyHandler.ZoneBonusAt(DungeonManager.Get(id).FirstRoom))).ToArray(),
                     ban > TimeSpan.Zero ? Seconds(ban) : null), uid);
                 break;
             case DungeonMatchmakingSearchRequest search: await SearchAsync(session, search.Search, uid); break;
@@ -154,6 +154,8 @@ public static class MatchmakingHandler
 
         List<int> dungeons;
         int completing = 0;
+        bool randomSearch = search is DungeonMatchmakingSearchRequestCaseRandom;
+        if (randomSearch && party != null) { await Refuse(Refusal.InvalidRequest); return; }
         if (search is DungeonMatchmakingSearchRequestCasePartyCompletion)
         {
             if (party == null || Matchmaking.GroupOf(party.Id) is not { } group || DungeonManager.Get(group.DungeonId) == null)
@@ -180,7 +182,7 @@ public static class MatchmakingHandler
                 ?? DatabaseManager.GetCharacterById(id)?.Level ?? 0);
             var levelled = offered.Where(d => FitsGroupLevel(d, lowest)).ToList();
             if (levelled.Count == 0) { await Refuse(Refusal.BadRequiredLevel); return; }
-            dungeons = levelled.Where(d => DungeonHandler.CanEnterByMatch(session, d)).Select(d => d.Id).ToList();
+            dungeons = levelled.Where(d => randomSearch || DungeonHandler.CanEnterByMatch(session, d)).Select(d => d.Id).ToList();
             if (dungeons.Count == 0) { await Refuse(Refusal.KeyMissing); return; }
             if (members.Count >= Matchmaking.GroupSize) { await Refuse(Refusal.NoDungeonLeft); return; }
         }
@@ -189,7 +191,7 @@ public static class MatchmakingHandler
         foreach (var id in members)
             if (AttachedHero(id, out var owner) != null && members.Contains(owner))
                 controllers[id] = owner;
-        var seeker = new Matchmaking.Seeker { HeroControllers = controllers, LeaderId = who, Members = members, Dungeons = dungeons, CompletingParty = completing };
+        var seeker = new Matchmaking.Seeker { RandomSearch = randomSearch, HeroControllers = controllers, LeaderId = who, Members = members, Dungeons = dungeons, CompletingParty = completing };
         if (!Matchmaking.Join(seeker)) { await Refuse(Refusal.InvalidRequest); return; }
         await TellAllAsync(members, Started(seeker));
         await session.SendAsync(new DungeonMatchmakingSearchResponse(new DungeonMatchmakingSearchResponseCaseAccepted(new())), uid);
@@ -245,7 +247,7 @@ public static class MatchmakingHandler
         if (offer == null || offer.AlreadyIn(who)) { await Answer(Acceptance.NoWaitingInvitation); return; }
         var dungeon = DungeonManager.Get(offer.DungeonId);
         int level = session.State.CharacterLevel;
-        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level) || !DungeonHandler.CanEnterByMatch(session, dungeon))
+        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level) || (!offer.RandomFor(who) && !DungeonHandler.CanEnterByMatch(session, dungeon)))
         {
             await Answer(session.State.IsInFight ? Acceptance.PlayerOccupied : Acceptance.KeyNeeded);
             await DeclineAsync(who, offer);
@@ -328,7 +330,7 @@ public static class MatchmakingHandler
                 var player = reserved[id].Session;
                 if (!player.IsInWorld || player.CharacterId != id || SessionRegistry.FindByCharacter(id) != player
                     || player.State.IsInFight || !FitsGroupLevel(dungeon, player.State.CharacterLevel)) return false;
-                if (!DungeonHandler.CanEnterByMatch(player, dungeon)) return false;
+                if (!match.RandomFor(id) && !DungeonHandler.CanEnterByMatch(player, dungeon)) return false;
                 cameFrom[id] = (player.MapId, player.State.CellId);
             }
 
@@ -359,7 +361,12 @@ public static class MatchmakingHandler
                 reserved.Remove(id);
                 using var admission = turn;
                 await session.SendAsync(success);
-                await DungeonHandler.EnterByMatchAsync(session, dungeon, room);
+                bool randomEntry = match.RandomFor(id);
+                if (await DungeonHandler.EnterByMatchAsync(session, dungeon, room, randomEntry) && randomEntry)
+                {
+                    Matchmaking.MarkMercenary(party.Id, id);
+                    await AlterationHandler.RefreshMercenaryAsync(session);
+                }
             }
             return true;
         }
@@ -463,6 +470,9 @@ public static class MatchmakingHandler
             _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
         }));
         if (outcome != Matchmaking.Outcome.Favorable) return;
+        if (!ServerSettings.Current.DisableDungeonSearchPenalties &&
+            Matchmaking.Mercenary(party.Id, target, group.DungeonId, finish: true))
+            MercenaryRewards.SpendSlot(target);
         Matchmaking.Ban(target, DateTime.UtcNow.AddSeconds(Matchmaking.BanSeconds));
         var from = Matchmaking.Read(() => group.CameFrom.GetValueOrDefault(target));
         await PartyHandler.PutOutAsync(party, target);

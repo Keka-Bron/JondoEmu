@@ -11,11 +11,13 @@ namespace Jondo.Wakfu.Server.World;
 /// nothing to use in them until it is told; so each player is moved from square to square, at the pace it walks and
 /// not when it says where it goes, and hears of what each new one has.
 /// </summary>
-public sealed class Scenery
+public sealed partial class Scenery
 {
     private sealed class View
     {
         public long World { get; set; } = long.MinValue;
+        public HashSet<long> Shown { get; } = [];
+        public HashSet<long> Timers { get; } = [];
         public (int X, int Y) Square { get; set; }
         public CancellationTokenSource Walk { get; set; } = new();
         public SemaphoreSlim Turn { get; } = new(1, 1);
@@ -26,8 +28,11 @@ public sealed class Scenery
     /// <summary>What the client's folder says there is; without it, nothing.</summary>
     public WorldElements? Elements { get; set; }
 
-    /// <summary>What is not as the client's maps say it is made.</summary>
-    public System.Collections.Concurrent.ConcurrentDictionary<long, ElementState> Changed { get; } = [];
+    /// <summary>What is not as the client's maps say it is made, in each copy of a world.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<(long Id, long Copy), ElementState> Changed { get; } = [];
+
+    /// <summary>What opens and closes in the copy somebody is in; null for all the others.</summary>
+    public Func<Place, WorldElement, ElementState?> Gated { get; set; } = (_, _) => null;
 
     /// <summary>How far from something it still works, in cells.</summary>
     private const int Reach = 6;
@@ -116,17 +121,124 @@ public sealed class Scenery
             return;
         (view.World, view.Square) = (place.World, square);
         await client.SendAsync(new MapCenter(place.X, place.Y)); // on arrival too: its small map waits for it
+        if (!sameWorld)
+            view.Shown.Clear();
+        else if (view.Shown.Count != 0)
+            view.Shown.RemoveWhere(id => !Touch(SquareOf(Elements!.Of(place.World)[id].X, Elements.Of(place.World)[id].Y), square));
         List<ElementState> fresh =
         [
             .. Elements!.Of(place.World).Values
-                .Where(element => (IsShown(element) || Reveals(client, element.Id)) && Touch(SquareOf(element.X, element.Y), square)
-                    && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
-                .Select(StateOf),
+                .Where(element => !Controls(place.World, element.Id) && Touch(SquareOf(element.X, element.Y), square) && !(sameWorld && Touch(SquareOf(element.X, element.Y), last)))
+                .Select(element => Gated(place, element) is { } gate ? Reveals(client, element.Id) ? gate with { Visible = true, Usable = true } : gate.Visible ? gate : null
+                    : IsShown(element) || Reveals(client, element.Id) ? StateOf(element, place.Copy) : null)
+                .OfType<ElementState>(),
         ];
         if (fresh.Count > 0)
             await client.SendAsync(new ElementsAppear(fresh));
+        await UpdateAsync(client, view);
         foreach (IToClient more in More(place, cell => SquareOf(cell) is var of && Touch(of, square) && !(sameWorld && Touch(of, last))))
             await client.SendAsync(more);
+    }
+
+    /// <summary>Something of a copy of a world is in another state, for all those that have it around.</summary>
+    /// <param name="appears">It was not there for them until now.</param>
+    public Task ChangeAsync(Place copy, WorldElement element, ElementState now, bool appears)
+    {
+        IToClient news = appears ? new ElementsAppear([now]) : new ElementChanges(now);
+        return Population.TellAsync(_seers(copy).Where(client => _views.TryGetValue(client, out View? view) && view.World == copy.World
+            && Touch(SquareOf(element.X, element.Y), view.Square)).Select(client => (client, news)));
+    }
+
+    private Func<Place, IEnumerable<WakfuConnection>> _seers = _ => [];
+
+    /// <summary>Who is in a copy of a world.</summary>
+    public void UsePopulation(Population population) =>
+        _seers = copy => population.Everybody().Where(client => client.Character?.Place.IsWith(copy) == true);
+    // Unlike public machines, quest chests and doors depend on the character, including after relogging.
+    private ILookup<long, Reveal> _stages = Enumerable.Empty<Reveal>().ToLookup(rule => rule.World);
+    internal void Stages(IEnumerable<Reveal> rules) => _stages = rules.Where(rule => rule.World != 0).ToLookup(rule => rule.World);
+    private bool Controls(long world, long element) => _stages.Contains(world) && _stages[world].Any(rule => rule.Element == element);
+
+    internal Func<WakfuConnection, string, bool> Holds { get; set; } = (_, _) => false;
+    internal bool Allows(WakfuConnection client, long world, long element) =>
+        !_stages.Contains(world) || _stages[world].FirstOrDefault(rule => rule.Element == element) is not { } rule || Holds(client, rule.When);
+
+    internal HashSet<Cell>? Barriers(WakfuConnection client, long world)
+    {
+        if (!_stages.Contains(world) || Elements is null)
+            return null;
+        HashSet<Cell>? result = null;
+        foreach (var rule in _stages[world])
+            if (rule.Barrier && Elements.Of(world).GetValueOrDefault(rule.Element) is { } gate && Holds(client, rule.When))
+                (result ??= []).Add(new Cell(gate.X, gate.Y, gate.Altitude));
+        return result;
+    }
+
+    /// <summary>
+    /// The cells that something takes up where a player is: the client lets nobody into the cell of a thing that blocks and is
+    /// seen (Rj.bdN), such as a statue or a board, and in a fight it draws it as shut.
+    /// </summary>
+    internal IEnumerable<Cell> TakenUp(WakfuConnection client, Place place)
+    {
+        if (Elements is not { } elements)
+            yield break;
+        foreach (WorldElement element in elements.Of(place.World).Values)
+        {
+            if (!Touch(SquareOf(element.X, element.Y), SquareOf(place)))
+                continue;
+            ElementState? told = Controls(place.World, element.Id)
+                ? _stages[place.World].First(rule => rule.Element == element.Id) is { Trap: null } rule && Holds(client, rule.When) ? StateOf(element, place.Copy) : null
+                : Gated(place, element) is { } gate ? gate with { Visible = gate.Visible || Reveals(client, element.Id) }
+                : element.FromTheClient ? AsMade(element) with { Visible = element.Visible }
+                : IsShown(element) || Reveals(client, element.Id) ? StateOf(element, place.Copy) : null;
+            // Two kinds have it their own way, whatever their map says (bEQ and bEF).
+            bool blocks = element.Kind is not ElementKind.MarketBoard && (element.Kind is ElementKind.GameCollection || told?.Blocks == true);
+            if (blocks && told is { Visible: true })
+                yield return new Cell(element.X, element.Y, element.Altitude);
+        }
+    }
+
+    internal async Task RefreshAsync(WakfuConnection client)
+    {
+        if (!_views.TryGetValue(client, out var view) || !_stages.Contains(view.World))
+            return;
+        await view.Turn.WaitAsync();
+        try { await UpdateAsync(client, view); }
+        finally { view.Turn.Release(); }
+    }
+
+    private async Task UpdateAsync(WakfuConnection client, View view)
+    {
+        if (Elements is null || !_stages.Contains(view.World) || client.Character?.Place.World != view.World)
+            return;
+        List<long> gone = [];
+        List<ElementState> fresh = [];
+        foreach (var rule in _stages[view.World])
+        {
+            if (Elements.Of(view.World).GetValueOrDefault(rule.Element) is not { } element
+                || !Touch(SquareOf(element.X, element.Y), view.Square))
+                continue;
+            if (Holds(client, rule.When))
+            {
+                if (view.Shown.Add(element.Id))
+                {
+                    if (rule.Trap is { HalfPeriodMs: > 0 } trap)
+                    {
+                        fresh.Add(Floor(element, trap));
+                        if (view.Timers.Add(element.Id))
+                            _ = AlternateAsync(client, view, element, trap, view.World);
+                    }
+                    else
+                        fresh.Add(StateOf(element, client.Character.Place.Copy));
+                }
+            }
+            else if (view.Shown.Remove(element.Id))
+                gone.Add(element.Id);
+        }
+        if (gone.Count > 0)
+            await client.SendAsync(new ElementsGone(gone));
+        if (fresh.Count > 0)
+            await client.SendAsync(new ElementsAppear(fresh));
     }
 
     /// <summary>Whether a quest of a player shows it something that others do not see.</summary>
@@ -134,11 +246,11 @@ public sealed class Scenery
 
     /// <summary>What is around a player and not everybody sees.</summary>
     public IReadOnlyList<WorldElement> SecretsOf(WakfuConnection client) => client.Character is not { Place: var place } || Elements is not { } elements ? []
-        : [.. elements.Of(place.World).Values.Where(element => !IsShown(element) && Touch(SquareOf(element.X, element.Y), SquareOf(place)) && Reveals(client, element.Id))];
+        : [.. elements.Of(place.World).Values.Where(element => !Controls(place.World, element.Id) && !IsShown(element) && Touch(SquareOf(element.X, element.Y), SquareOf(place)) && Reveals(client, element.Id))];
 
     /// <summary>A player sees some things it did not, all at once.</summary>
     public Task RevealAsync(WakfuConnection client, IReadOnlyList<WorldElement> found) =>
-        found.Count > 0 ? client.SendAsync(new ElementsAppear([.. found.Select(StateOf)])) : Task.CompletedTask;
+        found.Count > 0 ? client.SendAsync(new ElementsAppear([.. found.Select(element => StateOf(element, client.Character?.Place.Copy ?? 0))])) : Task.CompletedTask;
 
     /// <summary>What only runs scripts of the game's own server is left out: nobody would answer for it.</summary>
     public static bool IsShown(WorldElement element) => !element.FromTheClient && element.Kind switch
@@ -148,7 +260,7 @@ public sealed class Scenery
         _ => element.Visible,
     };
 
-    private ElementState StateOf(WorldElement element) => Changed.GetValueOrDefault(element.Id) ?? AsMade(element);
+    private ElementState StateOf(WorldElement element, long copy) => Changed.GetValueOrDefault((element.Id, copy)) ?? AsMade(element);
 
     public static ElementState AsMade(WorldElement element) => new(element.Id, element.State)
     {
@@ -157,6 +269,9 @@ public sealed class Scenery
 
     private static bool Touch((int X, int Y) one, (int X, int Y) other) =>
         Math.Abs(one.X - other.X) <= 1 && Math.Abs(one.Y - other.Y) <= 1;
+
+    /// <summary>Whether somebody has the square of a cell, which is one of those around its own.</summary>
+    internal static bool IsAround(Place seer, Place cell) => Touch(SquareOf(seer), SquareOf(cell));
 
     public static (int X, int Y) SquareOf(Place place) => SquareOf(place.X, place.Y);
 

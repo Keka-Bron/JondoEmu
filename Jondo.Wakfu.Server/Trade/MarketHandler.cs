@@ -128,7 +128,7 @@ public sealed class MarketHandler
             return;
         List<Sale> sales = [.. OfThe<Sale>(client)];
         if (sales.Count > 0)
-            await client.SendAsync(new MarketSoldMeanwhile(sales.Sum(sale => sale.Quantity), sales.Sum(sale => sale.Price * sale.Quantity)));
+            await client.SendAsync(new MarketSoldMeanwhile(SummaryCount(sales.Select(s => s.Quantity)), SummaryAmount(sales.Select(s => (decimal)s.Price * s.Quantity))));
         if (OfThe<Purchase>(client).Count() is var bought and > 0)
             await client.SendAsync(new MarketFulfilledMeanwhile(bought));
     }
@@ -146,11 +146,27 @@ public sealed class MarketHandler
 
     private bool IsOver(Offer offer) => offer.Expires <= Now;
 
-    private void Keep(params IReadOnlyList<Deal> deals)
+    // Caller holds the market lock. Never await network I/O between reservation and commit.
+    private bool Settle(WakfuConnection client, long amount, IReadOnlyList<Deal> changed,
+        IReadOnlyList<OwnedItem> outgoing, OwnedItem? incoming, out List<ItemChange> news)
     {
-        foreach (Deal deal in deals)
+        news = [];
+        if (client.Account is not { } account || client.Belongings is not { } bags || client.Character?.Id != bags.Owner)
+            return false;
+        Deal[] expected = [.. changed.Select(d => _deals.GetValueOrDefault(d.Uid)).OfType<Deal>()];
+        if (!bags.Settle(_store, account.Id, amount, expected, changed, outgoing, incoming, out news))
+            return false;
+        foreach (var deal in changed)
             _deals[deal.Uid] = deal;
-        _store.Save(deals);
+        return true;
+    }
+
+    private async Task NotifyAsync(WakfuConnection client, List<ItemChange> news, bool purse, bool received = false)
+    {
+        if (news.Count > 0)
+            await client.SendAsync(new InventoryChanges(news, Announced: received));
+        if (purse && client.Account is { } account)
+            await client.SendAsync(new PurseChanged(_items.Kamas(account.Id)));
     }
 
     private static MarketEntrySheet SheetOf(Entry entry) =>
@@ -182,7 +198,7 @@ public sealed class MarketHandler
         List<Entry> found = [.. all.Where(entry =>
             Fits(client, search, entry.Item.Kind, entry.Price, entry.Left)
             && (search.Sockets.Count == 0 || SocketMatch.Fits(search.Sockets, entry.Item.Sockets, search.SocketsInOrder))
-            && search is { Sublimation: null, BestSublimation: null }
+            && MatchesScrolls(entry.Item, search.Sublimation, search.BestSublimation)
             && (search.Characteristics.Count == 0 || Gives(entry.Item, search.Characteristics)))];
         if (search.OnlyBest)
             found = [.. found.GroupBy(entry => entry.Item.Kind).Select(kind => kind.MinBy(entry => entry.Price)!)];
@@ -279,46 +295,42 @@ public sealed class MarketHandler
             return MarketAnswer.ItemOfItsOwner;
         if (item.Quantity < asked.Quantity)
             return MarketAnswer.NotSoMany;
-        if (OfThe<Entry>(client).Count() >= MostEntries)
-            return MarketAnswer.TooManyThings;
         long tax = TaxOf(client, asked.Price, asked.Quantity, asked.Time);
-        if (!await _items.PayAsync(client, -tax))
-            return MarketAnswer.NotEnoughKamas;
-        Taxed(seller.Place, tax);
-
-        await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, asked.Quantity), Announced: false));
+        List<ItemChange> news;
         lock (_gate)
         {
+            if (OfThe<Entry>(client).Count() >= MostEntries)
+                return MarketAnswer.TooManyThings;
             long uid = ++_last;
-            Keep(new Entry(uid, account.Id, seller.Name, item with { Uid = uid, Owner = 0, Quantity = asked.Quantity, Bag = 0, Place = 0 },
-                asked.Quantity, asked.Price, asked.Time, EndOf(asked.Time)));
+            var entry = new Entry(uid, account.Id, seller.Name, item with { Uid = uid, Owner = 0, Quantity = asked.Quantity, Bag = 0, Place = 0 },
+                asked.Quantity, asked.Price, asked.Time, EndOf(asked.Time));
+            if (!Settle(client, -tax, [entry], [item with { Quantity = asked.Quantity }], null, out news))
+                return _items.Kamas(account.Id) < tax ? MarketAnswer.NotEnoughKamas : MarketAnswer.NotAvailable;
         }
-
+        Taxed(seller.Place, tax);
+        await NotifyAsync(client, news, true);
         _log($"character {seller.Id} sells {asked.Quantity} of item {item.Kind} at {asked.Price}");
         return MarketAnswer.Done;
     }
 
-    /// <summary>Whether so many of something would find room in the bags of somebody.</summary>
     private bool HasRoom(WakfuConnection client, OwnedItem item, int quantity) =>
         client.Belongings is { } belongings && belongings.HasRoom(item, quantity);
 
-    /// <summary>Gives some of what was kept here to a player, who has room for it.</summary>
-    private Task HandAsync(WakfuConnection client, OwnedItem item, int quantity) => _items.PutAsync(client, item, quantity);
-
     private async Task<MarketAnswer> GiveBackAsync(WakfuConnection client, long uid)
     {
-        Entry? entry;
+        List<ItemChange> news;
         lock (_gate)
         {
-            entry = OfThe<Entry>(client).FirstOrDefault(each => each.Uid == uid);
-            if (entry is null)
+            var entry = OfThe<Entry>(client).FirstOrDefault(each => each.Uid == uid);
+            if (entry == null)
                 return MarketAnswer.UnknownEntry;
             if (!HasRoom(client, entry.Item, entry.Left))
                 return MarketAnswer.BagsFull;
-            Keep(entry with { Open = false });
+            var closed = entry with { Open = false, Left = IsOver(entry) ? entry.Left : 0 };
+            if (!Settle(client, 0, [closed], [], entry.Item with { Quantity = entry.Left }, out news))
+                return MarketAnswer.NotAvailable;
         }
-
-        await HandAsync(client, entry.Item, entry.Left);
+        await NotifyAsync(client, news, false, true);
         return MarketAnswer.Done;
     }
 
@@ -339,7 +351,8 @@ public sealed class MarketHandler
     private async Task BuyAsync(WakfuConnection client, MarketBuyRequest asked)
     {
         Entry? entry = null;
-        MarketAnswer answer = MarketAnswer.Done;
+        List<ItemChange> news = [];
+        MarketAnswer answer;
         if (client.Account is not { } buyer || !IsAtBoard(client))
             answer = MarketAnswer.NotAvailable;
         else
@@ -352,33 +365,26 @@ public sealed class MarketHandler
                     : asked.Quantity > entry.Left ? MarketAnswer.NotSoMany
                     : !HasRoom(client, entry.Item, asked.Quantity) ? MarketAnswer.BagsFull
                     : MarketAnswer.Done;
-                if (answer == MarketAnswer.Done)
+                if (answer == MarketAnswer.Done && entry != null)
                 {
-                    entry = entry! with { Left = entry.Left - asked.Quantity, Open = entry.Left > asked.Quantity };
-                    Keep(entry);
+                    long due = checked(entry.Price * asked.Quantity);
+                    var next = entry with { Left = entry.Left - asked.Quantity, Open = entry.Left > asked.Quantity };
+                    var sale = new Sale(++_last, entry.Account, entry.Item, asked.Quantity, entry.Price, Now);
+                    var purchase = new Purchase(++_last, buyer.Id, 0, entry.Item, asked.Quantity, entry.Price, Now) { Open = false };
+                    if (!Settle(client, -due, [next, sale, purchase], [], entry.Item with { Quantity = asked.Quantity }, out news))
+                        answer = _items.Kamas(buyer.Id) < due ? MarketAnswer.NotEnoughKamas : MarketAnswer.NotAvailable;
+                    else
+                        entry = next;
                 }
             }
-
-            if (answer == MarketAnswer.Done && !await _items.PayAsync(client, -entry!.Price * asked.Quantity))
-            {
-                answer = MarketAnswer.NotEnoughKamas;
-                lock (_gate)
-                    if (_deals[asked.Entry] is Entry now)
-                        Keep(now with { Left = now.Left + asked.Quantity, Open = true });
-            }
         }
-
-        if (answer == MarketAnswer.Done && entry is not null)
+        if (answer == MarketAnswer.Done && entry != null)
         {
-            await HandAsync(client, entry.Item, asked.Quantity);
-            lock (_gate)
-                Keep(new Sale(++_last, entry.Account, entry.Item, asked.Quantity, entry.Price, Now),
-                    new Purchase(++_last, client.Account!.Id, 0, entry.Item, asked.Quantity, entry.Price, Now) { Open = false });
-            foreach (WakfuConnection seller in Playing(entry.Account))
-                await seller.SendAsync(new MarketItemSold(entry.Item.Sheet, asked.Quantity, entry.Price * asked.Quantity));
+            await NotifyAsync(client, news, true, true);
+            await Population.TellAsync(Playing(entry.Account).Select(seller => (seller,
+                (IToClient)new MarketItemSold(entry.Item.Sheet, asked.Quantity, entry.Price * asked.Quantity))));
             _log($"character {client.Character?.Id} buys {asked.Quantity} of item {entry.Item.Kind} for {entry.Price * asked.Quantity}");
         }
-
         await client.SendAsync(new MarketBuyResult(answer, entry is { Open: false }));
     }
 
@@ -388,16 +394,20 @@ public sealed class MarketHandler
     private async Task CollectAsync(WakfuConnection client)
     {
         long kamas = 0;
+        MarketAnswer answer = MarketAnswer.Done;
         lock (_gate)
         {
-            List<Sale> sales = [.. OfThe<Sale>(client)];
-            kamas = sales.Sum(sale => sale.Price * sale.Quantity);
-            Keep([.. sales.Select(sale => sale with { Open = false })]);
+            var sales = OfThe<Sale>(client).ToList();
+            decimal total = sales.Sum(s => (decimal)s.Price * s.Quantity);
+            if (total > long.MaxValue || (sales.Count > 0 &&
+                !Settle(client, (long)total, [.. sales.Select(s => s with { Open = false })], [], null, out _)))
+                answer = MarketAnswer.NotAvailable;
+            else
+                kamas = (long)total;
         }
-
         if (kamas > 0)
-            await _items.PayAsync(client, kamas);
-        await client.SendAsync(new MarketSalesKamasResult(MarketAnswer.Done, kamas));
+            await NotifyAsync(client, [], true);
+        await client.SendAsync(new MarketSalesKamasResult(answer, kamas));
     }
 
     private async Task<MarketAnswer> OfferAsync(WakfuConnection client, MarketOfferRequest asked)
@@ -406,14 +416,17 @@ public sealed class MarketHandler
             return MarketAnswer.NotAvailable;
         if (!IsFair(asked.Price, asked.Quantity, asked.Time) || _items.Book?.Items.GetValueOrDefault(asked.Kind) is not { CanBeTraded: true })
             return MarketAnswer.WrongParameters;
-        if (OfThe<Offer>(client).Count() >= MostOffers)
-            return MarketAnswer.TooManyThings;
         long tax = TaxOf(client, asked.Price, asked.Quantity, asked.Time);
-        if (!await _items.PayAsync(client, -(asked.Price * asked.Quantity + tax)))
-            return MarketAnswer.NotEnoughKamas;
-        Taxed(buyer.Place, tax);
         lock (_gate)
-            Keep(new Offer(++_last, account.Id, buyer.Name, asked, EndOf(asked.Time)));
+        {
+            if (OfThe<Offer>(client).Count() >= MostOffers)
+                return MarketAnswer.TooManyThings;
+            var offer = new Offer(++_last, account.Id, buyer.Name, asked, EndOf(asked.Time));
+            if (!Settle(client, -(asked.Price * asked.Quantity + tax), [offer], [], null, out _))
+                return MarketAnswer.NotEnoughKamas;
+        }
+        Taxed(buyer.Place, tax);
+        await NotifyAsync(client, [], true);
         _log($"character {buyer.Id} offers {asked.Price} for each of {asked.Quantity} of item {asked.Kind}");
         return MarketAnswer.Done;
     }
@@ -421,23 +434,24 @@ public sealed class MarketHandler
     /// <summary>Gives back the kamas of an offer, or without a number those of all that nobody has taken in time.</summary>
     private async Task<MarketAnswer> PayBackAsync(WakfuConnection client, long? uid)
     {
-        long kamas;
         lock (_gate)
         {
             List<Offer> offers = [.. OfThe<Offer>(client).Where(offer => uid is null ? IsOver(offer) : offer.Uid == uid)];
             if (offers.Count == 0)
                 return MarketAnswer.UnknownOffer;
-            kamas = offers.Sum(offer => offer.Wanted.Price * offer.Left);
-            Keep([.. offers.Select(offer => offer with { Open = false })]);
+            decimal total = offers.Sum(o => (decimal)o.Wanted.Price * o.Left);
+            if (total > long.MaxValue || !Settle(client, (long)total,
+                [.. offers.Select(o => o with { Open = false, Left = IsOver(o) ? o.Left : 0 })], [], null, out _))
+                return MarketAnswer.NotAvailable;
         }
-
-        await _items.PayAsync(client, kamas);
+        await NotifyAsync(client, [], true);
         return MarketAnswer.Done;
     }
 
     private async Task FulfilAsync(WakfuConnection client, MarketFulfilRequest asked)
     {
         Offer? offer = null;
+        List<ItemChange> news = [];
         List<OwnedItem> given = [];
         MarketAnswer answer;
         lock (_gate)
@@ -463,27 +477,33 @@ public sealed class MarketHandler
                     deals.Add(new Sale(++_last, client.Account!.Id, item with { Uid = _last, Owner = 0, Bag = 0, Place = 0 }, item.Quantity, offer.Wanted.Price, Now) { Open = false });
                 }
 
-                Keep(deals);
+                if (!Settle(client, offer.Wanted.Price * many, deals, given, null, out news))
+                {
+                    answer = MarketAnswer.NotAvailable;
+                    offer = null;
+                }
             }
         }
 
         if (answer == MarketAnswer.Done && offer is not null)
         {
-            foreach (OwnedItem item in given)
-                await client.SendAsync(new InventoryChanges(client.Belongings!.Remove(item.Uid, item.Quantity), Announced: false));
+            await NotifyAsync(client, news, true);
             int many = given.Sum(item => item.Quantity);
-            await _items.PayAsync(client, offer.Wanted.Price * many);
-            foreach (WakfuConnection buyer in Playing(offer.Account))
-                await buyer.SendAsync(new MarketOfferFulfilled(offer.Wanted.Kind, many, offer.Wanted.Price * many));
+            await Population.TellAsync(Playing(offer.Account).Select(buyer => (buyer,
+                (IToClient)new MarketOfferFulfilled(offer.Wanted.Kind, many, offer.Wanted.Price * many))));
         }
 
         await client.SendAsync(new MarketFulfilResult(answer, offer is { Open: false }));
     }
 
+    internal static bool MatchesScrolls(OwnedItem item, int? regular, int? special) =>
+        (regular is null or <= 0 || item.Sublimation == regular)
+        && (special is null or <= 0 || item.SpecialSublimation == special);
+
     private bool Suits(OwnedItem item, MarketOfferRequest wanted) =>
         item.Kind == wanted.Kind && _items.Book?.Items.GetValueOrDefault(item.Kind) is { CanBeTraded: true }
         && (wanted.Sockets.Count == 0 || SocketMatch.Fits(wanted.Sockets, item.Sockets, wanted.SocketsInOrder))
-        && wanted is { Sublimation: <= 0, BestSublimation: <= 0 };
+        && MatchesScrolls(item, wanted.Sublimation, wanted.BestSublimation);
 
     private async Task TakeBoughtAsync(WakfuConnection client, WireReader body)
     {
@@ -492,18 +512,26 @@ public sealed class MarketHandler
         MarketAnswer answer = MarketAnswer.UnknownEntry;
         foreach (Purchase purchase in OfThe<Purchase>(client).Where(each => one is null || each.Uid == one).ToList())
         {
+            List<ItemChange> news;
             lock (_gate)
             {
+                if (_deals.GetValueOrDefault(purchase.Uid) is not Purchase { Open: true } pending
+                    || pending.Account != client.Account?.Id)
+                    continue;
                 if (!HasRoom(client, purchase.Item, purchase.Quantity))
                 {
                     answer = MarketAnswer.BagsFull;
                     continue;
                 }
 
-                Keep(purchase with { Open = false });
+                if (!Settle(client, 0, [pending with { Open = false }], [], pending.Item with { Quantity = pending.Quantity }, out news))
+                {
+                    answer = MarketAnswer.NotAvailable;
+                    continue;
+                }
             }
 
-            await HandAsync(client, purchase.Item, purchase.Quantity);
+            await NotifyAsync(client, news, false, true);
             taken++;
         }
 
@@ -514,14 +542,28 @@ public sealed class MarketHandler
     private Dictionary<int, IReadOnlyDictionary<int, long>> Averages()
     {
         long since = Now - (long)Lately.TotalMilliseconds;
-        Dictionary<(int Item, int Sockets), long> prices = All<Entry>().Where(entry => entry.Open && entry.Left > 0)
+        Dictionary<(int Item, int Sockets), long> prices = All<Entry>().Where(entry => entry.Open && !IsOver(entry) && entry.Left > 0)
             .GroupBy(entry => (entry.Item.Kind, SocketsOf(entry.Item))).ToDictionary(same => same.Key, same => same.Min(entry => entry.Price));
         foreach (var same in All<Sale>().Where(sale => sale.At >= since && sale.Quantity > 0).GroupBy(sale => (sale.Item.Kind, SocketsOf(sale.Item))))
-            prices[same.Key] = same.Sum(sale => sale.Price * sale.Quantity) / same.Sum(sale => sale.Quantity);
+            prices[same.Key] = WeightedPrice(same);
         return prices.GroupBy(each => each.Key.Item).ToDictionary(item => item.Key, item => (IReadOnlyDictionary<int, long>)item.ToDictionary(each => each.Key.Sockets, each => each.Value));
 
         static int SocketsOf(OwnedItem item) => Math.Min(item.Sockets.Count, AveragePrices.MostSockets);
     }
+
+    internal static long WeightedPrice(IEnumerable<Sale> sales)
+    {
+        decimal value = 0, count = 0;
+        foreach (var sale in sales.Where(s => s.Quantity > 0 && s.Price > 0))
+        {
+            value += (decimal)sale.Price * sale.Quantity;
+            count += sale.Quantity;
+        }
+        return count == 0 ? 0 : (long)(value / count);
+    }
+
+    private static long SummaryAmount(IEnumerable<decimal> amounts) => (long)Math.Min(long.MaxValue, amounts.Sum());
+    private static int SummaryCount(IEnumerable<int> counts) => (int)Math.Min(int.MaxValue, counts.Sum(c => (long)c));
 
     private async Task SumUpAsync(WakfuConnection client)
     {
@@ -529,9 +571,9 @@ public sealed class MarketHandler
         List<Purchase> purchases = [.. OfThe<Purchase>(client)];
         ILookup<bool, Offer> all = OfThe<Offer>(client).ToLookup(IsOver);
         List<Offer> offers = [.. all[true]];
-        await client.SendAsync(new MarketSalesSummary(sales.Sum(sale => sale.Quantity), sales.Sum(sale => sale.Price * sale.Quantity),
+        await client.SendAsync(new MarketSalesSummary(SummaryCount(sales.Select(s => s.Quantity)), SummaryAmount(sales.Select(s => (decimal)s.Price * s.Quantity)),
             OfThe<Entry>(client).Count(entry => !IsOver(entry)), OfThe<Entry>(client).Count(IsOver)));
-        await client.SendAsync(new MarketOffersSummary(purchases.Count, purchases.Sum(purchase => purchase.Quantity), all[false].Count(), offers.Count, offers.Sum(offer => offer.Wanted.Price * offer.Left)));
+        await client.SendAsync(new MarketOffersSummary(purchases.Count, SummaryCount(purchases.Select(p => p.Quantity)), all[false].Count(), offers.Count, SummaryAmount(offers.Select(o => (decimal)o.Wanted.Price * o.Left))));
     }
 
     private Task TellHistoryAsync(WakfuConnection client, MarketHistorySearch search)
@@ -550,14 +592,14 @@ public sealed class MarketHandler
         {
             MarketHistorySearch.OneDay => Now - (long)TimeSpan.FromDays(1).TotalMilliseconds,
             MarketHistorySearch.OneWeek => Now - (long)TimeSpan.FromDays(7).TotalMilliseconds,
-            MarketHistorySearch.OneMonth => Now - (long)TimeSpan.FromDays(30).TotalMilliseconds,
-            MarketHistorySearch.SixMonths => Now - (long)TimeSpan.FromDays(180).TotalMilliseconds,
-            _ => 0,
+            MarketHistorySearch.OneMonth => _clock.GetUtcNow().AddMonths(-1).ToUnixTimeMilliseconds(),
+            MarketHistorySearch.SixMonths => _clock.GetUtcNow().AddMonths(-6).ToUnixTimeMilliseconds(),
+            _ => _clock.GetUtcNow().AddYears(-1).ToUnixTimeMilliseconds(),
         };
         List<MarketEventSheet> found = [.. all.Where(each =>
             each.At >= since && (search.What is not { } what || each.What == what)
             && (search.MinPrice < 0 || each.Total >= search.MinPrice) && (search.MaxPrice < 0 || each.Total <= search.MaxPrice)
-            && (search.Name.Length == 0 || Names?.Matches(each.Item.Kind, search.Language, search.Name, whole: false) == true))];
+            && (search.Name.Length == 0 || Names?.Matches(each.Item.Kind, search.Language, search.Name, whole: false) == true)).OrderByDescending(e => e.At).ThenByDescending(e => e.Uid).Take(1000)];
         (int total, List<MarketEventSheet> part) = Sort(found, search.Page, Events, each => search.Page.Order switch
         {
             MarketOrder.Name => Names?.Of(each.Item.Kind, LanguageOf(client)) ?? "",

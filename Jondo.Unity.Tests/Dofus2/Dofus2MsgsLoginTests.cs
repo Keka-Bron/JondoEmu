@@ -144,12 +144,12 @@ public sealed class Dofus2MsgsLoginTests(ITestOutputHelper output)
 
             await game.SendAsync(new CharacterSelectionWithRenameMessage { Id = Dofus2Ids.Of(renamed), Name = "9 9" });
             Assert.Equal((uint)CharacterCreationResultEnum.ERR_INVALID_NAME, (uint)(await game.ExpectAsync<CharacterCreationResultMessage>()).Result);
-            await game.SendAsync(new CharacterSelectionWithRenameMessage { Id = Dofus2Ids.Of(renamed), Name = DatabaseManager.GetCharacterById(recoloured)!.Name });
+            await game.SendAsync(new CharacterSelectionWithRenameMessage { Id = Dofus2Ids.Of(renamed), Name = Dofus2Roster.Get(recoloured)!.Name });
             Assert.Equal((uint)CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS, (uint)(await game.ExpectAsync<CharacterCreationResultMessage>()).Result);
             await game.SendAsync(new CharacterSelectionWithRenameMessage { Id = Dofus2Ids.Of(renamed), Name = name });
             Assert.Equal(name, (await game.ExpectAsync<CharacterSelectedSuccessMessage>()).Infos.Name);
         }
-        Assert.Equal(name, DatabaseManager.GetCharacterById(renamed)!.Name);
+        Assert.Equal(name, Dofus2Roster.Get(renamed)!.Name);
         Assert.Equal(Change.None, Dofus2CharacterChanges.Of(renamed));
 
         var (again, second) = await ToListAsync(account.Login, account.Password);

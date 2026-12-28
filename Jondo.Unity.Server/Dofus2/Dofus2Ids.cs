@@ -6,7 +6,7 @@ namespace Jondo.Unity.Server.Dofus2;
 /// <summary>
 /// The 2.x protocol carries character ids as 32-bit ints, and the server's ids are larger.
 /// Each character seen by a 2.x client gets a small, stable number of its own, kept in
-/// world.db (Dofus2Characters), and every 2.x message uses that number.
+/// dofus2.db (Dofus2Characters), and every 2.x message uses that number.
 /// </summary>
 internal static class Dofus2Ids
 {
@@ -17,7 +17,7 @@ internal static class Dofus2Ids
 
     private static SqliteConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         if (!_tableReady)
         {

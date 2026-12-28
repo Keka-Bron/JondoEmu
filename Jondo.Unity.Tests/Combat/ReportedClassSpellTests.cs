@@ -319,7 +319,7 @@ namespace Jondo.Unity.Tests.Combat
             Assert.True(await MovementDispatch.TryHandleAsync(pipe.Session, new(walk, 1)));
         }
 
-        private static int Neighbour(ICollection<int> floor, int cell, int dx, int dy)
+        private static int Neighbour(IReadOnlySet<int> floor, int cell, int dx, int dy)
         {
             var (x, y) = MapGeometry.CellToPoint(cell);
             int other = MapGeometry.PointToCell(x + dx, y + dy);

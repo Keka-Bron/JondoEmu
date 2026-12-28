@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.World.Fights;
 
 namespace Jondo.Unity.Server.Handlers
@@ -38,7 +38,7 @@ namespace Jondo.Unity.Server.Handlers
     /// </para>
     /// <para>
     /// THE WIRE, read off the client: the mission changed goes as a jdc with the member's standing
-    /// (<see cref="GuildProtocol.Mission"/>), the mission done as a jen, which is the client's
+    /// (<see cref="GuildMissionMessages.Mission"/>), the mission done as a jen, which is the client's
     /// «¡ENCARGO TERMINADO!» notice (fft.beig). The tokens arrive as the contributing capture's do:
     /// the stack (ivj), the «Has conseguido» line (lqn 21 with 32441) and the week (jex).
     /// </para>
@@ -47,9 +47,6 @@ namespace Jondo.Unity.Server.Handlers
     {
         /// <summary>The guild's tokens are an item: the contributing capture's lqn 21 names it.</summary>
         public const int TokenItem = 32441;
-
-        private static Task WriteAsync(GameSession session, byte[] frame)
-            => session.SendAsync(frame);
 
         /// <summary>
         /// A fight is over for the member: what it beat goes to his guild's missions. Only a won
@@ -212,8 +209,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (moved == null) continue;
 
                 var interested = SubscribersOf(guild.Id, now);
-                await WriteAsync(session, ConnectionProtocol.Push(Op.Jdc,
-                    GuildProtocol.BuildMissionChanged(mission, moved.Value.Now, interested.GetValueOrDefault(mission.Slot))));
+                await session.SendAsync(new Game.GuildMissionUpdatedEvent(
+                    GuildMissionMessages.Mission(mission, moved.Value.Now, interested.GetValueOrDefault(mission.Slot))));
                 if (!moved.Value.JustDone) continue;
                 string doneBy = DatabaseManager.GetCharacterById(who)?.Name ?? "";
                 GuildStore.Log(guild.Id, GuildLogProtocol.MissionComplete,
@@ -230,7 +227,7 @@ namespace Jondo.Unity.Server.Handlers
         /// guild (<see cref="GuildActivity.Credit"/>), the week to everybody, and the header when a
         /// milestone gave the guild experience.
         /// </summary>
-        private static async Task RewardAsync(GameSession session, GuildStore.Guild guild, long who,
+        internal static async Task RewardAsync(GameSession session, GuildStore.Guild guild, long who,
                                               GuildMissions.Drawn mission, DateTimeOffset now)
         {
             var data = GuildMissions.MissionOf(mission.MissionId);
@@ -238,7 +235,7 @@ namespace Jondo.Unity.Server.Handlers
             Console.WriteLine($"[Guild] {who} does mission {mission.MissionId} of «{guild.Name}»: " +
                               $"{credited.Tokens} token(s), {credited.Points} activity point(s).");
 
-            await WriteAsync(session, ConnectionProtocol.Push(Op.Jen, GuildProtocol.BuildMissionDone(mission.MissionId)));
+            await session.SendAsync(new Game.GuildMissionNotificationEvent(mission.MissionId));
             if (data != null) await Achievements.CountAsync(session, "NC", data.SuperCategoryId, defer: session.Stream == null);   // «Aspirante de los encargos»
             await GiveTokensAsync(session, credited.Tokens);
             await TellTheWeekAsync(guild, now);
@@ -253,19 +250,19 @@ namespace Jondo.Unity.Server.Handlers
         /// The members interested in each mission of the week, as the subscribers window shows them:
         /// connected or not, their class, level, and whether they have done it.
         /// </summary>
-        public static Dictionary<int, List<GuildProtocol.Subscriber>> SubscribersOf(long guildId, DateTimeOffset now)
+        public static Dictionary<int, List<Game.GuildMissionSubscriber>> SubscribersOf(long guildId, DateTimeOffset now)
         {
-            var found = new Dictionary<int, List<GuildProtocol.Subscriber>>();
+            var found = new Dictionary<int, List<Game.GuildMissionSubscriber>>();
             foreach (var (slot, characters) in GuildMissions.InterestOf(guildId, now))
             {
-                var list = new List<GuildProtocol.Subscriber>();
+                var list = new List<Game.GuildMissionSubscriber>();
                 foreach (long id in characters)
                 {
                     var character = DatabaseManager.GetCharacterById(id);
                     if (character == null) continue;
                     bool done = GuildMissions.StandingsOf(guildId, id, now).TryGetValue(slot, out var standing) && standing.Done;
-                    list.Add(new GuildProtocol.Subscriber(id, character.Name, character.Breed, character.Sex, character.Level,
-                                                          SessionRegistry.FindByCharacter(id) != null, done));
+                    list.Add(new(SessionRegistry.FindByCharacter(id) != null, character.Name, character.Breed,
+                        character.Level, done, SocialStatusMessages.Gender(character.Sex), id));
                 }
                 found[slot] = list;
             }
@@ -284,8 +281,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (session == null) continue;
                 var standing = GuildMissions.StandingsOf(guild.Id, member.CharacterId, now)
                                             .GetValueOrDefault(mission.Slot, GuildMissions.Standing.None);
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jdc,
-                    GuildProtocol.BuildMissionChanged(mission, standing, interested)));
+                await session.SendAsync(new Game.GuildMissionUpdatedEvent(GuildMissionMessages.Mission(mission, standing, interested)));
             }
         }
 
@@ -295,9 +291,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task GiveTokensAsync(GameSession session, int tokens, bool weigh = true)
         {
-            using var context = SessionContext.Push(session);
             if (tokens <= 0) return;
-            if (!await WorkshopHandler.GiveAsync(session.Stream, TokenItem, tokens)) return;
+            if (!await WorkshopHandler.GiveAsync(session, TokenItem, tokens)) return;
             await Achievements.CountAsync(session, "NT", 0, tokens, defer: session.Stream == null);   // «Gremichas obtenidas»
             await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, tokens, TokenItem));
             if (weigh) await InventoryMessages.WeighAsync(session);
@@ -317,8 +312,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (member.CharacterId == except) continue;
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
                 if (session == null) continue;
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jex,
-                    GuildProtocol.BuildWeekChanged(week, cap, GuildActivity.TokensOf(member.CharacterId, now))));
+                await session.SendAsync(new Game.GuildWeeklyActivityUpdatedEvent(
+                    GuildMissionMessages.Activity(week, cap, GuildActivity.TokensOf(member.CharacterId, now))));
             }
         }
     }

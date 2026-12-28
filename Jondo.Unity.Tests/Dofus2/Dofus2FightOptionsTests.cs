@@ -363,7 +363,8 @@ public sealed partial class Dofus2FightOptionsTests(ITestOutputHelper output)
         var join = One<GameFightJoinMessage>(heard);
         Assert.True(join.IsSpectator && join.IsFightStarted);
         Assert.Equal(3, heard.OfType<GameFightShowFighterMessage>().Count());
-        Assert.Single(heard.OfType<GameFightSpectateMessage>());
+        // The first round: the client shows one less than it is told.
+        Assert.Equal(2u, Assert.Single(heard.OfType<GameFightSpectateMessage>()).GameTurn);
         Assert.Single(heard.OfType<GameFightTurnListMessage>());
         Assert.True(Says(await leader.HeardAsync(), 0, 36));
 
@@ -768,12 +769,12 @@ public sealed partial class Dofus2FightOptionsTests(ITestOutputHelper output)
     private static void Swear(Seat seat, int side)
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        Alignments.Set(seat.Player.Character.Id, side + Alignments.Neutral, now);
-        Alignments.SetPvp(seat.Player.Character.Id, true);
-        Alignments.AddHonour(seat.Player.Character.Id, 5000);
+        Dofus2Alignment.Oaths.Set(seat.Player.Character.Id, side + Alignments.Neutral, now);
+        Dofus2Alignment.Oaths.SetPvp(seat.Player.Character.Id, true);
+        Dofus2Alignment.Oaths.AddHonour(seat.Player.Character.Id, 5000);
     }
 
-    private static int HonourOf(Seat seat) => Alignments.Of(seat.Player.Character.Id).Honour;
+    private static int HonourOf(Seat seat) => Dofus2Alignment.Oaths.Of(seat.Player.Character.Id).Honour;
 
     [Fact]
     public async Task Whoever_gives_an_assault_up_settles_nothing_for_who_stays_and_shares_no_victory()

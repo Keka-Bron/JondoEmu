@@ -25,6 +25,9 @@ namespace Jondo.Unity.Server
         public bool EnableTemporisVII { get; set; }
         public bool EnableTemporisVIII { get; set; }
 
+        /// <summary>Optional Sophrie Louth rotation for VIII. Explicit calendar dates take precedence.</summary>
+        public int[] OsatopiaDailyRotation { get; set; } = [];
+
         [JsonIgnore]
         internal int ClientServerId => ServerId > 0
             ? ServerId
@@ -41,6 +44,9 @@ namespace Jondo.Unity.Server
 
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
+
+        /// <summary>Waive door and matchmaking keys for the party, without changing weekly records.</summary>
+        public bool UnlimitedDungeonKeys { get; set; }
 
         /// <summary>Fill player-created dungeon announcements with temporary connected playerbots.</summary>
         public bool EnableLobbyBots { get; set; }

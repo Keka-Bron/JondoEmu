@@ -73,16 +73,17 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public bool Waits => Run is not null;
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
-    public bool Shown { get; init; } = true;
+    public bool Shown { get; internal set; } = true;
 }
 
 /// <summary>A characteristic that has more for as much as somebody has of another one.</summary>
 /// <param name="Share">How much of it, in hundredths.</param>
 /// <param name="Most">No more than this; zero is no limit.</param>
-public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least)
+/// <param name="Every">One for each so many of the other, in place of a share; zero is not so.</param>
+public sealed record StatCopy(Fighter Whose, FighterStat From, FighterStat To, int Share, int Most, int Least, int Every = 0)
 {
     public int Of(FighterStat stat) => stat != To ? 0 : ShareOf(Whose.Stat(From));
 
     internal int ShareOf(int amount) =>
-        Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Blow.TruncatedPercent(amount, Share)));
+        Math.Max(Least, Math.Min(Most > 0 ? Most : int.MaxValue, Every > 0 ? amount / Every : Blow.TruncatedPercent(amount, Share)));
 }

@@ -380,7 +380,7 @@ namespace Jondo.Unity.Server.Managers
             };
             GuildRaidStore.Save(raid);
             GuildStore.Log(raid.GuildId, Network.GuildLogProtocol.RaidDescription,
-                Network.GuildLogProtocol.RaidDescriptionLine(characterId, raid.Note.AuthorName, raid.RaidId, raid.Uuid),
+                Network.GuildLogProtocol.RaidDescriptionLine(characterId, raid.Note.AuthorName, raid.RaidId, raid.Uuid, raid.Note.Text),
                 characterId, raid.Note.AuthorName);
             return true;
         }

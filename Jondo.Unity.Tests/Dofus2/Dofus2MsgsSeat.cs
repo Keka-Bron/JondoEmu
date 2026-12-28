@@ -47,8 +47,7 @@ internal sealed class MsgsSeat : IDisposable
     {
         string name = Letters();
         var start = Dofus2World.StartPosition;
-        long id = DatabaseManager.CreateCharacter(account, Dofus2Settings.CharacterServerId, char.ToUpperInvariant(name[0]) + name[1..],
-            8, 0, 0, [-1, -1, -1, -1, -1], start.MapId, 1, 0, 0, [], start.CellId);
+        long id = Dofus2Roster.Create(account, char.ToUpperInvariant(name[0]) + name[1..], 8, 0, [-1, -1, -1, -1, -1], start);
         Assert.NotEqual(0, id);
         return id;
     }
@@ -56,7 +55,7 @@ internal sealed class MsgsSeat : IDisposable
     /// <summary>In the world on that map (0: where characters start), with nothing left to read.</summary>
     public static async Task<MsgsSeat> ComeAsync(long map = 0, int role = -1, long character = 0, bool enter = true)
     {
-        long account = character > 0 ? DatabaseManager.GetCharacterById(character)!.AccountId : NewAccount(role).Id;
+        long account = character > 0 ? Dofus2Roster.Get(character)!.AccountId : NewAccount(role).Id;
         if (character == 0) character = NewCharacter(account);
         var seat = new MsgsSeat(account, character);
         if (map > 0) (seat.Player.MapId, seat.Player.CellId) = (map, Dofus2Maps.NearestWalkable(map, 300));
@@ -73,7 +72,7 @@ internal sealed class MsgsSeat : IDisposable
         _client.Connect(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
         var connection = new Dofus2Connection(listener.AcceptTcpClient(), "test") { AccountId = account, AccountNickname = $"k{account}" };
         listener.Stop();
-        Player = connection.Player = Dofus2World.Load(connection, DatabaseManager.GetCharacterById(character)!);
+        Player = connection.Player = Dofus2World.Load(connection, Dofus2Roster.Get(character)!);
     }
 
     public async Task EnterAsync()

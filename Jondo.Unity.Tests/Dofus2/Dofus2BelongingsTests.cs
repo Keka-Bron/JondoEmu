@@ -107,7 +107,7 @@ public sealed class Dofus2BelongingsTests
         {
             Player.Connection.Close();
             _client.Dispose();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
             connection.Open();
             foreach (string table in new[] { "Dofus2Items", "Dofus2Shortcuts", "Dofus2Presets", "Dofus2Extras", "Dofus2Progress" })
             {

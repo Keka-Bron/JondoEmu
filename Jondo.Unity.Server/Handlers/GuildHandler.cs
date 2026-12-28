@@ -1,21 +1,17 @@
 ﻿using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Result = Jondo.Unity.Protocol.Game.SocialGroupOperationResult;
+using Invitation = Jondo.Unity.Protocol.Game.SocialGroupInvitationState;
+using ApplicationState = Jondo.Unity.Protocol.Game.SocialApplicationState;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// The guild: creating it, showing it and leaving it. The base the shop, the chest and the raids
-    /// will go on.
-    ///
-    /// Measured in the 12 captures in Gremio/. On creating (jjg) the real server answers with the
-    /// guild you now belong to (jgw), its ranks (jco), its header (jhh) and your member sheet (jgu);
-    /// on opening the window it repeats jco, jgu and jhh; on leaving (jho) it confirms with khj.
-    /// What is not touched yet -- applications, permissions, contributions -- is said so.
+    /// Guild membership, administration, directory, activity and shop operations.
+    /// The packet names in the capture notes refer to the 3.6.10.10 profile.
     /// </summary>
     public static class GuildHandler
     {
@@ -44,15 +40,15 @@ namespace Jondo.Unity.Server.Handlers
         private const int DefaultEmblemBackground = 16744448;
         private const int DefaultEmblemSymbolRgb = 9476018;
 
-        private static async Task WriteAsync(NetworkStream stream, byte[] frame)
-            => await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
         /// <summary>
         /// A refusal in the chat, red and bold, as the dungeon's are: the client has no information
         /// message for a full guild, only its window's own line (Translations 1095155).
         /// </summary>
-        private static Task NoticeAsync(string text)
-            => SessionContext.Current.SendAsync(InfoMessages.Notice($"<color=#FF0000><b>{text}</b></color>"));
+        private static Task NoticeAsync(GameSession recipient, string key)
+        {
+            string text = CommandTexts.Get(recipient.State.Language, key);
+            return recipient.SendAsync(InfoMessages.Notice($"<color=#FF0000><b>{text}</b></color>"));
+        }
 
         /// <summary>
         /// The temple's altar: it has been pressed, and the founding editor is opened for the player.
@@ -75,17 +71,14 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task CreateAsync(GameSession session, Game.GuildCreationValidRequest request)
         {
-            using var context = SessionContext.Push(session);
-            var stream = session.Stream!;
             string name = request.Name;
             var emblem = request.Emblem ?? new Game.SocialEmblem(0, 0, 0, 0);
 
             // The editor's «both» mode of a potion sends the founding's own jjg (fgc builds it for
             // dml as for dln): with a potion in use it is the guild's new name and emblem.
-            if (_potions.ContainsKey(SessionContext.State.CharacterId))
+            if (_potions.ContainsKey(session.CharacterId))
             {
-                await ModifyAsync(stream, name, [emblem.SymbolShapeId, emblem.BackgroundShapeId,
-                    emblem.BackgroundColor, emblem.SymbolColor]);
+                await ModifyAsync(session, name, emblem);
                 return;
             }
 
@@ -96,14 +89,14 @@ namespace Jondo.Unity.Server.Handlers
                 // The editor is told no in the capture's own jhq, its f1 the reason: the client's
                 // guild frame (fft) words each with its own text and leaves the editor open.
                 Console.WriteLine($"[Guild] Founding of «{name}» rejected: {fallo}.");
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jhq, BuildResult(fallo switch
+                await session.SendAsync(new Game.GuildCreationResultEvent(fallo switch
                 {
-                    "guild.create.invalidname" => ResultInvalidName,
-                    "guild.create.hasguild" => ResultAlreadyInGuild,
-                    "guild.create.exists" => ResultNameUsed,
-                    "guild.create.nogem" => ResultRequirementUnmet,
-                    _ => ResultUnknownFail,
-                })));
+                    "guild.create.invalidname" => Result.SocialGroupErrorNameInvalid,
+                    "guild.create.hasguild" => Result.SocialGroupErrorAlreadyInGroup,
+                    "guild.create.exists" => Result.SocialGroupErrorNameAlreadyExists,
+                    "guild.create.nogem" => Result.SocialGroupErrorRequirementUnmet,
+                    _ => Result.SocialGroupErrorUnknown,
+                }));
             }
         }
 
@@ -129,16 +122,7 @@ namespace Jondo.Unity.Server.Handlers
         public const int EmblemChanged = 382;
         public const int NameChanged = 383;
 
-        /// <summary>
-        /// The founding's and the modification's result (jhq f1), read off the client's switch on
-        /// it (fft, its jump table): 0 done, 1 «ui.guild.invalidName», 2 «ui.guild.alreadyInGuild»,
-        /// 3 «ui.guild.alreadyUsedName», 6 «ui.social.requirementUnmet», 7
-        /// «ui.guild.emblemAlreadyExists», 10 «ui.common.unknownFail», 11 «ui.social.guildOnCooldown».
-        /// </summary>
-        public const int ResultOk = 0, ResultInvalidName = 1, ResultAlreadyInGuild = 2, ResultNameUsed = 3,
-                         ResultRequirementUnmet = 6, ResultUnknownFail = 10;
-
-        public static byte[] BuildResult(int result) => Pb.New().VarIfNotZero(1, result).Build();
+        private const int GuildEmote = 97;
 
         /// <summary>The potion the leader is changing his guild with, until the editor answers.</summary>
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, (long Uid, bool Name, bool Emblem)> _potions = new();
@@ -150,7 +134,7 @@ namespace Jondo.Unity.Server.Handlers
         /// OpenSocialGroupCreator(modifyName, modifyEmblem). The potion goes only once the change
         /// is made. False if the item is not one of them.
         /// </summary>
-        public static async Task<bool> TryUsePotionAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUsePotionAsync(GameSession owner, Equipment.Item item)
         {
             bool name = false, emblem = false;
             foreach (var effect in DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template)))
@@ -160,56 +144,30 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (!name && !emblem) return false;
 
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             if (GuildStore.GuildOf(who) == null)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(NeedsGuild));
+                await owner.SendAsync(InfoMessages.Error(NeedsGuild));
                 return true;
             }
             if (GuildStore.RankOf(who) != GuildStore.RankLeader)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(NoGuildRights));
+                await owner.SendAsync(InfoMessages.Error(NoGuildRights));
                 return true;
             }
 
             _potions[who] = (item.Uid, name, emblem);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jje,
-                Pb.New().VarIfNotZero(1, emblem ? 1 : 0).VarIfNotZero(3, name ? 1 : 0).Build()));
+            await owner.SendAsync(new Game.GuildModificationStartedEvent(emblem, name));
             return true;
         }
 
         /// <summary>The new name (jhv): f1 the name.</summary>
-        public static async Task RenameAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] jhv = ConnectionProtocol.ReadPayload(frame, Op.Jhv);
-            if (jhv == null) return;
-            var field = ProtoMessage.Parse(jhv).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            await ModifyAsync(stream, field == null ? "" : System.Text.Encoding.UTF8.GetString(field.BytesValue), null);
-        }
+        public static Task RenameAsync(GameSession owner, Game.GuildModificationNameValidRequest request)
+            => ModifyAsync(owner, request.Name, null);
 
         /// <summary>The new emblem (jhz): f1 the lld, as the founding's jjg carries it.</summary>
-        public static async Task ReEmblemAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] jhz = ConnectionProtocol.ReadPayload(frame, Op.Jhz);
-            if (jhz == null) return;
-            var lld = ProtoMessage.Parse(jhz).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            await ModifyAsync(stream, null, ReadEmblem(lld?.BytesValue ?? System.Array.Empty<byte>()));
-        }
-
-        /// <summary>The lld's symbol (f1), symbol colour (f2), background (f3) and symbol RGB (f5).</summary>
-        private static int[] ReadEmblem(byte[] lld)
-        {
-            var emblem = new int[4];
-            foreach (var e in ProtoMessage.Parse(lld).Fields)
-            {
-                if (e.WireType != 0) continue;
-                if (e.FieldNumber == 1) emblem[0] = (int)e.VarIntValue;
-                else if (e.FieldNumber == 2) emblem[1] = (int)e.VarIntValue;
-                else if (e.FieldNumber == 3) emblem[2] = (int)e.VarIntValue;
-                else if (e.FieldNumber == 5) emblem[3] = (int)e.VarIntValue;
-            }
-            return emblem;
-        }
+        public static Task ReEmblemAsync(GameSession owner, Game.GuildModificationEmblemValidRequest request)
+            => request.Emblem == null ? Task.CompletedTask : ModifyAsync(owner, null, request.Emblem);
 
         /// <summary>
         /// The modification, checked as founding is and against the potion in use: a name needs the
@@ -217,32 +175,34 @@ namespace Jondo.Unity.Server.Handlers
         /// (jhq, which closes it), and every member connected gets the guild anew -- belonging, the
         /// header, his character redrawn -- with «El nombre / El emblema de tu gremio ha sido modificado».
         /// </summary>
-        private static async Task ModifyAsync(NetworkStream stream, string name, int[] emblem)
+        private static async Task ModifyAsync(GameSession owner, string? name, Game.SocialEmblem? emblem)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = GuildStore.GuildOf(who);
             if (guild == null || !_potions.TryGetValue(who, out var potion)) return;
 
-            int result = ResultOk;
+            var result = Result.SocialGroupOperationOk;
             if (name != null)
             {
                 name = name.Trim();
                 var byName = GuildStore.ByName(name);
-                if (!potion.Name || GuildStore.RankOf(who) != GuildStore.RankLeader) result = ResultRequirementUnmet;
-                else if (!IsValidGuildName(name)) result = ResultInvalidName;
-                else if (byName != null && byName.Id != guild.Id) result = ResultNameUsed;
+                if (!potion.Name || GuildStore.RankOf(who) != GuildStore.RankLeader) result = Result.SocialGroupErrorRequirementUnmet;
+                else if (!IsValidGuildName(name)) result = Result.SocialGroupErrorNameInvalid;
+                else if (byName != null && byName.Id != guild.Id) result = Result.SocialGroupErrorNameAlreadyExists;
             }
-            if (result == ResultOk && emblem != null
+            if (result == Result.SocialGroupOperationOk && emblem != null
                 && (!potion.Emblem || GuildStore.RankOf(who) != GuildStore.RankLeader))
-                result = ResultRequirementUnmet;
-            if (result == ResultOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid)) result = ResultRequirementUnmet;
+                result = Result.SocialGroupErrorRequirementUnmet;
+            if (result == Result.SocialGroupOperationOk && !await ItemUseHandler.SpendOneAsync(owner, potion.Uid))
+                result = Result.SocialGroupErrorRequirementUnmet;
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhq, BuildResult(result)));
-            if (result != ResultOk) return;
+            await owner.SendAsync(new Game.GuildCreationResultEvent(result));
+            if (result != Result.SocialGroupOperationOk) return;
 
             _potions.TryRemove(who, out _);
             if (name != null) guild = GuildStore.Rename(guild.Id, name);
-            if (emblem != null) guild = GuildStore.SetEmblem(guild.Id, emblem[0], emblem[1], emblem[2], emblem[3]);
+            if (emblem != null) guild = GuildStore.SetEmblem(guild.Id, emblem.SymbolShapeId, emblem.BackgroundShapeId,
+                emblem.BackgroundColor, emblem.SymbolColor);
 
             var members = GuildStore.Members(guild.Id);
             var header = GuildStateService.Live.Header(guild, members.Count);
@@ -250,13 +210,13 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var member in members)
             {
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session?.Stream == null) continue;
+                if (session == null) continue;
                 await session.SendAsync(GuildStateService.Live.Membership(guild, member.Rank, member.CharacterId));
                 await session.SendAsync(header);
                 await session.SendAsync(said);
-                await RedrawAsync(member.CharacterId == who ? stream : null, member.CharacterId);
+                await RedrawAsync(member.CharacterId);
             }
-            Console.WriteLine($"[Guild] «{guild.Name}» changed by {SessionContext.State.CharacterName}.");
+            Console.WriteLine($"[Guild] «{guild.Name}» changed by {owner.State.CharacterName}.");
         }
 
         /// <summary>
@@ -274,17 +234,12 @@ namespace Jondo.Unity.Server.Handlers
         /// <remarks>
         /// What goes out after the jjg, in the capture's order: ium (the guildalogem leaving), jjs, jhq,
         /// jco, jgw, khi, jgu, jhh and a jsn that redraws the founder with the guild's name under his.
-        /// The ium and the iun of the pods that follows it are sent by Equipment.TakeAsync, which is what
-        /// removes the item; the khi, with its meaningless 97, is not sent.
-        ///
-        /// The guildalogem is spent LAST, once everything else has happened: a founding that fails over
-        /// the name cannot leave the player without the stone.
+        /// After the name checks, Equipment.TakeAsync sends the deletion and the weight update.
+        /// The guild emote (97) follows the join event.
         /// </remarks>
         private static async Task<string> FoundAsync(GameSession session, string name,
                                                       int symbol, int symbolColor, int background, int symbolRgb)
         {
-            using var context = SessionContext.Push(session);
-            var stream = session.Stream!;
             long founderCharacterId = session.CharacterId;
             if (founderCharacterId == 0) return "guild.create.nocharacter";
             if (GuildStore.GuildOf(founderCharacterId) != null) return "guild.create.hasguild";
@@ -299,17 +254,16 @@ namespace Jondo.Unity.Server.Handlers
 
             // jjs, jhq, jco, jgw, khi, jgu, jhh: the capture's order.
             await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildHousesEvent([]));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhq, System.Array.Empty<byte>()));
+            await session.SendAsync(new Game.GuildCreationResultEvent(Result.SocialGroupOperationOk));
             await GuildRankService.Live.SendAsync(session, guild.Id);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jgw,
-                GuildProtocol.BuildGuildJoined(guild, GuildStore.RankOf(founderCharacterId))));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Khi, GuildProtocol.BuildGoneNotice()));
+            await session.SendAsync(new Game.GuildJoinedEvent(GuildStore.RankOf(founderCharacterId), GuildStateMessages.Information(guild)));
+            await session.SendAsync(new Game.EmoteAddedEvent(GuildEmote));
             var members = GuildStore.Members(guild.Id);
             await session.SendAsync(GuildRosterMessages.Live.Snapshot(members));
             await session.SendAsync(GuildStateService.Live.Header(guild, members.Count));
-            await RedrawAsync(stream, founderCharacterId);
+            await RedrawAsync(founderCharacterId);
 
-            Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} founds «{name}» " +
+            Console.WriteLine($"[Guild] {session.State.CharacterName} founds «{name}» " +
                               "and spends their guildalogem.");
             return null;
         }
@@ -352,14 +306,13 @@ namespace Jondo.Unity.Server.Handlers
 
             // The guild's own ranks: a member of a rank of its own is looked up among them.
             await GuildRankService.Live.SendAsync(session, guild.Id);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jgw,
-                GuildProtocol.BuildGuildJoined(guild, rank)));
+            await session.SendAsync(new Game.GuildJoinedEvent(rank, GuildStateMessages.Information(guild)));
             await session.SendAsync(GuildRosterMessages.Live.Snapshot(members));
             await session.SendAsync(GuildStateService.Live.Header(guild, members.Count));
 
             // And its notices, written or not written.
             if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.MessageOfTheDay) is { } motd)
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jhk, GuildProtocol.BuildMessageOfTheDay(motd)));
+                await session.SendAsync(new Game.GuildMotdEvent(Notice(motd)));
             if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
                 await session.SendAsync(BulletinMessage(bulletin));
         }
@@ -394,77 +347,38 @@ namespace Jondo.Unity.Server.Handlers
         /// The message of the day written (jjd: f1 the text, GuildUI.RequestSetMessageOfTheDay):
         /// kept, and every member on line told (jhk).
         /// </summary>
-        public static async Task SetMessageOfTheDayAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] jjd = ConnectionProtocol.ReadPayload(frame, Op.Jjd);
-            await SetNoticeAsync(jjd, GuildStore.NoticeKind.MessageOfTheDay, MessageOfTheDayRight,
-                                 notice => ConnectionProtocol.Push(Op.Jhk, GuildProtocol.BuildMessageOfTheDay(notice)));
-        }
+        public static Task SetMessageOfTheDayAsync(GameSession owner, Game.GuildMotdSetRequest request)
+            => SetNoticeAsync(owner, request.Content, GuildStore.NoticeKind.MessageOfTheDay, MessageOfTheDayRight);
 
         /// <summary>The logbook's bulletin written (jik: f1 the text, GuildLogBook.OnValidBulletin): kept, and told (jjf).</summary>
-        public static async Task SetBulletinAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] jik = ConnectionProtocol.ReadPayload(frame, Op.Jik);
-            await SetNoticeAsync(jik, GuildStore.NoticeKind.Bulletin, BulletinRight,
-                                 notice => SessionContext.Current.Encode(BulletinMessage(notice)));
-        }
+        public static Task SetBulletinAsync(GameSession owner, Game.GuildBulletinSetRequest request)
+            => SetNoticeAsync(owner, request.Content, GuildStore.NoticeKind.Bulletin, BulletinRight);
 
-        internal static Jondo.Unity.Protocol.Game.GuildBulletinEvent BulletinMessage(GuildStore.Notice notice)
-            => new(new(notice.Text, notice.WhenMs / 1000, notice.AuthorName, notice.AuthorId));
+        internal static Game.GuildBulletinEvent BulletinMessage(GuildStore.Notice notice)
+            => new(Notice(notice));
 
-        public static async Task SetBulletinAsync(GameSession session, Jondo.Unity.Protocol.Game.GuildBulletinSetRequest request)
-        {
-            using var actor = SessionContext.Push(session);
-            await SetNoticeTextAsync(request.Content, GuildStore.NoticeKind.Bulletin, BulletinRight,
-                notice => session.Encode(BulletinMessage(notice)));
-        }
+        internal static Game.SocialNoticeInformation Notice(GuildStore.Notice notice)
+            => new(notice.Text, notice.WhenMs / 1000, notice.AuthorName, notice.AuthorId);
 
-        private static async Task SetNoticeAsync(byte[] request, GuildStore.NoticeKind kind, int right, Func<GuildStore.Notice, byte[]> frameOf)
+        private static async Task SetNoticeAsync(GameSession owner, string written, GuildStore.NoticeKind kind, int right)
         {
-            if (request == null) return;
-            var text = ProtoMessage.Parse(request).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            string written = text == null ? "" : System.Text.Encoding.UTF8.GetString(text.BytesValue);
-            await SetNoticeTextAsync(written, kind, right, frameOf);
-        }
-
-        private static async Task SetNoticeTextAsync(string written, GuildStore.NoticeKind kind, int right, Func<GuildStore.Notice, byte[]> frameOf)
-        {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
             if (GuildStore.RankOf(who) != GuildStore.RankLeader && !GuildStore.HasRight(who, right)) return;
-            var notice = GuildStore.SetNotice(guild.Id, kind, written, who, SessionContext.State.CharacterName);
-            await TellEveryoneAsync(guild, frameOf(notice));
+            var notice = GuildStore.SetNotice(guild.Id, kind, written, who, owner.State.CharacterName);
+            await TellEveryoneAsync(guild, kind == GuildStore.NoticeKind.Bulletin
+                ? BulletinMessage(notice) : new Game.GuildMotdEvent(Notice(notice)));
             Console.WriteLine($"[Guild] «{guild.Name}»'s {(kind == GuildStore.NoticeKind.Bulletin ? "bulletin" : "message of the day")} written by {notice.AuthorName}.");
-        }
-
-        /// <summary>The members as their lists carry them: name, level, breed, points, whether on line.</summary>
-        private static List<GuildProtocol.MemberRow> MemberRows(List<GuildStore.Member> members)
-        {
-            var rows = new List<GuildProtocol.MemberRow>();
-            foreach (var member in members)
-            {
-                var character = DatabaseManager.GetCharacterById(member.CharacterId);
-                if (character == null) continue;
-                rows.Add(new GuildProtocol.MemberRow(member, character.Name, character.Level, character.AccountId,
-                                                     character.Breed, Achievements.PointsOf(member.CharacterId),
-                                                     GuildStore.ContributedBy(member.CharacterId),
-                                                     SessionRegistry.IsOnline(member.CharacterId)));
-            }
-            return rows;
         }
 
         /// <summary>
         /// A guild's card (jhp: f1 the guild), asked from a chat link or the friends list: its
         /// members, its founding and the guild as the directory lists it (jie), which opens it.
         /// </summary>
-        public static async Task ShowGuildAsync(NetworkStream stream, byte[] frame)
+        public static async Task ShowGuildAsync(GameSession owner, Game.GuildCardRequest request)
         {
-            byte[] jhp = ConnectionProtocol.ReadPayload(frame, Op.Jhp);
-            if (jhp == null) return;
-            long id = 0;
-            foreach (var field in ProtoMessage.Parse(jhp).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) id = field.VarIntValue;
+            int id = request.GuildId;
             var guild = id == 0 ? null : GuildStore.ById(id);
             if (guild == null) return;
 
@@ -473,25 +387,23 @@ namespace Jondo.Unity.Server.Handlers
                                                    System.Globalization.DateTimeStyles.AssumeUniversal, out var when)
                 ? when.ToUnixTimeSeconds() : 0;
             var ranks = GuildStore.Ranks(guild.Id);
-            var shown = MemberRows(members).Select(row => (row, ranks.FirstOrDefault(r => r.Id == row.Member.Rank)));
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jie,
-                GuildProtocol.BuildGuildCard(DirectoryEntryOf(guild, members.Count), shown, founded),
-                ConnectionProtocol.RequestId(frame)));
+            var shown = new List<Game.Character>();
+            foreach (var member in members)
+            {
+                var character = DatabaseManager.GetCharacterById(member.CharacterId);
+                if (character != null) shown.Add(GuildDirectoryMessages.CardMember(member.CharacterId, character.Name,
+                    character.Level, ranks.FirstOrDefault(r => r.Id == member.Rank)));
+            }
+            await owner.SendAsync(new Game.GuildCardEvent(shown, checked((int)founded), DirectoryEntryOf(guild, members.Count)));
         }
 
         /// <summary>A guild as the directory lists it: its sheet, its leader and how many they are.</summary>
-        private static GuildProtocol.DirectoryEntry DirectoryEntryOf(GuildStore.Guild guild, int members)
+        private static Game.GuildInformation DirectoryEntryOf(GuildStore.Guild guild, int members)
         {
             var leader = GuildStore.LeaderOf(guild.Id);
             var leaderCharacter = leader == null ? null : DatabaseManager.GetCharacterById(leader.CharacterId);
-            return new GuildProtocol.DirectoryEntry
-            {
-                Guild = guild,
-                Profile = GuildStore.ProfileOf(guild.Id),
-                LeaderId = leader?.CharacterId ?? 0,
-                LeaderName = leaderCharacter?.Name ?? "",
-                Members = members,
-            };
+            var profile = GuildDirectoryMessages.Profile(guild, GuildStore.ProfileOf(guild.Id), leaderCharacter?.Name ?? "");
+            return GuildDirectoryMessages.Entry(guild, leader?.CharacterId ?? 0, profile, members);
         }
 
         /// <summary>The guild window opening (jlk): the chest's tabs (ivl).</summary>
@@ -502,24 +414,21 @@ namespace Jondo.Unity.Server.Handlers
         /// the jml and jmf the jlx; the jii is never answered anywhere (26 of 28). The header went
         /// out with the jlk, ahead of the window that shows it, and its experience bar read 0 / 0.
         /// </remarks>
-        public static async Task OpenWindowAsync(NetworkStream stream)
+        public static async Task OpenWindowAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Ivl,
-                StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(guild.Id))));
+            await owner.SendAsync(GuildChestHandler.Tabs(guild.Id));
         }
 
         /// <summary>
         /// The members (jml {f1: true}): one full-list replacement. The jml of the perks tab and of
         /// closing the window come empty, and the capture answers them nothing.
         /// </summary>
-        public static async Task MembersAsync(GameSession session, byte[] frame)
+        public static async Task MembersAsync(GameSession session, Game.GuildApplicationListenRequest request)
         {
-            using var context = SessionContext.Push(session);
-            byte[] jml = ConnectionProtocol.ReadPayload(frame, Op.Jml);
-            if (jml == null || FieldValue(jml, 1) == 0) return;
+            if (!request.Listen) return;
 
             long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
@@ -528,30 +437,22 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// A tab whose contents this server does not keep -- the perks, the raids, the paged
-        /// list, the collectors' -- answered as the captures answer it for a guild that has none:
-        /// its empty message, on root 3 with the request's id.
-        /// </summary>
-        public static async Task EmptyTabAsync(NetworkStream stream, byte[] frame, string answer, int field)
-            => await WriteAsync(stream, ConnectionProtocol.Answer(answer, GuildProtocol.BuildEmptyTab(field),
-                                                                  ConnectionProtocol.RequestId(frame)));
-
-        /// <summary>
         /// The missions' ranks and categories (jgr → jgq): the preferences the tier's choice carried
         /// (jet f4), the waiting ones when a change waits for next week -- what the client's
         /// GuildMissionRanksAndCategoriesOption shows. Outside a guild, the empty answer.
         /// </summary>
-        public static async Task MissionPreferencesAsync(NetworkStream stream, byte[] frame)
+        public static async Task MissionPreferencesAsync(GameSession owner, int uid)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            byte[] answer = GuildProtocol.BuildEmptyTab(1);
+            Game.GuildMissionPreferencesResponseCase answer = new Game.GuildMissionPreferencesResponseCaseError(new());
             if (guild != null)
             {
                 var week = GuildActivity.Of(guild.Id, DateTimeOffset.UtcNow);
-                answer = GuildProtocol.BuildMissionPreferences(week.NextPreferences ?? week.Preferences);
+                answer = new Game.GuildMissionPreferencesResponseCaseSuccess(new(
+                    GuildMissionMessages.Preferences(week.NextPreferences ?? week.Preferences)));
             }
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jgq, answer, ConnectionProtocol.RequestId(frame)));
+            await owner.SendAsync(new Game.GuildMissionPreferencesResponse(answer), uid);
         }
 
         /// <summary>
@@ -559,62 +460,34 @@ namespace Jondo.Unity.Server.Handlers
         /// client's GuildWeeklyActivityRewardsUi draws as its first tile and warns about at 100. The
         /// capture asked it with tokens just earned and got "0a00": the tokens go to the bag at once.
         /// </summary>
-        public static async Task WeeklyRewardsAsync(NetworkStream stream, byte[] frame)
+        public static async Task WeeklyRewardsAsync(GameSession owner, int uid)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             int waiting = who == 0 ? 0 : GuildActivity.AcknowledgmentsOf(who);
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jfz, GuildProtocol.BuildWeeklyRewards(waiting),
-                                                               ConnectionProtocol.RequestId(frame)));
+            await owner.SendAsync(new Game.GuildWeeklyRewardsResponse(new(waiting)), uid);
         }
 
         /// <summary>
         /// «Recuperar» in the weekly rewards window (jfy): the acknowledgments waiting go to the bag
         /// as their item, with the «Has conseguido» line, and the window is told it is empty (jfz).
         /// </summary>
-        public static async Task CollectWeeklyRewardsAsync(NetworkStream stream, byte[] frame)
+        public static async Task CollectWeeklyRewardsAsync(GameSession owner, int uid)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             int waiting = who == 0 ? 0 : GuildActivity.AcknowledgmentsOf(who);
-            if (waiting > 0 && await WorkshopHandler.GiveAsync(stream, GuildActivity.AcknowledgmentItem, waiting))
+            if (waiting > 0 && await WorkshopHandler.GiveAsync(owner, GuildActivity.AcknowledgmentItem, waiting))
             {
                 GuildActivity.TakeAcknowledgments(who, waiting);
-                await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, waiting, GuildActivity.AcknowledgmentItem));
-                await ItemUseHandler.WeighAsync(stream);
-                Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} collects {waiting} guild acknowledgments.");
+                await owner.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, waiting, GuildActivity.AcknowledgmentItem));
+                await InventoryMessages.WeighAsync(owner);
+                Console.WriteLine($"[Guild] {owner.State.CharacterName} collects {waiting} guild acknowledgments.");
             }
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jfz,
-                GuildProtocol.BuildWeeklyRewards(who == 0 ? 0 : GuildActivity.AcknowledgmentsOf(who)),
-                ConnectionProtocol.RequestId(frame)));
+            await WeeklyRewardsAsync(owner, uid);
         }
 
         /// <summary>When the week starts again (jew → jez), on root 3 with the request's id.</summary>
         public static Task WeeklyResetAsync(GameSession session, int uid)
             => session.SendAsync(GuildProtocol.BuildWeeklyReset(DateTime.UtcNow), uid);
-
-        /// <summary>The f2 of the jiy that asks for the directory sheet.</summary>
-        public const int ProfileTab = 4;
-
-        /// <summary>Version-independent guild tabs; modern profiles never enter the legacy alias router.</summary>
-        public static async Task InformationAsync(GameSession session, Jondo.Unity.Protocol.Game.GuildInformationRequest request)
-        {
-            var guild = GuildStore.GuildOf(session.CharacterId);
-            if (guild == null) return;
-            switch (request.InformationType)
-            {
-                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoGeneral:
-                    await GuildStateService.Live.SendHeaderAsync(session, guild);
-                    await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(GuildStore.ContributionsLeft(session.CharacterId)));
-                    if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
-                        await session.SendAsync(BulletinMessage(bulletin));
-                    break;
-                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoMembers:
-                    await session.SendAsync(GuildRosterMessages.Live.Snapshot(GuildStore.Members(guild.Id)));
-                    break;
-                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoHouses:
-                    await HouseHandler.SendGuildHousesAsync(session);
-                    break;
-            }
-        }
 
         /// <summary>
         /// A tab of the window (jiy). With f2 = 4 the directory sheet (jci) is answered, which is the
@@ -622,39 +495,40 @@ namespace Jondo.Unity.Server.Handlers
         /// without f2, the header (jhh) and the remaining contributions (jla), the two the opening
         /// burst's captures have between the jfp's jff and the jml's jgu.
         /// </summary>
-        public static async Task TabAsync(GameSession session, byte[] frame)
+        public static async Task TabAsync(GameSession session, Game.GuildInformationRequest request)
         {
-            using var context = SessionContext.Push(session);
-            byte[] jiy = ConnectionProtocol.ReadPayload(frame, Op.Jiy);
-            if (jiy == null) return;
-
-            long tab = 0;
-            foreach (var field in ProtoMessage.Parse(jiy).Fields)
-            {
-                if (field.FieldNumber == 2 && field.WireType == 0) tab = field.VarIntValue;
-            }
-
             long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
 
-            if (tab == ProfileTab)
+            switch (request.InformationType)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jci, ProfileOf(guild)));
-            }
-            else if (tab == 0)
-            {
-                await GuildStateService.Live.SendHeaderAsync(session, guild);
-                await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(GuildStore.ContributionsLeft(who)));
+                // The 3.6 opening capture asks for the profile using the value labelled InfoHouses.
+                case Game.GuildInformationType.InfoHouses when GameNodeProxy.UsesLegacyRouting:
+                case Game.GuildInformationType.InfoRecruitment:
+                    await session.SendAsync(ProfileOf(guild));
+                    break;
+                case Game.GuildInformationType.InfoGeneral:
+                    await GuildStateService.Live.SendHeaderAsync(session, guild);
+                    await session.SendAsync(new Game.GuildContributionLeftEvent(GuildStore.ContributionsLeft(who)));
+                    if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
+                        await session.SendAsync(BulletinMessage(bulletin));
+                    break;
+                case Game.GuildInformationType.InfoMembers when !GameNodeProxy.UsesLegacyRouting:
+                    await session.SendAsync(GuildRosterMessages.Live.Snapshot(GuildStore.Members(guild.Id)));
+                    break;
+                case Game.GuildInformationType.InfoHouses:
+                    await HouseHandler.SendGuildHousesAsync(session);
+                    break;
             }
         }
 
         /// <summary>A guild's directory sheet, with its leader's name in it.</summary>
-        private static byte[] ProfileOf(GuildStore.Guild guild)
+        private static Game.GuildRecruitmentEvent ProfileOf(GuildStore.Guild guild)
         {
             var leader = GuildStore.LeaderOf(guild.Id);
             string leaderName = leader == null ? "" : DatabaseManager.GetCharacterById(leader.CharacterId)?.Name ?? "";
-            return GuildProtocol.BuildProfile(guild, GuildStore.ProfileOf(guild.Id), leaderName);
+            return new(GuildDirectoryMessages.Profile(guild, GuildStore.ProfileOf(guild.Id), leaderName));
         }
 
         /// <summary>The opening's jfp: the guild's week (jff), its tier or none.</summary>
@@ -662,16 +536,14 @@ namespace Jondo.Unity.Server.Handlers
         /// As an answer, root 3 with the request's id, as in all eight captured: it went out as a
         /// push, and the window waits for its answer before asking for the members.
         /// </remarks>
-        public static async Task WeekAsync(NetworkStream stream, byte[] frame)
+        public static async Task WeekAsync(GameSession owner, int uid)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
             var now = DateTimeOffset.UtcNow;
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jff,
-                GuildProtocol.BuildWeek(GuildActivity.Of(guild.Id, now), GuildActivity.TokenCapOf(guild),
-                                        GuildActivity.TokensOf(who, now)),
-                ConnectionProtocol.RequestId(frame)));
+            await owner.SendAsync(GuildMissionMessages.Week(GuildActivity.Of(guild.Id, now),
+                GuildActivity.TokenCapOf(guild), GuildActivity.TokensOf(who, now)), uid);
         }
 
         /// <summary>
@@ -702,25 +574,24 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Guild] «{guild.Name}» chooses activity tier {tier}" +
                                   (week.PendingActivityId != 0 ? " for next week." : "."));
-                LogWeekChoice(guild, was, week, preferences);
+                LogWeekChoice(session, guild, was, week, preferences);
             }
             week ??= GuildActivity.Of(guild.Id, now);
             if (!week.HasActivity) return;
 
-            await session.SendAsync(ConnectionProtocol.Answer(Op.Jdb,
-                GuildProtocol.BuildTierChosen(week, GuildActivity.TokenCapOf(guild), GuildActivity.TokensOf(who, now),
-                                              GuildMissions.Of(guild.Id, now), GuildMissions.StandingsOf(guild.Id, who, now),
-                                              GuildMissionWatcher.SubscribersOf(guild.Id, now)), uid));
+            await session.SendAsync(GuildMissionMessages.Tier(week, GuildActivity.TokenCapOf(guild),
+                GuildActivity.TokensOf(who, now), Pool(guild.Id, who, now)), uid);
         }
 
         /// <summary>
         /// A week's choice in the journal: next week's tier when it changed, the missions'
         /// configuration when it did (a guild's first choice is neither).
         /// </summary>
-        private static void LogWeekChoice(GuildStore.Guild guild, GuildActivity.Week was, GuildActivity.Week week, byte[] preferences)
+        private static void LogWeekChoice(GameSession actor, GuildStore.Guild guild, GuildActivity.Week was,
+                                          GuildActivity.Week week, byte[] preferences)
         {
-            long who = SessionContext.State.CharacterId;
-            string name = SessionContext.State.CharacterName;
+            long who = actor.CharacterId;
+            string name = actor.State.CharacterName;
             if (week.PendingActivityId != 0 && week.PendingActivityId != was.PendingActivityId)
                 GuildStore.Log(guild.Id, GuildLogProtocol.NextWeekly,
                     GuildLogProtocol.NextWeeklyLine(who, name, week.PendingActivityId), who, name);
@@ -737,16 +608,12 @@ namespace Jondo.Unity.Server.Handlers
         /// the week (jex), whose f5 the window shows as next week's tier; the other members on line
         /// are told the week too.
         /// </summary>
-        public static async Task SaveTierAsync(NetworkStream stream, byte[] frame)
+        public static async Task SaveTierAsync(GameSession owner, Game.GuildNextWeeklyActivityRequest request)
         {
-            byte[] jey = ConnectionProtocol.ReadPayload(frame, Op.Jey);
-            long who = SessionContext.State.CharacterId;
-            var guild = jey == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = owner.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-
-            int tier = 0;
-            foreach (var field in ProtoMessage.Parse(jey).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) tier = (int)field.VarIntValue;
+            int tier = request.ActivityId;
 
             var now = DateTimeOffset.UtcNow;
             var was = GuildActivity.Of(guild.Id, now);
@@ -758,12 +625,11 @@ namespace Jondo.Unity.Server.Handlers
             if (week != null)
             {
                 Console.WriteLine($"[Guild] «{guild.Name}» saves activity tier {tier} for next week.");
-                LogWeekChoice(guild, was, week, preferences);
+                LogWeekChoice(owner, guild, was, week, preferences);
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jex,
-                GuildProtocol.BuildWeekChanged(week ?? was, GuildActivity.TokenCapOf(guild), GuildActivity.TokensOf(who, now)),
-                ConnectionProtocol.RequestId(frame)));
+            await owner.SendAsync(new Game.GuildWeeklyActivityUpdatedEvent(GuildMissionMessages.Activity(
+                week ?? was, GuildActivity.TokenCapOf(guild), GuildActivity.TokensOf(who, now))));
             if (week != null && week.PendingActivityId != was.PendingActivityId)
                 await GuildMissionWatcher.TellTheWeekAsync(guild, now, except: who);
         }
@@ -774,16 +640,12 @@ namespace Jondo.Unity.Server.Handlers
         /// from next week, as the tier does, the tier left as it stands. Answered with jgl: f2 { the
         /// preferences as saved }, or f1 {} when they were not.
         /// </summary>
-        public static async Task SaveMissionPreferencesAsync(NetworkStream stream, byte[] frame)
+        public static async Task SaveMissionPreferencesAsync(GameSession owner, Game.GuildMissionPreferencesUpdateRequest request, int uid)
         {
-            byte[] jgg = ConnectionProtocol.ReadPayload(frame, Op.Jgg);
-            long who = SessionContext.State.CharacterId;
-            var guild = jgg == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = owner.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-
-            byte[] preferences = Array.Empty<byte>();
-            foreach (var field in ProtoMessage.Parse(jgg).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 2) preferences = field.BytesValue ?? Array.Empty<byte>();
+            byte[] preferences = GuildProtocol.StoredPreferences(request.Preferences);
 
             var now = DateTimeOffset.UtcNow;
             var was = GuildActivity.Of(guild.Id, now);
@@ -793,13 +655,13 @@ namespace Jondo.Unity.Server.Handlers
             if (week != null)
             {
                 Console.WriteLine($"[Guild] «{guild.Name}» saves its missions' ranks and categories for next week.");
-                LogWeekChoice(guild, was, week, preferences);
+                LogWeekChoice(owner, guild, was, week, preferences);
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jgl,
-                week == null ? GuildProtocol.BuildMissionConfigurationRefused()
-                             : GuildProtocol.BuildMissionConfigurationSaved(week.NextPreferences ?? week.Preferences),
-                ConnectionProtocol.RequestId(frame)));
+            await owner.SendAsync(new Game.GuildMissionPreferencesUpdateResponse(week == null
+                ? new Game.GuildMissionPreferencesUpdateResponseCaseError(new())
+                : new Game.GuildMissionPreferencesUpdateResponseCaseSuccess(new(
+                    GuildMissionMessages.Preferences(week.NextPreferences ?? week.Preferences)))), uid);
         }
 
         /// <summary>
@@ -807,64 +669,52 @@ namespace Jondo.Unity.Server.Handlers
         /// while the guild has a tier (GuildMissions), each as the member stands on it
         /// (GuildMissionWatcher); the empty tab without one.
         /// </summary>
-        public static async Task MissionsAsync(NetworkStream stream, byte[] frame)
+        public static async Task MissionsAsync(GameSession owner, int uid)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            var now = DateTimeOffset.UtcNow;
-            var missions = guild == null ? Array.Empty<GuildMissions.Drawn>() : GuildMissions.Of(guild.Id, now);
-            var standings = guild == null ? null : GuildMissions.StandingsOf(guild.Id, who, now);
-            var subscribers = guild == null ? null : GuildMissionWatcher.SubscribersOf(guild.Id, now);
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jei, GuildProtocol.BuildMissions(missions.ToList(), standings, subscribers),
-                                                               ConnectionProtocol.RequestId(frame)));
+            var pool = guild == null ? new Game.GuildMissionPool([], []) : Pool(guild.Id, who, DateTimeOffset.UtcNow);
+            await owner.SendAsync(GuildMissionMessages.List(pool), uid);
         }
+
+        private static Game.GuildMissionPool Pool(long guildId, long who, DateTimeOffset now)
+            => GuildMissionMessages.Pool(GuildMissions.ForPanel(guildId, now), GuildMissions.StandingsOf(guildId, who, now),
+                GuildMissionWatcher.SubscribersOf(guildId, now));
 
         /// <summary>
         /// Marking a mission as interesting, or not (jej: f1 on, f2 its uuid): the guide's
         /// favourites, whose count shows on each card. Answered with the card as it now stands
         /// (jdk), and the card to every other member connected.
         /// </summary>
-        public static async Task InterestAsync(NetworkStream stream, byte[] frame)
+        public static async Task InterestAsync(GameSession owner, Game.GuildMissionSubscribeRequest request, int uid)
         {
-            byte[] jej = ConnectionProtocol.ReadPayload(frame, Op.Jej);
-            long who = SessionContext.State.CharacterId;
-            var guild = jej == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = owner.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-
-            string uuid = null;
-            bool interested = false;
-            foreach (var field in ProtoMessage.Parse(jej).Fields)
-            {
-                if (field.FieldNumber == 2 && field.WireType == 2) uuid = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                if (field.FieldNumber == 1 && field.WireType == 0) interested = field.VarIntValue != 0;
-            }
             var now = DateTimeOffset.UtcNow;
-            var mission = GuildMissions.Of(guild.Id, now).FirstOrDefault(m => m.Uuid == uuid);
+            var mission = GuildMissions.ForPanel(guild.Id, now).FirstOrDefault(m => m.Uuid == request.MissionUuid);
             if (mission == null) return;
 
-            GuildMissions.SetInterest(guild.Id, mission.Slot, who, interested, now);
+            GuildMissions.SetInterest(guild.Id, mission.Slot, who, request.Subscribe, now);
             var standing = GuildMissions.StandingsOf(guild.Id, who, now).GetValueOrDefault(mission.Slot, GuildMissions.Standing.None);
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jdk,
-                GuildProtocol.BuildInterestAnswer(mission, standing, GuildMissionWatcher.SubscribersOf(guild.Id, now).GetValueOrDefault(mission.Slot)),
-                ConnectionProtocol.RequestId(frame)));
+            var card = GuildMissionMessages.Mission(mission, standing, GuildMissionWatcher.SubscribersOf(guild.Id, now).GetValueOrDefault(mission.Slot));
+            await owner.SendAsync(new Game.GuildMissionSubscribeResponse(new Game.GuildMissionSubscribeResponseCaseSuccess(new(card))), uid);
             await GuildMissionWatcher.TellMissionAsync(guild, mission, now, except: who);
         }
 
         /// <summary>
         /// Rerolling a mission (jeq: f2 its uuid, f1 an enum the card leaves at 0): with the right «Gestionar los encargos» and the
         /// tier's price in guild kamas (50 to 750), the card's mission is swapped for another of its
-        /// rank and category not seen this week (GuildMissions.Reroll). The answer (jed) goes to the
-        /// one who asked and to every member connected, whose cards change too; the guild's kamas to
+        /// rank and category not seen this week (GuildMissions.Reroll). Only the requester gets the
+        /// answer (jed); the others get a mission update and the guild's kamas go to
         /// everybody. With none left, the jed that makes the client say so.
         /// </summary>
-        public static async Task RerollMissionAsync(NetworkStream stream, byte[] frame)
+        public static async Task RerollMissionAsync(GameSession owner, Game.GuildMissionRerollRequest request, int uid)
         {
-            byte[] jeq = ConnectionProtocol.ReadPayload(frame, Op.Jeq);
-            long who = SessionContext.State.CharacterId;
-            var guild = jeq == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = owner.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null || !GuildStore.HasRight(who, GuildMissions.ManageMissionsRight)) return;
-            var field = ProtoMessage.Parse(jeq).Fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 2);
-            string uuid = field == null ? null : System.Text.Encoding.UTF8.GetString(field.BytesValue);
+            string uuid = request.MissionUuid;
             if (string.IsNullOrEmpty(uuid)) return;
 
             var now = DateTimeOffset.UtcNow;
@@ -874,40 +724,31 @@ namespace Jondo.Unity.Server.Handlers
             var (outcome, old, fresh) = GuildMissions.Reroll(guild.Id, uuid, now, Random.Shared,
                 () => GuildStore.SpendGuildKamas(guild.Id, tier.RerollCost));
             if (outcome == GuildMissions.RerollOutcome.NoneLeft)
-                await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jed, GuildProtocol.BuildRerollRefused(),
-                                                                   ConnectionProtocol.RequestId(frame)));
+                await owner.SendAsync(new Game.GuildMissionRerollResponse(new Game.GuildMissionRerollResponseCaseError(new())), uid);
             if (outcome != GuildMissions.RerollOutcome.Done) return;
 
             Console.WriteLine($"[Guild] «{guild.Name}» rerolls mission {old.MissionId} into {fresh.MissionId} " +
                               $"for {tier.RerollCost} guild kamas.");
-            string rerolledBy = SessionContext.State.CharacterName;
+            string rerolledBy = owner.State.CharacterName;
             GuildStore.Log(guild.Id, GuildLogProtocol.MissionReroll,
                 GuildLogProtocol.MissionRerollLine(who, rerolledBy, old.MissionId, fresh.MissionId), who, rerolledBy);
-            byte[] jed = GuildProtocol.BuildRerolled(old.Uuid, fresh);
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jed, jed, ConnectionProtocol.RequestId(frame)));
-            foreach (var member in GuildStore.Members(guild.Id))
-            {
-                if (member.CharacterId == who) continue;
-                var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session != null) await session.SendAsync(ConnectionProtocol.Push(Op.Jed, jed));
-            }
+            await owner.SendAsync(new Game.GuildMissionRerollResponse(new Game.GuildMissionRerollResponseCaseSuccess(
+                new(old.Uuid, GuildMissionMessages.Mission(fresh)))), uid);
+            await GuildMissionWatcher.TellMissionAsync(guild, fresh, now, except: who);
             var paid = GuildStore.ById(guild.Id) ?? guild;
-            await TellEveryoneAsync(paid, ConnectionProtocol.Push(Op.Jia, GuildProtocol.BuildGuildKamas(paid.GuildKamas)));
+            await TellEveryoneAsync(paid, new Game.GuildKamasUpdatedEvent(paid.GuildKamas));
         }
 
         // ─── Ranks ─────────────────────────────────────────────────────────────
 
         /// <summary>Opening rank management (jcs): the jco with the guild's ranks.</summary>
-        public static async Task RanksAsync(NetworkStream stream, byte[] frame)
+        public static async Task RanksAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            await SendRanksAsync(stream, guild);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
         }
-
-        private static async Task SendRanksAsync(NetworkStream stream, GuildStore.Guild guild)
-            => await GuildRankService.Live.SendAsync(SessionContext.Current, guild.Id);
 
         /// <summary>Only the leader touches the ranks. Returns his guild, or null if he may not.</summary>
         private static GuildStore.Guild GuildIfLeader(long who)
@@ -923,23 +764,17 @@ namespace Jondo.Unity.Server.Handlers
         /// Measured twice in «muchas acciones»: renaming rank 1 to «Tesorero» with its f4 empty -- and the
         /// server keeps the icon 116 it had -- and renaming rank 2 to «Test rango».
         /// </remarks>
-        public static async Task EditRankAsync(NetworkStream stream, byte[] frame)
+        public static async Task EditRankAsync(GameSession owner, Game.GuildRankUpdateRequest request)
         {
-            byte[] jct = ConnectionProtocol.ReadPayload(frame, Op.Jct);
-            if (jct == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
-            if (guild == null) return;
-
-            var inner = ProtoMessage.Parse(jct).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            if (inner == null) return;
-
-            var rank = GuildStore.Ranks(guild.Id).Find(r => r.Id == RankIdOf(inner.BytesValue));
+            var guild = GuildIfLeader(owner.CharacterId);
+            if (guild == null || request.Rank is not { } inner) return;
+            var rank = GuildStore.Ranks(guild.Id).Find(r => r.Id == inner.Id);
             if (rank == null) return;
-            ApplyRank(rank, inner.BytesValue);
+            ApplyRank(rank, inner);
             GuildStore.SaveRank(rank);
-            LogRank(guild, rank, GuildLogProtocol.RankAction.Updated);
+            LogRank(owner, guild, rank, GuildLogProtocol.RankAction.Updated);
 
-            await SendRanksAsync(stream, guild);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
             Console.WriteLine($"[Guild] Rank {rank.Id} of «{guild.Name}» edited: «{rank.Name}».");
         }
 
@@ -947,157 +782,105 @@ namespace Jondo.Unity.Server.Handlers
         /// Every rank at once (jcu: f1 each rank, as the jco carries them), the ranks window's
         /// UpdateAllRankRequestAction after dragging them into another order: each saved, the jco back.
         /// </summary>
-        public static async Task UpdateRanksAsync(NetworkStream stream, byte[] frame)
+        public static async Task UpdateRanksAsync(GameSession owner, Game.GuildRankUpdateAllRequest request)
         {
-            byte[] jcu = ConnectionProtocol.ReadPayload(frame, Op.Jcu);
-            if (jcu == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            var guild = GuildIfLeader(owner.CharacterId);
             if (guild == null) return;
 
             var ranks = GuildStore.Ranks(guild.Id);
-            foreach (var field in ProtoMessage.Parse(jcu).Fields)
+            foreach (var update in request.Ranks)
             {
-                if (field.FieldNumber != 1 || field.WireType != 2) continue;
-                var rank = ranks.Find(r => r.Id == RankIdOf(field.BytesValue));
+                var rank = ranks.Find(r => r.Id == update.Id);
                 if (rank == null) continue;
-                if (ApplyRank(rank, field.BytesValue)) LogRank(guild, rank, GuildLogProtocol.RankAction.Updated);
+                if (ApplyRank(rank, update)) LogRank(owner, guild, rank, GuildLogProtocol.RankAction.Updated);
                 GuildStore.SaveRank(rank);
             }
-            await SendRanksAsync(stream, guild);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
             Console.WriteLine($"[Guild] The ranks of «{guild.Name}» are saved in a new order.");
         }
-
-        /// <summary>A rank's id in the client's rank (ldt f5).</summary>
-        private static int RankIdOf(byte[] ldt)
-            => (int)(ProtoMessage.Parse(ldt).Fields.Find(f => f.FieldNumber == 5 && f.WireType == 0)?.VarIntValue ?? 0);
 
         /// <summary>
         /// A rank as the client sends it (ldt: f2 name, f3 { f1 flag, f3 rights }, f4 { f2 icon,
         /// f3 order }, f5 id) over the stored one: what it leaves out stays. True when its name or
         /// rights changed.
         /// </summary>
-        private static bool ApplyRank(GuildStore.Rank rank, byte[] ldt)
+        private static bool ApplyRank(GuildStore.Rank rank, Game.RankInformation update)
         {
-            string name = null;
-            byte[] rights = null;
-            bool? flag = null;
-            int icon = 0, order = -1;
-            foreach (var field in ProtoMessage.Parse(ldt).Fields)
+            bool changed = update.Name.Length > 0 && update.Name != rank.Name;
+            if (changed) rank.Name = update.Name;
+            if (update.PrivateInformation is { } info)
             {
-                switch (field.FieldNumber)
-                {
-                    case 2 when field.WireType == 2: name = System.Text.Encoding.UTF8.GetString(field.BytesValue); break;
-                    case 3 when field.WireType == 2:
-                        flag = false;
-                        rights = System.Array.Empty<byte>();
-                        foreach (var right in ProtoMessage.Parse(field.BytesValue).Fields)
-                        {
-                            if (right.FieldNumber == 1 && right.WireType == 0) flag = right.VarIntValue != 0;
-                            else if (right.FieldNumber == 3 && right.WireType == 2) rights = right.BytesValue;
-                        }
-                        break;
-                    case 4 when field.WireType == 2:
-                        foreach (var look in ProtoMessage.Parse(field.BytesValue).Fields)
-                        {
-                            if (look.FieldNumber == 2 && look.WireType == 0) icon = (int)look.VarIntValue;
-                            else if (look.FieldNumber == 3 && look.WireType == 0) order = (int)look.VarIntValue;
-                        }
-                        break;
-                }
+                var rights = GuildProtocol.StoredIds(info.Rights);
+                changed |= !rights.AsSpan().SequenceEqual(rank.Rights);
+                rank.Rights = rights;
+                rank.Flag = info.Modifiable;
             }
-
-            bool changed = (name != null && name != rank.Name)
-                           || (rights != null && !rights.AsSpan().SequenceEqual(rank.Rights ?? Array.Empty<byte>()));
-            if (name != null) rank.Name = name;
-            if (rights != null) rank.Rights = rights;
-            if (flag.HasValue) rank.Flag = flag.Value;
-            if (icon != 0) rank.Icon = icon;
-            if (order >= 0) rank.Order = order;
+            if (update.OrderAndGfx is { } look)
+            {
+                if (look.GfxId != 0) rank.Icon = look.GfxId;
+                // A present but empty look accompanies name-only edits. Reorders can select position zero.
+                if (look.Order >= 0 && (look.Order != 0 || look.GfxId != 0)) rank.Order = look.Order;
+            }
             return changed;
         }
 
         /// <summary>A rank's permissions (jck): f1 the list as it is, f2 the rank. The mark stays.</summary>
-        public static async Task SetRightsAsync(NetworkStream stream, byte[] frame)
+        public static async Task SetRightsAsync(GameSession owner, Game.GuildRightsUpdateRequest request)
         {
-            byte[] jck = ConnectionProtocol.ReadPayload(frame, Op.Jck);
-            if (jck == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            var guild = GuildIfLeader(owner.CharacterId);
             if (guild == null) return;
-
-            byte[] rights = System.Array.Empty<byte>();
-            int id = 0;
-            foreach (var field in ProtoMessage.Parse(jck).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) rights = field.BytesValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) id = (int)field.VarIntValue;
-            }
-
-            var rank = GuildStore.Ranks(guild.Id).Find(r => r.Id == id);
+            var rank = GuildStore.Ranks(guild.Id).Find(r => r.Id == request.RankId);
             if (rank == null) return;
-            rank.Rights = rights;
+            rank.Rights = GuildProtocol.StoredIds(request.Rights);
             GuildStore.SaveRank(rank);
-            LogRank(guild, rank, GuildLogProtocol.RankAction.Updated);
+            LogRank(owner, guild, rank, GuildLogProtocol.RankAction.Updated);
 
-            await SendRanksAsync(stream, guild);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
         }
 
         /// <summary>
         /// Deleting a rank (jcn): f1 the rank, f2 the one its members go to -- the client's
         /// RemoveRankUi (ffr.beeb). The jco back, each member moved told to everybody (jgz).
         /// </summary>
-        public static async Task DeleteRankAsync(NetworkStream stream, byte[] frame)
+        public static async Task DeleteRankAsync(GameSession owner, Game.GuildRankRemoveRequest request)
         {
-            byte[] jcn = ConnectionProtocol.ReadPayload(frame, Op.Jcn);
-            if (jcn == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            var guild = GuildIfLeader(owner.CharacterId);
             if (guild == null) return;
-            int rankId = (int)FieldValue(jcn, 1);
-            int replacement = (int)FieldValue(jcn, 2);
+            int rankId = request.RankId;
+            int replacement = request.NewRankId;
             var rank = GuildStore.Ranks(guild.Id).Find(r => r.Id == rankId);
             var moved = rank == null ? null : GuildStore.DeleteRank(guild.Id, rankId, replacement);
             if (moved == null)
             {
-                await SendRanksAsync(stream, guild);
+                await GuildRankService.Live.SendAsync(owner, guild.Id);
                 return;
             }
 
-            LogRank(guild, rank!, GuildLogProtocol.RankAction.Deleted);
-            await SendRanksAsync(stream, guild);
+            LogRank(owner, guild, rank!, GuildLogProtocol.RankAction.Deleted);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
             foreach (long member in moved)
             {
                 var character = DatabaseManager.GetCharacterById(member);
                 var updated = GuildStore.MemberOf(member);
                 if (character != null && updated != null)
-                    await TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jgz, MemberUpdated(updated, character)));
+                    await TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(updated, character));
             }
             Console.WriteLine($"[Guild] Rank {rankId} «{rank!.Name}» of «{guild.Name}» deleted; {moved.Count} member(s) to rank {replacement}.");
         }
 
         /// <summary>A rank created, changed or deleted, in the journal.</summary>
-        private static void LogRank(GuildStore.Guild guild, GuildStore.Rank rank, GuildLogProtocol.RankAction action)
+        private static void LogRank(GameSession actor, GuildStore.Guild guild, GuildStore.Rank rank, GuildLogProtocol.RankAction action)
             => GuildStore.Log(guild.Id, GuildLogProtocol.RankChange, GuildLogProtocol.RankLine(rank.Id, rank.Name, action),
-                              SessionContext.State.CharacterId, SessionContext.State.CharacterName);
+                              actor.CharacterId, actor.State.CharacterName);
 
         /// <summary>Creating a rank (jcv): f1 the order, f4 the name, f5 the icon.</summary>
-        public static async Task CreateRankAsync(NetworkStream stream, byte[] frame)
+        public static async Task CreateRankAsync(GameSession owner, Game.GuildRankCreateRequest request)
         {
-            byte[] jcv = ConnectionProtocol.ReadPayload(frame, Op.Jcv);
-            if (jcv == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            var guild = GuildIfLeader(owner.CharacterId);
             if (guild == null) return;
-
-            int order = 0, icon = 0;
-            string name = "";
-            foreach (var field in ProtoMessage.Parse(jcv).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) order = (int)field.VarIntValue;
-                else if (field.FieldNumber == 4 && field.WireType == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 5 && field.WireType == 0) icon = (int)field.VarIntValue;
-            }
-
-            var created = GuildStore.CreateRank(guild.Id, name, icon, order);
-            LogRank(guild, created, GuildLogProtocol.RankAction.Created);
-            await SendRanksAsync(stream, guild);
+            var created = GuildStore.CreateRank(guild.Id, request.Name, request.GfxId, request.ParentRankId);
+            LogRank(owner, guild, created, GuildLogProtocol.RankAction.Created);
+            await GuildRankService.Live.SendAsync(owner, guild.Id);
             Console.WriteLine($"[Guild] Rank {created.Id} «{created.Name}» created in «{guild.Name}».");
         }
 
@@ -1107,14 +890,12 @@ namespace Jondo.Unity.Server.Handlers
         /// «...-intentar asignar rango a otro»: "108590d8c69e052001", rank 1 to a member who had just
         /// joined, refused with the lqn 740 and its "24" -- a member has to have been in the guild a day.
         /// </summary>
-        public static async Task AssignRankAsync(NetworkStream stream, byte[] frame)
+        public static async Task AssignRankAsync(GameSession owner, Game.GuildMemberParametersChangeRequest request)
         {
-            byte[] jgv = ConnectionProtocol.ReadPayload(frame, Op.Jgv);
-            if (jgv == null) return;
-            string error = await SetMemberRankAsync(SessionContext.State.CharacterId, FieldValue(jgv, 2), (int)FieldValue(jgv, 4));
+            string error = await SetMemberRankAsync(owner.CharacterId, request.MemberId, request.RankId);
             if (error == "guild.rank.toosoon")
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(InfoMessages.RankChangeTooSoon,
+                await owner.SendAsync(InfoMessages.Error(InfoMessages.RankChangeTooSoon,
                     GuildStore.RankChangeMinimumHours.ToString()));
             }
         }
@@ -1192,27 +973,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var character = DatabaseManager.GetCharacterById(member.CharacterId);
                 if (character != null)
-                    await TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jgz, MemberUpdated(member, character)));
+                    await TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(member, character));
             }
             return null;
         }
 
         // ─── The note, the log and the directory ────────────────────────────────
-
-        /// <summary>A member's entry brought up to date (jgz), with everything known about him.</summary>
-        private static byte[] MemberUpdated(GuildStore.Member member, DbCharacter character)
-            => GuildProtocol.BuildMemberUpdated(member, character.Name, character.Level, character.AccountId,
-                                                character.Breed, Achievements.PointsOf(member.CharacterId),
-                                                GuildStore.ContributedBy(member.CharacterId),
-                                                SessionRegistry.IsOnline(member.CharacterId));
-
-        /// <summary>A frame for everybody in the guild who is connected.</summary>
-        /// <summary>The warning of members coming on line, on (jha) or off (jhf): kept for the session.</summary>
-        public static Task WarnConnectionsAsync(bool on)
-        {
-            SessionContext.State.WarnGuildConnections = on;
-            return Task.CompletedTask;
-        }
 
         /// <summary>
         /// A member came into the world or left it: the others' member lists see it (jgz), and on
@@ -1225,16 +991,16 @@ namespace Jondo.Unity.Server.Handlers
             var character = member == null ? null : DatabaseManager.GetCharacterById(characterId);
             if (character == null) return;
 
-            byte[] updated = ConnectionProtocol.Push(Op.Jgz, MemberUpdated(member, character));
+            var updated = GuildRosterMessages.Live.Update(member, character, online);
             await GuildPresenceService.Live.BroadcastAsync(guild.Id, characterId, online, updated);
         }
 
-        internal static async Task TellEveryoneAsync(GuildStore.Guild guild, byte[] frame)
+        internal static async Task TellEveryoneAsync(GuildStore.Guild guild, Game.GameEvent message)
         {
             foreach (var member in GuildStore.Members(guild.Id))
             {
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session != null) await session.SendAsync(frame);
+                if (session != null) await session.SendAsync(message);
             }
         }
 
@@ -1242,37 +1008,28 @@ namespace Jondo.Unity.Server.Handlers
         /// A member's note (jjj): f1 the text, f3 the character. Measured in «muchas acciones»: «hola»
         /// on the leader himself, and back his whole entry with the note and the time in f7.f8.
         /// </summary>
-        public static async Task NoteAsync(NetworkStream stream, byte[] frame)
+        public static async Task NoteAsync(GameSession owner, Game.GuildNoteUpdateRequest request)
         {
-            byte[] jjj = ConnectionProtocol.ReadPayload(frame, Op.Jjj);
-            if (jjj == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            var guild = GuildIfLeader(owner.CharacterId);
             if (guild == null) return;
-
-            string note = "";
-            long target = 0;
-            foreach (var field in ProtoMessage.Parse(jjj).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) note = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 3 && field.WireType == 0) target = field.VarIntValue;
-            }
+            long target = request.PlayerId;
 
             var member = GuildStore.MemberOf(target);
             if (member == null || member.GuildId != guild.Id) return;
             var character = DatabaseManager.GetCharacterById(target);
             if (character == null) return;
 
-            var updated = GuildStore.SetNote(target, note, System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-            await TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jgz, MemberUpdated(updated, character)));
+            var updated = GuildStore.SetNote(target, request.Note, System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            await TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(updated, character));
         }
 
         /// <summary>The log (jim → jil).</summary>
-        public static async Task LogAsync(NetworkStream stream, byte[] frame)
+        public static async Task LogAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jil, GuildLogProtocol.BuildLog(GuildStore.LogOf(guild.Id))));
+            await owner.SendAsync(GuildLogbookMessages.Snapshot(GuildStore.LogOf(guild.Id)));
         }
 
         /// <summary>
@@ -1302,7 +1059,7 @@ namespace Jondo.Unity.Server.Handlers
             };
 
             GuildStore.SaveProfile(profile);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jci, ProfileOf(guild)));
+            await session.SendAsync(ProfileOf(guild));
             Console.WriteLine($"[Guild] Profile of «{guild.Name}» written: «{profile.Title}».");
         }
 
@@ -1315,13 +1072,13 @@ namespace Jondo.Unity.Server.Handlers
         /// server of this size, the whole list is the useful answer. All those with a written sheet go,
         /// and also those without one, with the empty one.
         /// </remarks>
-        public static async Task SearchAsync(NetworkStream stream, byte[] frame)
+        public static async Task SearchAsync(GameSession owner)
         {
-            var entries = new List<GuildProtocol.DirectoryEntry>();
+            var entries = new List<Game.GuildInformation>();
             foreach (var guild in GuildStore.AllGuilds())
                 entries.Add(DirectoryEntryOf(guild, GuildStore.Members(guild.Id).Count));
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jiv, GuildProtocol.BuildDirectory(entries)));
+            await owner.SendAsync(GuildDirectoryMessages.Summary(entries));
         }
 
         /// <summary>
@@ -1331,29 +1088,22 @@ namespace Jondo.Unity.Server.Handlers
         /// popup (GuildMembersUI.OpenKickMemberPopup) sends this same message with the member's id,
         /// and taking every jho for leaving made whoever expelled leave the guild instead.
         /// </summary>
-        public static async Task LeaveAsync(NetworkStream stream, byte[] frame)
+        public static async Task LeaveAsync(GameSession owner, Game.GuildKickRequest request)
         {
-            long who = SessionContext.State.CharacterId;
-            byte[] jho = ConnectionProtocol.ReadPayload(frame, Op.Jho);
-            long target = jho == null ? 0 : FieldValue(jho, 1);
+            long who = owner.CharacterId;
+            long target = request.KickedId;
             if (target != 0 && target != who)
             {
                 await KickAsync(who, target);
                 return;
             }
-            await LeaveAsync(stream, who);
-        }
-
-        /// <summary>Leaving, whether from the jho or from the command.</summary>
-        public static async Task LeaveAsync(NetworkStream stream, long who)
-        {
             if (who == 0) return;
             var departure = GuildStore.Leave(who);
             if (departure == null) return;
 
-            await GoneAsync(stream, who);
+            await GoneAsync(owner);
             await DepartedAsync(departure, who);
-            Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} leaves «{departure.Guild.Name}».");
+            Console.WriteLine($"[Guild] {owner.State.CharacterName} leaves «{departure.Guild.Name}».");
         }
 
         /// <summary>
@@ -1369,7 +1119,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     var session = SessionRegistry.FindByCharacter(applicant);
                     if (session != null)
-                        await session.SendAsync(ConnectionProtocol.Push(Op.Jmp, GuildProtocol.BuildApplicationAnswered(guild, false)));
+                        await session.SendAsync(new Game.GuildApplicationAnswerEvent(GuildStateMessages.Information(guild), false));
                 }
                 return;
             }
@@ -1379,7 +1129,7 @@ namespace Jondo.Unity.Server.Handlers
             var leader = GuildStore.MemberOf(departure.NewLeader);
             var character = DatabaseManager.GetCharacterById(departure.NewLeader);
             if (leader != null && character != null)
-                await TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jgz, MemberUpdated(leader, character)));
+                await TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(leader, character));
             Console.WriteLine($"[Guild] «{guild.Name}»: {departure.NewLeader} leads it now.");
         }
 
@@ -1389,11 +1139,11 @@ namespace Jondo.Unity.Server.Handlers
         /// without the guild's name under his. It is sent through the session passed, which may not be
         /// the one that spoke: the expelled player is told from the session of whoever expels him.
         /// </summary>
-        private static async Task GoneAsync(NetworkStream stream, long characterId)
+        private static async Task GoneAsync(GameSession session)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Khj, GuildProtocol.BuildGoneNotice()));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhc, System.Array.Empty<byte>()));
-            await RedrawAsync(stream, characterId);
+            await session.SendAsync(new Game.EmoteRemovedEvent(GuildEmote));
+            await session.SendAsync(new Game.GuildLeftEvent());
+            await RedrawAsync(session.CharacterId);
         }
 
         /// <summary>
@@ -1405,7 +1155,7 @@ namespace Jondo.Unity.Server.Handlers
         /// so whoever accepted an invitation kept being drawn without the guild until the map was
         /// loaded again; and it went to him alone, so the rest of the map never saw the change.
         /// </remarks>
-        private static async Task RedrawAsync(NetworkStream stream, long characterId)
+        private static async Task RedrawAsync(long characterId)
         {
             var session = SessionRegistry.FindByCharacter(characterId);
             var character = DatabaseManager.GetCharacterById(characterId);
@@ -1456,13 +1206,7 @@ namespace Jondo.Unity.Server.Handlers
             GuildStore.Leave(target.CharacterId);
 
             var kicked = SessionRegistry.FindByCharacter(target.CharacterId);
-            if (kicked != null)
-            {
-                using (SessionContext.Push(kicked))
-                {
-                    await GoneAsync(kicked.Stream, target.CharacterId);
-                }
-            }
+            if (kicked != null) await GoneAsync(kicked);
 
             await RefreshEveryoneAsync(guild);
             Console.WriteLine($"[Guild] {targetName} expelled from «{guild.Name}».");
@@ -1523,12 +1267,12 @@ namespace Jondo.Unity.Server.Handlers
         /// Opening the shop (jki) and answering with its five oracles (jkh), with the price already
         /// multiplied by the guild's accounts.
         /// </summary>
-        public static async Task OpenShopAsync(NetworkStream stream, byte[] frame)
+        public static async Task OpenShopAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkh, GuildProtocol.BuildShop(AccountsIn(guild))));
+            await owner.SendAsync(GuildShopMessages.List(AccountsIn(guild)));
         }
 
         /// <summary>
@@ -1548,27 +1292,18 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Buying an oracle (jkw): if the guild kamas are enough it is noted and answered with the
-        /// acknowledgement, the kamas left and what remains to be activated; if they are not, the EMPTY
-        /// acknowledgement, which is what the real server sends when it refuses.
+        /// acknowledgement, the kamas left and what remains to be activated. The purchase result
+        /// is an event on the original profile and a correlated response on modern profiles.
         /// </summary>
-        public static async Task BuyOracleAsync(NetworkStream stream, byte[] frame)
+        public static async Task BuyOracleAsync(GameSession owner, Game.GuildShopBuyBoostRequest request, int uid)
         {
-            byte[] jkw = ConnectionProtocol.ReadPayload(frame, Op.Jkw);
-            if (jkw == null) return;
-            int oracle = (int)FieldValue(jkw, 1);
-
-            long who = SessionContext.State.CharacterId;
+            int oracle = request.BoostId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            if (guild == null || GuildOracles.Of(oracle) == null)
+            if (guild == null || GuildOracles.Of(oracle) == null ||
+                !GuildStore.SpendGuildKamas(guild.Id, GuildOracles.PriceFor(oracle, AccountsIn(guild))))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkj, GuildProtocol.BuildShopRefused()));
-                return;
-            }
-
-            int price = GuildOracles.PriceFor(oracle, AccountsIn(guild));
-            if (!GuildStore.SpendGuildKamas(guild.Id, price))
-            {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkj, GuildProtocol.BuildShopRefused()));
+                await GuildShopMessages.PurchaseAsync(owner, oracle, false, uid);
                 return;
             }
 
@@ -1576,23 +1311,19 @@ namespace Jondo.Unity.Server.Handlers
             GuildStore.BuyOracle(guild.Id, oracle, deadline);
             long left = GuildStore.GuildOf(who).GuildKamas;
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkj, GuildProtocol.BuildShopBought(oracle)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jia, GuildProtocol.BuildGuildKamas(left)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkv,
-                GuildProtocol.BuildPendingOracle(oracle, GuildStore.OracleDeadline(guild.Id, oracle))));
+            await GuildShopMessages.PurchaseAsync(owner, oracle, true, uid);
+            await owner.SendAsync(new Game.GuildKamasUpdatedEvent(left));
+            await owner.SendAsync(GuildShopMessages.Pending(oracle, GuildStore.OracleDeadline(guild.Id, oracle)));
         }
 
         /// <summary>
         /// Activating a bought oracle (jky): the acknowledgement and the alteration, which lasts two
         /// hours. Only if the guild has it bought and the deadline has not passed.
         /// </summary>
-        public static async Task ActivateOracleAsync(NetworkStream stream, byte[] frame)
+        public static async Task ActivateOracleAsync(GameSession owner, Game.GuildShopClaimBoostRequest request)
         {
-            byte[] jky = ConnectionProtocol.ReadPayload(frame, Op.Jky);
-            if (jky == null) return;
-            int oracle = (int)FieldValue(jky, 1);
-
-            long who = SessionContext.State.CharacterId;
+            int oracle = request.BoostId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             var catalogue = GuildOracles.Of(oracle);
             if (guild == null || catalogue == null) return;
@@ -1607,8 +1338,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // The alteration lasts what its own data says -- 2833, 120 minutes, ending on the minute --
             // and is kept with the character's, so it is still listed after a relog or a fight.
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkx, GuildProtocol.BuildOracleActivated(oracle)));
-            await AlterationHandler.GainAsync(SessionContext.Current, catalogue.Alteration);
+            await owner.SendAsync(new Game.GuildShopClaimBoostEvent(true));
+            await AlterationHandler.GainAsync(owner, catalogue.Alteration);
         }
 
         // ─── Contributing ───────────────────────────────────────────────────────
@@ -1628,38 +1359,34 @@ namespace Jondo.Unity.Server.Handlers
         {
             // The old empty request and an explicit single unit both buy one. Never partially charge a batch.
             if (request.ContributionCount is not (0 or 1)) return;
-            using var context = SessionContext.Push(session);
             long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            if (GameState.Kamas < GuildStore.ContributionKamas) return;
+            if (session.State.Kamas < GuildStore.ContributionKamas) return;
             var now = DateTimeOffset.UtcNow;
             if (!GuildActivity.Of(guild.Id, now).HasActivity) return;
 
-            var stream = session.Stream ?? throw new InvalidOperationException("Guild contributions require a connected game session.");
             int left = GuildStore.Contribute(who, guild.Id);
             if (left < 0) return;   // he had none left this week
 
-            GameState.Kamas -= GuildStore.ContributionKamas;
-            DatabaseManager.SaveCurrentCharacter();
+            session.State.Kamas -= GuildStore.ContributionKamas;
+            DatabaseManager.SaveCharacter(session.State);
             var credited = GuildActivity.Credit(guild, who, GuildActivity.ContributionTokens,
                                                 GuildActivity.ContributionActivityPoints, now);
 
             // The capture's order: ivf, jgz, ivj, lqn, jex, jia, iun, (khd), jle.
-            await session.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(GameState.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
             var me = GuildStore.MemberOf(who);
             var myself = DatabaseManager.GetCharacterById(who);
             if (me != null && myself != null)
             {
-                await TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jgz, MemberUpdated(me, myself)));
+                await TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(me, myself));
             }
             await GuildMissionWatcher.GiveTokensAsync(session, credited.Tokens, weigh: false);
             await GuildMissionWatcher.TellTheWeekAsync(guild, now);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jia,
-                GuildProtocol.BuildGuildKamas(GuildStore.GuildOf(who).GuildKamas)));
+            await session.SendAsync(new Game.GuildKamasUpdatedEvent(GuildStore.GuildOf(who).GuildKamas));
             if (credited.Tokens > 0) await InventoryMessages.WeighAsync(session);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jle,
-                GuildProtocol.BuildContribution(GuildStore.ContributionKamas, left)));
+            await session.SendAsync(new Game.GuildContributionResultEvent(GuildStore.ContributionKamas, left));
             await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(left));
 
             // A milestone reached moves the guild's experience, and maybe its level: everybody's header.
@@ -1668,34 +1395,18 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── Applications ───────────────────────────────────────────────────────
 
-        /// <summary>What is needed of each applicant to build his block.</summary>
-        private static List<(GuildStore.Application, string, int, long, string, string)> Detailed(
-            IEnumerable<GuildStore.Application> applications)
-        {
-            var fuera = new List<(GuildStore.Application, string, int, long, string, string)>();
-            foreach (var application in applications)
-            {
-                var character = DatabaseManager.GetCharacterById(application.CharacterId);
-                if (character == null) continue;
-                fuera.Add((application, character.Name, character.Level, character.AccountId, character.Name, ""));
-            }
-            return fuera;
-        }
-
         /// <summary>The applications tab (jlx/jml → jmf).</summary>
-        public static async Task ApplicationsAsync(NetworkStream stream, byte[] frame)
+        public static async Task ApplicationsAsync(GameSession owner, Game.GuildApplicationsRequest request)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
-            if (guild == null) return;
-            byte[] jlx = ConnectionProtocol.ReadPayload(frame, Op.Jlx);
-            int tab = jlx == null ? ApplicationsTab : (int)FieldValue(jlx, 1);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jmf,
-                GuildProtocol.BuildApplications(tab, Detailed(GuildStore.Applications(guild.Id)))));
+            if (guild == null || request.Count < 0 || request.Offset < 0) return;
+            var applications = GuildStore.Applications(guild.Id);
+            var page = applications.Skip((int)Math.Min(request.Offset, applications.Count));
+            if (request.Count > 0) page = page.Take(request.Count);
+            await owner.SendAsync(new Game.GuildApplicationsEvent(page.Select(GuildDirectoryMessages.Application)
+                .OfType<Game.SocialApplicationInformation>().ToArray(), applications.Count));
         }
-
-        /// <summary>The tab the client asks for when opening the applications, measured in the capture.</summary>
-        public const int ApplicationsTab = 8;
 
         /// <summary>
         /// Answering an application (jlt): f1 whether it is accepted -- absent when it is refused --,
@@ -1704,14 +1415,11 @@ namespace Jondo.Unity.Server.Handlers
         /// answered at once with the jly that takes it off the list. An accepted applicant joins at
         /// rank 4 and is sent his whole guild.
         /// </summary>
-        public static async Task AnswerApplicationAsync(NetworkStream stream, byte[] frame)
+        public static async Task AnswerApplicationAsync(GameSession owner, Game.GuildApplicationAnswerRequest request)
         {
-            byte[] jlt = ConnectionProtocol.ReadPayload(frame, Op.Jlt);
-            if (jlt == null) return;
-            bool accepted = FieldValue(jlt, 1) != 0;
-            long applicant = FieldValue(jlt, 2);
-
-            long who = SessionContext.State.CharacterId;
+            bool accepted = request.Accepted;
+            long applicant = request.PlayerId;
+            long who = owner.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null || !GuildStore.HasRight(who, GuildStore.ManageApplicationsRight)) return;
 
@@ -1720,11 +1428,11 @@ namespace Jondo.Unity.Server.Handlers
             // Full, an application is not accepted: it waits for a place.
             if (accepted && GuildStore.IsFull(guild.Id))
             {
-                await NoticeAsync(CommandTexts.Get("guild.full"));
+                await NoticeAsync(owner, "guild.full");
                 return;
             }
             GuildStore.DropApplication(guild.Id, applicant);
-            await ApplicationMovedAsync(guild, application, GuildProtocol.ApplicationGone, who);
+            await ApplicationMovedAsync(guild, application, ApplicationState.ApplicationDeleted, who);
             if (!accepted)
             {
                 string refused = DatabaseManager.GetCharacterById(applicant)?.Name ?? "";
@@ -1735,8 +1443,7 @@ namespace Jondo.Unity.Server.Handlers
             bool joins = accepted && GuildStore.GuildOf(applicant) == null;   // not if he is already in another
             var applicantSession = SessionRegistry.FindByCharacter(applicant);
             if (applicantSession != null)
-                await applicantSession.SendAsync(ConnectionProtocol.Push(Op.Jmp,
-                    GuildProtocol.BuildApplicationAnswered(guild, joins)));
+                await applicantSession.SendAsync(new Game.GuildApplicationAnswerEvent(GuildStateMessages.Information(guild), joins));
 
             if (!joins) return;
             GuildStore.Join(applicant, guild.Id);
@@ -1748,18 +1455,17 @@ namespace Jondo.Unity.Server.Handlers
         /// Withdrawing one's own application (jlv, empty): GuildDirectory.DeleteApplication sends it,
         /// and the client waits for the jmi that says whether it went.
         /// </summary>
-        public static async Task WithdrawApplicationAsync(NetworkStream stream)
+        public static async Task WithdrawApplicationAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var applications = who == 0 ? new List<GuildStore.Application>() : GuildStore.ApplicationsBy(who);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jmi,
-                GuildProtocol.BuildApplicationWithdrawn(applications.Count > 0)));
+            await owner.SendAsync(new Game.GuildApplicationDeletedEvent(applications.Count > 0));
 
             foreach (var application in applications)
             {
                 GuildStore.DropApplication(application.GuildId, who);
                 var guild = GuildStore.ById(application.GuildId);
-                if (guild != null) await ApplicationMovedAsync(guild, application, GuildProtocol.ApplicationGone, who);
+                if (guild != null) await ApplicationMovedAsync(guild, application, ApplicationState.ApplicationDeleted, who);
             }
         }
 
@@ -1769,47 +1475,37 @@ namespace Jondo.Unity.Server.Handlers
         /// fields are the directory's filters written out, and are not needed. One application at a
         /// time: a pending one to another guild is taken back first.
         /// </summary>
-        public static async Task ApplyFromClientAsync(NetworkStream stream, byte[] frame)
+        public static async Task ApplyFromClientAsync(GameSession owner, Game.GuildApplicationSubmitRequest request)
         {
-            byte[] jlw = ConnectionProtocol.ReadPayload(frame, Op.Jlw);
-            if (jlw == null) return;
-            var guild = GuildStore.ById(FieldValue(jlw, 13));
-            long who = SessionContext.State.CharacterId;
+            var guild = GuildStore.ById(request.GuildId);
+            long who = owner.CharacterId;
             if (guild == null || who == 0) return;
-            await ApplyAsync(who, guild, TextField(jlw, 11));
+            await ApplyAsync(who, guild, request.ApplyText);
         }
 
         /// <summary>
         /// Rewriting one's own application (jmo): f2 the guild, f3 the text. The client asks for its
         /// application (jlu) right behind it, and that is what shows the new text.
         /// </summary>
-        public static async Task RewriteApplicationAsync(NetworkStream stream, byte[] frame)
+        public static async Task RewriteApplicationAsync(GameSession owner, Game.GuildApplicationUpdateRequest request)
         {
-            byte[] jmo = ConnectionProtocol.ReadPayload(frame, Op.Jmo);
-            if (jmo == null) return;
-            long who = SessionContext.State.CharacterId;
-            var guild = GuildStore.ById(FieldValue(jmo, 2));
+            long who = owner.CharacterId;
+            var guild = GuildStore.ById(request.GuildId);
             if (guild == null || who == 0 || GuildStore.ApplicationOf(guild.Id, who) == null) return;
 
-            var application = GuildStore.Apply(who, guild.Id, Trimmed(TextField(jmo, 3)));
-            await ApplicationMovedAsync(guild, application, GuildProtocol.ApplicationRewritten, who);
+            var application = GuildStore.Apply(who, guild.Id, Trimmed(request.ApplyText));
+            await ApplicationMovedAsync(guild, application, ApplicationState.ApplicationUpdated, who);
         }
 
         /// <summary>One's own pending application (jlu → jme), or an empty jme when there is none.</summary>
-        public static async Task OwnApplicationAsync(NetworkStream stream)
-        {
-            long who = SessionContext.State.CharacterId;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jme, OwnApplicationOf(who)));
-        }
+        public static Task OwnApplicationAsync(GameSession owner) => owner.SendAsync(OwnApplicationOf(owner.CharacterId));
 
-        private static byte[] OwnApplicationOf(long characterId)
+        private static Game.GuildApplicationPlayerEvent OwnApplicationOf(long characterId)
         {
             var application = characterId == 0 ? null : GuildStore.ApplicationsBy(characterId).LastOrDefault();
             var guild = application == null ? null : GuildStore.ById(application.GuildId);
-            var detailed = guild == null ? null : Detailed(new[] { application });
-            if (detailed == null || detailed.Count == 0) return System.Array.Empty<byte>();
-            var (one, name, level, accountId, nick, tag) = detailed[0];
-            return GuildProtocol.BuildOwnApplication(guild, one, name, level, accountId, nick, tag);
+            if (guild == null || GuildDirectoryMessages.Application(application!) is not { } details) return new(null);
+            return new(new(GuildStateMessages.Information(guild), details));
         }
 
         /// <summary>The longest text the client lets an application have.</summary>
@@ -1820,13 +1516,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The jly that moves an application on the list of whoever manages them.</summary>
         private static async Task ApplicationMovedAsync(GuildStore.Guild guild, GuildStore.Application application,
-                                                        int move, long by)
+                                                        ApplicationState move, long by)
         {
-            var detailed = Detailed(new[] { application });
-            if (detailed.Count == 0) return;
-            var (one, name, level, accountId, nick, tag) = detailed[0];
-            byte[] frame = ConnectionProtocol.Push(Op.Jly,
-                GuildProtocol.BuildApplicationMoved(move, one, name, level, accountId, nick, tag, by));
+            if (GuildDirectoryMessages.Application(application) is not { } details) return;
+            var frame = new Game.GuildApplicationModifiedEvent(move, details, by);
             foreach (var member in GuildStore.Members(guild.Id))
             {
                 if (!GuildStore.HasRight(member.CharacterId, GuildStore.ManageApplicationsRight)) continue;
@@ -1843,12 +1536,10 @@ namespace Jondo.Unity.Server.Handlers
         /// the jlt. Measured in «...-rechazarla-invitar a gremio»: the jjn "108590d8c69e05" and a jin
         /// at 1 back at once.
         /// </summary>
-        public static async Task InviteFromClientAsync(NetworkStream stream, byte[] frame)
+        public static async Task InviteFromClientAsync(GameSession owner, Game.GuildInvitationRequest request)
         {
-            byte[] jjn = ConnectionProtocol.ReadPayload(frame, Op.Jjn);
-            if (jjn == null) return;
-            long target = FieldValue(jjn, 2);
-            long who = SessionContext.State.CharacterId;
+            long target = request.TargetId;
+            long who = owner.CharacterId;
             if (who == 0 || target == 0 || target == who) return;
 
             var session = SessionRegistry.FindByCharacter(target);
@@ -1856,15 +1547,18 @@ namespace Jondo.Unity.Server.Handlers
             string refused = await InviteAsync(who, session);
             if (refused == "guild.full")
             {
-                await NoticeAsync(CommandTexts.Get(refused));
+                await NoticeAsync(owner, refused);
                 return;
             }
             if (refused != null) return;
 
             var invited = DatabaseManager.GetCharacterById(target);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jin,
-                GuildProtocol.BuildApplicationStatus(invited?.Name ?? "", target, GuildProtocol.StatusInvited)));
+            await owner.SendAsync(new Game.GuildInvitationStateRecruiterEvent(invited?.Name ?? "",
+                RecruitId(target), Invitation.SocialGroupInvitationSent));
         }
+
+        // The recruiter status has only an int32 slot, while the actual invitation uses int64.
+        private static int RecruitId(long id) => id is > 0 and <= int.MaxValue ? (int)id : 0;
 
         /// <summary>Inviting somebody by name, from the chat command.</summary>
         public static async Task<string> InviteAsync(long inviterCharacterId, string targetName)
@@ -1903,7 +1597,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task AnswerInvitationAsync(GameSession session, Game.GuildInvitationAnswerRequest request)
         {
-            var stream = session.Stream!;
             long who = session.CharacterId;
             (long Guild, long Inviter) invitation;
             lock (_invitations)
@@ -1916,7 +1609,7 @@ namespace Jondo.Unity.Server.Handlers
             // Filled up since the invitation.
             if (GuildStore.IsFull(invitation.Guild))
             {
-                await NoticeAsync(CommandTexts.Get("guild.full.join"));
+                await NoticeAsync(session, "guild.full.join");
                 return;
             }
 
@@ -1925,18 +1618,17 @@ namespace Jondo.Unity.Server.Handlers
             if (guild == null) return;
 
             // The capture's order: the guild, the jsn that draws him with it, then the jij.
-            await SendGuildToOwnerAsync(SessionContext.Current, guild);
-            await RedrawAsync(stream, who);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jij, GuildProtocol.BuildJoinDone()));
+            await SendGuildToOwnerAsync(session, guild);
+            await RedrawAsync(who);
+            await session.SendAsync(new Game.GuildInvitationStateRecruitedEvent(Invitation.SocialGroupInvitationOk));
             await RefreshEveryoneAsync(guild, who);
 
             var inviter = SessionRegistry.FindByCharacter(invitation.Inviter);
             if (inviter != null)
             {
-                string name = SessionContext.State.CharacterName;
+                string name = session.State.CharacterName;
                 await inviter.SendAsync(InfoMessages.Message(InfoMessages.GuildMemberJoined, name));
-                await inviter.SendAsync(ConnectionProtocol.Push(Op.Jin,
-                    GuildProtocol.BuildApplicationStatus(name, who, GuildProtocol.StatusJoined)));
+                await inviter.SendAsync(new Game.GuildInvitationStateRecruiterEvent(name, RecruitId(who), Invitation.SocialGroupInvitationOk));
             }
         }
 
@@ -1951,7 +1643,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task JoinDirectlyAsync(GameSession session, Game.GuildJoinAutomaticallyRequest request)
         {
-            var stream = session.Stream!;
             long who = session.CharacterId;
             if (request.GuildId <= 0 || who == 0 || GuildStore.GuildOf(who) != null) return;
             var guild = GuildStore.ById(request.GuildId);
@@ -1961,10 +1652,10 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Guild] {session.State.CharacterName} may not join guild {request.GuildId} directly.");
                 return;
             }
-            if (SessionContext.State.CharacterLevel < profile.MinLevel) return;
+            if (session.State.CharacterLevel < profile.MinLevel) return;
             if (GuildStore.IsFull(guild.Id))
             {
-                await NoticeAsync(CommandTexts.Get("guild.full.join"));
+                await NoticeAsync(session, "guild.full.join");
                 return;
             }
 
@@ -1972,15 +1663,15 @@ namespace Jondo.Unity.Server.Handlers
             {
                 GuildStore.DropApplication(application.GuildId, who);
                 var other = GuildStore.ById(application.GuildId);
-                if (other != null) await ApplicationMovedAsync(other, application, GuildProtocol.ApplicationGone, who);
+                if (other != null) await ApplicationMovedAsync(other, application, ApplicationState.ApplicationDeleted, who);
             }
 
             GuildStore.Join(who, guild.Id);
-            await SendGuildToOwnerAsync(SessionContext.Current, guild);
-            await RedrawAsync(stream, who);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jij, GuildProtocol.BuildJoinDone()));
+            await SendGuildToOwnerAsync(session, guild);
+            await RedrawAsync(who);
+            await session.SendAsync(new Game.GuildInvitationStateRecruitedEvent(Invitation.SocialGroupInvitationOk));
             await RefreshEveryoneAsync(guild, who);
-            Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} joins «{guild.Name}» directly.");
+            Console.WriteLine($"[Guild] {session.State.CharacterName} joins «{guild.Name}» directly.");
         }
 
         /// <summary>Sends the whole guild to whoever has just joined, if he is connected.</summary>
@@ -1992,11 +1683,11 @@ namespace Jondo.Unity.Server.Handlers
             var members = GuildStore.Members(guild.Id);
 
             await GuildRankService.Live.SendAsync(session, guild.Id);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jgw, GuildProtocol.BuildGuildJoined(guild, rank)));
+            await session.SendAsync(new Game.GuildJoinedEvent(rank, GuildStateMessages.Information(guild)));
             await session.SendAsync(GuildRosterMessages.Live.Snapshot(members));
             await session.SendAsync(GuildStateService.Live.Header(guild, members.Count));
-            await RedrawAsync(null, characterId);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jij, GuildProtocol.BuildJoinDone()));
+            await RedrawAsync(characterId);
+            await session.SendAsync(new Game.GuildInvitationStateRecruitedEvent(Invitation.SocialGroupInvitationOk));
         }
 
         /// <summary>Sending an application to a guild by its name, from the chat command.</summary>
@@ -2021,44 +1712,19 @@ namespace Jondo.Unity.Server.Handlers
                 if (earlier.GuildId == guild.Id) continue;
                 GuildStore.DropApplication(earlier.GuildId, characterId);
                 var other = GuildStore.ById(earlier.GuildId);
-                if (other != null) await ApplicationMovedAsync(other, earlier, GuildProtocol.ApplicationGone, characterId);
+                if (other != null) await ApplicationMovedAsync(other, earlier, ApplicationState.ApplicationDeleted, characterId);
             }
 
             var character = DatabaseManager.GetCharacterById(characterId);
             var application = GuildStore.Apply(characterId, guild.Id, Trimmed(message));
 
-            byte[] aviso = ConnectionProtocol.Push(Op.Jma,
-                GuildProtocol.BuildApplicationArrived(characterId, character?.Name ?? ""));
-            foreach (var member in GuildStore.Members(guild.Id))
-            {
-                var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session != null) await session.SendAsync(aviso);
-            }
-            await ApplicationMovedAsync(guild, application, GuildProtocol.ApplicationNew, characterId);
+            await TellEveryoneAsync(guild, new Game.GuildApplicationReceivedEvent(characterId, character?.Name ?? ""));
+            await ApplicationMovedAsync(guild, application, ApplicationState.ApplicationAdded, characterId);
 
             var applicant = SessionRegistry.FindByCharacter(characterId);
-            if (applicant != null) await applicant.SendAsync(ConnectionProtocol.Push(Op.Jme, OwnApplicationOf(characterId)));
+            if (applicant != null) await OwnApplicationAsync(applicant);
             return null;
         }
 
-        /// <summary>A field's text, or empty.</summary>
-        private static string TextField(byte[] payload, int number)
-        {
-            foreach (var field in ProtoMessage.Parse(payload).Fields)
-            {
-                if (field.FieldNumber == number && field.WireType == 2) return System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
-            return "";
-        }
-
-        /// <summary>A field's first varint, or zero.</summary>
-        private static long FieldValue(byte[] payload, int number)
-        {
-            foreach (var field in ProtoMessage.Parse(payload).Fields)
-            {
-                if (field.FieldNumber == number && field.WireType == 0) return field.VarIntValue;
-            }
-            return 0;
-        }
     }
 }

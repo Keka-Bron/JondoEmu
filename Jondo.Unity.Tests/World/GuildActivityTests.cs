@@ -1,4 +1,6 @@
 ﻿using System;
+using Game = Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.GuildRequestTests;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -134,8 +136,7 @@ namespace Jondo.Unity.Tests.World
 
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7003);
             using (SessionContext.Push(wire.Session))
-                await Jondo.Unity.Server.Handlers.GuildHandler.WeeklyRewardsAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jga, Array.Empty<byte>()));
+                await Dispatch(wire.Session, new Game.GuildWeeklyRewardsRequest());
             var frames = await wire.Drain();
             Assert.Equal("0a020846", Hex(frames.Single(f => f.Op == "jfz").Payload));
         }
@@ -162,8 +163,7 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(wire.Session))
             {
                 await GuildRequestTests.Dispatch(wire.Session, new Jondo.Unity.Protocol.Game.GuildActivityTierSelectRequest(1, new([], [])));
-                await Jondo.Unity.Server.Handlers.GuildHandler.WeekAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jfp, Array.Empty<byte>()));
+                await Dispatch(wire.Session, new Game.GuildWeeklyActivityRequest());
             }
 
             var frames = Only(await wire.Drain(), "jdb", "jff");
@@ -189,8 +189,7 @@ namespace Jondo.Unity.Tests.World
             GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), DateTimeOffset.UtcNow);
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7003);
             using (SessionContext.Push(wire.Session))
-                await Jondo.Unity.Server.Handlers.GuildHandler.SaveTierAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jey, new byte[] { 0x08, 0x02 }));
+                await Dispatch(wire.Session, new Game.GuildNextWeeklyActivityRequest(2));
 
             var frames = Only(await wire.Drain(), "jex", "jdb");
             Assert.Equal(new[] { "jex" }, frames.Select(f => f.Op));
@@ -208,17 +207,14 @@ namespace Jondo.Unity.Tests.World
         {
             var guild = GuildStore.Create(7003, "Jondo", 165, 8, 16744448, 9476018);
             byte[] jgs = { 0x0a, 0x01, 0x03, 0x12, 0x01, 0x02 };                // categories [3], ranks [2]
-            byte[] jgg = new byte[] { 0x0a, (byte)jgs.Length }.Concat(jgs).ToArray();
+            var update = new Game.GuildMissionPreferencesUpdateRequest(new([3], [2]));
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7003);
             using (SessionContext.Push(wire.Session))
             {
-                await Jondo.Unity.Server.Handlers.GuildHandler.SaveMissionPreferencesAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jgg, jgg));
+                await Dispatch(wire.Session, update);
                 GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), DateTimeOffset.UtcNow);
-                await Jondo.Unity.Server.Handlers.GuildHandler.SaveMissionPreferencesAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jgg, jgg));
-                await Jondo.Unity.Server.Handlers.GuildHandler.MissionPreferencesAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jgr, Array.Empty<byte>()));
+                await Dispatch(wire.Session, update);
+                await Dispatch(wire.Session, new Game.GuildMissionPreferencesRequest());
             }
 
             var frames = Only(await wire.Drain(), "jgl", "jgq", "jex");
@@ -242,15 +238,14 @@ namespace Jondo.Unity.Tests.World
         public void The_week_frames_are_the_capture()
         {
             var week = new GuildActivity.Week(1, "2026-08-11", 1, 0, 100, Array.Empty<byte>(), null);
-            Assert.Equal("120b0a090801106418fa01200a", Hex(GuildProtocol.BuildWeek(week, 250, 10)));
+            Assert.Equal("120b0a090801106418fa01200a", Hex(Payload(GuildMissionMessages.Week(week, 250, 10))));
 
             var chosen = week with { Points = 0 };
-            Assert.Equal("120b0a00120508011" + "8fa011a00", Hex(GuildProtocol.BuildTierChosen(chosen, 250, 0)));
+            Assert.Equal("120b0a00120508011" + "8fa011a00", Hex(Payload(GuildMissionMessages.Tier(chosen, 250, 0, new([], [])))));
 
             // A change waiting for next week goes in f5.
             var waiting = week with { NextActivityId = 3 };
-            var block = ProtoMessage.Parse(GuildProtocol.WeekBlock(waiting, 250, 10).Build()).Fields;
-            Assert.Equal(3, block.Single(f => f.FieldNumber == 5).VarIntValue);
+            Assert.Equal(3, GuildMissionMessages.Activity(waiting, 250, 10).NextActivityId);
         }
     }
 }

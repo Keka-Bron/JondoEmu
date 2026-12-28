@@ -135,12 +135,61 @@ public sealed record FightMember(long Id, int Team, byte[] Data)
 
     /// <summary>No effect running on it.</summary>
     internal static readonly byte[] NoEffects = new WireWriter().Short(0).ToArray();
+
+    /// <summary>
+    /// What is on it when the fight is shown to somebody who was not there. The client puts them on without carrying them out, for what
+    /// they change is in its gauges already; only the spells they lend are put again on their bar (cno.eGZ of the client).
+    /// </summary>
+    public IReadOnlyList<EffectExecution> Effects { get; init; } = [];
+
+    /// <summary>The client reads the length in a short with its sign: what would not fit is left out rather than losing the whole fight.</summary>
+    private const int MostBytes = short.MaxValue;
+
+    internal byte[] PackEffects()
+    {
+        if (Effects.Count == 0)
+            return NoEffects;
+        int count = 0;
+        var all = new WireWriter();
+        foreach (EffectExecution effect in Effects)
+        {
+            byte[] body = (effect with { Done = true }).Body();
+            const int around = sizeof(short) + 2 * sizeof(int);
+            if (all.Length + body.Length + around + sizeof(short) > MostBytes)
+                break;
+            all.Int(effect.Kind).Short(body.Length).Raw(body).Int(0); // no date: it is told when it goes
+            count++;
+        }
+
+        return new WireWriter().Short(count).Raw(all.ToArray()).ToArray();
+    }
+}
+
+/// <summary>Something that lies on the ground of a fight already going.</summary>
+/// <param name="Row">Its row in the client's table, and <paramref name="Uid"/> the number it is known by.</param>
+/// <param name="Carrier">Who has it around, or nobody.</param>
+public sealed record FightGroundThing(long Row, long Uid, Cell Cell, long OwnerId, int Level, int Direction, long Carrier)
+{
+    private const int Unlimited = -1;
+
+    /// <summary>What only its kind has at the end, as the client reads it (fD of each kind of area): nothing for most.</summary>
+    public byte[] Own { get; init; } = [];
+
+    public byte[] Pack()
+    {
+        var writer = new WireWriter().Long(Row).Long(Uid);
+        Cell.Write(writer);
+        writer.Long(OwnerId).Int(Level).Int(Direction).Byte(Unlimited).Long(Carrier);
+        return writer.Raw(Own).ToArray();
+    }
 }
 
 public sealed record FightCreation(
     int FightId, FightKind Kind, FightGround Ground, FightTimeline Timeline, IReadOnlyList<FightMember> Members,
     long AttackerId, long AttackedId) : FightNotice(FightId)
 {
+    public IReadOnlyList<FightGroundThing> Things { get; init; } = [];
+
     /// <summary>One of the client's own drawings for the edge of a fight.</summary>
     internal const long Border = 44;
 
@@ -159,10 +208,13 @@ public sealed record FightCreation(
         {
             writer.Long(member.Id).Byte(0).Byte(member.Team).Byte(FightMember.InPlay);
             writer.Short(member.Data.Length).Raw(member.Data);
-            writer.Short(FightMember.NoEffects.Length).Raw(FightMember.NoEffects);
+            byte[] effects = member.PackEffects();
+            writer.Short(effects.Length).Raw(effects);
         }
 
-        writer.Byte(0).Byte(0).Byte(0).Int(0);           // things of the ground, two kinds of leave to pass, and zones
+        writer.Byte(0).Byte(0).Byte(0).Int(Things.Count); // things of the world, two kinds of leave to pass, and what lies on the ground
+        foreach (FightGroundThing thing in Things)
+            writer.Block(thing.Pack());
     }
 }
 
@@ -402,19 +454,29 @@ public sealed record FighterTurnEnd(int FightId, int Number, long FighterId) : F
     }
 }
 
+/// <summary>A fighter looks another way, without doing anything else.</summary>
+public sealed record FighterTurned(int FightId, int Number, long FighterId, int Direction) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Byte(Direction);
+    }
+}
+
 /// <summary>A fighter walks; the first cell is where it was.</summary>
 public sealed record FighterMove(int FightId, int Number, long FighterId, int Direction, IReadOnlyList<Cell> Path)
     : FightAction(FightId, Number)
 {
-    private const int Walking = 0, ThroughGate = 3;
+    /// <summary>Step by step; from one hour of a dial to another, going and coming in the client's drawing; from one portal to another; over rails.</summary>
+    public const int Walking = 0, OnDial = 2, ThroughGate = 3, OnRails = 4;
 
-    /// <summary>From one portal to another, with nothing between.</summary>
-    public bool ByGate { get; init; }
+    public int Way { get; init; } = Walking;
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Long(FighterId).Byte(Direction).Byte(ByGate ? ThroughGate : Walking); // the way first: in the place of the other, half of them are a jump
+        writer.Long(FighterId).Byte(Direction).Byte(Way); // the way first: in the place of the other, half of them are a jump
         foreach (Cell cell in Path)
             cell.Write(writer);
     }
@@ -446,6 +508,44 @@ public sealed record FightItemUse(int FightId, int Number, long FighterId, int I
         writer.Long(FighterId).Int(Item).Short(Level);
         writer.Bool(false).Bool(false).Bool(Critical);   // nothing of its own to say, and not missed
         Target.Write(writer);
+    }
+}
+
+/// <summary>
+/// Says that a spell went, besides drawing it: only from this does the client count it, and shows as used up what cannot go again
+/// in the turn, on the same target or until some turns later. It also writes who has cast what.
+/// </summary>
+public sealed record SpellCastNotice(int FightId, int Number, long CasterId, long SpellUid, int SpellId, int Level, Cell Target)
+    : FightAction(FightId, Number)
+{
+    public bool Critical { get; init; }
+
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(CasterId).Int(SpellId).Bool(Critical).Bool(false); // not missed
+        writer.Long(SpellUid).Int(SpellId).Short(Level);
+        Target.Write(writer);
+    }
+}
+
+/// <summary>Everything a fighter has cast that still counts, for a client that was not there: in what round each spell went last, and how many times in this turn.</summary>
+public sealed record SpellHistory(int FightId, long FighterId, IReadOnlyDictionary<int, int> LastRound, IReadOnlyDictionary<int, int> ThisTurn)
+    : FightNotice(FightId)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        const int perSpell = 2 * sizeof(int), lists = 4;
+        writer.Long(FighterId).Int(lists + perSpell * (LastRound.Count + ThisTurn.Count));
+        foreach (IReadOnlyDictionary<int, int> list in new[] { LastRound, ThisTurn })
+        {
+            writer.Byte(list.Count);
+            foreach (var (spell, number) in list)
+                writer.Int(spell).Int(number);
+        }
+
+        writer.Byte(0).Byte(0);                          // those on each target go by a number that only its own machine knows, and the objects
     }
 }
 
@@ -505,8 +605,17 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>What only some effects say, by the number of its field.</summary>
     public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];
 
+    /// <summary>Whether its row waits for something, which has happened: the client leaves such a row undone unless it is told so (aVD.cYv).</summary>
+    public bool SetOff { get; init; }
+
     /// <summary>For a state, which one and its level, in one number.</summary>
     public int? State { get; init; }
+
+    /// <summary>
+    /// For a state that ends by the clock outside fights: when it began, by the clock of the game, and how long it still has,
+    /// both in milliseconds. The client counts the time left from them; without them it shows none.
+    /// </summary>
+    public (long Since, long Left)? Lasts { get; init; }
 
     /// <summary>The state and its level as the client keeps them together.</summary>
     public static int StateOf(int id, int level) => id << 16 | (level & 0xFFFF);
@@ -515,11 +624,19 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     public static EffectExecution Spend(int fight, int number, long fighter, int action, int movement, int wakfu) =>
         new(fight, number, EffectKind.Spending, NoRow, fighter, fighter, wakfu << 16 | movement << 8 | action);
 
+    /// <summary>The stasis points of a cast, which go apart from the others.</summary>
+    public static EffectExecution SpendStasis(int fight, int number, long fighter, int stasis) =>
+        new(fight, number, EffectKind.SpendingStasis, NoRow, fighter, fighter, stasis);
+
+    /// <summary>The breeze that a spell takes from a Huppermage, below zero, or gives to it.</summary>
+    public static EffectExecution SpendBreeze(int fight, int number, long fighter, int breeze) =>
+        new(fight, number, EffectKind.SpendingBreeze, NoRow, fighter, fighter, breeze);
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         byte[] bytes = Body();
-        writer.Bool(false).Int(Kind).Short(bytes.Length).Raw(bytes); // for real, not only shown
+        writer.Bool(SetOff).Int(Kind).Short(bytes.Length).Raw(bytes);
     }
 
     /// <summary>The effect itself, the same whether it is carried out, put on or taken away.</summary>
@@ -540,8 +657,8 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, OtherLands is { } other ? more.Message(23, Point(other)) : more);
         }
 
-        else if (Ground is { } ground)                  // looking the way of its caster, and going when the effect does
-            effect.Message(8, new ProtoWriter().Number(14, ground.Level).Number(16, -1).Flag(17, false).Number(21, ground.Uid));
+        else if (Ground is { } ground)                  // and going when the effect does
+            effect.Message(8, new ProtoWriter().Number(14, ground.Level).Number(16, ground.Facing).Flag(17, false).Number(21, ground.Uid));
         else if (Summon is { } summon)
             effect.Message(8, new ProtoWriter().Bytes(1, summon.Pack())).Message(12, new ProtoWriter().Number(4, summon.Id));
         else if (Room is { } room)
@@ -550,9 +667,9 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, new ProtoWriter().Number(10, boost.Given).Flag(31, boost.Given != 0).Flag(32, boost.Lowers));
         else if (SetsMost is { } most)                   // and the amount is not a share
             effect.Message(8, new ProtoWriter().Flag(17, most).Flag(18, false));
-        else if (State is { } state)                     // no date and no turns: the client knows how long it is
+        else if (State is { } state)                     // no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
-                .Number(21, -1).Number(22, -1).Number(50, 0));
+                .Number(21, -1).Number(22, Lasts?.Left ?? -1).Number(50, Lasts?.Since ?? 0));
         else if (Detail.Count > 0)
             effect.Message(8, Detailed(new ProtoWriter()));
         if (Origin is { } from)
@@ -593,9 +710,26 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
 
     public string Name { get; init; } = "";
 
+    /// <summary>For a double, all that it has copied from another one: the client has none of it in its tables.</summary>
+    public DoubleSheet? Copy { get; init; }
+
+    /// <summary>As it goes in the sheet of somebody who was already in the fight.</summary>
+    internal byte[] PackForSheet() => Body(new WireWriter(), Captive is null ? NotOfItems : SummonerId, Captive is not null).ToArray();
+
     public byte[] Pack()
     {
         WireWriter writer = new();
+        if (Copy is { } copy)                            // its team, its caller and its turn go without saying
+        {
+            Body(writer, NotOfItems, false);
+            if (!copy.TellsLevels)
+                return writer.ToArray();
+            writer.Byte(copy.Spells.Count);
+            foreach (var (_, id, level) in copy.Spells)
+                writer.Int(id).Int(level);
+            return writer.ToArray();
+        }
+
         if (Captive is { } captive)
         {
             Body(writer.Float(captive.Main).Float(captive.Other), SummonerId, true);
@@ -610,14 +744,40 @@ public sealed record SummonSheet(long Id, int Breed, int Level, int Health, int 
     }
 
     /// <param name="keeper">Whose Gobgob it comes back to.</param>
-    private void Body(WireWriter writer, long keeper, bool fromGobgob) => writer
-        .Short(Breed).Text(Name).Int(Health).Long(Id).Short(Level).Byte(Slot) // without a name, that of its kind
-        .Bool(false).Bool(false)                             // a copy of nobody
-        .Int(Direction).Long(keeper).Bool(fromGobgob);
+    private WireWriter Body(WireWriter writer, long keeper, bool fromGobgob)
+    {
+        writer.Short(Breed).Text(Name).Int(Health).Long(Id).Short(Level).Byte(Slot); // without a name, that of its kind
+        writer.Bool(Copy is not null).Raw(Copy?.Pack() ?? []).Bool(false);
+        return writer.Int(Direction).Long(keeper).Bool(fromGobgob);
+    }
+}
+
+/// <summary>What a double has of somebody else (ur of the client).</summary>
+/// <param name="Kind">Which of the three kinds of doubles it is.</param>
+/// <param name="Percent">How much it has of the numbers of the other one.</param>
+public sealed record DoubleSheet(int Kind, int Percent, byte[] Appearance, IReadOnlyList<(long Uid, int Id, int Level)> Spells, IReadOnlyList<Gauge> Gauges)
+{
+    /// <summary>Whether the levels of its spells go once more at the end.</summary>
+    public bool TellsLevels { get; init; } = true;
+
+    internal byte[] Pack()
+    {
+        const int noDrawing = 0;
+        var writer = new WireWriter().Int(Percent).Int(noDrawing).Short(Appearance.Length).Raw(Appearance).Byte(Kind).Short(Spells.Count);
+        foreach (var (uid, id, level) in Spells)
+            writer.Long(uid).Int(id).Short(level);
+        FighterSheet.WriteGauges(writer, Gauges);
+        return writer.Short(0).ToArray();                // nothing worn that is seen
+    }
 }
 
 /// <summary>Something on the ground of a fight, by the number it is known by from then on.</summary>
-public readonly record struct GroundLeft(long Uid, int Level);
+public readonly record struct GroundLeft(long Uid, int Level)
+{
+    public const int AsItsCaster = -1;
+
+    public int Facing { get; init; } = AsItsCaster;
+}
 
 /// <summary>Something that was on the ground is no longer there.</summary>
 public sealed record GroundCleared(int FightId, int Number, long Uid) : FightAction(FightId, Number)
@@ -721,7 +881,7 @@ public static class EffectKind
     public const int WaterDamage = 4;
     public const int AirDamage = 5;
     public const int NeutralHeal = 25;
-    public const int Spending = 30;
+    public const int Spending = 30, SpendingStasis = 1203, SpendingBreeze = 1089;
 
     public static bool IsDamage(int kind) => kind is >= NeutralDamage and <= AirDamage;
 }

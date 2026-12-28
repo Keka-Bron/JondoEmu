@@ -1,0 +1,57 @@
+{
+  "about": "Astrub cult temple. The two door keys are scenario flags. The traversal artifact is a character item.",
+  "areas": [
+    {"name": "Temple entrance", "world": 887, "x": 0, "y": -7, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 0"},
+    {"name": "Temple crossroads", "world": 887, "x": 0, "y": -24, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3235,3235,3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 3"},
+    {"name": "Temple east wing", "world": 887, "x": 15, "y": -25, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [3237,3235,3236,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 7"}
+  ],
+  "snares": [
+    {"world": 898, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementComplete(2170)",
+     "deed": {"scene": [1731,14387], "cast": [-1], "sceneDurationMs": 39500, "then": {"notes": {"returnFromUllu": 1}, "travel": [527,44,-54,8]}}},
+    {"world": 527, "x": 44, "y": -54, "reach": 0, "arriving": true, "when": "GetAchievementVariable(\"returnFromUllu\") == 1",
+     "deed": {"scene": [1731,14388], "notes": {"returnFromUllu": 0}}},
+    {"world": 887, "x": 0, "y": -56, "reach": 1, "arriving": true, "alongPath": true, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 10 and GetAchievementVariable(\"metSchredderche\") == 0",
+     "deed": {"scene": [1722,14265], "cast": [0,0,-1,0,0,0,0,0], "sceneEnd": 2, "then": {"notes": {"metSchredderche": 1}, "travel": [887,0,-56,12], "attackGroup": 3234}}}
+  ],
+  "feats": [
+    {"world": 887, "what": "fight", "monsters": [3234], "when": "GetAchievementVariable(\"cultTemple\") == 10", "deed": {"notes": {"cultTemple": 11}, "scene": [1722,14289]}},
+    {"world": 887, "what": "fight", "monsters": [3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 0", "deed": {"notes": {"cultTemple": 1}, "scene": [1722,14203]}},
+    {"world": 887, "what": "fight", "monsters": [3235,3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 3", "deed": {"notes": {"cultTemple": 4}, "scene": [1722,14244]}},
+    {"world": 887, "what": "fight", "monsters": [3237,3235,3236], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 7", "deed": {"notes": {"cultTemple": 8}, "scene": [1722,14256]}}
+  ],
+  "reveals": [
+    {"world": 887, "element": 23399, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 1"},
+    {"world": 887, "element": 23400, "when": "not IsAchievementComplete(2170) and GetAchievementVariable(\"cultTemple\") < 3", "barrier": true},
+    {"world": 887, "element": 23403, "when": "not IsAchievementComplete(2170) and GetAchievementVariable(\"cultTemple\") < 4", "barrier": true},
+    {"world": 887, "element": 23405, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 4"},
+    {"world": 887, "element": 23454, "when": "GetAchievementVariable(\"cultTemple\") < 5", "barrier": true},
+    {"world": 887, "element": 23424, "when": "GetAchievementVariable(\"cultTemple\") == 5", "barrier": true},
+    {"world": 887, "element": 23426, "when": "GetAchievementVariable(\"cultTemple\") == 5", "barrier": true},
+    {"world": 887, "element": 23460, "when": "GetAchievementVariable(\"cultTemple\") >= 5 and GetAchievementVariable(\"cultTemple\") < 7", "barrier": true},
+    {"world": 887, "element": 23461, "when": "GetAchievementVariable(\"cultTemple\") >= 5 and GetAchievementVariable(\"cultTemple\") < 7", "barrier": true},
+    {"world": 887, "element": 23450, "when": "GetAchievementVariable(\"cultTemple\") == 5", "trap": {"halfPeriodMs": 4000, "fall": {"scene": [1722,14251], "travel": [887,-15,-25,0]}}},
+    {"world": 887, "element": 23422, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 5"},
+    {"world": 887, "element": 23456, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 6"},
+    {"world": 887, "element": 23404, "when": "GetAchievementVariable(\"cultTemple\") >= 7"},
+    {"world": 887, "element": 24494, "when": "GetAchievementVariable(\"cultTemple\") >= 7"},
+    {"world": 887, "element": 23590, "when": "GetAchievementVariable(\"cultTemple\") >= 6"},
+    {"world": 887, "element": 23596, "when": "GetAchievementVariable(\"cultTemple\") >= 6"},
+    {"world": 887, "element": 23402, "when": "GetAchievementVariable(\"cultTemple\") >= 7"},
+    {"world": 887, "element": 23597, "when": "GetAchievementVariable(\"cultTemple\") >= 7"},
+    {"world": 887, "element": 23401, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 8"},
+    {"world": 887, "element": 23406, "when": "not IsAchievementComplete(2170) and GetAchievementVariable(\"cultTemple\") < 10", "barrier": true},
+    {"world": 887, "element": 23583, "when": "not IsAchievementComplete(1721) and not IsAchievementComplete(1726)"},
+    {"world": 887, "element": 23582, "when": "IsAchievementComplete(2170)"},
+    {"world": 887, "element": 23593, "when": "IsAchievementComplete(2170)"},
+    {"world": 887, "element": 23598, "when": "IsAchievementComplete(2170)"}
+  ],
+  "touches": [
+    {"element": 23399, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 1", "deed": {"notes": {"cultTemple": 2}, "scene": [1722,14205]}},
+    {"element": 23400, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 2", "deed": {"notes": {"cultTemple": 3}, "scene": [1722,14243]}},
+    {"element": 23405, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 4", "deed": {"notes": {"cultTemple": 5}, "scene": [1722,14254], "cast": [0,-1,0,0,0,0,0], "gives": {"18722": 1}, "onlyMissing": true, "sceneEnd": 2, "then": {"travel": [887,-15,-25,0]}}},
+    {"element": 23422, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 5", "deed": {"notes": {"cultTemple": 6}, "scene": [1722,14246]}},
+    {"element": 23456, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 6", "deed": {"notes": {"cultTemple": 7}, "scene": [1722,14247]}},
+    {"element": 23401, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 8", "deed": {"notes": {"cultTemple": 9}, "scene": [1722,14233]}},
+    {"element": 23406, "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 9", "deed": {"notes": {"cultTemple": 10}, "scene": [1722,14262]}}
+  ]
+}

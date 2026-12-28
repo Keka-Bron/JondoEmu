@@ -1,0 +1,87 @@
+# Rii et Astrub — vérification locale du parcours et déploiement sur le PTS
+
+## Méthode
+
+Les essais visuels utilisent le client installé sur un bureau isolé et muet, relié à un serveur local. Les clics, les dialogues et les résultats de combat sont comparés aux journaux de chaque personnage. Le serveur distant fait l’objet d’un contrôle distinct au déploiement.
+
+Le personnage principal a progressé du niveau 1 au niveau 18. Pour tester la condition de niveau de la traversée, une copie de la sauvegarde a ensuite reçu l’expérience du niveau 21. Les journaux de quêtes de la copie sont restés intacts. Deux héros sans la fin du temple ont servi à tester les prérequis individuels. Les parties ont été reprises plusieurs fois après correction.
+
+## Scénarios rejoués dans le client
+
+| Étape | Action et résultat observé |
+| --- | --- |
+| Dojo de Rii | Lancer les exercices d’Airyna. Le Poutch d’orientation présente les zones rouge et verte. La case verte et les attaques permettent de réussir. Les exercices des éléments, de distance et de ligne de vue se jouent dans leurs arènes. |
+| Arrivée à Astrub | Entrer chez Mémé Pâle, parler, sortir par la porte. La scène conduit au hameau et à Goultard. La sortie du tutoriel et le départ sans tutoriel ont été vérifiés séparément. |
+| Chez la Mère Michou | Franchir la porte, combattre avec Tristepin, voir le Gélutin et battre Maine Cooyne. Nekark intervient ensuite au ponton. Le rejeu après correction des morts en combat a permis de terminer sans tour bloqué. |
+| Pépé Pâle et le temple | Rejoindre le camp par les égouts, traverser le temple et vaincre le boss. La scène d’Ullu ramène ensuite le personnage à Astrub. La rencontre prématurée avec Pépé Pâle au niveau 13 ne débloque pas le bateau. |
+| Contrats | Accepter au comptoir et contrôler les prérequis de grade. Vérifier le refus d’un grade prématuré, les objectifs d’interaction, l’abandon d’une embuscade, la reprise, la victoire et les récompenses individuelles. |
+| Rang 2 de la cité | Au niveau 21, les contrats des rats et des tombes sont proposés après les deux contrats de rang 1. Le rang 3 est verrouillé. Les héros sans rang 1 validé ne reçoivent aucun de ces contrats. |
+| Pizz’Larves | Terminer le mode normal en trois commandes. Vérifier la défaite sans crédit et une partie Arcade à 450 points. La récompense Arcade a été observée en solo. |
+| Quêtes environnementales | Changer de zone, revenir et changer de meneur. La progression et le temps restant persistent. La première place en compétition a rapporté 16 878 XP et huit jetons à chaque participant du groupe. |
+| Guilde des chasseurs | Les trois personnages obtiennent le même objectif quotidien et le même contrat hebdomadaire pour la tranche 6–20 dans les égouts et pour la tranche 21–35 en ville. |
+| Disciple d’Otomaï | Lire les deux pages puis accepter la première liste. Les trois personnages reçoivent la quête. Seule la voyageuse ayant les prérequis obtient la visite pour le départ vers le Zinit. |
+| Séparer le bon grain de l’ivraie | Ouvrir les six caisses. Trois déclenchent un combat. Le dernier combat terminé, le titulaire du contrat reçoit 8 851 XP et huit jetons en plus de l’XP de combat. |
+| Maître Hiboss | Annoncer le départ, poursuivre le dialogue jusqu’aux indications sur les comptoirs et le Disciple, puis fermer avec la dernière réponse. |
+| Ratifus Rex | Une fausse caisse donne un message sans valider le contrat. La caisse près de la brouette déclenche le combat contre Ratifus Rex (130 PV) et deux Ratous (38 PV chacun). L’ouverture seule ne suffit pas à valider le contrat. |
+| Port | Avant les visites, le marin propose uniquement de partir du dialogue. Après les visites au niveau 21, refuser laisse la quête ouverte à Astrub. Accepter termine le départ, puis parler à bord termine la traversée. Retourner à Astrub et repartir ne redonne pas la récompense. |
+
+## Contrôles automatisés complémentaires
+
+Les deux branches ont passé 392 tests ciblés de progression, de combat et de groupe, puis 20 tests complémentaires du monde et des chasses. Les tests couvrent notamment les contrats de grades supérieurs, les héros absents ou de niveau insuffisant, la conservation d’une chasse déjà engagée, les remises de ressources du Disciple, les réponses répétées et les confirmations de bateau sans offre préalable. La reprise des boss du Disciple repose sur les victoires enregistrées par le serveur à partir de cette version.
+
+## Points restant à contrôler
+
+La durée exacte des exercices et des trappes ainsi que la composition de certaines embuscades restent à comparer au serveur officiel. Il reste à rejouer la récompense Arcade en équipe, les listes complètes du Disciple puis le dernier retour à Goultard. Les essais ne couvrent pas tous les contrats de tous les grades.
+
+## Dojo de Rii en groupe de trois — 28 décembre
+
+Le groupe comprend un meneur et deux héros. Les deux reprises utilisent des copies locales distinctes pour vérifier le début et la fin des leçons.
+
+- Après le dialogue 13258, le meneur combat seul. Les zones de placement sont visibles. La victoire valide l’objectif 10574 dans les trois journaux.
+- Pour la dernière leçon, les deux héros reprennent le même état initial que le meneur après les six premières leçons. Le combat reste individuel. Trois notifications apparaissent à la victoire. Les trois journaux enregistrent les objectifs 10611 et 10616, la fin de la quête 5143 et 1 154 XP par personnage.
+- Le test automatisé vérifie aussi qu’une défaite ne valide aucun objectif de placement. Les six victoires suivantes y sont simulées par les actions de fin de combat.
+
+Le PTS a reçu le correctif à 11 h 43. Le contrôle suivant a confirmé la disponibilité du service et les empreintes du serveur et des PNJ. Les essais visuels ont eu lieu sur la version locale destinée au PTS.
+
+## Tofulailler en groupe de trois — 28 décembre
+
+Le serveur de test précédent permettait de rejoindre le Tofu Royal sans battre les deux premiers groupes. La branche de préparation du PTS reprend désormais la gestion des salles de la branche principale. Le test `Tofuhouse_opens_each_gate_in_order_and_only_the_boss_releases_the_exit` vérifie les grilles 26874 et 26875 puis le téléporteur 26872 dans une même instance.
+
+- Au niveau 21, les trois personnages ont passé deux salles puis perdu contre le boss. Aucun crédit de victoire à ce stade.
+- Sur une copie locale équipée et portée au niveau 40, sans modifier les quêtes, le même trajet direct s’arrête à la première grille. Les deux salles ont été gagnées successivement.
+- La victoire en cinq tours contre le Tofu Royal donne 29 002 XP à chacun. Chaque journal valide l’objectif 6187 et le contrat 2138 via 4230. Aucun des trois n’a reçu la plume 12827. La remise 6188 reste à tester. Exploits puis retour aux Champs d’Astrub par la sortie.
+- La serrure reste dessinée après la première victoire. Deux demandes de resynchronisation consécutives ont précédé un tour sans commandes utilisables. Le combat a repris à l’expiration du tour.
+
+Références pour le parcours et les monstres du [Tofulailler sur MethodWakfu](https://methodwakfu.com/pvm/le-tofulailler/) et de la [fiche du donjon sur Wakfuli](https://wakfuli.com/encyclopedia/dungeons/27).
+
+## Pâturages des Bouftous — 28 décembre
+
+Le panneau d’entrée indique les niveaux 12 à 20, trois salles et la difficulté normale en stasis 2. Le groupe de la session précédente a emprunté les téléporteurs 26845 et 26850 après deux victoires en un tour. Le Bouftou Royal a été vaincu en cinq tours. La sortie 26844 a ramené le groupe à Tainéla.
+
+Chaque personnage a reçu 24 435 XP au dernier combat et validé 6189. Les trois n’ont obtenu aucune Laine Royale. L’objectif 6190 de remise de la laine reste distinct de la victoire. Aucune demande de resynchronisation du combat n’a été observée dans ces trois salles.
+
+Repères sur [MethodWakfu](https://methodwakfu.com/pvm/paturages-des-bouftous/), [Wakfuli](https://wakfuli.com/encyclopedia/dungeons/90) et la [fiche de la Laine Royale](https://db.methodwakfu.com/items/9256).
+
+## Croupier d’Astrub et héros
+
+En groupe de trois, ouvrir le croupier en (0, 27) et sélectionner successivement les trois onglets. Avec chaque personnage, acheter une Plume de Tofu Royal, une Laine Royale et une Patte de Shin Larve. Vérifier après chaque achat que seuls les jetons du personnage choisi sont débités et que la ressource arrive dans son sac.
+
+Sur le client isolé, les deux héros ne recevaient initialement rien. Après correction, le premier achat a fait passer le solde du premier héros de 96 à 66, sans toucher aux autres soldes. Après les neuf achats, les soldes sont passés de 96 / 96 / 130 à 6 / 6 / 40. Chacun possède une unité de chaque ressource.
+
+## Tofulailler, portes et ordre des tours
+
+Rejouer les trois salles en groupe sur une copie de la sauvegarde précédant l'entrée. Le trio de test niveau 40 est équipé pour accélérer ce contrôle. Il ne sert pas à mesurer la difficulté au niveau recommandé.
+
+- Vérifier que les barreaux ferment le passage avant le combat et que la partie centrale de la grille disparaît après la victoire. Franchir les deux passages à pied, sans se reconnecter.
+- Éliminer plusieurs ennemis dans un même tour, puis lancer un sort avec le héros suivant. Contrôler que le client ne demande pas de récupération du combat.
+- Sur ce parcours, les trois victoires ont pris deux, un puis quatre tours. Aucune requête de récupération. Chaque personnage a validé l'objectif 6187 de la quête 1695 à la mort du Tofu Royal.
+
+## Repères
+
+- [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
+- [Chez la Mère Michou](https://methodwakfu.com/pvm/donjons/chez-la-mere-michou/)
+- [Comptoirs de mercenaires](https://methodwakfu.com/quetes/comptoirs-de-mercenaires-astrub/)
+- [Repères sur les quais d’Astrub](https://guidactik.com/wakfu/guide-de-progression-pour-rush-les-neo-serveurs-wakfu/)
+- [Guilde des chasseurs](https://methodwakfu.com/quetes/repetables/guilde-des-chasseurs/)
+- [Listes du Disciple](https://methodwakfu.com/quetes/annexes/quete-disciple-dotomai/)
+- [Chapitre des Nations](https://wakfu.wiki.gg/wiki/Nations_-_Chapter_1)

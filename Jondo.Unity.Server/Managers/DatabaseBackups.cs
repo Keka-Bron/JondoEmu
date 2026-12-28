@@ -25,7 +25,7 @@ namespace Jondo.Unity.Server
 
         public static Result? CreateBeforeMigration()
         {
-            var databases = new[] { Paths.AuthDb, Paths.WorldDb }
+            var databases = new[] { Paths.AuthDb, Paths.WorldDb, Paths.WakfuDb, Paths.Dofus2Db }
                 .Where(File.Exists)
                 .ToArray();
             if (databases.Length == 0)
@@ -82,9 +82,12 @@ namespace Jondo.Unity.Server
                         throw new InvalidOperationException($"Two databases are named {fileName}.");
 
                     string destination = Path.Combine(temporaryDirectory, fileName);
+                    var timing = StartupTimings.Begin("backup");
                     BackupOne(source, destination);
+                    timing?.Mark("copy");
                     if (!Verify(destination, out string check))
                         throw new InvalidDataException($"{fileName} failed PRAGMA quick_check: {check}");
+                    timing?.Mark("quick_check");
 
                     copied.Add(destination);
                     var info = new FileInfo(source);

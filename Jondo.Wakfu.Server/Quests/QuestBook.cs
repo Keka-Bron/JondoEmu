@@ -21,17 +21,25 @@ public sealed class QuestBook
         ByMerge = Look(goal => goal.Merge);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
-        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : []);
+        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : goal.AnyQuest);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
-            .SelectMany(goal => goal.Places.Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
-        ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
+            .SelectMany(goal => goal.Places.Where(place => content.Goals[goal.Id].World == 0 || content.Goals[goal.Id].World == place.World).Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
+        ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && goal.Value.Reach == 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);
         ByLeaving = [.. content.Goals.Where(goal => goal.Value.Leave && Goals.GetValueOrDefault(goal.Key)?.Places.Count > 0).Select(goal => goal.Key)];
         ByLevel = [.. content.Goals.Where(goal => goal.Value.Level > 0 && Goals.ContainsKey(goal.Key)).Select(goal => goal.Key)];
         ByCount = Goals.Values.SelectMany(goal => goal.Names.Select(name => (name, goal.Id))).ToLookup(each => each.name, each => each.Id);
         Counted = [.. Goals.Values.Where(goal => goal.Counts.Count > 0).Select(goal => goal.Id)];
         HashSet<int> given = [.. content.Starts.Values, .. givenByPeople ?? []];
+        // The contracts are taken at their board, never by walking past what they ask for. Those with a condition come up in the middle of another.
+        Quest[] contracts = [.. quests.Values.Where(quest => quest is { ContractRank: > 0, When: "" })];
+        given.UnionWith(contracts.Select(quest => quest.Id));
+        foreach (var board in contracts.GroupBy(quest => quest.Category))
+            foreach (Quest contract in board)
+                _lower[contract.Id] = [.. board.Where(each => each.ContractRank < contract.ContractRank).Select(each => each.Id)];
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
-            .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id))).ToLookup(each => each.before, each => each.Id);
+            .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id)))
+            .Concat(Follows.Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
+            .Distinct().ToLookup(each => each.before, each => each.Id);
         Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
             .Select(quest => (Quest: quest, First: quest.Goals.FirstOrDefault(goal => goal.Places.Count > 0))).Where(each => each.First is not null)
             .Select(each => (each.Quest, each.First!.Places[0])).ToLookup(each => each.Item2.World);
@@ -69,6 +77,22 @@ public sealed class QuestBook
 
     /// <summary>The goals that are a matter of variables.</summary>
     public IReadOnlyList<int> Counted { get; }
+
+    /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
+    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568 };
+
+    /// <summary>What waits for another without coming by itself when that one ends: the path to the port, for the temple of Ogrest's Cult.</summary>
+    internal static IReadOnlyDictionary<int, int> Waits { get; } = new Dictionary<int, int> { [1676] = 2170 };
+
+    /// <summary>The contracts of the lower ranks of its board, for each of them. The client shows the rank and asks for nothing; the game wants them done first.</summary>
+    private readonly Dictionary<int, int[]> _lower = [];
+
+    internal IReadOnlyList<int> LowerRanks(int contract) => _lower.GetValueOrDefault(contract) ?? [];
+
+    /// <summary>Whether whatever a quest goes on from is done.</summary>
+    public bool Unlocked(int id, QuestLog log) =>
+        (!Follows.TryGetValue(id, out int before) && !Waits.TryGetValue(id, out before) || log.Finished.ContainsKey(before))
+        && LowerRanks(id).All(log.Finished.ContainsKey);
 
     /// <summary>The quests that nobody gives and that ask for having finished another: they come by themselves after it.</summary>
     public ILookup<int, int> After { get; }

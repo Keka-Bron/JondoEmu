@@ -109,10 +109,10 @@ public sealed class Dofus2LifePotionTests
         long account = DatabaseManager.AccountIdOfNickname("n" + tail);
         string name = char.ToUpperInvariant(tail[0]) + tail[1..];
         var start = Dofus2World.StartPosition;
-        long id = DatabaseManager.CreateCharacter(account, Dofus2Settings.CharacterServerId, name, 8, 0, 0, [-1, -1, -1, -1, -1], start.MapId, 1, 0, 0, [], start.CellId);
+        long id = Dofus2Roster.Create(account, name, 8, 0, [-1, -1, -1, -1, -1], start);
         try
         {
-            DbCharacter Now() => DatabaseManager.GetCharacterById(id)!;
+            DbCharacter Now() => Dofus2Roster.Get(id)!;
             Assert.Equal(typeof(CharactersListMessage), Dofus2Game.ListOf([Now()], false).GetType());
             Assert.True(Dofus2CharacterChanges.Ask(id, Change.Sex));
             Assert.Equal(typeof(CharactersListMessage), Dofus2Game.ListOf([Now()], false).GetType());
@@ -130,7 +130,7 @@ public sealed class Dofus2LifePotionTests
         finally
         {
             Clear(id);
-            DatabaseManager.DeleteCharacter(id, account);
+            Dofus2Roster.Delete(id, account);
         }
     }
 

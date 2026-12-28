@@ -18,6 +18,9 @@ public sealed record FightShare(long Id, int Team, int Breed)
     public long TotalExperience { get; init; }
     public int LevelBefore { get; init; } = 1;
     public int LevelAfter { get; init; } = 1;
+
+    /// <summary>The level it has fought at when its build has a lower one than its own; 0 is its own.</summary>
+    public int LoweredLevel { get; init; }
 }
 
 /// <summary>The sheet the client shows when a fight is over.</summary>
@@ -25,18 +28,26 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
     : FightAction(FightId, Number)
 {
     public TimeSpan Lasted { get; init; }
+
+    /// <summary>The side of whoever began it, which the client takes first (InitiatorTeam and OtherTeam).</summary>
+    public int FirstTeam { get; init; }
     public int Rounds { get; init; }
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
     /// <summary>In a rift, the wave it got to and how many were beaten; null anywhere else.</summary>
     public (int Wave, int Beaten)? Waves { get; init; }
 
+    /// <summary>How hard the dungeon was, for the corner of the window; 0 out of them.</summary>
+    public int Stasis { get; init; }
+
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         ProtoWriter report = new ProtoWriter()
             .Number(1, FightId).Number(2, (long)Lasted.TotalMilliseconds).Number(3, Rounds).Number(4, WinnerTeam)
-            .Message(5, Team(0)).Message(6, Team(1)).Number(7, InitiatorId).Number(8, (int)Kind);
+            .Message(5, Team(FirstTeam)).Message(6, Team(1 - FirstTeam)).Number(7, InitiatorId).Number(8, (int)Kind);
+        if (Stasis > 0)
+            report.Number(9, Stasis);
         if (Waves is { } waves)                          // those that count for the ladder, and those there really were
             report.Number(10, waves.Wave).Number(11, waves.Beaten).Number(12, waves.Wave - 1).Number(13, waves.Beaten);
         writer.Raw(report.Number(14, FightId).ToArray());
@@ -57,9 +68,12 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
         return share.OwnerId == 0 ? other.Number(3, share.Breed) : other.Number(2, share.OwnerId).Number(3, share.Breed).Message(5, Experience(share));
     }
 
-    private static ProtoWriter Experience(FightShare share) => new ProtoWriter()
-        .Number(1, share.TotalExperience).Number(2, share.Experience).Number(5, share.LevelBefore)
-        .Number(6, share.LevelAfter).Number(8, share.Experience);
+    private static ProtoWriter Experience(FightShare share)
+    {
+        ProtoWriter all = new ProtoWriter()
+            .Number(1, share.TotalExperience).Number(2, share.Experience).Number(5, share.LevelBefore).Number(6, share.LevelAfter);
+        return (share.LoweredLevel > 0 ? all.Number(7, share.LoweredLevel) : all).Number(8, share.Experience);
+    }
 
     private static ProtoWriter Player(FightShare share)
     {

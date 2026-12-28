@@ -35,6 +35,27 @@ public sealed class FightTests
         });
 
     [Fact]
+    public async Task Crypt_guardians_are_not_damage_or_victory_targets()
+    {
+        var clock = new HandClock();
+        var ended = new TaskCompletionSource<FightResult>();
+        var fight = new Fight(7, new Arena(new Place(889, 0, 0, 0), null), [Beast(-1, 0, 100, Bite)],
+            [Beast(-2, 1, 5) with { Breed = 3511 }, Beast(-3, 5, 5) with { Breed = 3510, MovementPoints = 0 }],
+            clock, result => { ended.SetResult(result); return Task.CompletedTask; });
+        var player = fight.Fighters[0];
+        var plant = fight.Fighters[2];
+        Assert.Equal(0, fight.Hurt(player, plant, Bite.Effects[0], 50, new Happening(new HashSet<int>(), player, plant)));
+        fight.Kill(player, plant, Bite.Effects[0]);
+        Assert.Equal(5, plant.Health);
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        var result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([-1L], result.Winners.Select(each => each.Id));
+        Assert.False(fight.Fighters[1].Alive);
+        Assert.True(plant.Alive);
+    }
+
+    [Fact]
     public async Task A_passive_can_ask_for_the_current_turn_before_the_first_fighter()
     {
         var clock = new HandClock();
@@ -107,20 +128,35 @@ public sealed class FightTests
         Assert.Equal(boss, new FightResult(fight, [], []).DungeonBoss);
     }
 
-    [Fact]
-    public async Task In_a_rift_others_come_as_soon_as_all_are_beaten_until_the_last_round()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task In_a_rift_others_come_as_soon_as_all_are_beaten_until_the_last_round(bool artifacts)
     {
+        if (artifacts && MapTests.Client is null)
+            return;
+        var book = artifacts ? new SpellBook(MapTests.Client!) : null;
         List<IToClient> told = [];
         var clock = new HandClock();
         var ended = new TaskCompletionSource<FightResult>();
         long last = -10;
         IReadOnlyList<Challenger> Next(int wave) => [.. Enumerable.Range(0, 2).Select(at => Beast(--last, 3 + at, wave < 4 ? 10 : 1_000_000) with { FromWave = true })];
         var fight = new Fight(7, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 500, Bite)], Next(1),
-            clock, result => { ended.SetResult(result); return Task.CompletedTask; }) { Overheard = told.Add, NextWave = Next };
+            clock, result => { ended.SetResult(result); return Task.CompletedTask; }) {
+                Overheard = told.Add, NextWave = Next,
+                RiftBattle = artifacts ? new Rift(1, 1, 21, 0, [1]) : null,
+                Artifacts = book == null ? [] : RiftArtifact.Read(book, new FightSpells(book)).Where(a => a.Area.Id is 1568 or 1569).ToArray(),
+                Lots = new Random(5)
+            };
         await fight.StartAsync();
         clock.Advance(Fight.PlacementTime);
         FightResult result = await ended.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
+        if (artifacts)
+        {
+            Assert.True(told.OfType<GroundCleared>().Count() >= 4);
+            Assert.Contains(fight.Fighters, f => f.Team == 1 && (f.InState(6793) != null || f.InState(6794) != null));
+        }
         Assert.Equal((4, 6, Fight.RiftRounds), (fight.Wave, result.Fallen.Count, result.Rounds));
         Assert.Equal(0, result.DungeonBoss);
         Assert.Equal([-1L], result.Winners.Select(each => each.Id));
@@ -200,17 +236,19 @@ public sealed class FightTests
         Challenger Who(long id, int level, int initiative) => Beast(id, id > 0 ? 0 : 5, 10) with { Level = level, Initiative = initiative };
         var fight = new Fight(1, new Arena(new Place(1, 0, 0, 0), null), [Who(1, 6, 0)],
             [Who(-2000020, 3, 8), Who(-2000022, 3, 12), Who(-2000021, 3, 12)], new HandClock(), _ => Task.CompletedTask);
-        Assert.Equal([-2000021L, 1L, -2000022L, -2000020L], TurnOrder.Of(1, fight.Fighters).Select(each => each.Id));
+        Assert.Equal([-2000021L, 1L, -2000022L, -2000020L], TurnOrder.Of(fight, fight.Fighters).Select(each => each.Id));
     }
 
     [Theory]
-    [InlineData(1, -1, -2)]
-    [InlineData(2, -2, -1)]
-    public void Between_equals_the_number_of_the_fight_decides(int number, long first, long second)
+    [InlineData(1, FightKind.Monsters, -2, -1)]
+    [InlineData(2, FightKind.Monsters, -1, -2)]
+    [InlineData(1, FightKind.Duel, -1, -2)]
+    [InlineData(2, FightKind.Duel, -2, -1)]
+    public void Between_equals_the_number_of_the_fight_decides(int number, FightKind kind, long first, long second)
     {
         var fight = new Fight(number, new Arena(new Place(1, 0, 0, 0), null), [Beast(-1, 0, 10)], [Beast(-2, 3, 10)],
-            new HandClock(), _ => Task.CompletedTask);
-        Assert.Equal([first, second], TurnOrder.Of(number, fight.Fighters).Select(each => each.Id));
+            new HandClock(), _ => Task.CompletedTask) { Kind = kind };
+        Assert.Equal([first, second], TurnOrder.Of(fight, fight.Fighters).Select(each => each.Id));
     }
 
     [Fact]

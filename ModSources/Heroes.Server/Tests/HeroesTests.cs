@@ -1229,6 +1229,69 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>
+        /// Tab in the middle of a harvest: nobody gets anything, the client is told the use is over, and the
+        /// resource is whole again for the one taken in hand, who gathers it for himself.
+        /// </summary>
+        [Fact]
+        public async Task Switching_heroes_in_the_middle_of_a_harvest_frees_the_resource()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            if (MapManager.Maps.Count == 0) MapManager.Initialize();
+            Interactives.Initialize();
+            Resources.Initialize();
+            var resource = MapManager.Maps.Keys.OrderBy(id => id).SelectMany(Resources.On)
+                .Where(r => !r.IsCopy && r.LevelMin <= 1 && r.Yield == 0 && r.JobId != WorkshopHandler.BaseJob)
+                .Skip(5).First();
+            long master = Character(Account + 40, "Siega-" + tag, 8);
+            long hero = Character(Account + 40, "Trilla-" + tag, 9);
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(Account + 40, master, resource.MapId, "Siega-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (!reading.IsCancellationRequested && await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch { }
+            });
+            try
+            {
+                using (SessionContext.Push(pipe.Session)) DatabaseManager.LoadCharacter(master);
+                pipe.Session.State.MapId = resource.MapId;
+                pipe.Session.State.CellId = Enumerable.Range(0, 560).First(cell => GatheringHandler.InReach(cell, resource));
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                int instance = Interactives.SkillInstanceOf(resource.ElementId);
+                int Held(long character) => DatabaseManager.LoadInventory(character)
+                    .Where(item => item.ItemId == resource.ItemId).Sum(item => item.Quantity);
+
+                await GatheringHandler.GatherAsync(pipe.Session, resource.ElementId, resource.SkillId, instance);
+                Assert.Equal(ResourceState.Busy, Resources.StateOf(resource.MapId, resource.ElementId));
+                int before = codec.Frames.Count;
+
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, hero));
+
+                Assert.Null(pipe.Session.State.Harvest);
+                Assert.Equal(ResourceState.Full, Resources.StateOf(resource.MapId, resource.ElementId));
+                var sent = codec.Frames.Skip(before).Select(f => f.Content).ToList();
+                Assert.Single(sent.OfType<InteractiveUseEndedEvent>());
+                Assert.Contains(sent.OfType<StatedElementUpdatedEvent>(),
+                    e => e.StatedElement!.ElementId == resource.ElementId && e.StatedElement.State == (int)ResourceState.Full);
+
+                await GatheringHandler.GatherAsync(pipe.Session, resource.ElementId, resource.SkillId, instance);
+                await Task.Delay(Resources.GatherTenths * 100 + 1500);
+                Assert.Equal(ResourceState.Depleted, Resources.StateOf(resource.MapId, resource.ElementId));
+                Assert.True(Held(hero) > 0);
+                Assert.Equal(0, Held(master));
+            }
+            finally
+            {
+                reading.Cancel();
+                _package.Groups.DisconnectAll(hero);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
         /// <summary>The real codec, keeping what it encodes.</summary>
         private sealed class Recording : Jondo.Unity.Protocol.Game.IGameCodec
         {
@@ -1297,7 +1360,7 @@ namespace Jondo.Unity.Tests.World
             });
             try
             {
-                int start = cells[0], end = cells[cells.Count / 2];
+                int start = cells.First(), end = cells.ElementAt(cells.Count / 2);
                 pipe.Session.State.CellId = start;
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, first));
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, second));

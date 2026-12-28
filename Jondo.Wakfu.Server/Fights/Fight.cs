@@ -30,12 +30,11 @@ public sealed partial class Fight
 
     /// <summary>Ours: how long there is to think in a game that is no fight.</summary>
     private static readonly TimeSpan GameTime = TimeSpan.FromMinutes(10);
-    private TimeSpan OneTurn => _puzzle is null ? TurnTime : GameTime;
 
     /// <summary>What the clients take to draw a turn before theirs begins, on top of its time.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromSeconds(5);
 
-    private const int CellsToStart = 16;
+    private const int CellsToStart = 12;
 
     /// <summary>How many players fit in a side.</summary>
     public const int MostPlayers = 6;
@@ -73,18 +72,46 @@ public sealed partial class Fight
 
     public Fight(
         int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
-        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null)
+        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, bool startsInPlace = false, Placement? placement = null)
     {
         _puzzle = puzzle;
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
         _started = clock.GetTimestamp();
         Cell first = Where(attackers[0], null), second = Where(defenders[0], first);
-        arena.Share(first, second, CellsToStart);
-        Take(attackers, 0, first);
-        Take(defenders, 1, second);
+        if (startsInPlace)
+        {
+            TakeOwn(attackers, 0);
+            TakeOwn(defenders, 1);
+        }
+        else if (puzzle is not null)
+            arena.Share(first, second, CellsToStart);
+        else if (placement is not null && arena.Share(placement) is { } told)
+            (first, second) = told;
+        else
+            _drawn = arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), _lots = Places());
+        Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);
+        Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second);
         foreach (Fighter fighter in _fighters)
-            fighter.Direction = Towards(fighter.Cell, fighter.Team == 0 ? second : first);
+            fighter.Direction = Towards(fighter.Cell, _drawn ? _fighters.Where(each => each.Team != fighter.Team).MinBy(each => Arena.Distance(each.Cell, fighter.Cell))!.Cell : fighter.Team == 0 ? second : first);
     }
+
+    /// <summary>Each one starts from where it is told, and there are no other cells to choose from.</summary>
+    private void TakeOwn(IReadOnlyList<Challenger> side, int team)
+    {
+        foreach (Challenger who in side)
+        {
+            Cell cell = Arena.Nearest(new Cell(who.Place.X, who.Place.Y, who.Place.Altitude)).First(each => StandingAt(each) is null);
+            Arena.Give(cell, team);
+            _fighters.Add(new Fighter(who, team, cell));
+        }
+    }
+
+    /// <summary>What draws the cells from which each side starts.</summary>
+    internal static Func<Random> Places { get; set; } = () => Random.Shared;
+    private readonly Random _lots = Random.Shared;
+
+    /// <summary>Whether the cells were drawn by lot; then who stands on which is too.</summary>
+    private readonly bool _drawn;
 
     /// <summary>The game it is, when it is no fight.</summary>
     private readonly Puzzle? _puzzle;
@@ -95,10 +122,21 @@ public sealed partial class Fight
     public int Id { get; }
     public Action<string> Log { private get; init; } = _ => { };
     public Arena Arena { get; }
+
+    // The guardian plants fire at players but are not kill targets. Defeat their summoner.
+    private bool IsCryptGuardian(Fighter fighter) => Arena.World == 889 && fighter.Team == 1
+        && fighter.Who is { Kind: ActorKind.Monster, Breed: 3510 }
+        && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
+    internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
+        ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
+
+    /// <summary>What each player has got against Ogrest, once they have stood their ground; what it leaves goes by that.</summary>
+    internal long Score { get; set; }
+
     internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this
@@ -132,8 +170,10 @@ public sealed partial class Fight
     public int Round => _round;
 
     /// <summary>
-    /// What the conditions of the effects call a side: against monsters the players are always 1, as those that ask as
-    /// well for a player show, and the monsters 0.
+    /// What the client calls a side, in what it is told, in the conditions of the effects and in their values: against
+    /// monsters these are 0, the side that a room full of them may fill without end (fgO.fZy), and the players 1, without
+    /// whom the waves are over (fht.d); between players whoever attacks is 0. Nothing else decides the colours: the client
+    /// paints the starting cells and the rings of 0 orange and those of 1 blue (aJT.c, bgY.a). It reads both ways.
     /// </summary>
     internal int NumberOf(int team) => Kind == FightKind.Monsters ? 1 - team : team;
 
@@ -143,29 +183,80 @@ public sealed partial class Fight
     private void Take(IReadOnlyList<Challenger> side, int team, Cell middle)
     {
         foreach (Challenger who in side)
-            _fighters.Add(new Fighter(who, team, _puzzle is not null && Arena.At(who.Place.X, who.Place.Y) is { } own ? own : Arena.Nearest(middle)
-                .First(cell => Arena.SideOf(cell) == team && StandingAt(cell) is null)));
+        {
+            var fighter = new Fighter(who, team, middle);
+            if (_puzzle is not null && Arena.At(who.Place.X, who.Place.Y) is { } own)
+                fighter.Cell = own;
+            else
+                Take(fighter, middle);
+            _fighters.Add(fighter);
+        }
+    }
+
+    /// <summary>Puts somebody on the nearest cell of its side with room for it, or on any when they were drawn; a big one makes a place of its own.</summary>
+    private void Take(Fighter fighter, Cell middle)
+    {
+        Cell[] order = [.. Arena.Nearest(middle)];
+        if (_drawn)
+            _lots.Shuffle(order);
+        bool IsOwn(Cell cell) => Arena.SideOf(cell) == fighter.Team;
+        Cell FreeOne() => order.Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : Arena.SideOf(cell) is null ? 1 : 2).First();
+        if (fighter.Radius == 0)
+        {
+            fighter.Cell = FreeOne();
+            Arena.Give(fighter.Cell, fighter.Team);
+            return;
+        }
+
+        bool IsClear(Cell cell) => HasRoom(fighter, cell) && fighter.Body(cell).All(part => Arena.At(part.X, part.Y) is not { } at || Arena.SideOf(at) is null || IsOwn(at));
+        // Mixed as they are, there can be no room without a cell of the others, who then have one less.
+        List<Cell> wide = [.. order.Where(IsClear).Take(1)];
+        if (wide.Count == 0)
+            wide = [.. order.Where(cell => HasRoom(fighter, cell)).OrderBy(cell => fighter.Body(cell).Count(part => Arena.At(part.X, part.Y) is { } at && Arena.SideOf(at) is not null && !IsOwn(at))).Take(1)];
+        fighter.Cell = wide.Count > 0 ? wide[0] : FreeOne();
+        foreach (Cell part in fighter.Body(fighter.Cell).Select(part => Arena.At(part.X, part.Y)).OfType<Cell>().Where(part => Arena.SideOf(part) is not null).ToList())
+            Arena.Give(part, null);
+        Arena.Give(fighter.Cell, fighter.Team);
     }
 
     /// <summary>Who is on a cell; not somebody whom another one there has taken up.</summary>
-    public Fighter? StandingAt(Cell cell) => _fighters.FirstOrDefault(fighter => fighter.Alive && !fighter.Gone && fighter.CarriedBy is null && fighter.Cell == cell);
+    public Fighter? StandingAt(Cell cell) => _fighters.FirstOrDefault(fighter => fighter.Alive && !fighter.Gone && fighter.CarriedBy is null && fighter.Covers(cell));
 
     /// <summary>Whether somebody could go to a cell.</summary>
-    public bool IsFree(Cell cell) => Arena.At(cell.X, cell.Y) == cell && StandingAt(cell) is null && !_zones.Exists(zone => zone.Blocks && zone.Covers(cell));
+    public bool IsFree(Cell cell) => IsFreeFor(cell, null, null);
+
+    private bool IsFreeFor(Cell cell, Fighter? who, Fighter? leaving) => Arena.At(cell.X, cell.Y) == cell
+        && !_fighters.Exists(each => each != who && each != leaving && each.Alive && !each.Gone && each.CarriedBy is null && each.Covers(cell))
+        && !_zones.Exists(zone => zone.Blocks && zone.Covers(cell));
+
+    /// <summary>Whether somebody has room for the whole of its body with its middle on a cell; what it takes now is no hindrance.</summary>
+    /// <param name="leaving">Somebody that goes away at the same time.</param>
+    internal bool HasRoom(Fighter who, Cell cell, Fighter? leaving = null) => who.Radius == 0 ? leaving is null ? IsFree(cell) : IsFreeFor(cell, null, leaving)
+        : who.Body(cell).All(each => Arena.At(each.X, each.Y) is { } part && Math.Abs(part.Altitude - cell.Altitude) <= Arena.Uneven && IsFreeFor(part, who, leaving));
+
+    /// <summary>The cell of the body of somebody that is the nearest to another one: where a blow finds it first.</summary>
+    internal Cell NearestOf(Fighter who, Cell from) => who.Radius == 0 ? who.Cell
+        : Arena.At(Math.Clamp(from.X, who.Cell.X - who.Radius, who.Cell.X + who.Radius), Math.Clamp(from.Y, who.Cell.Y - who.Radius, who.Cell.Y + who.Radius)) ?? who.Cell;
 
     public Fighter? FighterOf(WakfuConnection client) => _fighters.FirstOrDefault(fighter => fighter.Who.Client == client && !fighter.Gone);
 
-    /// <summary>The companions there are, who come into sight before the fight says that they are in it.</summary>
-    private void Bring(WakfuConnection? only = null, bool outside = false)
+    /// <summary>The companions and the heroes there are, who come into sight before the fight says that they are in it.</summary>
+    private void Bring(WakfuConnection? only = null, bool outside = false) => Show(_fighters.Where(fighter => !fighter.Gone), only, outside);
+
+    /// <summary>The client of a player has its own heroes from before and puts them in by itself; it knows nothing of those of the others.</summary>
+    private void Show(IEnumerable<Fighter> who, WakfuConnection? only, bool outside)
     {
-        if (_fighters.Where(fighter => !fighter.Gone).Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
-            Tell(new ActorSpawn(arrivals), only: only, outside: outside);
+        foreach (var some in who.GroupBy(fighter => fighter.Who.Hero is null ? null : fighter.Who.Client))
+            if ((some.Key is null || some.Key != only) && some.Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
+                Tell(new ActorSpawn(arrivals), only: only, but: some.Key, outside: outside);
     }
 
-    /// <summary>The companions, and the players who are cut off, for those who will not see them any more.</summary>
-    public ActorDespawn? Partings =>
-        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null || IsCutOff(fighter))
-            .Select(fighter => (IsCutOff(fighter) ? ActorKind.Player : ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+    /// <summary>The companions, the heroes of others and the players who are cut off, for one who will not see them any more.</summary>
+    public ActorDespawn? PartingsFor(WakfuConnection client) =>
+        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null || IsPlayerThatGoes(fighter, client))
+            .Select(fighter => (IsPlayerThatGoes(fighter, client) ? ActorKind.Player : ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+
+    private bool IsPlayerThatGoes(Fighter fighter, WakfuConnection client) => fighter.Who.Hero is not null ? fighter.Who.Client != client : IsCutOff(fighter);
 
     private bool IsCutOff(Fighter fighter) => fighter.Who.Kind == ActorKind.Player && IsAbsent(fighter.Who.Client);
 
@@ -223,8 +314,11 @@ public sealed partial class Fight
 
     private int Join(Challenger who, long beside, Func<IEnumerable<WakfuConnection>, bool> mayEnter)
     {
-        if (_phase != FightPhase.Placement)
+        // Rift parties enter together. Their bonuses already reflect the admitted roster.
+        if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;
+        if (IsGame || Against?.Ordeal.IsLesson == true)
+            return FightJoinError.Full;                  // for one only, whose spells are those of the game
         if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
         // Departed fighters keep their slot for the result. Never allocate a second one for the same id.
@@ -245,14 +339,14 @@ public sealed partial class Fight
         if (!who.IsPlayer)
         {
             fighter.Ready = _fighters.Exists(each => each.Who.IsPlayer && each.Who.Client == who.Client && each.Ready);
-            Tell(new ActorSpawn([fighter.Arrival(Arena.World)!]), outside: true);
-            Tell(new FightJoin(Id, fighter.Id, fighter.Team, SheetOf(fighter).Pack(_fighters.Count - 1)), outside: true);
+            Show([fighter], only: null, outside: true);
+            Tell(new FightJoin(Id, fighter.Id, NumberOf(fighter.Team), SheetOf(fighter).Pack(_fighters.Count - 1)), outside: true);
             return 0;
         }
 
         Forget(who.Client!);
         Bring(only: who.Client);
-        Tell(new FightJoin(Id, fighter.Id, fighter.Team, SheetOf(fighter).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
+        Tell(new FightJoin(Id, fighter.Id, NumberOf(fighter.Team), SheetOf(fighter).Pack(_fighters.Count - 1)), but: who.Client, outside: true);
         ShowPlacement(who.Client!);
         return 0;
     }
@@ -261,11 +355,13 @@ public sealed partial class Fight
     private void ShowPlacement(WakfuConnection client)
     {
         Tell(Creation(), only: client);
-        Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: client);
+        Tell(new FightPlacementStart(Id, PlacementLeft()), only: client);
         Tell(new FightCreationEnd(Id), only: client);
         foreach (Fighter ready in _fighters.Where(each => !each.Gone && each.Ready && each.Who.Client is not null))
             Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
+
+    private int PlacementLeft() => (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds);
 
     // A hero can change sides while its player still controls another fighter.
     // Broadcasts and acknowledgements count connections across the whole fight.
@@ -286,7 +382,7 @@ public sealed partial class Fight
         if (FighterOf(client) is not { } fighter || !CanPlace(client) || _locked[fighter.Team] == locked)
             return;
         _locked[fighter.Team] = locked;
-        Tell(new FightLock(Id, locked, fighter.Id, fighter.Team), outside: true);
+        Tell(new FightLock(Id, locked, fighter.Id, NumberOf(fighter.Team)), outside: true);
     });
 
     /// <summary>Marks a cell for those of the side of a player, or takes the mark away.</summary>
@@ -323,13 +419,16 @@ public sealed partial class Fight
             if (!near && _onlookers.TryRemove(client, out _))
             {
                 Tell(new FightEnd(Id, NextNumber(), [], []), only: client);
-                if (Partings is { } gone)
+                if (PartingsFor(client) is { } gone)
                     Tell(gone, only: client);
             }
             else if (near && _phase != FightPhase.Over && _fighters.All(fighter => fighter.Who.Client != client) && _onlookers.TryAdd(client, 0))
             {
                 Bring(only: client);
                 Tell(Outside(), only: client);
+                // With this its client offers to go there too, when somebody of its party is in it.
+                if (_phase == FightPhase.Placement)
+                    Tell(new FightPlacementStart(Id, PlacementLeft()), only: client);
                 Tell(new FightCreationEnd(Id), only: client);
             }
         });
@@ -361,20 +460,33 @@ public sealed partial class Fight
     private long FirstOn(int team) => _fighters.Find(fighter => fighter.Team == team && fighter.Present && fighter.Summoner is null)?.Id
         ?? _fighters.Find(fighter => fighter.Team == team && !fighter.Gone)?.Id ?? 0;
 
-    private OutsideFight Outside() => new(
-        Id, Kind, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Arena.Describe([]),
-        [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, fighter.Team))],
+    /// <summary>The ground, with the starting cells of each side under the number the client knows it by.</summary>
+    private FightGround Describe(IReadOnlyList<Cell> standing)
+    {
+        FightGround ground = Arena.Describe(standing);
+        return ground with { Sides = [.. ground.Sides.Select(side => side == FightGround.NoSide ? side : (byte)NumberOf(side))] };
+    }
+
+    internal OutsideFight Outside() => new(
+        Id, Kind, _phase == FightPhase.Placement ? FightStage.Placement : FightStage.Going, Describe([]),
+        [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, NumberOf(fighter.Team)))],
         FirstOn(0), FirstOn(1))
     {
-        Locked = [.. _locked], Calling = [.. _calling], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
+        Locked = [_locked[NumberOf(0)], _locked[NumberOf(1)]], Calling = [_calling[NumberOf(0)], _calling[NumberOf(1)]], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
 
     public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
     {
         if (Mine(client) is not { } fighter || path.Count == 0)
+        {
+            StayPut(client);
             return;
+        }
+
         List<Cell> way = path[0] == fighter.Cell ? [.. path] : [fighter.Cell, .. path];
-        if (Walk(fighter, way) && Current is { Alive: false })
+        if (!Walk(fighter, way))
+            StayPut(client);
+        else if (Current is { Alive: false })
             EndTurn();
     });
 
@@ -451,7 +563,6 @@ public sealed partial class Fight
             foreach (Fighter each in all.Where(each => each.Alive))
             {
                 each.Fall();
-                _someoneFell = true;
                 Dies(each, each);
             }
 
@@ -473,18 +584,31 @@ public sealed partial class Fight
         return gone;
     }
 
+    /// <summary>
+    /// A client that has asked for a walk takes no other until it is told of one, or of where its fighter is (ffP and ffQ of dbZ, and
+    /// aVz, in the client): without this a refused step leaves it standing for the rest of the turn.
+    /// </summary>
+    private void StayPut(WakfuConnection client)
+    {
+        if ((OwnsTurn(client) ? Current : FighterOf(client)) is { Gone: false } fighter)
+            Tell(new FighterPlaced(Id, fighter.Id, fighter.Cell), only: client);
+    }
+
     /// <summary>Walks as much of a way as can be walked; false when it cannot even start.</summary>
     public bool Walk(Fighter fighter, IReadOnlyList<Cell> way)
     {
         if (Over || !fighter.Alive || fighter.Gone || fighter.Has(FightProperty.DoesNotMove)
             || way.Count < 2 || way[0] != fighter.Cell)
             return false;
+        bool rides = Rides(fighter, way);
+        if (!rides && fighter.Has(FightProperty.OnlyOnRails))
+            return false;
         _setOff = 0;
         int start = 0;
         while (start < way.Count - 1 && !Over && fighter.Alive && !fighter.Gone
             && !fighter.Has(FightProperty.DoesNotMove) && fighter.Cell == way[start])
         {
-            int moved = WalkSegment(fighter, way, start, out bool interrupted);
+            int moved = WalkSegment(fighter, way, start, rides, out bool interrupted);
             if (moved == 0)
                 break;
             start += moved;
@@ -496,11 +620,18 @@ public sealed partial class Fight
 
     // Keep an ordinary walk in one packet. Stop at a ground transition to
     // resolve its effects before committing to the rest of the path.
-    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start, out bool interrupted)
+    private int WalkSegment(Fighter fighter, IReadOnlyList<Cell> way, int start, bool rides, out bool interrupted)
     {
         interrupted = false;
+        // On rails it is the whole way that is rounded, whatever stops there are in it.
+        int Price(int steps) => rides ? RailCost(fighter, start + steps) - RailCost(fighter, start) : steps;
+        if (way.Count == 2 && way[1] != fighter.Cell && fighter.WakfuPoints >= DialCost && IsOnOwnHour(fighter, way[0]) && IsOnOwnHour(fighter, way[1]) && IsFree(way[1]))
+        {
+            GoByDial(fighter, way[1]);
+            return 1;
+        }
         List<Cell> done = [fighter.Cell];
-        int lostAction = 0, lostMovement = 0;
+        int lostAction = 0, lostMovement = 0, reach = rides ? fighter.MovementPoints : fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
         if (byGate)
@@ -510,12 +641,12 @@ public sealed partial class Fight
         {
             Cell next = way[i];
             (int action, int movement) = LossAt(fighter, done[^1]);
-            if (!Arena.Around(done[^1]).Contains(next) || !IsFree(next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + done.Count > fighter.MovementPoints)
+            if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + Price(done.Count) > reach)
                 break;
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
             done.Add(next);
-            if (i + 1 < way.Count && lostMovement + done.Count <= fighter.MovementPoints
-                && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && IsFree(way[i + 1]))
+            if (i + 1 < way.Count && lostMovement + Price(done.Count) <= reach
+                && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && HasRoom(fighter, way[i + 1]))
             {
                 crossing = true;
                 break;
@@ -524,14 +655,15 @@ public sealed partial class Fight
 
         if (done.Count < 2)
             return 0;
-        fighter.MovementPoints -= done.Count - 1 + lostMovement;
+        int spent = byGate ? 1 : rides ? Price(done.Count - 1) + lostMovement : fighter.CostOf(done.Count - 1 + lostMovement);
+        fighter.MovementPoints -= spent;
         fighter.ActionPoints -= lostAction;
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         if (!byGate)
             fighter.Direction = Towards(done[^2], done[^1]);
-        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { ByGate = byGate });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, done.Count - 1 + lostMovement, 0));
+        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : rides ? FighterMove.OnRails : FighterMove.Walking });
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
         // A displacement during payment has already resolved its own landing.
@@ -541,7 +673,7 @@ public sealed partial class Fight
         {
             var loss = LossAt(fighter, fighter.Cell);
             interrupted = fighter.Has(FightProperty.DoesNotMove) || fighter.ActionPoints < loss.Action
-                || fighter.MovementPoints <= loss.Movement || !IsFree(way[start + done.Count]);
+                || (rides ? fighter.MovementPoints < loss.Movement + Price(done.Count) - Price(done.Count - 1) : fighter.Reach <= loss.Movement) || !HasRoom(fighter, way[start + done.Count]);
             if (interrupted)
                 StoppedAtCrossing(fighter, before);
         }
@@ -557,6 +689,7 @@ public sealed partial class Fight
     internal bool CanPay(Fighter fighter, FightSpell spell, Cell target) =>
         !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.At(target.X, target.Y) == target
             && fighter.ActionPoints >= spell.Cost && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
+            && (spell.StasisCost <= 0 || fighter.Stat(FighterStat.StasisPoints) >= spell.StasisCost) && fighter.HasBreezeFor(spell)
             && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.HasLeft(spell, target, StandingAt(target));
 
     internal bool InReach(Fighter fighter, FightSpell spell, Cell from, Cell target) =>
@@ -588,8 +721,7 @@ public sealed partial class Fight
         int far = Arena.Distance(from, target);
         int most = Math.Max(spell.MinRange, spell.MaxRange + (spell.RangeCanGrow ? fighter.Stat(FighterStat.Range) : 0));
         return (far == 0 ? spell.OnItself || spell.MinRange == 0 : far >= spell.MinRange && far <= most)
-            && (!spell.InLineOnly || from.X == target.X || from.Y == target.Y)
-            && (!spell.DiagonallyOnly || Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y))
+            && spell.IsAligned(from, target)
             && (!spell.NeedsSight || Sees(from, target, leaving));
     }
 
@@ -625,7 +757,6 @@ public sealed partial class Fight
     {
         Cell? cameFrom = CastFrom;
         CastFrom = OriginFor(fighter, spell, target);
-        fighter.Spend(spell, target, StandingAt(target));
         bool critical = spell.CriticalEffects.Count > 0 && Luck(fighter.Stat(FighterStat.CriticalHit));
         FightSpell? before = Casting;
         (Casting, _setOff) = (spell, 0);
@@ -633,13 +764,19 @@ public sealed partial class Fight
             fighter.Direction = Towards(fighter.Cell, target);
         Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, spell.Cost, spell.MovementCost, spell.WakfuCost));
+        if (!spell.IsItem)
+            Tell(new SpellCastNotice(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         try
         {
             (Cell, Fighter?) aimed = (target, StandingAt(target));
             Happening CastEvent(int id) => new(new HashSet<int> { id }, fighter, fighter)
                 { Aimed = aimed, Spell = spell, Critical = critical };
-            Raise(CastEvent(FightEvent.BeforeCast), Moment.Event);
+            Happening start = CastEvent(FightEvent.BeforeCast);
+            Raise(start, Moment.Event); // with all its points still, which the Hand of the Xelor counts
+            if (start.Elsewhere is { } elsewhere)
+                (target, aimed) = (elsewhere, (elsewhere, StandingAt(elsewhere)));
+            fighter.Spend(spell, target, aimed.Item2);
+            TellCost(fighter, spell);
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
             if (fighter.Alive && !fighter.Gone && !Over)
             {
@@ -657,29 +794,38 @@ public sealed partial class Fight
 
     // A nested effect uses its own resolved costs and identity. It neither
     // starts a player action nor resets the reaction budget of its parent.
-    internal bool CastWithin(Fighter fighter, FightSpell spell, Cell cell, int depth, bool pays)
+    internal bool CastWithin(Fighter fighter, FightSpell spell, Cell cell, bool pays)
     {
+        if (_castsWithin >= MostCastsWithin)
+            return false;
         var parent = (Casting, CastFrom);
+        _castsWithin++;
         try
         {
             CastFrom = null;
             Casting = ResolveCast(fighter, spell, cell);
             if (pays)
             {
-                if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost)
+                if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost
+                    || Casting.StasisCost > 0 && fighter.Stat(FighterStat.StasisPoints) < Casting.StasisCost || !fighter.HasBreezeFor(Casting))
                     return false;
                 Pay(fighter, Casting);
                 if (!fighter.Alive || fighter.Gone || Over)
                     return false;
             }
-            new SpellRun(this, Casting).Go(fighter, cell, depth);
+            new SpellRun(this, Casting).Go(fighter, cell);
             return true;
         }
         finally
         {
+            _castsWithin--;
             (Casting, CastFrom) = parent;
         }
     }
+
+    /// <summary>How many spells are being cast by one another, and how many may be: each of them is played whole.</summary>
+    private const int MostCastsWithin = 4;
+    private int _castsWithin;
 
     /// <summary>A spell as it is cast now: some cost or reach something else while a condition holds.</summary>
     internal FightSpell ResolveCast(Fighter fighter, FightSpell spell, Cell target)
@@ -691,16 +837,31 @@ public sealed partial class Fight
         return now;
     }
 
-    private bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
+    internal bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
 
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
+
+    /// <summary>
+    /// The lesson about positions shows where to hit from: the cell behind the bag with one mark and the other three beside it
+    /// with another, the same that the client's state 4339 leaves around whoever has it.
+    /// </summary>
+    private void MarkSides()
+    {
+        const int right = 1102, wrong = 1103;
+        if (_fighters.Find(each => each.Team == 1) is not { } bag || _fighters[0].Who.Spells.FirstOrDefault() is not { } spell
+            || spell.AreaOf(right) is not { } good || spell.AreaOf(wrong) is not { } bad)
+            return;
+        var run = new SpellRun(this, spell);
+        foreach (Cell cell in Arena.Around(bag.Cell).ToList())
+            Leave(run, Puzzle.Marking, Towards(bag.Cell, cell) == (bag.Direction + 4) % 8 ? good : bad, bag, cell, 1, 0, null, null);
+    }
 
     private void Begin()
     {
         if (_phase != FightPhase.Placement)
             return;
         _phase = FightPhase.Going;
-        _order = TurnOrder.Of(Id, [.. _fighters.Where(each => each.Present)]);
+        _order = TurnOrder.Of(this, [.. _fighters.Where(each => each.Present)]);
         Tell(new FightPlacementEnd(Id), outside: true);
         Tell(new FightStart(Id, 0));
         foreach (Fighter fighter in _fighters.ToList())
@@ -710,6 +871,11 @@ public sealed partial class Fight
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
+        if (Against?.Ordeal.FromBehind == true)
+            MarkSides();
+        if (_puzzle is { Kitchen: > 0 })
+            OpenKitchen();
+        OfferChallenges();
         Broadcast(FightEvent.FightStart);
         if (Finish())
             return;
@@ -718,17 +884,51 @@ public sealed partial class Fight
             NextTurn();
     }
 
-    private void NewRound()
+    /// <summary>What makes the start of a turn of somebody, or its end, go by as if it was not one (the flags 1 and 2 of fbu in the client).</summary>
+    private static Lasting? Quiet(Fighter fighter, bool atStart) =>
+        fighter.Lasting.Find(each => each.Effect.Action == EffectAction.QuietTurn && each.Value == (atStart ? QuietStart : QuietEnd));
+
+    internal const int QuietStart = 1, QuietEnd = 2;
+
+    /// <summary>Whether somebody plays again before the round is over.</summary>
+    internal bool PlaysAgain(Fighter fighter) => _order.FindIndex(_turn + 1, each => each == fighter) >= 0;
+
+    /// <summary>
+    /// One turn more for somebody in this round, so many places after another; nothing when that place has gone by.
+    /// </summary>
+    internal bool PlayMore(Fighter fighter, Fighter caster, SpellEffect effect, int after, SummonedAfter from)
+    {
+        if (Current is not { } now || !fighter.Present || fighter.Has(FightProperty.HasNoTurns))
+            return false;
+        List<int> places = [.. _order.Index().Where(each => each.Item.Present).Select(each => each.Index)];
+        int first = _order.IndexOf(caster);
+        int start = from switch { SummonedAfter.Current => places.IndexOf(_turn), SummonedAfter.Caster => places.IndexOf(first), _ => 0 };
+        int place = start + after;
+        if (start < 0 || place > places.Count || place <= places.IndexOf(_turn))
+            return false;
+        _order.Insert(place == places.Count ? _order.Count : places[place], fighter);
+        Show(caster, fighter, effect, after);
+        return true;
+    }
+
+    internal void NewRound()
     {
         _round++;
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)), outside: true);
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
+        if (_round == 1 && _puzzle is { Kitchen: 1 })
+            Tell(new SceneMoment(1719, 14916));
+        // Joining before FightRound gives the new fighter a turn in the previous round on the client.
+        if (_round > 1 && _puzzle is { Kitchen: > 0 })
+            SendLarva();
     }
 
     private void EndTurn()
     {
+        if (_round == 1 && _puzzle is { Kitchen: 1 })
+            Tell(new SceneMoment(1719, 14917));
         CloseTurn(Current!);
         if (!Finish())
             WaitForPlayers();
@@ -749,11 +949,7 @@ public sealed partial class Fight
     {
         _between = true;
         if (!HaveAllShown())
-            AfterAsync(ShowTime, () =>
-            {
-                _toShow.Clear();
-                NextTurn();
-            });
+            AfterAsync(ShowTime, _toShow.Clear);         // whoever is still falling is waited for all the same
     }
 
     private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
@@ -782,7 +978,14 @@ public sealed partial class Fight
     private async Task BuryAsync()
     {
         await Task.Delay(Burying, _clock);
-        await DoAsync(() => _burying = false);
+        await DoAsync(() =>
+        {
+            _burying = false;
+            // A client may go on counting the fallen one in, above all with several of its own fighters. This makes it take the order
+            // as it is, and drop whatever it had not shown yet, before the next turn is told.
+            if (_between && _phase == FightPhase.Going)
+                Tell(new FightTimelineNow(Id, Now()));
+        });
     }
 
     /// <summary>The client of a player has shown the end of a turn.</summary>
@@ -795,14 +998,19 @@ public sealed partial class Fight
     private void CloseTurn(Fighter fighter)
     {
         _setOff = 0;
-        if (fighter.Present)
+        KeepTime(fighter);
+        Lasting? goesOn = Quiet(fighter, atStart: false);
+        if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnding, fighter);
-        if (fighter.Present)
+        if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnd, fighter);
 
         Age(fighter, starting: false);
-        fighter.Rest();
+        if (goesOn is null)
+            fighter.Rest();
         Tell(TurnEndOf(fighter));
+        if (goesOn is not null)
+            TakeAway(goesOn);
         _skippingTurn = false;
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection player in PlayersOf().Where(player => !_absent.ContainsKey(player)))
@@ -832,6 +1040,7 @@ public sealed partial class Fight
                     return;
 
                 _turn = 0;
+                _order = [.. _order.Distinct()];         // a turn more was for that round only
                 NewRound();
                 if (Finish())
                     return;
@@ -841,21 +1050,29 @@ public sealed partial class Fight
             if (!fighter.Present)
                 continue;
             _turns++;
-            fighter.StartTurn();
-            Age(fighter, starting: true);
+            // The one-turn tenderising state expires when Age runs.
+            bool tender = _puzzle is { Kitchen: > 0 } && fighter.InState(3045) is not null;
+            Lasting? goesOn = Quiet(fighter, atStart: true);
+            if (goesOn is null)
+                fighter.StartTurn();
+            IReadOnlyList<Lasting> hearing = Age(fighter, starting: true);
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
-            _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : OneTurn;
+            _wholeTurn = TimeOf(fighter);
+            _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : _wholeTurn;
             long duration = (long)_turnTime.TotalMilliseconds;
             Tell(new FighterTurnReady(Id, NextNumber(), fighter.Id, duration));
             Tell(new FighterTurnStart(Id, NextNumber(), fighter.Id, duration));
             (_setOff, _turnBegan) = (0, _clock.GetTimestamp());
+            if (goesOn is not null)
+                TakeAway(goesOn);
             if (fighter.Present)
                 StartDelayed(fighter);
-            if (fighter.Present)
+            if (fighter.Present && goesOn is null)
                 Raise(FightEvent.AnyTurnStart, fighter);
-            if (fighter.Present)
+            if (fighter.Present && goesOn is null)
                 Raise(FightEvent.TurnStart, fighter);
-            if (fighter.Present)
+            Age(hearing, starting: true);
+            if (fighter.Present && goesOn is null)
                 StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));
             if (Finish())
@@ -873,16 +1090,18 @@ public sealed partial class Fight
                 // Use the short unattended timer so two skipped players cannot spin through rounds.
                 _skippingTurn = fighter.Has(FightProperty.SkipsTurn);
                 bool unattended = Unattended(fighter);
-                _turnTime = _skippingTurn ? AbsentTurn : unattended ? UnplayedTurn : OneTurn;
+                _turnTime = _skippingTurn ? AbsentTurn : unattended ? UnplayedTurn : _wholeTurn;
                 if (shortTurn && !unattended)            // the client would think it over too soon; the other way round it is told of its end
                     Tell(new FightTimelineNow(Id, Now()));
                 if (!unattended)
                     OfferBonus(fighter);
-                AfterAsync(unattended ? _turnTime : OneTurn + Slack, EndTurn);
+                AfterAsync(unattended ? _turnTime : _wholeTurn + Slack, EndTurn);
                 return;
             }
 
-            if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
+            if (_puzzle is { Kitchen: > 0 })
+                CrossKitchen(fighter, tender);
+            else if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
                 MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
@@ -899,6 +1118,8 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
+            if (game.Kitchen > 0)
+                return KitchenFinished(player);
             // the client's own rules take the crates away once every one of them is in its place
             bool done = game.Fetch.Count == 0 && !_fighters.Exists(each => each.Team == 1 && each.Alive) || !game.IsCatching && game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }) && !(game.Fetch.Count > 0 && _zones.Exists(zone => zone.Row.Id == game.Mark))
                 && (game.Fetch.Count == 0 || player.Cell == Puzzle.At(game.Start));
@@ -909,18 +1130,18 @@ public sealed partial class Fight
         }
 
         if (_phase == FightPhase.Going && Against?.Ordeal is { } ordeal && _fighters.Exists(each => each.Team == 0 && each.Present && each.Summoner is null)
-            && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage))
+            && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage || ordeal.FromBehind && _hitFromBehind))
         {
             End(winner: 0);
             return true;
         }
 
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null);
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null && !IsCryptGuardian(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without
         // creating another wave after the rift has expired.
-        bool expired = roundEnded && NextWave is not null && _round >= RiftRounds;
+        bool expired = roundEnded && ((NextWave is not null && _round >= RiftRounds) || (_round >= 20 && Ogrest != null));
         bool players = Standing(0);
         if (players && !expired)
         {
@@ -942,11 +1163,12 @@ public sealed partial class Fight
     {
         _phase = FightPhase.Over;
         _step++;
+        SettleChallenges(won: winner == 0);
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner && !fighter.Gone);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection onlooker in _onlookers.Keys.Concat(_watchers.Keys))
-            if (Partings is { } gone)
+            if (PartingsFor(onlooker) is { } gone)
                 Tell(gone, only: onlooker);
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
         {
@@ -976,18 +1198,21 @@ public sealed partial class Fight
         return fighter.SheetLike(then, Id, Arena.World);
     }
 
-    private FightCreation Creation()
+    internal FightCreation Creation()
     {
-        FightGround ground = Arena.Describe([.. _fighters.Select(fighter => fighter.Cell)]);
+        FightGround ground = Describe([.. _fighters.Select(fighter => fighter.Cell)]);
         // FightJoin uses the original slot, even when an earlier fighter has left.
         ground = ground with { Standing = [.. ground.Standing.Where(each => !_fighters[each.Slot].Gone)] };
         return new FightCreation(Id, Kind, ground, Timeline(NobodyYet),
             [.. ground.Standing.Select(each =>
             {
                 Fighter fighter = _fighters[each.Slot];
-                return new FightMember(fighter.Id, fighter.Team, SheetOf(fighter).Pack(each.Slot));
+                return new FightMember(fighter.Id, NumberOf(fighter.Team), SheetOf(fighter).Pack(each.Slot))
+                {
+                    Effects = _phase == FightPhase.Going ? [.. fighter.Lasting.Where(what => what is { Shown: true, Undone: false }).Select(Of)] : [],
+                };
             })],
-            FirstOn(0), FirstOn(1));
+            FirstOn(0), FirstOn(1)) { Things = _phase == FightPhase.Going ? [.. _zones.Select(zone => zone.Told)] : [] };
     }
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>
@@ -1002,7 +1227,7 @@ public sealed partial class Fight
 
     private FightTimeline Timeline(int current) => new(
         _round, _turns,
-        [.. (_order.Count > 0 ? _order : TurnOrder.Of(Id, _fighters)).Where(each => each.Present).Select(each => (each.Id, each.Who.Initiative))],
+        [.. (_order.Count > 0 ? _order : TurnOrder.Of(this, _fighters)).Where(each => each.Present).Select(each => (each.Id, each.Who.Initiative))],
         current)
     {
         Waiting = [.. _order.Index().Where(each => !each.Item.Present && !each.Item.Alive && CanBeRaised(each.Item))

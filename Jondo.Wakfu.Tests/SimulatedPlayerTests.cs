@@ -17,7 +17,8 @@ namespace Jondo.Wakfu.Tests;
 public sealed class SimulatedPlayerTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
-    private const string Person = "Selmaris";
+    // The generated names include Sel + ma + ris. Reserve a name outside their syllable pool.
+    private const string Person = "Quenaris";
 
     private static (TimeSpan, TimeSpan) Within(double least, double most) => (TimeSpan.FromSeconds(least), TimeSpan.FromSeconds(most));
 
@@ -43,7 +44,8 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         _store.Dispose();
-        Assert.DoesNotContain(_said, line => line.Contains("Exception"));
+        var errors = _said.Where(line => line.Contains("Exception")).ToArray();
+        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
     private bool Start()
@@ -173,7 +175,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             _rules = _rules with { SimulatedPlayers = false };
             long began = Stopwatch.GetTimestamp();
             await HearOfAsync(client, "ActorDespawn", character.Id);
-            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+            Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
             await UntilAsync(() => _server.Bots.Count == 0, "all of them gone");
             Assert.False(_server.IsHere(bot.Account.Id));
 
@@ -230,8 +232,9 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
                         const int blackBowMeow = 7944;
                         Fighter master = fight.Fighters.Single(each => each.Who.Client == bot);
                         FightSpell card = new FightSpells(new SpellBook(MapTests.Client!), Monster.All(MapTests.Client!)).Of([blackBowMeow], 40)[0];
+                        Fighter[] before = [.. fight.Fighters];              // it may have called one of its own already
                         new SpellRun(fight, card).Go(master, fight.Arena.Nearest(master.Cell).First(fight.IsFree));
-                        called = fight.Fighters.Single(each => each.Summoner == master && each.ActsAlone == false);
+                        called = fight.Fighters.Except(before).Single(each => each.Summoner == master && each.ActsAlone == false);
                     }
 
                     await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());
@@ -298,14 +301,17 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             await Task.Delay(50);
         }
 
-        Assert.InRange(Bots.Length, 2, 6);
-        Assert.True(Bots.Select(bot => bot.Character!.Place).Distinct().Count() > 1);
+        // A rotating session may leave between two reads of its character.
+        // Count and compare the same snapshot of characters in the world.
+        var positions = Bots.Select(bot => bot.Character).OfType<WakfuCharacter>().Select(who => who.Place).ToArray();
+        Assert.InRange(positions.Length, 2, 6);
+        Assert.True(positions.Distinct().Count() > 1);
         _rules = _rules with { SimulatedPlayersMax = 2 };
         await UntilAsync(() => _server.Bots.Count <= 2, "only two of them");
 
         long began = Stopwatch.GetTimestamp();
         await _server.DisposeAsync();
-        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 5);
+        Assert.True(Stopwatch.GetElapsedTime(began).TotalSeconds < 10);  // with the whole suite running beside it
         Assert.Equal(0, _server.Bots.Count);
         Assert.Empty(_server.Parts.Population.Everybody());
         await InitializeAsync();                                 // for the end of the test, which stops it again

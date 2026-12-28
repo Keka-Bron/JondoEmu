@@ -1,0 +1,123 @@
+using System.Net;
+using System.Net.Sockets;
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
+using Xunit;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>How the resources of the worlds come back, and what of them is rare.</summary>
+public sealed class GrowthTests
+{
+    private const int World = 527, Hazel = 15;
+
+    private readonly HandClock _clock = new();
+
+    private ResourceFields FieldsOf(string folder, Population population)
+    {
+        var maps = new WorldMaps(folder);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock);
+    }
+
+    private async Task LaterAsync(TimeSpan time)
+    {
+        _clock.Ahead += time;
+        _clock.Advance(TimeSpan.FromSeconds(5));                     // when they are looked at
+        await Task.Delay(300);
+    }
+
+    [Fact]
+    public void Only_what_gives_something_rare_is_the_rare_step()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int apple = 6, cedar = 164, wheat = 23, iron = 37, sturgeon = 252, kamaquat = 667;
+        IReadOnlyDictionary<int, Resource> all = Resource.All(folder);
+        Assert.Equal([4, 4, 0, 4, 2, 3, 0], new[] { Hazel, apple, cedar, wheat, iron, sturgeon, kamaquat }.Select(id => all[id].RareStep));
+        IReadOnlyDictionary<int, LootList> loot = LootList.All(folder);
+        IReadOnlyDictionary<int, Item> items = new ItemBook(folder).Items;
+        const int uncommon = 2;
+        Assert.All(all.Values.Where(each => each.Kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant && each.RareStep != 0),
+            each => Assert.True(loot[each.Steps[each.RareStep][0].LootList].Entries.All(entry => items[entry.Item].Rarity >= uncommon), $"{each.Id}"));
+    }
+
+    [Fact]
+    public void A_tree_with_fruit_is_seldom_rare_and_what_grows_by_itself_does_not_begin_so()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Resource kind = Resource.All(folder)[Hazel];
+        GrowingResource Ripe() => new(kind, new Place(World, 0, 0, 0), 3);
+        Assert.Equal((4, 5), (ResourceFields.NextOf(Ripe(), _ => false, () => 0.005), ResourceFields.NextOf(Ripe(), _ => false, () => 0.5)));
+        GrowingResource fruit = new(kind, new Place(World, 0, 0, 0), 5), rare = new(kind, new Place(World, 0, 0, 0), 4);
+        Assert.Null(ResourceFields.NextOf(fruit, _ => false, () => 0));
+        Assert.Null(ResourceFields.NextOf(rare, _ => false, () => 0));
+        int often = Enumerable.Range(0, 20_000).Count(_ => ResourceFields.NextOf(Ripe()) == 4);
+        Assert.InRange(often, 120, 300);                             // one in a hundred
+
+        // Those of the gardens have no rare step, and grow to the end.
+        Assert.Equal(4, ResourceFields.NextOf(new(Resource.All(folder)[164], new Place(World, 0, 0, 0), 3), _ => false, () => 0.99));
+    }
+
+    [Fact]
+    public async Task Nothing_is_rare_from_the_start()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        Assert.DoesNotContain(fields.In(World), each => each.Step == each.Kind.RareStep);
+    }
+
+    /// <summary>The client has forgotten by then the one that was taken, and is told that there is one again; of the others only the step.</summary>
+    [Fact]
+    public async Task What_comes_back_is_told_as_something_new_to_those_around()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        ResourceKind[] sorts = [ResourceKind.Ore, ResourceKind.Fish, ResourceKind.Tree, ResourceKind.Crop, ResourceKind.Plant];
+        foreach (GrowingResource one in sorts.Select(kind => fields.In(World).First(each => each.Kind.Kind == kind)).ToList())
+        {
+            Place near = one.Place with { X = one.Place.X + 3 }, far = one.Place with { X = one.Place.X + 3 * MapBlock.Side };
+            await fields.LetGoAsync(one, taken: true);
+            Assert.Equal([new ResourceGrows(one.Place.X, one.Place.Y, one.Place.Altitude, ResourceGrows.Gone)], one.News(near));
+            await LaterAsync(TimeSpan.FromSeconds(95));
+            Assert.Equal(1, one.Step);
+            Assert.Equal([new ResourceGrows(one.Place.X, one.Place.Y, one.Place.Altitude, 1), new ResourceAppears(one.Sheet)], one.News(near));
+            Assert.Single(one.News(far));
+            one.Step = 2;
+            Assert.Equal([one.Growth], one.News(near));
+        }
+    }
+
+    [Fact]
+    public async Task A_tree_is_planted_where_another_was_cut_and_grows_there()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        GrowingResource wild = fields.In(World).First(each => each.Kind.Kind == ResourceKind.Tree && each.Kind.Id != Hazel && fields.ChanceAt(Hazel, each.Place) > 0);
+        Assert.False(fields.WouldGrow(Hazel, wild.Place));
+        await fields.LetGoAsync(wild, taken: true);
+        Assert.True(fields.WouldGrow(Hazel, wild.Place));
+        GrowingResource sown = (await fields.PlantAsync(Hazel, wild.Place))!;
+        Assert.Same(sown, fields.At(wild.Place));
+        Assert.False(fields.WouldGrow(Hazel, wild.Place));
+        foreach (int step in new[] { 2, 3 })
+        {
+            await LaterAsync(TimeSpan.FromSeconds(95));
+            Assert.Equal(step, sown.Step);
+        }
+
+        await fields.LetGoAsync(sown, taken: true);
+        Assert.Same(wild, fields.At(wild.Place));                    // and then the one of before comes back
+        await LaterAsync(TimeSpan.FromSeconds(95));
+        Assert.Equal(1, wild.Step);
+    }
+}

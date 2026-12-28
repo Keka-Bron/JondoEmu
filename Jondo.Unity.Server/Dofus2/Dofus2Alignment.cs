@@ -6,12 +6,15 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// The cities of the 2.x world: the side a character has sworn to, its alignment value and order, its honour, and
-/// the aggressions between Bonta and Brakmar. The sides and the honour are kept by the same tables as in the other
-/// clients (<see cref="Alignments"/>, <see cref="Honour"/>); this only says them in the 2.x protocol.
+/// the aggressions between Bonta and Brakmar. The sides and the honour go by the rules of the other clients
+/// (<see cref="AlignmentBook"/>, <see cref="Honour"/>); this only says them in the 2.x protocol.
 /// </summary>
 internal static class Dofus2Alignment
 {
     private const string Tag = "alignment";
+
+    /// <summary>What the 2.x characters have sworn, and their honour.</summary>
+    internal static readonly AlignmentBook Oaths = new(() => Dofus2Ledger.ConnectionString);
 
     /// <summary>The sides of the client's AlignmentSides.d2o.</summary>
     public const int Neutral = 0, Bonta = 1, Brakmar = 2, Mercenary = 3;
@@ -29,7 +32,7 @@ internal static class Dofus2Alignment
 
     // ----- what the client is told ----------------------------------------------------------------------------
 
-    public static int SideOf(Dofus2Player player) => Alignments.CriterionSide(player.Character.Id);
+    public static int SideOf(Dofus2Player player) => Oaths.CriterionSide(player.Character.Id);
 
     /// <summary>The alignment value, 0 to 100, that the finished quests of the city give.</summary>
     public static int ValueOf(Dofus2Player player) =>
@@ -52,7 +55,7 @@ internal static class Dofus2Alignment
     /// <summary>What the character itself sees: its honour and its player versus player mode too.</summary>
     public static ActorExtendedAlignmentInformations ExtendedOf(Dofus2Player player)
     {
-        var alignment = Alignments.Of(player.Character.Id);
+        var alignment = Oaths.Of(player.Character.Id);
         int grade = Math.Max(1, alignment.HonourGrade);
         var infos = Fill(new ActorExtendedAlignmentInformations(), player);
         infos.Honor = (uint)(alignment.Sworn ? alignment.Honour : 0);
@@ -64,7 +67,7 @@ internal static class Dofus2Alignment
 
     private static T Fill<T>(T infos, Dofus2Player player) where T : ActorAlignmentInformations
     {
-        var alignment = Alignments.Of(player.Character.Id);
+        var alignment = Oaths.Of(player.Character.Id);
         infos.AlignmentSide = SideOf(player);
         infos.AlignmentValue = (uint)ValueOf(player);
         infos.AlignmentGrade = (uint)alignment.ShownGrade;
@@ -89,9 +92,9 @@ internal static class Dofus2Alignment
 
     /// <summary>Whether it may join a city, or leave its own: neutral ones at any time, the others after the lock.</summary>
     public static bool MayChange(Dofus2Player player) =>
-        Alignments.MayChange(Alignments.Of(player.Character.Id), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        Alignments.MayChange(Oaths.Of(player.Character.Id), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
-    public static bool IsClean(Dofus2Player player) => Alignments.Of(player.Character.Id).Dishonour == 0;
+    public static bool IsClean(Dofus2Player player) => Oaths.Of(player.Character.Id).Dishonour == 0;
 
     /// <summary>Which of the ten fees becoming neutral costs, from what the character did for its city.</summary>
     public static int LeaveStep(Dofus2Player player) => Alignments.LeaveStep(ValueOf(player));
@@ -100,7 +103,7 @@ internal static class Dofus2Alignment
     public static async Task SwearAsync(Dofus2Player player, int side)
     {
         if (side is not (Neutral or Bonta or Brakmar) || side == SideOf(player)) return;
-        Alignments.Set(player.Character.Id, side + Alignments.Neutral, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        Oaths.Set(player.Character.Id, side + Alignments.Neutral, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         Dofus2Log.Info(Tag, $"character {player.Character.Id} is now of side {side}");
         await RefreshAsync(player);
     }
@@ -118,7 +121,7 @@ internal static class Dofus2Alignment
                 { MsgType = 1, MsgId = DishonourForbids, Parameters = [] });
             return;
         }
-        Alignments.SetPvp(player.Character.Id, on);
+        Oaths.SetPvp(player.Character.Id, on);
         await RefreshAsync(player);
     }
 
@@ -140,7 +143,7 @@ internal static class Dofus2Alignment
         return mapAllows || target.Dishonour > 0;
     }
 
-    private static Party PartyOf(Dofus2Player player) => new(SideOf(player), player.Level, Alignments.Of(player.Character.Id).Dishonour);
+    private static Party PartyOf(Dofus2Player player) => new(SideOf(player), player.Level, Oaths.Of(player.Character.Id).Dishonour);
 
     /// <summary>
     /// One character assaults another: there is no answer to wait for. It puts the attacker's player versus player
@@ -149,13 +152,13 @@ internal static class Dofus2Alignment
     public static async Task AttackAsync(Dofus2Player source, Dofus2Player target)
     {
         if (!MayAttack(PartyOf(source), PartyOf(target), Dofus2Maps.AllowsAggression(source.MapId))) return;
-        bool fair = Alignments.Of(target.Character.Id).PvpOn || PartyOf(target).Dishonour > 0;
+        bool fair = Oaths.Of(target.Character.Id).PvpOn || PartyOf(target).Dishonour > 0;
         if (SideOf(source) != Neutral)
         {
-            Alignments.SetPvp(source.Character.Id, true);
+            Oaths.SetPvp(source.Character.Id, true);
             if (!fair)
             {
-                Alignments.AddHonour(source.Character.Id, 0, NeutralAttackDishonour);
+                Oaths.AddHonour(source.Character.Id, 0, NeutralAttackDishonour);
                 await source.Connection.SendAsync(Line(Honour.DishonourGained, NeutralAttackDishonour));
             }
         }
@@ -175,7 +178,7 @@ internal static class Dofus2Alignment
     public static Dictionary<long, Outcome> Settle(IEnumerable<Dofus2Player> winners, IEnumerable<Dofus2Player> losers, bool attackersWon)
     {
         static List<(int Side, Honour.Fighter Fighter)> Sworn(IEnumerable<Dofus2Player> players) => players
-            .Select(p => (Player: p, Alignment: Alignments.Of(p.Character.Id)))
+            .Select(p => (Player: p, Alignment: Oaths.Of(p.Character.Id)))
             .Where(p => p.Alignment.PvpOn)
             .Select(p => (SideOf(p.Player), new Honour.Fighter(p.Player.Character.Id, p.Player.Level, p.Alignment.Side,
                 p.Alignment.Honour, p.Alignment.Dishonour))).ToList();
@@ -193,8 +196,8 @@ internal static class Dofus2Alignment
         var outcomes = new Dictionary<long, Outcome>();
         foreach (var change in changes)
         {
-            outcomes[change.Id] = new Outcome(change, Alignments.Of(change.Id).HonourGrade);
-            Alignments.AddHonour(change.Id, change.Honour, change.Dishonour);
+            outcomes[change.Id] = new Outcome(change, Oaths.Of(change.Id).HonourGrade);
+            Oaths.AddHonour(change.Id, change.Honour, change.Dishonour);
         }
         if (changes.Count > 0)
             Dofus2Log.Info(Tag, string.Join(", ", changes.Select(c => $"{c.Id} {c.Honour:+0;-0;0} honour {c.Dishonour:+0;-0;0} dishonour")));
@@ -204,7 +207,7 @@ internal static class Dofus2Alignment
     /// <summary>The honour line of the results window.</summary>
     public static FightResultPvpData ResultOf(Dofus2Player player, Outcome? outcome)
     {
-        var alignment = Alignments.Of(player.Character.Id);
+        var alignment = Oaths.Of(player.Character.Id);
         int grade = Math.Max(1, alignment.HonourGrade);
         return new FightResultPvpData
         {
@@ -219,7 +222,7 @@ internal static class Dofus2Alignment
     {
         if (outcome is null) yield break;
         if (outcome.Change.Message > 0) yield return Line(outcome.Change.Message, outcome.Change.Amount);
-        int grade = Alignments.Of(player.Character.Id).HonourGrade;
+        int grade = Oaths.Of(player.Character.Id).HonourGrade;
         if (grade != outcome.GradeBefore) yield return Line(grade > outcome.GradeBefore ? GradeUp : GradeDown, grade);
     }
 

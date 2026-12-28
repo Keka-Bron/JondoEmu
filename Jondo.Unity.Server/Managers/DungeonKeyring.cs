@@ -79,7 +79,7 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static bool FreeEntryLeft(long characterId, int dungeonId, DateTime now)
         {
-            if (characterId <= 0 || dungeonId <= 0) return true;
+            if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0 || dungeonId <= 0) return true;
 
             try
             {
@@ -106,7 +106,7 @@ namespace Jondo.Unity.Server.Managers
         internal static HashSet<int> SpentDungeons(long characterId, DateTime now)
         {
             var spent = new HashSet<int>();
-            if (characterId <= 0) return spent;
+            if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0) return spent;
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -142,6 +142,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Writes down that the free entry has been used this week.</summary>
         public static void SpendFreeEntry(long characterId, int dungeonId, DateTime now)
         {
+            if (ServerSettings.Current.UnlimitedDungeonKeys) return;
             if (characterId <= 0 || dungeonId <= 0) return;
 
             try
@@ -170,7 +171,7 @@ namespace Jondo.Unity.Server.Managers
         internal static bool TrySpendFreeEntry(SqliteConnection connection, SqliteTransaction transaction,
             long characterId, int dungeonId, DateTime now)
         {
-            if (characterId <= 0 || dungeonId <= 0) return true;
+            if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0 || dungeonId <= 0) return true;
 
             using var command = connection.CreateCommand();
             command.Transaction = transaction;

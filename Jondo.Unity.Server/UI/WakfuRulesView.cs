@@ -18,9 +18,12 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
             Percent("Xp", r.ExperienceBonusPercent, v => Edited = Edited with { ExperienceBonusPercent = v }),
             Percent("JobXp", r.CraftExperienceBonusPercent, v => Edited = Edited with { CraftExperienceBonusPercent = v }),
             Percent("Drop", r.DropBonusPercent, v => Edited = Edited with { DropBonusPercent = v }),
-            Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }), CardHint("RatesHint")));
+            Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }),
+            Percent("Growth", r.GrowthBonusPercent, v => Edited = Edited with { GrowthBonusPercent = v }),
+            Percent("RareResources", r.RareBonusPercent, v => Edited = Edited with { RareBonusPercent = v }), CardHint("RatesHint")));
         yield return ("Characters", () => Card("Characters",
             Whole("CharacterSlots", "CharacterSlotsHint", r.CharactersPerAccount, 1, 20, 1, v => Edited = Edited with { CharactersPerAccount = (int)v }),
+            Whole("HeroesTogether", "HeroesTogetherHint", r.HeroesTogether, 0, 5, 1, v => Edited = Edited with { HeroesTogether = (int)v }),
             Toggle("Hardcore", "HardcoreWakfuHint", r.Hardcore, v => Edited = Edited with { Hardcore = v })));
         yield return ("Start", () => Card("StartingBonuses",
             Whole("StartingLevel", null, r.StartingLevel, 1, WakfuRules.MostLevel, 1, v => Edited = Edited with { StartingLevel = (int)v }),

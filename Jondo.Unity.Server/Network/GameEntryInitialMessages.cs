@@ -84,7 +84,7 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(alterations());
         // The captured limit was 100 for everyone. Keep Jondo's experience policy
         // and this character's persisted limit, including zero; the bonus is his, worn items included.
-        await SendAsync(ExperienceLimitHandler.Settings(experienceLimit, Managers.CombatExperience.BonusPercent(characterState)));
+        await SendAsync(ExperienceLimitHandler.Settings(experienceLimit, characterState));
         // A Beliade's lineages, which he follows and how far each has gone; nothing for the other classes.
         if (LineageHandler.Snapshot(characterState.CharacterId, characterState.Breed) is { } lineages) await SendAsync(lineages);
 

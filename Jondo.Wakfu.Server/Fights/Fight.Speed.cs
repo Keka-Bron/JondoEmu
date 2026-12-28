@@ -42,7 +42,7 @@ public sealed partial class Fight
     private void OfferBonus(Fighter fighter)
     {
         if (_speed.GetValueOrDefault(fighter.Id).Chooses)
-            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)OneTurn.TotalMilliseconds), only: fighter.Who.Client);
+            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)_turnTime.TotalMilliseconds), only: fighter.Who.Client);
     }
 
     /// <param name="bonus">The one it takes, or <see cref="SpeedBonusTaken.None"/>.</param>
@@ -71,8 +71,8 @@ public sealed partial class Fight
         return new SpeedGauge
         {
             Points = [.. _speed.Select(each => (each.Key, each.Value.Points, each.Value.Chooses))],
-            All = [.. teams.Select(team => (team, Bonuses))],
-            Left = [.. teams.Select(team => (team, (IReadOnlyList<int>)BonusesLeft(team)))],
+            All = [.. teams.Select(team => (NumberOf(team), Bonuses))],
+            Left = [.. teams.Select(team => (NumberOf(team), (IReadOnlyList<int>)BonusesLeft(team)))],
         };
     }
 }

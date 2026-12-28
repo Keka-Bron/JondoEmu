@@ -12,8 +12,8 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The Bellaphone: the dragon it follows, its Bellaura and the charges it gathers, out of the client's own tables.</summary>
 public sealed class BellaphoneTests
 {
-    private const int Candela = 8644, Isthmus = 8650, Nascent = 8657, Xylem = 8652;
-    private const int Emerald = 1, Crimson = 3, Charge = 9420, CrimsonAura = 2181, CrimsonBlessing = 9422, EmeraldBlessing = 9421;
+    private const int Candela = 8644, Isthmus = 8650, Nascent = 8657, Xylem = 8652, Chillgust = 8653, Lagoon = 8648;
+    private const int Emerald = 1, Turquoise = 2, Crimson = 3, Charge = 9420, CrimsonAura = 2181, CrimsonBlessing = 9422, EmeraldBlessing = 9421;
 
     /// <summary>One on its own against two, two and five cells away, with its fight begun and in its first turn.</summary>
     private sealed class Stage
@@ -71,6 +71,8 @@ public sealed class BellaphoneTests
         public void Save(long characterId, Build build) { }
         public void Delete(long characterId, int index) { }
         public void Use(long characterId, int index) { }
+        public int? Before(long characterId) => null;
+        public void Remember(long characterId, int? index) { }
     }
 
     [Fact]
@@ -93,6 +95,47 @@ public sealed class BellaphoneTests
         Assert.Contains("0201000000000300000002" + "03", Convert.ToHexString(own.ForItsPlayer()));
         Assert.Equal(other.ForOthers().Length + 1 + 1, (own with { Lineage = new LineageSheet(new Dictionary<int, int>(), Crimson) }).ForOthers().Length);
         Assert.Equal(2, PlayerQuestions.LineageLevel(new QuestLog { Finished = { [5821] = 1, [5822] = 1, [5815] = 1 } }, Crimson));
+    }
+
+    /// <summary>"Increasing the level of a lineage unlocks a passive. Three passives can be unlocked for each lineage", and it is so for no other breed.</summary>
+    [Fact]
+    public void Its_passives_are_earned_with_the_quests_of_its_dragons()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int aerafal = 8662, murmur = 8663, emeraldSong = 8664, ignemikhal = 8668, ofAll = 5621;
+        var book = new SpellBook(folder);
+        int[] Passives(int breed, int level, params int[] steps) => [.. book.Of(breed, level, dragon => steps.ElementAtOrDefault(dragon - 1)).Where(spell => spell.IsPassive).Select(spell => spell.Id).Order()];
+        Assert.Empty(Passives(Lineage.Breed, 79));
+        Assert.Equal([ofAll], Passives(Lineage.Breed, 245));
+        Assert.Equal([aerafal], Passives(Lineage.Breed, 1, 1));
+        Assert.Equal([aerafal, murmur, emeraldSong, ignemikhal], Passives(Lineage.Breed, 1, 3, 0, 1));
+        Assert.Equal(18, Passives(Lineage.Breed, 1, 3, 3, 3, 3, 3, 3).Length);
+        foreach (int breed in Breed.All(folder).Keys.Where(breed => breed != Lineage.Breed))
+            Assert.Equal(Passives(breed, 245), Passives(breed, 245, 3, 3, 3, 3, 3, 3));
+        Assert.Equal((0, 1, 1, 3, 6, 0), (PlayerQuestions.LineageOf(5814), PlayerQuestions.LineageOf(5815), PlayerQuestions.LineageOf(5817),
+            PlayerQuestions.LineageOf(5821), PlayerQuestions.LineageOf(5832), PlayerQuestions.LineageOf(5833)));
+    }
+
+    /// <summary>Whoever had them in its deck before keeps the rest of it, and gets them back in their places once they are earned.</summary>
+    [Fact]
+    public void What_has_not_been_earned_is_left_out_of_the_deck_and_not_refused()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int aerafal = 8662, murmur = 8663, ofAll = 5621;
+        var book = new SpellBook(folder);
+        var build = new Build(0, "One") { Active = [Candela, Lagoon], Passive = [murmur, ofAll, aerafal], Mechanic = Crimson };
+        DeckSheet none = SpellDeck.Of(book, Lineage.Breed, 200, build), one = SpellDeck.Of(book, Lineage.Breed, 200, build, dragon => dragon == Emerald ? 1 : 0);
+        Assert.Equal([0, ofAll, 0], none.Passive);
+        Assert.Equal([Candela, Lagoon], none.Active);
+        Assert.Equal([0, ofAll, aerafal], one.Passive);
+        Assert.Empty(SpellDeck.Of(book, Lineage.Breed, 40, new Build(0, "One")).Passive); // nor is it given them for having chosen none
+        DeckSheet asked = none with { Passive = [murmur, ofAll] };
+        Assert.False(SpellDeck.Allows(book, Lineage.Breed, 200, asked));
+        DeckSheet cleaned = SpellDeck.WithoutUnearned(book, Lineage.Breed, asked, null);
+        Assert.Equal([0, ofAll], cleaned.Passive);
+        Assert.True(SpellDeck.Allows(book, Lineage.Breed, 200, cleaned));
     }
 
     [Fact]
@@ -168,5 +211,40 @@ public sealed class BellaphoneTests
         Assert.Equal(new Cell(-1, 0, 0), stage.Near.Cell); // it was on that side of the cell too
         Assert.True(stage.Near.Health < 5000);
         Assert.Null(stage.Me.InState(CrimsonBlessing));
+    }
+
+    /// <summary>The state of the lineage changes the whole cast of the spell: what it costs and how many times it goes in a turn.</summary>
+    [Theory]
+    [InlineData(0, 2, 1)]
+    [InlineData(1, 1, 2)]
+    public void Chillgust_costs_less_and_goes_twice_from_the_intermediate_emerald_lineage_on(int level, int cost, int times)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var stage = new Stage(folder, Emerald, level);
+        for (int cast = 1; cast <= 3; cast++)
+        {
+            int before = stage.Me.ActionPoints;
+            Assert.Equal(cast <= times, stage.Cast(Chillgust, 0, 3 * cast));
+            Assert.Equal(cast <= times ? cost : 0, before - stage.Me.ActionPoints);
+            Assert.Equal(new Cell(0, 3 * Math.Min(cast, times), 0), stage.Me.Cell);
+        }
+    }
+
+    /// <summary>From the improved turquoise lineage on, Lagoon goes for the cross of cells around its own.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Lagoon_reaches_those_beside_its_target_from_the_improved_turquoise_lineage_on(int level, bool reaches)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var stage = new Stage(folder, Turquoise, level);
+        stage.Far.Cell = new Cell(3, 0, 0);
+        int charges = stage.Charges;
+        Assert.True(stage.Cast(Lagoon, 2, 0));
+        Assert.True(stage.Near.Health < 5000);
+        Assert.Equal(reaches, stage.Far.Health < 5000);
+        Assert.Equal(charges + 4, stage.Charges);        // its four action points, spent in the Bellaura
     }
 }

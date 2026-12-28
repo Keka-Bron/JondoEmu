@@ -112,7 +112,9 @@ public sealed class CharacterTests : IAsyncLifetime
         using FakeClient client = await ArriveAsync("one", 0);
         Assert.Equal(0, await CreateAsync(client, "Belnador", tutorial));
         WakfuSettings settings = new();
-        Assert.Equal(tutorial ? settings.Start : settings.StartWithoutTutorial, Assert.Single(_characters.Of(3)).Place);
+        var created = Assert.Single(_characters.Of(3));
+        Assert.Equal(tutorial ? settings.Start : new Server.World.Place(895, 0, 0, 0), created.Place);
+        Assert.Equal(Jondo.Wakfu.Server.Data.Experience.Of(tutorial ? 1 : 6), created.Experience);
     }
 
     [Fact]
@@ -144,6 +146,7 @@ public sealed class CharacterTests : IAsyncLifetime
         var options = new WireReader((await client.WaitForAsync("SystemConfiguration")).Block());
         Dictionary<int, string> told = Enumerable.Range(0, options.Int()).ToDictionary(_ => (int)options.Short(), _ => options.LongText());
         Assert.Equal(("false", "true", "2"), (told[15], told[2901], told[16]));
+        Assert.Equal("25000000", told[613]);
         await client.WaitForAsync("CharacterList");
         Assert.True(_server.IsHere(3));
         Assert.False(_server.IsHere(5));

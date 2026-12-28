@@ -13,7 +13,7 @@ using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Quests;
 
-[Collection(AlmanaxTests.AlmanaxClock)]
+[Collection(HeldEvents.Alone)]
 public sealed class VulkaniaHeroTests
 {
     private const long Crater = 76285958;

@@ -151,6 +151,7 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
             groups.Clear();
             groups.Add(group);
         }
+        output.WriteLine($"level {me.Level} breed {me.Character.Breed} against {kind.Id} of level {kind.Grades[0].Level}");
         var clock = Stopwatch.StartNew();
         Dofus2Bots.Orders = (b, p) => b.Fights > 0 ? Task.CompletedTask : b.HuntAsync(p);
         await UntilAsync(() => me.Fight is not null, 25, "it has attacked");

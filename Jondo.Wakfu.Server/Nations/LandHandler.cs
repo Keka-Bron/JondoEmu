@@ -307,6 +307,14 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     }
 
     /// <summary>Who looks after a place for a nation; null when none has it.</summary>
+    internal HarvestConditions Conditions(Place place, ResourceKind kind)
+    {
+        if (kind is not (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant)
+            || HolderAt(place) is not { } protector || _living?.Invoke(protector) is not { } living)
+            return default;
+        return HarvestConditions.From(protector, living, kind);
+    }
+
     private Protector? HolderAt(Place place) => _territories?.At(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
 
     /// <summary>Somebody goes against monsters: some may be of a family that is protected there.</summary>
@@ -336,6 +344,12 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             _ => 0,
         }), 0, most);
     }
+
+    /// <summary>
+    /// How a protector was when somebody last saw its territory. One that nobody has seen is content, as for the bonus of
+    /// its nation: the world has not been filled yet, and what is in it comes by the wishes of the protector.
+    /// </summary>
+    internal Satisfaction LastMoodOf(Protector protector) => MoodOf(protector, Of(protector.Id));
 
     private static Satisfaction MoodOf(Protector protector, Land land)
     {

@@ -322,7 +322,7 @@ namespace Jondo.Unity.Server.Handlers
         /// «Has conseguido» line; the item spent first, then the alterations it sets or takes beside them
         /// (a sidekick relic's marker), the kub when a slot was filled, the weight.
         /// </summary>
-        private static async Task<bool> GiveItemsAsync(GameSession session, Equipment.Item item,
+        internal static async Task<bool> GiveItemsAsync(GameSession session, Equipment.Item item,
                                                        IReadOnlyList<(int Template, int Quantity)> given,
                                                        IReadOnlyList<(int Template, int Quantity)> spent)
         {

@@ -59,7 +59,7 @@ public sealed class SpellDataTests
         Assert.All(Breed.All(client).Values, breed =>
         {
             Assert.Contains(book.Of(breed.Id, 1), spell => !spell.IsPassive);
-            Assert.True(book.Of(breed.Id, 100).Count() > 30, breed.Name);
+            Assert.True(book.Of(breed.Id, 100, _ => 3).Count() > 30, breed.Name);        // with all that a Bellaphone earns by quests
             Assert.Equal(60, breed.At(FighterStat.Health, 1));
             Assert.Equal(6, breed.At(FighterStat.ActionPoints, 200));
         });

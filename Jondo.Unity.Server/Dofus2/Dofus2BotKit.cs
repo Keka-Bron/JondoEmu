@@ -46,6 +46,31 @@ internal static class Dofus2BotKit
         return Elements[Math.Max(0, weights.FindIndex(w => (roll -= w) < 0))];
     }
 
+    /// <summary>
+    /// What came with its level: the points go to its element, with a part for its life, and to that element's spells;
+    /// then it puts on what it brought to wear. The client sends the same, a request each.
+    /// </summary>
+    public static IEnumerable<NetworkMessage> Growth(Dofus2Player me, Element element)
+    {
+        int points = me.Progress.StatsPoints, health = points / 4;
+        if (health > 0) yield return new StatsUpgradeRequestMessage { StatId = Vitality, BoostPoint = (uint)health };
+        if (points > health) yield return new StatsUpgradeRequestMessage { StatId = (uint)element.Stat, BoostPoint = (uint)(points - health) };
+
+        int left = me.Progress.SpellsPoints;
+        var spells = Dofus2Belongings.SpellsOf(me).OrderByDescending(id => Dofus2Spells.Level(id, 1)!.Damages.Any(d => element.Damages.Contains(d.EffectId))).ToList();
+        foreach (int id in spells)
+        {
+            int top = Math.Min(Dofus2Spells.LevelCount(id), me.Level >= 100 ? 6 : 5);
+            for (int level = me.Progress.SpellLevel(id); level < top && left >= level && Dofus2Spells.Level(id, level + 1)!.MinPlayerLevel <= me.Level; level++)
+            {
+                yield return new SpellUpgradeRequestMessage { SpellId = (uint)id };
+                left -= level;
+            }
+        }
+        foreach (var (item, slot) in ToWear(me))
+            yield return new ObjectSetPositionMessage { ObjectUID = (uint)item.Uid, Position = (uint)slot, Quantity = 1 };
+    }
+
     // ----- where it appears -----------------------------------------------------------------------------------
 
     private const int Crowd = 3, RoomToWalk = 60;

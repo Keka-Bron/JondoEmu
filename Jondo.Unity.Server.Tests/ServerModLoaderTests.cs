@@ -22,6 +22,35 @@ public sealed class ServerModLoaderTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public void Active_package_client_assets_keep_localized_metadata_without_rejecting_older_descriptions(bool localized)
+    {
+        InstallFixture("localized", "Client.dll", [1]);
+        string path = Path.Combine(_root.FullName, "localized", "manifest.json");
+        var metadata = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+        metadata["description"] = localized
+            ? new System.Text.Json.Nodes.JsonObject { ["fr"] = "Description du mod" }
+            : System.Text.Json.Nodes.JsonValue.Create("Older description");
+        metadata["settings"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["title"] = new System.Text.Json.Nodes.JsonObject { ["fr"] = "Mod localisé" },
+        };
+        File.WriteAllText(path, metadata.ToJsonString());
+
+        using var mods = ServerModLoader.Load(_root.FullName, ["fixture.localized"], _messages.Add);
+        var asset = Assert.Single(mods.ClientAssets);
+        Assert.Equal("fixture.localized", asset.Id);
+        if (localized) Assert.Equal("Description du mod", asset.Description!["fr"]);
+        else
+        {
+            Assert.Null(asset.Description);
+            Assert.Contains(_messages, message => message.Contains("Could not read localized description"));
+        }
+        Assert.Equal("Mod localisé", asset.Title!["fr"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public void InitializesExternalAssemblyWithSharedContractAndPrivateDependency(bool includeDepsFile)
     {
         var package = CreatePackage("external", serverAssembly: $"lib/{AssemblyFile}", clientAsset: "client.dat");
@@ -94,10 +123,14 @@ public sealed class ServerModLoaderTests : IDisposable
         Assert.Equal(file, metadata.ServerFile);
 
         using var mods = ServerModLoader.Load(_root.FullName, ["fixture.single"], _messages.Add);
+        Assert.True(mods.ActiveMods()["fixture.single"]);
+        Assert.False(mods.ActiveMods().ContainsKey("fixture.absent"));
         Assert.Contains(_messages, message => message.EndsWith("inline default=bonjour"));
         var catalog = new ClientModCatalog(_root.FullName, [file], mods.ClientAssets);
         Assert.Empty(catalog.CreateManifest().Mods);
         Assert.Null(catalog.OpenDownload(file));
+        mods.Dispose();
+        Assert.Empty(mods.ActiveMods());
     }
 
     [Fact]
@@ -588,6 +621,7 @@ public sealed class ServerModLoaderTests : IDisposable
         Assert.Equal(expectedDelay, fixture.Delay);
         Assert.Equal(expectedDelay.HasValue, mods.ControlRoutes.TryGet(ConfigurableFixture.StatusRoute, out _));
         Assert.Equal(expectedDelay.HasValue ? 1 : 0, mods.ClientAssets.Length);
+        Assert.Equal(expectedDelay.HasValue, mods.ActiveMods().ContainsKey("fixture.configuration"));
     }
 
     /// <summary>

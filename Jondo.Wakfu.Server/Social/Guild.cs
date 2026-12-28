@@ -15,6 +15,58 @@ public sealed record Guild(long Id, string Name, long Blazon)
     /// <summary>What it has left to spend, and all it has earned.</summary>
     public int Points { get; init; }
     public int TotalPoints { get; init; }
+    public int WeekStart { get; init; }
+    public int EarnedThisWeek { get; init; }
+
+    internal Guild Award(IReadOnlyDictionary<long, int> earned, DateTimeOffset now)
+    {
+        int week = World.GameCalendar.Week(now);
+        if (week < WeekStart)
+            return this;
+        int cap = Active(42) ? 9000 : 7500;
+        int used = WeekStart == week ? EarnedThisWeek : 0;
+        int room = Math.Min(cap - used, Math.Min(int.MaxValue - Points, int.MaxValue - TotalPoints));
+        if (room <= 0)
+            return this;
+
+        // Divide a partial final award across contributors before assigning odd points.
+        var shares = Members.Where(m => earned.GetValueOrDefault(m.Id) > 0)
+            .OrderBy(m => m.Id).ToDictionary(m => m.Id, m => (int)Math.Min(room,
+                (earned[m.Id] * (Active(25) ? 11L : 10L) + 5) / 10));
+        if (shares.Count == 0)
+            return this;
+        var paid = shares.Keys.ToDictionary(id => id, _ => 0);
+        int left = room;
+        while (left > 0)
+        {
+            var waiting = shares.Keys.Where(id => paid[id] < shares[id]).ToArray();
+            if (waiting.Length == 0)
+                break;
+            int part = Math.Max(1, left / waiting.Length);
+            foreach (long id in waiting)
+            {
+                int add = Math.Min(left, Math.Min(part, shares[id] - paid[id]));
+                paid[id] += add;
+                left -= add;
+            }
+        }
+        int gain = room - left;
+        return this with
+        {
+            Points = Points + gain, TotalPoints = TotalPoints + gain, WeekStart = week, EarnedThisWeek = used + gain,
+            Members = [.. Members.Select(m => paid.GetValueOrDefault(m.Id) is > 0 and var add
+                ? m with { Points = (int)Math.Min(int.MaxValue, (long)m.Points + add) } : m)],
+        };
+    }
+
+    internal Guild Victory(IEnumerable<(long Character, int Level)> participants, int bossLevel, DateTimeOffset now)
+    {
+        var present = participants.DistinctBy(p => p.Character).Where(p => Member(p.Character) != null).ToArray();
+        if (present.Length < 2)
+            return this;
+        return Award(present.ToDictionary(p => p.Character, p =>
+            bossLevel > 0 && Math.Abs((long)bossLevel - p.Level) <= 50 ? 16 : 2), now);
+    }
 
     /// <summary>The one with the lowest number is the master's, and the next one that of whoever comes in.</summary>
     public IReadOnlyList<GuildRankSheet> Ranks { get; init; } = [];
@@ -62,6 +114,8 @@ public interface IWakfuGuilds
 
     void Save(Guild guild);
 
+    bool Transfer(Guild next, long account, long amount);
+
     void Delete(long id);
 }
 
@@ -90,6 +144,24 @@ public sealed class SqliteGuilds : IWakfuGuilds
     }
 
     public void Save(Guild guild) => Run("INSERT OR REPLACE INTO WakfuGuilds VALUES ($id, $data)", ("$id", guild.Id), ("$data", JsonSerializer.Serialize(guild)));
+
+    public bool Transfer(Guild next, long account, long amount)
+    {
+        if (amount is 0 or long.MinValue || next.Kamas < 0)
+            return false;
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        using var command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "UPDATE WakfuGuilds SET Data = $data WHERE Id = $id AND json_extract(Data, '$.Kamas') = $was";
+        command.Parameters.AddWithValue("$data", JsonSerializer.Serialize(next));
+        command.Parameters.AddWithValue("$id", next.Id);
+        command.Parameters.AddWithValue("$was", checked(next.Kamas - amount));
+        if (command.ExecuteNonQuery() != 1 || !Items.SqliteItems.Move(db, transaction, account, Math.Max(0, amount), Math.Max(0, -amount)))
+            return false;
+        transaction.Commit();
+        return true;
+    }
 
     public void Delete(long id) => Run("DELETE FROM WakfuGuilds WHERE Id = $id", ("$id", id));
 

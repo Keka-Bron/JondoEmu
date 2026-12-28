@@ -62,7 +62,7 @@ namespace Jondo.Unity.Server.Managers
         private const int CreatureFamily = 12;
         private const int DofusFamily = 13;
         private const int CosmeticCategory = 5;
-        private const int DofusType = 23;
+        internal const int DofusType = 23;
 
         // The client's ItemFlags (Core.DataCenter.Metadata.Item.ItemFlags).
         private const int Usable = 1;
@@ -80,6 +80,9 @@ namespace Jondo.Unity.Server.Managers
         private static Dictionary<int, (int Family, int Category)> _types;
         private static Dictionary<Rarity, List<Candidate>> _pools;
         private static int _highest;
+
+        /// <summary>The pieces of equipment that can drop, one list a slot (<see cref="AnyWearable"/>).</summary>
+        private static int[][]? _slots;
 
         // ─── The data ───────────────────────────────────────────────────────────────────────
 
@@ -148,7 +151,7 @@ namespace Jondo.Unity.Server.Managers
                 command.CommandText = "SELECT it.Id, it.Type, it.Data FROM ItemTemplates it " +
                                       "WHERE EXISTS (SELECT 1 FROM Translations t WHERE t.Key = CAST(it.NameId AS TEXT));";
                 using var reader = command.ExecuteReader();
-                int reserved = 0;
+                int reserved = 0, unknown = 0;
                 while (reader.Read())
                 {
                     int type = reader.GetInt32(1);
@@ -166,8 +169,14 @@ namespace Jondo.Unity.Server.Managers
                                        && c.ValueKind == JsonValueKind.String ? c.GetString() ?? "" : "";
                     if (ItemCriteria.IsReserved(criterion)) { reserved++; continue; }
 
+                    // Nor a box whose contents nobody knows (LootBoxes): it would open into nothing.
+                    if (rarity == Rarity.Consumable && data.RootElement.TryGetProperty("possibleEffects", out var lines)
+                        && LootBoxes.IsUnknownBox(DatabaseManager.GetItemEffectsData(lines.GetProperty("Array").EnumerateArray()
+                            .Select(e => e.GetProperty("rid").GetInt64()).ToList()))) { unknown++; continue; }
+
                     candidates.Add(new Candidate(reader.GetInt32(0), level, rarity.Value));
                 }
+                if (unknown > 0) Console.WriteLine($"[RandomLoot] {unknown} boxes of unknown contents never drop.");
                 if (reserved > 0) Console.WriteLine($"[RandomLoot] {reserved} items kept for somebody in particular never drop.");
             }
             catch (Exception ex)
@@ -177,12 +186,34 @@ namespace Jondo.Unity.Server.Managers
             return candidates;
         }
 
+        /// <summary>
+        /// A piece for any slot of a character -- weapon, shield, dofus and pet as often as ring or
+        /// cape --, or 0 when there is none. The slot is drawn first: there are 740 weapons and 129
+        /// shields, and drawn among all the pieces a shield would hardly ever come out.
+        /// </summary>
+        internal static int AnyWearable(Random dice)
+        {
+            var pools = Pools;
+            var slots = _slots ??= pools[Rarity.Equipment].Concat(pools[Rarity.Legendary])
+                .Select(c => (c.Gid, Family: FamilyOf(DatabaseManager.GetItemTemplateType(c.Gid)) ?? 0))
+                .GroupBy(c => c.Family, c => c.Gid).Where(g => EquipmentFamilies.Contains(g.Key))
+                .OrderBy(g => g.Key).Select(g => g.ToArray())
+                .Append(pools[Rarity.Dofus].Select(c => c.Gid)
+                    .Where(gid => !DatabaseManager.GetItemTemplateCriterion(gid).Contains("Qa=")).ToArray())   // a quest's prop
+                .Append(pools[Rarity.Creature].Select(c => c.Gid).Where(Pets.IsPet).ToArray())
+                .Where(g => g.Length > 0).ToArray();
+            if (slots.Length == 0) return 0;
+            var slot = slots[dice.Next(slots.Length)];
+            return slot[dice.Next(slot.Length)];
+        }
+
         /// <summary>The items to drop from: the database's, or a test's.</summary>
         internal static void Use(IEnumerable<Candidate> candidates)
         {
             var pools = Enum.GetValues<Rarity>().ToDictionary(r => r, _ => new List<Candidate>());
             foreach (var c in candidates) pools[c.Rarity].Add(c);
             _highest = pools.Values.SelectMany(p => p).Select(c => c.Level).DefaultIfEmpty(0).Max();
+            _slots = null;
             _pools = pools;
         }
 

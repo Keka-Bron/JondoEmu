@@ -1,0 +1,57 @@
+using Jondo.Wakfu.Protocol.Messages;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+/// <summary>What a player does with its fighter besides walking: looking another way, and going round its dial.</summary>
+public sealed partial class Fight
+{
+    /// <summary>
+    /// The arrows of the interface and their keys, while places are being taken and in the turn of each one. It matters: blows
+    /// from the side and from behind are harder.
+    /// </summary>
+    public Task FaceAsync(WakfuConnection client, long who, int direction) => DoAsync(() =>
+    {
+        Fighter? fighter = IsPlacing ? CanPlace(client) ? _fighters.Find(each => each.Id == who && each.Who.Client == client && !each.Gone) : null
+            : Mine(client) is { } own && own.Id == who ? own : null;
+        if (fighter is not { Alive: true } || direction is not (1 or 3 or 5 or 7) || fighter.Direction == direction
+            || fighter.Has(FightProperty.CannotBeTurned) || fighter.Has(FightProperty.CannotTurnItself))
+            return;
+        fighter.Direction = direction;
+        Tell(new FighterTurned(Id, NextNumber(), fighter.Id, direction));
+    });
+
+    private bool _hitFromBehind;
+
+    /// <summary>The guide of the lesson about positions asks for a blow "in the right area of effect to deal maximum damage": it is from behind.</summary>
+    private int InLesson(Fighter caster, Fighter target, int amount)
+    {
+        if (Against?.Ordeal.FromBehind != true || target.Team == caster.Team || target.Team == 0)
+            return amount;
+        if (!Blow.IsFromBehind(caster, target))
+            return Math.Min(amount, target.Health - 1);
+        _hitFromBehind = true;
+        return amount;
+    }
+
+    /// <summary>What a Xelor pays to go from one hour of its dial to another: "for a single WP", whatever way there is between.</summary>
+    private const int DialCost = 1;
+
+    private bool IsOnOwnHour(Fighter fighter, Cell cell) => _zones.Exists(zone => zone.Row.Kind == "HOUR" && zone.Caster == fighter && zone.Covers(cell));
+
+    private void GoByDial(Fighter fighter, Cell hour)
+    {
+        Cell before = fighter.Cell;
+        fighter.WakfuPoints -= DialCost;
+        fighter.Cell = hour;
+        fighter.Direction = Towards(before, hour);
+        Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, [before, hour]) { Way = FighterMove.OnDial });
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, 0, DialCost));
+        PutDown(fighter.CarriedBy);
+        RaisePaid(fighter, 0, 0, DialCost, null);
+        Raise(FightEvent.ByDial, fighter);
+        if (fighter.Present && fighter.Cell == hour)
+            Moved(fighter, before);
+        Tell(new FightActionsEnd(Id));
+        Finish();
+    }
+}

@@ -91,7 +91,10 @@ public sealed class ElectionTests : IAsyncLifetime
         using (neighbour)
         {
             IWakfuNations nations = _store.Storage.Nations;
+            nations.Stand(Bonta, _clock.Now, id, "Peace");
+            nations.Vote(Bonta, _clock.Now, "other".Length, id);
             nations.Govern(Bonta, new InOffice(id, _clock.Now, "", 0));
+            _clock.Now = _clock.Now.AddDays(3);
             nations.Govern(sufokia, new InOffice(third, _clock.Now, "", 0));
             byte[] name = "Selmaris"u8.ToArray();
             Task NameAsync() => governor.SayAsync("NameMinisterRequest", WorldChannel, new WireWriter().Long(deputy).Int(name.Length).Raw(name).ToArray());
@@ -114,7 +117,7 @@ public sealed class ElectionTests : IAsyncLifetime
             await citizen.WaitForAsync("GovernmentNow");
             await citizen.SayAsync("OpinionRequest", WorldChannel, [1]);
             await citizen.WaitForAsync("GovernmentNow");
-            Assert.Equal(1, nations.Popularity(Bonta));
+            Assert.Equal(new NationSurvey(Bonta, 1, 1, 0), nations.Survey(Bonta));
 
             // The deputy asks for an alliance, and the other nation agrees; then it breaks it by itself.
             await citizen.SayAsync("DiplomacyChangeRequest", WorldChannel, new WireWriter().Int(sufokia).Byte(1).ToArray());

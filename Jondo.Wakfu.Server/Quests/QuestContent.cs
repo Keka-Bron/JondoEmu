@@ -3,13 +3,21 @@ using System.Text.Json;
 namespace Jondo.Wakfu.Server.Quests;
 
 /// <summary>How a fight has gone, for the goals that ask for more than winning it.</summary>
-public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive);
+public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAlive)
+{
+    internal int? GuildKills { get; init; }
+    internal bool? GuildDungeon { get; init; }
+    internal static bool Within(int level, int target, int gap) => target > 0 && Math.Abs((long)level - target) <= gap;
+}
 
 /// <summary>How a goal is reached: any of what it has, and all of what it asks for.</summary>
 public sealed record GoalContent
 {
     /// <summary>Talking to one of these kinds of people is enough.</summary>
     public IReadOnlyList<int> Talk { get; init; } = [];
+
+    /// <summary>For representatives sharing a kind, only count a visit at the client's objective marker.</summary>
+    public bool TalkAtMarker { get; init; }
 
     /// <summary>Beating these kinds of monsters, so many of them all together.</summary>
     public IReadOnlyList<int> Kill { get; init; } = [];
@@ -54,6 +62,9 @@ public sealed record GoalContent
 
     /// <summary>Having finished this other quest.</summary>
     public int Quest { get; init; }
+
+    /// <summary>Having finished any of these.</summary>
+    public IReadOnlyList<int> AnyQuest { get; init; } = [];
 
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];
@@ -104,6 +115,9 @@ public sealed record QuestContent(
     /// <summary>The scene of the client that tells what has happened with each goal: its number and that of the moment.</summary>
     public IReadOnlyDictionary<int, IReadOnlyList<int>> Scenes { get; init; } = new Dictionary<int, IReadOnlyList<int>>();
 
+    /// <summary>What has to hold for whoever may get an item of a monster, for those of which the client only says that it is not for everybody.</summary>
+    public IReadOnlyDictionary<int, string> Drops { get; init; } = new Dictionary<int, string>();
+
     public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
 
     /// <summary>What the emulator ships; without it quests are only there to be seen.</summary>
@@ -117,7 +131,7 @@ public sealed record QuestContent(
             all = all with
             {
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
-                Scenes = Over(all.Scenes, story.Scenes),
+                Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
             };
         return all;
 

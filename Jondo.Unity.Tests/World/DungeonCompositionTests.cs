@@ -287,9 +287,18 @@ namespace Jondo.Unity.Tests.World
             Assert.DoesNotContain("83", missing);
             Assert.False(all.ContainsKey(220));
             Assert.True(all.ContainsKey(83));
-            // The one 3.6 catalogue dungeon with explicit party counts is Skeunk's Hideout.
-            Assert.Equal(new long[] { 107481088, 107482112, 107483136, 107484160, 107485184 },
+            // The two Nowel boss rooms and Skeunk's Hideout specify party counts.
+            Assert.Equal(new long[] { 66326528, 66850816, 107481088, 107482112, 107483136, 107484160, 107485184 },
                 all.Values.Where(d => !d.Authored).SelectMany(d => d.Sizes.Keys).OrderBy(map => map));
+            Assert.Equal(872, Assert.Single(all[37].Bosses));
+            Assert.Equal(1194, Assert.Single(all[38].Bosses));
+            Assert.Equal(new[] { 872, 2622, 840, 845 }, all[37].Lineups[66850816].Take(4).Select(m => m.Monster));
+            Assert.Equal(new[] { 1194, 3108, 3109, 3107, 906 }, all[38].Lineups[66326528].Take(5).Select(m => m.Monster));
+            foreach (var (id, map) in new[] { (37, 66850816L), (38, 66326528L) })
+            {
+                Assert.Equal(8, all[id].Lineups[map].Count);
+                Assert.Equal(new[] { 4, 4, 4, 4, 5, 6, 7, 8 }, all[id].Sizes[map]);
+            }
         }
     }
 }

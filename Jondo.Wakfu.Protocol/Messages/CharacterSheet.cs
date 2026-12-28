@@ -12,6 +12,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 
     /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
     public long Rank { get; init; }
+    public Ballot Ballot { get; init; }
 
     /// <summary>What it has done for each nation.</summary>
     public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
@@ -29,6 +30,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>What it has for quests, by its kind.</summary>
     public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
+
+    /// <summary>The hardest it has ever done each dungeon at.</summary>
+    public IReadOnlyDictionary<int, int> DungeonRecords { get; init; } = new Dictionary<int, int>();
     public HavenBagSheet? HavenBag { get; init; }
 
     /// <summary>What it is seen to wear.</summary>
@@ -54,6 +58,12 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 
     /// <summary>True until the character has entered the world for the first time.</summary>
     public bool IsNew { get; init; }
+
+    /// <summary>It goes along with another character of its player, who may not be the one that is told of it.</summary>
+    public bool IsHero { get; init; }
+
+    /// <summary>What it may change of itself before it is played again, by <see cref="LookChange"/>; 0 is nothing.</summary>
+    public int Change { get; init; }
 
     /// <summary>What it has in its bars, by <see cref="Shortcut.PlaceOf"/>.</summary>
     public IReadOnlyDictionary<int, Shortcut> Shortcuts { get; init; } = new Dictionary<int, Shortcut>();
@@ -138,7 +148,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // occupation
         Spells.WriteDecks(writer);
-        writer.Short(0);                                 // dungeons done
+        var records = new ProtoWriter();
+        foreach (var (dungeon, stasis) in DungeonRecords)
+            records.Message(1, new ProtoWriter().Number(1, dungeon).Number(2, stasis));
+        writer.Short(records.ToArray().Length).Raw(records.ToArray());
         Seen(writer);
         Outfit.Write(writer);
         writer.Short(Index);
@@ -172,13 +185,13 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
-        Minister.WriteRank(writer, Rank);
+        Minister.WriteRank(writer, Rank, Ballot);
         writer.Bool(false).Bool(false);                  // away, do not disturb
         writer.Int(FullSubscription).Raw(new byte[BeforePact]).Byte((int)Pact).Bool(Pact != Pact.None).Raw(new byte[AfterPact]);
         writer.Bool(true);                               // visible
         Outfit.Write(writer);
         writer.Short(LoweredLevel);
-        writer.Bool(false);                              // hero of another player
+        writer.Bool(IsHero);
         return writer.ToArray();
     }
 
@@ -217,8 +230,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
 
     private void Creation(WireWriter writer)
     {
-        writer.Bool(IsNew);
-        if (IsNew) writer.Bool(true).Bool(false).Short(0).Bool(false);
+        bool any = IsNew || Change != 0;
+        writer.Bool(any);
+        if (any) writer.Bool(IsNew).Bool(Change != 0).Short(Change).Bool(false);
     }
 }
 
@@ -236,4 +250,5 @@ public enum CharacterForm
     Position = 28,
     Pets = 29,
     Outfit = 30,
+    OfItsBreed = 31,
 }

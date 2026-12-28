@@ -5,8 +5,11 @@ namespace Heroes.Server;
 internal sealed partial class HeroGroups : IFightParticipantPolicy
 {
     public IReadOnlyList<ControlledFightParticipant> SelectOpeningParticipants(long openerId, int places)
-        => Of(openerId).Where(hero => !hero.Session.IsInFight).Take(places)
+    {
+        CancelHarvests(openerId);
+        return Of(openerId).Where(hero => !hero.Session.IsInFight).Take(places)
             .Select(hero => new ControlledFightParticipant(hero.Session, hero.ControllerId)).ToArray();
+    }
 
     public ControlledFightParticipant? FindParticipant(long characterId)
         => Find(characterId) is { } hero ? new(hero.Session, hero.ControllerId) : null;

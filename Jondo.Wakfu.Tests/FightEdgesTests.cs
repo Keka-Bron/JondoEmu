@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -33,6 +34,60 @@ public sealed class FightEdgesTests : IAsyncLifetime
     {
         await _server.DisposeAsync();
         _store.Dispose();
+    }
+
+    [Theory]
+    [InlineData(3, 4, 9, 5)]
+    [InlineData(5, 2, 12, 6)]
+    public async Task Starting_a_rift_from_its_activator_uses_the_real_roster(int id, int enemies, int ap, int mp)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var rift = Rift.All(folder)[id];
+        var switch_ = new WorldElements(folder).Of(rift.World).Values.Single(element => element.Kind == ElementKind.Activable);
+        var maps = new WorldMaps(folder);
+        var start = maps.Nearest(rift.World, switch_.X, switch_.Y)!.Value;
+        var hero = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], start)
+            { IsNew = false, Experience = Experience.Of(rift.Level) })!;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(hero.Id).LongText(hero.Name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await SettleAsync(client);
+            var connection = _server.Parts.Population.Everybody().Single();
+            var before = _server.Parts.Fights.Challengers!.Of(connection.Character!, connection, connection.Builds);
+            var action = Activable.All(folder)[int.Parse(switch_.Parameter)].Actions.Single(a =>
+                a.Groups.SelectMany(group => group.Steps).Any(step => step.Effect == ActivableEffect.Script && step.Parameters.Count == 0));
+            Task Activate() => client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(switch_.Id).Short((short)action.Id).ToArray());
+            if (rift.Ultimate)
+            {
+                Assert.True(action.TakesItem);
+                await Activate();
+                await SettleAsync(client);
+                Assert.Null(_server.Parts.Fights.Of(connection));
+                connection.Belongings!.Add(action.Item, 2, out int left);
+                Assert.Equal(0, left);
+            }
+            await Activate();
+            await client.WaitForAsync("FightCreation");
+            var fight = _server.Parts.Fights.Of(connection)!;
+            Assert.Equal(id, fight.RiftBattle!.Id);
+            if (rift.Ultimate)
+                Assert.Equal(1, connection.Belongings!.Count(action.Item));
+            Assert.Equal(enemies, fight.Fighters.Count(fighter => fighter.Team == 1));
+            var fighter = fight.Fighters.Single(each => each.Id == hero.Id);
+            Assert.Equal(before.ActionPoints + ap, fighter.Who.ActionPoints);
+            Assert.Equal(before.MovementPoints + mp, fighter.Who.MovementPoints);
+            Assert.Equal(100, fight.RewardPercent);
+            Assert.Equal(1, fight.Wave);
+            await Activate();
+            await SettleAsync(client);
+            Assert.Same(fight, _server.Parts.Fights.Of(connection));
+            if (rift.Ultimate)
+                Assert.Equal(1, connection.Belongings!.Count(action.Item));
+        }
     }
 
     private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(long account, string login, string name, int breed = 8)
@@ -114,7 +169,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
                 Fighter me = Assert.IsType<Fighter>(fight.FighterOf(side));
                 Assert.Same(me, fight.Current);
                 DeckSheet deck = SpellDeck.Of(book, breed, 40, side.Builds!.Current);
-                Assert.NotEmpty(deck.Passive);
+                Assert.Equal(breed == Lineage.Breed, deck.Passive.Count == 0); // a Bellaphone has to earn its own
                 Assert.All(deck.Passive.Where(id => id != 0), id => Assert.Contains(me.Who.Passives, p => p.Id == id));
                 var options = from cell in fight.Fighters.Where(f => f.Team != me.Team).Select(f => f.Cell).Concat(fight.Arena.Nearest(me.Cell))
                               from spell in me.Castable
@@ -141,6 +196,13 @@ public sealed class FightEdgesTests : IAsyncLifetime
                 Assert.Null(_server.Parts.Fights.Of(side));
             }
         }
+    }
+
+    /// <summary>A second build in use, which unlike the first can have another level.</summary>
+    private static void PlaySecond(WakfuConnection side)
+    {
+        side.Builds!.Save(new Build(1, "Lower"));
+        side.Builds.Use(1);
     }
 
     /// <summary>The spells of a build as the client sends them, with nothing else changed.</summary>
@@ -218,25 +280,26 @@ public sealed class FightEdgesTests : IAsyncLifetime
             long id = side.Character!.Id;
             var book = new ItemBook(folder);
             var hat = book.Items.Values.First(item => item.Type == book.Items[2026].Type
-                && item.Level is > 1 and <= 40 && item.MostSockets == 0);
+                && item.Level is > 20 and <= 35 && item.MostSockets == 0);
+            PlaySecond(side);
             var bags = side.Belongings!;
             bags.Add(hat.Id, 1, out _);
             long uid = bags.In(bags.Bags.Single().Uid).Single(item => item.Kind == hat.Id).Uid;
             async Task<BuildSaved> SaveAsync(int level, bool equip)
             {
-                var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, level);
+                var sheet = new ProtoWriter().Number(1, 1).Text(2, "Lower").Number(3, level);
                 var gear = new ProtoWriter().Message(1, new ProtoWriter().Number(1, uid).Number(2, 0)).Number(53, 40);
                 await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(id)
                     .Block(sheet.ToArray()).Block(equip ? gear.ToArray() : []).Block([]).Block([]).ToArray());
                 var reply = await client.WaitForAsync("BuildNow");
-                Assert.Equal((id, 0), (reply.Long(), reply.Int()));
+                Assert.Equal((id, 1), (reply.Long(), reply.Int()));
                 return (BuildSaved)reply.Byte();
             }
 
-            Assert.Equal(BuildSaved.Ok, await SaveAsync(hat.Level, true));
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(35, true));
             Assert.Equal(sendEquipment ? BuildSaved.SomeItemsLeftOut : BuildSaved.WrongItems,
-                await SaveAsync(hat.Level - 1, sendEquipment));
-            Assert.Equal(sendEquipment ? hat.Level - 1 : hat.Level, side.Builds!.Current.Level);
+                await SaveAsync(20, sendEquipment));
+            Assert.Equal(sendEquipment ? 20 : 35, side.Builds!.Current.Level);
             Assert.Equal(!sendEquipment, side.Builds.Current.Worn.ContainsKey(0));
             Assert.Equal(sendEquipment, bags.Find(uid)!.Bag > 0);
         }
@@ -253,20 +316,21 @@ public sealed class FightEdgesTests : IAsyncLifetime
         using (client)
         {
             long id = side.Character!.Id;
+            PlaySecond(side);
             async Task<BuildSaved> SaveAsync(int level, bool points)
             {
-                var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, level);
+                var sheet = new ProtoWriter().Number(1, 1).Text(2, "Lower").Number(3, level);
                 var stats = new ProtoWriter().Number(3, 40).Message(4, new ProtoWriter().Number(1, 2).Number(2, 1));
                 await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(id)
                     .Block(sheet.ToArray()).Block([]).Block([]).Block(points ? stats.ToArray() : []).ToArray());
                 var reply = await client.WaitForAsync("BuildNow");
-                Assert.Equal((id, 0), (reply.Long(), reply.Int()));
+                Assert.Equal((id, 1), (reply.Long(), reply.Int()));
                 return (BuildSaved)reply.Byte();
             }
 
-            Assert.Equal(BuildSaved.Ok, await SaveAsync(25, true));
-            Assert.Equal(BuildSaved.WrongPoints, await SaveAsync(24, sendPoints));
-            Assert.Equal(25, side.Builds!.Current.Level);
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(35, true));
+            Assert.Equal(BuildSaved.WrongPoints, await SaveAsync(20, sendPoints));
+            Assert.Equal(35, side.Builds!.Current.Level);
             Assert.Equal(1, side.Builds.Current.Points[2]);
         }
     }
@@ -284,7 +348,8 @@ public sealed class FightEdgesTests : IAsyncLifetime
             var character = side.Character!;
             var book = new SpellBook(folder);
             var spell = book.Of(8, 20).First(each => !each.IsPassive);
-            var sheet = new ProtoWriter().Number(1, 0).Text(2, "Lower").Number(3, 20).ToArray();
+            PlaySecond(side);
+            var sheet = new ProtoWriter().Number(1, 1).Text(2, "Lower").Number(3, 20).ToArray();
             var deck = new WireWriter().Int(lockedSpell ? 9 : 1);
             if (lockedSpell)
                 for (int i = 0; i < 8; i++)
@@ -292,7 +357,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
             deck.Int(spell.Id).Int(0).Int(40).Byte(0);
             await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(character.Id).Block(sheet).Block([]).Block(deck.ToArray()).Block([]).ToArray());
             var reply = await client.WaitForAsync("BuildNow");
-            Assert.Equal((character.Id, 0), (reply.Long(), reply.Int()));
+            Assert.Equal((character.Id, 1), (reply.Long(), reply.Int()));
             Assert.Equal(lockedSpell ? BuildSaved.WrongSpells : BuildSaved.Ok, (BuildSaved)reply.Byte());
             if (lockedSpell)
                 return;
@@ -354,7 +419,9 @@ public sealed class FightEdgesTests : IAsyncLifetime
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
             end.AddRange(await UpToAsync(client, "PlayedTime"));
             Assert.Contains(end, each => each.Name == "FightEnd");
-            Assert.DoesNotContain(end, each => each.Name is "ActorDespawn" or "ActorSpawn");
+            // Others may come into sight or go out of it: the player is where the fight has left it.
+            bool IsOfThem(byte[] body) => group.Monsters.Any(monster => body.AsSpan().IndexOf(new WireWriter().Long(monster.Id).ToArray()) >= 0);
+            Assert.DoesNotContain(end, each => each.Name is "ActorDespawn" or "ActorSpawn" && IsOfThem(each.Body));
 
             await client.SayAsync("FightLeft", WorldChannel, []);
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);

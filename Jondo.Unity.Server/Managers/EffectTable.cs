@@ -26,6 +26,8 @@ namespace Jondo.Unity.Server.Managers
             public int Sign { get; }
         }
 
+        private const int LessPods = 159;
+
         private static readonly Dictionary<int, Effect> _byId = new Dictionary<int, Effect>();
 
         /// <summary>
@@ -82,8 +84,15 @@ namespace Jondo.Unity.Server.Managers
                     int bonus = reader.IsDBNull(2) ? 1 : reader.GetInt32(2);
                     // Zero describes an action (for example a weapon's AP cost), not a bonus.
                     if (bonus == 0) continue;
-                    _byId[reader.GetInt32(0)] = new Effect(characteristic, bonus < 0 ? -1 : 1);
+                    int sign = bonus < 0 ? -1 : 1;
+                    // A resistance bonus lowers the sheet's damage taken multiplier.
+                    if (DamagePercentages.IsTaken(characteristic)) sign = -sign;
+                    _byId[reader.GetInt32(0)] = new Effect(characteristic, sign);
                 }
+
+                // «-#1 pods» (159) is the one stat line the client's table gives no characteristic, only
+                // its text; without this the pods an item takes away were never taken.
+                _byId[LessPods] = new Effect(Jondo.Unity.Server.Stat.Pods, -1);
 
                 Console.WriteLine($"[EffectTable] {_byId.Count} effects that move a characteristic.");
             }

@@ -47,6 +47,17 @@ public sealed record LineageSheet(IReadOnlyDictionary<int, int> Levels, int Acti
     }
 }
 
+/// <summary>The same once it has changed, alone: BREED_SPECIFIC among the client's forms of a character, which begins with the Gobgob of the Osamodas.</summary>
+public sealed record LineageNow(long CharacterId, LineageSheet Lineage) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        WireWriter part = new WireWriter().Byte((int)CharacterForm.OfItsBreed).Bool(false).Bool(true);
+        Lineage.Write(part);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+}
+
 /// <summary>The spells a character did not have before. Its client says so in the chat, and lets them be put at hand.</summary>
 public sealed record SpellsLearned(long CharacterId, int Level, IReadOnlyList<int> Spells) : IToClient
 {

@@ -25,6 +25,9 @@ public enum ActivableEffect
 /// <summary>One of the things that happen, if its condition holds.</summary>
 public sealed record ActivableStep(ActivableEffect Effect, string When, IReadOnlyList<string> Parameters)
 {
+    /// <summary>The step key in the client table, also used to look up its generic element script.</summary>
+    public int Id { get; init; }
+
     /// <summary>The goals of quests it is there for: those its condition wants not to be done yet.</summary>
     public IEnumerable<int> Goals =>
         Regex.Matches(When, @"(?:!|not)\s*IsAchievementObjectiveComplete\((\d+)\)").Select(match => int.Parse(match.Groups[1].Value)).Distinct();
@@ -57,8 +60,8 @@ public sealed record Activable(int Id, IReadOnlyList<ActivableAction> Actions)
             row.Int();
             return new ActivableGroup(row.Text(), row.Float(), row.Many(() =>
             {
-                row.Int();
-                return new ActivableStep((ActivableEffect)row.Int(), row.Text(), row.Many(row.Text));
+                int step = row.Int();
+                return new ActivableStep((ActivableEffect)row.Int(), row.Text(), row.Many(row.Text)) { Id = step };
             }));
         }));
     }

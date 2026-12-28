@@ -10,7 +10,7 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     public const long Worn = 0, IsBag = -1;
 
     /// <summary>And also that it is one of the things for quests, which are in no bag.</summary>
-    public const long ForQuests = -2;
+    public const long ForQuests = -2, Pending = -3;
 
     /// <summary>Whose are those that an account shares: a number that nobody else has.</summary>
     public static long OwnerOfShared(long account) => -(1L << 40) - account;
@@ -55,12 +55,20 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
 public interface IWakfuItems
 {
     IReadOnlyList<OwnedItem> Of(long characterId);
+    IReadOnlyList<OwnedItem> Waiting(long characterId);
 
     /// <summary>A number that no item has had.</summary>
     long NextUid();
 
     /// <summary>Keeps some items as they are now and forgets others, all or none.</summary>
     void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone);
+
+    /// <summary>Apply a change only if every input still matches the saved inventory.</summary>
+    bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0);
+
+    /// <summary>Move both purses and the affected stacks in a single transaction.</summary>
+    bool Exchange(long first, long second, long offered, long returned,
+        IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after);
 
     /// <summary>The purse is of the account, whichever its character.</summary>
     long Kamas(long accountId);

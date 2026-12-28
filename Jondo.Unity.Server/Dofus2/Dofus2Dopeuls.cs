@@ -109,7 +109,7 @@ internal static class Dofus2Dopeuls
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2Dopeuls (CharacterId INTEGER NOT NULL, Monster INTEGER NOT NULL, " +

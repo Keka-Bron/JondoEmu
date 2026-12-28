@@ -77,7 +77,7 @@ def retarget(local, donor, target, schema, policy=None):
     policy = policy or {}
     game.check_keys(policy, ('supplement', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
                              'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'addedRequests',
-                             'corrections', 'typeOnly', 'correlatedResponses', 'localBindings'))
+                             'addedResponses', 'corrections', 'typeOnly', 'correlatedResponses', 'localBindings'))
     candidate_names = {entry['name'] for entry in reviewed_candidates()} if 'gameEnvelope' in local else set()
     output = copy.deepcopy(local)
     type_only = {}
@@ -184,13 +184,17 @@ def retarget(local, donor, target, schema, policy=None):
             if wire in output['messages'] or entry.get('kind') != 'request' or entry.get('fields') or entry.get('oneofs'):
                 raise ValueError(f'Review added empty request {name}')
             output['messages'][wire] = {'name': name, 'kind': 'request'}
-        for name in policy.get('addedMessages', []):
-            alias, entry = target_messages[name]
-            wire = game.wire_name(alias)
-            if wire in output['messages'] or entry.get('kind') or entry.get('oneofs'):
-                raise ValueError(f'Review added common message {name}')
-            output['messages'][wire] = {'name': name, 'fields': {f: ''.join(word.title() for word in role.split('_'))
-                                                                 for f, role in entry['fields'].items()}}
+        for additions, kind in [('addedMessages', None), ('addedResponses', 'response')]:
+            for name in policy.get(additions, []):
+                alias, entry = target_messages[name]
+                wire = game.wire_name(alias)
+                if wire in output['messages'] or entry.get('kind') != kind:
+                    raise ValueError(f'Review added {kind or "common message"} {name}')
+                binding = {'name': game.local_name(name)}
+                if kind:
+                    binding['kind'] = kind
+                game.merge_fields(schema, wire, entry, binding)
+                output['messages'][wire] = binding
         # Target-only contracts have no donor. Only an explicitly skipped, fieldless
         # endpoint of the same kind may share an alias with the published report.
         additions = policy.get('localBindings', {})

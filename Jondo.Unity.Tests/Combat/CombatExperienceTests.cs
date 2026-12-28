@@ -334,13 +334,13 @@ namespace Jondo.Unity.Tests.Combat
             dofus.Effects.Add(new Equipment.ItemEffect(CombatExperience.ExperienceMultiplierEffect, 105, 0, 0));
             session.State.EquipmentItems[1] = dofus;
 
-            Assert.Equal(new ServerExperienceModifierEvent(105, 105, 100), ExperienceLimitHandler.Settings(100, CombatExperience.BonusPercent(session.State)));
+            Assert.Equal(new ServerExperienceModifierEvent(105, 105, 100), ExperienceLimitHandler.Settings(100, session.State));
             int before = CombatExperience.BonusPercent(session.State);
             await ExperienceLimitHandler.BonusChangedAsync(session, before);
             Assert.Empty(packets);   // nothing changed, nothing sent
 
             dofus.Position = 9;
-            Assert.Equal(new ServerExperienceModifierEvent(110, 105, 100), ExperienceLimitHandler.Settings(100, CombatExperience.BonusPercent(session.State)));
+            Assert.Equal(new ServerExperienceModifierEvent(110, 105, 100), ExperienceLimitHandler.Settings(100, session.State));
             await ExperienceLimitHandler.BonusChangedAsync(session, before);
             var sent = Assert.Single(packets.Select(packet => codec.Decode(packet).Content).OfType<ServerExperienceModifierEvent>());
             Assert.Equal(new ServerExperienceModifierEvent(110, 105, ExperienceLimit.Of(who)), sent);
