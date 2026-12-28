@@ -122,6 +122,29 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Contracts_come_from_their_boards_and_the_tour_of_astrub_after_the_arrival()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        foreach (int category in new[] { 237, 238, 239 })
+        {
+            Quest[] contracts = [.. book.Quests.Values.Where(quest => quest.Category == category).OrderBy(quest => quest.ContractRank)];
+            Assert.Equal(new sbyte[] { 1, 1, 2, 2, 3 }, contracts.Select(quest => quest.ContractRank));
+            Assert.DoesNotContain(book.Around.SelectMany(each => each), each => each.Quest.Category == category);
+            // The client only looks at the condition of each, and they have none: the last one may be the first.
+            Assert.All(contracts, quest => Assert.True(quest.When.Length == 0 && QuestBook.Unlocked(quest.Id, new QuestLog())));
+        }
+
+        Assert.Contains(book.Around.SelectMany(each => each), each => each.Quest.Id == 4693);     // one that comes up in the middle of a contract is on no board
+        const int arrival = 5568, tour = 5569;
+        var log = new QuestLog();
+        Assert.False(QuestBook.Unlocked(tour, log));
+        log.Finished[arrival] = 1;
+        Assert.True(QuestBook.Unlocked(tour, log));
+    }
+
+    [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {
         const int spirits = 2142, soldier = 4236;
@@ -131,18 +154,15 @@ public sealed class QuestTests : IAsyncLifetime
         WorldElement grave = new WorldElements(folder).Of(527).Values.First(element => element.Kind == ElementKind.Activable && Math.Max(Math.Abs(element.X - 24), Math.Abs(element.Y - 113)) <= 1);
         _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 25, 115, 0)) { Experience = 25 * Level10, IsNew = false });
         long id = _store.Of(3).Single().Id;
+        // Already accepted at the board, not by walking up to this grave.
+        var log = new QuestLog();
+        log.Started[spirits] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _store.Storage.Quests.Save(id, log);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
         using FakeClient me = client;
         await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
         await me.WaitForAsync("EnterWorld");
         await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
-        int started;
-        do
-        {
-            WireReader quest = await me.WaitForAsync("QuestStarted");
-            quest.Long();
-            started = quest.Int();
-        } while (started != spirits);
 
         await me.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(grave.Id).Short(honour).Short(0).ToArray());
         WireReader goal = await me.WaitForAsync("QuestGoalDone");

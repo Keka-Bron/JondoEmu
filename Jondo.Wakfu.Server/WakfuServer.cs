@@ -296,6 +296,23 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
         prizes.AddTo(_handlers);
         _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
+
+        if (settings.PreviewShop && settings.Store is { } shop)
+        {
+            shop.ServerId = settings.ServerId;
+            shop.BaseSlots = () => settings.Rules().CharactersPerAccount;
+            shop.Online = account => _population.Everybody().FirstOrDefault(each => !each.IsSimulated && each.Account?.Id == account);
+            _chests.ExtraTabs = account => shop.Benefits(account).Vault;
+            async Task ShowPurchases(WakfuConnection client)
+            {
+                if (client.IsSimulated || client.Character is not { } hero) return;
+                var pending = storage.Prizes.Of(hero.Id);
+                if (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) && client.Character?.Id == hero.Id)
+                    await client.SendAsync(new Protocol.Messages.PrizesWaiting(pending));
+            }
+            shop.Notify = ShowPurchases;
+            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask : ShowPurchases(client));
+        }
         _states = new WorldStates(_population) { Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
@@ -445,7 +462,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
         };
-        var staff = new StaffCommands(world, _walks, _items, log, _population, looks) { Battle = battles.Begin, Fighting = _fights.IsFighting };
+        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { Battle = battles.Begin, Fighting = _fights.IsFighting };
         new ChatHandler(_population, staff)
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync,

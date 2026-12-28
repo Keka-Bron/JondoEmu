@@ -7,7 +7,7 @@ internal static class Texts
         "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
 
     public static string StaffUsage(string language) => In(language,
-        "Commands: .goto WORLD [X Y] · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Commandes : .goto MONDE [X Y] · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation");
+        "Commands: .goto WORLD [X Y] · .staff on|off · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Commandes : .goto MONDE [X Y] · .staff on|off · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation");
 
     /// <summary>The client only takes the rights of the staff when it comes in, so what is asked for holds from the next time.</summary>
     public static string Moderation(string language, bool on) => on
@@ -15,6 +15,28 @@ internal static class Texts
             "Outils de modération : actifs à votre prochaine connexion, et seulement pour celle-ci.", "Ferramentas de moderação: ativas na próxima vez que você se conectar, e só nessa vez.")
         : In(language, "Moderation tools: off the next time you connect.", "Herramientas de moderación: desactivadas la próxima vez que te conectes.",
             "Outils de modération : désactivés à votre prochaine connexion.", "Ferramentas de moderação: desativadas na próxima vez que você se conectar.");
+
+    public static string StaffMode(string language, bool on) => on
+        ? In(language, "Staff mode on: nobody can invite you.", "Modo staff activado: nadie puede invitarte.", "Mode staff activé : personne ne peut vous inviter.", "Modo staff ativado: ninguém pode convidar você.")
+        : In(language, "Staff mode off.", "Modo staff desactivado.", "Mode staff désactivé.", "Modo staff desativado.");
+
+    public static string StaffLook(string language, bool on) => on
+        ? In(language, "Moderator look on.", "Aspecto de moderador activado.", "Apparence de modérateur activée.", "Aparência de moderador ativada.")
+        : In(language, "Moderator look off.", "Aspecto de moderador desactivado.", "Apparence de modérateur désactivée.", "Aparência de moderador desativada.");
+
+    public static string NotNow(string language) => In(language,
+        "Not now: finish the fight or the journey first.", "Ahora no: termina antes el combate o el viaje.",
+        "Pas maintenant : terminez d'abord le combat ou le voyage.", "Agora não: termine antes o combate ou a viagem.");
+
+    public static string NoShop(string language) => In(language,
+        "The shop is off on this server.", "La tienda está desactivada en este servidor.", "La boutique est désactivée sur ce serveur.", "A loja está desativada neste servidor.");
+
+    public static string OgrinesUsage(string language) => In(language,
+        "Command: .ogrines [N] [name of somebody online]", "Comando: .ogrines [N] [nombre de alguien conectado]",
+        "Commande : .ogrines [N] [nom d'un joueur en ligne]", "Comando: .ogrines [N] [nome de alguém conectado]");
+
+    public static string TooManyOgrines(string language, int most) => In(language,
+        $"Nobody can have more than {most} Ogrines.", $"Nadie puede tener más de {most} ogrinas.", $"Personne ne peut avoir plus de {most} Ogrines.", $"Ninguém pode ter mais de {most} ogrines.");
 
     public static string NoGround(string language) => In(language,
         "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.");

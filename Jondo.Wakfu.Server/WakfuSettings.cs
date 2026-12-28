@@ -8,6 +8,7 @@ public sealed record WakfuSettings
 {
     /// <summary>Only enable with a launcher pointing both store URLs to an isolated local catalog.</summary>
     public bool PreviewShop { get; init; }
+    public Shop.ShopWallet? Store { get; init; }
 
     /// <summary>One port for both halves: the client leaves the login and comes back to the same place for the world.</summary>
     public int Port { get; init; } = 5558;

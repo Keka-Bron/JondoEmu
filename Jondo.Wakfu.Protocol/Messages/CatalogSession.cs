@@ -2,8 +2,8 @@ using Jondo.Wakfu.Protocol.Wire;
 
 namespace Jondo.Wakfu.Protocol.Messages;
 
-/// <summary>Public marker for the launcher's read-only shop. Never contains account credentials.</summary>
-public sealed record CatalogSession(long Expires) : IToClient
+/// <summary>Short-lived local shop session issued to an authenticated game connection.</summary>
+public sealed record CatalogSession(long Expires, string Key = "jondo-catalog-preview") : IToClient
 {
-    public void Write(WireWriter writer) => writer.LongText("jondo-catalog-preview").Long(Expires);
+    public void Write(WireWriter writer) => writer.LongText(Key).Long(Expires);
 }

@@ -79,7 +79,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         if (quests.Book?.Quests.GetValueOrDefault(quest) is not { } wanted || client.Character is not { } character || quests.QuestionsOf(client) is not { } questions)
             return;
         bool offered = travels.Near(client).Where(element => element.Kind == ElementKind.Activable).SelectMany(element => ActionsOf(element) ?? []).SelectMany(action => action.Groups)
-            .SelectMany(group => group.Steps).Any(step => step is { Effect: ActivableEffect.Contracts, Parameters: [var category, ..] }
+            .Where(group => questions.Holds(group.When)).SelectMany(group => group.Steps).Any(step => step is { Effect: ActivableEffect.Contracts, Parameters: [var category, ..] }
                 && int.TryParse(category, out int number) && number == wanted.Category && questions.Holds(step.When));
         if (!offered || wanted.Level > Experience.LevelAt(character.Experience))
             log($"character {character.Id} asks for quest {quest}, which no board at hand has for it");

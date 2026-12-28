@@ -346,7 +346,7 @@ public sealed partial class QuestHandler(
         if (quest == 3874 || Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
             await RenewAsync(client);
         if (Book?.Quests.GetValueOrDefault(quest) is not { } what
-            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !questions.Holds(what.When))
+            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !QuestBook.Unlocked(quest, quests) || !questions.Holds(what.When))
             return false;
         if (what.Category == OfGuilds)
         {

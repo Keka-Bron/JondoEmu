@@ -452,7 +452,7 @@ public sealed partial class FightHandler(
             return;
         }
 
-        if (IsFighting(target))
+        if (target.StaffMode || IsFighting(target))
         {
             await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
             return;

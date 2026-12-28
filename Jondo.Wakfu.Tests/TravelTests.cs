@@ -147,12 +147,9 @@ public sealed class TravelTests : IAsyncLifetime
         _store.Storage.Items.Save([new OwnedItem(_store.Storage.Items.NextUid(), id, compass) { Bag = pocket, Quantity = 2 }], []);
         using FakeClient client = await EnterAsync(null);
         WireReader known;
-        do                                               // all that the account has comes in the same kind of message
-        {
+        do                                               // all that the account has comes in the same kind of message, its characters and its companions in one
             known = await client.WaitForAsync("KnownAccountItems");
-            Assert.Equal(1, known.Int());
-        }
-        while (known.Int() != 4);
+        while (known.Int() != 1 || known.Int() != 4);
         Assert.Equal(new ProtoWriter().Message(1, new ProtoWriter().Number(1, compass).Number(2, 2)).ToArray(), known.Block());
         var mine = new Belongings(id, _store.Storage.Items, book, 3);
         Assert.Equal(2, mine.Count(compass));

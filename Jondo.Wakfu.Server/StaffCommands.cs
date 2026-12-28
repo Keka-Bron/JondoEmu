@@ -7,8 +7,9 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
-/// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>, <c>.moderation</c>.</summary>
-public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks)
+/// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>, <c>.moderation</c>,
+/// <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
+public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Shop.ShopWallet? shop = null)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
@@ -30,6 +31,13 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         if (body.Short() != body.Left)
             return;
         WireWriter result = new();
+        if (command == StaffModeOf && body.Left == 1)
+        {
+            if (body.Byte() is var mode && mode <= 1)
+                await SetStaffAsync(client, mode == 1);
+            return;
+        }
+
         if (command == OnPlayer)
         {
             // Its other buttons ask for more than this server lets the staff do.
@@ -80,6 +88,9 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
     /// <summary>What the panel does to the player it shows, by its name, and which of those things is to go where it is.</summary>
     private const short OnPlayer = 190, GoTo = 196;
 
+    /// <summary>The button of the panel that turns the staff mode on and off.</summary>
+    private const short StaffModeOf = 180;
+
     private bool MayJoin(WakfuConnection client, WakfuConnection there) =>
         there != client && there.Character?.Place is { Copy: 0 } && !client.Changes && !Fighting(client);
 
@@ -103,9 +114,33 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             return true;
         }
 
-        if (words is [".lion"])
+        if (words is [".ogrines", ..])
         {
-            await looks.SetModeratorAsync(client, client.ModeratorId != character.Id);
+            var recipient = words.Length == 3 ? population.Named(words[2]) : client;
+            int amount = 0;
+            if (shop is null || words.Length > 3 || recipient?.Account is not { IsSimulated: false } owner || recipient.Character is not { } hero
+                || (words.Length > 1 && (!int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out amount) || amount <= 0)))
+            {
+                await SayAsync(client, shop is null ? Texts.NoShop(client.Language) : Texts.OgrinesUsage(client.Language));
+                return true;
+            }
+
+            int balance = shop.Credit(owner.Id, amount);
+            log($"staff: {character.Id} ogrines target={owner.Id} requested={amount} balance={balance}");
+            await SayAsync(client, balance < 0 ? Texts.TooManyOgrines(client.Language, Shop.ShopWallet.Most) : $"{hero.Name}: {balance} Ogrines");
+            return true;
+        }
+
+        if (words is [".staff", "on" or "off"])
+        {
+            await SetStaffAsync(client, words[1] == "on");
+            return true;
+        }
+
+        if (words is [".lion"] or [".lion", "on" or "off"])
+        {
+            await looks.SetModeratorAsync(client, words.Length == 2 ? words[1] == "on" : client.ModeratorId != character.Id);
+            await SayAsync(client, Texts.StaffLook(client.Language, client.ModeratorId == character.Id));
             return true;
         }
 
@@ -180,6 +215,24 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             return null;
         (int x, int y) = asked.Length == 3 ? (asked[1], asked[2]) : maps.MiddleOf(asked[0]);
         return maps.Nearest(asked[0], x, y);
+    }
+
+    /// <summary>In staff mode one looks like a moderator, and nobody can ask it for a duel, an exchange, its party or its guild.</summary>
+    private async Task SetStaffAsync(WakfuConnection client, bool enabled)
+    {
+        if (client.Character is not { } hero)
+            return;
+        if (!client.Changes && !Fighting(client))
+            await looks.SetModeratorAsync(client, enabled);
+        if (client.Changes || (client.ModeratorId == hero.Id) != enabled)
+        {
+            await SayAsync(client, Texts.NotNow(client.Language));
+            return;
+        }
+
+        client.StaffMode = enabled;
+        log($"staff: {hero.Id} mode={(enabled ? 1 : 0)}");
+        await SayAsync(client, Texts.StaffMode(client.Language, enabled));
     }
 
     /// <summary>A line of the server's own in the chat of one player.</summary>

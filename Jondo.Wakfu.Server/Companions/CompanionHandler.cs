@@ -51,8 +51,9 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
         if (client.Character is not { } character || Challengers is null)
             return;
         IReadOnlyList<Companion> all = store.Of(character.AccountId);
-        int levels = characters.Of(character.AccountId).Select(each => each.Experience).Concat(all.Select(each => each.Experience)).Sum(Experience.LevelAt);
-        await client.SendAsync(new Company(character.AccountId, character.Id, levels) { Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name });
+        var owned = characters.Of(character.AccountId).ToDictionary(each => each.Id, each => (int)Experience.LevelAt(each.Experience));
+        int levels = owned.Values.Sum() + all.Sum(each => Experience.LevelAt(each.Experience));
+        await client.SendAsync(new Company(character.AccountId, character.Id, levels) { CharacterLevels = owned, Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name });
         if (all.Count > 0)
             await client.SendAsync(new CompanionList([.. all.Select(each => SheetOf(client, each))]));
     }
