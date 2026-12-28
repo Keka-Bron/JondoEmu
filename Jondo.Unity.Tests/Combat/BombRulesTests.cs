@@ -164,6 +164,15 @@ namespace Jondo.Unity.Tests.Combat
 
             Assert.False(paid);
             Assert.Equal(6, rogue.CurrentAP);
+
+            var enemy = new Fighter { Id = 42, CurrentHP = 100, CellId = 301 };
+            fight.AddOpponent(enemy);
+            Assert.False(await FightHandler.TryPayCastCostAsync(
+                fight, rogue, new[] { bombEffect }, 2, _ => Task.CompletedTask, 302));
+            Assert.True(await FightHandler.TryPayCastCostAsync(
+                fight, rogue, new[] { bombEffect }, 2, _ => Task.CompletedTask, enemy.CellId));
+            Assert.Equal(4, rogue.CurrentAP);
+            Assert.Equal(3, FightHandler.ActiveBombCount(fight, rogue));
         }
 
         [Fact]

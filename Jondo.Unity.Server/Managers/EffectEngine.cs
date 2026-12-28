@@ -5582,7 +5582,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Who is standing on a cell, or nobody.</summary>
-        private static Fighter EnLaCasilla(FightInstance combate, int casilla)
+        internal static Fighter EnLaCasilla(FightInstance combate, int casilla)
         {
             if (casilla < 0) return null;
             foreach (var quien in Todos(combate))
