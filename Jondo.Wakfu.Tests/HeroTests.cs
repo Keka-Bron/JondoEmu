@@ -278,6 +278,35 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Piokito_supplies_five_handles_once_for_the_shared_delivery()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        var hero = Assert.Single(handler.HeroesOf(owner));
+        var recipe = Server.Data.Recipe.All(folder)[3599];
+        var book = handler.Book!;
+        Assert.DoesNotContain(6504, book.Content.Ends.Keys);
+        Assert.Contains(4078, book.ByQuest[2017]);
+        var delivery = Server.World.NpcContent.Load(new Server.WakfuSettings().ContentFolder).Deeds[6504];
+        Assert.Equal(5, delivery.Takes[18782]);
+        Assert.Contains(4083, delivery.Goals);
+        await handler.RepliedAsync(owner, 6502);
+        Assert.DoesNotContain(2017, handler.LogOf(_first).Started.Keys);
+        await handler.RepliedAsync(owner, 6503);
+        await handler.RepliedAsync(owner, 6503);
+        foreach (long id in new[] { _first, _hero })
+            Assert.Contains(2017, handler.LogOf(id).Started.Keys);
+        foreach (var (wood, quantity) in recipe.Ingredients)
+        {
+            Assert.Equal(5 * quantity, owner.Belongings!.Count(wood));
+            Assert.Equal(0, _server.Items.Of(hero)!.Count(wood));
+        }
+    }
+
+    [Fact]
     public async Task City_contract_counts_both_outdoor_territories_but_not_Grandmeows_house()
     {
         if (MapTests.Client is null)

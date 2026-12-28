@@ -111,6 +111,9 @@ public sealed record CounterContent
 public sealed record QuestContent(
     IReadOnlyDictionary<int, GoalContent> Goals, IReadOnlyDictionary<int, int> Starts, IReadOnlyDictionary<int, int> Ends)
 {
+    /// <summary>Materials for a shared hand-in, granted once to the character accepting the quest.</summary>
+    public IReadOnlyDictionary<int, Dictionary<int, int>> Supplies { get; init; } = new Dictionary<int, Dictionary<int, int>>();
+
     /// <summary>What moves each count that no goal of ours moves by itself.</summary>
     public IReadOnlyDictionary<string, CounterContent> Counters { get; init; } = new Dictionary<string, CounterContent>();
 
@@ -133,6 +136,7 @@ public sealed record QuestContent(
             all = all with
             {
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
+                Supplies = Over(all.Supplies, story.Supplies),
                 Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
             };
         return all;

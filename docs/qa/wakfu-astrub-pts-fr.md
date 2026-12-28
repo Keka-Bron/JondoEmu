@@ -170,6 +170,14 @@ Avant correction, la prise de « Rôti de Dragodinde ? » validait déjà l’en
 
 QA98, session 20261228-201440-41244. Même dialogue et même pas au port sans validation ni combat (v8–11). Entrée dans la cuisine et validation de 4079 (v12), descente et placement dans la réserve (v13–14), victoire sur trois Rats de Réserve en deux tours (v21). Seuls 4079 et 4084 sont validés à la sortie (v23–24). La réponse au chef déclenche les trois notifications de fin et la remise du livre (v25–26). Les trois sauvegardes portent la fin de 2016 et l’objectif 4077 de « Recherches et Apprentissage ». Le nombre de rats est celui du scénario existant, sans confirmation indépendante de la composition officielle.
 
+## Les manches de Piokito — 28 décembre
+
+QA100 v9–12. La réponse 6502 lançait la quête avant l’accord du joueur et rendait la suite inaccessible. QA101 a aussi montré que les inventaires pleins des héros pouvaient renvoyer trois lots de bois au chef. La recette 3599 du client utilise cinq bois de Frêne et cinq de Noisetier par manche. La quantité fournie par Piokito est déduite des cinq fabrications et du dialogue 2711. Le choix d’un lot commun correspond à une seule remise pour le groupe, sans confirmation indépendante sur l’officiel.
+
+QA102 (20261228-203640-20920), v4–7. Aucun bois avant la réponse 6503, puis 25 unités de chaque bois et trois journaux ouverts. Métier appris, atelier 20332 et maximum de cinq manches (v8–9). Le client refuse un inventaire plein sans débiter le bois (v10). Après utilisation d’un Étal vert, les cinq fabrications réussissent et les trois compteurs atteignent cinq (v20–24). La première remise terminait seulement la quête d’Alizane alors que ses héros obtenaient déjà le crédit du livre (v26).
+
+QA103 (20261228-204421-4388), v2–4. Reprise avant la remise. La réponse 6504 retire une seule fois les cinq manches, puis les trois personnages terminent 2017 et obtiennent chacun 4078 via cette fin de quête. Trois notifications de fin et zéro manche restant en sauvegarde.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

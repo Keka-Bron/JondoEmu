@@ -463,6 +463,9 @@ public sealed partial class QuestHandler(
         await client.SendAsync(new QuestStarted(character.Id, quest));
         if (what.Kind != 0)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
+        if (!client.IsHero && content.Supplies.TryGetValue(quest, out var supplies))
+            foreach (var (item, quantity) in supplies)
+                await items.GiveAsync(client.Client, item, quantity);
         if (quest == TourOfAstrub)                       // what it asks to have finished may be from before it was given
             await DoAsync(client, book => quests.Finished.Keys.SelectMany(id => book.ByQuest[id])
                 .Where(goal => book.OfGoal[goal].Id == quest).Distinct().Select(goal => (goal, 1)));
