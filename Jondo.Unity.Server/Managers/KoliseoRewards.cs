@@ -29,7 +29,7 @@ namespace Jondo.Unity.Server.Managers
     /// bonus for being the one with the lowest level, but with two numbers that is a hunch, not a
     /// measurement.
     ///
-    /// So the kamas, the kolichas and the vitorichas are CONSTANTS, and the constant is the mean
+    /// The flat fallback for kamas, kolichas and vitorichas uses the mean
     /// of what was measured. It is a decision, not a finding, and it is here in three numbers so that changing it
     /// the day there are more captures is changing three numbers.
     ///
@@ -83,17 +83,32 @@ namespace Jondo.Unity.Server.Managers
                 && XpBasisPoints is >= 0 and <= 10000;
         }
 
-        // Client guide 1120365 confirms the axes but supplies no amounts.
-        public static Payout Resolve(IReadOnlyDictionary<string, Payout>? table, int mode, int league, bool estimate = false)
+        // Nullable fields distinguish a missing setting from an intentional zero.
+        public sealed record PayoutRow(int? Kamas = null, int? Tokens = null, int? Ovatons = null, int? XpBasisPoints = null)
         {
-            if (mode is >= 0 and <= 2 && table != null)
+            internal Payout Apply(Payout basis)
             {
-                if (table.TryGetValue($"{mode}:{league}", out var exact) && exact is { Valid: true }) return exact;
-                if (table.TryGetValue($"{mode}:*", out var fallback) && fallback is { Valid: true }) return fallback;
+                var result = new Payout
+                {
+                    Kamas = Kamas ?? basis.Kamas,
+                    Tokens = Tokens ?? basis.Tokens,
+                    Ovatons = Ovatons ?? basis.Ovatons,
+                    XpBasisPoints = XpBasisPoints ?? basis.XpBasisPoints
+                };
+                return result.Valid ? result : basis;
             }
-            if (estimate && mode is >= 0 and <= 2)
-                return Estimate(mode, KoliseoLeagues.Rank(league));
-            return new Payout();
+        }
+
+        // Client guide 1120365 confirms the axes but supplies no amounts.
+        public static Payout Resolve(IReadOnlyDictionary<string, PayoutRow>? table, int mode, int league, bool estimate = false)
+        {
+            if (mode is < 0 or > 2) return new Payout();
+            var payout = estimate ? Estimate(mode, KoliseoLeagues.Rank(league)) : new Payout();
+            if (table == null) return payout;
+            if (table.TryGetValue($"{mode}:*", out var fallback) && fallback != null)
+                payout = fallback.Apply(payout);
+            return table.TryGetValue($"{mode}:{league}", out var exact) && exact != null
+                ? exact.Apply(payout) : payout;
         }
 
         // Server estimates only. The two 2v2 samples have no league attached.
