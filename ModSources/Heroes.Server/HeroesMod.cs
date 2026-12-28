@@ -17,6 +17,13 @@ public sealed partial class HeroesMod : IServerMod
         var groups = Groups = new HeroGroups(companions, host.GetService<IPartyWorld>(),
             host.GetService<IMovementWorld>(), host.GetService<IQuestWorld>(), settings, host.Log,
             System.IO.Path.Combine(host.DataDirectory, "ai-play.json"));
+        groups.LoadPreferences(host.DataDirectory);
+        host.RegisterCommand(".hsync", Roles.Jugador, request =>
+            groups.ConfigureHero(world.FindSelectedSession(request.AccountId), request));
+        host.RegisterCommand(".heroteam", Roles.Jugador, request =>
+            groups.ManageTeam(world.FindSelectedSession(request.AccountId), request));
+        host.RegisterCommand(".hbag", Roles.Jugador, request =>
+            groups.MoveSuppliesAsync(world.FindSelectedSession(request.AccountId), request).GetAwaiter().GetResult());
         host.RegisterHook<ICompanionSessionPolicy>(groups);
         host.RegisterHook<IPartyMembershipPolicy>(groups);
         host.RegisterHook<ITradeRoutingPolicy>(groups);
@@ -69,6 +76,13 @@ public sealed partial class HeroesMod : IServerMod
                 using var turn = takeTurn || later ? master.EnterTurnAsync().GetAwaiter().GetResult() : null;
                 return master.IsInWorld ? handle(master, id, later) : Error("world");
             });
+    }
+
+    public bool ApplySettings(JsonElement settings)
+    {
+        if (Groups is not { } groups || settings.Deserialize<HeroesSettings>() is not { } updated) return false;
+        groups.ApplySettings(updated);
+        return true;
     }
 
     public void Shutdown() => Groups?.Stop();

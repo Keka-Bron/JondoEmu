@@ -19,5 +19,14 @@ internal sealed class HeroesTestPackage : IDisposable
 
     internal HeroGroups Groups => _mod.Groups ?? throw new InvalidOperationException("Heroes did not start.");
 
+    internal void Configure(object options)
+    {
+        var schema = ServerModLoader.ListInstalled(Directory).Single(mod => mod.Id == "heroes").Configuration!;
+        var settings = new ServerSettings();
+        settings.ModSettings["heroes"] = System.Text.Json.JsonSerializer.SerializeToElement(options);
+        if (!_loader.ApplySettings("heroes", ServerModConfiguration.Resolve(settings, "heroes", schema)))
+            throw new InvalidOperationException("Heroes settings did not apply.");
+    }
+
     public void Dispose() => _loader.Dispose();
 }

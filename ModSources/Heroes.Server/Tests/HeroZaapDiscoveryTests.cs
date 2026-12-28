@@ -14,10 +14,13 @@ namespace Jondo.Unity.Tests.World;
 [Collection("Heroes gameplay")]
 public sealed class HeroZaapDiscoveryTests
 {
-    [Fact]
-    public async Task A_hero_beside_his_master_discovers_the_zaap_with_him()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_hero_beside_his_master_discovers_the_zaap_when_enabled(bool sync)
     {
         using var package = new HeroesTestPackage();
+        if (!sync) package.Configure(new { SyncZaaps = false });
         const long master = 8_861_100_011, hero = 8_861_100_012, stranger = 8_861_100_013;
         MapManager.Initialize();
         Interactives.Initialize();
@@ -50,7 +53,8 @@ public sealed class HeroZaapDiscoveryTests
             Assert.Equal("ok", package.Groups.Connect(pipe.Session, hero));
 
             Assert.Equal(zaap, CompanionSessions.SessionOf(hero)?.MapId);
-            Assert.Equal(zaap, Assert.Single(ZaapDiscoveries.KnownMaps(hero)));
+            if (sync) Assert.Equal(zaap, Assert.Single(ZaapDiscoveries.KnownMaps(hero)));
+            else Assert.Empty(ZaapDiscoveries.KnownMaps(hero));
             Assert.Empty(ZaapDiscoveries.KnownMaps(stranger));
         }
         finally

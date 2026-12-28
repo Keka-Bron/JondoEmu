@@ -274,6 +274,164 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task A_solo_quest_fight_counts_only_for_eligible_idle_heroes(bool sync)
+        {
+            if (!sync) _package.Configure(new { SyncMissedFightQuests = false });
+            const int quest = 1642, step = 2262, talk = 9828, beat = 9829, foe = 4098;
+            const long arena = 153356292;
+            QuestEngine.Load();
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Maestro-" + tag, 8);
+            long idle = Character(Account, "Cerca-" + tag, 1);
+            long away = Character(Account, "Lejos-" + tag, 1);
+            long busy = Character(Account, "Lucha-" + tag, 1);
+            foreach (long id in new[] { master, idle, away, busy })
+                DatabaseManager.SaveQuestProgress(id, new DatabaseManager.QuestRow(quest, step, talk + "||1", false));
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Maestro-" + tag);
+            try
+            {
+                foreach (long id in new[] { idle, away, busy }) Assert.Equal("ok", _package.Groups.Connect(pipe.Session, id));
+                using var context = SessionContext.Push(pipe.Session);
+                QuestEngine.LoadFrom(master);
+                pipe.Session.State.MapId = arena;
+                CompanionSessions.SessionOf(idle)!.State.MapId = arena;
+                CompanionSessions.SessionOf(busy)!.State.IsInFight = true;
+
+                var fight = new FightInstance(8_960_200_001, arena) { RoleplayMapId = arena };
+                fight.AddPlayer(new Fighter { Id = master, Breed = 8, TeamId = 0, MaxHP = 500, CurrentHP = 500 });
+                fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = foe, MaxHP = 100 });
+                await QuestWatcher.FightEndedAsync(pipe.Session, fight, true);
+
+                Assert.True(QuestEngine.Log!.ObjectiveDone(beat));
+                Assert.Equal(sync, CompanionSessions.SessionOf(idle)!.State.Quests!.ObjectiveDone(beat));
+                Assert.Equal(sync, CompanionSessions.SessionOf(away)!.State.Quests!.ObjectiveDone(beat));
+                Assert.False(CompanionSessions.SessionOf(busy)!.State.Quests!.ObjectiveDone(beat));
+                Assert.Equal(sync, !_package.Groups.LagsOf(pipe.Session, idle).Any());
+                Assert.Equal(QuestLagReason.NotInTheFight, Assert.Single(_package.Groups.LagsOf(pipe.Session, busy)).Reason);
+
+                // Without quests named (a dungeon's keyed followers), who takes part is still the host's word.
+                int applied = 0;
+                await _package.Groups.ShareQuestActionAsync(pipe.Session, _ => { applied++; return Task.CompletedTask; },
+                    participates: _ => false);
+                Assert.Equal(0, applied);
+            }
+            finally
+            {
+                if (CompanionSessions.SessionOf(busy) is { } fighting) fighting.State.IsInFight = false;
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                foreach (long character in new[] { master, idle, away, busy })
+                    DatabaseManager.DeleteCharacter(character, Account);
+            }
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public async Task A_solo_win_shares_only_the_selected_rewards_once(bool xp, bool kamas)
+        {
+            if (!xp || !kamas) _package.Configure(new { SyncMissedFightXp = xp, SyncMissedFightKamas = kamas });
+            const long arena = 153356292;
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Maestro-" + tag, 8);
+            long plain = Character(Account, "Cerca-" + tag, 1);
+            long paid = Character(Account, "Pagado-" + tag, 1);
+            long off = Character(Account, "Solo-" + tag, 1);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Maestro-" + tag);
+
+            try
+            {
+                foreach (long id in new[] { plain, paid, off }) Assert.Equal("ok", _package.Groups.Connect(pipe.Session, id));
+                Assert.True(_package.Groups.SetQuestSync(master, off, false));
+                SessionState Of(long id) => CompanionSessions.SessionOf(id)!.State;
+                var state = pipe.Session.State;
+                var before = new[] { plain, paid, off }.ToDictionary(id => id, id => (Of(id).Experience, Of(id).Kamas));
+
+                var fight = new FightInstance(8_960_300_000 + Random.Shared.Next(100_000), arena) { RoleplayMapId = arena };
+                fight.AddPlayer(new Fighter { Id = master, Breed = 8, Level = 1, TeamId = 0, MaxHP = 500, CurrentHP = 500 });
+                fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = 4098, Level = 5, XpReward = 5000, MaxHP = 100 });
+                fight.StartFight();
+                FightHandler.PlanRewards(fight);
+                var reward = FightHandler.RewardOf(fight, master);
+                Assert.True(reward is { Xp: > 0, Kamas: > 0 });
+
+                // Paid: the master his fight and a quest's 100 and 10; one hero had that quest reward too.
+                state.Experience += reward!.Xp + 100;
+                state.Kamas += reward.Kamas + 10;
+                Of(paid).Experience += 100;
+                Of(paid).Kamas += 10;
+                await _package.Groups.RestoreFollowerPresenceAsync(pipe.Session);
+                foreach (long id in new[] { plain, paid })
+                {
+                    long expectedXp = xp ? reward.Xp + 100 : id == paid ? 100 : 0;
+                    long expectedKamas = kamas ? reward.Kamas + 10 : id == paid ? 10 : 0;
+                    Assert.Equal((before[id].Experience + expectedXp, before[id].Kamas + expectedKamas), (Of(id).Experience, Of(id).Kamas));
+                    Assert.Equal(ExperienceTable.LevelForXp(Of(id).Experience), Of(id).CharacterLevel);
+                }
+                Assert.Equal(before[off], (Of(off).Experience, Of(off).Kamas));
+
+                // Back on the map with no fight behind: nothing more is paid.
+                state.Kamas += 500;
+                await _package.Groups.RestoreFollowerPresenceAsync(pipe.Session);
+                Assert.Equal(before[plain].Kamas + (kamas ? reward.Kamas + 10 : 0), Of(plain).Kamas);
+
+                // And it is kept: let go and connected again, he still has it.
+                Assert.True(_package.Groups.Disconnect(master, plain));
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, plain));
+                Assert.Equal(before[plain].Experience + (xp ? reward.Xp + 100 : 0), Of(plain).Experience);
+            }
+            finally
+            {
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                foreach (long character in new[] { master, plain, paid, off })
+                    DatabaseManager.DeleteCharacter(character, Account);
+            }
+        }
+
+        [Fact]
+        public async Task Changing_sync_settings_keeps_connected_heroes_and_participant_credit()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Main-" + tag, 8);
+            long hero = Character(Account, "Hero-" + tag, 1);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Main-" + tag);
+            var groups = _package.Groups;
+            try
+            {
+                Assert.Equal("ok", groups.Connect(pipe.Session, hero));
+                int applied = 0;
+                Task Apply(ICharacterSession session) { applied++; return Task.CompletedTask; }
+                Task<bool> Pool() => groups.PoolQuestItemsAsync(pipe.Session, [(1, 1)], _ => true);
+
+                _package.Configure(new { SyncQuestActions = false });
+                Assert.True(await Pool());
+                await groups.ShareQuestActionAsync(pipe.Session, Apply);
+                Assert.Equal(0, applied);
+                await groups.ShareQuestActionAsync(pipe.Session, Apply, _ => false, [1642]);
+                Assert.Equal(1, applied);
+
+                _package.Configure(new { PoolQuestItems = false, SyncMissedFightQuests = false });
+                Assert.True(await Pool());
+                await groups.ShareQuestActionAsync(pipe.Session, Apply);
+                await groups.ShareQuestActionAsync(pipe.Session, Apply, _ => true, [1642]);
+                Assert.Equal(3, applied);
+                Assert.Same(groups, _package.Groups);
+            }
+            finally
+            {
+                groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, Account);
+                DatabaseManager.DeleteCharacter(master, Account);
+            }
+        }
+
         [Fact]
         public async Task A_party_invitation_to_a_hero_goes_to_whoever_plays_him()
         {
@@ -1710,11 +1868,13 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Theory]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        [InlineData(false, false)]
-        public async Task A_normal_fight_completion_pays_each_participant_once(bool withHeroes, bool disconnect)
+        [InlineData(true, false, false)]
+        [InlineData(true, true, false)]
+        [InlineData(false, false, false)]
+        [InlineData(true, false, true)]
+        public async Task A_normal_fight_completion_pays_each_participant_once(bool withHeroes, bool disconnect, bool collect)
         {
+            if (collect) _package.Configure(new { LeaderKamas = true });
             string tag = Guid.NewGuid().ToString("N")[..6];
             long master = Character(Account, "Jefe-" + tag, 8);
             long hero = Character(Account, "Escudero-" + tag, 1);
@@ -1763,8 +1923,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(paidXp > xp);
                 long pool = ServerSettings.WithBonus(10L + monster.Level * 5L, ServerSettings.Current.KamasBonusPercent);
                 long share = withHeroes ? pool / 2 : pool;
-                Assert.Equal(share, paidKamas - kamas);
-                Assert.Equal(share, paidMasterKamas - masterKamas);
+                Assert.Equal(collect ? 0 : share, paidKamas - kamas);
+                Assert.Equal(collect ? 2 * share : share, paidMasterKamas - masterKamas);
                 if (disconnect)
                     Assert.Equal(paidKamas, CompanionSessions.SessionOf(hero)!.State.Kamas);
 
@@ -1951,9 +2111,21 @@ namespace Jondo.Unity.Tests.World
             Assert.False(NpcFights.For(2912, 153358340, 25037)?.Solo);
         }
 
-        [Fact]
-        public async Task A_fight_played_alone_keeps_the_heroes_out_and_nobody_joins_it()
+        [Theory]
+        [InlineData(true, "Custom", 100, 100, false)]
+        [InlineData(true, "Original", 0, 0, false)]
+        [InlineData(true, "Balanced", 0, 0, true)]
+        [InlineData(true, "Full", 100, 100, true)]
+        [InlineData(true, "Partial", 50, 25, true)]
+        [InlineData(false, "Partial", 0, 0, false)]
+        public async Task A_solo_fight_keeps_heroes_out_but_shares_the_win_after_confirmation(
+            bool solo, string preset, int xpShare, int kamaShare, bool credit)
         {
+            if (preset == "Partial")
+                _package.Configure(new { SyncOtherFights = false, XpPercent = 50, KamasPercent = 25,
+                    SyncFightAchievements = true, AutoJoinFights = false, RequireSameMap = true });
+            else _package.Configure(new { Preset = preset });
+            Achievements.Load();
             string tag = Guid.NewGuid().ToString("N")[..6];
             long master = Character(Account, "Recluta-" + tag, 8);
             long hero = Character(Account, "Fuera-" + tag, 1);
@@ -1961,18 +2133,44 @@ namespace Jondo.Unity.Tests.World
             try
             {
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
-                var fight = await OpenFightAsync(pipe, solo: true);
+                var fight = await OpenFightAsync(pipe, solo: solo);
 
                 Assert.Single(fight.Azul);
                 Assert.False(CompanionSessions.SessionOf(hero)!.State.IsInFight);
                 // Nor anybody from the map: the side is full at one.
-                Assert.Equal(FightInstance.JoinRefusal.TeamFull, fight.CanJoin(FightInstance.Azules, FightHandler.CapOf(fight)));
+                if (solo) Assert.Equal(FightInstance.JoinRefusal.TeamFull, fight.CanJoin(FightInstance.Azules, FightHandler.CapOf(fight)));
+
+                var follower = CompanionSessions.SessionOf(hero)!.State;
+                long xp = follower.Experience, kamas = follower.Kamas;
+                long masterXp = pipe.Session.State.Experience, masterKamas = pipe.Session.State.Kamas;
+                var heroSession = CompanionSessions.SessionOf(hero)!;
+                int coins = Equipment.HowMany(heroSession, JondoCoin.TemplateId);
+                fight.CancelPlacementTimer();
+                fight.StartFight();
+                var monster = Assert.Single(fight.Rojo);
+                monster.MonsterId = 4098;
+                fight.ChallengesFixed.Add((987651, 1));
+                fight.ChallengesMet.Add(987651);
+                monster.XpReward = 1000;
+                monster.CurrentHP = 0;
+                using var context = SessionContext.Push(pipe.Session);
+                Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
+                Assert.Equal((xp, kamas), (follower.Experience, follower.Kamas));
+                await FightHandler.HandleCombatConfirmationAsync(pipe.Session, new FightTurnReadyRequest(false));
+                Assert.True(pipe.Session.State.Experience > masterXp && pipe.Session.State.Kamas > masterKamas);
+                Assert.Equal((pipe.Session.State.Experience - masterXp) * xpShare / 100, follower.Experience - xp);
+                Assert.Equal((pipe.Session.State.Kamas - masterKamas) * kamaShare / 100, follower.Kamas - kamas);
+                Assert.Equal(credit ? 1L : 0L, follower.AchievementTallies.GetValueOrDefault(("EM", 4098)));
+                Assert.Equal(preset == "Full", follower.ChallengesDone.Contains(987651));
+                Assert.Equal(preset == "Full", Equipment.HowMany(heroSession, JondoCoin.TemplateId) > coins);
             }
             finally
             {
                 await RemoveFightAsync(pipe);
                 _package.Groups.DisconnectAll(master);
                 SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, Account);
+                DatabaseManager.DeleteCharacter(master, Account);
             }
         }
     }

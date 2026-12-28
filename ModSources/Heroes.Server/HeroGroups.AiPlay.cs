@@ -11,13 +11,14 @@ internal sealed partial class HeroGroups
 
     public bool AiPlayEnabled(long accountId)
     {
-        lock (_gate) return !_stopping && _aiPlayAccounts.Contains(accountId);
+        lock (_gate) return !_stopping && _settings.AllowAi && _aiPlayAccounts.Contains(accountId);
     }
 
     public string SetAiPlay(ICharacterSession master, bool enabled, long expectedMasterId = 0)
     {
         lock (_gate)
         {
+            if (enabled && !_settings.AllowAi) return "off";
             if (_stopping || !master.IsInWorld || !master.HasClient || master.AccountId <= 0) return "world";
             if (master.CharacterId <= 0 || expectedMasterId > 0 && master.CharacterId != expectedMasterId
                 || _byHero.ContainsKey(master.CharacterId)
@@ -37,11 +38,11 @@ internal sealed partial class HeroGroups
     public bool ShouldPlayAutomatically(long characterId)
     {
         lock (_gate)
-            return !_stopping && _byHero.TryGetValue(characterId, out var hero)
+            return !_stopping && _settings.AllowAi && _byHero.TryGetValue(characterId, out var hero)
                 && hero.CharacterId != hero.ControllerId && !hero.AutoPass
                 && !hero.Session.HasClient
                 && _byMaster.TryGetValue(hero.ControllerId, out var group) && group.Contains(hero)
-                && _aiPlayAccounts.Contains(hero.Session.AccountId);
+                && (Choices(characterId).Ai ?? _aiPlayAccounts.Contains(hero.Session.AccountId));
     }
 
     private static HashSet<long> ReadAiPreferences(string? path, Action<string> writeLog)

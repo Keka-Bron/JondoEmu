@@ -10,6 +10,105 @@ and is selected by default. In the package's settings, `Enabled` defaults to tru
 eight places including the master. The server advertises the package's client DLL
 while the package is active.
 
+## Choose what syncs
+
+Restart Jondo Server once after installing Heroes 1.1.0. Open **Mods → Server mods → Heroes**.
+Choose **Custom** on General to edit individual controls. Save in the window to apply sync
+changes while the server is running. A fight already settling uses its saved reward rules.
+Visibility changes take effect on the next map change. Restart after editing
+`mods/config/heroes.json` directly or changing whether the package is enabled.
+
+### Presets
+
+| Preset | Behaviour |
+| --- | --- |
+| **Original** | Uses the stock sync defaults, including following, party, quest actions, key lending and Zaap discovery. Heroes who sit out a fight receive no shared win. |
+| **Balanced** | Adds missed quest kills, monster and dungeon achievements, and room checkpoints on the same map. Leaves extra XP, kamas and item rolls off. Heroes may still earn their own quest rewards. |
+| **Full Sync** | Shares solo and other missed wins across maps, including 100% XP and kamas, achievements, challenges and extra drop rolls. Enables catch-up, profession XP, team restoration, saved choices and manual bag transfers. Prepared characters can proceed without waiting for everyone's items. |
+| **Custom** | Default. Keeps your previous seven switches and uses your individual choices. Switching presets preserves these values. |
+
+All presets retain the hero limit, map reload preference and logging setting. Reserve rewards,
+weekly keyring sharing, relaxed quest prerequisites, automatic harvest transfers and sending
+heroes' kamas to the leader require explicit selection in Custom.
+
+### Set up solo battles
+
+For **solo wins only**, choose Custom. Under Rewards, enable **Share forced solo wins** and
+disable **Share other missed wins**. Keep **Share quest kill credit** on. Choose any XP and
+kama percentages from 0 to 100. For quest credit alone, disable **Share XP** and **Share kamas**
+and leave extra drops and missed achievements off. Keep the hero's quest switch on.
+
+A forced solo battle has a one-player limit. Heroes remain outside and receive eligible
+progress when the leader confirms the win. An ordinary fight you enter alone counts as
+**other missed wins**. Connected heroes fighting elsewhere are excluded. By default, idle
+heroes can be on another map. The same-map option uses the map where the fight started.
+
+XP and kamas use the leader's positive net gain during settlement, including quest payouts.
+Each percentage rounds down. The mod subtracts anything the hero has already earned during
+settlement, without taking away any excess. Each hero's own XP limit still applies.
+Extra drops use separate rolls per eligible hero and can increase total loot.
+
+### Settings by tab
+
+| Tab | What you can change |
+| --- | --- |
+| General | Hero limit, map reload, preset, saved choices, last team, automatic party, reconnect window and switch timeout. |
+| Combat | Automatic fight entry, passing turns, permission to use AI and healing after fights. Auto-pass takes priority over AI. |
+| Rewards | Fight types, map restriction, quest kills, XP and kamas with separate percentages, reserves and whether rewards follow quest sharing. |
+| Quests | Quest starts, dialogue, interactions, books, location objectives, keys, kills for participants, completion, item pooling, waiting for items, catch-up, requirements and warnings. |
+| Achievements | Missed monster and dungeon kills, challenges and exploration. |
+| Travel | Map changes, recovering distant heroes on a walk outside dungeons, walking, spacing, visibility and Zaaps. |
+| Dungeons | Key lending, physical key or keyring priority, shared weekly entry use and room checkpoints. |
+| Inventory | Loot recipient, extra regular and quest drops, item categories, participating heroes' kama gains, bag transfers, harvest distribution and profession XP. |
+| Advanced | Log sync decisions to the server log for troubleshooting. |
+
+### Individual heroes and saved teams
+
+Use chat outside combat. Replace Sana with the name of a connected hero on your account.
+
+| Command | Effect |
+| --- | --- |
+| `.hsync Sana` | Show effective choices. |
+| `.hsync Sana quests off` | Stop sharing quests with Sana. |
+| `.hsync Sana rewards on` | Let Sana receive eligible rewards independently of her quest switch. Quest items still require quest sharing. |
+| `.hsync Sana fights off` | Keep Sana out of ordinary fights. The other missed wins setting controls credit. |
+| `.hsync Sana ai on` or `.hsync Sana pass on` | Enable AI or automatic passing for Sana. |
+| `.hsync Sana rewards default` | Clear the reward override. All five choices accept `on`, `off` or `default`. |
+| `.heroteam save duo` | Save the current group and loot recipient. Up to 20 teams per account. |
+| `.heroteam list` or `.heroteam load duo` | List teams or add available teammates without kicking current heroes or changing leader. |
+| `.heroteam remove duo` | Delete this saved team. |
+| `.hbag get 289 10` | Collect up to ten wheat from nearby heroes. Use an item template ID and quantity. |
+| `.hbag give 289 10 Sana` | Move up to ten wheat to Sana. Requires transfers for that category, the same map and enough room. Close trades, workshops and the bank first. |
+
+Turn on **Remember each hero’s choices** to retain overrides after restart. **Restore team on login**
+restores the last group automatically. Named teams are stored independently. Back up
+`mods/data/heroes/teams.json` with your character data if you use these features.
+
+To reward offline heroes, connect the desired group, run `.heroteam save reserve`, then enable
+**Reward disconnected reserve heroes** and turn off **Require the same map**. Offline members
+of this named group can bank XP and kamas from eligible wins. They collect the balance when
+they next connect as heroes. Turning the option off stops new earnings and preserves pending
+balances. Offline heroes receive no quest, item or achievement credit.
+
+### How optional sync works
+
+- **Quest completion** uses Jondo's own rewards in Normal mode. Manual leaves the final action
+  to each hero. Journal marks a matching active last step complete without rewards, item costs
+  or scripted effects. Choose Normal for quests that unlock content through scripts.
+- **Catch-up** runs after eligible shared actions. It advances compatible active steps without
+  paying skipped rewards. Timed attempts, finished quests and incompatible branches are skipped.
+  Leave relaxed requirements off to respect the usual conditions for starting a missing quest.
+- **Weekly keyring sharing** can consume a free entry for everyone admitted if one member
+  already spent theirs. Room checkpoints only advance for heroes in the same room.
+- **Profession XP** updates when the group moves or refreshes. Harvest distribution requires
+  resource transfers. It estimates gathered stacks from local resources, inventory gains and
+  profession XP at map changes. Other gains of the same item during that visit can be included.
+- **Challenges** use successes Jondo exposes. Repeated challenges decided only at the end of
+  combat can be missed if the leader already had credit. Monster counters use Jondo's achievement
+  system. Combat readiness remains controlled by Jondo.
+- This build targets Jondo Server 1.0.99. Recheck after server updates because quest action
+  detection, loot rolls and dungeon progress use server implementation details.
+
 ## How a hero exists
 
 `ModSources/Heroes.Server/HeroGroups.cs` owns the active group. The host loads each follower's sheet, bag
@@ -124,7 +223,7 @@ as the list is asked for, and the mod asks for it all along, so they are there a
 While a hero is connected, a **group panel** stands at the right of the screen: each member's
 portrait and life (his fighter's in a fight, his resting life outside one), a crown for the master,
 and switches for passing a hero's turns automatically, sharing quest progress, and choosing who
-receives the group's loot. Everyone keeps their own experience and kamas.
+receives the group's loot. By default everyone keeps their own experience and kamas.
 It folds with its «—» button; the Heroes icon beside it opens the window. Every switch says what it
 does under the pointer, in the game's language, and a portrait shows what a group's tooltip shows of
 a member: class, level, life, AP, MP, initiative, prospecting and wisdom.
@@ -132,13 +231,13 @@ a member: class, level, life, AP, MP, initiative, prospecting and wisdom.
 **Share quest progress** is the checklist button on each connected hero. It starts eligible
 quests and advances matching objectives when the active character talks to an NPC, uses a
 quest object, reads a quest book the hero carries too or the notices of the map, hands his key
-to a dungeon's guardian, discovers a location, or wins a fight the hero joined. At such a door a
+to a dungeon's guardian, discovers a location, or wins a fight covered by the sync settings. At such a door a
 hero whose quest wants the key goes in on a key -- his, else the group's -- rather than by his
 keyring. Each hero uses their own quest log, prerequisites and inventory, and receives
 their own quest rewards. Actions such as crafting and paid replies still require playing the
 character; a reply that only moves the master moves his heroes with him, and is shared.
-The switch starts **on** (Keka-Bron/JondoEmu#206: a forgotten switch left heroes behind unseen);
-turning it off for a hero stays with the character across hero swaps until the server restarts.
+The switch defaults to **on**. A hero's choice survives swaps and, with
+**Remember each hero’s choices** enabled, also survives a server restart.
 
 When the master moves a quest and a hero who shares quests does not follow, the master is told at
 once, in a warning in his language: «Greensback n'a pas suivi ta quête : il lui manque 2 des objets
@@ -196,7 +295,6 @@ character (`409 world`). Disabling the package removes the routes (`404 ruta`) a
 
 ## Not yet
 
-- A switch to stop the heroes following, or to hide them from the map.
 - Joining a fight somebody else opened, a duel, the Koliseo, an aggression: only the master's own
   fights against monsters bring his heroes in.
 - A defeat's consequences on a hero beyond the fight; the master walking out of a fight leaves his
