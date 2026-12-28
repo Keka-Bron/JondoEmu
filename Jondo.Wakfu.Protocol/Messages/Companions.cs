@@ -44,7 +44,10 @@ public sealed record CompanionSheet(long Uid, int Kind, long AccountId, long Exp
 public sealed record Company(long AccountId, long Leader, int Levels) : IToClient
 {
     /// <summary>The place of this among all that the client keeps with the account.</summary>
-    private const int CompanyBlock = 1;
+    private const int CharactersBlock = 0, CompanyBlock = 1;
+
+    /// <summary>The client checks the highest owned character level for the kamas market.</summary>
+    public IReadOnlyDictionary<long, int> CharacterLevels { get; init; } = new Dictionary<long, int>();
 
     public int Nation { get; init; }
     public long GuildId { get; init; }
@@ -53,7 +56,14 @@ public sealed record Company(long AccountId, long Leader, int Levels) : IToClien
     public void Write(WireWriter writer)
     {
         byte[] guild = Encoding.UTF8.GetBytes(GuildName);
-        writer.Int(1).Int(CompanyBlock).Long(AccountId).Long(Leader).Int(Nation).Long(GuildId).Int(guild.Length).Raw(guild).Int(Levels).Bool(true);
+        writer.Int(CharacterLevels.Count == 0 ? 1 : 2);
+        if (CharacterLevels.Count > 0)
+        {
+            writer.Int(CharactersBlock).Int(CharacterLevels.Count);
+            foreach (var (id, level) in CharacterLevels)
+                writer.Long(id).Short(level);
+        }
+        writer.Int(CompanyBlock).Long(AccountId).Long(Leader).Int(Nation).Long(GuildId).Int(guild.Length).Raw(guild).Int(Levels).Bool(true);
     }
 }
 

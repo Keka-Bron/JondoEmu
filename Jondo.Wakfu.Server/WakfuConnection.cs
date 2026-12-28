@@ -43,7 +43,7 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public OutfitSheet Outfit
     {
         get => ModeratorId is long id && Character?.Id == id && Account is { Staff: true, IsSimulated: false }
-            ? _outfit with { Costume = 27345, Title = 138, ShowsHat = false }
+            ? _outfit with { Costume = 27345, Title = 138, ShowsHat = true }
             : _outfit;
         set => _outfit = value;
     }

@@ -75,6 +75,7 @@ public sealed class WorldTests : IAsyncLifetime
             Assert.Equal(boss.Id, outfit.Long());
             outfit.Raw(12);
             Assert.Equal(27345, outfit.Int());
+            Assert.True(outfit.Bool());
         }
         await chief.WaitForAsync("VicinityChat");
         await chief.SayAsync("ModeratorRequest", Channel, Mode(2));
@@ -310,6 +311,9 @@ public sealed class WorldTests : IAsyncLifetime
         ShopReply? Action(string key, string op, long price = 0) => _shop.Exchange(new(key, Stone: new(op, 1, price)));
         Assert.False(Action(second, "Sell", 500)!.Success);
         Assert.True(Action(first, "Sell", 500)!.Success);
+        var mine = _shop.Exchange(new(first, Stone: new("List", Listed: true)));
+        Assert.Contains("\"account_id\":3", mine!.Payload);
+        Assert.DoesNotContain("\"account_id\":3", Action(second, "ListBids")!.Payload);
         Assert.False(Action(second, "Cancel")!.Success);
         Assert.True(Action(first, "Cancel")!.Success);
         Assert.True(Action(first, "Sell", 750)!.Success);

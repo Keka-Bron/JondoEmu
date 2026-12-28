@@ -48,7 +48,9 @@ public sealed partial class ShopWallet
                 {
                     List<object> result = [];
                     while (rows.Read())
-                        result.Add(new { id = rows.GetInt64(0), ogrine_quantity = rows.GetInt32(1),
+                        // The native cancel button compares account_id to the current account.
+                        // Public bids never expose another player's account identifier.
+                        result.Add(new { id = rows.GetInt64(0), account_id = market ? (long?)null : session.Account, ogrine_quantity = rows.GetInt32(1),
                             added_date = DateTimeOffset.FromUnixTimeSeconds(rows.GetInt64(2)),
                             selling_price = rows.IsDBNull(3) ? (long?)null : rows.GetInt64(3),
                             selling_server_id = rows.IsDBNull(3) ? (int?)null : ServerId,

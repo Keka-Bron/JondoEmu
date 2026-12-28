@@ -5,6 +5,17 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class PreviewCatalogTests
 {
+    [Theory]
+    [InlineData("CONVERSION_STONE", "og6")]
+    [InlineData("CONVERSION_STONE_MULTI", "og5")]
+    public void Market_can_identify_the_requested_article_by_its_native_key(string key, string offer)
+    {
+        var request = JsonSerializer.SerializeToElement(new { key });
+        using var article = JsonDocument.Parse(PreviewCatalog.Read("articles:get-by-key", request)!);
+        Assert.Equal(key, article.RootElement.GetProperty("key").GetString());
+        Assert.Equal(PreviewCatalog.Find(offer)!.Id, article.RootElement.GetProperty("id").GetString());
+    }
+
     [Fact]
     public void Every_category_has_its_expected_size_and_every_offer_is_listed()
     {

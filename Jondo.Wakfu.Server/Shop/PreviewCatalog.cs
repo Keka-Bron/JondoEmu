@@ -110,7 +110,7 @@ public static partial class PreviewCatalog
             yield return new { line_number = 1, quantity = 1, reference = Reference(offer, 0, address) };
     }
 
-    internal static object Article(Offer offer, string? address, bool chosen = false)
+    internal static object Article(Offer offer, string? address, bool chosen = false, string? lookupKey = null)
     {
         static object Price(string mode, string currency, decimal amount) => new
         {
@@ -131,7 +131,7 @@ public static partial class PreviewCatalog
                 promotions = empty, max_quantity = 1 };
         return new
         {
-            id = offer.Id, key = offer.Key, name = offer.DisplayName, type = "CLASSIC",
+            id = offer.Id, key = lookupKey ?? offer.Key, name = offer.DisplayName, type = "CLASSIC",
             description = label, short_description = label, subtitle = label, media,
             single_references = References(offer, address),
             choosable_references = empty, payment_modes = prices,
@@ -166,7 +166,7 @@ public static partial class PreviewCatalog
             return JsonSerializer.Serialize(new { id = "pts", promote_sections = sections });
         }
         if (resource == "articles:get-by-key")
-            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one ? JsonSerializer.Serialize(Article(one, address)) : null;
+            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one ? JsonSerializer.Serialize(Article(one, address, lookupKey: Value("key"))) : null;
         if (resource is not ("articles:search" or "catalog-pages:get"))
             return null;
         string? id = Value("category_id");
