@@ -336,6 +336,33 @@ public sealed partial class QuestHandler(
         book.Goals[goal].Places.Any(each => each.World == place.World
             && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= (reach > 0 ? reach : book.Content.Goals[goal].Reach));
 
+    /// <summary>Roll one daily target for the party, keeping each hunter's existing assignments.</summary>
+    internal async Task StartHuntAsync(WakfuConnection client, IReadOnlyList<int> weekly, int category)
+    {
+        if (Book is not { } book || category == 0)
+            return;
+        var options = book.Quests.Values.Where(q => q.Category == category).ToArray();
+        int chosen = 0;
+        await WithHeroesAsync(client, async member =>
+        {
+            if (member.Character is not { } hero || QuestionsOf(member) is not { } questions)
+                return;
+            int level = Experience.LevelAt(hero.Experience);
+            foreach (int id in weekly)
+                if (book.Quests.TryGetValue(id, out var quest) && level >= quest.Level)
+                    await StartAsync(member, id);
+            if (options.Any(q => questions.Has(q.Id)))
+                return;
+            var available = options.Where(q => q.Level <= level && questions.Holds(q.When)).ToArray();
+            if (available.Length == 0)
+                return;
+            if (chosen == 0)
+                chosen = available[Random.Shared.Next(available.Length)].Id;
+            if (available.Any(q => q.Id == chosen))
+                await StartAsync(member, chosen);
+        });
+    }
+
     /// <summary>Gives one of the quests of a category that is not beyond the player, whichever.</summary>
     public async Task<bool> StartOneAsync(WakfuConnection client, int category)
     {

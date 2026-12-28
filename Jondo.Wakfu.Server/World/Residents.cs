@@ -55,6 +55,7 @@ public sealed record Deed
     public IReadOnlyList<int> Quests { get; init; } = [];
 
     /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
+    public bool ShareHunt { get; init; }
     public int OneOf { get; init; }
 
     /// <summary>What it leaves noted of the player, by names of ours, for the conditions of others: they ask with <c>GetAchievementVariable("name")</c>.</summary>
@@ -510,10 +511,15 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await quests.WithHeroesAsync(client, member => quests.DoneAsync(member, deed.Goals));
         else
             await quests.DoneAsync(client, deed.Goals);
-        foreach (int quest in deed.Quests)
-            await quests.StartAsync(client, quest);
-        if (deed.OneOf != 0)
-            await quests.StartOneAsync(client, deed.OneOf);
+        if (deed.ShareHunt)
+            await quests.StartHuntAsync(client, deed.Quests, deed.OneOf);
+        else
+        {
+            foreach (int quest in deed.Quests)
+                await quests.StartAsync(client, quest);
+            if (deed.OneOf != 0)
+                await quests.StartOneAsync(client, deed.OneOf);
+        }
         foreach (var (name, value) in deed.Notes)
             quests.Note(client, name, value);
         if (afterFight)

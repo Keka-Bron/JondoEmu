@@ -155,6 +155,39 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(21, false)]
+    [InlineData(5, false)]
+    [InlineData(21, true)]
+    public async Task Hunters_assign_one_target_to_eligible_heroes_without_replacing_daily_hunts(int level, bool assigned)
+    {
+        if (MapTests.Client is null)
+            return;
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 546 && pair.Item.Kind == 5818);
+        foreach (long id in new[] { _first, _hero })
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(546, -8, 15, 0),
+                Experience = Server.Data.Experience.Of(id == _first ? 21 : level) });
+        if (assigned)
+            _store.Storage.Quests.Save(_hero, new QuestLog { Started = { [4140] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() } });
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+        Assert.Equal(3561, (await client.WaitForAsync("DialogOpen")).Int());
+        await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(3561).Int(8951).ToArray());
+        await SettleAsync(client);
+        var leader = _store.Storage.Quests.Of(_first).Started;
+        var partner = _store.Storage.Quests.Of(_hero).Started;
+        Assert.Contains(3766, leader.Keys);
+        Assert.Equal(level >= 6, partner.ContainsKey(3766));
+        int target = Assert.Single(leader.Keys.Where(k => k is >= 4140 and <= 4143));
+        Assert.NotEqual(4143, target);
+        var daily = partner.Keys.Where(k => k is >= 4140 and <= 4143);
+        if (level < 6)
+            Assert.Empty(daily);
+        else
+            Assert.Equal(assigned ? 4140 : target, Assert.Single(daily));
+    }
+
+    [Theory]
     [InlineData(527, -90, -43, 4, 8332)]
     [InlineData(546, -8, 14, 0, 8336)]
     [InlineData(1134, 56, -15, 7, 0)]
