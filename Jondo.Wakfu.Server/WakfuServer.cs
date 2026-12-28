@@ -224,9 +224,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.FromGuild = _guilds.EffectsOn;
         var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log);
         _seasons = new SeasonRewards(storage.Feats, storage.Prizes);
-        ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated
-            && _seasons.Settle(character.Id, month) ? client.SendAsync(new Protocol.Messages.PrizesWaiting(storage.Prizes.Of(character.Id))) : Task.CompletedTask;
         ladders.AddTo(_handlers);
+        ladders.NoticeAsync = _fights.TellAfterwardsAsync;
         _fights.DungeonDone = ladders.DoneAsync;
         _fights.OgrestVictory = ladders.OgrestAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, log);
@@ -234,6 +233,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _bags = bags;
         _crafts.MayTouch = bags.MayGarden;
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
+        world.RecordsOf = storage.Feats.RecordsOf;
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
@@ -312,6 +312,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _pacts.AddTo(_handlers);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
+        ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
+        ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
         _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
 
@@ -551,7 +553,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
-        _challenges.Mood = protector => HarvestConditions.MoodOf(protector, _ecosystems.Of(protector));
+        // The quests of the territories take turns with nobody there as well, when there is nothing in the world to count.
+        _challenges.Mood = protector => _population.Monsters.IsKept(territories.LandOf(protector).World, 0) ? HarvestConditions.MoodOf(protector, _ecosystems.Of(protector)) : _lands.LastMoodOf(protector);
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);

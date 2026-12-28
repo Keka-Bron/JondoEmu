@@ -59,6 +59,9 @@ public sealed class CharacterBuilds
         return Use(_all.ContainsKey(before) ? before : 0);
     }
 
+    /// <summary>Whether its builds of the brackets are taken as copies of its own one only now.</summary>
+    public bool CopiesForTheFirstTime() => _store.MarkCopied(_character.Id);
+
     /// <summary>The effects it has from others, whatever its build.</summary>
     public Func<IReadOnlyList<int>> Shared { get; init; } = () => [];
 

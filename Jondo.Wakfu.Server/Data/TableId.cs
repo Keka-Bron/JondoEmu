@@ -51,6 +51,7 @@ public enum TableId
     FightChallengeMonster = 132,
     Ability = 135,
     AbilityCategory = 136,
+    DungeonLadderReward = 142,
     InfiniteWaves = 147,
     Stele = 151,
     Guide = 150,

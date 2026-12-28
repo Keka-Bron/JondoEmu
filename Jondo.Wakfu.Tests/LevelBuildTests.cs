@@ -118,7 +118,7 @@ public sealed class LevelBuildTests : IAsyncLifetime
             Assert.All(brackets, build =>
             {
                 Assert.Equal(LevelBracket.Of(build.Level)!.Emblem, side.Belongings!.Find(build.Worn[Accessory])!.Kind);
-                Assert.NotEmpty(build.Points);
+                Assert.Empty(build.Points);              // its own one has none either
             });
             Assert.Equal(brackets.Select(build => build.Level), _store.Storage.Builds.Of(side.Character!.Id).Builds.Where(build => build.IsFixed).Select(build => build.Level));
 
@@ -141,6 +141,57 @@ public sealed class LevelBuildTests : IAsyncLifetime
             await client.SayAsync("BuildDeleteRequest", WorldChannel, Which(side, mine));
             WireReader gone = await client.WaitForAsync("BuildGone");
             Assert.Equal((side.Character!.Id, mine, false), (gone.Long(), gone.Byte(), gone.Bool()));
+        }
+    }
+
+    [Fact]
+    public async Task A_level_build_copies_the_points_of_the_own_one_as_far_as_they_go()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var abilities = new AbilityBook(folder);
+        AbilityCategory kind = abilities.Categories[0];
+        int first = kind.Abilities[0], third = kind.Abilities[2];
+        var own = new Dictionary<int, int> { [first] = 3, [third] = kind.PointsAt(200) - 3 };
+        (FakeClient client, WakfuConnection side) = await EnterAsync(200, new Build(0, "Mine") { Points = own });
+        using (client)
+            Assert.All(side.Builds!.All.Where(build => build.IsFixed), build =>
+            {
+                Assert.True(abilities.Allows(build.Points, build.Level));
+                Assert.Equal(3, build.Points[first]);
+                int most = abilities.Abilities[third].Max is > 0 and var max ? max : int.MaxValue;
+                Assert.Equal(Math.Min(most, kind.PointsAt(build.Level) - 3), build.Points[third]);
+                Assert.Equal(2, build.Points.Count);
+            });
+    }
+
+    [Fact]
+    public async Task Level_builds_that_were_spread_evenly_become_copies_once()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var abilities = new AbilityBook(folder);
+        int first = abilities.Categories[0].Abilities[0];
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(80) })!.Id;
+        var builds = _store.Storage.Builds;
+        var mine = new Dictionary<int, int> { [first] = 1 };
+        builds.Save(id, new Build(0, "Mine") { Points = new Dictionary<int, int> { [first] = 9 } });
+        builds.Save(id, new Build(1, "") { Level = 20, IsFixed = true, Points = BuildHandler.Spread(abilities, 20) });
+        builds.Save(id, new Build(2, "") { Level = 35, IsFixed = true, Points = mine });
+        for (int times = 0; times < 2; times++)
+        {
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+            using (client)
+            {
+                await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+                await client.WaitForAsync("EnterWorld");
+            }
+
+            var kept = builds.Of(id).Builds;
+            Assert.Equal(times == 0 ? abilities.Categories[0].PointsAt(20) : 1, kept.Single(build => build.Level == 20).Points[first]);
+            Assert.Equal(mine, kept.Single(build => build.Level == 35).Points);
+            if (times == 0)
+                builds.Save(id, kept.Single(build => build.Level == 20) with { Points = BuildHandler.Spread(abilities, 20) });
         }
     }
 

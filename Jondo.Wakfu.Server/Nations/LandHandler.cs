@@ -345,6 +345,12 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
         }), 0, most);
     }
 
+    /// <summary>
+    /// How a protector was when somebody last saw its territory. One that nobody has seen is content, as for the bonus of
+    /// its nation: the world has not been filled yet, and what is in it comes by the wishes of the protector.
+    /// </summary>
+    internal Satisfaction LastMoodOf(Protector protector) => MoodOf(protector, Of(protector.Id));
+
     private static Satisfaction MoodOf(Protector protector, Land land)
     {
         int wishes = protector.Monsters.Count + protector.Resources.Count;

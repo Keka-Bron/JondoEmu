@@ -47,14 +47,16 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
         };
     }
 
+    /// <summary>The months of the ladders begin at midnight in Paris.</summary>
     private (DateTimeOffset From, DateTimeOffset Until) SpanOf(LadderTime time)
     {
-        DateTimeOffset now = clock.GetUtcNow(), month = new(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        DateOnly month = GameCalendar.Month(clock.GetUtcNow());
+        DateTimeOffset now = GameCalendar.StartOf(month), next = GameCalendar.StartOf(month.AddMonths(1));
         return time switch
         {
-            LadderTime.ThisMonth => (month, month.AddMonths(1)),
-            LadderTime.LastMonth => (month.AddMonths(-1), month),
-            _ => (DateTimeOffset.UnixEpoch, month.AddMonths(1)),
+            LadderTime.ThisMonth => (now, next),
+            LadderTime.LastMonth => (GameCalendar.StartOf(month.AddMonths(-1)), now),
+            _ => (DateTimeOffset.UnixEpoch, next),
         };
     }
 
@@ -62,24 +64,17 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     private IReadOnlyList<LadderTeam> TeamsOf(int dungeon, LadderTime time)
     {
         (DateTimeOffset from, DateTimeOffset until) = SpanOf(time);
-        if (dungeon == 131)
-        {
-            var day = GameCalendar.Day(clock.GetUtcNow());
-            var month = new DateTime(day.Year, day.Month, 1);
-            DateTimeOffset Boundary(int offset) => TimeZoneInfo.ConvertTimeToUtc(month.AddMonths(offset), GameCalendar.Paris);
-            from = time == LadderTime.AllTime ? DateTimeOffset.UnixEpoch : Boundary(time == LadderTime.LastMonth ? -1 : 0);
-            until = Boundary(time == LadderTime.LastMonth ? 0 : 1);
-        }
         HashSet<long> seen = [];
         List<LadderTeam> teams = [];
         foreach (DungeonFeat feat in store.Of(dungeon, from, until))
         {
+            int before = seen.Count;
             LadderMember[] members = [.. feat.Members.Select(member => new LadderMember(member.Character, member.Breed, member.Sex, member.Name, seen.Add(member.Character))
             {
-                Guild = guilds.Of(member.Character)?.Name ?? "", Blazon = guilds.Of(member.Character)?.Blazon ?? 0,
+                Guild = guilds.Of(member.Character)?.Name ?? "", Blazon = guilds.Of(member.Character)?.Blazon ?? 0, Account = member.Account,
             })];
             if (members.Any(member => member.Best))
-                teams.Add(new LadderTeam(feat.Id, teams.Count, dungeon, time, feat.Stasis, feat.At, feat.Turns, feat.BossTurns, members) { Score = feat.Score });
+                teams.Add(new LadderTeam(feat.Id, before, dungeon, time, feat.Stasis, feat.At, feat.Turns, feat.BossTurns, members) { Score = feat.Score });
         }
 
         return teams;
@@ -108,11 +103,15 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
         return new LadderPart(start, total, Math.Max(0, skipped), page);
     }
 
+    /// <summary>The lines of all the characters of the player: its window goes through those that are with it.</summary>
     private static LadderPart OwnOf(WakfuConnection client, IReadOnlyList<LadderTeam> teams)
     {
-        LadderTeam[] own = [.. teams.Where(team => team.Members.Any(member => member.Best && member.Id == client.Character?.Id))];
+        LadderTeam[] own = [.. teams.Where(team => HasBestOf(client, team))];
         return new LadderPart(0, own.Length, 0, own);
     }
+
+    private static bool HasBestOf(WakfuConnection client, LadderTeam team) =>
+        client.Character is { } character && team.Members.Any(member => member.Best && (member.Id == character.Id || member.Account == character.AccountId));
 
     /// <summary>What a team has done to Ogrest, as a feat of the ladder; nothing when it is no team.</summary>
     internal static DungeonFeat? Scored(FeatMember[] members, long damage, int stasis, int rounds, DateTimeOffset at)
@@ -131,38 +130,60 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
             await AnnounceAsync([.. players.Select(p => p.Client!).Distinct()], store.Add(feat));
     }
 
-    /// <summary>Some players have beaten the boss of a dungeon together.</summary>
-    public async Task DoneAsync(IReadOnlyList<WakfuConnection> players, DungeonRun run, int bossTurns)
+    /// <summary>Some characters have beaten the boss of a dungeon together: those that the players lead and the heroes with them.</summary>
+    public async Task DoneAsync(IReadOnlyList<Fights.Challenger> party, DungeonRun run, int bossTurns)
     {
         if (run.Dungeon.Id == 131) return;
-        WakfuCharacter[] characters = [.. players.Select(client => client.Character).OfType<WakfuCharacter>()];
-        if (characters.Length == 0 || characters.Length != players.Count || !run.Competitive || !run.Dungeon.HasStasis
-            || players.Any(player => player.IsSimulated)
-            || run.Register(characters.Select(each => each.Id)).Unranked)
+        if (party.Count == 0 || !run.Competitive || !run.Dungeon.HasStasis || party.Any(each => each.Client is not { IsSimulated: false, Character: not null }))
             return;
-        DungeonFeat feat = store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,
-            [.. characters.Select(each => new FeatMember(each.Id, each.AccountId, guilds.Of(each.Id)?.Id ?? 0, each.Breed, each.Sex, each.Name))]));
-        await AnnounceAsync(players, feat);
+        WakfuConnection[] players = [.. party.Select(each => each.Client!).Distinct()];
+        if (run.Register(players.Select(each => each.Character!.Id)).Unranked)
+            return;
+        await AnnounceAsync(players, store.Add(new DungeonFeat(0, run.Dungeon.Id, run.Level, clock.GetUtcNow(), run.Turns, bossTurns,
+            [.. party.Select(each => each.Hero ?? each.Client!.Character!).DistinctBy(each => each.Id)
+                .Select(each => new FeatMember(each.Id, each.AccountId, guilds.Of(each.Id)?.Id ?? 0, each.Breed, each.Sex, each.Name))])));
     }
 
     private async Task AnnounceAsync(IReadOnlyList<WakfuConnection> players, DungeonFeat feat)
     {
         log($"dungeon {feat.Dungeon} is done at stasis {feat.Stasis} in {feat.Turns} turns");
         if (TeamsOf(feat.Dungeon, LadderTime.ThisMonth).FirstOrDefault(team => team.Id == feat.Id) is { } team)
-            await Population.TellAsync(players.Where(client => team.Members.Any(member => member.Best && member.Id == client.Character?.Id))
-                .Select(client => (client, (IToClient)new LadderEntered(team))));
+            foreach (WakfuConnection client in players.Where(client => HasBestOf(client, team)))
+                await NoticeAsync(client, new LadderEntered(team));
+        DateTimeOffset start = SpanOf(LadderTime.ThisMonth).From;
+        foreach (WakfuConnection client in players)
+        {
+            foreach (FeatMember member in feat.Members.Where(member => member.Account == client.Character?.AccountId))
+            {
+                await client.SendAsync(new DungeonsDone(member.Character, store.DoneBy(member.Character, start)));
+                await client.SendAsync(new DungeonRecord(member.Character, feat.Dungeon, store.RecordsOf(member.Character).GetValueOrDefault(feat.Dungeon)));
+            }
+
+            await ChestsAsync(client);
+        }
     }
 
-    /// <summary>Tells a player the dungeons it has already done this month.</summary>
+    /// <summary>Tells a player something that its client shows on the screen of the world.</summary>
+    internal Func<WakfuConnection, IToClient, Task> NoticeAsync { get; set; } = (client, notice) => client.SendAsync(notice);
+
+    /// <summary>Gives a player the chests of the runs that have not been counted yet, and tells it the places they have taken.</summary>
+    internal Func<WakfuConnection, Task> ChestsAsync { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Gives a player what it has got in the months before the one that begins then.</summary>
     internal Func<WakfuConnection, DateTimeOffset, Task> SettleAsync { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Tells a player the dungeons it has already done this month.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
         if (client.Character is not { } character)
             return;
         var start = SpanOf(LadderTime.ThisMonth).From;
         if (!client.Greeted)
+        {
+            await ChestsAsync(client);                   // before the shards: a month with its shards given has no chests left
             await SettleAsync(client, start);
+        }
+
         if (store.DoneBy(character.Id, start) is { Count: > 0 } done)
             await client.SendAsync(new DungeonsDone(character.Id, done));
     }

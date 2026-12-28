@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
@@ -194,9 +195,27 @@ public sealed partial class FightHandler(
         _gains.TryRemove(client, out _);
     }
 
+    /// <summary>What is kept for those whose client has not closed its last fight yet.</summary>
+    private readonly Dictionary<WakfuConnection, List<IToClient>> _notices = [];
+
+    /// <summary>Tells somebody something that its client only shows out of fights: those it gets while it closes one are lost.</summary>
+    public Task TellAfterwardsAsync(WakfuConnection client, IToClient notice)
+    {
+        lock (_notices)
+            if (_notices.TryGetValue(client, out var waiting))
+            {
+                waiting.Add(notice);
+                return Task.CompletedTask;
+            }
+
+        return client.SendAsync(notice);
+    }
+
     /// <summary>Somebody is out of the game, and will not close its last fight.</summary>
     public void Forget(WakfuConnection client)
     {
+        lock (_notices)
+            _notices.Remove(client);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
     }
@@ -234,8 +253,13 @@ public sealed partial class FightHandler(
                 if (who.Id != client.Character?.Id)
                     await HeroWiser(client, who);
             }
+        List<IToClient>? notices;
+        lock (_notices)
+            _notices.Remove(client, out notices);
         await Rests(client);
         await HealAsync(client);
+        foreach (IToClient notice in notices ?? [])
+            await client.SendAsync(notice);
         await Back(client);
     }
 
@@ -376,7 +400,7 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, Task> Begins { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Some players have beaten together the boss of a dungeon, in the competition, in so many turns.</summary>
-    public Func<IReadOnlyList<WakfuConnection>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
+    public Func<IReadOnlyList<Challenger>, DungeonRun, int, Task> DungeonDone { get; set; } = (_, _, _) => Task.CompletedTask;
 
     /// <summary>The cells that are closed where a fight breaks out; null where nothing closes any.</summary>
     public Func<Place, Func<int, int, bool>?> ShutAt { get; set; } = _ => null;
@@ -607,6 +631,8 @@ public sealed partial class FightHandler(
     {
         if (fight.IsAbsent(client))
             return;
+        lock (_notices)
+            _notices[client] = [];
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
         if (fight.PartingsFor(client) is { } partings)
             _partings[client] = partings;
@@ -701,6 +727,7 @@ public sealed partial class FightHandler(
         var report = ReportOf(fight, winner, shares) with
         {
             Lasted = result.Lasted, Rounds = result.Rounds, Kind = fight.Kind, Waves = rift ? (fight.Wave, beaten.Count) : null,
+            Stasis = fight.DungeonRun is { Dungeon.HasStasis: true } dungeon ? dungeon.Level : 0,
         };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
@@ -757,6 +784,7 @@ public sealed partial class FightHandler(
         if (won && !kitchen && group is not null && winners.Length > 0)
             await GroupBeaten(winners, [.. beaten.Select(monster => monster.Kind.Id)], group);
         if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
-            await DungeonDone(winners, done, result.Rounds);
+            await DungeonDone([.. fight.Fighters.Where(each => each is { Summoner: null, Gone: false } && each.Team == winner && (each.Who.IsPlayer || each.Who.Hero is not null))
+                .Select(each => each.Who)], done, result.Rounds);
     }
 }

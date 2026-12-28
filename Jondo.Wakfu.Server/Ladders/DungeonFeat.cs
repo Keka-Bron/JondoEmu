@@ -18,7 +18,17 @@ public interface IWakfuFeats
 
     DungeonFeat Add(DungeonFeat feat);
 
-    IReadOnlyList<(int Dungeon, DateTimeOffset Month)> Unpaid(long character, DateTimeOffset before);
+    /// <summary>The dungeons and months, by their first day, that a character has done before some moment and not been given its shards of.</summary>
+    IReadOnlyList<(int Dungeon, DateOnly Month)> Unpaid(long character, DateTimeOffset before);
+
+    /// <summary>All that the characters of an account have done in some time, in its order.</summary>
+    IReadOnlyList<DungeonFeat> OfAccount(long account, DateTimeOffset from, DateTimeOffset until);
+
+    /// <summary>Those that its chests have not been counted for yet.</summary>
+    IReadOnlyList<DungeonFeat> Uncounted(long account);
+
+    /// <summary>The hardest a character has ever done each dungeon at.</summary>
+    IReadOnlyDictionary<int, int> RecordsOf(long character);
 
     /// <summary>The dungeons a character has done since some moment.</summary>
     IReadOnlyCollection<int> DoneBy(long character, DateTimeOffset from);

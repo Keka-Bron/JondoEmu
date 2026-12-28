@@ -25,6 +25,9 @@ public sealed partial class BuildHandler
         if (belongings is null || Spells is not { } spells || Abilities is not { } abilities || items.Book is null || !IsOpen(character))
             return [];
         int level = Experience.LevelAt(character.Experience);
+        if (builds.Find(0) is { Points.Count: > 0 } real && builds.CopiesForTheFirstTime())
+            foreach (Build even in builds.All.Where(build => build.IsFixed && IsSame(build.Points, Spread(abilities, build.Level))))
+                builds.Save(even with { Points = abilities.Within(real.Points, even.Level) });
         List<Build> made = [];
         foreach (LevelBracket bracket in LevelBracket.All.Where(each => each.Level <= level && builds.All.All(build => !build.IsFixed || build.Level != each.Level)).ToList())
         {
@@ -39,8 +42,8 @@ public sealed partial class BuildHandler
     }
 
     /// <summary>
-    /// A build of a bracket begins with what the one of the own level has, as far as it can be used at its level: when the
-    /// equipment or the points are too much for it, those of anybody go in their place.
+    /// A build of a bracket begins as a copy of the one of the own level, without the spells and the points that are too much
+    /// for its level. Equipment that is too much for it goes out whole, and the emblem of anybody comes in its place.
     /// </summary>
     private Build Copy(Build own, LevelBracket bracket, int index, Belongings belongings, int breed, SpellBook spells, AbilityBook abilities)
     {
@@ -51,11 +54,17 @@ public sealed partial class BuildHandler
             Level = bracket.Level, IsFixed = true, Icon = own.Icon,
             Worn = worn.Count == own.Worn.Count ? worn : worn.Where(each => IsBesides(each.Key)).ToDictionary(),
             Active = own.Active is null ? null : deck.Active, Passive = own.Passive is null ? null : deck.Passive, Mechanic = own.Mechanic,
-            Points = own.Points.Count > 0 && abilities.Allows(own.Points, bracket.Level) ? own.Points : Spread(abilities, bracket.Level),
+            Points = abilities.Within(own.Points, bracket.Level),
         };
     }
 
-    /// <summary>All the points there are at a level, the same in each characteristic of a kind.</summary>
+    private static bool IsSame(IReadOnlyDictionary<int, int> one, IReadOnlyDictionary<int, int> other) =>
+        one.Count == other.Count && one.All(each => other.GetValueOrDefault(each.Key) == each.Value);
+
+    /// <summary>
+    /// All the points there are at a level, the same in each characteristic of a kind. Up to v1.1.0 these builds had them
+    /// so: it only serves to know those that their player has never touched.
+    /// </summary>
     internal static IReadOnlyDictionary<int, int> Spread(AbilityBook abilities, int level)
     {
         Dictionary<int, int> points = [];

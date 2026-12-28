@@ -45,5 +45,9 @@ public interface IWakfuBuilds
 
     /// <summary>The build that a character goes back to when it leaves the dungeon that has lowered it; null when there is none.</summary>
     int? Before(long characterId);
+
+    /// <summary>Marks the builds of the brackets of a character as copies of its own one.</summary>
+    /// <returns>True the first time.</returns>
+    bool MarkCopied(long characterId) => false;
     void Remember(long characterId, int? index);
 }

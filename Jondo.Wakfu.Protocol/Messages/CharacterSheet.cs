@@ -30,6 +30,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>What it has for quests, by its kind.</summary>
     public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
+
+    /// <summary>The hardest it has ever done each dungeon at.</summary>
+    public IReadOnlyDictionary<int, int> DungeonRecords { get; init; } = new Dictionary<int, int>();
     public HavenBagSheet? HavenBag { get; init; }
 
     /// <summary>What it is seen to wear.</summary>
@@ -145,7 +148,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // occupation
         Spells.WriteDecks(writer);
-        writer.Short(0);                                 // dungeons done
+        var records = new ProtoWriter();
+        foreach (var (dungeon, stasis) in DungeonRecords)
+            records.Message(1, new ProtoWriter().Number(1, dungeon).Number(2, stasis));
+        writer.Short(records.ToArray().Length).Raw(records.ToArray());
         Seen(writer);
         Outfit.Write(writer);
         writer.Short(Index);

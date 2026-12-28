@@ -8,9 +8,6 @@ namespace Jondo.Wakfu.Server.World;
 /// </summary>
 public sealed class Territories
 {
-    /// <summary>How many monsters go together on average, for as many as a protector wants to become groups.</summary>
-    private const int Together = 3;
-
     /// <summary>Ours: the levels from which groups are of four and of six at most; they are of three before.</summary>
     private const int OfFour = 10, OfSix = 25;
 
@@ -58,13 +55,20 @@ public sealed class Territories
         {
             Monster[] kinds = KindsOf(wanted.Family);
             int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfFour => 3, < OfSix => 4, _ => 6 };
-            int groups = Math.Max(wanted.Fewest, wanted.Most / 2) / Together;
+            int fewest = most > 3 ? 2 : 1;
+            int groups = Wished(wanted) * 2 / (fewest + most);
             return new MonsterArea(world, territory.Protector.X, territory.Protector.Y, 0, kinds.Length == 0 ? 0 : groups, [.. kinds.Select(kind => kind.Id)])
             {
-                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Smallest = most > 3 ? 2 : 1, Biggest = most, Ground = territory.Ground,
+                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Smallest = fewest, Biggest = most, Ground = territory.Ground,
             };
         }).Where(area => area.Groups > 0)),
     ];
+
+    /// <summary>
+    /// Ours: how many of a family there are in a territory that nobody has touched. They are as many as its protector wants,
+    /// a little over the fewest, so that those hunted for a while do not spoil its mood nor those that come with a quest.
+    /// </summary>
+    internal static int Wished(Wanted wanted) => wanted.Fewest > 0 ? wanted.Fewest + (wanted.Most - wanted.Fewest) / 3 : wanted.Most / 2;
 
     /// <summary>Those that go with one: the usual ones of its family.</summary>
     public IReadOnlyList<int> With(int kind) => _families.FirstOrDefault(family => family.Any(each => each.Id == kind)) is { } own ? [.. KindsOf(own.Key).Select(each => each.Id)] : [];

@@ -11,6 +11,28 @@ public sealed class AbilityBook(string clientFolder)
     public IReadOnlyDictionary<int, Ability> Abilities => _abilities.Value;
     public IReadOnlyList<AbilityCategory> Categories => _categories.Value;
 
+    /// <summary>
+    /// What stays of those points at a level that gives fewer: they are kept from the first characteristic of each kind on,
+    /// as the client lists them, until there are no more to give. The client only says that they are copied; which ones
+    /// are left out is ours.
+    /// </summary>
+    public IReadOnlyDictionary<int, int> Within(IReadOnlyDictionary<int, int> points, int level)
+    {
+        Dictionary<int, int> kept = [];
+        foreach (AbilityCategory category in Categories)
+        {
+            int left = category.PointsAt(level);
+            foreach (int id in category.Abilities.Where(Abilities.ContainsKey))
+                if (Math.Min(left, Abilities[id].Max is > 0 and var most ? Math.Min(most, points.GetValueOrDefault(id)) : points.GetValueOrDefault(id)) is > 0 and var some)
+                {
+                    kept[id] = some;
+                    left -= some;
+                }
+        }
+
+        return kept;
+    }
+
     /// <summary>Whether those points can be put so at a level.</summary>
     public bool Allows(IReadOnlyDictionary<int, int> points, int level) =>
         points.All(each => Abilities.TryGetValue(each.Key, out Ability? ability) && each.Value >= 0 && (ability.Max == 0 || each.Value <= ability.Max))
