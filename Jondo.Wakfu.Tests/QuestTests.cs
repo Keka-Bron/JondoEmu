@@ -391,16 +391,24 @@ public sealed class QuestTests : IAsyncLifetime
             Quest[] contracts = [.. book.Quests.Values.Where(quest => quest.Category == category).OrderBy(quest => quest.ContractRank)];
             Assert.Equal(new sbyte[] { 1, 1, 2, 2, 3 }, contracts.Select(quest => quest.ContractRank));
             Assert.DoesNotContain(book.Around.SelectMany(each => each), each => each.Quest.Category == category);
-            // The client only looks at the condition of each, and they have none: the last one may be the first.
-            Assert.All(contracts, quest => Assert.True(quest.When.Length == 0 && QuestBook.Unlocked(quest.Id, new QuestLog())));
+            var done = new QuestLog();
+            foreach (var rank in contracts.GroupBy(quest => quest.ContractRank))
+            {
+                Assert.All(contracts, quest => Assert.Equal(quest.ContractRank <= rank.Key, book.Unlocked(quest.Id, done)));
+                foreach (Quest quest in rank)
+                    done.Finished[quest.Id] = 1;
+            }
         }
 
         Assert.Contains(book.Around.SelectMany(each => each), each => each.Quest.Id == 4693);     // one that comes up in the middle of a contract is on no board
         const int arrival = 5568, tour = 5569;
         var log = new QuestLog();
-        Assert.False(QuestBook.Unlocked(tour, log));
+        Assert.False(book.Unlocked(tour, log));
+        Assert.False(book.Unlocked(1676, log));
         log.Finished[arrival] = 1;
-        Assert.True(QuestBook.Unlocked(tour, log));
+        Assert.True(book.Unlocked(tour, log));
+        log.Finished[2170] = 1;
+        Assert.True(book.Unlocked(1676, log));
     }
 
     [Fact]

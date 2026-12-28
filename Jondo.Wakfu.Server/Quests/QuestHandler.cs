@@ -317,7 +317,7 @@ public sealed partial class QuestHandler(
         int level = client.Level;
         // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
         // and credited the rescue on the first conversation with Pappy Pal.
-        if (place.World == Astrub && QuestBook.Unlocked(TourOfAstrub, client.Quests) && await StartAsync(client, TourOfAstrub))
+        if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
             return;
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= InView && await StartAsync(client, quest.Id))
@@ -379,6 +379,8 @@ public sealed partial class QuestHandler(
     {
         Doer[] team = [.. DoersOf(client).Where(who => contract.Level <= who.Level && QuestionsOf(who) is { } questions && isOffered(questions))];
         await StartAsync(team, contract.Id);
+        if (team is [{ IsHero: false } leader, ..] && !leader.Quests.Started.ContainsKey(contract.Id) && Book?.LowerRanks(contract.Id).All(leader.Quests.Finished.ContainsKey) == false)
+            await StaffCommands.SayAsync(client, Texts.LowerRanksFirst(client.Language)); // the client shows it as if it could be taken
         return team.Length > 0;
     }
 
@@ -388,7 +390,7 @@ public sealed partial class QuestHandler(
         if (quest == 3874 || Book?.Quests.GetValueOrDefault(quest)?.Category == OfGuilds)
             await RenewAsync(client);
         if (Book?.Quests.GetValueOrDefault(quest) is not { } what
-            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !QuestBook.Unlocked(quest, quests) || !questions.Holds(what.When))
+            || QuestionsOf(client) is not { } questions || questions.Has(quest) || !Book.Unlocked(quest, quests) || !questions.Holds(what.When))
             return false;
         if (client.IsHero && what.ContractRank > 0 && what.Level > client.Level)
             return false;                                // it does not come by a contract too hard for it because of who it goes with

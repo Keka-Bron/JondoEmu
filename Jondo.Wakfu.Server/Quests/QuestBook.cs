@@ -31,7 +31,11 @@ public sealed class QuestBook
         Counted = [.. Goals.Values.Where(goal => goal.Counts.Count > 0).Select(goal => goal.Id)];
         HashSet<int> given = [.. content.Starts.Values, .. givenByPeople ?? []];
         // The contracts are taken at their board, never by walking past what they ask for. Those with a condition come up in the middle of another.
-        given.UnionWith(quests.Values.Where(quest => quest is { ContractRank: > 0, When: "" }).Select(quest => quest.Id));
+        Quest[] contracts = [.. quests.Values.Where(quest => quest is { ContractRank: > 0, When: "" })];
+        given.UnionWith(contracts.Select(quest => quest.Id));
+        foreach (var board in contracts.GroupBy(quest => quest.Category))
+            foreach (Quest contract in board)
+                _lower[contract.Id] = [.. board.Where(each => each.ContractRank < contract.ContractRank).Select(each => each.Id)];
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
             .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id)))
             .Concat(Follows.Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
@@ -77,8 +81,18 @@ public sealed class QuestBook
     /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
     internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568 };
 
+    /// <summary>What waits for another without coming by itself when that one ends: the path to the port, for the temple of Ogrest's Cult.</summary>
+    internal static IReadOnlyDictionary<int, int> Waits { get; } = new Dictionary<int, int> { [1676] = 2170 };
+
+    /// <summary>The contracts of the lower ranks of its board, for each of them. The client shows the rank and asks for nothing; the game wants them done first.</summary>
+    private readonly Dictionary<int, int[]> _lower = [];
+
+    internal IReadOnlyList<int> LowerRanks(int contract) => _lower.GetValueOrDefault(contract) ?? [];
+
     /// <summary>Whether whatever a quest goes on from is done.</summary>
-    public static bool Unlocked(int id, QuestLog log) => !Follows.TryGetValue(id, out int before) || log.Finished.ContainsKey(before);
+    public bool Unlocked(int id, QuestLog log) =>
+        (!Follows.TryGetValue(id, out int before) && !Waits.TryGetValue(id, out before) || log.Finished.ContainsKey(before))
+        && LowerRanks(id).All(log.Finished.ContainsKey);
 
     /// <summary>The quests that nobody gives and that ask for having finished another: they come by themselves after it.</summary>
     public ILookup<int, int> After { get; }

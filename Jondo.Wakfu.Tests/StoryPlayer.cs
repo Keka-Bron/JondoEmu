@@ -748,6 +748,10 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"it asks for {_quest.When}");
         if (QuestBook.Follows.TryGetValue(_quest.Id, out int follows))
             Finish(follows);
+        if (QuestBook.Waits.TryGetValue(_quest.Id, out int waits))
+            Finish(waits);
+        foreach (int lower in _book.Quests.LowerRanks(_quest.Id))
+            Finish(lower);
         await SettleAsync();
         if (Started)
             return true;

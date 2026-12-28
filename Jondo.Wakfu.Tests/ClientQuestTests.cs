@@ -43,11 +43,11 @@ public class ClientQuestTests
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
-            WakfuConnection side = server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
             foreach (int quest in new[] { GivenByPeople, NoLongerGiven, GrimUpNorth, ColdCalling })
                 await client.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(quest).ToArray());
             await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
             await client.WaitForAsync("PlayedTime");
+            WakfuConnection side = server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
             Assert.Equal(begins, side.Quests!.Started.ContainsKey(ColdCalling));
             foreach (int quest in new[] { GivenByPeople, NoLongerGiven, GrimUpNorth })                // the last one is only for who is there
                 Assert.DoesNotContain(quest, side.Quests.Started.Keys);
