@@ -248,7 +248,9 @@ public sealed class TerritoryTests : IAsyncLifetime
         long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, beside);
         _store.Storage.Nations.AddScore(id, protector.Nation, had);
         _store.Storage.Crafts.Add(FakeAccounts.Staff.Length, collect.Craft, CraftExperience.Of(collect.Level + 1));
+        await _server.DisposeAsync();                                // it may have read that territory by now, and it reads each one once
         _store.Storage.Lands.Save(new Land(protector.Id) { Resources = [(int)resource.Kind.Kind] });
+        Begin();
         using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
         await client.WaitForAsync("WorldEffect");                    // how the territory is, for one of its nation
         await client.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, collect.Id).Number(2, resource.Place.X).Number(3, resource.Place.Y).ToArray());
