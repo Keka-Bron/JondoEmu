@@ -28,6 +28,66 @@ public sealed class TemporisProspectingTests
         Assert.Equal(4,skill.At(200));
     }
 
+    [Theory]
+    [InlineData(45,150)]
+    [InlineData(46,125)]
+    public void JobDaysRequireTheCorrectMultiplierDurationAndScope(int id,int percent)
+    {
+        AlterationCatalogue.Definition Job(int value,int time,string area="") =>
+            new(id,9,0,area,[new Equipment.ItemEffect(2869,value,time,0)]);
+        Assert.Equal(id, OsatopiaSeason.Calendar("",Day,[id],_=>Job(percent,1440)));
+        Assert.Equal(0, OsatopiaSeason.Calendar("",Day,[id],_=>Job(percent,1439)));
+        Assert.Equal(0, OsatopiaSeason.Calendar("",Day,[id],_=>Job(percent+1,1440)));
+        Assert.Equal(0, OsatopiaSeason.Calendar("",Day,[id],_=>Job(percent,1440,"Mt=1")));
+    }
+
+    [Theory]
+    [InlineData(36,27091,100)]
+    [InlineData(37,27092,5)]
+    [InlineData(38,29338,5)]
+    [InlineData(39,29339,5)]
+    [InlineData(40,29340,10)]
+    [InlineData(41,29109,5)]
+    [InlineData(42,29341,5)]
+    [InlineData(44,27093,5)]
+    [InlineData(47,27100,25)]
+    [InlineData(48,27094,5)]
+    public void PersonalDropUsesExactNumberOfWinningRolls(int id,int item,int chance)
+    {
+        for(int roll=0;roll<100;roll++)
+            Assert.Equal(roll<chance ? item : 0,OsatopiaSeason.RollItem(id,roll));
+    }
+
+    [Theory]
+    [InlineData(35)]
+    [InlineData(43)]
+    [InlineData(49)]
+    public void NoOsatonChargeWithoutRewardData(int id)
+        => Assert.Equal(0,OsatopiaSeason.Calendar("",Day,[id],
+            _=>new(id,9,0,"",[new Equipment.ItemEffect(2833,1440,0,0)])));
+
+    [Fact]
+    public void BiscuitDayRequiresTheOneDayAlteration()
+    {
+        int Reward(int minutes) => OsatopiaSeason.Calendar("",Day,[36],
+            _=>new(36,9,0,"",[new Equipment.ItemEffect(2833,minutes,0,0)]));
+        Assert.Equal(36,Reward(1440));
+        Assert.Equal(0,Reward(1439));
+    }
+
+    [Fact]
+    public void TempofusBonusChangesChanceAndPreservesBothDropsOnTheCrackler()
+    {
+        Assert.Equal(0.3,OsatopiaSeason.EggPercent(false));
+        Assert.Equal(2*OsatopiaSeason.EggPercent(false),OsatopiaSeason.EggPercent(true));
+        Assert.Equal(25,OsatopiaSeason.Tempofus.Count);
+        Assert.Equal(new[]{25823,25824},OsatopiaSeason.Eggs(669));
+        Assert.Empty(OsatopiaSeason.Eggs(31));
+        Assert.Equal(19629,OsatopiaSeason.Tempofus[25822].Target);
+        Assert.Equal(26066,OsatopiaSeason.Tempofus[27328].Target);
+        Assert.All(OsatopiaSeason.Tempofus, pair=>Assert.NotEmpty(pair.Value.Bosses));
+    }
+
     const string Day = "2023-10-02";
 
     private static AlterationCatalogue.Definition Row(int id, string criterion, int pp, int minutes = 1440)

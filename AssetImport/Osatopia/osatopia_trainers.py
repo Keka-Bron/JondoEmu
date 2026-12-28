@@ -38,7 +38,23 @@ def extend(z, data):
                     pending.add(sub)
     if not vii:
         bonuses = read(z,"Alterations")
-        data["alterations"].extend(bonuses[i] for i in (32,33,34))
+        present_ids = {row["id"] for row in data["alterations"]}
+        data["alterations"].extend(bonuses[i] for i in range(32,50) if i not in present_ids)
+    # Resolve map names from this season, since subarea ids can be retired or reused.
+    areas = read(z, "SubAreas")
+    lang_path = "C/translations_json/i18n_fr"
+    fr = read_json(z, lang_path) if vii else json.loads(z.read(BASE.split("B/entities_json/")[0]+lang_path+".json"))
+    monsters = {row["id"]:row for row in data["monsters"]}
+    regions = dict(data.get("regions", {}))
+    if not vii:
+        regions["7557"] = data["variants"]
+    habitats = {}
+    for monster, pools in regions.items():
+        labels = {fr.get(str(areas[a]["nameId"])) for a in monsters[int(monster)]["subareas"] if a in areas}
+        for pool in pools:
+            for outcome in pool["outcomes"]:
+                habitats.setdefault(str(outcome["item"]),set()).update(filter(None, labels))
+    data["habitatNames"] = {k:sorted(names) for k,names in habitats.items() if names}
     ids = {x["item"] for x in data["deck"]}
     data["mobedex"] = sorted((x for x in read(z, "Modsters").values() if x["itemId"] in ids),
                             key=lambda x:x["order"])

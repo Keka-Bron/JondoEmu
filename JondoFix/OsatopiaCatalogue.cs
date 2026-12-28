@@ -149,6 +149,9 @@ namespace JondoFix
                     };
                     if (i.I("typeId") == (starters ? 261 : 293) && data.TryGetProperty("deck", out _))
                         item.usable = true;
+                    if (!starters && data.TryGetProperty("tempofus",out _) && i.I("typeId")==226 &&
+                        id is (>=25821 and <=25844) or 27328 && i.B("usable"))
+                        item.usable = true;
                     if (bestiology && i.I("typeId") == 226 && i.B("usable") &&
                         (starters ? id is >= 27125 and <= 27154 : id is >= 29032 and <= 29095 or 29228 or 29229))
                     {

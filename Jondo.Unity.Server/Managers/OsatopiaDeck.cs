@@ -205,11 +205,15 @@ internal static class OsatopiaDeck
         return true;
     }
 
-    private static async Task Adopt(GameSession session, Equipment.Item source, int target)
+    private static async Task Adopt(GameSession session, Equipment.Item source, int target, bool bind=false)
     {
         if (session.CharacterId <= 0 || session.State.IsInFight || session.State.FightId != 0 ||
             Handlers.FightHandler.FightOf(session.CharacterId) != null ||
             !DatabaseManager.TryGetItemTemplateEffects(target, out string effects)) return;
+        if (bind)
+            effects = Forgemagic.Serialize(Equipment.ParseEffects(effects)
+                .Where(e=>e.Effect is not (ItemBinding.Account or ItemBinding.ExchangeableOn or ItemBinding.Character))
+                .Append(new Equipment.ItemEffect(ItemBinding.Character,0,0,0)));
         var stack = Equipment.StackFor(session, target, effects);
         long uid = stack?.Uid ?? DatabaseManager.NextItemUid();
         using (var db = Open())
@@ -232,9 +236,40 @@ internal static class OsatopiaDeck
         await Handlers.ItemUseHandler.WeighAsync(session.Stream);
     }
 
+    private static async Task UseDiploma(GameSession session,Equipment.Item item)
+    {
+        if (session.State.IsInFight || session.State.FightId!=0 || item.Quantity!=1 || !Titles.HasTitle(346)) return;
+        using var db=Open();
+        using var tx=db.BeginTransaction();
+        using var cmd=db.CreateCommand();
+        cmd.Transaction=tx;
+        cmd.Parameters.AddWithValue("$c",session.CharacterId);
+        cmd.Parameters.AddWithValue("$u",item.Uid);
+        cmd.Parameters.AddWithValue("$bag",Equipment.Bag);
+        cmd.CommandText="INSERT OR IGNORE INTO CharacterTitles(CharacterId,TitleId) VALUES ($c,346)";
+        if (cmd.ExecuteNonQuery()!=1) return;
+        cmd.CommandText="DELETE FROM CharacterItems WHERE CharacterId=$c AND Uid=$u AND Gid=27203 AND Quantity=1 AND Position=$bag";
+        if (cmd.ExecuteNonQuery()!=1) return;
+        tx.Commit();
+        Equipment.Remove(session,item.Uid,1);
+        session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+        await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
+        await InventoryMessages.WeighAsync(session);
+    }
+
     internal static async Task<bool> Use(GameSession session, Equipment.Item item)
     {
         if (!Active || item.Position != Equipment.Bag) return false;
+        if (OsatopiaSeason.EggsEnabled && item.Template==27203)
+        {
+            await UseDiploma(session,item);
+            return true;
+        }
+        if (OsatopiaSeason.EggsEnabled && OsatopiaSeason.Tempofus.TryGetValue(item.Template,out var egg))
+        {
+            await Adopt(session,item,egg.Target,bind:true);
+            return true;
+        }
         if (skins && ReverseItem(item.Template) is > 0 and var reverse)
         {
             await Adopt(session, item, reverse);
@@ -353,6 +388,9 @@ internal static class OsatopiaDeck
 
     internal static bool IsSpell(int spell) => Active && BySpell.ContainsKey(spell);
     internal static bool IsSpecies(int id) => Active && Species.Contains(id);
+    internal static Fighter? LastFallen(IEnumerable<Fighter> dead, long owner) =>
+        dead.LastOrDefault(f=>!f.IsAlive && f.Invocador==owner && f.IsMonster && IsSpecies(f.MonsterId));
+
     internal static bool HasRoom(IEnumerable<Fighter> fighters,long owner,int species,Func<int,bool> isSpecies)
     {
         var live=fighters.Where(f=>f.IsAlive && f.Invocador==owner && isSpecies(f.MonsterId)).ToArray();

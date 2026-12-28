@@ -5888,9 +5888,15 @@ namespace Jondo.Unity.Server.Handlers
             // from casting at all, still count.
             var treat = OsatopiaSeason.TreatSpell(spell);
             if (treat != null && (cell != caster.CellId || cost != 1)) return;
+            // State 5012 describes this trainer's most recent dead Altered. It
+            // isn't a persistent buff and the client-only display row can't grant it.
+            bool leash = spell==27644 && trainerGrade>0 && OsatopiaDeck.Active;
+            var fallen = leash ? OsatopiaDeck.LastFallen(fight.Muertos,caster.Id) : null;
+            if (leash && (fallen==null || !OsatopiaDeck.HasRoom(fight.Todos,caster.Id,fallen.MonsterId,
+                    OsatopiaDeck.IsSpecies))) return;
             bool netCast = !caster.IsMonster && Managers.RideCapture.IsDomestication(spell)
                            && Managers.RideCapture.SpellOfEquippedNet() == spell;
-            Func<int, bool>? netStates = treat != null
+            Func<int, bool>? netStates = leash ? state => state==5012 : treat != null
                 ? state => state == (treat.Kroma ? 5161 : 5118)
                 : netCast
                 ? state => Managers.SpellCriteria.Requires(Managers.SpellCriteria.Of(spell, grade), state)
@@ -6007,7 +6013,7 @@ namespace Jondo.Unity.Server.Handlers
             // that element's characteristic, out of the same throw of the dice. Drawn before the
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
-            if (form != null && (!MapGeometry.IsValid(cell) || !PisableEnCombate(fight,cell) ||
+            if ((form != null || leash) && (!MapGeometry.IsValid(cell) || !PisableEnCombate(fight,cell) ||
                 TodosLosCombatientes(fight).Any(f => f != null && f.IsAlive && f.Occupies(cell)))) return;
             var tirada = spell != 0 && form == null && treat == null ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
 
@@ -6101,6 +6107,11 @@ namespace Jondo.Unity.Server.Handlers
                     caster.CurrentAP += cost;
                     await ATodosAsync(fight, CombatActions.Points(caster.Id,111,caster.Id,cost));
                     Console.WriteLine($"[Osatopia] Treat refund {cost} AP, now {caster.CurrentAP}.");
+                }
+                else if (leash)
+                {
+                    await ResucitarAsync(stream, fight, caster, spell, grade, 1034, 100, cell,
+                        elCaido: fallen, altered: true);
                 }
                 else if (form != null && variant != null)
                 {
@@ -7733,7 +7744,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task ResucitarAsync(NetworkStream stream, FightInstance fight, Fighter quien,
                                                  int hechizo, int grado, int efecto, int porcentaje, int celda,
                                                  Managers.SpellEffect fila = null, bool conducta = false,
-                                                 Fighter elCaido = null)
+                                                 Fighter elCaido = null, bool altered = false)
         {
             var muerto = elCaido ?? fight.Muertos.LastOrDefault(m => !m.IsAlive && m.TeamId == quien.TeamId
                                                           && m.IsMonster && m != quien);
@@ -7793,16 +7804,19 @@ namespace Jondo.Unity.Server.Handlers
             await ATodosAsync(fight, SummonEvent(fight, quien, muerto, efecto, muerto.GradeIndex + 1));
             await ReenviarLaListaAsync(stream, fight);
 
-            var zombi = muerto.Buffs.Poner(new Jondo.Unity.World.Fights.Buff
+            if (!altered)
             {
-                EffectId = Jondo.Unity.World.Combat.EffectSupport.AddState, Estado = EstadoZombi,
-                HechizoOrigen = hechizo, NivelOrigen = grado, Quien = quien.Id, Disparador = Managers.EffectEngine.AlLanzar,
-                CaducaEnRonda = -1, EmpiezaEnRonda = fight.RoundNumber,
-            }, fight.SiguienteEmbrujo);
-            muerto.Buffs.PonerEstado(EstadoZombi);
-            await ATodosAsync(fight, CombatActions.Buff(
-                muerto.Id, quien.Id, zombi.Numero, Jondo.Unity.World.Combat.EffectSupport.AddState, 0, EstadoZombi, 0,
-                0, hechizo, Managers.EffectEngine.AlLanzar, -1, 0, 2, grado));
+                var zombi = muerto.Buffs.Poner(new Jondo.Unity.World.Fights.Buff
+                {
+                    EffectId = Jondo.Unity.World.Combat.EffectSupport.AddState, Estado = EstadoZombi,
+                    HechizoOrigen = hechizo, NivelOrigen = grado, Quien = quien.Id, Disparador = Managers.EffectEngine.AlLanzar,
+                    CaducaEnRonda = -1, EmpiezaEnRonda = fight.RoundNumber,
+                }, fight.SiguienteEmbrujo);
+                muerto.Buffs.PonerEstado(EstadoZombi);
+                await ATodosAsync(fight, CombatActions.Buff(
+                    muerto.Id, quien.Id, zombi.Numero, Jondo.Unity.World.Combat.EffectSupport.AddState, 0, EstadoZombi, 0,
+                    0, hechizo, Managers.EffectEngine.AlLanzar, -1, 0, 2, grado));
+            }
 
             foreach (var estado in delCadaver)
             {
@@ -7817,6 +7831,11 @@ namespace Jondo.Unity.Server.Handlers
                              $"{donde} with {muerto.CurrentHP}/{muerto.MaxHP}" +
                              (delCadaver.Count > 0 ? $", keeping states {string.Join(",", delCadaver.Select(b => b.Estado))}." : "."));
 
+            if (altered)
+            {
+                await RevisarLosRecuentosAsync(stream, fight);
+                return;
+            }
             await DispararAsync(stream, fight, muerto, Managers.EffectEngine.AlPonerseElEstado(EstadoZombi));
             // Brought back by its reviver's behaviour (Sylargh's Nécromignon, off his Chambranle),
             // what the revival writes for him is that behaviour too, for good: the 3691 it casts on
@@ -15620,6 +15639,20 @@ namespace Jondo.Unity.Server.Handlers
                     almanax += Managers.Almanax.BonusPercent(Managers.Almanax.BonusType.DreamDrops, Managers.Almanax.Where.Anywhere);
                 double WithAlmanax(double chance) => almanax > 0 ? Math.Min(100.0, chance * (100.0 + almanax) / 100.0) : chance;
 
+                if (OsatopiaSeason.EggsEnabled)
+                {
+                    foreach (int wrapper in OsatopiaSeason.Eggs(monster.MonsterId))
+                    {
+                        double chance = OsatopiaSeason.EggPercent(OsatopiaSeason.DoubleEggs(session.CharacterId));
+                        chance = AnomalyHandler.WithZoneBonus(Math.Min(100.0,chance*prospecting),zoneBonus);
+                        if (extra>0) chance = Math.Min(100.0,chance*(100.0+extra)/100.0);
+                        chance = ServerSettings.ChanceWithBonus(WithAlmanax(chance),ServerSettings.Current.DropBonusPercent);
+                        if (TirarPorcentaje()>=chance) continue;
+                        loot.TryGetValue(wrapper,out int previous);
+                        loot[wrapper]=previous+1;
+                    }
+                }
+
                 // And in a dungeon, now and then a second roll of its tables: «un 20% de probabilidad
                 // de generar un segundo botín con todos los monstruos de las mazmorras» (type 35).
                 int passes = 1 + Managers.Almanax.ChancesMet(1, Managers.Almanax.BonusPercent(Managers.Almanax.BonusType.SecondLoot,
@@ -15741,6 +15774,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (more > 0) loot[item] = Managers.Almanax.Raised(loot[item], more, Random.Shared);
             }
 
+            if (OsatopiaSeason.Enabled && PayingMonsters(fight).Any())
+                OsatopiaSeason.RollDaily(session, loot, own, Random.Shared);
             NpcHarvests.RollReward(GameState.CharacterId, fight.FightId, loot, own);
             return loot;
         }
