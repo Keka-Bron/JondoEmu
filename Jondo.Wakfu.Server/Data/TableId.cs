@@ -47,6 +47,8 @@ public enum TableId
     ElementModel = 128,
     Dungeon = 119,
     Bags = 121,
+    FightChallenge = 130,
+    FightChallengeMonster = 132,
     Ability = 135,
     AbilityCategory = 136,
     InfiniteWaves = 147,

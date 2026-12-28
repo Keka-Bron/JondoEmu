@@ -229,6 +229,8 @@
     "MonsterWave": { "opcode": 12662, "class": "czB" },
     "SteleSheet": { "opcode": 13970, "class": "cDZ" },
     "TerritoryChallenge": { "opcode": 12585, "class": "cDD" },
+    "FightChallengesOffered": { "opcode": 13964, "class": "cza" },
+    "FightChallengeNow": { "opcode": 12523, "class": "cyZ" },
     "ChallengeCounts": { "opcode": 12860, "class": "cDB" },
     "ChallengeCount": { "opcode": 12442, "class": "cDI" },
     "ChallengeRank": { "opcode": 13790, "class": "cDF" },

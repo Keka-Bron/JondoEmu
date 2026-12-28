@@ -127,6 +127,7 @@ public sealed partial class Fight
             Played = [.. _fighters.Where(each => each is { Summoner: not null, Alive: true, Gone: false }).Select(each => (each.Id, each.Team, each.Summoner!.Id))],
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
+        TellChallenges(only: client);
         foreach (Fighter mine in _fighters.Where(each => each.Who.Client == client && !each.Gone))
         {
             var (last, now) = mine.CastsBy(Round);

@@ -89,7 +89,7 @@ public static class EffectAction
     public const int Link = 802, DeathScript = 1099;
 
     /// <summary>Leaves something on the ground, and takes it away: one kind of them, or all with a number below zero.</summary>
-    public const int LeaveOnGround = 315, LeaveThing = 339, LeaveTrap = 308, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911, ClearBlock = 1021;
+    public const int LeaveOnGround = 315, LeaveThing = 339, LeaveTrap = 308, LeaveForController = 1008, ClearGround = 843, ClearKindOnGround = 935, ClearCell = 911, ClearBlock = 1021;
 
     /// <summary>What goes with somebody wherever it goes, and what takes all of that away.</summary>
     public const int AuraAround = 314, AuraOn = 338, ClearAuras = 316;
@@ -225,7 +225,7 @@ public static class EffectAction
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive or DoubleOfSeed or DoubleOfIce or DoubleOfMask
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or LeaveForController or ClearBlock or Throw or Summon or SummonCaptive or DoubleOfSeed or DoubleOfIce or DoubleOfMask
             or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes or AimElsewhere => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,

@@ -335,7 +335,7 @@ public sealed partial class FightHandler(
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
-                Against = group, DungeonRun = run });
+                Against = group, DungeonRun = run, Challenges = challengers.Challenges });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -550,7 +550,7 @@ public sealed partial class FightHandler(
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
-        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + (stele?.Bonus ?? 0), Random.Shared,
+        foreach (var (item, quantity) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
                      (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
@@ -657,7 +657,7 @@ public sealed partial class FightHandler(
             }
 
             var run = rewards.RunOf(client.Run);
-            int wisdom = fighter.Stat(FighterStat.Wisdom) + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
+            int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
             long baseXp = FightRewards.Earned(share, run, fighter.Alive, rift);
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)

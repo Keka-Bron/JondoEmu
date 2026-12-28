@@ -101,11 +101,20 @@ public static class FightEvent
 
     private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
 
+    /// <summary>Either of the two teleports, that of the caster and that of the target (fdQ of the client, from which both come).</summary>
+    private const int Teleport = 189;
+
     /// <summary>Somebody walks: what a fighter pays with its movement points when it is for no spell.</summary>
     private const int Walk = 74;
 
     /// <summary>A spell of a Huppermage gives or takes some of its breeze.</summary>
     private const int Breeze = 2246;
+
+    /// <summary>
+    /// Somebody goes from one hour of its dial to another. The hour of the Xelor goes on "with each WP used": it hears of those of
+    /// spells by themselves, and of the only other ones there are by this. What waits for any movement names it too.
+    /// </summary>
+    public const int ByDial = 1047;
 
     /// <summary>Somebody pays with some of its points; for a spell there are others of each.</summary>
     internal static Happening Paid(Fighter who, int action, int movement, int wakfu, FightSpell? spell)
@@ -148,6 +157,8 @@ public static class FightEvent
             ids.Add(20);
         if (Movement(effect.Action) is > 0 and var moves)
             ids.Add(moves);
+        if (effect.Action is EffectAction.TeleportCaster or EffectAction.TeleportTarget)
+            ids.Add(Teleport);
         if (StatEvent(effect) is > 0 and var change)
             ids.Add(change);
         return ids;
