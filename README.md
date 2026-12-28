@@ -753,7 +753,7 @@ Full workings in **`docs/quests.md`**.
 <!-- wakfu-quest-status:start -->
 ### 📜 Wakfu quests
 
-**52 of 1,465 quests completed (3.5%)** across 187 areas and journal categories in Wakfu 1.94.3.
+**52 of 1,465 quests completed (3.5%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the [game client](docs/qa/wakfu-astrub-pts-fr.md). Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -776,7 +776,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 | **All quests** | **3.5%** | **52/1465** |
 
 <details>
-<summary>Show the 173 remaining areas and categories with no recorded completion</summary>
+<summary>Show the 168 remaining areas and categories with no recorded completion</summary>
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -873,8 +873,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Mineral Tower | `░░░░░░░░░░` **0%** | 0/2 |
 | Miniarch and the Archies | `░░░░░░░░░░` **0%** | 0/56 |
 | Misses Ugly | `░░░░░░░░░░` **0%** | 0/1 |
-| Misty Isle | `░░░░░░░░░░` **0%** | 0/3 |
-| Misty Isle | `░░░░░░░░░░` **0%** | 0/4 |
+| Misty Isle | `░░░░░░░░░░` **0%** | 0/7 |
 | Monster Hunt | `░░░░░░░░░░` **0%** | 0/31 |
 | Moon - Archmonsters | `░░░░░░░░░░` **0%** | 0/3 |
 | Moon - Secondary Quests | `░░░░░░░░░░` **0%** | 0/6 |
@@ -899,8 +898,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Nations Quests | `░░░░░░░░░░` **0%** | 0/2 |
 | Necroworld | `░░░░░░░░░░` **0%** | 0/2 |
 | Neo Adventure | `░░░░░░░░░░` **0%** | 0/3 |
-| Neo Quests | `░░░░░░░░░░` **0%** | 0/1 |
-| Neo Quests | `░░░░░░░░░░` **0%** | 0/13 |
+| Neo Quests | `░░░░░░░░░░` **0%** | 0/14 |
 | New Sufokian Mine | `░░░░░░░░░░` **0%** | 0/3 |
 | Nogord Wungleezared | `░░░░░░░░░░` **0%** | 0/6 |
 | Ocean Prison | `░░░░░░░░░░` **0%** | 0/3 |
@@ -934,14 +932,11 @@ Each quest counts once when a test character finishes it in the [game client](do
 | The Crimson Spark | `░░░░░░░░░░` **0%** | 0/7 |
 | The Gleat Histoholic | `░░░░░░░░░░` **0%** | 0/2 |
 | The Snowbound Snowbound Village | `░░░░░░░░░░` **0%** | 0/11 |
-| The Voyager - Chapter 1 | `░░░░░░░░░░` **0%** | 0/2 |
-| The Voyager - Chapter 1 | `░░░░░░░░░░` **0%** | 0/17 |
-| The Voyager - Chapter 2 | `░░░░░░░░░░` **0%** | 0/10 |
-| The Voyager - Chapter 2 | `░░░░░░░░░░` **0%** | 0/1 |
+| The Voyager - Chapter 1 | `░░░░░░░░░░` **0%** | 0/19 |
+| The Voyager - Chapter 2 | `░░░░░░░░░░` **0%** | 0/11 |
 | The Voyager - Chapter 3 | `░░░░░░░░░░` **0%** | 0/10 |
 | The Voyager - Chapter 4 | `░░░░░░░░░░` **0%** | 0/12 |
-| The Voyager - Prologue | `░░░░░░░░░░` **0%** | 0/1 |
-| The Voyager - Prologue | `░░░░░░░░░░` **0%** | 0/11 |
+| The Voyager - Prologue | `░░░░░░░░░░` **0%** | 0/12 |
 | Tundra - Secondary Quests | `░░░░░░░░░░` **0%** | 0/3 |
 | Turquoise Dofus - Secondary Quests | `░░░░░░░░░░` **0%** | 0/3 |
 | Tutorial | `░░░░░░░░░░` **0%** | 0/5 |
@@ -961,7 +956,7 @@ Each quest counts once when a test character finishes it in the [game client](do
 
 The total includes visible epic, main, secondary, repeatable and event quests in the client data, even when an event is inactive. It excludes achievements and hidden entries. A zero means no completed playthrough has been recorded.
 
-Group [Quest.All](Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` set and `Kind` from 1 to 5 by `Category`. Match their IDs against the completed quests below. The client lists the tutorial and Rii separately.
+Group [Quest.All](Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` set and `Kind` from 1 to 5 by `Category`. Combine categories that share the same English name. Match their IDs against the completed quests below. The client lists the tutorial and Rii separately.
 
 | Area | Completed IDs |
 |---|---|
