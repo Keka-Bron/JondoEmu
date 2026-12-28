@@ -11,6 +11,30 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class ReactionEncounterTests
 {
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(1, 95)]
+    public void The_dojo_counts_all_targets_before_reducing_the_damage_of_an_area(int radius, int expected)
+    {
+        var attack = Spell(Hit with { Area = AreaShape.Circle, AreaSize = [radius] });
+        var (fight, me, first, second) = Met(attack, (2, 0), (3, 0));
+        var mark = Listen(FightEvent.Damage, (int)Moment.BeforeWorkingOut) with { Listens = TriggerListener.Target };
+        var check = Listen(FightEvent.Damage, (int)Moment.BeforeDoing) with { Listens = TriggerListener.Target };
+        var apply = Does(EffectAction.PutState, EffectTargets.Caster, 8006, 1, -1);
+        var prevent = Does(EffectAction.ChangeValue, EffectTargets.Caster, 1, 0, 1) with
+        {
+            Criterion = "GetStateCountInRange(-1, \"target\", 8006) < GetAlliesCount(\"target\")",
+        };
+        foreach (var dummy in new[] { first, second })
+        {
+            new SpellRun(fight, Watch(mark, apply) with { StateOf = id => new SpellState(id, 1) { Turns = new(-1, 0) } }).Stand(dummy);
+            new SpellRun(fight, Watch(check, prevent)).Stand(dummy);
+        }
+        Assert.True(fight.Cast(me, attack, first.Cell));
+        Assert.Equal(expected, first.Health);
+        Assert.Equal(expected, second.Health);
+    }
+
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
     private static readonly SpellEffect Self = Does(EffectKind.AirDamage, EffectTargets.Caster, 3);
 

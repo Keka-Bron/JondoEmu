@@ -151,7 +151,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             return Together(targets, target => Wait(effect, scene, target));
         // Moment 3 concerns a single target. Moment 4 sees the completed area.
         List<Happening>? batch = targets.Count > 1 ? [] : null;
-        var result = Together(targets, target => OnTarget(effect, scene with { Target = target }, target, deep, batch));
+        // An area is one hit. Its targets must all get their pre-calculation
+        // reactions before any one of them tests the number of marked allies.
+        Outcome result;
+        if (batch is not null && effect.DamageElement is not null)
+        {
+            var pending = targets.Where(target => Eligible(effect, target))
+                .Select(target => (target, hit: Prepare(effect, scene with { Target = target }, target))).ToArray();
+            result = Together(pending, pair => OnTarget(effect, scene with { Target = pair.target }, pair.target, deep, batch, pair.hit));
+        }
+        else
+            result = Together(targets, target => OnTarget(effect, scene with { Target = target }, target, deep, batch));
         if (batch is not null)
             foreach (var hit in batch)
                 fight.Raise(hit, Moment.AfterAll);
@@ -439,15 +449,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// An effect on somebody, in the three steps in which others may come in: before it is worked out, before it is done,
     /// and once it is done.
     /// </summary>
-    private Outcome OnTarget(SpellEffect effect, Scene scene, Fighter target, int deep, List<Happening>? batch = null)
+    private static bool Eligible(SpellEffect effect, Fighter recipient) => !recipient.Gone
+        && (recipient.Alive || EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.Raise or EffectAction.Capture)
+        && (recipient.Who.Kind != ActorKind.Ground || EffectAction.IsForAreas(effect.Action));
+
+    private Happening Prepare(SpellEffect effect, Scene scene, Fighter target)
     {
-        // A group may react to a death. A normal effect still needs a living
-        // recipient after each interrupt, including a redirected recipient.
-        bool Eligible(Fighter recipient) => !recipient.Gone
-            && (recipient.Alive || EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.Raise or EffectAction.Capture)
-            && (recipient.Who.Kind != ActorKind.Ground || EffectAction.IsForAreas(effect.Action));
-        if (!Eligible(target))
-            return default;
         Fighter caster = scene.Caster;
         bool indirect = scene.Indirect && !effect.Has(EffectMark.AlwaysDirect), fromBehind = Blow.IsFromBehind(caster, target);
         var what = new Happening(FightEvent.Of(effect, indirect, fromBehind), caster, target) 
@@ -457,13 +464,22 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         };
         what.WorkOut = other => Amount(effect, scene, other, what.Bonus);
         fight.Raise(what, Moment.BeforeWorkingOut);
+        return what;
+    }
+
+    private Outcome OnTarget(SpellEffect effect, Scene scene, Fighter target, int deep, List<Happening>? batch = null, Happening? prepared = null)
+    {
+        if (prepared is null && !Eligible(effect, target))
+            return default;
+        Fighter caster = scene.Caster;
+        var what = prepared ?? Prepare(effect, scene, target);
         target = what.Target ?? target;
-        if (!Eligible(target))
+        if (!Eligible(effect, target))
             return default;
         what.Value = Amount(effect, scene, target, what.Bonus);
         fight.Raise(what, Moment.BeforeDoing);
         target = what.Target ?? target;                  // somebody may have come in between
-        if (!Eligible(target))
+        if (!Eligible(effect, target))
             return default;
         if (MovesCaster(effect) && (target != caster || fight.Over))
             return default;
