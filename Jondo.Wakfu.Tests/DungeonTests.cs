@@ -180,8 +180,15 @@ public sealed class DungeonTests : IAsyncLifetime
         var elements = new WorldElements(folder).Of(place.World);
         void Check(bool first, bool second, bool exit)
         {
-            Assert.Equal(!first, _server.Doors.StateOf(place, elements[26874])!.Blocks);
-            Assert.Equal(!second, _server.Doors.StateOf(place, elements[26875])!.Blocks);
+            void Gate(long id, bool open)
+            {
+                ElementState state = Assert.IsType<ElementState>(_server.Doors.StateOf(place, elements[id]));
+                Assert.Equal(!open, state.Blocks);
+                Assert.Equal(!open, state.Visible);
+                Assert.False(state.Usable);
+            }
+            Gate(26874, first);
+            Gate(26875, second);
             Assert.Equal(exit, _server.Doors.Lets(side, elements[26872]));
         }
         Task ClearAsync(int room) => monsters.BeatenAsync(monsters.With(place).Single(group => plan.RoomOf(group.Middle) == room));

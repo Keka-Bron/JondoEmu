@@ -68,6 +68,14 @@ En groupe de trois, ouvrir le croupier en (0, 27) et sélectionner successivemen
 
 Sur le client isolé, les deux héros ne recevaient initialement rien. Après correction, le premier achat a fait passer le solde de Belliane de 96 à 66, sans toucher aux autres soldes. Après les neuf achats, les soldes sont passés de 96 / 96 / 130 à 6 / 6 / 40. Chacun possède une unité de chaque ressource.
 
+## Tofulailler, portes et ordre des tours
+
+Rejouer les trois salles en groupe sur une copie de la sauvegarde précédant l'entrée. Le trio de test niveau 40 est équipé pour accélérer ce contrôle. Il ne sert pas à mesurer la difficulté au niveau recommandé.
+
+- Vérifier que les barreaux ferment le passage avant le combat et que la partie centrale de la grille disparaît après la victoire. Franchir les deux passages à pied, sans se reconnecter.
+- Éliminer plusieurs ennemis dans un même tour, puis lancer un sort avec le héros suivant. Contrôler que le client ne demande pas de récupération du combat.
+- Sur ce parcours, les trois victoires ont pris deux, un puis quatre tours. Aucune requête de récupération. Chaque personnage a validé l'objectif 6187 de la quête 1695 à la mort du Tofu Royal.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

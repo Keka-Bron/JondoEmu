@@ -922,11 +922,8 @@ public sealed partial class Fight
     {
         _between = true;
         if (!HaveAllShown())
-            AfterAsync(ShowTime, () =>
-            {
-                _toShow.Clear();
-                NextTurn();
-            });
+            // A timeout only waives missing acknowledgements. DoAsync still waits for any death animation.
+            AfterAsync(ShowTime, _toShow.Clear);
     }
 
     private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
@@ -955,7 +952,14 @@ public sealed partial class Fight
     private async Task BuryAsync()
     {
         await Task.Delay(Burying, _clock);
-        await DoAsync(() => _burying = false);
+        await DoAsync(() =>
+        {
+            _burying = false;
+            // A client may still expect the fallen fighter, especially when several heroes share a connection.
+            // Send the surviving order after the animation and before the next fighter can be announced.
+            if (_between && _phase == FightPhase.Going)
+                Tell(new FightTimelineNow(Id, Now()));
+        });
     }
 
     /// <summary>The client of a player has shown the end of a turn.</summary>
