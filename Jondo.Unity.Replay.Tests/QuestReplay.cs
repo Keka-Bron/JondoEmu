@@ -255,7 +255,6 @@ namespace Jondo.Unity.Replay.Tests
             SessionRegistry.Register(session);
             using var context = SessionContext.Push(session);
             var replay = new QuestReplay(session, character);
-            bool guilded = questId == 2546;
             try
             {
                 Wipe(character);
@@ -290,19 +289,14 @@ namespace Jondo.Unity.Replay.Tests
                 using var guild = questId == 2546 ? new Undo(() => GuildStore.Leave(character)) : null;
                 using var partner = questId is 320 or 323 ? RitualHelper() : null;
                 using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
-                // 1751 is for whoever has taken a profession to its last level.
-                if (questId is 324 or 1751)
+                if (questId == 324)
                     session.State.Jobs[44] = new Jondo.Unity.Server.Managers.JobExperience.Progress
-                        { JobId = 44, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(questId == 1751 ? 200 : 176) };
-                // The fossil amber is a mission of a guild, and its leader need not wait a day.
-                if (guilded && GuildStore.MemberOf(character) == null)
-                    GuildStore.Create(character, "Repite", 165, 8, 16744448, 9476018);
+                        { JobId = 44, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(176) };
                 return await replay.PlayAsync(Book.Of(questId)!);
             }
             finally
             {
                 await replay.LeaveFightAsync();
-                if (guilded) GuildStore.Leave(character);
                 SessionRegistry.Unregister(session);
             }
         }
