@@ -523,11 +523,17 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Keeps something of ours about a character, which its client does not hear of.</summary>
-    public void Note(WakfuConnection client, string name, long value)
+    public void Note(WakfuConnection client, string name, long value) =>
+        Note(client, new Dictionary<string, long> { [name] = value }, "");
+
+    internal void Note(WakfuConnection client, IReadOnlyDictionary<string, long> notes, string criterion)
     {
         foreach (Doer who in DoersOf(client))
         {
-            who.Quests.Variables[name] = value;
+            if (who.IsHero && criterion.Length > 0 && QuestionsOf(who)?.Holds(criterion) != true)
+                continue;
+            foreach (var (name, value) in notes)
+                who.Quests.Variables[name] = value;
             store.Save(who.Character.Id, who.Quests);
         }
     }
