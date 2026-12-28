@@ -149,7 +149,10 @@ public sealed class Dungeons
     /// <summary>Where there is most room for each of its groups, in the order in which one gets to them; the boss is at the far end.</summary>
     private List<Place> SpotsIn(DungeonPlan plan, DungeonRoom room, bool last)
     {
-        HashSet<(int, int)> floor = [.. room.Cells.Keys.Select(cell => (cell.X, cell.Y))];
+        KeyValuePair<Place, int>[] cells = [.. room.Cells.Where(cell => !_maps.IsWater(cell.Key))];
+        if (cells.Length == 0)
+            cells = [.. room.Cells];
+        HashSet<(int, int)> floor = [.. cells.Select(cell => (cell.Key.X, cell.Key.Y))];
         int Open(Place cell)
         {
             int open = 0;
@@ -160,7 +163,7 @@ public sealed class Dungeons
         }
 
         int first = room.Cells.Values.Min();
-        (Place Cell, int Steps, int Room)[] all = [.. room.Cells.Select(cell => (cell.Key, cell.Value - first, Open(cell.Key))).OrderByDescending(each => each.Item3).ThenBy(each => each.Item2)];
+        (Place Cell, int Steps, int Room)[] all = [.. cells.Select(cell => (cell.Key, cell.Value - first, Open(cell.Key))).OrderByDescending(each => each.Item3).ThenBy(each => each.Item2)];
         (Place Cell, int Steps, int Room)[] open = [.. all.Where(each => each.Room >= Wide && each.Steps >= FromTheDoor)];
         if (open.Length == 0)
             open = all;

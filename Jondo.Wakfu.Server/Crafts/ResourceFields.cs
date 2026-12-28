@@ -221,7 +221,7 @@ public sealed class ResourceFields : IAsyncDisposable
         for (int tries = count * 5; tries > 0 && made.Count < count; tries--)
         {
             Place cell = ground[dice.Next(ground.Count)];
-            if (!HasRoom(cell))
+            if (!HasRoom(cell) || !_maps.IsForResources(cell))
                 continue;
             var one = new GrowingResource(what, cell, step) { Planted = true, GrowsAt = DateTimeOffset.MaxValue };
             lock (_gate)
@@ -387,8 +387,9 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (var (column, row) in land.Squares)
             for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
                 for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
-                    if (_elements.SoilAt(land.World, x, y) is not 0 and var soil && _maps.At(land.World, x, y).Select(ground => (short?)ground.Altitude).FirstOrDefault() is { } altitude)
-                        yield return (soil, new Place(land.World, x, y, altitude));
+                    if (_elements.SoilAt(land.World, x, y) is not 0 and var soil && _maps.At(land.World, x, y).Where(ground => ground.Walkable).Select(ground => (Ground?)ground).FirstOrDefault() is { IsForResources: true } floor
+                        && new Place(land.World, x, y, floor.Altitude) is var cell && _maps.IsReached(cell))
+                        yield return (soil, cell);
     }
 
     /// <summary>The water of a territory where there are fish, as far from the shore as somebody gets them from.</summary>

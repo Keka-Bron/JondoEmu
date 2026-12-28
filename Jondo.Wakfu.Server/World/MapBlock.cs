@@ -12,6 +12,17 @@ public readonly record struct Ground(short Altitude, byte Height, bool Hollow, s
 
     public bool Walkable => !Hollow && Cost != Blocked;
 
+    /// <summary>
+    /// Marks of the client's maps. Its own tools call the first two "mobosteryl" and "resourcesteryl" (Zq.ba): no monster
+    /// goes there, as on roads, before doors and in all the water, and nothing grows there. In the water somebody only
+    /// swims, with the relic for it: that of the coasts and that of the island of the Bellaphones (Ss.a and Ss.b).
+    /// </summary>
+    private const short NoMonsters = 2, NoResources = 32, Shallows = 512, OtherShallows = 1024;
+
+    public bool IsForMonsters => (Properties & NoMonsters) == 0;
+    public bool IsForResources => (Properties & NoResources) == 0;
+    public bool IsWater => (Properties & (Shallows | OtherShallows)) != 0;
+
     /// <summary>How much anybody climbs or drops in one step, and how much room there has to be over its cell (eKt.bvd and bcb of the client).</summary>
     public const int Climb = 4, Tall = 6;
 
@@ -25,6 +36,29 @@ public readonly record struct Ground(short Altitude, byte Height, bool Hollow, s
         if (!to.Walkable || Math.Abs(to.Altitude - from.Altitude) > Climb && (from.Properties & to.Properties & AnyStep) == 0)
             return false;
         return IsOpen(there, to.Altitude, Math.Max(to.Altitude, from.Altitude) + Tall) && (to.Altitude <= from.Altitude || IsOpen(here, from.Altitude, to.Altitude + Tall));
+    }
+
+    /// <summary>
+    /// Whether the client goes between two floors for the building and the storey each is of: inside and outside only meet
+    /// at a way in (Sr.a of two cells).
+    /// </summary>
+    public static bool AreJoined(Ground one, Ground other)
+    {
+        const int storey = 48, side = 192, wayIn = 64, inside = 128, building = 15, allButBuilding = -208;
+        int here = (sbyte)one.Murmur, there = (sbyte)other.Murmur;
+        if (here == there)
+            return true;
+        if ((here & storey) != (there & storey) && ((here | there) & storey) != storey)
+            return false;
+        if ((here & allButBuilding) == (there & allButBuilding))
+            return true;
+        bool same = (here & building) == (there & building);
+        return ((here & side), (there & side)) switch
+        {
+            (0 or wayIn, 0 or wayIn) => true,
+            (0, _) or (_, 0) or (inside, wayIn) or (wayIn, inside) => false,
+            _ => same,
+        };
     }
 
     /// <summary>Whether nothing solid hangs over a floor lower than some altitude.</summary>

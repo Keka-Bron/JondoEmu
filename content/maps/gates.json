@@ -49,6 +49,15 @@
       "why": "The Giant Kralamoure's lair, [-60,-8] in the Tourbière nauséabonde (dungeon 31). In the game 48 characters stand on the plates of four rooms of Otomai's island ([-52,15], [-49,9], [-56,4], [-55,11]), then one on the plate in front of the lair: «la grille s'ouvre», for about forty minutes (Dofus pour les noobs, dofus-portals). A server of a handful of players never gathers 49, so here the plate in front of the lair opens it alone: a CHOICE, not the game's rule. The plate is cell 376, measured by the player standing on the brown slab. The gate is element 453562, graphic 849, on cell 317: not walkable, and nothing walkable behind it -- it is itself the way in, a passage to the first room in content/interactives/teleports.json, which lets through only while the gate stands open (PlateGates.MayPass). Without this entry it was never declared, so never drawn: the lair looked open and could not be entered. Its opening is announced to the whole server with the client's own «Les portes de l'Antre du Kralamoure Géant se sont ouvertes» (info message type 0, 1479). drawsState false: its element keeps its map drawing, which already looks open; drawn with the open state 1 it stopped being clickable -- the plate opened it and no click came any more --, so the passage itself refuses while it is shut."
     },
     {
+      "map": 82314497,
+      "elements": [463826],
+      "obstacles": [245, 259, 260, 273],
+      "plates": [99],
+      "openSeconds": 60,
+      "drawsState": true,
+      "why": "The Amakna cemetery [10,15], the way into the Skeleton Dungeon (47): «placez votre personnage sur la dalle en haut à gauche, à côté de la tombe», and another slab slides and shows the stairs (Dofus pour les noobs, donjon-des-squelettes.html; its picture marks the slab, which the client draws on cell 99). The slab over the stairs is element 463826, whose drawing 1572 has a shut state 0, an open one 1 and the sound of the stone. One walks down the steps that it uncovers (floor_passages.json), as the guide draws it, and the slab is a way in too (teleports.json), both only while it is open. INFERRED: the cells of the steps, by the drawing, and how long it stays open."
+    },
+    {
       "map": 84410368,
       "elements": [473075],
       "obstacles": [],

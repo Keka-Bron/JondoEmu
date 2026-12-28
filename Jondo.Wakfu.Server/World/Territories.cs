@@ -38,9 +38,9 @@ public sealed class Territories
     /// <summary>All the protectors that stand in some world.</summary>
     public IEnumerable<(long World, Protector Protector)> All => _byWorld.SelectMany(world => world.Select(each => (world.Key, each.Protector)));
 
-    /// <summary>The territories of a world: their protectors, and what of its ground is theirs.</summary>
+    /// <summary>The territories of a world: their protectors, and what of its ground is theirs and players can walk to.</summary>
     public IReadOnlyList<(Protector Protector, IReadOnlyList<Place> Ground)> Of(long world) =>
-        [.. _byWorld[world].Select(each => (each.Protector, (IReadOnlyList<Place>)[.. _maps.BlocksOf(world).Values.Where(block => each.Land.Squares.Contains((SquareOf(block.X), SquareOf(block.Y)))).SelectMany(block => Cells(world, block))]))];
+        [.. _byWorld[world].Select(each => (each.Protector, (IReadOnlyList<Place>)[.. _maps.BlocksOf(world).Values.Where(block => each.Land.Squares.Contains((SquareOf(block.X), SquareOf(block.Y)))).SelectMany(block => Cells(world, block)).Where(_maps.IsReached)]))];
 
     /// <summary>What the client says of the territory of a protector.</summary>
     public Territory LandOf(Protector protector) => _byWorld.SelectMany(world => world).First(each => each.Protector.Id == protector.Id).Land;

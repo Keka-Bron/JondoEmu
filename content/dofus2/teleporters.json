@@ -786,18 +786,18 @@
   },
   {
    "map": 82314497,
-   "element": 463993,
+   "element": 463826,
    "skill": 114,
    "toMap": 87032320,
    "toCell": 330,
-   "why": "The way into the hall of dungeon 47 (Mazmorra de los Esqueletos): both maps have the same coordinates in the 2.07 client, and this is the element there that no other passage uses. INFERRED: the element and the landing."
+   "why": "The way into the hall of dungeon 47 (Mazmorra de los Esqueletos): both maps have the same coordinates in the 2.07 client, and this is the slab over the stairs that go down (463993, that had it before, is a flower that four maps of the cemetery have). In the game a plate by the tomb slides it; here one goes down by clicking it. INFERRED: the landing."
   },
   {
    "map": 87032320,
    "element": 468285,
    "skill": 114,
    "toMap": 82314497,
-   "toCell": 402,
+   "toCell": 272,
    "why": "The way out of the hall of dungeon 47 (Mazmorra de los Esqueletos), back to the door one came in by. INFERRED: the landing."
   },
   {
@@ -805,7 +805,7 @@
    "element": 468286,
    "skill": 114,
    "toMap": 82314497,
-   "toCell": 402,
+   "toCell": 272,
    "why": "The way out of the hall of dungeon 47 (Mazmorra de los Esqueletos), back to the door one came in by. INFERRED: the landing."
   },
   {

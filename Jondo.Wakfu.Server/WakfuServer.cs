@@ -506,6 +506,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal PactHandler Pacts => _pacts;
 
     internal DungeonDoors Doors => _doors;
+    internal Travels Travels => _travels;
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
 
@@ -515,7 +516,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// </summary>
     public void UseClient(string folder)
     {
-        _walks.Maps = new WorldMaps(folder);
+        _walks.Maps = new WorldMaps(folder) { Arrivals = _travels.ArrivalsIn };
         _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);

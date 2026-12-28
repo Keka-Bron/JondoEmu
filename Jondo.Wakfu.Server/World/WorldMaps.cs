@@ -58,14 +58,18 @@ public sealed class WorldMaps(string clientFolder)
     /// <summary>How much somebody climbs or drops in a step.</summary>
     private const int Climb = 2;
 
-    /// <summary>The places one step away, along the four straight ways.</summary>
+    /// <summary>The places one step away, along the four straight ways. Nobody goes into the water from the land.</summary>
     public IEnumerable<(Step Step, Place Place)> Steps(Place from)
     {
+        Ground[] here = [.. At(from.World, from.X, from.Y)];
+        int own = Array.FindIndex(here, ground => ground.Walkable && ground.Altitude == from.Altitude);
         for (byte way = 1; way < 8; way += 2)
         {
             (int dx, int dy) = new Step(way, 0).Way;
-            foreach (Ground ground in At(from.World, from.X + dx, from.Y + dy))
-                if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb)
+            Ground[] there = [.. At(from.World, from.X + dx, from.Y + dy)];
+            foreach (Ground ground in there)
+                if (ground.Walkable && Math.Abs(ground.Altitude - from.Altitude) <= Climb
+                    && (own < 0 || (here[own].IsWater || !ground.IsWater) && Ground.IsStep(here, here[own], there, ground) && Ground.AreJoined(here[own], ground)))
                 {
                     yield return (new Step(way, (sbyte)(ground.Altitude - from.Altitude)),
                         @from with { X = from.X + dx, Y = from.Y + dy, Altitude = ground.Altitude });
@@ -74,8 +78,89 @@ public sealed class WorldMaps(string clientFolder)
         }
     }
 
+    /// <summary>Where players come into a world from others, or from elsewhere in it.</summary>
+    public Func<long, IEnumerable<Place>> Arrivals { get; set; } = _ => [];
+
+    /// <summary>The pieces of ground that nobody can walk to from where players come in, by their floors, with how many each piece has.</summary>
+    private readonly ConcurrentDictionary<long, IReadOnlyDictionary<Place, int>> _apart = new();
+
+    /// <summary>Ours: a piece with fewer floors is no room that a story may take somebody to, but the top of a wall or what is under a stair.</summary>
+    private const int Room = 17;
+
+    /// <summary>Whether players can walk to a place, or swim to it, from where they come into its world.</summary>
+    public bool IsReached(Place place) => !ApartIn(place.World).ContainsKey(place with { Copy = 0 });
+
+    /// <summary>Whether a place is of a piece of ground that is too small to be anywhere, and that nobody gets to.</summary>
+    public bool IsNook(Place place) => ApartIn(place.World).TryGetValue(place with { Copy = 0 }, out int size) && size < Room;
+
+    /// <summary>Whether the maps let monsters stand there.</summary>
+    public bool IsForMonsters(Place place) =>
+        At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude && ground.IsForMonsters);
+
+    /// <summary>Whether it is a place in the water, where somebody could only swim.</summary>
+    public bool IsWater(Place place) =>
+        At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude && ground.IsWater);
+
+    /// <summary>Whether the maps let something grow there, on dry land.</summary>
+    public bool IsForResources(Place place) =>
+        At(place.World, place.X, place.Y).Any(ground => ground.Walkable && ground.Altitude == place.Altitude && ground is { IsForResources: true, IsWater: false });
+
+    private IReadOnlyDictionary<Place, int> ApartIn(long world) => _apart.GetOrAdd(world, FindApart);
+
+    private Dictionary<Place, int> FindApart(long world)
+    {
+        Dictionary<(int X, int Y), Ground[]> floors = [];
+        foreach (MapBlock block in BlocksOf(world).Values)
+            for (int x = block.X; x < block.X + MapBlock.Side; x++)
+                for (int y = block.Y; y < block.Y + MapBlock.Side; y++)
+                    if (block.At(x, y).ToArray() is { Length: > 0 } some)
+                        floors[(x, y)] = some;
+
+        Dictionary<Place, List<Place>> pieces = [];
+        foreach (var ((x, y), some) in floors)
+            foreach (Ground first in some.Where(ground => ground.Walkable))
+            {
+                List<Place> piece = [new Place(world, x, y, first.Altitude)];
+                if (!pieces.TryAdd(piece[0], piece))
+                    continue;
+                for (int at = 0; at < piece.Count; at++)
+                {
+                    Place place = piece[at];
+                    Ground[] here = floors[(place.X, place.Y)];
+                    Ground from = here.First(ground => ground.Walkable && ground.Altitude == place.Altitude);
+                    foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                        if (floors.TryGetValue((place.X + dx, place.Y + dy), out Ground[]? there))
+                            foreach (Ground to in there)
+                                if (Ground.IsStep(here, from, there, to) && Ground.AreJoined(from, to)
+                                    && new Place(world, place.X + dx, place.Y + dy, to.Altitude) is var next && pieces.TryAdd(next, piece))
+                                    piece.Add(next);
+                }
+            }
+
+        const int beside = 3;                            // what brings players may itself be where nobody stands
+        HashSet<List<Place>> reached = [];
+        foreach (Place arrival in Arrivals(world))
+            if (pieces.TryGetValue(arrival with { Copy = 0 }, out List<Place>? own))
+                reached.Add(own);
+            else if (Around(arrival, beside).Select(pieces.GetValueOrDefault).OfType<List<Place>>().MaxBy(piece => piece.Count) is { } near)
+                reached.Add(near);
+        if (reached.Count == 0)                          // nobody says where they come in: any room may be the one
+            reached.UnionWith(pieces.Values.Where(piece => piece.Count >= Room));
+        return pieces.Where(each => !reached.Contains(each.Value)).ToDictionary(each => each.Key, each => each.Value.Count);
+    }
+
+    private IEnumerable<Place> Around(Place middle, int reach)
+    {
+        for (int x = middle.X - reach; x <= middle.X + reach; x++)
+            for (int y = middle.Y - reach; y <= middle.Y + reach; y++)
+                foreach (Ground ground in At(middle.World, x, y))
+                    if (ground.Walkable)
+                        yield return new Place(middle.World, x, y, ground.Altitude);
+    }
+
     /// <summary>The nearest place somebody can stand on around a cell, or null in a world without any.</summary>
-    public Place? Nearest(long world, int x, int y, int reach = 200)
+    /// <param name="fits">What else is asked of it; nothing when it is not said.</param>
+    public Place? Nearest(long world, int x, int y, int reach = 200, Func<Place, bool>? fits = null)
     {
         for (int far = 0; far <= reach; far++)
             for (int dx = -far; dx <= far; dx++)
@@ -84,8 +169,8 @@ public sealed class WorldMaps(string clientFolder)
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != far)
                         continue;
                     foreach (Ground ground in At(world, x + dx, y + dy))
-                        if (ground.Walkable)
-                            return new Place(world, x + dx, y + dy, ground.Altitude);
+                        if (ground.Walkable && new Place(world, x + dx, y + dy, ground.Altitude) is var place && fits?.Invoke(place) != false)
+                            return place;
                 }
 
         return null;

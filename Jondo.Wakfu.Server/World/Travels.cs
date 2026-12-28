@@ -74,6 +74,14 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
                         yield return (element, exit);
     }
 
+    /// <summary>Where players come to in a world: what takes them from place to place, and where each teleporter leaves them.</summary>
+    public IEnumerable<Place> ArrivalsIn(long world) =>
+    [
+        .. scenery.Elements?.Of(world).Values.Where(each => each.Kind is ElementKind.Zaap or ElementKind.ZaapOutOnly or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Phoenix)
+            .Select(each => new Place(world, each.X, each.Y, each.Altitude)) ?? [],
+        .. _teleporters.Values.SelectMany(each => each.Exits).Where(exit => exit.World == world).Select(exit => new Place(world, exit.X, exit.Y, (short)exit.Altitude)),
+    ];
+
     private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {
         TeleporterUseRequest request = TeleporterUseRequest.Read(body);

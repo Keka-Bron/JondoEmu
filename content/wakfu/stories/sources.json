@@ -10,8 +10,8 @@
   "areas": [
     {"name": "Zombowabbit the Putrefied, among its own", "world": 1390, "x": -169, "y": -43, "radius": 14, "groups": 1, "smallest": 2, "biggest": 4, "maxLevel": 163, "leader": 2743, "monsters": [2604, 2606, 2607, 2608]},
     {"name": "Sore'Hooman the Priest of the Flame, among its own", "world": 1123, "x": -32, "y": -1, "radius": 14, "groups": 1, "smallest": 2, "biggest": 4, "maxLevel": 208, "leader": 4330, "monsters": [4324, 4325, 4326]},
-    {"name": "Celestial Gobballs, by the Celestial Sanctuary", "world": 1478, "x": -114, "y": -83, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 73, "monsters": [5891]},
-    {"name": "Celestial Cwabs, by the Celestial Sanctuary", "world": 1478, "x": -114, "y": -83, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 64, "monsters": [5890]},
+    {"name": "Celestial Gobballs, by the Celestial Sanctuary", "world": 1478, "x": -98, "y": -66, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 73, "monsters": [5891]},
+    {"name": "Celestial Cwabs, by the Celestial Sanctuary", "world": 1478, "x": -98, "y": -66, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 64, "monsters": [5890]},
     {"name": "Kraloves, in the depths of the ocean", "world": 1497, "x": -5, "y": 5, "radius": 14, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 55, "monsters": [5889]}
   ],
   "growths": [
