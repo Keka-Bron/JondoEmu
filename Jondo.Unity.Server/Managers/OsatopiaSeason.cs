@@ -377,6 +377,7 @@ internal static class OsatopiaSeason
         40 => (29340, 10),
         41 => (29109, 5),
         42 => (29341, 5),
+        43 => (8815, 10), // Local estimate: smallest fixed purse (1,000 kamas).
         44 => (27093, 5),
         47 => (27100, 25),
         48 => (27094, 5),
@@ -460,7 +461,9 @@ internal static class OsatopiaSeason
                     DatabaseManager.GetItemTemplateType(pair.Key)==226 &&
                     DatabaseManager.GetItemTemplateType(pair.Value.Target)==23) ? id : 0;
                 if (item==0) return 0;
-                // The archived client references box groups 233-235, missing in some builds.
+                if (id==43) return variants.Length!=0 && DatabaseManager.GetItemTemplateType(item)==216 &&
+                    DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item))
+                        .Any(e=>e.EffectId==194 && e.DiceNum==1000 && e.DiceSide==0) ? id : 0;
                 if (id is 37 or 44 or 47 or 48 && LootBoxes.BoxOf(item)==null) return 0;
                 if (id is >=38 and <=42 && !treats.Any(t=>t.Item==item)) return 0;
                 return id;
