@@ -11,11 +11,13 @@ internal sealed class HeroesTestPackage : IDisposable
 
     internal static string Directory => Path.Combine(AppContext.BaseDirectory, "ServerModFixtures");
 
-    internal HeroesTestPackage()
+    internal HeroesTestPackage(string settingsJson = """{"ServerMods":["heroes"]}""")
     {
-        var settings = new ServerSettings { ServerMods = ["heroes"] };
+        var settings = ServerSettings.Read(settingsJson);
         _loader = ServerModLoader.LoadConfigured(Directory, settings, Console.WriteLine, _ => _mod);
     }
+
+    internal ServerModControlRoutes Routes => _loader.ControlRoutes;
 
     internal HeroGroups Groups => _mod.Groups ?? throw new InvalidOperationException("Heroes did not start.");
 

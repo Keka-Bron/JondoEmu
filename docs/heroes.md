@@ -6,7 +6,8 @@ his side and played by hand from his client in their turns. Ankama's Dofus 3 has
 
 The [Heroes server package](server-mod-migration.md#heroes) ships with JondoEmu
 and is selected by default. In the package's settings, `Enabled` defaults to true,
-`MaxHeroes` defaults to 7, and `ReloadMapOnSwitch` defaults to false. The window has
+`MaxHeroes` defaults to 7, and `ReloadMapOnSwitch` and
+[`HeroesSimultaneousHarvesting`](#gathering-in-parallel) default to false. The window has
 eight places including the master. The server advertises the package's client DLL
 while the package is active.
 
@@ -55,6 +56,42 @@ let go and taken back without it being told (held by the Heroes package) --, the
 the other had, and his client is given the party again (`PartyHandler.SwitchedAsync`).
 
 The package moves socketless members through the host’s companion presence service.
+
+## Gathering in parallel
+
+`HeroesSimultaneousHarvesting`, off by default, lets the heroes gather what the master queues by clicking
+several resources. Restart the server after changing it. Off, the routes answer `off`, and the client mod
+neither patches nor asks anything.
+
+**The queue stays the client's** (`ModSources/Heroes/HarvestQueue.cs`). The resource at its head is the
+master's. Twice a second the mod offers what waits behind it to `heroes/harvest`; each free hero takes one
+resource at most, and what a hero takes leaves the queue. The rest waits there, for the master or for the
+next free hero.
+
+**Each hero gathers by the rules a player does** (`HeroGroups.Harvests.cs`, over the host's `IHarvestWorld`).
+The nearest one with the job level goes, on foot, to a free cell in reach. The resource is reserved, takes
+its three seconds, and gives its items, job experience and quest objectives to him alone, in his own
+session. The master's client is sent the walk, the gesture and the resource's state, never the hero's bag.
+Nor is it sent the end of the gesture, which it would take for its own character's. The other players see the
+walk and the resource, not the gesture. A resource whose click a quest, a message or a scripted fight answers
+stays the master's.
+
+A hero sent to a resource does not follow the master's walk. A second and a half after his last one he
+comes back beside him.
+
+| What happens | The heroes' harvests |
+| --- | --- |
+| The master changes map, is changed for a hero, leaves, or enters a fight | All let go, nothing gained, the resources whole again |
+| The hero is let go | His own is let go |
+| The queue is emptied with two resources or more in it | All let go |
+| The queue is emptied with only the master's resource left | Those under way are finished |
+| Another player takes the resource first | That one is dropped |
+
+**A protector** a hero brings out attacks the master, on his client, and the heroes join as in any fight he
+opens. The grade is by the hero's job level.
+
+The queue's names are those of client 3.6.10.x, read in its code; they have not been tried in a running game
+yet. `HeroesMod.December.cs` (3.8.2.5) has no such hook: there the routes answer, and nothing calls them.
 
 ## Making a hero
 
@@ -189,6 +226,8 @@ within the three minutes brings the group back the same way.
 | `POST /api/heroes/portrait` `{ id }` | `{ png }` in base64, or 404 when it cannot be drawn |
 | `POST /api/heroes/autopass` `{ id, on }` | a hero's turns passed on their own, or not |
 | `POST /api/heroes/loot` `{ id }` | the group's items to him; the same one again, back to each his own |
+| `POST /api/heroes/harvest` `{ elements }` | `{ accepted }`, the resources a hero is on; or `off`, `world`, `map`, `fight`. 64 elements at most (`400 elements`) |
+| `POST /api/heroes/harvest/cancel` `{ elements }` | `{ cancelled }`, how many were let go; all of them when none is named |
 
 Every route requires the session's own token (`401 sesion`). Name suggestions, previews and owned
 portraits can be requested without a character in the world. The other routes require an active

@@ -8,7 +8,7 @@ using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Mods;
 
-internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld, IPartyWorld, IMovementWorld, IQuestWorld, ICompanionFightAutomation
+internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld, IPartyWorld, IMovementWorld, IHarvestWorld, IQuestWorld, ICompanionFightAutomation
 {
     public ICharacterSession? FindSelectedSession(long accountId) => ControlApi.InTheWorld(accountId);
 

@@ -66,3 +66,32 @@ public interface IMovementWorld
     Task UpdateAchievementsAsync(ICharacterSession master, ICharacterSession follower);
 }
 
+/// <summary>
+/// Gathering by a character with no client of his own. The host keeps the rules every player gathers by:
+/// the resource's reservation, the job's level, the reach, the duration, and what it all gives.
+/// </summary>
+public interface IHarvestWorld
+{
+    /// <summary>
+    /// The resource of this element of the controller's map, or null when it cannot be gathered now by a
+    /// plain harvest: taken, not a resource, or an element a quest or a scripted fight answers first.
+    /// </summary>
+    HarvestSpot? FindHarvest(ICharacterSession controller, int elementId);
+
+    /// <summary>Whether the character's own job level is enough.</summary>
+    bool CanHarvest(ICharacterSession follower, HarvestSpot spot);
+
+    bool InReach(HarvestSpot spot, int cell);
+
+    /// <summary>
+    /// The follower gathers from where he stands, start to end. Takes the controller's turn itself, at the start
+    /// and at the end, so it must not be called with that turn held. His controller's client sees the gesture;
+    /// the items, the experience and the quests are the follower's alone. A resource's protector attacks the controller.
+    /// </summary>
+    Task<HarvestResult> HarvestAsync(ICharacterSession controller, ICharacterSession follower, int elementId, CancellationToken stop);
+}
+
+public readonly record struct HarvestSpot(long MapId, int ElementId, int CellId);
+
+public enum HarvestResult { Harvested, Unavailable, Cancelled }
+

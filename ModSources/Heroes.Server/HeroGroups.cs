@@ -3,7 +3,7 @@ using Jondo.Unity.ServerMods;
 namespace Heroes.Server;
 
 internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld parties, IMovementWorld movement,
-    IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null)
+    IHarvestWorld harvests, IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null)
     : ICompanionSessionPolicy, IPartyMembershipPolicy, ITradeRoutingPolicy, ICompanionMovement, IQuestSharingPolicy, IDungeonPartyPolicy
 {
     internal sealed class Member(ICharacterSession master, ICharacterSession session) : ICompanion
@@ -274,6 +274,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
     private void Detach(Member hero)
     {
         _transitioning.Add(hero.CharacterId);
+        StopHarvest(hero.CharacterId);
         long masterId = hero.ControllerId;
         _byHero.Remove(hero.CharacterId);
         if (LootTo(masterId) == hero.CharacterId) _lootTo.Remove(masterId);

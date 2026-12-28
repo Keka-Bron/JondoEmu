@@ -54,6 +54,22 @@
           "fr": "Recharger la carte au changement",
           "pt": "Recarregar o mapa ao trocar"
         }
+      },
+      {
+        "key": "HeroesSimultaneousHarvesting",
+        "default": false,
+        "label": {
+          "es": "Recolección simultánea de los héroes",
+          "en": "Heroes harvest simultaneously",
+          "fr": "Récolte simultanée des héros",
+          "pt": "Coleta simultânea dos heróis"
+        },
+        "hint": {
+          "es": "Los héroes disponibles recolectan en paralelo los recursos añadidos a la cola.",
+          "en": "Available heroes gather the queued resources in parallel.",
+          "fr": "Les héros disponibles récoltent en parallèle les ressources ajoutées à la pile.",
+          "pt": "Os heróis disponíveis coletam em paralelo os recursos adicionados à fila."
+        }
       }
     ],
     "activationSetting": "Enabled"

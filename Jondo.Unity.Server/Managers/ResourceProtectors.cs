@@ -43,6 +43,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>One harvest in this many brings one out, before the Almanax.</summary>
         public const int OneIn = 100;
 
+        /// <summary>What decides whether one comes out; a test loads it.</summary>
+        internal static Random Dice { get; set; } = Random.Shared;
+
         private static readonly object _lock = new();
         private static Dictionary<int, int>? _byResource;
 
@@ -75,11 +78,13 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>
         /// After a harvest: maybe its protector, at the job's grade, fighting the gatherer where he
-        /// stands. Called with his session's turn held, as a packet's work is.
+        /// stands. Called with his session's turn held, as a packet's work is. For a character with no
+        /// client of his own, called in his controller's session: the fight is opened there, and the
+        /// companions' policy brings the gatherer in.
         /// </summary>
         public static async Task MayComeOutAsync(NetworkStream stream, int resourceItem, int jobLevel)
         {
-            if (!Comes(jobLevel, Random.Shared)) return;
+            if (!Comes(jobLevel, Dice)) return;
             int protector = ProtectorOf(resourceItem);
             var data = protector == 0 ? null : MobSpawnManager.GetMonsterData(protector);
             if (data == null || data.Grades.Count == 0) return;
