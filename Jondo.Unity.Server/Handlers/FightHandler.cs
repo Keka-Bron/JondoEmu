@@ -5986,6 +5986,12 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             long aQuien = victim?.Id ?? 0;
+            var sharedCasts = Managers.GlobalCasts36.For(fight, spell);
+            if (sharedCasts != null && !sharedCasts.Allowed(fight.RoundNumber, caster.TeamId, spell, aQuien))
+            {
+                Program.LogDebug($"[Fight] Global cast limit reached for spell {spell} on team {caster.TeamId}.");
+                return;
+            }
 
             // What prevents casting it again. None of this existed: any spell could be repeated
             // while action points were left, and 35 of the Cra's 44 have a per-turn cap, 13 a
@@ -6051,7 +6057,7 @@ namespace Jondo.Unity.Server.Handlers
             IEnumerable<SpellEffect> castEffects = tirada ?? (IEnumerable<SpellEffect>)Array.Empty<SpellEffect>();
             if (!await TryPayCastCostAsync(
                     fight, caster, castEffects, cost,
-                    SessionContext.Current.SendAsync))
+                    SessionContext.Current.SendAsync, cell))
             {
                 return;
             }
@@ -6061,6 +6067,7 @@ namespace Jondo.Unity.Server.Handlers
                 caster.CurrentAP += cost;
                 return;
             }
+            sharedCasts?.Record(fight.RoundNumber, caster.TeamId, spell, aQuien);
             caster.LanzadosEsteTurno[spell] = esteTurno + 1;
             // He spent AP (CAP): Rey del Silencio's "792 on A" waits on its bearer doing so.
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
@@ -8681,10 +8688,7 @@ namespace Jondo.Unity.Server.Handlers
         /// spells' MaxStack is zero -- so it lives here with its evidence rather than being
         /// derived from a field that does not exist.
         ///
-        /// What the real server does with the FOURTH cast is NOT this: instead of refusing it, it
-        /// detonates on the spot for the spell's area damage, the same as casting a bomb onto an
-        /// occupied cell. That needs effect 1009 "Activa una bomba", which this engine does not
-        /// implement yet, so for now the cast is refused before it costs anything.
+        /// Since 3.1 the cap only prevents planting, not casting on a target.
         /// </remarks>
         internal const int MaxBombsOnBoard = 3;
 
@@ -8710,7 +8714,8 @@ namespace Jondo.Unity.Server.Handlers
             Fighter caster,
             IEnumerable<SpellEffect> effects,
             int cost,
-            Func<Game.TextInformationEvent, Task> sendAsync)
+            Func<Game.TextInformationEvent, Task> sendAsync,
+            int aimedCell = -1)
         {
             // What this cast is about to put on the board, and what it will cost in capacity.
             // A summon that costs nothing -- every bomb, every beacon -- is not what this check
@@ -8725,19 +8730,19 @@ namespace Jondo.Unity.Server.Handlers
                         string.Equals(trigger, Managers.EffectEngine.AlLanzar,
                                       StringComparison.OrdinalIgnoreCase))) continue;
 
+                // A targeted explosion uses the alternate spell and summons nothing.
+                if (Managers.Bombs.OnTarget(effect.DiceNum) != 0 &&
+                    Managers.EffectEngine.EnLaCasilla(fight, aimedCell) != null) continue;
                 if (EsBomba(effect.DiceNum)) bombIncoming = true;
                 var receta = Managers.Summons.De(effect.DiceNum, 1);
                 incoming += receta?.SummonCost ?? 1;
             }
 
-            // A fourth bomb is refused HERE and not later, so it does not cost the AP of a cast
-            // that puts nothing on the board. This is not what the real server does -- there the
-            // fourth detonates on the spot -- and it stays a refusal only until effect 1009
-            // "Activa una bomba" exists. Silence that also eats 2 AP would be worse than either.
+            // Reject a fourth placement before paying AP.
             if (bombIncoming && ActiveBombCount(fight, caster) >= MaxBombsOnBoard)
             {
                 Program.LogDebug($"[Fight] Fighter {caster.Id} is at {MaxBombsOnBoard} bombs; " +
-                                 "the cast is refused before paying, pending effect 1009.");
+                                 "the placement is refused before paying.");
                 return false;
             }
 
