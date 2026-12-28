@@ -6692,7 +6692,7 @@ namespace Jondo.Unity.Server.Handlers
             => DefeatAsync(stream, fight, victim, killer);
 
         // A scripted instant defeat still runs death triggers, removes summons and updates the turn order.
-        private static async Task DefeatAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
+        internal static async Task DefeatAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
         {
             await InASequenceAsync(fight, killer.Id, async () =>
             {

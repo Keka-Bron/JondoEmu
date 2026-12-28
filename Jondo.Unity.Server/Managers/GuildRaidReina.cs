@@ -254,6 +254,12 @@ namespace Jondo.Unity.Server.Managers
         private static async Task OpenTheJailsAsync(NetworkStream stream, FightInstance fight, Fighter reina)
         {
             if (!_jailPhase.TryRemove(fight.FightId, out _)) return;
+            // Prison summons disappear at release. Leave allies in the central arena
+            // and the Queen's own Floracles alone. A death can also remove its children.
+            var prisoners = fight.Azul.Where(f => f.IsAlive && f.EsInvocado && JailAt(f.CellId) != null).ToList();
+            foreach (var summon in prisoners)
+                if (summon.IsAlive)
+                    await Handlers.FightHandler.DefeatAsync(stream, fight, summon, reina);
             foreach (var player in fight.Azul.Where(f => f.IsAlive && !f.EsInvocado).ToList())
             {
                 var jail = JailAt(player.CellId);

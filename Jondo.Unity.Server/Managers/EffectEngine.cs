@@ -4882,6 +4882,11 @@ namespace Jondo.Unity.Server.Managers
         {
             var named = NamedByTheMask(combate, quienLanza, objetivo, efecto, celdaApuntada, estados, celdas,
                                        soloAlObjetivo, includeDeadTarget, lineFrom);
+            // Even map-wide effects such as Diffraction stay in the caster's jail.
+            // The central scene still needs to run its staging scripts.
+            if (GuildRaidReina.InJailPhase(combate) && quienLanza != null &&
+                GuildRaidReina.JailAt(quienLanza.CellId) is { } jail)
+                named = named.Where(f => f == null || jail.Cells.Contains(f.CellId));
             int spell = _spellOfTheRows;
             return spell == 0 ? named
                 : named.Where(f => f == null || (!f.SpellImmunities.Contains(spell) && !ImmuneToTheSpell(f, spell, combate.RoundNumber)));
