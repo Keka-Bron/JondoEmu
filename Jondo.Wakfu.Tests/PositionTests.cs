@@ -41,6 +41,19 @@ public sealed class PositionTests
         Assert.True(fight.Cast(me, Spell(Hit), enemy.Cell));
     }
 
+    [Theory]
+    [InlineData(FightProperty.Lame, 1, 1)]              // 3 points are only enough for one step
+    [InlineData(FightProperty.GreatStrides, 6, 0)]
+    public void Walking_costs_the_lame_twice_and_great_strides_half(int property, int steps, int left)
+    {
+        var (fight, me, ally, enemy) = Party();
+        enemy.Cell = new Cell(11, 0, 0);
+        ally.Cell = new Cell(10, 0, 0);
+        Give(me, property);
+        Assert.True(fight.Walk(me, [me.Cell, .. Enumerable.Range(0, 6).Select(x => new Cell(x, 1, 0))]));
+        Assert.Equal((steps, left), (me.Cell.X + me.Cell.Y, me.MovementPoints));
+    }
+
     [Fact]
     public void A_revealed_opponent_locks_again_and_a_departed_one_does_not_block_sight()
     {

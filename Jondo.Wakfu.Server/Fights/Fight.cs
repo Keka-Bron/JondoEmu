@@ -599,7 +599,7 @@ public sealed partial class Fight
             return 1;
         }
         List<Cell> done = [fighter.Cell];
-        int lostAction = 0, lostMovement = 0;
+        int lostAction = 0, lostMovement = 0, reach = fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
         if (byGate)
@@ -609,11 +609,11 @@ public sealed partial class Fight
         {
             Cell next = way[i];
             (int action, int movement) = LossAt(fighter, done[^1]);
-            if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + done.Count > fighter.MovementPoints)
+            if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + done.Count > reach)
                 break;
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
             done.Add(next);
-            if (i + 1 < way.Count && lostMovement + done.Count <= fighter.MovementPoints
+            if (i + 1 < way.Count && lostMovement + done.Count <= reach
                 && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && HasRoom(fighter, way[i + 1]))
             {
                 crossing = true;
@@ -623,14 +623,15 @@ public sealed partial class Fight
 
         if (done.Count < 2)
             return 0;
-        fighter.MovementPoints -= done.Count - 1 + lostMovement;
+        int spent = byGate ? 1 : fighter.CostOf(done.Count - 1 + lostMovement);
+        fighter.MovementPoints -= spent;
         fighter.ActionPoints -= lostAction;
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         if (!byGate)
             fighter.Direction = Towards(done[^2], done[^1]);
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : FighterMove.Walking });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, done.Count - 1 + lostMovement, 0));
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
         // A displacement during payment has already resolved its own landing.
@@ -640,7 +641,7 @@ public sealed partial class Fight
         {
             var loss = LossAt(fighter, fighter.Cell);
             interrupted = fighter.Has(FightProperty.DoesNotMove) || fighter.ActionPoints < loss.Action
-                || fighter.MovementPoints <= loss.Movement || !HasRoom(fighter, way[start + done.Count]);
+                || fighter.Reach <= loss.Movement || !HasRoom(fighter, way[start + done.Count]);
             if (interrupted)
                 StoppedAtCrossing(fighter, before);
         }

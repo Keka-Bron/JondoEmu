@@ -134,6 +134,9 @@ public static class FightProperty
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
         DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
 
+    /// <summary>Walking costs it twice as much, or half as much.</summary>
+    public const int Lame = 35, GreatStrides = 36;
+
     public const int CanBeCaptured = 40, CannotBeCaptured = 28;
 
     /// <summary>For stopping those who go away, and for being seen.</summary>
@@ -160,6 +163,16 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int Direction { get; set; }
 
     public int Radius => Who.Radius;
+
+    /// <summary>How many steps it can pay for (dbZ.ffV of the client).</summary>
+    public int Reach => MovementPoints * (Has(FightProperty.GreatStrides) ? 2 : 1) / (Has(FightProperty.Lame) ? 2 : 1);
+
+    /// <summary>What some steps cost it.</summary>
+    public int CostOf(int steps)
+    {
+        int cost = steps * (Has(FightProperty.Lame) ? 2 : 1);
+        return Has(FightProperty.GreatStrides) ? (cost + 1) / 2 : cost;
+    }
 
     /// <summary>Whether its body is on a cell.</summary>
     public bool Covers(Cell at) => Covers(at.X, at.Y);
