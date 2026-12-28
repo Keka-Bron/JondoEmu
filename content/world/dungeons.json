@@ -34,6 +34,8 @@
     "out with one log line (206-225, La Source's 208-225 among them, exist from client 3.8 on; a 3.6 catalogue ends at 205)."
   ],
   "_overrides": {
+    "96": {"empty": [182456320], "bosses": [1195], "why": "DPLN L’ascension de Qu’Tan. Two groups then Qu’Tan. Exit 182456320 is reserved for the pact dialogue with NPC 3225."},
+    "105": {"empty": [181670912], "why": "DPLN Chapiteau des Magik Riktus. Exit 181670912 follows the boss, as recorded in dungeon_exits.json. Do not populate it with another group."},
     "121": {"empty": [204472320, 204473344, 204474368, 204475392], "why": "DPLN «Tempête de l’Eliocalypse». The four historical scenes are traversed by talking to Martalo. Only the Flood contains a fight."},
     "46": {
       "rooms": [107481088, 107482112, 107483136, 107484160, 107485184],
