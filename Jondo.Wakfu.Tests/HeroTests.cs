@@ -107,6 +107,33 @@ public sealed class HeroTests : IAsyncLifetime
         Assert.False(_store.Storage.Quests.Of(absent).Started.ContainsKey(contract));
     }
 
+    [Theory]
+    [InlineData(24104, 592, -63, 106, 4252)]
+    [InlineData(24113, 598, -63, 111, 4254)]
+    [InlineData(24114, 590, -56, 114, 4256)]
+    public async Task Guarded_shipments_require_winning_the_ambush(long element, short action, int x, int y, int goal)
+    {
+        if (MapTests.Client is null)
+            return;
+        var leader = _store.Of(Player).Single(c => c.Id == _first);
+        _store.Save(leader with { Place = new Place(527, x, y + 1, 0) });
+        long[] team = [_first, _hero];
+        foreach (long id in team)
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [2146] = 1 }, Finished = { [2143] = 1, [2144] = 1 } });
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(element).Short(action).Short(0).ToArray());
+        var animation = await client.WaitForAsync("ElementScript");
+        Assert.Equal(element, animation.Long());
+        await client.WaitForAsync("FightCreationEnd");
+        var owner = Of(Player);
+        var outcome = _server.Parts.Fights.Of(owner)!.Against!.After!;
+        Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
+        await outcome(owner, false);
+        Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
+        await outcome(owner, true);
+        Assert.All(team, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
+    }
+
     [Fact]
     public async Task Inspecting_a_guard_post_shows_one_bubble_and_rewards_each_eligible_hero_once()
     {

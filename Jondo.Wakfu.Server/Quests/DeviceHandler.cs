@@ -28,6 +28,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>Those that work by themselves; false for all the others.</summary>
     public Func<WakfuConnection, WorldElement, int, Task<bool>> Machines { get; set; } = (_, _, _) => Task.FromResult(false);
 
+    internal Func<WakfuConnection, IReadOnlyList<int>, Fights.Ordeal, Func<WakfuConnection, bool, Task>, Task> MeetAsync { get; set; }
+        = (_, _, _, _) => Task.CompletedTask;
+
     public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -124,6 +127,16 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         // A shared action has one visual effect and one price. Evaluate the quest
         // conditions separately, including the case where the leader inspected it earlier.
         var steps = chosen.Steps.Where(step => questions.Holds(step.When)).ToList();
+        // In Retour à l'envoyeur the pickup animation and the ambush have
+        // the same objective. Only the outcome of the latter awards it.
+        if (steps.FirstOrDefault(step => Bandit(step) != 0) is { } ambush)
+        {
+            foreach (var animation in steps.Where(step => step.Effect == ActivableEffect.Script))
+                await client.SendAsync(new ElementScript(elementId, animation.Id, character.Id));
+            await MeetAsync(client, [Bandit(ambush)], default, (fighter, won) =>
+                won ? quests.WithHeroesAsync(fighter, member => quests.DoneAsync(member, ambush.Goals)) : Task.CompletedTask);
+            return action;
+        }
         var followers = !action.TakesItem && action.Kamas == 0 && action.Item == 0
             ? quests.Followers(client).ToList() : [];
         foreach (ActivableStep step in steps)
@@ -140,6 +153,16 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         return action;
     }
 
+    // The scenario numbers identify the three guarded shipments. The
+    // individual bandits are drawn from the local Astrub contract family.
+    internal static int Bandit(ActivableStep step) => step.Effect == ActivableEffect.Scenario ? step.Parameters switch
+    {
+        ["1749"] => 3285,
+        ["1751"] => 3286,
+        ["1753"] => 3287,
+        _ => 0
+    } : 0;
+
     // These scripts show the negative response, whose inverted criterion also
     // mentions the objective. It must never count as a successful inspection.
     private static bool IsInspectionFallback(int id) => id is >= 2638 and <= 2641;
@@ -150,6 +173,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         switch (step.Effect)
         {
             case ActivableEffect.Script:
+                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566)
+                    await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
                 if (step.Id is 467 or 470 or 471 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
