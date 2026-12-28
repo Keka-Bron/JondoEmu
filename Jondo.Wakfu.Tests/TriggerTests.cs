@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.World;
 using Xunit;
 using static Jondo.Wakfu.Tests.SpellRunTests;
 
