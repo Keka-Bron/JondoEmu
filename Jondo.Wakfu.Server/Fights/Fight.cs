@@ -934,11 +934,7 @@ public sealed partial class Fight
     {
         _between = true;
         if (!HaveAllShown())
-            AfterAsync(ShowTime, () =>
-            {
-                _toShow.Clear();
-                NextTurn();
-            });
+            AfterAsync(ShowTime, _toShow.Clear);         // whoever is still falling is waited for all the same
     }
 
     private bool HaveAllShown() => PlayersOf().All(player => _absent.ContainsKey(player) || _toShow.GetValueOrDefault(player) <= 0);
@@ -967,7 +963,14 @@ public sealed partial class Fight
     private async Task BuryAsync()
     {
         await Task.Delay(Burying, _clock);
-        await DoAsync(() => _burying = false);
+        await DoAsync(() =>
+        {
+            _burying = false;
+            // A client may go on counting the fallen one in, above all with several of its own fighters. This makes it take the order
+            // as it is, and drop whatever it had not shown yet, before the next turn is told.
+            if (_between && _phase == FightPhase.Going)
+                Tell(new FightTimelineNow(Id, Now()));
+        });
     }
 
     /// <summary>The client of a player has shown the end of a turn.</summary>

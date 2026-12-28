@@ -61,13 +61,47 @@ public sealed class PhaseEncounterTests
         told.Clear();
         await PassAsync(fight, client);
         Assert.Equal(falls, !told.OfType<FighterTurnReady>().Any());
+        Assert.Empty(told.OfType<FightTimelineNow>());
         if (falls)
+        {
             await clock.UntilAsync(Task.Run(async () =>
             {
                 while (!told.ToArray().OfType<FighterTurnReady>().Any())
                     await Task.Delay(10);
                 return true;
             }), TimeSpan.FromSeconds(1));
+            FightTimelineNow refresh = Assert.Single(told.OfType<FightTimelineNow>());
+            Assert.True(refresh.Timeline.Between);
+            Assert.Equal(0, refresh.Timeline.TurnEnds);
+            Assert.DoesNotContain(refresh.Timeline.Order, entry => entry.Id == fight.Fighters[^1].Id);
+            Assert.True(told.IndexOf(refresh) < told.FindIndex(message => message is FighterTurnReady), string.Join(", ", told.Select(x => x.GetType().Name)));
+        }
+    }
+
+    [Fact]
+    public async Task A_client_that_never_shows_the_turn_does_not_hurry_whoever_is_falling()
+    {
+        using var peer = new TcpClient();
+        using var socket = await ConnectAsync(peer);
+        var client = new WakfuConnection(socket, ProtocolProfile.For("1.94.3"));
+        var (_, monster, _, player) = Party();
+        var foe = monster.Who with { MovementPoints = 0 };
+        var clock = new HandClock();
+        List<IToClient> told = [];
+        var fight = new Fight(1, new Arena(player.Who.Place, null), [player.Who with { Client = client, Initiative = 100 }],
+            [foe, foe with { Id = foe.Id - 1 }], clock, _ => Task.CompletedTask) { Overheard = told.Add, Burying = TimeSpan.FromSeconds(1) };
+        await fight.StartAsync();
+        await fight.ReadyAsync(client, true);
+        fight.Kill(fight.Fighters[0], fight.Fighters[^1], Does(EffectAction.KnockOut, Enemy));
+        told.Clear();
+        await fight.PassAsync(client);                   // and it never says that it has shown it
+        await clock.UntilAsync(Task.Run(async () =>
+        {
+            while (!told.ToArray().OfType<FighterTurnReady>().Any())
+                await Task.Delay(10);
+            return true;
+        }), TimeSpan.FromSeconds(1));
+        Assert.InRange(told.FindIndex(message => message is FightTimelineNow), 0, told.FindIndex(message => message is FighterTurnReady));
     }
 
     [Theory]

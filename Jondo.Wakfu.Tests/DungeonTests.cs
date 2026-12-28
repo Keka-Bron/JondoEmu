@@ -168,6 +168,41 @@ public sealed class DungeonTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Tofuhouse_opens_each_gate_in_order_and_only_the_boss_releases_the_exit()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, 1087, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        Place place = side.Character!.Place;
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        DungeonPlan plan = monsters.Dungeons!.PlanOf(place.World)!;
+        var elements = new WorldElements(folder).Of(place.World);
+        void Check(bool first, bool second, bool exit)
+        {
+            void Gate(long id, bool open)
+            {
+                ElementState state = Assert.IsType<ElementState>(_server.Doors.StateOf(place, elements[id]));
+                Assert.Equal(!open, state.Blocks);
+                Assert.Equal(!open, state.Visible);
+                Assert.False(state.Usable);
+            }
+            Gate(26874, first);
+            Gate(26875, second);
+            Assert.Equal(exit, _server.Doors.Lets(side, elements[26872]));
+        }
+        Task ClearAsync(int room) => monsters.BeatenAsync(monsters.With(place).Single(group => plan.RoomOf(group.Middle) == room));
+
+        Check(false, false, false);
+        await ClearAsync(plan.Entrances.Single());
+        Check(true, false, false);
+        await ClearAsync(plan.GatesOf(26875).First().From);
+        Check(true, true, false);
+        await ClearAsync(plan.Last);
+        Check(true, true, true);
+    }
+
+    [Fact]
     public async Task Who_leaves_a_dungeon_by_its_door_finds_it_new_and_who_was_cut_off_finds_it_as_it_was()
     {
         if (MapTests.Client is not { } folder)

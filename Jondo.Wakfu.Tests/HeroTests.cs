@@ -187,6 +187,78 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Astrub_croupier_uses_only_the_selected_active_heros_tokens_and_bag()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int tokens = 12686, feather = 12827, exchange = 10176;
+        const long element = 34600;
+        int machine = int.Parse(new Server.Data.WorldElements(folder).Of(527)[element].Parameter);
+        var here = new Place(527, 0, 27, 0);
+        _store.Save(_store.Of(Player).Single(c => c.Id == _first) with { Place = here });
+        long absent = Keep(Player, "Reselda", 8, 100_000, here);
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var hero = Assert.Single(_server.Parts.Quests.HeroesOf(owner));
+        var inactive = _store.Of(Player).Single(c => c.Id == absent);
+        foreach (var character in new[] { owner.Character!, hero, inactive, _store.Of(Neighbour).Single() })
+        {
+            (character.Id == _first ? owner.Belongings! : _server.Items.Of(character)!).Add(tokens, 31, out int left);
+            Assert.Equal(0, left);
+        }
+
+        async Task BuyAsync(long id)
+        {
+            await client.SayAsync("MachineExchangeRequest", WorldChannel,
+                new WireWriter().Int(machine).Long(element).Int(exchange).Short(1).Long(id).ToArray());
+            await SettleAsync(client);
+        }
+
+        await BuyAsync(absent);
+        await BuyAsync(_other);
+        await BuyAsync(_hero);
+        await BuyAsync(_hero); // the remaining tokens cannot come from the leader
+        foreach (var character in new[] { owner.Character!, hero, inactive, _store.Of(Neighbour).Single() })
+        {
+            var bag = _server.Items.Of(character)!;
+            Assert.Equal(character.Id == _hero ? 1 : 31, bag.Count(tokens));
+            Assert.Equal(character.Id == _hero ? 1 : 0, bag.Count(feather));
+        }
+    }
+
+    [Fact]
+    public async Task Airynas_pupil_fights_alone_but_the_party_learns_together()
+    {
+        if (MapTests.Client is null)
+            return;
+        long[] team = [_first, _hero];
+        foreach (long id in team)
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(1388, 3, -17, 0) });
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var deeds = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds;
+        var residents = _server.Parts.Residents;
+        await residents.DoAsync(owner, deeds[13258]);
+        foreach (long id in team)
+            Assert.Contains(5143, _store.Storage.Quests.Of(id).Started.Keys);
+        await residents.DoAsync(owner, deeds[13322]);
+        await client.WaitForAsync("FightCreationEnd");
+        var fight = _server.Parts.Fights.Of(owner)!;
+        Assert.Equal(_first, Assert.Single(fight.Fighters, f => f.Team == 0).Id);
+        var outcome = fight.Against!.After!;
+        await outcome(owner, false);
+        foreach (long id in team)
+            Assert.DoesNotContain(10574, _store.Storage.Quests.Of(id).Goals);
+        await outcome(owner, true);
+        foreach (long id in team)
+            Assert.Contains(10574, _store.Storage.Quests.Of(id).Goals);
+        foreach (int reply in Enumerable.Range(13323, 6))
+            await residents.DoAsync(owner, deeds[reply].Won!, afterFight: true);
+        foreach (long id in team)
+            Assert.Contains(5143, _store.Storage.Quests.Of(id).Finished.Keys);
+    }
+
+    [Fact]
     public async Task Disciple_remembers_prior_boss_kills_without_replaying_loot_or_crediting_the_daily_hunt()
     {
         if (MapTests.Client is null)
