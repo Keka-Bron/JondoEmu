@@ -65,6 +65,16 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
     /// <summary>Whether somebody can go through a teleporter: those that lead on wait for their room.</summary>
     public bool Lets(WakfuConnection client, WorldElement element) => client.Character is not { } character || StateOf(character.Place, element) is not { Usable: false };
 
+    /// <summary>A group may be in sight across a locked gate. Use its assigned room even if a monster has wandered.</summary>
+    public bool CanFight(MonsterGroup group)
+    {
+        Place place = group.Middle;
+        if (group.Area is not { Dungeon: > 0, Passing: false } area || place.Copy == 0 || Dungeons?.PlanOf(place.World) is not { } plan)
+            return true;
+        lock (_gate)
+            return plan.Open(StayOf(place).Beaten).Rooms.Contains(area.Room);
+    }
+
     /// <summary>Whether a walk stays where its player may be: it goes over nothing that is shut, nor into a room not yet open.</summary>
     public bool Lets(WakfuConnection client, IReadOnlyList<Place> cells)
     {

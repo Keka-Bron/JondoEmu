@@ -174,6 +174,30 @@ public sealed partial class Scenery
         return result;
     }
 
+    /// <summary>
+    /// The cells that something takes up where a player is: the client lets nobody into the cell of a thing that blocks and is
+    /// seen (Rj.bdN), such as a statue or a board, and in a fight it draws it as shut.
+    /// </summary>
+    internal IEnumerable<Cell> TakenUp(WakfuConnection client, Place place)
+    {
+        if (Elements is not { } elements)
+            yield break;
+        foreach (WorldElement element in elements.Of(place.World).Values)
+        {
+            if (!Touch(SquareOf(element.X, element.Y), SquareOf(place)))
+                continue;
+            ElementState? told = Controls(place.World, element.Id)
+                ? _stages[place.World].First(rule => rule.Element == element.Id) is { Trap: null } rule && Holds(client, rule.When) ? StateOf(element, place.Copy) : null
+                : Gated(place, element) is { } gate ? gate with { Visible = gate.Visible || Reveals(client, element.Id) }
+                : element.FromTheClient ? AsMade(element) with { Visible = element.Visible }
+                : IsShown(element) || Reveals(client, element.Id) ? StateOf(element, place.Copy) : null;
+            // Two kinds have it their own way, whatever their map says (bEQ and bEF).
+            bool blocks = element.Kind is not ElementKind.MarketBoard && (element.Kind is ElementKind.GameCollection || told?.Blocks == true);
+            if (blocks && told is { Visible: true })
+                yield return new Cell(element.X, element.Y, element.Altitude);
+        }
+    }
+
     internal async Task RefreshAsync(WakfuConnection client)
     {
         if (!_views.TryGetValue(client, out var view) || !_stages.Contains(view.World))

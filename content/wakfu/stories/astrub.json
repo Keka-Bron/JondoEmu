@@ -1,6 +1,7 @@
 {
   "about": "Ours: Astrub: the craftsmen's taxes, the nations' guards, the Astrub Knight and the prologue's goals.",
   "npcs": [
+    {"name": "Père Lachaise", "kind": 4067, "world": 527, "x": 40, "y": 86, "altitude": 4, "direction": 3, "dialog": 3617},
     {"name": "Ancestor Maui", "kind": 4057, "world": 527, "x": -144, "y": 9, "altitude": 3, "direction": 3, "dialog": 3637},
     {"name": "E.Z. Yeast", "kind": 2775, "world": 527, "x": 25, "y": -34, "altitude": 4, "direction": 3, "dialog": 2297},
     {"name": "N.D. Hammersmith", "kind": 2776, "world": 527, "x": 4, "y": 50, "altitude": 0, "direction": 3, "dialog": 2299},
@@ -13,6 +14,7 @@
     {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 2772, "dialogs": [], "says": [{"dialog": 2136, "when": "IsAchievementActive(1726) or IsAchievementRunning(5568)"}]}
   ],
   "replies": {
+    "15263": 7151,
     "6833": 2817,
     "6834": 2818,
     "6836": 2819,

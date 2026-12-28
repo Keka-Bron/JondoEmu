@@ -54,7 +54,9 @@ public sealed class MonsterTests
             Assert.All(area.Monsters, id =>
             {
                 Monster kind = kinds[id];
-                Assert.True(kind.CanBeAttacked && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
+                // In a story room some are fought by an action of theirs, and not by a click.
+                bool fought = kind.CanBeAttacked || area is { Staged: true, World: 889 } && kind.Actions.Any(action => action.Kind == 1);
+                Assert.True(fought && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
             });
             Assert.True(area.Name.Contains(": ") || told.Contains(area.Name) // what a quest asks for may be harmless
                 || area.Monsters.All(id => spells.OfMonster(kinds[id], kinds[id].MinLevel).Any(spell => spell is { Hurts: true } and ({ Cost: > 0 } or { PerTurn: > 0 }))), $"{area.Name} has somebody who cannot hurt");

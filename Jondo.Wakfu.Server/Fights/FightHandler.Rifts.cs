@@ -47,7 +47,7 @@ public sealed partial class FightHandler
         foreach (WakfuConnection each in PartyOf(client).OrderByDescending(each => each == client))
             if (!IsFighting(each) && !IsDead(each) && each.Character is { } who && who.Place.IsWith(character.Place) && side.Count < MostInRift)
                 side.AddRange(new[] { challengers.Of(who, each, each.Builds) }.Concat(FollowersOf(each)).Take(MostInRift - side.Count));
-        var arena = new Arena(character.Place, walks.Maps);
+        var arena = new Arena(character.Place, walks.Maps, taken: walks.TakenUp(client, character.Place)) { Rooms = walks.Rooms };
         if (side.Count == 0 || arena.Count < LeastGround)
             return false;
         int level = side.Max(each => each.Level);

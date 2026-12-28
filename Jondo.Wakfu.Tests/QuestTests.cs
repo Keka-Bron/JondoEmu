@@ -195,6 +195,52 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Crypt_exploration_requires_three_encounters_and_opens_the_shortcut_last()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(889, 0, 14, 0)) { Experience = Level10 } };
+        var book = Book(folder);
+        Assert.DoesNotContain(4280, book.ByUse[19411]);
+        var log = new QuestLog();
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string folderOfStories = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(folderOfStories);
+        var rooms = MonsterArea.Load(folderOfStories).Where(area => area.World == 889).ToList();
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+        Assert.False(scenery.Allows(client, 527, 19411));
+        log.Finished[2160] = 1;
+        log.Started[2161] = 1;
+        Assert.True(scenery.Allows(client, 527, 19411));
+        foreach (var (stage, enemy) in new[] { (0, 3252), (1, 3250), (2, 3511) })
+        {
+            Assert.Equal(3 - stage, scenery.Barriers(client, 889)!.Count);
+            Assert.True(scenery.Allows(client, 889, 23602));
+            var area = Assert.Single(rooms, room => questions.Holds(room.When));
+            Assert.Contains(enemy, area.Monsters);
+            var feat = Assert.Single(people.Feats, f => f.World == 889 && questions.Holds(f.When));
+            Assert.Contains(enemy, feat.Monsters);
+            if (stage < 2)
+            {
+                Assert.Empty(feat.Deed.Goals);
+                log.Variables["astrubCrypt"] = feat.Deed.Notes["astrubCrypt"];
+            }
+            else
+                Assert.True(log.Goals.Add(Assert.Single(feat.Deed.Goals)));
+        }
+        Assert.Contains(4280, log.Goals);
+        Assert.Null(scenery.Barriers(client, 889));
+        Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
+    }
+
+    [Fact]
     public async Task Temple_gates_keep_the_keys_in_order_and_prevent_pushback_through_closed_doors()
     {
         if (MapTests.Client is not { } folder)

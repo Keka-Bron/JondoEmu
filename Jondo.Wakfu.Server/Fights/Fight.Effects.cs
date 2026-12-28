@@ -73,7 +73,7 @@ public sealed partial class Fight
 
     internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
-        if (!target.Alive || amount <= 0)
+        if (!target.Alive || amount <= 0 || IsCryptGuardian(target))
             return 0;
         // A death reaction may cause another blow before this one returns.
         hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
@@ -91,7 +91,7 @@ public sealed partial class Fight
     /// <param name="quiet">Whether nothing that waits for somebody to be knocked out hears of it.</param>
     internal void Kill(Fighter caster, Fighter target, SpellEffect effect, bool quiet = false)
     {
-        if (!target.Alive)
+        if (!target.Alive || IsCryptGuardian(target))
             return;
         target.Fall();
         Show(caster, target, effect, 0);

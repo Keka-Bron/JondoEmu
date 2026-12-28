@@ -399,7 +399,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await battles.DidAsync(client, element, action);
         };
         _fights.MayAttack = (one, other) => battles.IsIn(one) ? battles.MayAttack(one, other) : _pacts.MayAttack(one, other);
-        _fights.MayHunt = battles.MayHunt;
+        _fights.MayHunt = (client, group) => battles.MayHunt(client, group) && doors.CanFight(group);
         _fights.Fought = async (id, winners, losers) =>
         {
             if (!await battles.FoughtAsync(winners, losers))
@@ -516,6 +516,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     public void UseClient(string folder)
     {
         _walks.Maps = new WorldMaps(folder);
+        _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
         _residents.UseClient(folder);
@@ -533,13 +534,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
+        // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.
+        _walks.Growing = place => fields.In(place).Where(each => each.Kind.Blocks).Select(each => (each.Place.X, each.Place.Y));
         _crafts.Collected = async (client, resource) =>
         {
             await _challenges.CollectedAsync(client, resource);
             await _battles.CollectedAsync(client, resource);
             await _lands.CollectAsync(client, resource);
         };
-        _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action);
+        _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action)
+            || await _fights.TryCryptAttackAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;

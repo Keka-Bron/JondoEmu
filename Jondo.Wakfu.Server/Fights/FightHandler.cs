@@ -282,6 +282,16 @@ public sealed partial class FightHandler(
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
         _fights.TryGetValue(client, out Fight? fight) ? what(fight) : Task.CompletedTask;
 
+    // The scythe and the summoner use a scenario action instead of FightAttackRequest.
+    internal async Task<bool> TryCryptAttackAsync(WakfuConnection client, long target, long action)
+    {
+        if (client.Character?.Place.World != 889 || population.Monsters?.OfActor(target) is not { Area: { World: 889, Staged: true } } group
+            || !group.Monsters.Any(m => m.Id == target && m.Kind.Actions.Any(a => a.Id == action && a.Kind == 1)))
+            return false;
+        await AttackAsync(client, target);
+        return true;
+    }
+
     internal async Task AttackAsync(WakfuConnection client, long target)
     {
         if (client.Character is not { } character || IsFighting(client) || IsDead(client)
@@ -326,10 +336,12 @@ public sealed partial class FightHandler(
         IReadOnlyList<IReadOnlyList<int>>? starts = group.Ordeal.Starts is { Count: > 0 } told ? told : null;
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
-        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut)
-            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut), Arena.Between(attacked.Place, character.Place, walks.Maps, shut) }.MaxBy(each => each.Count)!;
+        Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken)
+            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
+        arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
-        if (walks.Barriers(client, character.Place.World) is not null && (arena.At(character.Place.X, character.Place.Y) is null || arena.At(attacked.Place.X, attacked.Place.Y) is null))
+        if (walks.Barriers(client, character.Place.World) is not null && !(arena.Holds(character.Place) && arena.Holds(attacked.Place)))
             return;
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
@@ -339,7 +351,7 @@ public sealed partial class FightHandler(
 
         // In a room whose cells of the game are known the fight is on the ground around them.
         Placement? placement = null;
-        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut) is { } own && own.At(character.Place.X, character.Place.Y) is not null)
+        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut, taken) is { } own && own.Holds(character.Place))
             (arena, placement) = (own, known);
         if (!monsters.Take(group))
             return;
@@ -552,7 +564,9 @@ public sealed partial class FightHandler(
             return;
         }
 
-        Arena arena = new Arena[] { new(one.Place, walks.Maps), new(other.Place, walks.Maps) }.MaxBy(each => each.Count)!;
+        Func<Cell, bool> taken = walks.TakenUp(first, one.Place);
+        Arena arena = new Arena[] { new(one.Place, walks.Maps, taken: taken), new(other.Place, walks.Maps, taken: taken) }.MaxBy(each => each.Count)!;
+        arena.Rooms = walks.Rooms;
         if (arena.Count < LeastGround)
         {
             await Population.TellAsync([(first, new DuelAnswer(DuelAnswer.NoGround)), (second, new DuelAnswer(DuelAnswer.NoGround))]);

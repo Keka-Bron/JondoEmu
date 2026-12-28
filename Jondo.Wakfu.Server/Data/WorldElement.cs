@@ -38,6 +38,7 @@ public enum ElementKind : short
     GuildChest = 60,
     GuildLadder = 61,
     RewardDisplay = 63,
+    GameCollection = 69,
     ZaapOutOnly = 70,
     NationBoard = 75,
     ArtisansBook = 80,

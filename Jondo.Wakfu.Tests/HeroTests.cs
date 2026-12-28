@@ -186,6 +186,57 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(ready, _store.Storage.Quests.Of(_hero).Started.ContainsKey(2687));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Lachaise_requires_acceptance_and_a_report_from_the_party(bool returning)
+    {
+        if (MapTests.Client is null)
+            return;
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 527 && pair.Item.Kind == 4067);
+        long[] party = [_first, _hero];
+        foreach (long id in party)
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(527, 41, 87, 4),
+                Experience = Server.Data.Experience.Of(42) });
+            if (returning)
+                _store.Storage.Quests.Save(id, new QuestLog { Started = { [2161] = 1 }, Finished = { [2160] = 1 },
+                    Goals = { 4280 } });
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+        Assert.Equal(3617, (await client.WaitForAsync("DialogOpen")).Int());
+        await Reply(3617, returning ? 15264 : 15263);
+        Assert.Equal(returning ? 7153 : 7151, (await client.WaitForAsync("DialogStep")).Int());
+        if (!returning)
+        {
+            await Reply(7151, 15261);
+            Assert.Equal(7152, (await client.WaitForAsync("DialogStep")).Int());
+        }
+        await SettleAsync(client);
+        foreach (long id in party)
+        {
+            var log = _store.Storage.Quests.Of(id);
+            Assert.DoesNotContain(2161, log.Finished.Keys);
+            if (!returning)
+                Assert.DoesNotContain(2160, log.Started.Keys);
+        }
+        await Reply(returning ? 7153 : 7152, returning ? 15265 : 15262);
+        await SettleAsync(client);
+        foreach (long id in party)
+        {
+            var log = _store.Storage.Quests.Of(id);
+            if (returning)
+                Assert.Contains(2161, log.Finished.Keys);
+            else
+                Assert.Contains(2160, log.Started.Keys);
+        }
+
+        async Task Reply(int dialog, int reply) =>
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+    }
+
     [Fact]
     public async Task Astrub_croupier_uses_only_the_selected_active_heros_tokens_and_bag()
     {
