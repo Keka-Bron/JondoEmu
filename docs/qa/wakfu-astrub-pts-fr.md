@@ -76,6 +76,20 @@ Rejouer les trois salles en groupe sur une copie de la sauvegarde précédant l'
 - Éliminer plusieurs ennemis dans un même tour, puis lancer un sort avec le héros suivant. Contrôler que le client ne demande pas de récupération du combat.
 - Sur ce parcours, les trois victoires ont pris deux, un puis quatre tours. Aucune requête de récupération. Chaque personnage a validé l'objectif 6187 de la quête 1695 à la mort du Tofu Royal.
 
+## Larventura et première liste du Disciple d’Otomaï
+
+Depuis la cité, descendre au quai et traverser les égouts jusqu’à l’entrée de Larventura (-49, 16). Choisir le mode normal. Sur la copie de niveau 40, les quatre salles ont pris deux, un, un et six tours. Le groupe a franchi le pont après la deuxième victoire. Sur la Shin Larve, les sorts de zone ont touché le boss. Certains clics directs sur son modèle n’ont pas envoyé de demande de sort. Ce parcours ne valide pas toutes les cases de ciblage.
+
+Les trois personnages ont obtenu l’objectif 3201 et les exploits Larventura I et III. Seule Alizane avait les contrats 4142 et 3766 sur cette sauvegarde. Avec les achats du croupier et les butins, le groupe disposait de deux, deux et une pattes. Quand les poches étaient pleines, le client a refusé la récupération. Après utilisation d’une décoration, le bouton « Tout récupérer » a bien transféré le dernier objet.
+
+Auprès du Disciple, donner la laine puis la plume puis la patte. Chaque réponse déjà traitée disparaît. Chaque personnage a remis exactement une unité de chaque ressource et les trois notifications de fin de la quête 1695 ont été affichées. Alizane, seule titulaire de « Tour d’Astrub » sur cette copie, a reçu l’objectif 11517. Une nouvelle conversation a lancé « Une vie de chasseur II » pour le trio.
+
+## Piou Lahoupe et Une vie de chasseur II
+
+Le client 1.94.3 annonce trois salles, comme [MethodWakfu](https://methodwakfu.com/pvm/piou-lahoupe/) et [Wakfuli](https://wakfuli.com/encyclopedia/dungeons/26). Avant correction, le trajet direct au boss était possible. Après séparation des salles, un clic sur l’épée du boss à travers la deuxième grille lançait encore le combat. Le serveur vérifie désormais la salle du groupe de monstres dans la copie du donjon au moment de l’attaque.
+
+Sur la copie de test en difficulté normale, les trois Iops gagnent les deux premières salles en quatre puis trois tours. Entre les deux, l’attaque du Piou Royal à travers la grille est refusée. Après la deuxième victoire, la grille s’ouvre et le même bouton lance le combat. Six tours plus tard, chaque personnage reçoit 79 027 XP au bilan, valide la chasse 4144 et coche l’objectif 6191 de la quête 1708. Sortie par le téléporteur vers les montagnes d’Astrub. Aucun des trois n’a obtenu la Plume Royale au combat. Le retour des ressources reste à vérifier.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

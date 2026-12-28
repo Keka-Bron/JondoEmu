@@ -394,7 +394,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await battles.DidAsync(client, element, action);
         };
         _fights.MayAttack = (one, other) => battles.IsIn(one) ? battles.MayAttack(one, other) : _pacts.MayAttack(one, other);
-        _fights.MayHunt = battles.MayHunt;
+        _fights.MayHunt = (client, group) => battles.MayHunt(client, group) && doors.CanFight(group);
         _fights.Fought = async (id, winners, losers) =>
         {
             if (!await battles.FoughtAsync(winners, losers))

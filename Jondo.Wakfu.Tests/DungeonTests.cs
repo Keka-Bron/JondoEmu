@@ -16,7 +16,7 @@ public sealed class DungeonTests : IAsyncLifetime
     private const int CoarseArchisphere = 32975;
 
     /// <summary>Those that are one single room by the client's own ground: there the boss comes when the others are beaten.</summary>
-    private static readonly HashSet<long> _ofOneRoom = [311, 1460, 549, 448, 301];
+    private static readonly HashSet<long> _ofOneRoom = [1460, 549, 448, 301];
 
     private readonly CharacterStore _store = new();
     private WakfuServer _server = null!;
@@ -167,12 +167,14 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.False(_server.Doors.Lets(side, [side.Character.Place, side.Character.Place with { Y = -12 }, side.Character.Place with { Y = -13 }]));
     }
 
-    [Fact]
-    public async Task Tofuhouse_opens_each_gate_in_order_and_only_the_boss_releases_the_exit()
+    [Theory]
+    [InlineData(1087, 26874, 26875, 26872)]
+    [InlineData(311, 13824, 13823, 27066)]
+    public async Task Three_room_barns_open_in_order_and_only_the_boss_releases_the_exit(int world, int firstDoor, int secondDoor, int wayOut)
     {
         if (MapTests.Client is not { } folder)
             return;
-        using FakeClient client = await EnterAsync(folder, 1087, competitive: false);
+        using FakeClient client = await EnterAsync(folder, world, competitive: false);
         WakfuConnection side = _server.Parts.Population.Everybody().Single();
         Place place = side.Character!.Place;
         MonsterGroups monsters = _server.Parts.Population.Monsters!;
@@ -187,16 +189,23 @@ public sealed class DungeonTests : IAsyncLifetime
                 Assert.Equal(!open, state.Visible);
                 Assert.False(state.Usable);
             }
-            Gate(26874, first);
-            Gate(26875, second);
-            Assert.Equal(exit, _server.Doors.Lets(side, elements[26872]));
+            foreach (MonsterGroup group in monsters.With(place))
+            {
+                bool reachable = group.Area.Room == plan.Last ? second : group.Area.Room == plan.Entrances.Single() || first;
+                Assert.Equal(reachable, _server.Parts.Fights.MayHunt(side, group));
+            }
+            Gate(firstDoor, first);
+            Gate(secondDoor, second);
+            Assert.Equal(exit, _server.Doors.Lets(side, elements[wayOut]));
         }
         Task ClearAsync(int room) => monsters.BeatenAsync(monsters.With(place).Single(group => plan.RoomOf(group.Middle) == room));
 
+        Assert.Equal(3, plan.Rooms.Count(room => room.Groups == 1));
+        Assert.NotEqual(plan.Entrances.Single(), plan.Last);
         Check(false, false, false);
         await ClearAsync(plan.Entrances.Single());
         Check(true, false, false);
-        await ClearAsync(plan.GatesOf(26875).First().From);
+        await ClearAsync(plan.GatesOf(secondDoor).First().From);
         Check(true, true, false);
         await ClearAsync(plan.Last);
         Check(true, true, true);
