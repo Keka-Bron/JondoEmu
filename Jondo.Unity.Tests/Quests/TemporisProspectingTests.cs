@@ -49,6 +49,7 @@ public sealed class TemporisProspectingTests
     [InlineData(40,29340,10)]
     [InlineData(41,29109,5)]
     [InlineData(42,29341,5)]
+    [InlineData(43,8815,10)]
     [InlineData(44,27093,5)]
     [InlineData(47,27100,25)]
     [InlineData(48,27094,5)]
@@ -65,6 +66,22 @@ public sealed class TemporisProspectingTests
     public void NoOsatonChargeWithoutRewardData(int id)
         => Assert.Equal(0,OsatopiaSeason.Calendar("",Day,[id],
             _=>new(id,9,0,"",[new Equipment.ItemEffect(2833,1440,0,0)])));
+
+    [Fact]
+    public void EstimatesAreRestrictedToTheFourBoxesAndUsableItems()
+    {
+        Assert.True(LootBoxes.IsSeasonBox(27092,233));
+        Assert.True(LootBoxes.IsSeasonBox(27093,234));
+        Assert.True(LootBoxes.IsSeasonBox(27094,235));
+        Assert.True(LootBoxes.IsSeasonBox(27100,235));
+        Assert.False(LootBoxes.IsSeasonBox(27093,235));
+        Assert.False(LootBoxes.IsSeasonBox(123,235));
+        var group = new LootBoxes.Group(27100,false,[new(27021,1,1,1)]);
+        Assert.True(LootBoxes.ValidEstimate(group,_=>1));
+        Assert.False(LootBoxes.ValidEstimate(group,_=>0));
+        Assert.False(LootBoxes.ValidEstimate(group with { Items=[] },_=>1));
+        Assert.False(LootBoxes.ValidEstimate(group with { Items=[new(27021,1,5,1)] },_=>1));
+    }
 
     [Fact]
     public void BiscuitDayRequiresTheOneDayAlteration()
