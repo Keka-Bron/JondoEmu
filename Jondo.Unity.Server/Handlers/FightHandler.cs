@@ -15607,6 +15607,7 @@ namespace Jondo.Unity.Server.Handlers
             var session = SessionContext.Current;
             var worn = Managers.Equipment.WornTemplates(session);
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
+            bool mercenary = inDungeon && MercenaryRewards.Active(session.CharacterId, fight.RoleplayMapId);
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
             int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
             // His prospecting, which the client's tooltip applies to the monster's own table.
@@ -15683,6 +15684,8 @@ namespace Jondo.Unity.Server.Handlers
                     double chance = drop.NoProspecting ? drop.PercentDrop
                         : AnomalyHandler.WithZoneBonus(Math.Min(100.0, drop.PercentDrop * prospecting), zoneBonus);
 
+                    if (mercenary && !drop.NoProspecting)
+                        chance = ServerSettings.ChanceWithBonus(chance, MercenaryRewards.Bonus);
                     // In the loot the bonus raises the PROBABILITY of a drop, not the quantity: it is
                     // one roll per item and per monster, and what the challenge improves is the luck.
                     double probabilidad = extra > 0
