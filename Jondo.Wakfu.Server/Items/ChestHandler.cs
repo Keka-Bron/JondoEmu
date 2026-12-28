@@ -75,19 +75,16 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         AccountChestCells? inChest;
         lock (chest)
             (inBags, inChest) = (how(chest), chest.Changes());
-        if (inBags.Count > 0)
-            await client.SendAsync(new InventoryChanges(inBags, Announced: false));
+        await ItemHandler.TellAsync(client, client.Character?.Id ?? 0, inBags);
         await client.SendAsync(inChest is not null ? inChest : new AccountChestAnswer(AccountChestAnswer.Silent));
     }
 
     private IReadOnlyList<ItemChange> Put(WakfuConnection client, AccountChest chest, ChestPutRequest asked)
     {
-        if (client.Belongings is not { } belongings)
-            return [];
         List<ItemChange> news = [];
         foreach (var (tab, uid, place, quantity) in asked.Items)
         {
-            if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is { IsOfOneCharacter: true })
+            if (bags.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is { IsOfOneCharacter: true })
                 continue;
             int going = Math.Min(Math.Min(quantity, item.Quantity), chest.RoomFor(tab, place, item));
             if (going <= 0)
@@ -101,7 +98,7 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
 
     private IReadOnlyList<ItemChange> Take(WakfuConnection client, AccountChest chest, ChestTakeRequest asked)
     {
-        if (client.Belongings is not { } belongings)
+        if (bags.BagsOf(client, asked.Character) is not { } belongings)
             return [];
         List<ItemChange> news = [];
         foreach (var (place, quantity, bag, bagPlace) in asked.Items)
@@ -121,15 +118,16 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
 
     private IComparable By(ChestSortRequest asked, OwnedItem item)
     {
-        Item? kind = bags.Book?.Items.GetValueOrDefault(item.Kind);
+        var order = new ItemOrder(bags.Book!, bags.Effects);
         return asked.Order switch
         {
             ChestOrder.Name => Names?.Of(item.Kind, asked.Language) ?? "",
-            ChestOrder.Rarity => kind?.Rarity ?? 0,
-            ChestOrder.Type => kind?.Type ?? 0,
-            ChestOrder.Level => kind?.Level ?? 0,
+            ChestOrder.Rarity => order.Rarity(item),
+            ChestOrder.Type => order.Type(item),
+            ChestOrder.Level => order.Level(item),
             ChestOrder.Quantity => item.Quantity,
-            ChestOrder.Sockets => item.Sockets.Count,
+            ChestOrder.Sockets => ItemOrder.Sockets(item),
+            ChestOrder.Sublimations => order.Sublimation(item),
             _ => item.Kind,
         };
     }

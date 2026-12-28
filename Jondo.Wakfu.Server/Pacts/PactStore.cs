@@ -9,6 +9,7 @@ public sealed record PactLedger(long Account)
 {
     public Pact Pact { get; init; }
     public DateTimeOffset Since { get; init; }
+    public Dictionary<int, int> Secured { get; init; } = [];
     public Dictionary<int, int> Items { get; init; } = [];
 }
 
@@ -50,6 +51,7 @@ public sealed class SqlitePacts : IWakfuPacts
         _connection = connectionString;
         Run("""
             CREATE TABLE IF NOT EXISTS WakfuPacts (Account INTEGER PRIMARY KEY, Pact INTEGER NOT NULL, Since INTEGER NOT NULL, Items TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS WakfuSecured (Account INTEGER PRIMARY KEY, Items TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuMerits (Character INTEGER PRIMARY KEY, Record TEXT NOT NULL);
             """);
     }
@@ -57,17 +59,29 @@ public sealed class SqlitePacts : IWakfuPacts
     public PactLedger Of(long account)
     {
         using SqliteConnection db = Open();
-        using SqliteCommand command = Command(db, "SELECT Pact, Since, Items FROM WakfuPacts WHERE Account = $0", account);
+        using SqliteCommand command = Command(db, "SELECT Pact, Since, p.Items, COALESCE(s.Items, '{}') FROM WakfuPacts p LEFT JOIN WakfuSecured s USING(Account) WHERE p.Account = $0", account);
         using SqliteDataReader row = command.ExecuteReader();
         return !row.Read() ? new PactLedger(account) : new PactLedger(account)
         {
             Pact = (Pact)row.GetInt32(0), Since = DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(1)),
+            Secured = JsonSerializer.Deserialize<Dictionary<int, int>>(row.GetString(3)) ?? [],
             Items = JsonSerializer.Deserialize<Dictionary<int, int>>(row.GetString(2)) ?? [],
         };
     }
 
-    public void Save(PactLedger ledger) => Run("INSERT OR REPLACE INTO WakfuPacts VALUES ($0, $1, $2, $3)",
-        ledger.Account, (int)ledger.Pact, ledger.Since.ToUnixTimeMilliseconds(), JsonSerializer.Serialize(ledger.Items));
+    public void Save(PactLedger ledger)
+    {
+        using SqliteConnection db = Open();
+        using var transaction = db.BeginTransaction();
+        using var command = Command(db, """
+            INSERT OR REPLACE INTO WakfuPacts VALUES ($0, $1, $2, $3);
+            INSERT OR REPLACE INTO WakfuSecured VALUES ($0, $4);
+            """, ledger.Account, (int)ledger.Pact, ledger.Since.ToUnixTimeMilliseconds(),
+            JsonSerializer.Serialize(ledger.Items), JsonSerializer.Serialize(ledger.Secured));
+        command.Transaction = transaction;
+        command.ExecuteNonQuery();
+        transaction.Commit();
+    }
 
     public IReadOnlyList<MeritRecord> Ladder()
     {

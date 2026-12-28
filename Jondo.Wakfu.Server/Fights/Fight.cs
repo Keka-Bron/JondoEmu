@@ -99,6 +99,12 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
+    internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
+        ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
+
+    /// <summary>What each player has got against Ogrest, once they have stood their ground; what it leaves goes by that.</summary>
+    internal long Score { get; set; }
+
     internal DungeonRun? DungeonRun { get; init; }
 
     // Both monster scaling and the conditions of their effects belong to this
@@ -155,17 +161,23 @@ public sealed partial class Fight
 
     public Fighter? FighterOf(WakfuConnection client) => _fighters.FirstOrDefault(fighter => fighter.Who.Client == client && !fighter.Gone);
 
-    /// <summary>The companions there are, who come into sight before the fight says that they are in it.</summary>
-    private void Bring(WakfuConnection? only = null, bool outside = false)
+    /// <summary>The companions and the heroes there are, who come into sight before the fight says that they are in it.</summary>
+    private void Bring(WakfuConnection? only = null, bool outside = false) => Show(_fighters.Where(fighter => !fighter.Gone), only, outside);
+
+    /// <summary>The client of a player has its own heroes from before and puts them in by itself; it knows nothing of those of the others.</summary>
+    private void Show(IEnumerable<Fighter> who, WakfuConnection? only, bool outside)
     {
-        if (_fighters.Where(fighter => !fighter.Gone).Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
-            Tell(new ActorSpawn(arrivals), only: only, outside: outside);
+        foreach (var some in who.GroupBy(fighter => fighter.Who.Hero is null ? null : fighter.Who.Client))
+            if ((some.Key is null || some.Key != only) && some.Select(fighter => fighter.Arrival(Arena.World)).OfType<SpawnedActor>().ToList() is { Count: > 0 } arrivals)
+                Tell(new ActorSpawn(arrivals), only: only, but: some.Key, outside: outside);
     }
 
-    /// <summary>The companions, and the players who are cut off, for those who will not see them any more.</summary>
-    public ActorDespawn? Partings =>
-        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null || IsCutOff(fighter))
-            .Select(fighter => (IsCutOff(fighter) ? ActorKind.Player : ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+    /// <summary>The companions, the heroes of others and the players who are cut off, for one who will not see them any more.</summary>
+    public ActorDespawn? PartingsFor(WakfuConnection client) =>
+        _fighters.Where(fighter => fighter.Who.Kind == ActorKind.Companion || fighter.Who.FromWave || _seenLate && fighter.Summoner is not null || IsPlayerThatGoes(fighter, client))
+            .Select(fighter => (IsPlayerThatGoes(fighter, client) ? ActorKind.Player : ActorKind.Monster, fighter.Id)).ToList() is { Count: > 0 } gone ? new ActorDespawn(gone) : null;
+
+    private bool IsPlayerThatGoes(Fighter fighter, WakfuConnection client) => fighter.Who.Hero is not null ? fighter.Who.Client != client : IsCutOff(fighter);
 
     private bool IsCutOff(Fighter fighter) => fighter.Who.Kind == ActorKind.Player && IsAbsent(fighter.Who.Client);
 
@@ -223,7 +235,8 @@ public sealed partial class Fight
 
     private int Join(Challenger who, long beside, Func<IEnumerable<WakfuConnection>, bool> mayEnter)
     {
-        if (_phase != FightPhase.Placement)
+        // Rift parties enter together. Their bonuses already reflect the admitted roster.
+        if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;
         if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
@@ -245,7 +258,7 @@ public sealed partial class Fight
         if (!who.IsPlayer)
         {
             fighter.Ready = _fighters.Exists(each => each.Who.IsPlayer && each.Who.Client == who.Client && each.Ready);
-            Tell(new ActorSpawn([fighter.Arrival(Arena.World)!]), outside: true);
+            Show([fighter], only: null, outside: true);
             Tell(new FightJoin(Id, fighter.Id, fighter.Team, SheetOf(fighter).Pack(_fighters.Count - 1)), outside: true);
             return 0;
         }
@@ -261,11 +274,13 @@ public sealed partial class Fight
     private void ShowPlacement(WakfuConnection client)
     {
         Tell(Creation(), only: client);
-        Tell(new FightPlacementStart(Id, (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds)), only: client);
+        Tell(new FightPlacementStart(Id, PlacementLeft()), only: client);
         Tell(new FightCreationEnd(Id), only: client);
         foreach (Fighter ready in _fighters.Where(each => !each.Gone && each.Ready && each.Who.Client is not null))
             Tell(new FighterReady(Id, ready.Id, true), only: client);
     }
+
+    private int PlacementLeft() => (int)Math.Max(0, (PlacementTime - _clock.GetElapsedTime(_started)).TotalMilliseconds);
 
     // A hero can change sides while its player still controls another fighter.
     // Broadcasts and acknowledgements count connections across the whole fight.
@@ -323,13 +338,16 @@ public sealed partial class Fight
             if (!near && _onlookers.TryRemove(client, out _))
             {
                 Tell(new FightEnd(Id, NextNumber(), [], []), only: client);
-                if (Partings is { } gone)
+                if (PartingsFor(client) is { } gone)
                     Tell(gone, only: client);
             }
             else if (near && _phase != FightPhase.Over && _fighters.All(fighter => fighter.Who.Client != client) && _onlookers.TryAdd(client, 0))
             {
                 Bring(only: client);
                 Tell(Outside(), only: client);
+                // With this its client offers to go there too, when somebody of its party is in it.
+                if (_phase == FightPhase.Placement)
+                    Tell(new FightPlacementStart(Id, PlacementLeft()), only: client);
                 Tell(new FightCreationEnd(Id), only: client);
             }
         });
@@ -691,7 +709,7 @@ public sealed partial class Fight
         return now;
     }
 
-    private bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
+    internal bool OwnsTurn(WakfuConnection client) => !_between && !_skippingTurn && Current is { } fighter && PlayerOf(fighter) == client;
 
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
@@ -920,7 +938,7 @@ public sealed partial class Fight
             return false;
         // Resolve final round effects before deciding survival, without
         // creating another wave after the rift has expired.
-        bool expired = roundEnded && NextWave is not null && _round >= RiftRounds;
+        bool expired = roundEnded && ((NextWave is not null && _round >= RiftRounds) || (_round >= 20 && Ogrest != null));
         bool players = Standing(0);
         if (players && !expired)
         {
@@ -946,7 +964,7 @@ public sealed partial class Fight
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection onlooker in _onlookers.Keys.Concat(_watchers.Keys))
-            if (Partings is { } gone)
+            if (PartingsFor(onlooker) is { } gone)
                 Tell(gone, only: onlooker);
         Result = new FightResult(this, [.. sides[true]], [.. sides[false]])
         {

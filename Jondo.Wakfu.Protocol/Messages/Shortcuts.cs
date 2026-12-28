@@ -5,6 +5,9 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// <summary>What there is in a place of a bar: a spell, an item, an emote… and the picture it is shown with.</summary>
 public sealed record Shortcut(byte Kind, long Uid, int Id, int Picture)
 {
+    /// <summary>The kind of those that cast a spell; the others use items, do gestures and the like.</summary>
+    public const byte OfSpell = 0;
+
     internal static Shortcut Read(WireReader body) => new(body.Byte(), body.Long(), body.Int(), body.Int());
 
     internal void Write(WireWriter writer) => writer.Byte(Kind).Long(Uid).Int(Id).Int(Picture);

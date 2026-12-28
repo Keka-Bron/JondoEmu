@@ -12,7 +12,8 @@ public sealed class GuildPresenceTests
     [InlineData(true)]
     public async Task Presence_keeps_roster_before_opt_in_login_warnings_and_excludes_self_and_offline(bool online)
     {
-        byte[] roster = [1, 2, 3];
+        var roster = new GuildMemberUpdateEvent(new(71_001, new CharacterComplementCaseCharacterBasicInformation(
+            new("Member", 7, new CharacterBasicInformationComplementCaseNone()))));
         var self = new StatusRecipient();
         var warned = new StatusRecipient();
         var quiet = new StatusRecipient();
@@ -28,17 +29,17 @@ public sealed class GuildPresenceTests
         using var turn = await self.Session.EnterTurnAsync();
         await new GuildPresenceService(backend).BroadcastAsync(91_001, 71_001, online, roster).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Empty(self.Packets);
-        Assert.Same(roster, warned.Packets[0]);
-        Assert.Same(roster, Assert.Single(quiet.Packets));
-        Assert.Empty(quiet.Codec.Frames);
+        Assert.Same(roster, warned.Codec.Frames[0].Content);
+        Assert.Same(roster, Assert.Single(quiet.Codec.Frames).Content);
+        Assert.Null(warned.Codec.Frames[0].Uid);
         if (online)
         {
             Assert.Equal(2, warned.Packets.Count);
-            var frame = Assert.Single(warned.Codec.Frames);
+            var frame = warned.Codec.Frames[1];
             Assert.Null(frame.Uid);
             Assert.Equal(new GuildMemberOnlineStatusEvent(71_001, true), frame.Content);
         }
-        else { Assert.Single(warned.Packets); Assert.Empty(warned.Codec.Frames); }
+        else { Assert.Single(warned.Packets); Assert.Single(warned.Codec.Frames); }
         Assert.Same(self.Session, SessionContext.Actual);
         Assert.Equal(0, warned.Codec.Decodes);
     }
@@ -58,7 +59,7 @@ public sealed class GuildPresenceTests
         backend.Sessions[71_002] = first.Session;
         backend.Sessions[71_003] = later.Session;
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => new GuildPresenceService(backend)
-            .BroadcastAsync(91_001, 71_001, true, [1, 2, 3])));
+            .BroadcastAsync(91_001, 71_001, true, new GuildMemberUpdateEvent(null))));
         Assert.Equal(warningFailure ? 2 : 1, sends);
         Assert.Empty(later.Packets);
     }

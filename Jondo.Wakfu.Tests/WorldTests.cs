@@ -111,6 +111,110 @@ public sealed class WorldTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_preview_and_staff_rights_are_opt_in()
+    {
+        foreach (bool enabled in new[] { false, true })
+        {
+            var account = new WorldAccount(1, "one", "one", 0) { Staff = enabled };
+            var wire = new WireReader(SerialParts.Unpack(account.ToBytes())[0]);
+            wire.Raw(33);
+            Assert.Equal(0, wire.Int());
+            Assert.Equal(enabled ? 1 : 0, wire.Int());
+            Assert.Equal(0, wire.Long());
+            var config = new WireWriter();
+            new SystemConfiguration(5) { PreviewShop = enabled }.Write(config);
+            var options = new WireReader(new WireReader(config.ToArray()).Block());
+            Assert.True(options.Int() > 0);
+            Assert.Equal(15, options.Short());
+            Assert.Equal(enabled ? "true" : "false", options.LongText());
+        }
+    }
+
+    [Fact]
+    public async Task Staff_panel_queries_and_temporary_moderator_appearance_are_authorized_on_the_server()
+    {
+        WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
+        using FakeClient player = await EnterAsync("one", one);
+
+        // The client's own tools for the staff show the number of everything: nobody has them until asking for them, and then for one time.
+        byte[] moderation = new WireWriter().Text(".moderation").ToArray();
+        static bool HasTools(FakeClient client)
+        {
+            var login = new WireReader(client.Welcome);
+            Assert.Equal(0, login.Byte());
+            var account = new WireReader(SerialParts.Unpack(login.Raw(login.Short()))[0]);
+            account.Raw(37);
+            return account.Int() != 0;
+        }
+
+        async Task VisitAsync(bool tools, int times)
+        {
+            using FakeClient visit = await EnterAsync(FakeAccounts.Staff, boss);
+            Assert.Equal(tools, HasTools(visit));
+            for (; times > 0; times--)
+            {
+                await visit.SayAsync("VicinityChatRequest", WorldChannel, moderation);
+                await visit.WaitForAsync("VicinityChat");
+            }
+        }
+
+        await VisitAsync(tools: false, times: 2);            // on, and off again
+        await VisitAsync(tools: false, times: 1);
+        await VisitAsync(tools: true, times: 1);
+        await VisitAsync(tools: false, times: 1);
+        using FakeClient chief = await EnterAsync(FakeAccounts.Staff, boss);
+        Assert.True(HasTools(chief));
+        Assert.False(HasTools(player));
+        await player.WaitForAsync("ActorSpawn");
+        byte[] search = new WireWriter().Short(393).Short(12).Byte(0).Byte(0).Text(one.Name).ToArray();
+        await player.SayAsync("ModeratorRequest", Channel, search);
+        var forged = new WireWriter().Int(1_000_138).Long(one.Id).Bool(true).ToArray();
+        await player.SayAsync("PresetUseRequest", WorldChannel, forged);
+        var refusal = await player.WaitForAnyAsync("PresetInUse", "ModeratorResult");
+        Assert.Equal(16, refusal.Left);
+        Assert.NotEqual(0, refusal.Int());
+        Assert.Equal(1_000_138, refusal.Int());
+        await chief.SayAsync("ModeratorRequest", Channel, search);
+        var page = await chief.WaitForAsync("ModeratorResult");
+        Assert.Equal(393, page.Short());
+        Assert.Equal(page.Short(), page.Left);
+        Assert.Equal(1, page.Short());
+        Assert.Equal(0, page.Short());
+        Assert.Equal(0, page.Byte());
+        var info = new ProtoReader(page.Raw(page.Short()));
+        Assert.Equal(one.Name, info.Text(1));
+        Assert.Equal(one.Id, info.Number(3));
+
+        // Its button to go to the player it shows, with the name and nothing else.
+        byte[] join = new WireWriter().Short(190).Short(4 + one.Name.Length).Short(196).Text(one.Name).ToArray();
+        byte[] back = new WireWriter().Short(190).Short(4 + boss.Name.Length).Short(196).Text(boss.Name).ToArray();
+        await player.SayAsync("ModeratorRequest", Channel, back);
+        await chief.SayAsync("ModeratorRequest", Channel, join);
+        foreach (var viewer in new[] { chief, player })
+            Assert.Equal(boss.Id, (await viewer.WaitForAsync("ActorTeleport")).Long());
+        foreach (bool active in new[] { true, false })
+        {
+            if (active)
+            {
+                await chief.SayAsync("PresetUseRequest", WorldChannel, new WireWriter().Int(1_000_138).Long(boss.Id).Bool(true).ToArray());
+                Assert.Equal(0, (await chief.WaitForAsync("PresetInUse")).Int());
+            }
+            else
+                await chief.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".lion").ToArray());
+            foreach (var viewer in new[] { player, chief })
+            {
+                var seen = await viewer.WaitForAsync("OutfitSeen");
+                Assert.Equal(boss.Id, seen.Long());
+                seen.Raw(11);
+                Assert.True(seen.Bool());
+                Assert.Equal(active ? 27345 : 0, seen.Int());
+                seen.Raw(9);
+                Assert.Equal(active ? 138 : 0, seen.Short());
+            }
+        }
+    }
+
+    [Fact]
     public async Task Only_the_staff_goes_from_world_to_world_by_the_chat()
     {
         WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");

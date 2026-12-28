@@ -10,7 +10,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Tests;
 
 /// <summary>A player plays one of its heroes instead of the one it was playing, and goes back.</summary>
-public sealed class HeroTests : IAsyncLifetime
+public sealed partial class HeroTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const long Player = 3, Neighbour = 5;

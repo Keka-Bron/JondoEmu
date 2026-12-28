@@ -198,10 +198,16 @@ public sealed class SocialTests : IAsyncLifetime
             await first.SayAsync("ExchangeItemAddRequest", WorldChannel, new WireWriter().Long(straw).Long(id).Short(4).ToArray());
             WireReader put = await second.WaitForAsync("ExchangeItemAdded");
             Assert.Equal((id, firstId, (byte)0, (short)4, straw, Straw), (put.Long(), put.Long(), put.Byte(), put.Short(), put.Long(), put.Int()));
+            await first.SayAsync("ExchangeReadyRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+            await second.WaitForAsync("ExchangeReady");
             await second.SayAsync("ExchangeKamasRequest", WorldChannel, new WireWriter().Long(id).Long(5_000).ToArray());
+            var reset = await second.WaitForAsync("ExchangeReady");
+            Assert.Equal((id, firstId, false), (reset.Long(), reset.Long(), reset.Bool()));
             WireReader kamas = await first.WaitForAsync("ExchangeKamas");
             kamas.Raw(17);
-            Assert.Equal(100, kamas.Long());                                         // all it has
+            Assert.Equal(100, kamas.Long());
+            // A delayed message from an earlier trade cannot change this offer.
+            await second.SayAsync("ExchangeKamasRequest", WorldChannel, new WireWriter().Long(id - 1).Long(0).ToArray());
 
             await first.SayAsync("ExchangeReadyRequest", WorldChannel, new WireWriter().Long(id).ToArray());
             await second.WaitForAsync("ExchangeReady");

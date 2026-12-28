@@ -17,6 +17,7 @@
         ]
       },
       "supplement": {
+        "hjc": {"name": "TeleportRequest", "kind": "request", "fields": {"fmei": "source_type", "fmej": "destination_type", "fmek": "map_id"}},
         "kfv": {"name": "ExchangeObjectsMoveRequest", "kind": "request", "fields": {"fxgy": "objects"}},
         "jxu": {
           "name": "FightResumeEvent",
@@ -48,6 +49,7 @@
       },
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
       "absentTypes": [
+        "GuildShopBuyBoostEvent",
         "ExchangeObjectsMoveRequest",
         "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
@@ -55,6 +57,7 @@
         "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"
       ],
       "absentFields": {
+        "TeleportRequest": ["source_type"],
         "FightResumeEvent": ["round", "started_at"],
         "DungeonMatchmakingSearchAccepted": ["estimated_wait_seconds"],
         "DungeonMatchmakingSearchStartedEvent": ["estimated_wait_seconds"],
@@ -75,6 +78,7 @@
       },
       "scalarMembers": {"SubEntityInformation": {"binding_point_category": ["int32", "BindingPointCategoryValue"]}},
       "ignoreMembers": {
+        "TeleportRequest": ["SourceType"],
         "FightResumeEvent": ["Round", "StartedAt"],
         "DungeonMatchmakingSearchAccepted": ["EstimatedWaitSeconds"],
         "DungeonMatchmakingSearchStartedEvent": ["EstimatedWaitSeconds"],
@@ -91,7 +95,12 @@
         "FightEffectKind": ["Unknown8", "Unknown9", "Unknown10"], "ExchangeType": ["Unknown14", "Unknown19", "Unknown22"],
         "PaddockGaugeFillError": ["Unknown6"], "PaddockRideInsertError": ["Unknown6"]
       },
-      "addedMessages": ["FightEffectTrigger", "FightEffectTriggerDetails"]
+      "addedResponses": ["GuildShopBuyBoostResponse"],
+      "addedMessages": [
+        "FightEffectTrigger", "FightEffectTriggerDetails",
+        "GuildShopBuyBoostResponse.Success", "GuildShopBuyBoostResponse.Error",
+        "GuildShopBuyBoostResponse.Restricted", "GuildShopBuyBoostResponse.MissingRight"
+      ]
     }
   },
   "08-12-2026": {
@@ -103,6 +112,7 @@
         ]
       },
       "supplement": {
+        "hkc": {"name": "TeleportRequest", "kind": "request", "fields": {"fqce": "destination_type", "fqcf": "source_type", "fqcg": "map_id"}},
         "kbn": {"name": "FightResumeEvent", "kind": "event", "fields": {"galv": "marks", "galq": "effects"}},
         "llk": {"name": "CharacterRemodelingInformation", "fields": {
           "gfoo": "character_to_remodel_information", "gfot": "name", "gfou": "head", "gfow": "colors",
@@ -115,6 +125,7 @@
         }}
       },
       "addedFields": {
+        "TeleportRequest": {"source_type": "SourceType"},
         "CharacterRemodelingInformation": {"lineage_id": "LineageId"},
         "FightExperienceData": {"lineage": "Lineage"}
       },

@@ -213,6 +213,10 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
 
+    /// <summary>What it gives, at a level, to the work in a craft; its second number is the craft it is for, and without it it is for all.</summary>
+    public int ForWork(int action, int craft, int level) =>
+        Action != action || Values.Count == 0 || (Values.Count > 1 && Values[1].Whole(level) is not 0 and var only && only != craft) ? 0 : Values[0].Whole(level);
+
     /// <summary>The element of a blow, or null when the effect is not one.</summary>
     public Element? DamageElement => Action switch
     {

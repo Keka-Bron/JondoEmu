@@ -234,36 +234,35 @@ namespace Jondo.Unity.Server.Managers
             return named != 0 ? named : fallback;
         }
 
-        /// <summary>
-        /// Reads the client's text table once and works out each guardian's entry replies.
-        /// </summary>
-        /// <remarks>
-        /// Done at boot rather than per conversation: it is one pass over the NPC templates already
-        /// in memory and queries for translation keys. Doing it while somebody is stood at a door would be a database round trip
-        /// in the middle of a dialogue.
-        /// </remarks>
-        public static void Initialize()
+        private static string[] KeyringTerms => [KeyringWording, .. OtherKeyringWordings];
+        private static string[] KeyTerms => [KeyWording, UseKeyWording, TakeKeyWording, .. OtherKeyWordings];
+        // «Sí.» and «Sí, ...», not every sentence that opens with those letters («Sígueme»).
+        private static readonly string[] YesTerms = [YesWording + ".", YesWording + ","];
+        private const string ResumeWording = "Retomar % donde % dejaste";
+        private const string ExpeditionResume = "Retomar la expedición";
+        private const string ShipResume = "Volver al % donde % dejaste";
+        internal static string[] SearchTerms =>
+            [.. KeyringTerms, .. KeyTerms, .. YesTerms, PartyCallWording, ResumeWording, ExpeditionResume, ShipResume];
+
+        /// <summary>Work out each guardian's entry replies before anyone stands at the door.</summary>
+        public static void Initialize() => Initialize(NpcReplyTexts.Load(SearchTerms));
+
+        internal static void Initialize(NpcReplyTexts texts)
         {
             var byNpc = new Dictionary<int, Options>();
             var resumesByNpc = new Dictionary<int, List<(long Reply, string Words)>>();
             var doorWordsByNpc = new Dictionary<int, List<string>>();
 
-            var keyring = TextKeysSaying(KeyringWording);
-            foreach (string wording in OtherKeyringWordings) keyring.UnionWith(TextKeysSaying(wording));
-            var key = TextKeysSaying(KeyWording);
-            key.UnionWith(TextKeysSaying(UseKeyWording));
-            key.UnionWith(TextKeysSaying(TakeKeyWording));
-            foreach (string wording in OtherKeyWordings) key.UnionWith(TextKeysSaying(wording));
-            // «Sí.» and «Sí, ...», not every sentence that opens with those letters («Sígueme»).
-            var yes = TextKeysSaying(YesWording + ".");
-            yes.UnionWith(TextKeysSaying(YesWording + ","));
-            var partyCall = TextKeysSaying(PartyCallWording);
-            var resume = TextKeysSaying("Retomar % donde % dejaste");
+            var keyring = texts.Keys(KeyringTerms);
+            var key = texts.Keys(KeyTerms);
+            var yes = texts.Keys(YesTerms);
+            var partyCall = texts.Keys(PartyCallWording);
+            var resume = texts.Keys(ResumeWording);
             // «Retomar la expedición donde la dejaste.» resumes an Expedición, which no door here opens.
-            resume.ExceptWith(TextKeysSaying("Retomar la expedición"));
+            resume.ExceptWith(texts.Keys(ExpeditionResume));
             // The Le Chuko ship keeper words it «Volver al navío de Le Chuko donde lo dejaste.» instead of
             // «Retomar ...»; without this it never offered the resume reply after leaving through the map panel.
-            resume.UnionWith(TextKeysSaying("Volver al % donde % dejaste"));
+            resume.UnionWith(texts.Keys(ShipResume));
 
             int ambiguos = 0;
             var seen = new HashSet<int>();
@@ -382,15 +381,6 @@ namespace Jondo.Unity.Server.Managers
             };
         }
 
-        /// <summary>
-        /// The translation keys whose text starts with that sentence.
-        /// </summary>
-        /// <remarks>
-        /// "Starts with" and not "equals" because the client's copies vary in punctuation -- some
-        /// end in a full stop and some do not -- and 126 keys carry the keyring sentence between
-        /// them. Matching loosely over the game's own table is still exact enough: no other reply
-        /// in the game opens with those words.
-        /// </remarks>
         /// <summary>The words of a translation key, or nothing.</summary>
         private static string WordsOf(long key)
         {
@@ -407,33 +397,6 @@ namespace Jondo.Unity.Server.Managers
             {
                 return "";
             }
-        }
-
-        private static HashSet<long> TextKeysSaying(string wording)
-        {
-            var found = new HashSet<long>();
-
-            try
-            {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Key FROM Translations WHERE Text LIKE $like;";
-                command.Parameters.AddWithValue("$like", wording + "%");
-
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    if (long.TryParse(reader.GetString(0), out long key)) found.Add(key);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Dungeon] Could not read the door lines: {ex.Message}");
-            }
-
-            return found;
         }
     }
 }

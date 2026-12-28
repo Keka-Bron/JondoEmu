@@ -1,7 +1,6 @@
 {
   "about": "Ours: Eliocalypse chapter 2. Boats and zaaps bring the player to each city; the client's own films close the goals its scripts close.",
   "npcs": [
-    {"name": "King Sheran Sharm, in his throne room", "kind": 1386, "world": 1264, "x": -70, "y": -108, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [1149]},
     {"name": "Sram, the Eminence Grise, in the prison", "kind": 5158, "world": 1273, "x": -1, "y": -1, "altitude": 0, "direction": 3, "dialog": 0}
   ],
   "replies": {

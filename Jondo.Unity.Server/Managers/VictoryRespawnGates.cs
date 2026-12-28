@@ -93,7 +93,12 @@ internal static class VictoryRespawnGates
 
     // Reserved monsters remain available to their authored encounter. They must not
     // be randomly copied into another roaming group by its subarea roster.
-    internal static bool Reserves(int monster) => Load().Any(entry => entry.Rule.Monster == monster);
+    internal static bool Reserves(int monster)
+    {
+        foreach (var entry in Load())
+            if (entry.Rule.Monster == monster) return true;
+        return false;
+    }
     internal static IEnumerable<Face> FacesOn(long map)
         => Load().SelectMany(entry => entry.Rule.Faces).Where(face => face.Map == map);
     private static Entry? ForFace(long map, int element)

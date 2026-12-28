@@ -18,6 +18,9 @@ public sealed record WakfuCharacter(long Id, long AccountId, string Name, int Br
     /// <summary>True until it enters the world for the first time.</summary>
     public bool IsNew { get; init; } = true;
 
+    /// <summary>What it may change of itself before it is played again, by <see cref="Jondo.Wakfu.Protocol.Messages.LookChange"/>; 0 is nothing.</summary>
+    public int Change { get; init; }
+
     private const int SexField = 12;
 
     /// <summary>1 is a woman; its look says so.</summary>
@@ -46,6 +49,9 @@ public interface IWakfuCharacters
     WakfuCharacter? Add(WakfuCharacter character);
 
     void Save(WakfuCharacter character);
+
+    /// <summary>Whether somebody is called so.</summary>
+    bool IsTaken(string name);
 
     /// <summary>False when the account has no such character.</summary>
     bool Delete(long accountId, long characterId);

@@ -1428,15 +1428,21 @@ namespace Jondo.Unity.Server.Handlers
             //
             // Now the value is looked up in THE SAME sheet that was sent, so the two cannot drift apart
             // again: whatever is added there is covered here without touching anything.
-            long baseDelPersonaje = 0, delEquipo = 0;
+            int buff = ficha.Buffs.De(caracteristica, ronda);
             foreach (var (cual, suBase, suEquipo) in FullSheetOf(ficha, conTraza: false, told: false))
             {
-                if (cual != caracteristica) continue;
-                baseDelPersonaje = suBase;
-                delEquipo = suEquipo;
-                break;
+                if (cual == caracteristica) return (suBase, suEquipo, buff);
             }
-            return (baseDelPersonaje, delEquipo, ficha.Buffs.De(caracteristica, ronda));
+
+            // These stats are absent from the initial sheet, but a refresh still replaces
+            // the entire entry. Keep the fighter's existing contribution when the buff ends too.
+            int gear = caracteristica switch
+            {
+                Stat.Heals or Stat.WithdrawActionPoints or Stat.WithdrawMovementPoints => ficha.Otra(caracteristica),
+                84 => ficha.PushDamage,
+                _ => 0,
+            };
+            return (0, gear, buff);
         }
 
         /// <summary>
@@ -3821,6 +3827,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (WaitForHero(stream, fight, fighter)) return;
+
             // In a challenge both clients answer and the work of opening the turn is a single one.
             // The second jwz is let go without doing anything: otherwise expired summons are undone
             // twice and the points are given back twice.
@@ -4082,6 +4090,7 @@ namespace Jondo.Unity.Server.Handlers
             // the position challenges and the spend-exactly-one-MP one. It goes AFTER giving back
             // the points.
             ChallengeWatcher.TurnStarted(fight, fighter);
+            if (fighter.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, fighter, true);
             await ChallengeWatcher.EnemyTurnStartedAsync(fight, fighter);
             await ChallengeWatcher.AllyTurnStartedAsync(fight, fighter);
 
@@ -11775,14 +11784,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            // The element is given by the catalogue: 0 neutral, 1 earth, 2 fire, 3 water, 4 air.
-            var element = elemento switch
+            // The catalogue's element and the characteristic for its flat damage.
+            var (element, flatElementStat) = elemento switch
             {
-                1 => Jondo.Unity.World.Fights.ElementType.Earth,
-                2 => Jondo.Unity.World.Fights.ElementType.Fire,
-                3 => Jondo.Unity.World.Fights.ElementType.Water,
-                4 => Jondo.Unity.World.Fights.ElementType.Air,
-                _ => Jondo.Unity.World.Fights.ElementType.Neutral,
+                1 => (Jondo.Unity.World.Fights.ElementType.Earth, 88),
+                2 => (Jondo.Unity.World.Fights.ElementType.Fire, 89),
+                3 => (Jondo.Unity.World.Fights.ElementType.Water, 90),
+                4 => (Jondo.Unity.World.Fights.ElementType.Air, 91),
+                _ => (Jondo.Unity.World.Fights.ElementType.Neutral, 92),
             };
 
             // WHOSE NUMBERS THE HIT SCALES WITH. For anybody but a bomb, its own. A bomb has no
@@ -11880,7 +11889,9 @@ namespace Jondo.Unity.Server.Handlers
             // The fixed damages go at the END, without multiplying by the characteristic or by
             // power: the general ones of characteristic 16 plus those of the element being hit
             // with (88 to 92), and if the hit is critical, the critical damage (86) as well.
+            var yoy = DofousseProgress.Yoy(fight, fuente);
             int flat = ConBonos(fuente, DanoFijoCaracteristica, fuente.FlatDamage, fight.RoundNumber)
+                     + (spell == 32385 ? yoy.Traps : 0)
                      + (critical ? ConBonos(fuente, DanoCriticoCaracteristica, fuente.CriticalDamage, fight.RoundNumber) : 0);
 
             // And the area falloff: whoever is in the centre takes the whole hit and for each cell
@@ -11928,7 +11939,8 @@ namespace Jondo.Unity.Server.Handlers
                 element: element,
                 statValue: deSuVida ? 0 : elementoDelPersonaje,
                 power: deSuVida ? 0 : potencia,
-                flatElementDamage: deSuVida ? 0 : fuente.GetFlatDamageForElement(element),
+                flatElementDamage: deSuVida ? 0 : ConBonos(fuente, flatElementStat,
+                                                           fuente.GetFlatDamageForElement(element), fight.RoundNumber),
                 flatDamage: deSuVida ? 0 : flat,
                 targetResPct: ResistenciaDeLaVictima(target, element, fight.RoundNumber),
                 targetFlatRes: reduccionFija,
@@ -11954,7 +11966,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (!fulmina)
             {
-                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
+                damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber) + (porHechizo ? yoy.Spells : 0), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(fuente, dealt.Reach, fight.RoundNumber), $"{caster.Id} deals at {(atMelee ? "melee" : "range")}");
             }
             // The bestial form puts +20 on characteristic 107, whose base is 100.
@@ -12170,6 +12182,8 @@ namespace Jondo.Unity.Server.Handlers
 
             target.TakeDamage(aplicado);
             AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger);
+            if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
+                await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
             // This is where Untouchable breaks -- if the one losing life is an ally -- and Elemental.
             await ChallengeWatcher.DamagedAsync(fight, target, aplicado, caster, elemento,
@@ -15362,6 +15376,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Whatever the attitudes have to do at the end of the turn. This is where Amarillo Ocre
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
+            if (ending.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, ending, false);
             await TurnEndHooksAsync(stream, fight, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes

@@ -52,7 +52,7 @@ public sealed class WellTests : IAsyncLifetime
             {
                 await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(well.Id).Short(Opens).ToArray());
                 await client.WaitForAsync("InventoryChanges");
-                Assert.Equal((times, others), (_store.Storage.Items.Of(id).Where(item => item.Kind == Water).Sum(item => item.Quantity), _store.Storage.Items.Of(id).Count(item => item.Kind != Water)));
+                Assert.Equal((times * 5, others), (_store.Storage.Items.Of(id).Where(item => item.Kind == Water).Sum(item => item.Quantity), _store.Storage.Items.Of(id).Count(item => item.Kind != Water)));
             }
         }
     }

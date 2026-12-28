@@ -286,7 +286,8 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             return InFight;
         }
 
-        if (fight.Current is not { } now || Fight.PlayerOf(now) != _me) // what it has called may be its own to play as well
+        // PlayerOf includes controlled summons. Wait for turn transitions to finish.
+        if (!fight.OwnsTurn(_me))
             return InFight;
         await PauseAsync(all.Pace.Thinking);
         try
@@ -297,7 +298,8 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         {
             // Whatever has gone wrong with its turn, the others do not wait for it.
             all.Break(e);
-            await SayAsync("FighterTurnEndRequest", new WireWriter().Long(_me.Character!.Id).Short(fight.Round));
+            if (fight.OwnsTurn(_me) && fight.Current is { } current)
+                await SayAsync("FighterTurnEndRequest", new WireWriter().Long(current.Id).Short(fight.Round));
         }
 
         return InFight;

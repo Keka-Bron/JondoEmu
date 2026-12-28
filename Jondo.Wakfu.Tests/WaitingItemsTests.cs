@@ -30,6 +30,83 @@ public sealed class WaitingItemsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_character_can_retrieve_pending_items_after_a_server_restart()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WakfuSettings().Start) { IsNew = false })!.Id;
+        var book = new ItemBook(folder);
+        var bags = new Belongings(id, _store.Storage.Items, book);
+        var waiting = Assert.Single(bags.Apart(4278, 3)) with { Bag = OwnedItem.Pending };
+        Assert.True(bags.Queue([waiting]));
+        await _server.DisposeAsync();
+        await InitializeAsync();
+        (FakeClient visitor, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using var client = visitor;
+        await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        var reply = await client.WaitForAsync("ItemsWait");
+        Assert.Equal((id, (byte)0, waiting.Uid, 4278), (reply.Long(), reply.Byte(), reply.Long(), reply.Int()));
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());     // it has loaded another world, and has them still
+        await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await client.WaitForAsync("PlayedTime");
+        Assert.Single(client.Heard, each => each.Name == "ItemsWait");
+        await client.SayAsync("WaitingTakeAllRequest", WorldChannel, new WireWriter().Long(id).Long(id).Short(1).Long(waiting.Uid).ToArray());
+        await client.WaitForAsync("WaitingTaken");
+        Assert.Empty(_store.Storage.Items.Waiting(id));
+        Assert.Equal(3, new Belongings(id, _store.Storage.Items, book).Count(4278));
+    }
+
+    [Fact]
+    public async Task Both_eliocalypse_rewards_can_be_taken_together_after_making_room()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        var filler = book.Items.Values.First(item => item.Stack == 1 && item.CanBeTraded && !item.IsForAccountQuests && !item.IsForQuests);
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WakfuSettings().Start) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await client.WaitForAsync("PlayedTime");
+            var me = _server.Parts.Population.Everybody().Single();
+            var bags = me.Belongings!;
+            bags.Add(filler.Id, bags.FreePlaces, out int left);
+            Assert.Equal(0, left);
+            Assert.Equal(0, bags.FreePlaces);
+            int[] rewards = [29422, 29423];
+            var take = new WireWriter().Long(id).Long(id).Short(2);
+            foreach (int kind in rewards)
+            {
+                await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {kind} 1").ToArray());
+                var pending = await client.WaitForAsync("ItemsWait");
+                Assert.Equal(id, pending.Long());
+                pending.Byte();
+                take.Long(pending.Long());
+                Assert.Equal(kind, pending.Int());
+                Assert.Equal(0, bags.Count(kind));
+            }
+            foreach (var item in _store.Storage.Items.Of(id).Where(item => item.Kind == filler.Id).Take(2))
+                await client.SayAsync("DeleteItemRequest", WorldChannel, new WireWriter().Long(item.Uid).ToArray());
+            byte[] request = take.ToArray();
+            await client.SayAsync("WaitingTakeAllRequest", WorldChannel, request);
+            await client.WaitForAsync("WaitingTaken");
+            await client.SayAsync("WaitingTakeAllRequest", WorldChannel, request);
+            await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await client.WaitForAsync("PlayedTime");
+            Assert.Empty(me.Waiting);
+            var reloaded = new Belongings(id, _store.Storage.Items, book);
+            Assert.All(rewards, kind => Assert.Equal(1, reloaded.Count(kind)));
+        }
+    }
+
+    [Fact]
     public async Task What_finds_no_room_waits_until_it_is_put_somewhere_broken_or_given_up()
     {
         if (MapTests.Client is not { } folder)

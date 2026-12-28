@@ -30,8 +30,16 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
             return ChangeAsync(client, asked.Pet, (kind, pet) =>
                 asked.Item == 0 || looks.Knows(client, kind.IsMount ? CosmeticKind.Mount : CosmeticKind.Pet, asked.Item) ? pet with { Worn = asked.Item } : null);
         };
-        handlers["RideRequest"] = (client, _) => RideAsync(client);
-        handlers["RideEndRequest"] = (client, _) => GetOffAsync(client);
+        handlers["RideRequest"] = async (client, _) =>
+        {
+            await RideAsync(client);
+            client.LikesToRide |= client.Rides;
+        };
+        handlers["RideEndRequest"] = (client, _) =>
+        {
+            client.LikesToRide = false;
+            return GetOffAsync(client);
+        };
     }
 
     /// <summary>The pet and the mount somebody has with it.</summary>
@@ -71,9 +79,16 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
         await population.TellAroundAsync(client, new RideEnds(character.Id));
     }
 
+    /// <summary>Whoever had to get off, for a fight or to become another of its characters, rides again when it has a mount that can.</summary>
+    public Task RideAgainAsync(WakfuConnection client) =>
+        client is { LikesToRide: true, Rides: false } && Of(client).Mount is { Pet: { } mount } && PetCare.IsFit(mount) && !items.IsBusy(client) ? RideAsync(client) : Task.CompletedTask;
+
     private async Task RideAsync(WakfuConnection client)
     {
         if (client.Character is not { } character || client.Rides)
+            return;
+        await ArriveAsync(client);
+        if (client.Character?.Id != character.Id)
             return;
         RideResult result = Of(client).Mount is not { Pet: { } mount } ? RideResult.Failed : mount.Health <= 0 ? RideResult.MountDead
             : !PetCare.IsFit(mount) ? RideResult.MountAsleep : items.IsBusy(client) ? RideResult.Busy : RideResult.Fine;
@@ -97,6 +112,11 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
             || belongings.KindOf(food) is not { } kind || asked.Quantity <= 0 || asked.Quantity > food.Quantity)
             return;
         int Gives(int use) => kind.Actions.FirstOrDefault(action => action.Kind == use) is { Values: [var value, ..] } && int.TryParse(value, out int number) ? number : 0;
+        if (belongings.Find(asked.Pet)?.Pet is null)
+            return;
+        await ChangeAsync(client, asked.Pet, (its, pet) => PetCare.Later(its, pet, clock.GetUtcNow()), hungry: true);
+        if (client.Belongings != belongings || belongings.Find(food.Uid) != food)
+            return;
         int taken = 0;
         await ChangeAsync(client, asked.Pet, (its, pet) =>
         {
@@ -104,37 +124,47 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
                 return null;
             taken = fed.Taken;
             return fed.Pet;
-        });
-        if (taken > 0)
-            await client.SendAsync(new InventoryChanges(belongings.Remove(food.Uid, taken), Announced: false));
-        else
+        }, cost: () => (food, taken));
+        if (taken == 0)
             log($"character {belongings.Owner}: its pet does not want item {kind.Id}");
     }
 
     private async Task DyeAsync(WakfuConnection client, PetLookRequest asked)
     {
-        // A dye is used up, but for the one it was born with.
-        bool Has(PetKind kind) => kind.Dyes.Count > 0 && (asked.Item == 0 || asked.Item == kind.Dyes[0] || (kind.Dyes.Contains(asked.Item) && client.Belongings?.Count(asked.Item) > 0));
-        int spent = 0;
+        if (items.IsBusy(client) || client.Belongings is not { } bags)
+            return;
+        OwnedItem? spent = null;
         await ChangeAsync(client, asked.Pet, (kind, pet) =>
         {
-            int dye = asked.Item == 0 && kind.Dyes.Count > 0 ? kind.Dyes[0] : asked.Item;
-            if (!Has(kind) || pet.Dye == dye)
+            if (kind.Dyes.Count == 0)
                 return null;
-            spent = dye == kind.Dyes[0] ? 0 : dye;
+            int dye = asked.Item == 0 ? kind.Dyes[0] : asked.Item;
+            if (pet.Dye == dye || !kind.Dyes.Contains(dye))
+                return null;
+            if (dye != kind.Dyes[0])
+            {
+                spent = bags.Bags.SelectMany(b => bags.In(b.Uid)).Where(i => i.Kind == dye).MinBy(i => i.Locked);
+                if (spent == null)
+                    return null;
+            }
             return pet with { Dye = dye };
-        });
-        if (spent != 0)
-            await items.TakeAsync(client, spent, 1);
+        }, cost: () => (spent, spent == null ? 0 : 1));
     }
 
-    private async Task ChangeAsync(WakfuConnection client, long uid, Func<PetKind, PetSheet, PetSheet?> how, bool hungry = false)
+    private async Task ChangeAsync(WakfuConnection client, long uid, Func<PetKind, PetSheet, PetSheet?> how, bool hungry = false,
+        Func<(OwnedItem? Supply, int Count)>? cost = null)
     {
         if (client.Character is not { } character || client.Belongings is not { } belongings || belongings.Find(uid) is not { Pet: { } before } item
             || items.Book?.Pets.GetValueOrDefault(item.Kind) is not { } kind || how(kind, before) is not { } now || now == before)
             return;
-        belongings.Change(uid, each => each with { Pet = now });
+        var (supply, count) = cost?.Invoke() ?? (null, 0);
+        if (!belongings.Care(item, now, supply, count, out var changes))
+            return;
         await client.SendAsync(new PetChanged(character.Id, uid, before, now, hungry && now.LastHungry != before.LastHungry && now.AsleepWith == 0));
+        if (changes.Count > 0)
+            await client.SendAsync(new InventoryChanges(changes, Announced: false));
+        if (client.Character?.Id != character.Id)
+            return;
         (OwnedItem? pet, OwnedItem? mount) = Of(client);
         if (pet?.Uid != uid && mount?.Uid != uid)
             return;

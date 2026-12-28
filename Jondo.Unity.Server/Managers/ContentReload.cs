@@ -17,11 +17,13 @@ namespace Jondo.Unity.Server.Managers
         public static long Run()
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            Managers.MonsterCatalogue.Forget();
             Managers.NpcDialogues.Reload();
             Managers.Npcs.Initialize();
-            Managers.DungeonDoor.Initialize();
+            var replyTexts = Managers.NpcReplyTexts.Load();
+            Managers.DungeonDoor.Initialize(replyTexts);
             Managers.Expeditions.Initialize();
-            Managers.Bankers.Initialize();
+            Managers.Bankers.Initialize(replyTexts);
             Managers.Quests.ReloadContent();
             Managers.NpcFights.Forget();
             Managers.ScriptedElementHarvests.ForgetDefinitions();

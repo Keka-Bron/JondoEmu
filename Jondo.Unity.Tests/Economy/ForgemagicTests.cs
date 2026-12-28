@@ -16,6 +16,17 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("forgemagic")]
     public class ForgemagicTests
     {
+        [Fact]
+        public void Listing_removes_only_the_pool_and_keeps_signatures()
+        {
+            const string original = "[[118,7,0,0],[-1,950,0,0],[988,0,0,0,\"Test\"]]";
+            string listing = Forgemagic.ListedEffects(original);
+            Assert.Equal("[[118,7,0,0],[988,0,0,0,\"Test\"]]", listing);
+            Assert.Equal(9.5, Forgemagic.PoolOf(Equipment.ParseEffects(original)));
+            Assert.Equal(listing, Forgemagic.ListedEffects(listing));
+            Assert.Equal("[[118,-10]]", Forgemagic.ListedEffects("[[118,-10]]"));
+        }
+
         private const int Strength = 118, Vitality = 125, FireResistance = 430, StrengthMalus = 157;
         private const int AP = 111, MP = 128, Range = 117, WeaponDamage = 96;
 

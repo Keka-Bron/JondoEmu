@@ -1,0 +1,54 @@
+using Jondo.Wakfu.Protocol;
+using Jondo.Wakfu.Server.Builds;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
+
+namespace Jondo.Wakfu.Server.Quests;
+
+/// <summary>Each character of a player has quests of its own, but what the player does counts for all those that are with it.</summary>
+public sealed partial class QuestHandler
+{
+    /// <summary>Who a quest is of: the character a player leads, or one of the heroes that go along with it.</summary>
+    private sealed class Doer(WakfuConnection client, WakfuCharacter? hero, QuestLog quests, ItemHandler items)
+    {
+        private readonly WakfuCharacter _first = hero ?? client.Character!;
+        private readonly Lazy<Belongings?> _bags = new(() => hero is null ? client.Belongings : items.Of(hero));
+
+        public WakfuConnection Client { get; } = client;
+        public QuestLog Quests { get; } = quests;
+        public bool IsHero => hero is not null;
+
+        /// <summary>It knows more as it goes on, and so it is another one each time.</summary>
+        public WakfuCharacter Character
+        {
+            get => hero ?? Client.Character ?? _first;
+            set => hero = value;
+        }
+
+        /// <summary>Whether its player still plays with it.</summary>
+        public bool IsHere => IsHero || Client.Character?.Id == _first.Id;
+
+        public Task SendAsync(IToClient message) => Client.SendAsync(message);
+
+        public int Level => Experience.LevelAt(Character.Experience);
+        public Belongings? Bags => _bags.Value;
+        public CharacterBuilds? Builds => hero is null ? Client.Builds : items.BuildsOf(hero, Bags);
+    }
+
+    /// <summary>The heroes that are with a player, where it is.</summary>
+    public Func<WakfuConnection, IReadOnlyList<WakfuCharacter>> HeroesOf { get; set; } = _ => [];
+
+    /// <summary>Keeps what a hero has learned.</summary>
+    public Func<WakfuConnection, long, long, long> HeroEarns { get; set; } = (_, _, _) => 0;
+
+    /// <summary>A hero knows more than its party had been told.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Task> HeroWiser { get; set; } = (_, _) => Task.CompletedTask;
+
+    private Doer? LeaderOf(WakfuConnection client) => client is { Character: not null, Quests: { } quests } ? new Doer(client, null, quests, items) : null;
+
+    private IEnumerable<Doer> HeroesWith(WakfuConnection client) =>
+        Book is null ? [] : [.. HeroesOf(client).Select(hero => new Doer(client, hero, client.HeroQuests.GetOrAdd(hero.Id, store.Of), items))];
+
+    private IEnumerable<Doer> DoersOf(WakfuConnection client) => LeaderOf(client) is { } leader ? [leader, .. HeroesWith(client)] : [];
+}

@@ -129,10 +129,32 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
         await population.TellAroundAsync(client, over);
     }
 
+    // A session-only wardrobe entry. It never grants tradable items or changes the saved preset.
+    internal const int ModeratorPreset = 1_000_138;
+    private static bool Reserved(CosmeticKind kind, int id) =>
+        (kind, id) is (CosmeticKind.Costume, 27345 or 14787) or (CosmeticKind.Title, 138);
+
+    private IEnumerable<CosmeticPreset> Available(WakfuConnection client, long account)
+    {
+        foreach (var preset in store.Presets(account))
+            yield return preset;
+        if (client.Moderates)
+            yield return new CosmeticPreset(ModeratorPreset, NoIcon, Texts.In(client.Language,
+                "Moderator", "Moderador", "Modérateur", "Moderador"))
+            {
+                HidesHat = true,
+                Worn = new Dictionary<CosmeticKind, IReadOnlyList<CosmeticPiece>>
+                {
+                    [CosmeticKind.Costume] = [new(27345)],
+                    [CosmeticKind.Title] = [new(138)],
+                },
+            };
+    }
+
     /// <summary>All the account has to look like something, before its client shows any of its characters.</summary>
     public Task TellAsync(WakfuConnection client) => client.Account is not { Id: var account } ? Task.CompletedTask : client.SendAsync(new KnownLooks(
         Enum.GetValues<CosmeticKind>().SelectMany(kind => store.Learnt(account, LessonOf(kind)).Select(id => (kind, id))),
-        store.Presets(account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture))
+        Available(client, account), store.InUse(account).Select(each => (each.Key, each.Value)), EmotesOf(account), store.Learnt(account, Lesson.Furniture))
         {
             Guides = (store.Learnt(account, Lesson.GuideShown), [.. store.Learnt(account, Lesson.GuideShown).Except(store.Learnt(account, Lesson.GuideRead))]),
             Unseen = store.Unseen(account) is { Count: > 0 } news ? Enum.GetValues<CosmeticKind>().SelectMany(kind => news.Where(each => each.Lesson == LessonOf(kind)).Select(each => (kind, each.Id))).ToLookup(each => each.kind, each => each.Id) : null,
@@ -154,7 +176,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
 
     public async Task LearnAsync(WakfuConnection client, CosmeticKind kind, params IReadOnlyList<int> ids)
     {
-        if (client.Account is { } account && ids.Where(id => store.Learn(account.Id, LessonOf(kind), id)).ToList() is { Count: > 0 } news)
+        if (client.Account is { } account && ids.Where(id => !Reserved(kind, id) && store.Learn(account.Id, LessonOf(kind), id)).ToList() is { Count: > 0 } news)
         {
             foreach (int id in news)
                 store.MarkUnseen(account.Id, LessonOf(kind), id);
@@ -285,7 +307,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
         CosmeticPreset? preset = store.Presets(account.Id).FirstOrDefault(each => each.Id == id);
         var wanted = how(preset?.Worn ?? new Dictionary<CosmeticKind, IReadOnlyList<CosmeticPiece>>());
         PresetResult result = preset is null ? PresetResult.UnknownPreset : IsBusy(client) && Wears(client, id) ? PresetResult.InFight : PresetResult.Done;
-        if (result == PresetResult.Done && wanted.Any(worn => worn.Value.Any(piece => !store.Learnt(account.Id, LessonOf(worn.Key)).Contains(piece.Id))))
+        if (result == PresetResult.Done && wanted.Any(worn => worn.Value.Any(piece => Reserved(worn.Key, piece.Id) || !store.Learnt(account.Id, LessonOf(worn.Key)).Contains(piece.Id))))
         {
             log($"account {account.Id} fills preset {id} with cosmetics it has not learnt");
             result = PresetResult.UnknownCosmetic;
@@ -311,13 +333,37 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     {
         if (client is not { Account: { } account, Character: { } character } || characterId != character.Id)
             return;
+        if (id == ModeratorPreset)
+        {
+            var status = !client.Moderates ? PresetResult.UnknownPreset
+                : IsBusy(client) ? PresetResult.InFight : PresetResult.Done;
+            await client.SendAsync(new PresetInUse(status, id, characterId));
+            if (status == PresetResult.Done)
+                await SetModeratorAsync(client, on);
+            return;
+        }
         CosmeticPreset? before = PresetOf(account.Id, character.Id), now = on ? store.Presets(account.Id).FirstOrDefault(preset => preset.Id == id) : null;
         PresetResult result = on && now is null ? PresetResult.UnknownPreset : IsBusy(client) ? PresetResult.InFight : PresetResult.Done;
         if (result == PresetResult.Done)
+        {
             store.Use(account.Id, character.Id, now?.Id);
+            if (client.ModeratorId == character.Id)
+                await SetModeratorAsync(client, false);
+        }
         await client.SendAsync(new PresetInUse(result, id, character.Id));
         if (result == PresetResult.Done)
             await ShowAsync(client, before, now);
+    }
+
+    internal async Task SetModeratorAsync(WakfuConnection client, bool on)
+    {
+        if (client.Account is not { Staff: true, IsSimulated: false } || client.Character is not { } character || IsBusy(client))
+            return;
+        client.ModeratorId = on ? character.Id : null;
+        log($"staff: {character.Id} moderator appearance {on}");
+        OutfitSeen seen = new(character.Id, client.Outfit);
+        await client.SendAsync(seen);
+        await population.TellAroundAsync(client, seen);
     }
 
     /// <summary>Everybody around, and the player, see its character as it is now.</summary>

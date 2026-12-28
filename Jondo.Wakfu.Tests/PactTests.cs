@@ -97,7 +97,7 @@ public sealed class PactTests : IAsyncLifetime
             await Use(Convokes);
             foreach ((AltarState state, TimeSpan lasts) in new[] { (AltarState.Convoking, PactHandler.Convoking), (AltarState.Active, TimeSpan.Zero) })
             {
-                WireReader now = await client.WaitForAsync("AltarsNow");
+                WireReader now = await _clock.UntilAsync(client.WaitForAsync("AltarsNow"), PactHandler.Channel);
                 Assert.Equal((1, World, (byte)state), (now.Int(), now.Long(), now.Byte()));
                 await Task.Delay(50);
                 _clock.Advance(lasts);
@@ -106,9 +106,9 @@ public sealed class PactTests : IAsyncLifetime
             await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(8).Long(id).ToArray()); // more than there is
             await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(3).Long(id).Long(1).Short(0).ToArray());
             await client.WaitForAsync("PactBag");
-            Assert.Equal(4, _store.Storage.Pacts.Of(3).Items[Wheat]);
+            Assert.Equal(7, _store.Storage.Pacts.Of(3).Items[Wheat]); // still locked
             await Use(TakesOut);
-            await client.WaitForAsync("PactBagEmptied");
+            await _clock.UntilAsync(client.WaitForAsync("PactBagEmptied"), PactHandler.Channel);
             Assert.Equal(altar.Id, (await client.WaitForAsync("AltarUsed")).Long());
             Assert.Empty(_store.Storage.Pacts.Of(3).Items);
             Assert.Equal(7, _store.Storage.Items.Of(id).Where(item => item.Kind == Wheat).Sum(item => item.Quantity));
@@ -131,20 +131,147 @@ public sealed class PactTests : IAsyncLifetime
             await Use(Convokes);
             foreach (TimeSpan lasts in new[] { PactHandler.Convoking, TimeSpan.Zero })
             {
-                await client.WaitForAsync("AltarsNow");
+                await _clock.UntilAsync(client.WaitForAsync("AltarsNow"), PactHandler.Channel);
                 await Task.Delay(50);
                 _clock.Advance(lasts);
             }
 
             await Use(TakesOut);
-            await client.WaitForAsync("PactGives");
-            int rest = _store.Storage.Pacts.Of(3).Items[alone];
+            await _clock.UntilAsync(client.WaitForAsync("PactBagEmptied"), PactHandler.Channel);
+            await client.WaitForAsync("PactBag");            // whole, so that nothing has to be added to it
+            Assert.Equal(2, (await client.WaitForAsync("ActionTakes")).Byte());
+            int rest = _store.Storage.Pacts.Of(3).Secured[alone];
             Assert.InRange(rest, 1, 59);
             await client.SayAsync("DeleteItemRequest", WorldChannel, new WireWriter().Long(_store.Storage.Items.Of(id).First(item => item.Kind == alone).Uid).ToArray());
             await client.WaitForAsync("InventoryChanges");
             await Use(TakesOut);
-            await client.WaitForAsync("PactGives");
-            Assert.Equal(rest - 1, _store.Storage.Pacts.Of(3).Items[alone]);
+            await _clock.UntilAsync(client.WaitForAsync("PactBagEmptied"), PactHandler.Channel);
+            await client.WaitForAsync("PactBag");
+            Assert.DoesNotContain(client.Heard, each => each.Name == "PactGives");
+            Assert.Equal(rest - 1, _store.Storage.Pacts.Of(3).Secured[alone]);
+        }
+    }
+
+    private static byte[] Walk(Place from, byte direction, sbyte rise)
+    {
+        var writer = new WireWriter().Int(1);
+        new WalkPath(from.X, from.Y, from.Altitude, [new Step(direction, rise)]).Write(writer);
+        return writer.ToArray();
+    }
+
+    private async Task WalkAsync(FakeClient client)
+    {
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        Place here = side.Character!.Place;
+        foreach (var (direction, rise) in from way in new byte[] { 1, 3, 5, 7 } from rise in new sbyte[] { 0, -1, 1, -2, 2 } select (way, rise))
+        {
+            if (side.Character.Place != here)
+                break;
+            await client.SayAsync("WalkRequest", WorldChannel, Walk(here, direction, rise));
+            await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+            await client.WaitForAsync("PingResult");
+        }
+
+        Assert.NotEqual(here, side.Character.Place);
+    }
+
+    /// <summary>The client counts ten seconds, and does not let another one be chosen until it hears of this.</summary>
+    [Fact]
+    public async Task A_pact_is_settled_in_ten_seconds_wherever_one_has_gone()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, _) = await EnterAsync("one", 3, "Belnador", The(ElementKind.PactBoard));
+        using (client)
+        {
+            await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.Cautious]);
+            await client.WaitForAsync("PactPending");
+            await WalkAsync(client);
+            _clock.Advance(TimeSpan.FromSeconds(10));
+            await client.WaitForAsync("OwnPact");
+            Assert.Equal(Pact.Cautious, _store.Storage.Pacts.Of(3).Pact);
+        }
+    }
+
+    [Fact]
+    public async Task An_altar_takes_a_while_with_a_bar_that_goes_when_one_walks_away()
+    {
+        if (MapTests.Client is null)
+            return;
+        WorldElement altar = The(ElementKind.PactAltar);
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious, Items = new() { [Wheat] = 7 } });
+        (FakeClient client, _) = await EnterAsync("one", 3, "Belnador", altar);
+        using (client)
+        {
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(altar.Id).Short(Convokes).ToArray());
+            WireReader bar = await client.WaitForAsync("ActionTakes");
+            Assert.Equal((1, 20_000L), (bar.Byte(), bar.Long()));
+            await WalkAsync(client);
+            Assert.Equal((byte)2, client.Heard.Last(each => each.Name == "ActionTakes").Body[0]);
+            _clock.Advance(PactHandler.Channel);
+            await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+            await client.WaitForAsync("PingResult");
+            Assert.DoesNotContain(client.Heard, each => each.Name == "AltarsNow");
+        }
+    }
+
+    [Theory]
+    [InlineData(Pact.Opportunist)]
+    [InlineData(Pact.Cautious)]
+    public async Task What_finds_no_room_in_a_full_pact_goes_to_the_own_bags(Pact pact)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        int[] others = [.. new ItemBook(folder).Items.Values.Where(item => item.CanBeTraded && item.Id != Wheat).Take(PactBag.Room).Select(item => item.Id)];
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = pact, Items = others.ToDictionary(item => item, _ => 1) });
+        (FakeClient client, _) = await EnterAsync("one", 3, "Belnador", The(ElementKind.PactBoard));
+        using (client)
+        {
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
+            Assert.Equal(pact, side.Pact);
+            Assert.Equal((4, 0), await _server.Pacts.ShareAsync(side, Wheat, 4));
+            var (own, apart) = await _server.Pacts.ShareAsync(side, others[0], 4);
+            Assert.Equal(pact == Pact.Opportunist ? (0, 6) : (4, 1), (own, apart));
+        }
+    }
+
+    [Fact]
+    public async Task A_secured_stack_can_be_split_away_from_the_altar_without_touching_new_loot()
+    {
+        if (MapTests.Client is null)
+            return;
+        _store.Storage.Pacts.Save(new PactLedger(3) { Items = new() { [Wheat] = 4 }, Secured = new() { [Wheat] = 7 } });
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador", The(ElementKind.PactBoard));
+        using (client)
+        {
+            foreach (int count in new[] { 8, 3 })
+            {
+                await client.SayAsync("PactTakeRequest", WorldChannel, new WireWriter().Int(Wheat).Int(count).Long(id).ToArray());
+                await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+                await client.WaitForAsync("PingResult");
+            }
+            var ledger = _store.Storage.Pacts.Of(3);
+            Assert.Equal(4, ledger.Items[Wheat]);
+            Assert.Equal(4, ledger.Secured[Wheat]);
+            Assert.Equal(3, _store.Storage.Items.Of(id).Where(item => item.Kind == Wheat).Sum(item => item.Quantity));
+        }
+    }
+
+    [Fact]
+    public async Task Deactivation_is_immediate_and_does_not_unlock_loot()
+    {
+        if (MapTests.Client is null)
+            return;
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious, Items = new() { [Wheat] = 4 } });
+        (FakeClient client, _) = await EnterAsync("one", 3, "Belnador", The(ElementKind.PactBoard));
+        using (client)
+        {
+            await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.None]);
+            await client.WaitForAsync("PactPending");
+            await client.WaitForAsync("OwnPact");
+            var ledger = _store.Storage.Pacts.Of(3);
+            Assert.Equal(Pact.None, ledger.Pact);
+            Assert.Equal(4, ledger.Items[Wheat]);
         }
     }
 

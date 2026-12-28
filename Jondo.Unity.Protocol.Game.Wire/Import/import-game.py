@@ -251,8 +251,10 @@ LOCAL_NAMES = {
     'HavenBagInvitationOfferedEvent': 'HavenBagInvitationEvent',
     'HavenBagEditStartEvent': 'HavenBagEditStartedEvent',
     'GuildHouseRemoveEvent': 'GuildHouseRemovedEvent',
-    'FightActionThrowCharacter': 'FightActionDropCharacter',
-    'FightActionDropCharacter': 'FightActionThrowCharacter',
+    'GuildLogbookEntry.ChestActivity.ChestEventType': 'GuildChestEventType',
+    'GuildLogbookEntry.PlayerFlowActivity.PlayerFlowEventType': 'GuildPlayerFlowEventType',
+    'GuildLogbookEntry.RankActivity.RankActivityType': 'GuildRankActivityType',
+    'GuildShopBoostState.Unavailable.Reason': 'GuildShopBoostUnavailableReason',
     'ExchangeRequestedTradeEvent': 'ExchangePlayerRequestedEvent',
     'TeleportDestination.Anomaly': 'TeleportDestinationAnomaly',
     'CompassUpdateEvent.PartyMember': 'CompassPartyMember',
@@ -302,6 +304,42 @@ def pascal(name):
     return ''.join(part[:1].upper() + part[1:] for part in name.split('_'))
 
 
+def local_name(name):
+    return LOCAL_NAMES.get(name, name.replace('.', ''))
+
+
+def merge_fields(schema, wire, source, binding):
+    """Use the same field and case conventions for donor and target-only messages."""
+    name = binding['name']
+    fields = {f['name']: f for f in schema.messages[schema.resolve(wire, schema.messages)]}
+    maintained = set(binding.get('oneofs', {}))
+    existing = set(binding.get('fields', {})) | {
+        field for union in binding.get('oneofs', {}).values() for field in union['cases']}
+    if existing - source['fields'].keys():
+        raise ValueError(f'Reviewed export would remove mapped fields from {source["name"]}')
+    for alias, semantic in source['fields'].items():
+        field = fields.get(alias)
+        if field is None:
+            raise ValueError(f'Unknown reviewed field: {wire}.{alias}')
+        group = field['group']
+        if group is None:
+            binding.setdefault('fields', {}).setdefault(alias, pascal(semantic))
+            continue
+        if group in binding.get('defaultOneofs', {}):
+            raise ValueError(f'Reviewed field conflicts with default oneof policy: {wire}.{group}')
+        union = binding.setdefault('oneofs', {}).get(group)
+        if union is None:
+            member = source.get('oneofs', {}).get(group)
+            if member is None:
+                raise ValueError(f'Missing reviewed oneof name: {wire}.{group}')
+            union = {'member': pascal(member), 'noneType': name + 'CaseNone', 'cases': {}}
+            binding['oneofs'][group] = union
+        if alias not in union['cases']:
+            if group in maintained:
+                raise ValueError(f'New branch in maintained oneof: {wire}.{group}; add its C# case explicitly')
+            union['cases'][alias] = {'type': name + 'Case' + pascal(semantic), 'member': 'Value'}
+
+
 def adapt(schema, reviewed, previous):
     """Merge reviewed identities without replacing existing C# names or construction policies."""
     check_keys(reviewed, ('messages', 'enums'))
@@ -337,7 +375,7 @@ def adapt(schema, reviewed, previous):
         raise ValueError('Reviewed export would remove existing message bindings')
 
     for wire, source in source_messages.items():
-        name, kind = LOCAL_NAMES.get(source['name'], source['name']), source.get('kind')
+        name, kind = local_name(source['name']), source.get('kind')
         if source['name'] in CORRELATED_RESPONSES:
             if kind != 'event':
                 raise ValueError(f'Review the correlated-response override for {name}')
@@ -350,33 +388,7 @@ def adapt(schema, reviewed, previous):
             result['messages'][wire] = binding
         if binding['name'] != name or binding.get('kind') != kind:
             raise ValueError(f'Reviewed identity/kind changed for {wire}; explicitly migrate the stable API first')
-        fields = {f['name']: f for f in schema.messages[schema.resolve(wire, schema.messages)]}
-        existing = set(binding.get('fields', {})) | {
-            field for union in binding.get('oneofs', {}).values() for field in union['cases']}
-        if existing - source['fields'].keys():
-            raise ValueError(f'Reviewed export would remove mapped fields from {source["name"]}')
-        for alias, semantic in source['fields'].items():
-            field = fields.get(alias)
-            if field is None:
-                raise ValueError(f'Unknown reviewed field: {wire}.{alias}')
-            group = field['group']
-            if group is None:
-                binding.setdefault('fields', {}).setdefault(alias, pascal(semantic))
-                continue
-            if group in binding.get('defaultOneofs', {}):
-                raise ValueError(f'Reviewed field conflicts with default oneof policy: {wire}.{group}')
-            union = binding.setdefault('oneofs', {}).get(group)
-            if union is None:
-                member = source.get('oneofs', {}).get(group)
-                if member is None:
-                    raise ValueError(f'Missing reviewed oneof name: {wire}.{group}')
-                case = name + 'Case'
-                union = {'member': pascal(member), 'noneType': case + 'None', 'cases': {}}
-                binding['oneofs'][group] = union
-            if alias not in union['cases']:
-                if wire in previous['messages'] and group in previous['messages'][wire].get('oneofs', {}):
-                    raise ValueError(f'New branch in maintained oneof: {wire}.{group}; add its C# case explicitly')
-                union['cases'][alias] = {'type': name + 'Case' + pascal(semantic), 'member': 'Value'}
+        merge_fields(schema, wire, source, binding)
 
     for alias, source in reviewed['enums'].items():
         check_keys(source, ('name', 'values'))
@@ -385,7 +397,7 @@ def adapt(schema, reviewed, previous):
             raise ValueError(f'Duplicate reviewed enum: {alias}')
         source_enums[wire] = source
         old = result['enums'].get(wire)
-        name = LOCAL_NAMES.get(source['name'], source['name'])
+        name = local_name(source['name'])
         if old is not None and (old['name'] != name or any(
                 source['values'].get(key) != value for key, value in old['values'].items())):
             raise ValueError(f'Reviewed enum changed for {wire}; explicitly migrate its stable values first')

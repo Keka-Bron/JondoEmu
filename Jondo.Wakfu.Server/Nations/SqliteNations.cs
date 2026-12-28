@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Nations;
@@ -6,7 +7,11 @@ namespace Jondo.Wakfu.Server.Nations;
 public sealed record Standing(long CharacterId, string Slogan, int Votes);
 
 /// <summary>Who governs a nation since when, and what it says.</summary>
-public sealed record InOffice(long CharacterId, DateTimeOffset Since, string Speech, int Title);
+/// <param name="Title">One of the client's ways to call it, which it chooses; <see cref="NoTitle"/> until then.</param>
+public sealed record InOffice(long CharacterId, DateTimeOffset Since, string Speech, int Title)
+{
+    public const int NoTitle = -1;
+}
 
 /// <summary>What the nations keep: what each citizen has done, who stands, who has voted and who governs.</summary>
 public interface IWakfuNations
@@ -39,10 +44,21 @@ public interface IWakfuNations
     /// <param name="characterId">Null for nobody.</param>
     void Appoint(int nation, long rank, long? characterId);
 
-    /// <summary>What the citizens of a nation think of who governs it: those that like it but for those that do not.</summary>
-    int Popularity(int nation);
+    /// <summary>What those who voted when whoever governs a nation was chosen think of it.</summary>
+    NationSurvey Survey(int nation);
 
-    void Opine(int nation, long characterId, int opinion);
+    /// <summary>What an account did at an election, and what it says of whoever governs.</summary>
+    Ballot BallotOf(int nation, DateTimeOffset election, long account);
+
+    /// <summary>An account says what it thinks of whoever governs, which only those who voted then may.</summary>
+    /// <returns>Whether that puts the governor out, and all its government.</returns>
+    bool Review(int nation, long account, int opinion, DateTimeOffset now);
+
+    /// <summary>When a governor was last put out, for the elections go by it since.</summary>
+    DateTimeOffset? Recall(int nation);
+
+    /// <summary>Whether somebody was put out less than two elections before this one.</summary>
+    bool Suspended(int nation, long character, DateTimeOffset election);
 
     /// <summary>The government and what was thought of it are over.</summary>
     void Dissolve(int nation);
@@ -74,6 +90,7 @@ public sealed class SqliteNations : IWakfuNations
             CREATE TABLE IF NOT EXISTS WakfuGovernors (Nation INTEGER PRIMARY KEY, Character INTEGER NOT NULL, Since INTEGER NOT NULL, Speech TEXT NOT NULL, Title INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuLaws (Nation INTEGER PRIMARY KEY, Laws TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuMinisters (Nation INTEGER NOT NULL, Rank INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Nation, Rank));
+            CREATE TABLE IF NOT EXISTS WakfuRecalls (Nation INTEGER, Character INTEGER, At INTEGER, PRIMARY KEY(Nation, Character));
             CREATE TABLE IF NOT EXISTS WakfuOpinions (Nation INTEGER NOT NULL, Character INTEGER NOT NULL, Opinion INTEGER NOT NULL, PRIMARY KEY (Nation, Character));
             CREATE TABLE IF NOT EXISTS WakfuConquests (Protector INTEGER PRIMARY KEY, Nation INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuNationLinks (Nation INTEGER NOT NULL, Other INTEGER NOT NULL, Wanted INTEGER NOT NULL, Link INTEGER NOT NULL, PRIMARY KEY (Nation, Other, Wanted))
@@ -147,7 +164,7 @@ public sealed class SqliteNations : IWakfuNations
         if (governor is null)
             Run("DELETE FROM WakfuGovernors WHERE Nation = $nation", ("$nation", nation));
         else
-            Run("INSERT OR REPLACE INTO WakfuGovernors VALUES ($nation, $character, $since, $speech, $title)", ("$nation", nation), ("$character", governor.CharacterId),
+            Run("DELETE FROM WakfuOpinions WHERE Nation=$nation AND NOT EXISTS (SELECT 1 FROM WakfuGovernors WHERE Nation=$nation AND Since=$since AND Character=$character); INSERT OR REPLACE INTO WakfuGovernors VALUES ($nation, $character, $since, $speech, $title)", ("$nation", nation), ("$character", governor.CharacterId),
                 ("$since", governor.Since.ToUnixTimeSeconds()), ("$speech", governor.Speech), ("$title", governor.Title));
     }
 
@@ -169,10 +186,65 @@ public sealed class SqliteNations : IWakfuNations
 
     public void Conquer(int protector, int nation) => Run("INSERT OR REPLACE INTO WakfuConquests VALUES ($protector, $nation)", ("$protector", protector), ("$nation", nation));
 
-    public int Popularity(int nation) => Read("SELECT COALESCE(SUM(Opinion), 0) FROM WakfuOpinions WHERE Nation = $nation", row => row.GetInt32(0), ("$nation", nation)).Single();
+    private const string CountOfVoters = """
+        SELECT COUNT(*), COALESCE(SUM(o.Opinion > 0), 0), COALESCE(SUM(o.Opinion < 0), 0) FROM WakfuGovernors g
+            JOIN WakfuBallots b ON b.Nation = g.Nation AND b.Election = g.Since
+            LEFT JOIN WakfuOpinions o ON o.Nation = b.Nation AND o.Character = b.Account
+            WHERE g.Nation = $n
+        """;
 
-    public void Opine(int nation, long characterId, int opinion) =>
-        Run("INSERT OR REPLACE INTO WakfuOpinions VALUES ($nation, $character, $opinion)", ("$nation", nation), ("$character", characterId), ("$opinion", opinion));
+    private static NationSurvey SurveyOf(SqliteDataReader row, int nation) => new(nation, row.GetInt32(0), row.GetInt32(1), row.GetInt32(2));
+
+    public NationSurvey Survey(int nation) => Read(CountOfVoters, row => SurveyOf(row, nation), ("$n", nation)).Single();
+
+    public Ballot BallotOf(int nation, DateTimeOffset election, long account) => Read("""
+        SELECT COALESCE((SELECT Opinion FROM WakfuOpinions WHERE Nation = $n AND Character = $a), 0) FROM WakfuBallots
+            WHERE Nation = $n AND Election = $e AND Account = $a
+        """, row => new Ballot(election, row.GetInt32(0)), ("$n", nation), ("$e", election.ToUnixTimeSeconds()), ("$a", account)).FirstOrDefault();
+
+    public DateTimeOffset? Recall(int nation) => Read("SELECT At FROM WakfuRecalls WHERE Nation=$n ORDER BY At DESC LIMIT 1",
+        r => (DateTimeOffset?)DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(0)), ("$n", nation)).FirstOrDefault();
+
+    public bool Suspended(int nation, long character, DateTimeOffset election) =>
+        Read("SELECT At FROM WakfuRecalls WHERE Nation=$n AND Character=$c",
+            r => DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(0)), ("$n", nation), ("$c", character))
+            .Any(at => election < at.AddDays(28));
+
+    public bool Review(int nation, long account, int opinion, DateTimeOffset now)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        SqliteCommand Query(string sql)
+        {
+            var cmd = Prepare(db, sql, [("$n", nation), ("$a", account), ("$v", Math.Sign(opinion)), ("$t", now.ToUnixTimeSeconds())]);
+            cmd.Transaction = tx;
+            return cmd;
+        }
+        using var vote = Query("""
+            INSERT OR REPLACE INTO WakfuOpinions
+            SELECT $n,$a,$v FROM WakfuGovernors g JOIN WakfuBallots b ON b.Nation=g.Nation AND b.Election=g.Since
+            WHERE g.Nation=$n AND b.Account=$a
+            """);
+        if (vote.ExecuteNonQuery() == 0) return false;
+        bool removed;
+        using (var tally = Query(CountOfVoters))
+        using (var row = tally.ExecuteReader())
+            removed = row.Read() && SurveyOf(row, nation).Deposes;
+        if (removed)
+        {
+            using var remove = Query("""
+                INSERT OR REPLACE INTO WakfuRecalls SELECT Nation,Character,$t FROM WakfuGovernors WHERE Nation=$n;
+                UPDATE WakfuCitizens SET Score=Score/2 WHERE Nation=$n AND Score>0
+                    AND Character=(SELECT Character FROM WakfuGovernors WHERE Nation=$n);
+                DELETE FROM WakfuGovernors WHERE Nation=$n;
+                DELETE FROM WakfuMinisters WHERE Nation=$n;
+                DELETE FROM WakfuOpinions WHERE Nation=$n;
+                """);
+            remove.ExecuteNonQuery();
+        }
+        tx.Commit();
+        return removed;
+    }
 
     public void Dissolve(int nation) =>
         Run("DELETE FROM WakfuMinisters WHERE Nation = $nation; DELETE FROM WakfuOpinions WHERE Nation = $nation", ("$nation", nation));

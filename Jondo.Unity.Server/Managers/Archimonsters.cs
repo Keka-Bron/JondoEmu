@@ -59,9 +59,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         public static void Initialize(SqliteConnection connection)
-        {
-            var templates = RareMonsterPool.ReadTemplates(connection);
+            => Initialize(RareMonsterPool.ReadSpawnTemplates(connection));
 
+        internal static void Initialize(IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates)
+        {
             lock (_gate)
             {
                 _ordinary.Clear();
@@ -70,15 +71,13 @@ namespace Jondo.Unity.Server.Managers
                 // Who is the rare version of whom.
                 foreach (var pair in templates)
                 {
-                    if (!pair.Value.TryGetProperty("correspondingMiniBossId", out var mini)) continue;
-                    if (!mini.TryGetInt32(out int rare) || rare == 0) continue;
-                    _ordinary[rare] = pair.Key;
+                    if (pair.Value.ArchmonsterId != 0) _ordinary[pair.Value.ArchmonsterId] = pair.Key;
                 }
 
                 // And where each of them belongs.
                 foreach (int rare in _ordinary.Keys)
                 {
-                    if (templates.TryGetValue(rare, out var template)) _pool.AddZones(rare, template);
+                    if (templates.TryGetValue(rare, out var template)) _pool.AddZones(rare, template.Zones);
                 }
 
                 Console.WriteLine($"[Archimonsters] {_ordinary.Count} archmonsters, " +

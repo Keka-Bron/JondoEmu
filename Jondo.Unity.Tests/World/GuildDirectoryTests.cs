@@ -15,8 +15,11 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class GuildDirectoryTests
     {
-        private static GuildProtocol.DirectoryEntry Entry(long id, string name)
-            => new GuildProtocol.DirectoryEntry { Guild = new GuildStore.Guild { Id = id, Name = name }, LeaderId = 7300 + id, Members = 1 };
+        private static Jondo.Unity.Protocol.Game.GuildInformation Entry(long id, string name)
+        {
+            var guild = new GuildStore.Guild { Id = id, Name = name };
+            return GuildDirectoryMessages.Entry(guild, 7300 + id, GuildDirectoryMessages.Profile(guild, null, ""), 1);
+        }
 
         private static long Var(List<ProtoField> fields, int number)
             => (long)(fields.FirstOrDefault(f => f.FieldNumber == number && f.WireType == 0)?.VarIntValue ?? 0);
@@ -24,7 +27,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_directory_says_how_many_guilds_it_lists_so_the_client_shows_them()
         {
-            var jiv = ProtoMessage.Parse(GuildProtocol.BuildDirectory(new[] { Entry(1, "Dragon Ball Z"), Entry(2, "Spaghetih") })).Fields.ToList();
+            var jiv = ProtoMessage.Parse(GuildRequestTests.Payload(GuildDirectoryMessages.Summary([Entry(1, "Dragon Ball Z"), Entry(2, "Spaghetih")]))).Fields;
 
             Assert.Equal(2, jiv.Count(f => f.FieldNumber == 1 && f.WireType == 2));
             Assert.Equal(2, Var(jiv, 3));   // the guilds found: «2/2 Guildes»
@@ -35,7 +38,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void An_empty_directory_stays_empty()
         {
-            Assert.Empty(ProtoMessage.Parse(GuildProtocol.BuildDirectory(new GuildProtocol.DirectoryEntry[0])).Fields);
+            Assert.Empty(GuildRequestTests.Payload(GuildDirectoryMessages.Summary([])));
         }
     }
 }

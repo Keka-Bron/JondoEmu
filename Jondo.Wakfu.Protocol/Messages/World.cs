@@ -128,6 +128,14 @@ public sealed record ActorSpawn(IReadOnlyList<SpawnedActor> Actors) : IToClient
     }
 }
 
+/// <summary>How many times over the monsters of this server leave things: the client counts it in what it says of each one.</summary>
+public sealed record LootOfTheServer(float Times) : IToClient
+{
+    private const long Everybody = -1;
+
+    public void Write(WireWriter writer) => writer.Short(1).Long(Everybody).Float(Times);
+}
+
 /// <summary>The language the player reads: what the server writes to it goes in that one.</summary>
 public sealed record PlayerLanguage(string Code)
 {

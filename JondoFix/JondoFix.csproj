@@ -32,7 +32,7 @@
     <Compile Remove="Clients\*.cs" />
     <Compile Include="Clients\$(JondoClientVersion).cs" />
     <!-- The Temporis editions are played with the 3.6 client; their files use names of its assemblies. -->
-    <Compile Remove="Osatopia*.cs" Condition="'$(JondoClientVersion)' == '3.8.2.5'" />
+    <Compile Remove="Osatopia*.cs;Mobedex.cs" Condition="'$(JondoClientVersion)' == '3.8.2.5'" />
   </ItemGroup>
 
   <ItemGroup>

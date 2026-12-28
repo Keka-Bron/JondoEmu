@@ -107,7 +107,7 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
             else
                 wanted.Remove(position);
         IReadOnlyDictionary<int, long> worn = items.Wearable(companion.MemberId,
-            uid => before.FirstOrDefault(item => item.Uid == uid) ?? (belongings.Find(uid) is { Bag: > 0 } carried ? carried : null), wanted, companion.LevelWith(character.Experience));
+            uid => before.FirstOrDefault(item => item.Uid == uid) ?? (items.With(client, uid)?.Find(uid) is { Bag: > 0 } carried ? carried : null), wanted, companion.LevelWith(character.Experience));
         long[] off = [.. before.Select(item => item.Uid).Except(worn.Values)], on = [.. worn.Values.Except(before.Select(item => item.Uid))];
         if (off.Length > belongings.FreePlaces + on.Length)
         {

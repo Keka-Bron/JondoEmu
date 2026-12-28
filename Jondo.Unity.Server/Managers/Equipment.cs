@@ -822,6 +822,23 @@ namespace Jondo.Unity.Server.Managers
             return CacheCreatedItem(session, uid, gid, quantity, Bag, effects, stored);
         }
 
+        internal static async Task ShowIvoryCoins(GameSession session, Item? stack, long uid, int amount, string effects)
+        {
+            if (stack == null)
+            {
+                var item = CacheCreatedItem(session, uid, IvoryExchange.Coin, amount, Bag, ParseEffects(effects), effects);
+                await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                    InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
+            }
+            else
+            {
+                ApplyCachedRewrite(session, stack, stack.Quantity + amount, stack.Effects, Forgemagic.Serialize(stack.Effects));
+                await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                    new(checked((int)uid), stack.Quantity), []));
+            }
+            Arrived(session, IvoryExchange.Coin);
+        }
+
         private static Item CacheCreatedItem(GameSession session, long uid, int gid, int quantity, int position,
                                              IReadOnlyList<ItemEffect> effects, string stored)
         {

@@ -16,8 +16,21 @@ public sealed partial class NationHandler
             return;
         int had = store.ScoresOf(character.Id).GetValueOrDefault(nation), change = law.Points + Math.Max(0, had) * law.Percent / 100;
         store.AddScore(character.Id, nation, change);
-        log($"character {character.Id} breaks law {law.Id} of nation {nation}: {change}");
+        log($"character {character.Id} applies law {law.Id} of nation {nation}: {change}");
         await client.SendAsync(new CitizenScore(character.Id, store.ScoresOf(character.Id)));
+    }
+
+    internal static LawKind? ElectionLaw(long? governor, long choice, bool standing) =>
+        governor is not > 0 ? null : standing ? (choice == governor ? null : LawKind.OneParty)
+            : choice == governor ? LawKind.Activism : LawKind.Opposition;
+
+    internal async Task TradeAsync(WakfuConnection one, WakfuConnection other)
+    {
+        if (one.Character is not { Nation: > 0 } a || other.Character is not { Nation: > 0 } b)
+            return;
+        var kind = a.Nation == b.Nation ? LawKind.DomesticTrade : LawKind.ForeignTrade;
+        await BreakAsync(one, a.Nation, kind);
+        await BreakAsync(other, b.Nation, kind);
     }
 
     /// <summary>What somebody has done for its own nation.</summary>

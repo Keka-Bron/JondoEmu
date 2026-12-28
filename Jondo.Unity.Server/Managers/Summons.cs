@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Jondo.Unity.World.Combat;
 using Microsoft.Data.Sqlite;
 using Jondo.Unity.World.Fights;
@@ -394,24 +393,14 @@ namespace Jondo.Unity.Server.Managers
                 using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
 
-                var (look, deQuien) = LookDe(conexion, plantilla, 0);
-                string datos = TextoDe(conexion, "SELECT Data FROM MonsterTemplates WHERE Id = $id;", plantilla);
-                if (string.IsNullOrEmpty(datos)) return null;
-
-                using var doc = JsonDocument.Parse(datos);
-                if (!doc.RootElement.TryGetProperty("grades", out var grados) ||
-                    !grados.TryGetProperty("Array", out var lista)) return null;
-
-                JsonElement? elegido = null;
-                int gradeIndex = 0, position = 0;
-                foreach (var g in lista.EnumerateArray())
-                {
-                    if (Entero(g, "grade") == grado) { elegido = g; gradeIndex = position; break; }
-                    elegido ??= g;
-                    position++;
-                }
-                if (elegido == null) return null;
-                var gr = elegido.Value;
+                var catalogue = MonsterCatalogue.Current;
+                var template = catalogue.Find(plantilla);
+                if (template == null || template.Grades.IsEmpty) return null;
+                var (look, deQuien) = LookDe(catalogue, plantilla, 0);
+                int gradeIndex = 0;
+                for (int i = 0; i < template.Grades.Length; i++)
+                    if (template.Grades[i].Number == grado) { gradeIndex = i; break; }
+                var gr = template.Grades[gradeIndex];
 
                 // LIFE IS TWO NUMBERS, and reading only one left half the summons at zero.
                 //
@@ -426,71 +415,59 @@ namespace Jondo.Unity.Server.Managers
                 // And from there everything else fell in cascade, because IsAlive is «CurrentHP > 0»: the
                 // balloon showed 0/0, did not enter the turn order, did not appear in the carousel, did not
                 // take up a cell —one could walk through it— and did nothing.
-                int vidaFija = Math.Max(0, Entero(gr, "lifePoints"));
-                int bonusVida = 0, bonusFuerza = 0, bonusInteligencia = 0, bonusSuerte = 0, bonusAgilidad = 0, bonusDanos = 0;
-                int bonusTierra = 0, bonusFuego = 0, bonusAgua = 0, bonusAire = 0;
-                if (gr.TryGetProperty("bonusCharacteristics", out var bonus))
-                {
-                    bonusVida = Entero(bonus, "lifePoints");
-                    bonusFuerza = Entero(bonus, "strength");
-                    bonusInteligencia = Entero(bonus, "intelligence");
-                    bonusSuerte = Entero(bonus, "chance");
-                    bonusAgilidad = Entero(bonus, "agility");
-                    bonusTierra = Entero(bonus, "bonusEarthDamage");
-                    bonusFuego = Entero(bonus, "bonusFireDamage");
-                    bonusAgua = Entero(bonus, "bonusWaterDamage");
-                    bonusAire = Entero(bonus, "bonusAirDamage");
-                    bonusDanos = Math.Max(Math.Max(bonusTierra, bonusFuego), Math.Max(bonusAgua, bonusAire));
-                }
+                int bonusDanos = Math.Max(Math.Max(gr.EarthDamage, gr.FireDamage), Math.Max(gr.WaterDamage, gr.AirDamage));
 
                 // The spell it behaves with: the startingSpellId is a SpellLevels.Id.
-                int nivelDelHechizo = Entero(gr, "startingSpellId");
+                int nivelDelHechizo = gr.StartingSpellId;
                 var (hechizo, gradoDelHechizo) = HechizoDe(conexion, nivelDelHechizo);
 
-                bool juega = (Entero(doc.RootElement, "m_flags") & CanPlayFlag) != 0;
-                bool tackles = (Entero(doc.RootElement, "m_flags") & MonsterFlags.CanTackle) != 0;
+                bool juega = (template.Flags & CanPlayFlag) != 0;
+                bool tackles = (template.Flags & MonsterFlags.CanTackle) != 0;
                 // Each at a grade SpellLevels holds, as a placed monster's (GetMonsterGradeStats): 18
                 // summon templates name 34 grades their spells lack -- 2762 casts 2006 at grade 6, and
                 // 2006 has 1 to 3 --, and a grade with no rows is a spell that does nothing.
-                var hechizos = HechizosDe(doc.RootElement, gradeIndex)
-                    .Select(pair => (Spell: pair.Spell, Grade: DatabaseManager.ExistingSpellGrade(conexion, pair.Spell, pair.Grade)))
-                    .ToList();
+                var hechizos = new List<(int Spell, int Grade)>();
+                foreach (var spell in template.Spells)
+                {
+                    int grade = spell.At(gradeIndex);
+                    if (grade > 0) hechizos.Add((spell.Id, DatabaseManager.ExistingSpellGrade(conexion, spell.Id, grade)));
+                }
 
                 return new Summon
                 {
                     Plantilla = plantilla,
                     // The grade actually read: one the template lacks falls back to its first,
                     // and that is the grade the creature is born at and the wire carries.
-                    Grado = Entero(gr, "grade") > 0 ? Entero(gr, "grade") : grado,
-                    Nivel = Math.Max(1, Entero(gr, "level")),
+                    Grado = gr.Number > 0 ? gr.Number : grado,
+                    Nivel = Math.Max(1, gr.Level),
                     Look = look,
                     PlantillaDelAspecto = deQuien,
-                    LookScale = ScaleIn(TextoDe(conexion, "SELECT Look FROM MonsterTemplates WHERE Id = $id;", plantilla)),
+                    LookScale = ScaleIn(template.Look),
                     // The life is left raw: the summoner knows his level and scales the part that
                     // scales. The fixed one scales with nobody.
-                    Vida = bonusVida,
-                    VidaFija = vidaFija,
-                    PuntosDeAccion = Math.Max(0, Entero(gr, "actionPoints")),
-                    PuntosDeMovimiento = Math.Max(0, Entero(gr, "movementPoints")),
-                    ResistenciaNeutral = Entero(gr, "neutralResistance"),
-                    ResistenciaTierra = Entero(gr, "earthResistance"),
-                    ResistenciaFuego = Entero(gr, "fireResistance"),
-                    ResistenciaAgua = Entero(gr, "waterResistance"),
-                    ResistenciaAire = Entero(gr, "airResistance"),
-                    Fuerza = Math.Max(0, Entero(gr, "strength")),
-                    Inteligencia = Math.Max(0, Entero(gr, "intelligence")),
-                    Suerte = Math.Max(0, Entero(gr, "chance")),
-                    Agilidad = Math.Max(0, Entero(gr, "agility")),
-                    BonusFuerza = Math.Max(0, bonusFuerza),
-                    BonusInteligencia = Math.Max(0, bonusInteligencia),
-                    BonusSuerte = Math.Max(0, bonusSuerte),
-                    BonusAgilidad = Math.Max(0, bonusAgilidad),
+                    Vida = gr.BonusLife,
+                    VidaFija = Math.Max(0, gr.Life),
+                    PuntosDeAccion = Math.Max(0, gr.AP),
+                    PuntosDeMovimiento = Math.Max(0, gr.MP),
+                    ResistenciaNeutral = gr.Neutral,
+                    ResistenciaTierra = gr.Earth,
+                    ResistenciaFuego = gr.Fire,
+                    ResistenciaAgua = gr.Water,
+                    ResistenciaAire = gr.Air,
+                    Fuerza = Math.Max(0, gr.Strength),
+                    Inteligencia = Math.Max(0, gr.Intelligence),
+                    Suerte = Math.Max(0, gr.Chance),
+                    Agilidad = Math.Max(0, gr.Agility),
+                    BonusFuerza = Math.Max(0, gr.BonusStrength),
+                    BonusInteligencia = Math.Max(0, gr.BonusIntelligence),
+                    BonusSuerte = Math.Max(0, gr.BonusChance),
+                    BonusAgilidad = Math.Max(0, gr.BonusAgility),
                     BonusDeDanos = Math.Max(0, bonusDanos),
-                    BonusDanosTierra = Math.Max(0, bonusTierra),
-                    BonusDanosFuego = Math.Max(0, bonusFuego),
-                    BonusDanosAgua = Math.Max(0, bonusAgua),
-                    BonusDanosAire = Math.Max(0, bonusAire),
-                    Raza = Entero(doc.RootElement, "race"),
+                    BonusDanosTierra = Math.Max(0, gr.EarthDamage),
+                    BonusDanosFuego = Math.Max(0, gr.FireDamage),
+                    BonusDanosAgua = Math.Max(0, gr.WaterDamage),
+                    BonusDanosAire = Math.Max(0, gr.AirDamage),
+                    Raza = template.Race,
                     HechizoPropio = hechizo,
                     GradoDelHechizoPropio = gradoDelHechizo,
                     Juega = juega,
@@ -499,9 +476,7 @@ namespace Jondo.Unity.Server.Managers
                     // Absent means one, not free: a template with no summonCost at all is an
                     // ordinary summon. Every template in world.db carries the key, so this
                     // default only guards against a future dump that drops it.
-                    SummonCost = doc.RootElement.TryGetProperty("summonCost", out _)
-                        ? Math.Max(0, Entero(doc.RootElement, "summonCost"))
-                        : 1,
+                    SummonCost = template.SummonCost,
                 };
             }
             catch (Exception ex)
@@ -516,62 +491,14 @@ namespace Jondo.Unity.Server.Managers
         public const int CanPlayFlag = 64;
 
         /// <summary>
-        /// The template's spells at the grade this summon's grade opens. "spells" is the list of
-        /// spell ids and "spellGrades" one string per spell, "g,level;g,level;..." with one pair
-        /// per monster grade, in the order of "grades": the spell's grade and the monster's level
-        /// at that grade -- as <see cref="DatabaseManager"/> reads them for the monsters on the
-        /// maps. A spell whose pair says grade 0 is not had at that grade; one with no usable pair
-        /// is cast at grade 1.
-        /// </summary>
-        /// <remarks>
-        /// The second number was read as the monster's grade, and it is its level: 52 to 60 for a
-        /// Blop, which no grade ever matched, so every summoned monster cast its spells at grade 1
-        /// -- a Blop Griotte called by a Royal Blop invoked Coco biblops (Biblopición at grade 1)
-        /// and struck in air. Where it did match, by chance, it took the last of the pairs whose
-        /// level was the grade's number.
-        /// </remarks>
-        internal static IReadOnlyList<(int Spell, int Grade)> HechizosDe(JsonElement raiz, int gradeIndex)
-        {
-            var salida = new List<(int, int)>();
-            if (!raiz.TryGetProperty("spells", out var hechizos) ||
-                !hechizos.TryGetProperty("Array", out var lista)) return salida;
-
-            var grados = new List<string>();
-            if (raiz.TryGetProperty("spellGrades", out var g) && g.TryGetProperty("Array", out var gl))
-            {
-                foreach (var x in gl.EnumerateArray()) grados.Add(x.GetString() ?? "");
-            }
-
-            int i = 0;
-            foreach (var h in lista.EnumerateArray())
-            {
-                if (!h.TryGetInt32(out int hechizo)) { i++; continue; }
-                int gradoDelHechizo = 1;
-                if (i < grados.Count)
-                {
-                    var pares = grados[i].Split(';', StringSplitOptions.RemoveEmptyEntries);
-                    if (pares.Length > 0 &&
-                        int.TryParse(pares[Math.Clamp(gradeIndex, 0, pares.Length - 1)].Split(',')[0], out int sg))
-                    {
-                        if (sg <= 0) { i++; continue; }
-                        gradoDelHechizo = sg;
-                    }
-                }
-                salida.Add((hechizo, gradoDelHechizo));
-                i++;
-            }
-            return salida;
-        }
-
-        /// <summary>
         /// The look. A template can refer to another: the beacon's says <c>{8152}</c>, which
         /// is not a look string but "look at 8152's look". The trail is followed a
         /// few times in case there is more than one hop.
         /// </summary>
-        private static (string Look, int DeQuien) LookDe(SqliteConnection conexion, int plantilla, int vueltas)
+        private static (string Look, int DeQuien) LookDe(MonsterCatalogue catalogue, int plantilla, int vueltas)
         {
             if (vueltas > 4) return ("", plantilla);
-            string look = TextoDe(conexion, "SELECT Look FROM MonsterTemplates WHERE Id = $id;", plantilla);
+            string look = catalogue.Find(plantilla)?.Look ?? "";
             if (string.IsNullOrEmpty(look)) return ("", plantilla);
 
             // A REFERRAL IS NOT THE SAME AS A REAL LOOK, and telling them apart is what all this is about.
@@ -618,7 +545,7 @@ namespace Jondo.Unity.Server.Managers
                 // «{2865}» points to another real template -- the Ventozador -- and the client
                 // ended up drawing a Ventozador. The other three bombs were saved by a miracle,
                 // because their numbers -- 1561, 1562, 1563 -- are not templates of anything.
-                var (cadena, _) = LookDe(conexion, otra, vueltas + 1);
+                var (cadena, _) = LookDe(catalogue, otra, vueltas + 1);
                 return (cadena, otra);
             }
             return (look, plantilla);
@@ -658,16 +585,5 @@ namespace Jondo.Unity.Server.Managers
             return (0, 0);
         }
 
-        private static string TextoDe(SqliteConnection conexion, string sql, int id)
-        {
-            var orden = conexion.CreateCommand();
-            orden.CommandText = sql;
-            orden.Parameters.AddWithValue("$id", id);
-            using var lector = orden.ExecuteReader();
-            return lector.Read() && !lector.IsDBNull(0) ? lector.GetString(0) : "";
-        }
-
-        private static int Entero(JsonElement e, string nombre)
-            => e.TryGetProperty(nombre, out var v) && v.TryGetInt32(out int n) ? n : 0;
     }
 }

@@ -316,7 +316,8 @@ namespace Jondo.Unity.Server.Handlers
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
         public static async Task<bool> TryHandleAsync(GameSession session, string text)
-            => await ExecuteAsync(session, text) != CommandResult.Unknown;
+            => await Managers.IvoryExchange.Confirm(session, text) ||
+               await ExecuteAsync(session, text) != CommandResult.Unknown;
 
         // Chat must swallow rejected commands, but the staff console needs a failure completion.
         internal enum CommandResult { Unknown, Rejected, Handled }
@@ -1552,7 +1553,7 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
-                await Handlers.GuildHandler.LeaveAsync(session.Stream!, who);
+                await Handlers.GuildHandler.LeaveAsync(session, new(who));
                 await ReplyAsync(session, "guild.left", dejado.Name);
                 return;
             }

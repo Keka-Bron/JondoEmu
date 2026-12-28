@@ -16,11 +16,11 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>What is looked into with a window of its own: who is told that a player opens it, or closes it.</summary>
     public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
 
-    /// <summary>Begins the fight of the rift somebody is in; false when it is in none.</summary>
     /// <summary>What builds a bridge of a ranch.</summary>
     public Func<WakfuConnection, int, Task> BridgeAsync { get; set; } = (_, _) => Task.CompletedTask;
 
-    public Func<WakfuConnection, Task<bool>> RiftBegins { get; set; } = _ => Task.FromResult(false);
+    /// <summary>Null outside a rift. Collect the entry fee only once the fight can start.</summary>
+    public Func<WakfuConnection, Func<Task<bool>>, Task<bool?>> RiftBegins { get; set; } = (_, _) => Task.FromResult<bool?>(null);
 
     /// <summary>What its owner does with the furniture it has put; false for all the others.</summary>
     public Func<WakfuConnection, long, int, Task<bool>> Furniture { get; set; } = (_, _, _) => Task.FromResult(false);
@@ -103,10 +103,20 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             return null;
         }
 
-        if (action is { Item: not 0, TakesItem: true })
-            await items.TakeAsync(client, action.Item, quantity);
-        if (action.Kamas > 0)
-            await items.PayAsync(client, -action.Kamas);
+        async Task<bool> Pay()
+        {
+            if (action is { Item: not 0, TakesItem: true } && !await items.TakeAsync(client, action.Item, quantity))
+                return false;
+            if (action.Kamas > 0)
+                await items.PayAsync(client, -action.Kamas);
+            return true;
+        }
+
+        if (groups is [{ Steps: [{ Effect: ActivableEffect.Script, Parameters.Count: 0 }] }]
+            && await RiftBegins(client, Pay) is bool started)
+            return started ? action : null;
+        if (!await Pay())
+            return null;
 
         double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
         ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
@@ -121,8 +131,6 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         int Number(int at) => at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
         switch (step.Effect)
         {
-            case ActivableEffect.Script when step.Parameters.Count == 0 && await RiftBegins(client):
-                break;
             case ActivableEffect.Script:
                 await quests.DoneAsync(client, step.Goals);
                 break;

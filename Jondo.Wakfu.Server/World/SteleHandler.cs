@@ -6,10 +6,16 @@ using Jondo.Wakfu.Server.Items;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>A stele that has been woken: what it makes of the boss, and what the boss leaves for it.</summary>
-public sealed record AwakeStele(int Id, IReadOnlyList<SteleTrial> Trials, IReadOnlyList<SteleReward> Rewards);
+public sealed record AwakeStele(int Id, IReadOnlyList<SteleTrial> Trials, IReadOnlyList<SteleReward> Rewards)
+{
+    internal int Extras { get; init; }
+    internal static int BonusOf(int item) => item is >= 31676 and <= 31679 ? 10 * (item - 31675) : 0;
+    internal int Bonus => Rewards.Sum(reward => BonusOf(reward.Item));
+    internal IEnumerable<SteleReward> Drops => Rewards.Where(reward => BonusOf(reward.Item) == 0);
+}
 
 /// <summary>The steles of the dungeons: shows what each one can do, and wakes it for whoever pays.</summary>
-public sealed class SteleHandler(ItemHandler items, Travels travels, Population population, Action<string> log)
+public sealed class SteleHandler(ItemHandler items, Travels travels, Population population, Action<string> log, TimeProvider? clock = null)
 {
     private const short Awake = 1;
 
@@ -27,42 +33,130 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
     private WorldElement? Beside(WakfuConnection client) =>
         client.Character is null ? null : travels.Near(client).FirstOrDefault(element => element.Kind == ElementKind.Stele);
 
-    private Stele? Of(WorldElement element) => int.TryParse(element.Parameter, out int id) ? _steles.GetValueOrDefault(id) : null;
+    private Stele? Of(WorldElement element) => int.TryParse(element.Parameter, out int id) && _steles.TryGetValue(id, out var stele)
+        ? Monthly(stele, (clock ?? TimeProvider.System).GetUtcNow()) : null;
+
+    // Share one reproducible layout across instances. The official monthly seed is not public.
+    internal static Stele Monthly(Stele stele, DateTimeOffset date)
+    {
+        if (!stele.Rotates || stele.Tiers.Count < 2)
+            return stele;
+        var pool = stele.Tiers.SelectMany(tier => tier.Choose).DistinctBy(reward => reward.Id).OrderBy(reward => reward.Id).ToArray();
+        if (pool.Length < stele.Tiers.Count)
+            return stele;
+        var month = GameCalendar.Day(date);
+        var random = new Random((month.Year * 12 + month.Month) * 1009 + stele.Id);
+        random.Shuffle(pool);
+        var tiers = stele.Tiers.OrderBy(tier => tier.Weight).ToArray();
+        return stele with { Tiers = tiers.Select((tier, index) => tier with
+        {
+            Choose = pool.Where((_, at) => at % tiers.Length == index).ToArray(),
+        }).ToArray() };
+    }
 
     private static SteleSheet SheetOf(Stele stele, AwakeStele? awake)
     {
         SteleRewardSheet Sheet(SteleReward reward) => new(reward.Id, reward.Item, reward.Quantity, awake?.Rewards.Any(each => each.Id == reward.Id) == true);
-        return new(stele.Id, [.. stele.Tiers.Select(tier => new SteleTierSheet(tier.Id, tier.Weight, [.. tier.Always.Select(Sheet)], [.. tier.Choose.Select(Sheet)]))],
+        return new(stele.Id, [.. stele.Tiers.Select(tier => new SteleTierSheet(tier.Id, tier.Weight, [.. tier.Choose.Select(Sheet)], [.. tier.Always.Select(Sheet)]))],
             [.. (awake?.Trials ?? []).Select(trial => trial.Id)], awake is not null);
     }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(long World, long Copy), byte> _waking = new();
+
+    internal static AwakeStele? Select(Stele stele, SteleRequest asked)
+    {
+        if (asked.SteleId != stele.Id || asked.Trials.Count == 0
+            || asked.Trials.Distinct().Count() != asked.Trials.Count
+            || asked.Rewards.Distinct().Count() != asked.Rewards.Count)
+            return null;
+        SteleTrial[] trials = [.. stele.Trials.Where(trial => asked.Trials.Contains(trial.Id))];
+        if (trials.Length != asked.Trials.Count)
+            return null;
+        int weight = trials.Sum(trial => trial.Weight);
+        var tiers = stele.Tiers.Where(tier => tier.Weight <= weight).OrderByDescending(tier => tier.Weight).ToArray();
+        if (tiers.Length == 0)
+            return null;
+        List<SteleReward> rewards = [];
+        HashSet<int> chosen = [];
+        foreach (var tier in tiers)
+        {
+            var picks = tier.Choose.Where(reward => asked.Rewards.Contains(reward.Id)).ToArray();
+            if ((tier.Choose.Count > 0 && picks.Length == 0) || picks.Length > tier.Choices || picks.Any(pick => !chosen.Add(pick.Id)))
+                return null;
+            rewards.AddRange(tier.Always);
+            rewards.AddRange(picks);
+        }
+        return chosen.Count == asked.Rewards.Count ? new AwakeStele(stele.Id, trials, rewards)
+        {
+            Extras = chosen.Count - tiers.Count(tier => tier.Choose.Count > 0),
+        } : null;
+    }
+
+    internal static Dictionary<int, int>? Cost(Stele stele, int extras)
+    {
+        if (stele.Prices.Count == 0 || (extras > 0 && stele.Prices.Count < 2))
+            return null;
+        var activation = stele.Prices[0];
+        Dictionary<int, int> cost = new() { [activation.Item] = activation.Quantity };
+        if (extras > 0)
+        {
+            var extra = stele.Prices[1];
+            long total = cost.GetValueOrDefault(extra.Item) + (long)extra.Quantity * extras;
+            if (total is <= 0 or > int.MaxValue)
+                return null;
+            cost[extra.Item] = (int)total;
+        }
+        return cost;
+    }
+
+    /// <summary>What its row asks of the run, and nothing else: only those of the competitive dungeons ask for a level.</summary>
+    internal static bool Accepts(Stele stele, DungeonRun run) => stele.When.Trim() switch
+    {
+        "" => true,
+        "GetInstanceLevelMax() > 0" => run.Competitive,
+        _ => false,
+    };
 
     private async Task WakeAsync(WakfuConnection client, SteleRequest asked)
     {
         if (client is not { Character: { } character, Belongings: { } belongings, Run: { Stele: null } run } || items.IsBusy(client)
             || Beside(client) is not { } element || Of(element) is not { } stele || stele.Id != asked.SteleId
-            || (stele.When.Contains("GetInstanceLevelMax") && !run.Competitive))
+            || !Accepts(stele, run) || travels.Fighting(client)
+            || run.Dungeon.World != character.Place.World)
         {
             log($"character {client.Character?.Id} cannot wake stele {asked.SteleId}");
             return;
         }
 
-        SteleTrial[] trials = [.. stele.Trials.Where(trial => asked.Trials.Contains(trial.Id))];
-        int weight = trials.Sum(trial => trial.Weight);
-        SteleReward[] rewards = [.. stele.Tiers.Where(tier => tier.Weight <= weight)
-            .SelectMany(tier => tier.Always.Concat(tier.Choose.Where(reward => asked.Rewards.Contains(reward.Id)).Take(tier.Choices)))];
-        if (trials.Length == 0 || stele.Prices.FirstOrDefault(price => belongings.Count(price.Item) >= price.Quantity) is not { Quantity: > 0 } paid)
+        var key = (character.Place.World, character.Place.Copy);
+        if (!_waking.TryAdd(key, 0))
             return;
-        await items.TakeAsync(client, paid.Item, paid.Quantity);
-        var awake = new AwakeStele(stele.Id, trials, rewards);
-        ElementState now = Scenery.AsMade(element) with { State = Awake };
-        log($"character {character.Id} wakes stele {stele.Id} with {string.Join(", ", trials.Select(trial => trial.State))}");
-        foreach (WakfuConnection each in population.Everybody().Where(each => each.Character?.Place.IsWith(character.Place) == true))
+        try
         {
-            if (each.Run is { } its)
-                each.Run = its with { Stele = awake };
-            await Population.TellAsync([(each, new ElementChanges(now))]);
+            if (client.Run != run || Select(stele, asked) is not { } awake
+                || Cost(stele, awake.Extras) is not { } cost
+                || cost.Any(price => price.Value <= 0 || belongings.Count(price.Key) < price.Value))
+                return;
+            List<ItemChange> changes = [];
+            foreach (var (item, quantity) in cost)
+            {
+                if (belongings.Take(item, quantity) is not { } paid)
+                    return;
+                changes.AddRange(paid);
+            }
+            ElementState now = Scenery.AsMade(element) with { State = Awake };
+            var players = population.Everybody().Where(each => each.Character?.Place.IsWith(character.Place) == true
+                && each.Run?.Dungeon.Id == run.Dungeon.Id).ToArray();
+            foreach (var each in players)
+                each.Run = each.Run! with { Stele = awake };
+            await Population.TellAsync([(client, new InventoryChanges(changes, Announced: true))]);
+            log($"character {character.Id} wakes stele {stele.Id}");
+            await Population.TellAsync(players.Select(each => (each, (IToClient)new ElementChanges(now))));
+            await Population.TellAsync(players.Select(each => (each, (IToClient)SheetOf(stele, awake))));
         }
-
-        await client.SendAsync(SheetOf(stele, awake));
+        finally
+        {
+            _waking.TryRemove(key, out _);
+        }
     }
 }

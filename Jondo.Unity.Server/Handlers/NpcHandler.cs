@@ -131,6 +131,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (action == Npcs.Talk && npc.NpcId == IvoryColumns.Joris && await IvoryColumns.Talk(session, mapId)) return;
             if (npc.NpcId == 8025 && mapId == SourceMemoryFlames.Map && !SourceMemoryFlames.CanReachGuira(session))
             {
                 Console.WriteLine("[SourceMemory] Guira must be reached through the fire maze before speaking.");
@@ -433,6 +434,12 @@ namespace Jondo.Unity.Server.Handlers
                 banker = null;
             }
             else if (banker != null) respuestas = BankHandler.WithTheBankReply(banker, respuestas);
+
+            if (IvoryExchange.Available(session, npc.NpcId, mapId, pregunta)
+                && IvoryExchange.Preview(IvoryExchange.Balances(), session.State.Language) is { } preview)
+            {
+                await session.SendAsync(InfoMessages.Notice(preview));
+            }
 
             // Where the conversation is going is noted. Without this the ioy that comes later cannot be
             // placed: it carries the answer's id and nothing else, not which NPC nor which sentence it

@@ -6,16 +6,51 @@ public readonly record struct MonsterSpell(int Spell, int Level)
     public int At(int monsterLevel) => Level < 0 ? monsterLevel : Level;
 }
 
+/// <summary>Where alone something is left, by the client's list of conditions.</summary>
+[Flags]
+public enum DropPlace
+{
+    Anywhere = 0,
+    InDungeon = 1,
+    OutOfDungeons = 2,
+    OutOfRifts = 4,
+
+    /// <summary>In a dungeon, by those who are there at its level.</summary>
+    Competitive = 8,
+}
+
 /// <summary>What a monster may leave and how often, from 0 to 1.</summary>
-public readonly record struct MonsterDrop(int Item, double Rate);
+/// <param name="Stasis">The least it takes, as with the score.</param>
+/// <param name="Stele">Only as one of the winnings of a stele.</param>
+public readonly record struct MonsterDrop(int Item, double Rate, int Fewest = 1, int Most = 1, int Stasis = 0, bool Stele = false, DropPlace Only = DropPlace.Anywhere, int Score = 0)
+{
+    /// <summary>How many times it is tried in a fight, among all who win it; 0 is once for each of them.</summary>
+    public int Tries { get; init; }
+
+    /// <summary>The most that come of all the tries of a fight; 0 is no end.</summary>
+    public int Limit { get; init; }
+
+    /// <summary>Whether the item is a list to draw from.</summary>
+    public bool IsList { get; init; }
+
+    /// <summary>The prospecting it asks for.</summary>
+    public int Prospecting { get; init; }
+}
 
 /// <summary>What one can get of a monster that is about in the world.</summary>
 /// <param name="Craft">The craft it is for, and at which level of it.</param>
 /// <param name="LootList">What it gives.</param>
 /// <param name="Milliseconds">How long it takes.</param>
 /// <param name="Ratio">The experience of it.</param>
-/// <param name="Dead">Whether it wants the monster dead.</param>
-public readonly record struct MonsterCollect(int Id, int Craft, int Level, int LootList, int Milliseconds, float Ratio, bool Dead);
+/// <param name="When">What the client asks for before it lets one.</param>
+public readonly record struct MonsterCollect(int Id, int Craft, int Level, int LootList, int Milliseconds, float Ratio, string When)
+{
+    /// <summary>Whether it wants the monster dead.</summary>
+    public bool Dead => When.TrimStart().StartsWith("IsDead", StringComparison.Ordinal);
+
+    /// <summary>Whether one can get it of a monster that is about, or of its body: what asks for nothing is there in both.</summary>
+    public bool IsOf(bool body) => Dead ? body : !body || !When.Contains("IsDead", StringComparison.Ordinal);
+}
 
 /// <summary>Something its client offers to do with it, talking for one, and when it does.</summary>
 public readonly record struct MonsterAction(int Id, int Kind, string When)
@@ -201,21 +236,34 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
         row.Int();                                       // what it shows that it gives
         row.Many(() => (row.Int(), row.Short(), row.Short()));
         row.Bool();
-        return new MonsterCollect(id, craft, level, list, milliseconds, ratio, when.TrimStart().StartsWith("IsDead", StringComparison.Ordinal));
+        return new MonsterCollect(id, craft, level, list, milliseconds, ratio, when);
     }
 
     private static MonsterDrop Drop(RowReader row)
     {
         int item = row.Int();
-        row.Byte();
-        row.Short();
-        row.Short();
-        row.Short();
-        row.Bool();
-        row.Short();
+        int tries = row.Byte(), min = row.Short(), max = row.Short(), limit = row.Short();
+        bool list = row.Bool();
+        int prospecting = row.Short();
         double rate = row.Double();
-        row.Ints();
+        var conditions = row.Ints();
         row.Bool();
-        return new MonsterDrop(item, rate);
+        var drop = new MonsterDrop(item, rate, Math.Max(1, min), Math.Max(1, Math.Max(min, max)))
+        {
+            Tries = tries, Limit = limit, IsList = list, Prospecting = prospecting,
+        };
+        for (int i = 0; i + 1 < conditions.Length; i += 2)
+            drop = conditions[i] switch                  // 6, not known yet, and 8, of the Neo servers, are in no row
+            {
+                0 => drop with { Only = drop.Only | DropPlace.InDungeon },
+                1 => drop with { Only = drop.Only | DropPlace.OutOfDungeons },
+                2 => drop with { Only = drop.Only | DropPlace.OutOfRifts },
+                3 => drop with { Stasis = conditions[i + 1] },
+                4 => drop with { Score = conditions[i + 1] },
+                5 => drop with { Stele = true },
+                7 => drop with { Only = drop.Only | DropPlace.Competitive },
+                _ => drop,
+            };
+        return drop;
     }
 }

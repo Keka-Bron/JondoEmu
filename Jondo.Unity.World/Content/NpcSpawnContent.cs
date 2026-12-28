@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -159,17 +160,24 @@ namespace Jondo.Unity.World.Content
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 if (!doc.RootElement.TryGetProperty("maps", out var maps)) return;
 
+                // Each override changes only its own map. Keep the store's iteration order:
+                // erasing the same keys in a different order can change later spawn ids.
+                var byMap = store.Rows.ToLookup(row => row.Key.MapId);
+                var visited = new HashSet<long>();
                 foreach (var map in maps.EnumerateArray())
                 {
                     long mapId = Long(map, "map");
                     if (mapId == 0 || !map.TryGetProperty("spawns", out var list)) continue;
 
+                    // A repeated map must see the previous override, not the initial layer.
+                    var here = visited.Add(mapId) ? byMap[mapId]
+                        : store.Rows.Where(row => row.Key.MapId == mapId).ToArray();
                     var seen = new HashSet<int>();
                     foreach (var entry in list.EnumerateArray())
                         if (!entry.TryGetProperty("kept", out _)) seen.Add((int)Long(entry, "npc"));
                     var placed = new HashSet<int>();
-                    foreach (var (key, row) in store.Rows)
-                        if (key.MapId == mapId && row.From.Layer == ContentLayer.Authored &&
+                    foreach (var (key, row) in here)
+                        if (row.From.Layer == ContentLayer.Authored &&
                             NamesAQuestState(row.Value.Criterion)) placed.Add(key.NpcId);
 
                     var wanted = new Dictionary<NpcSpawnKey, NpcSpawn>();
@@ -196,9 +204,9 @@ namespace Jondo.Unity.World.Content
                     var listed = new HashSet<int>();
                     foreach (var key in wanted.Keys) listed.Add(key.NpcId);
                     var there = new List<NpcSpawnKey>();
-                    foreach (var (key, row) in store.Rows)
+                    foreach (var (key, row) in here)
                     {
-                        if (key.MapId != mapId || wanted.ContainsKey(key)) continue;
+                        if (wanted.ContainsKey(key)) continue;
                         // The captures were walked outside the yearly events, so an NPC that only
                         // comes with one -- the Kwismas boatman in Madrestam's port, «Sc=90001» --
                         // could not be in them: an authored placement behind an event stays.

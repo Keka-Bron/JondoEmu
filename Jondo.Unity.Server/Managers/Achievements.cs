@@ -270,6 +270,7 @@ namespace Jondo.Unity.Server.Managers
             if (book == null || Log == null) return;
 
             await AerafalAuspices.EnterAsync(session, mapId);
+            await IvoryColumns.Arrived(session, subAreaId);
             var candidates = ArrivedOn(book, mapId, subAreaId);
             await OsatopiaTrack.CheckAsync(session);
 
@@ -780,7 +781,7 @@ namespace Jondo.Unity.Server.Managers
                 bool wave = OsatopiaSeason.Enabled && TemporisWaves.IsBadge(id);
                 if (wave && Forgemagic.TemplateOf(20763) == null)
                 {
-                    await session.SendAsync(InfoMessages.Notice("Le Tempoton manque au catalogue. Récompense en attente."));
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "temporis.no_tempoton")));
                     continue;
                 }
                 if (!log.MarkClaimed(id)) continue;
@@ -807,7 +808,8 @@ namespace Jondo.Unity.Server.Managers
 
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.AchievementRewardResultEvent(true, id));
                 if (wave && !itemsTaken)
-                    await session.SendAsync(InfoMessages.Notice($"Temporis • Succès de donjon {id} • {payout.Items.Where(i => i.Item == 20763).Sum(i => i.Count)} Tempoton(s)."));
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "temporis.reward",
+                        id, payout.Items.Where(i => i.Item == 20763).Sum(i => i.Count))));
 
                 Console.WriteLine($"[Achievements] {state.CharacterName} claims {id}: {payout.Experience} " +
                                   $"experience, {payout.Kamas} kamas, {(itemsTaken ? 0 : payout.Items.Count)} item(s), " +

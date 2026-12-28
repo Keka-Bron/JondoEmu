@@ -13,6 +13,9 @@ public sealed class LoginHandler(
     WakfuSettings settings, IWakfuAccounts accounts, IWakfuCharacters characters, CharacterHandler choice,
     LoginKey key, WorldTickets tickets, Action<string> log)
 {
+    /// <summary>Whether somebody of the staff has asked for the client's own tools for this time.</summary>
+    internal Func<long, bool> Moderates { get; init; } = _ => false;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["ClientVersion"] = VersionAsync;
@@ -23,7 +26,10 @@ public sealed class LoginHandler(
         handlers["WorldTokenRequest"] = TicketAsync;
         handlers["WorldLogin"] = WorldAsync;
         handlers["ServerPingRequest"] = PingAsync;
-        handlers["HaapiApiKeyRequest"] = (_, _) => Task.CompletedTask;
+        handlers["HaapiApiKeyRequest"] = (client, _) =>
+            settings.PreviewShop && client.Account is { IsSimulated: false } && client.InWorld
+                ? client.SendAsync(new CatalogSession(DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds()))
+                : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -110,10 +116,11 @@ public sealed class LoginHandler(
 
         client.Account = account;
         client.InWorld = true;
+        client.Moderates = account is { Staff: true, IsSimulated: false } && Moderates(account.Id);
         log($"account {account.Id} came in");
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
-            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community)));
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = client.Moderates }));
         await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
         await choice.SendListAsync(client, account);
     }

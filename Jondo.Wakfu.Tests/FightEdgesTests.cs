@@ -35,6 +35,60 @@ public sealed class FightEdgesTests : IAsyncLifetime
         _store.Dispose();
     }
 
+    [Theory]
+    [InlineData(3, 4, 9, 5)]
+    [InlineData(5, 2, 12, 6)]
+    public async Task Starting_a_rift_from_its_activator_uses_the_real_roster(int id, int enemies, int ap, int mp)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var rift = Rift.All(folder)[id];
+        var switch_ = new WorldElements(folder).Of(rift.World).Values.Single(element => element.Kind == ElementKind.Activable);
+        var maps = new WorldMaps(folder);
+        var start = maps.Nearest(rift.World, switch_.X, switch_.Y)!.Value;
+        var hero = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], start)
+            { IsNew = false, Experience = Experience.Of(rift.Level) })!;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(hero.Id).LongText(hero.Name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await SettleAsync(client);
+            var connection = _server.Parts.Population.Everybody().Single();
+            var before = _server.Parts.Fights.Challengers!.Of(connection.Character!, connection, connection.Builds);
+            var action = Activable.All(folder)[int.Parse(switch_.Parameter)].Actions.Single(a =>
+                a.Groups.SelectMany(group => group.Steps).Any(step => step.Effect == ActivableEffect.Script && step.Parameters.Count == 0));
+            Task Activate() => client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(switch_.Id).Short((short)action.Id).ToArray());
+            if (rift.Ultimate)
+            {
+                Assert.True(action.TakesItem);
+                await Activate();
+                await SettleAsync(client);
+                Assert.Null(_server.Parts.Fights.Of(connection));
+                connection.Belongings!.Add(action.Item, 2, out int left);
+                Assert.Equal(0, left);
+            }
+            await Activate();
+            await client.WaitForAsync("FightCreation");
+            var fight = _server.Parts.Fights.Of(connection)!;
+            Assert.Equal(id, fight.RiftBattle!.Id);
+            if (rift.Ultimate)
+                Assert.Equal(1, connection.Belongings!.Count(action.Item));
+            Assert.Equal(enemies, fight.Fighters.Count(fighter => fighter.Team == 1));
+            var fighter = fight.Fighters.Single(each => each.Id == hero.Id);
+            Assert.Equal(before.ActionPoints + ap, fighter.Who.ActionPoints);
+            Assert.Equal(before.MovementPoints + mp, fighter.Who.MovementPoints);
+            Assert.Equal(100, fight.RewardPercent);
+            Assert.Equal(1, fight.Wave);
+            await Activate();
+            await SettleAsync(client);
+            Assert.Same(fight, _server.Parts.Fights.Of(connection));
+            if (rift.Ultimate)
+                Assert.Equal(1, connection.Belongings!.Count(action.Item));
+        }
+    }
+
     private async Task<(FakeClient Client, WakfuConnection Side)> EnterAsync(long account, string login, string name, int breed = 8)
     {
         long id = _store.Add(new WakfuCharacter(0, account, name, breed, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(40) })!.Id;

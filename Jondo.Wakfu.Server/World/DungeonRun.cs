@@ -21,6 +21,20 @@ public sealed record DungeonRun(Dungeon Dungeon, int Level = Stasis.Normal, bool
     public static DungeonRun? Into(Dungeon? dungeon, int playerLevel, int stasis, bool competitive) => dungeon is null ? null
         : new(dungeon, dungeon.HasStasis ? Stasis.Clamp(stasis) : Stasis.Normal, dungeon.HasStasis && competitive && playerLevel <= dungeon.HighestLevel);
 
+    public long[] Team { get; init; } = [];
+    public bool Unranked { get; init; }
+
+    internal DungeonRun Register(IEnumerable<long> members)
+    {
+        long[] team = [.. members.Distinct().Order()];
+        return Team.Length == 0 ? this with { Team = team }
+            : Team.SequenceEqual(team) ? this : this with { Unranked = true };
+    }
+
+    internal static bool MayChange(IEnumerable<DungeonRun> runs, int level) =>
+        level is >= Stasis.Easy and <= Stasis.Highest &&
+        runs.All(run => run.Dungeon.HasStasis && (!run.Begun || level <= run.Level));
+
     public DungeonRun Changed(int stasis) =>
         !Dungeon.HasStasis || (Begun && stasis > Level) ? this : this with { Level = Stasis.Clamp(stasis) };
 

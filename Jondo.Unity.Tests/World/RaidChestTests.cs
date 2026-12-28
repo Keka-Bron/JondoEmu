@@ -216,11 +216,11 @@ namespace Jondo.Unity.Tests.World
             var antes = MapManager.WalkableCells;
             try
             {
-                var casillas = new Dictionary<long, List<int>>();
+                var casillas = new Dictionary<long, IReadOnlySet<int>>();
                 foreach (var kind in Raids.All)
                 {
                     foreach (int floor in kind.Floors)
-                        foreach (long map in DatabaseManager.MapsOfSubArea(floor)) casillas[map] = new List<int> { 11, 300 };
+                        foreach (long map in DatabaseManager.MapsOfSubArea(floor)) casillas[map] = new HashSet<int> { 11, 300 };
                 }
 
                 MapManager.WalkableCells = casillas;

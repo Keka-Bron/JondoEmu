@@ -1385,8 +1385,10 @@ typed request path and sends `CommunityChannelEvent()` through the owner's codec
 applying the entry omission policy to request-driven sends too.
 
 `MembersFrame`, `GuildProtocol.BuildMember` / `BuildMembers` and the raw mutual/contact
-list builders are removed. Incremental guild/card and other social action packets
-retain their separate live consumers. See the [construction policy](populated-unmapped-fields.md#guild-roster-and-startup-social-construction-policy).
+list builders are removed. `GuildMemberUpdateEvent` now shares the roster projection, including
+presence changes. Guild cards instead use `CharacterBasicInformationComplementCaseRank` with a
+present order/graphic block even for a missing rank. See the [guild delivery rules](protocol-targets.md#guilds-and-halls)
+and [construction policy](populated-unmapped-fields.md#guild-roster-and-startup-social-construction-policy).
 Targeted client acceptance and new traffic remain pending.
 
 `AllianceRankMessages` directly constructs `AllianceRanksEvent` using the reviewed

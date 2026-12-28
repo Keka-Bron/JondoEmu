@@ -3,8 +3,18 @@ namespace Jondo.Wakfu.Server;
 /// <summary>What the server itself says, in the languages of the client; English for any other.</summary>
 internal static class Texts
 {
+    public static string NoPlayer(string language) => In(language,
+        "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
+
     public static string StaffUsage(string language) => In(language,
-        "Commands: .goto WORLD [X Y]", "Comandos: .goto MUNDO [X Y]", "Commandes : .goto MONDE [X Y]", "Comandos: .goto MUNDO [X Y]");
+        "Commands: .goto WORLD [X Y] · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Commandes : .goto MONDE [X Y] · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation");
+
+    /// <summary>The client only takes the rights of the staff when it comes in, so what is asked for holds from the next time.</summary>
+    public static string Moderation(string language, bool on) => on
+        ? In(language, "Moderation tools: on the next time you connect, and only for that time.", "Herramientas de moderación: activas la próxima vez que te conectes, y solo esa vez.",
+            "Outils de modération : actifs à votre prochaine connexion, et seulement pour celle-ci.", "Ferramentas de moderação: ativas na próxima vez que você se conectar, e só nessa vez.")
+        : In(language, "Moderation tools: off the next time you connect.", "Herramientas de moderación: desactivadas la próxima vez que te conectes.",
+            "Outils de modération : désactivés à votre prochaine connexion.", "Ferramentas de moderação: desativadas na próxima vez que você se conectar.");
 
     public static string NoGround(string language) => In(language,
         "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.");

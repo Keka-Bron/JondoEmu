@@ -143,7 +143,6 @@ namespace Jondo.Unity.Server.Managers
                 return;
             }
 
-            var names = SpellNames();
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
@@ -154,6 +153,7 @@ namespace Jondo.Unity.Server.Managers
                     return;
                 }
 
+                var names = SpellNames(refIds);
                 foreach (var entry in refIds.EnumerateArray())
                 {
                     if (!entry.TryGetProperty("data", out var data) ||
@@ -205,26 +205,49 @@ namespace Jondo.Unity.Server.Managers
         private static bool Unreleased(Dictionary<int, string> names, int spellId)
             => names.TryGetValue(spellId, out string? name) && name.StartsWith("[!]", StringComparison.Ordinal);
 
-        private static Dictionary<int, string> SpellNames()
+        private static Dictionary<int, string> SpellNames(JsonElement refIds)
         {
-            var names = new Dictionary<int, string>();
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
-                var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT s.Id, t.Text FROM Spells s JOIN Translations t ON t.Key = CAST(s.NameId AS TEXT);";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    if (!reader.IsDBNull(1)) names[reader.GetInt32(0)] = reader.GetString(1);
-                }
+                return ReadSpellNames(connection, refIds);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[SpellTable] Could not read the spell names: {ex.Message}");
+                return new();
             }
+        }
+
+        // Only the two spells of each pair need the [!] check. Collect IDs without
+        // interpreting pair metadata: LoadPairs still processes the file in order.
+        internal static Dictionary<int, string> ReadSpellNames(SqliteConnection connection, JsonElement refIds)
+        {
+            var ids = new List<int>();
+            foreach (var entry in refIds.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object ||
+                    !entry.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+                    !data.TryGetProperty("spellIds", out var spells) || spells.ValueKind != JsonValueKind.Object ||
+                    !spells.TryGetProperty("Array", out var array) || array.ValueKind != JsonValueKind.Array) continue;
+
+                foreach (var value in array.EnumerateArray())
+                    if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int id)) ids.Add(id);
+            }
+
+            var names = new Dictionary<int, string>();
+            if (ids.Count == 0) return names;
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT s.Id, t.Text FROM Spells s
+                JOIN Translations t ON t.Key = CAST(s.NameId AS TEXT)
+                WHERE s.Id IN (SELECT value FROM json_each($ids));
+                """;
+            command.Parameters.AddWithValue("$ids", JsonSerializer.Serialize(ids));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                if (!reader.IsDBNull(1)) names[reader.GetInt32(0)] = reader.GetString(1);
             return names;
         }
 

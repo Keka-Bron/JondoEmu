@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
@@ -33,7 +34,7 @@ namespace Jondo.Unity.Server.Managers
         private readonly Func<int, int>? _speedPercent;
 
         /// <summary>id -> the subareas it belongs to.</summary>
-        private readonly Dictionary<int, List<int>> _zones = new Dictionary<int, List<int>>();
+        private readonly Dictionary<int, ImmutableArray<int>> _zones = new();
 
         /// <summary>Where each one is standing right now: id -> map.</summary>
         private readonly Dictionary<int, long> _placed = new Dictionary<int, long>();
@@ -64,16 +65,30 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Reads the subareas a template declares, if it declares any.</summary>
         public void AddZones(int id, JsonElement template)
-        {
-            if (!template.TryGetProperty("subareas", out var subareas)) return;
-            if (!subareas.TryGetProperty("Array", out var array)) return;
+            => AddZones(id, ReadZones(template));
 
-            var zones = new List<int>();
+        internal void AddZones(int id, ImmutableArray<int> zones)
+        {
+            if (zones.Length > 0) _zones[id] = zones;
+        }
+
+        internal static ImmutableArray<int> ReadZones(JsonElement template)
+        {
+            if (!template.TryGetProperty("subareas", out var subareas) || subareas.ValueKind != JsonValueKind.Object
+                || !subareas.TryGetProperty("Array", out var array)) return [];
+            return ZoneIds(array);
+        }
+
+        private static ImmutableArray<int> ZoneIds(JsonElement array)
+        {
+            if (array.ValueKind != JsonValueKind.Array || array.GetArrayLength() == 0) return [];
+
+            var zones = ImmutableArray.CreateBuilder<int>(array.GetArrayLength());
             foreach (var z in array.EnumerateArray())
             {
-                if (z.TryGetInt32(out int zone)) zones.Add(zone);
+                if (z.ValueKind == JsonValueKind.Number && z.TryGetInt32(out int zone)) zones.Add(zone);
             }
-            if (zones.Count > 0) _zones[id] = zones;
+            return zones.DrainToImmutable();
         }
 
         public bool BelongsTo(int id, int subAreaId)
@@ -126,22 +141,59 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        /// <summary>Every monster template, id and parsed data, for the owners to pick theirs.</summary>
+        // Keep only the fields used by the two pools. A rare monster's own row can precede
+        // the ordinary monster naming it, so resolve the pairs only after reading all rows.
+        internal readonly record struct SpawnTemplate(int ArchmonsterId, bool IsBounty, ImmutableArray<int> Zones);
+
+        internal static IReadOnlyDictionary<int, SpawnTemplate> ReadSpawnTemplates(SqliteConnection connection,
+            IDictionary<int, long>? flags = null)
+        {
+            // Ask SQLite for a single small JSON array per row, not the whole template with
+            // grades, drops and spells. A broken document must not abort the other rows.
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT Id, json_extract(Data, '$.correspondingMiniBossId', '$.isBounty', '$.subareas.Array'),
+                       json_extract(Data, '$.m_flags')
+                FROM MonsterTemplates WHERE Data IS NULL OR json_valid(Data);
+                """;
+            using var reader = command.ExecuteReader();
+            var templates = new Dictionary<int, SpawnTemplate>();
+            while (reader.Read())
+            {
+                if (reader.IsDBNull(0)) continue;
+                int id = reader.GetInt32(0);
+                if (flags != null) flags[id] = reader.IsDBNull(2) ? 0 : reader.GetInt64(2);
+                if (reader.IsDBNull(1)) continue;
+                try
+                {
+                    using var doc = JsonDocument.Parse(reader.GetFieldValue<byte[]>(1));
+                    var row = doc.RootElement;
+                    int archmonster = row[0].ValueKind == JsonValueKind.Number && row[0].TryGetInt32(out int rare) ? rare : 0;
+                    bool wanted = row[1].ValueKind == JsonValueKind.Number && row[1].TryGetInt32(out int bounty) && bounty != 0;
+                    templates[id] = new SpawnTemplate(archmonster, wanted, ZoneIds(row[2]));
+                }
+                catch (JsonException) { } // SQLite accepts deeper nesting than JsonDocument.
+            }
+            return templates;
+        }
+
+        /// <summary>Full independent documents for callers that need the entire template.</summary>
         public static Dictionary<int, JsonElement> ReadTemplates(SqliteConnection connection)
         {
             var templates = new Dictionary<int, JsonElement>();
-            var command = connection.CreateCommand();
+            using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id, Data FROM MonsterTemplates;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                if (reader.IsDBNull(1)) continue;
+                if (reader.IsDBNull(0) || reader.IsDBNull(1)) continue;
                 try
                 {
-                    using var doc = JsonDocument.Parse(reader.GetString(1));
+                    // SQLite already has UTF-8 bytes. Parse those without a UTF-16 string per row.
+                    using var doc = JsonDocument.Parse(reader.GetFieldValue<byte[]>(1));
                     templates[reader.GetInt32(0)] = doc.RootElement.Clone();
                 }
-                catch { }
+                catch (JsonException) { } // A malformed row does not discard the other templates.
             }
             return templates;
         }

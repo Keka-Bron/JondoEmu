@@ -113,7 +113,7 @@ namespace Jondo.Unity.Server.Managers
         /// The ground a fighter standing on <paramref name="from"/> may walk or be slid over: the
         /// fight's ground less every cell a wall keeps him from. The same set when none lies.
         /// </summary>
-        public static HashSet<int> GroundFrom(FightInstance fight, HashSet<int> ground, int from)
+        public static IReadOnlySet<int> GroundFrom(FightInstance fight, IReadOnlySet<int> ground, int from)
         {
             var prisons = Of(fight);
             if (ground == null || prisons.Count == 0) return ground;

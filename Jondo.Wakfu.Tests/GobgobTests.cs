@@ -286,6 +286,12 @@ public sealed class GobgobTests : IAsyncLifetime
         Assert.InRange(gobgob.MostHealth, 2, me.MostHealth);
         await PassAsync(fight);
         Assert.True(fight.Current!.Summoner == me && Fight.PlayerOf(fight.Current) == _player);
+        var controlled = fight.Current;
+        Assert.Null(controlled.Who.Client);
+        Assert.True(fight.OwnsTurn(_player));
+        Assert.True(await fight.PlayAsync(_player));
+        await fight.ShownAsync(_player);
+        Assert.NotSame(controlled, fight.Current);
     }
 
     [Fact]

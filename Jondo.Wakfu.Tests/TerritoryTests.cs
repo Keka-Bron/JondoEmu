@@ -285,6 +285,63 @@ public sealed class TerritoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_player_below_the_territory_level_is_told_when_to_check_again()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int area = 316;
+        await _server.DisposeAsync();
+        var clock = new LaterClock();
+        Begin(clock);
+        var place = _territories.Of(1124).Single(x => x.Protector.Id == area).Ground.First();
+        long id = Add(FakeAccounts.Staff, "Quenaris", 0, place);
+        using var visitor = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
+        await visitor.WaitForAsync("TerritoryChallenge");
+        clock.Later += TimeSpan.FromSeconds(35);
+        var update = await visitor.WaitForAsync("TerritoryChallenge");
+        Assert.Equal((byte)ChallengeState.WaitingForNext, update.Byte());
+        Assert.Equal(TerritoryChallenge.None, update.Int());
+        Assert.InRange(update.Int(), 55, 60);
+    }
+
+    [Fact]
+    public async Task Minibuliette_waits_four_hours_and_is_still_there_on_a_server_that_begins_again()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int area = 316, breed = 4220;
+        var place = _territories.Of(1124).Single(x => x.Protector.Id == area).Ground.First();
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Quenaris", 8, [1, 2], place)
+        {
+            IsNew = false, Experience = Experience.Of(205),
+        })!.Id;
+        var clock = new LaterClock();
+        async Task<DateTimeOffset> VisitAsync(int hours, bool anew)
+        {
+            clock.Later = TimeSpan.FromHours(hours);
+            if (anew)
+            {
+                await _server.DisposeAsync();
+                Begin(clock);
+            }
+
+            using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");
+            Assert.Equal((byte)ChallengeState.WaitingForNext, (await client.WaitForAsync("TerritoryChallenge")).Byte());
+            clock.Later += TimeSpan.FromSeconds(35);
+            var update = await client.WaitForAsync("TerritoryChallenge");
+            Assert.Equal((byte)(hours > 0 ? ChallengeState.Running : ChallengeState.WaitingForNext), update.Byte());
+            MonsterGroups monsters = _server.Parts.Population.Monsters!;
+            Assert.Equal(2, monsters.CountIn(_territories.LandOf(_territories.Of(1124).Single(x => x.Protector.Id == area).Protector), breed));
+            return _server.Challenges.RareTimersOf(area)[breed];
+        }
+
+        var first = await VisitAsync(0, anew: true);
+        Assert.InRange(first - clock.GetUtcNow(), TimeSpan.FromHours(4) - TimeSpan.FromSeconds(10), TimeSpan.FromHours(4));
+        Assert.Equal(first, await VisitAsync(1, anew: false));
+        Assert.Equal(first, await VisitAsync(2, anew: true));
+    }
+
+    [Fact]
     public async Task A_challenge_that_has_been_bought_comes_up()
     {
         if (MapTests.Client is null)

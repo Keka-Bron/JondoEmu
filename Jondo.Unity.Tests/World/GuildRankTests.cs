@@ -51,8 +51,7 @@ namespace Jondo.Unity.Tests.World
         private static async Task Give(Wire who, long member, int rank)
         {
             using (SessionContext.Push(who.Session))
-                await GuildHandler.AssignRankAsync(who.Session.Stream!,
-                    ConnectionProtocol.Push(Op.Jgv, Pb.New().Var(2, member).Var(4, rank).Build()));
+                await GuildRequestTests.Dispatch(who.Session, new Jondo.Unity.Protocol.Game.GuildMemberParametersChangeRequest(member, rank));
         }
 
         /// <summary>The refusal, byte for byte: Warning, message 740, "24".</summary>

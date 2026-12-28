@@ -96,8 +96,11 @@ public sealed record Deed
 }
 
 /// <summary>What happens to whoever comes to a world.</summary>
-/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest.</param>
-public sealed record Welcome(long World, int Until, Deed Deed);
+/// <param name="Until">The goal after which it does not happen any more; 0 is that it happens only when it gives a quest, and <see cref="Always"/> every time.</param>
+public sealed record Welcome(long World, int Until, Deed Deed)
+{
+    public const int Always = -1;
+}
 
 /// <summary>What happens to whoever walks to a place.</summary>
 /// <param name="Reach">How near of it, in cells.</param>
@@ -260,7 +263,11 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         handlers["NpcActionRequest"] = TalkAsync;
         handlers["DialogReplyRequest"] = ReplyAsync;
         handlers["SceneMomentRequest"] = PlayedAsync;
-        handlers["DialogCloseRequest"] = (_, _) => Task.CompletedTask;
+        handlers["DialogCloseRequest"] = (client, _) =>
+        {
+            client.ModuleOffer = null;
+            return Task.CompletedTask;
+        };
     }
 
     /// <summary>Somebody does something to a creature that is none of ours; false when it cannot.</summary>
@@ -277,6 +284,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>What it was playing is over, wherever it was.</summary>
     public void Forget(WakfuConnection client)
     {
+        client.ModuleOffer = null;
         _playing.Remove(client);
         _waiting.Remove(client);
     }
@@ -288,7 +296,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         if (client.SkipsStories)
             return;
         foreach (Welcome welcome in content.Welcomes)
-            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
+            if (_dialogs.Count > 0 && welcome.World == client.Character?.Place.World && (welcome.Until == Welcome.Always || welcome.Until != 0 ? !quests.HasDone(client, welcome.Until) : await quests.StartAsync(client, welcome.Deed.Quests[0])))
                 await DoAsync(client, welcome.Deed);
         await WalkedAsync(client, arriving: true);
     }
@@ -425,6 +433,21 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
             await ShowAsync(client, deed);
     }
 
+    /// <summary>Who plays a scene: one of each kind that there is in the world, and when a kind is asked for again, the next one of it.</summary>
+    private long[] CastOf(WakfuConnection client, Deed deed)
+    {
+        ILookup<int, long> here = _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).ToLookup(npc => npc.Item.Kind, npc => FirstId - npc.Index);
+        Dictionary<int, int> taken = [];
+        List<long> cast = [];
+        foreach (int kind in deed.Cast)
+        {
+            int before = taken.GetValueOrDefault(kind);
+            taken[kind] = before + 1;
+            cast.Add(kind == Myself ? client.Character?.Id ?? 0 : here[kind].ElementAtOrDefault(before) is not 0 and var one ? one : here[kind].LastOrDefault());
+        }
+        return [.. cast];
+    }
+
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
@@ -436,8 +459,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         {
             if (deed.Then is not null)
                 _playing.AddOrUpdate(client, deed);
-            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1],
-                [.. deed.Cast.Select(kind => kind == Myself ? client.Character?.Id ?? 0 : _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == client.Character?.Place.World).Select(npc => FirstId - npc.Index).FirstOrDefault())]));
+            await client.SendAsync(new SceneMoment(deed.Scene[0], deed.Scene[1], CastOf(client, deed)));
         }
 
         if (deed.Fight != 0)
@@ -494,6 +516,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
 
     private async Task TalkAsync(WakfuConnection client, WireReader body)
     {
+        client.ModuleOffer = null;
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
@@ -513,6 +536,16 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         }
 
         int dialog = npc.Actions.TryGetValue(action, out int asked) ? asked : Beginning(client, npc);
+        if (npc.Kind == 4399 && npc.World == 9 && !client.IsSimulated)
+        {
+            await quests.RenewAsync(client);
+            if (_dialogs.TryGetValue(4105, out var offer) && quests.QuestionsOf(client) is { } questions &&
+                !questions.Has(3874) && questions.Holds(offer.When) && offer.Replies.Any(r => r.Id == 10270 && questions.Holds(r.Criterion)))
+            {
+                dialog = offer.Id;
+                client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy });
+            }
+        }
         if (dialog != 0)
             await client.SendAsync(new DialogOpen(dialog, id));
         await quests.TalkedAsync(client, npc.Kind);
@@ -542,6 +575,18 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        var module = client.ModuleOffer;
+        client.ModuleOffer = null;
+        if (request is { DialogId: 4105, ReplyId: 10270 })
+        {
+            if (allowed && client.Character is { } who && module is { } pending && pending.Character == who.Id
+                && who.Place.World == pending.At.World && who.Place.Copy == pending.At.Copy
+                && Math.Abs(who.Place.X - pending.At.X) <= Earshot && Math.Abs(who.Place.Y - pending.At.Y) <= Earshot
+                && quests.QuestionsOf(client)?.Holds(_dialogs[4105].When) == true)
+                await quests.StartAsync(client, 3874);
+            await client.SendAsync(new DialogStep(DialogStep.End));
+            return;
+        }
         if (allowed && Teaching.CraftsOf(reply!) is { Count: > 0 } crafts)
         {
             int offer = crafts.Count == 1 ? 0 : Teaching.Offer(_dialogs.Values, request.DialogId, crafts);

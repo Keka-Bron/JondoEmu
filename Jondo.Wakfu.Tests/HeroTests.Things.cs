@@ -1,0 +1,401 @@
+using System.Reflection;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>What the heroes of a player carry, wear, win and learn, and how they go with the heroes of others.</summary>
+public sealed partial class HeroTests
+{
+    private const int Hat = 2026, Sword = 2037, Balm = 9748;
+
+    private Belongings Has(long id) => new(id, _store.Storage.Items, new ItemBook(MapTests.Client!), Player);
+
+    private static IEnumerable<OwnedItem> Carried(Belongings bags) => bags.Bags.SelectMany(bag => bags.In(bag.Uid));
+
+    /// <summary>Puts something in the pockets of a character, before it comes to play.</summary>
+    private long Give(long id, int kind, int quantity = 1)
+    {
+        Belongings bags = Has(id);
+        bags.Add(kind, quantity, out int left);
+        Assert.Equal(0, left);
+        return Carried(bags).Last(item => item.Kind == kind).Uid;
+    }
+
+    /// <summary>What there is in the pockets of a character as the database has it.</summary>
+    private (int Kind, int Place, int Quantity)[] Pockets(long id) => [.. Carried(Has(id)).Select(item => (item.Kind, item.Place, item.Quantity))];
+
+    private long PocketsOf(long id) => Has(id).Bags.Single().Uid;
+
+    [Fact]
+    public async Task Things_move_between_a_player_and_its_hero_and_stay_there()
+    {
+        if (MapTests.Client is null)
+            return;
+        long hat = Give(_first, Hat), sword = Give(_hero, Sword);
+        Give(_hero, Balm, 12);
+        using FakeClient client = await EnterWithHeroAsync();
+        long own = PocketsOf(_first), its = PocketsOf(_hero);
+        Task MoveAsync(long uid, long to, long from, int place) => client.SayAsync("MoveItemRequest", WorldChannel, new WireWriter().Long(uid).Long(to).Long(from).Short(place).Bool(false).ToArray());
+
+        await MoveAsync(hat, its, own, 7);
+        await SettleAsync(client);
+        Assert.Empty(Pockets(_first));
+        Assert.Contains((Hat, 7, 1), Pockets(_hero));
+        await MoveAsync(sword, own, its, 3);
+        await MoveAsync(hat, its, its, 9);                                                          // and inside of the bags of the hero
+        await SettleAsync(client);
+        Assert.Equal([(Sword, 3, 1)], Pockets(_first));
+        Assert.Contains((Hat, 9, 1), Pockets(_hero));
+
+        // The button that brings the things of the others: the client says from whom, and then to whom.
+        client.Heard.Clear();
+        await client.SayAsync("HandItemsRequest", WorldChannel, new WireWriter().Long(_hero).Long(_first).Short(2).Long(hat).Long(Carried(Has(_hero)).Single(item => item.Kind == Balm).Uid).Long(-1).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(2, client.Heard.Count(each => each.Name == "InventoryChanges"));                // they go, and then they come
+        Assert.Empty(Pockets(_hero));
+        Assert.Equal([(Balm, 12), (Sword, 1), (Hat, 1)], Pockets(_first).Select(item => (item.Kind, item.Quantity)).OrderByDescending(item => item));
+        Assert.Equal(3, Of(Player).Belongings!.In(own).Count());
+    }
+
+    [Fact]
+    public async Task The_bags_of_a_hero_are_put_in_order_and_so_are_those_of_its_leader()
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (long id in new[] { _first, _hero })
+            foreach (int kind in new[] { Balm, Sword, Hat })
+                Give(id, kind);
+        using FakeClient client = await EnterWithHeroAsync();
+        const int byKind = 0, fromTheMost = 1, everyBag = 255;
+        foreach (long id in new[] { _first, _hero })
+        {
+            client.Heard.Clear();
+            await client.SayAsync("SortBagRequest", WorldChannel, new WireWriter().Byte(byKind).Long(id).Byte(everyBag).ToArray());
+            await SettleAsync(client);
+            Assert.Equal([(Hat, 0, 1), (Sword, 1, 1), (Balm, 2, 1)], Pockets(id));
+            Assert.Equal(2, client.Heard.Count(each => each.Name == "InventoryChanges"));
+            await client.SayAsync("SortBagRequest", WorldChannel, new WireWriter().Byte(byKind | fromTheMost).Long(id).Byte(0).ToArray());
+            await SettleAsync(client);
+            Assert.Equal([(Balm, 0, 1), (Sword, 1, 1), (Hat, 2, 1)], Pockets(id));
+        }
+    }
+
+    [Fact]
+    public async Task The_chest_of_the_account_takes_from_a_hero_and_gives_to_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        long hat = Give(_hero, Hat), balm = Give(_first, Balm, 12);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ChestPutRequest", WorldChannel, new WireWriter().Short(1).ShortText("1").Short(2).Long(hat).Short(0).Short(1).Long(balm).Short(1).Short(12).ToArray());
+        await client.WaitForAsync("AccountChestCells");
+        Assert.Empty(Pockets(_hero));
+        Assert.Empty(Pockets(_first));
+
+        await client.SayAsync("ChestTakeRequest", WorldChannel, new WireWriter().Long(_hero).ShortText("1").Short(1).Int(Balm).Short(1).Short(5).Long(PocketsOf(_hero)).Short(4).ToArray());
+        await client.WaitForAsync("AccountChestCells");
+        Assert.Equal([(Balm, 4, 5)], Pockets(_hero));
+        Assert.Empty(Pockets(_first));
+    }
+
+    [Fact]
+    public async Task What_is_taken_whole_from_the_chest_is_kept_by_whoever_takes_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        long hat = Give(_hero, Hat), balm = Give(_first, Balm, 12);
+        Give(_hero, Balm, 3);
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task TakeAsync(long who, int kind, int cell, int quantity, int place)
+        {
+            await client.SayAsync("ChestTakeRequest", WorldChannel, new WireWriter().Long(who).ShortText("1").Short(1).Int(kind).Short(cell).Short(quantity).Long(PocketsOf(who)).Short(place).ToArray());
+            await client.WaitForAsync("AccountChestCells");
+        }
+
+        await client.SayAsync("ChestPutRequest", WorldChannel, new WireWriter().Short(1).ShortText("1").Short(2).Long(hat).Short(0).Short(1).Long(balm).Short(1).Short(12).ToArray());
+        await client.WaitForAsync("AccountChestCells");
+        int withHero = Carried(Has(_hero)).Single().Place;
+        await TakeAsync(_first, Hat, 0, 1, 6);                                                       // to a free place, with its number
+        Assert.Equal([(Hat, 6, 1)], Pockets(_first));
+        await TakeAsync(_hero, Balm, 1, 12, withHero);                                               // and on those that there are
+        Assert.Equal([(Balm, withHero, 15)], Pockets(_hero));
+        Assert.Empty(_store.Storage.Items.Of(-Player));                                              // nothing is left behind, nor twice
+    }
+
+    [Fact]
+    public async Task A_hero_carries_a_bag_of_its_leader_and_puts_it_away()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        long bag = Give(_first, book.Bags.Values.First(kind => kind.Types.Count == 0 && kind.Id != Belongings.Pockets && book.Items.GetValueOrDefault(kind.Id) is { IsOfOneCharacter: false }).Id);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("CarryBagRequest", WorldChannel, new WireWriter().Long(bag).Long(PocketsOf(_first)).Long(_hero).Byte(1).ToArray());
+        Assert.Equal(_hero, (await client.WaitForAsync("BagCarried")).Long());
+        Assert.Equal([0, 1], Has(_hero).Bags.Select(each => each.Place));
+        Assert.Empty(Pockets(_first));
+
+        long own = PocketsOf(_first);
+        await client.SayAsync("PutBagAwayRequest", WorldChannel, new WireWriter().Long(own).Long(bag).Long(0).Long(own).Byte(-1).ToArray());
+        WireReader away = await client.WaitForAsync("BagPutAway");
+        Assert.Equal((_first, bag), (away.Long(), away.Long()));                                     // which bag goes, for the client to take it off
+        Assert.Single(Has(_hero).Bags);
+        Assert.Single(Pockets(_first));
+    }
+
+    [Fact]
+    public async Task A_hero_puts_on_what_its_leader_carries()
+    {
+        if (MapTests.Client is null)
+            return;
+        long hat = Give(_first, Hat), sword = Give(_hero, Sword);
+        foreach (var (who, uid) in new[] { (_first, hat), (_hero, sword) })
+        {
+            Has(who).Change(uid, item => item with { Sockets = [new Socket(1)], Damage = 1, Resistance = 1 });
+            _store.Save(Kept(who) with { Experience = Experience.Of(60) });
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task<BuildSaved> WearAsync(long who, params (int Position, long Uid)[] worn)
+        {
+            var items = new ProtoWriter();
+            foreach (var (position, uid) in worn)
+                items.Message(1, new ProtoWriter().Number(1, uid).Number(2, position));
+            items.Number(53, BuildSheet.OwnLevel);
+            await client.SayAsync("BuildSaveRequest", WorldChannel, new WireWriter().Long(who).Block(new ProtoWriter().Number(1, 0).Text(2, "Mine").Number(3, BuildSheet.OwnLevel).ToArray())
+                .Block(items.ToArray()).Block([]).Block([]).ToArray());
+            WireReader now = await client.WaitForAsync("BuildNow");
+            Assert.Equal((who, 0), (now.Long(), now.Int()));
+            var answer = (BuildSaved)now.Byte();
+            await SettleAsync(client);
+            return answer;
+        }
+
+        Assert.Equal(BuildSaved.Ok, await WearAsync(_hero, ((int)WornAt.Head, hat), ((int)WornAt.FirstWeapon, sword)));
+        Assert.Empty(Pockets(_first));
+        Assert.Equal([hat, sword], Has(_hero).Equipment.Select(item => item.Uid).Order());
+        Assert.Equal(2, _store.Storage.Builds.Of(_hero).Builds.Single().Worn.Count);
+
+        // What another one wears is not in any bag, and stays on it.
+        Assert.Equal(BuildSaved.SomeItemsLeftOut, await WearAsync(_first, ((int)WornAt.Head, hat)));
+        Assert.Equal(BuildSaved.Ok, await WearAsync(_hero));
+        Assert.Equal(BuildSaved.Ok, await WearAsync(_first, ((int)WornAt.Head, hat)));
+        Assert.Equal(hat, Of(Player).Belongings!.Equipment.Single().Uid);
+        Assert.Equal([(Sword, 1)], Pockets(_hero).Select(item => (item.Kind, item.Quantity)));
+    }
+
+    /// <summary>Another player with a hero of its own.</summary>
+    private async Task<(FakeClient Client, long Hero)> NeighbourWithHeroAsync()
+    {
+        long hero = Keep(Neighbour, "Orvelin", 9, 0, Here);
+        FakeClient near = await EnterAsync("other", _other, "Selmaris");
+        await near.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(hero).ToArray());
+        await near.WaitForAsync("FollowerAnswer");
+        return (near, hero);
+    }
+
+    private async Task GoTogetherAsync(FakeClient client, FakeClient near)
+    {
+        await client.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("Selmaris").ToArray());
+        await near.WaitForAsync("PartyInvitation");
+        await near.SayAsync("PartyAnswerRequest", WorldChannel, new WireWriter().Byte(1).Bool(true).ShortText("Belnador").ShortText("Selmaris").Long(_first).ToArray());
+    }
+
+    [Fact]
+    public async Task Whoever_joins_a_party_with_its_heroes_keeps_them()
+    {
+        using FakeClient client = await EnterWithHeroAsync();
+        (FakeClient near, long hero) = await NeighbourWithHeroAsync();
+        using (near)
+        {
+            near.Heard.Clear();
+            await GoTogetherAsync(client, near);
+            (long leader, Dictionary<long, bool> isHero) = await PartyAsync(near);
+            Assert.Equal((_first, 4), (leader, isHero.Count));
+            Assert.Equal([_hero, hero], isHero.Where(each => each.Value).Select(each => each.Key).Order());
+            await SettleAsync(near);
+            Assert.DoesNotContain(near.Heard, each => each.Name == "PartyMembersLeft");              // with it, its client would let go of them
+        }
+    }
+
+    private Task FightAsync(FakeClient client) => FightAsync(client, _server.Parts.Fights, Of(Player));
+
+    private static async Task FightAsync(FakeClient client, FightHandler fights, WakfuConnection who)
+    {
+        await fights.MeetAsync(who, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel <= 5 && kind.ExperienceAt(kind.MinLevel) > 0).Id], new Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+    }
+
+    [Fact]
+    public async Task The_heroes_of_both_players_fight_together_and_all_are_seen()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        (FakeClient near, long hero) = await NeighbourWithHeroAsync();
+        using (near)
+        {
+            await GoTogetherAsync(client, near);
+            await PartyAsync(near);
+            await SettleAsync(near);
+            near.Heard.Clear();
+            await FightAsync(client);
+            await near.WaitForAsync("FightPlacementStart");                                          // its client asks then whether to go there too
+            Assert.Contains(_hero, Spawned(near));
+
+            client.Heard.Clear();
+            near.Heard.Clear();
+            await near.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(_first).ToArray());
+            await near.WaitForAsync("FightJoin");
+            await SettleAsync(near);
+            await SettleAsync(client);
+            var side = _server.Parts.Fights.Of(Of(Neighbour))!.Fighters.Where(each => each.Team == 0).ToList();
+            Assert.Equal([_first, _hero, _other, hero], side.Select(each => each.Id).Order());
+            Assert.Equal([Of(Player), Of(Player), Of(Neighbour), Of(Neighbour)], side.OrderBy(each => each.Id).Select(each => each.Who.Client));
+
+            Assert.True(client.HasHeard("FightJoin", hero) && near.HasHeard("FightJoin", hero));
+            Assert.Equal([hero], Spawned(client).Except([_other]));                                  // each has its own already
+            Assert.Equal([_hero], Spawned(near).Except([_first, _other]));
+        }
+    }
+
+    /// <summary>The players that have come into sight.</summary>
+    private static IEnumerable<long> Spawned(FakeClient client) => client.Heard.Where(each => each.Name == "ActorSpawn").SelectMany(each =>
+    {
+        var spawn = new WireReader(each.Body);
+        spawn.Bool();
+        List<long> players = [];
+        for (int left = spawn.Byte(); left > 0; left--)
+        {
+            int kind = spawn.Byte();
+            long id = spawn.Long();
+            spawn.Raw(spawn.Short());
+            if (kind == ActorKind.Player)
+                players.Add(id);
+        }
+
+        return players;
+    }).Distinct();
+
+    /// <summary>All the monsters of a fight fall at once.</summary>
+    private async Task WinAsync()
+    {
+        const BindingFlags any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        Fight fight = _server.Parts.Fights.Of(Of(Player))!;
+        void Do(string name, params object[] with) => typeof(Fight).GetMethod(name, any)!.Invoke(fight, with);
+        await (Task)typeof(Fight).GetMethod("DoAsync", any)!.Invoke(fight, [() =>
+        {
+            foreach (Fighter monster in fight.Fighters.Where(each => each.Team == 1).ToList())
+            {
+                monster.Fall();
+                Do("Dies", monster, monster, false);
+            }
+
+            Do("Finish", false);
+        }])!;
+    }
+
+    [Fact]
+    public async Task What_the_heroes_learn_is_told_when_the_fight_is_closed_and_they_keep_what_they_win()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        await FightAsync(client);
+        client.Heard.Clear();
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        Assert.DoesNotContain(client.Heard, each => each.Name == "ExperienceGain");                  // its client is still taking the fight away
+        Assert.True(Kept(_hero).Experience > 50_000);
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        await SettleAsync(client);
+        Assert.True(client.HasHeard("ExperienceGain", _first) && client.HasHeard("ExperienceGain", _hero));
+
+        client.Heard.Clear();
+        Assert.Equal(3, await Items.GiveToAsync(Of(Player), _hero, Balm, 3, announced: false));
+        await SettleAsync(client);
+        Assert.Equal((0, 3), (Has(_first).Count(Balm), Has(_hero).Count(Balm)));
+        Assert.Contains(client.Heard, each => each.Name == "InventoryChanges");
+        Assert.Equal(999 * 32, await Items.GiveToAsync(Of(Player), _hero, Balm, 999 * 32, announced: false));
+        Assert.True(Has(_first).Count(Balm) > 999);                                                  // what has no room there
+    }
+
+    private ItemHandler Items => (ItemHandler)typeof(WakfuServer).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_server)!;
+
+    [Fact]
+    public async Task What_a_player_does_counts_for_the_quests_of_its_heroes_too()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int tofus = 243, baby = 640, tofu = 641, babyTofu = 6, grownTofu = 4;
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        var book = _server.Parts.Quests.Book!;
+        Quest quest = book.Quests.Values.First(each => each is { Kind: Quest.Main or Quest.Secondary, When.Length: 0, StartsActive: false } && each.Goals.Count > 1);
+        Assert.True(await _server.Parts.Quests.StartAsync(me, quest.Id));
+        Assert.True(client.HasHeard("QuestStarted", _hero) || await HearsAsync(client, "QuestStarted", _hero));
+        Assert.Contains(quest.Id, _store.Storage.Quests.Of(_hero).Started.Keys);
+        Assert.Contains(Errand, _store.Storage.Quests.Of(_hero).Started.Keys);                      // and what it had stays
+
+        client.Heard.Clear();
+        await _server.Parts.Quests.BeatenAsync(me, [babyTofu, grownTofu], default);
+        await SettleAsync(client);
+        foreach (long id in new[] { _first, _hero })
+        {
+            Assert.True(client.HasHeard("QuestGoalDone", id) && client.HasHeard("QuestDone", id));
+            Server.Quests.QuestLog log = _store.Storage.Quests.Of(id);
+            Assert.True(log.Goals.IsSupersetOf([baby, tofu]) && log.Finished.ContainsKey(tofus));
+            IReadOnlyList<int> reward = Assert.Single(book.Quests[tofus].Rewards).Values;
+            Assert.Equal(reward[1], Has(id).Count(reward[0]));                                      // to each its own
+        }
+
+        await ChangeAsync(client, _hero);
+        Assert.Contains(tofus, me.Quests!.Finished.Keys);
+    }
+
+    private static async Task<bool> HearsAsync(FakeClient client, string name, long who)
+    {
+        await SettleAsync(client);
+        return client.HasHeard(name, who);
+    }
+
+    [Fact]
+    public async Task Whoever_rode_rides_again_after_a_fight_and_after_changing()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        int kind = new ItemBook(folder).Pets.First(pet => pet.Value.IsMount).Key;
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        me.Belongings!.Add(kind, 1, out _);
+        me.Builds!.Save(me.Builds.Current with { Worn = new Dictionary<int, long> { [(int)WornAt.Mount] = Carried(me.Belongings).Single().Uid } });
+        await client.SayAsync("RideRequest", WorldChannel, []);
+        await client.WaitForAsync("RideBegins");
+        Assert.True(me.Rides);
+
+        await FightAsync(client);
+        Assert.False(me.Rides);
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        await client.WaitForAsync("RideBegins");
+        Assert.True(me.Rides);
+
+        await ChangeAsync(client, _hero);
+        Assert.False(me.Rides);                                                                      // this one has no mount
+        await ChangeAsync(client, _first);
+        Assert.True(me.Rides);
+        await client.SayAsync("RideEndRequest", WorldChannel, []);
+        await client.WaitForAsync("RideEnds");
+        await ChangeAsync(client, _hero);
+        await ChangeAsync(client, _first);
+        Assert.False(me.Rides);                                                                      // it has got off by itself
+    }
+}

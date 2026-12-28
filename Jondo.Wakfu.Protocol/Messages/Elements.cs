@@ -116,6 +116,18 @@ public sealed record ElementsGone(IReadOnlyList<long> Ids) : IToClient
     }
 }
 
+/// <summary>What the player does with an element takes a while: its client shows a bar for it, until it is over or cancelled.</summary>
+public sealed record ActionTakes(byte State, long Milliseconds) : IToClient
+{
+    private const byte Started = 1, Cancelled = 2;
+
+    public static ActionTakes Begins(TimeSpan lasts) => new(Started, (long)lasts.TotalMilliseconds);
+
+    public static readonly ActionTakes Stops = new(Cancelled, 0);
+
+    public void Write(WireWriter writer) => writer.Byte(State).Long(Milliseconds);
+}
+
 /// <summary>Something to use that is around has changed.</summary>
 public sealed record ElementChanges(ElementState Element) : IToClient
 {
