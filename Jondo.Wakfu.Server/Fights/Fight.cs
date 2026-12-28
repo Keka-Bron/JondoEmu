@@ -740,6 +740,8 @@ public sealed partial class Fight
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
+        if (_puzzle is { Kitchen: > 0 })
+            OpenKitchen();
         if (_lesson == 1)
             MarkOrientation();
         Broadcast(FightEvent.FightStart);
@@ -757,10 +759,17 @@ public sealed partial class Fight
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
+        if (_round == 1 && _puzzle is { Kitchen: 1 })
+            Tell(new SceneMoment(1719, 14916));
+        // Joining before FightRound gives the new fighter a turn in the previous round on the client.
+        if (_round > 1 && _puzzle is { Kitchen: > 0 })
+            SendLarva();
     }
 
     private void EndTurn()
     {
+        if (_round == 1 && _puzzle is { Kitchen: 1 })
+            Tell(new SceneMoment(1719, 14917));
         CloseTurn(Current!);
         if (!Finish())
             WaitForPlayers();
@@ -874,6 +883,8 @@ public sealed partial class Fight
                 continue;
             _turns++;
             fighter.StartTurn();
+            // The one-turn tenderising state expires when Age runs.
+            bool tender = _puzzle is { Kitchen: > 0 } && fighter.InState(3045) != null;
             Age(fighter, starting: true);
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
             _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : OneTurn;
@@ -914,7 +925,9 @@ public sealed partial class Fight
                 return;
             }
 
-            if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
+            if (_puzzle is { Kitchen: > 0 })
+                CrossKitchen(fighter, tender);
+            else if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
                 MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
@@ -931,6 +944,8 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
+            if (game.Kitchen > 0)
+                return KitchenFinished(player);
             // the client's own rules take the crates away once every one of them is in its place
             bool done = game.Fetch.Count == 0 && !_fighters.Exists(each => each.Team == 1 && each.Alive) || !game.IsCatching && game.Targets.All(cell => StandingAt(Puzzle.At(cell)) is { Team: 1 }) && !(game.Fetch.Count > 0 && _zones.Exists(zone => zone.Row.Id == game.Mark))
                 && (game.Fetch.Count == 0 || player.Cell == Puzzle.At(game.Start));

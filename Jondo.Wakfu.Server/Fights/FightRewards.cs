@@ -17,7 +17,7 @@ internal sealed class FightRewards(FightResult result)
     internal bool BossLast => result.DungeonBoss != 0 && Defeated.LastOrDefault()?.Who.Breed == result.DungeonBoss;
 
     internal IReadOnlyList<(Monster Kind, int Level)> Beaten(Func<int, Monster?> kindOf) =>
-        result.Fight.NextWave is null
+        result.Fight.Game is { Kitchen: > 0 } ? [] : result.Fight.NextWave is null
             ? [.. (result.Fight.Against?.Monsters ?? []).Select(monster => (monster.Kind, monster.Level))]
             : [.. from fighter in Defeated
                   let kind = kindOf(fighter.Who.Breed)

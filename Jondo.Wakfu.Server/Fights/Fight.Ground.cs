@@ -67,6 +67,8 @@ public sealed partial class Fight
     {
         if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone))
             return;
+        if (_puzzle is { Kitchen: > 0 } && fighter.Team == 0 && zone.Row.Id is 768 or 772)
+            return;
         // Airyna teaches transposition by asking the pupil to first occupy
         // the destination. Only the marked bag can consume this glyph.
         if (zone.Row.Id == 1807 && fighter.InState(8011) is null)

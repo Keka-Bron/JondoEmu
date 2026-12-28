@@ -46,6 +46,7 @@ public sealed class StoryTests
         if (MapTests.Client is not { } client)
             return;
         var maps = new WorldMaps(client);
+        var elements = new WorldElements(client);
         IReadOnlyDictionary<int, Quest> quests = Quest.All(client);
         HashSet<int> goals = [.. quests.Values.SelectMany(quest => quest.Goals).Select(goal => goal.Id)], monsters = [.. Monster.All(client).Keys], items = [.. new ItemBook(client).Items.Keys];
         IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
@@ -80,7 +81,8 @@ public sealed class StoryTests
                 if (deed.Puzzle is { } puzzle)
                 {
                     long where = (people.Npcs ?? []).Where(npc => npc.Acts.Values.SelectMany(act => act.All).Contains(deed)).Select(npc => npc.World)
-                        .Concat(people.Snares.Where(snare => snare.Deed.All.Contains(deed)).Select(snare => snare.World)).First();
+                        .Concat(people.Snares.Where(snare => snare.Deed.All.Contains(deed)).Select(snare => snare.World))
+                        .Concat(people.Touches.Where(t => t.Deed.All.Contains(deed) && elements.Of(t.World).ContainsKey(t.Element)).Select(t => t.World)).First();
                     Check(puzzle.Crates.Concat(puzzle.Targets).Concat(puzzle.Fetch).Append(puzzle.Start).All(cell => maps.CanStand(new Place(where, cell[0], cell[1], (short)cell[2]))) && puzzle.Crates.Count >= puzzle.Targets.Count
                         && monsters.Contains(puzzle.Crate), $"the crates of {where}");
                 }

@@ -165,7 +165,10 @@ public sealed record Reveal(long Element, string When)
 /// <summary>What happens to whoever uses something of a world.</summary>
 /// <param name="Element">Its number, among the elements of the client.</param>
 /// <param name="When">What has to hold, in the client's own words; the first one that does is the one that happens.</param>
-public sealed record Touch(long Element, string When, Deed Deed);
+public sealed record Touch(long Element, string When, Deed Deed)
+{
+    public long World { get; init; }
+}
 
 /// <summary>What our own content file says of them: where each one stands and what is said after each reply.</summary>
 public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int, int> Replies, IReadOnlyList<int> Endings)
@@ -475,7 +478,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
     public async Task<bool> TouchAsync(WakfuConnection client, long element)
     {
-        if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
+        if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element
+            && (touch.World == 0 || touch.World == client.Character?.Place.World) && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
             return false;
         await DoAsync(client, what.Deed);
         return true;
