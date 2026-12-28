@@ -54,6 +54,20 @@ Le serveur de test précédent permettait de rejoindre le Tofu Royal sans battre
 
 Références pour le parcours et les monstres du [Tofulailler sur MethodWakfu](https://methodwakfu.com/pvm/le-tofulailler/) et de la [fiche du donjon sur Wakfuli](https://wakfuli.com/encyclopedia/dungeons/27).
 
+## Pâturages des Bouftous — 28 décembre
+
+Le panneau d’entrée indique les niveaux 12 à 20, trois salles et la difficulté normale en stasis 2. Le groupe de la session précédente a emprunté les téléporteurs 26845 et 26850 après deux victoires en un tour. Le Bouftou Royal a été vaincu en cinq tours. La sortie 26844 a ramené le groupe à Tainéla. Captures 89, 99, 101, 109, 111, 138 à 140.
+
+Chaque personnage a reçu 24 435 XP au dernier combat et validé 6189. Les trois n’ont obtenu aucune Laine Royale. L’objectif 6190 de remise de la laine reste distinct de la victoire. Aucune demande de resynchronisation du combat n’a été observée dans ces trois salles.
+
+Repères sur [MethodWakfu](https://methodwakfu.com/pvm/paturages-des-bouftous/), [Wakfuli](https://wakfuli.com/encyclopedia/dungeons/90) et la [fiche de la Laine Royale](https://db.methodwakfu.com/items/9256).
+
+## Croupier d’Astrub et héros
+
+En groupe de trois, ouvrir le croupier en (0, 27) et sélectionner successivement les trois onglets. Avec chaque personnage, acheter une Plume de Tofu Royal, une Laine Royale et une Patte de Shin Larve. Vérifier après chaque achat que seuls les jetons du personnage choisi sont débités et que la ressource arrive dans son sac.
+
+Sur le client isolé, les deux héros ne recevaient initialement rien. Après correction, le premier achat a fait passer le solde de Belliane de 96 à 66, sans toucher aux autres soldes. Après les neuf achats, les soldes sont passés de 96 / 96 / 130 à 6 / 6 / 40. Chacun possède une unité de chaque ressource.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

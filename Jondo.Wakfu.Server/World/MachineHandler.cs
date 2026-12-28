@@ -48,17 +48,20 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
 
     private async Task ExchangeAsync(WakfuConnection client, MachineExchangeRequest asked)
     {
-        if (client is not { Character: { } character, Belongings: { } belongings } || asked.Times is < 1 or > MostTimes || items.IsBusy(client)
-            || travels.AtHand(client, asked.ElementId) is not { Kind: ElementKind.ExchangeMachine } element || !int.TryParse(element.Parameter, out int id)
+        if (client is not { Character: { } character, Account: { } account } || asked.Times is < 1 or > MostTimes || items.IsBusy(client)
+            || travels.AtHand(client, asked.ElementId) is not { Kind: ElementKind.ExchangeMachine } element || !int.TryParse(element.Parameter, out int id) || asked.Machine != id
             || _machines.GetValueOrDefault(id)?.Exchanges.GetValueOrDefault(asked.Exchange) is not { } exchange
-            || quests.QuestionsOf(client)?.Holds(exchange.When) == false)
+            || items.BagsOf(client, asked.CharacterId) is not { } belongings)
         {
             log($"character {client.Character?.Id} cannot make exchange {asked.Exchange} of machine {asked.Machine}");
             return;
         }
 
         int times = asked.Times;
-        if (client.Account is not { } account || asked.CharacterId != character.Id || asked.Machine != id)
+        // The character selected at the machine must qualify and pay for its own exchange.
+        if (exchange.When.Length > 0 && !(character.Id == asked.CharacterId
+            ? quests.QuestionsOf(client)?.Holds(exchange.When) == true
+            : quests.AskHeroes(client, questions => questions.Holds(exchange.When)).GetValueOrDefault(asked.CharacterId)))
             return;
         var inputs = new Dictionary<int, int>();
         foreach (var (kind, quantity) in exchange.Wants)
@@ -77,9 +80,9 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         if (debit != 0 || credit != 0)
             await client.SendAsync(new PurseChanged(items.Kamas(account.Id)));
         foreach (var change in changes)
-            await client.SendAsync(new InventoryChanges([change], Announced: true));
+            await client.SendAsync(new InventoryChanges([change], Announced: true) { CharacterId = belongings.Owner });
         await WaitingItems.ShowAsync(client, waiting);
-        log($"character {character.Id} makes exchange {exchange.Id} of machine {id}, {times} times");
+        log($"character {belongings.Owner} makes exchange {exchange.Id} of machine {id}, {times} times");
     }
 
     /// <summary>Gets rid of items: those that can be broken leave shards and powder.</summary>
