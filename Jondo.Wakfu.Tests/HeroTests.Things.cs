@@ -224,6 +224,28 @@ public sealed partial class HeroTests
         }
     }
 
+    /// <summary>A new client knows nothing of the hero it had in its fight: it is told of it, and of its party, before it is told of the fight.</summary>
+    [Fact]
+    public async Task A_hero_is_with_its_player_again_when_it_comes_back_to_the_fight()
+    {
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await FightAsync(client);
+            await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            await client.WaitForAsync("FighterTurnStart");
+        }
+
+        for (int wait = 0; wait < 250 && _server.Parts.Population.Everybody().Any(each => each.Account?.Id == Player); wait++)
+            await Task.Delay(20);
+        using FakeClient again = await EnterAsync("one", _first, "Belnador");
+        List<string> told = [.. again.Heard.Select(each => each.Name)];
+        Assert.InRange(told.IndexOf("HeroInformation"), 0, told.IndexOf("FightCreation"));
+        Assert.True(told.IndexOf("FightCreation") < told.IndexOf("FightReturn"));
+        Fight fight = _server.Parts.Fights.Of(Of(Player))!;
+        Assert.Equal([_first, _hero], fight.Fighters.Where(each => each.Who.Client == Of(Player)).Select(each => each.Id).Order());
+        Assert.Equal(_hero, Assert.Single(_server.Parts.Fights.FollowersOf(Of(Player))).Id);
+    }
+
     private Task FightAsync(FakeClient client) => FightAsync(client, _server.Parts.Fights, Of(Player));
 
     private static async Task FightAsync(FakeClient client, FightHandler fights, WakfuConnection who)

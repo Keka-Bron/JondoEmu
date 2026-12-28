@@ -52,6 +52,9 @@ public static class EffectAction
 
     public const int Summon = 307, SendAway = 332;
 
+    /// <summary>Somebody new that is like somebody else: the seed of a Bellaphone, a statue of ice and the spirit of a Masqueraider.</summary>
+    public const int DoubleOfSeed = 839, DoubleOfIce = 994, DoubleOfMask = 1002;
+
     /// <summary>The Gobgob: takes in a beaten monster, calls the chosen one and has it back.</summary>
     public const int Capture = 320, SummonCaptive = 324, BackToGobgob = 859;
 
@@ -186,10 +189,12 @@ public static class EffectAction
     public static bool IsForAreas(int action) =>
         Gathers(action) || action is PutState or TakeState or ClearGround or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
 
+    public static bool IsDouble(int action) => action is DoubleOfSeed or DoubleOfIce or DoubleOfMask;
+
     /// <summary>Whether it goes by cells, with somebody on them or not; a group says it in its third number.</summary>
     public static bool IsOnCells(SpellEffect effect) => effect.Action switch
     {
-        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive
+        TeleportCaster or Approach or GoAway or GroupOnCells or NothingOnCell or LeaveOnGround or LeaveThing or LeaveTrap or ClearBlock or Throw or Summon or SummonCaptive or DoubleOfSeed or DoubleOfIce or DoubleOfMask
             or ClearKindOnGround or ClearCell or GroupInSymmetry or GroupByDistance or GroupByLot or GroupTimes => true,
         GroupSomeByLot => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 0,
         CastSpell => effect.Values.Count > 1 && effect.Values[1].Rounded(1) == 1,

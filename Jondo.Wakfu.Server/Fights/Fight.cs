@@ -953,7 +953,7 @@ public sealed partial class Fight
                 continue;
             _turns++;
             fighter.StartTurn();
-            Age(fighter, starting: true);
+            IReadOnlyList<Lasting> hearing = Age(fighter, starting: true);
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
             _wholeTurn = TimeOf(fighter);
             _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : _wholeTurn;
@@ -967,6 +967,7 @@ public sealed partial class Fight
                 Raise(FightEvent.AnyTurnStart, fighter);
             if (fighter.Present)
                 Raise(FightEvent.TurnStart, fighter);
+            Age(hearing, starting: true);
             if (fighter.Present)
                 StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));
@@ -1097,9 +1098,12 @@ public sealed partial class Fight
             [.. ground.Standing.Select(each =>
             {
                 Fighter fighter = _fighters[each.Slot];
-                return new FightMember(fighter.Id, fighter.Team, SheetOf(fighter).Pack(each.Slot));
+                return new FightMember(fighter.Id, fighter.Team, SheetOf(fighter).Pack(each.Slot))
+                {
+                    Effects = _phase == FightPhase.Going ? [.. fighter.Lasting.Where(what => what is { Shown: true, Undone: false }).Select(Of)] : [],
+                };
             })],
-            FirstOn(0), FirstOn(1));
+            FirstOn(0), FirstOn(1)) { Things = _phase == FightPhase.Going ? [.. _zones.Select(zone => zone.Told)] : [] };
     }
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>

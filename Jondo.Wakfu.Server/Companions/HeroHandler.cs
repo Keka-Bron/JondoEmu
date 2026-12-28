@@ -37,6 +37,20 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         await client.SendAsync(new FollowerAnswer(error));
     }
 
+    /// <summary>
+    /// A hero that a player had in the fight it comes back to is with it again. A new client knows nothing of it, and without it has no
+    /// spell to show in its turns: it has to be told before it is told of the fight.
+    /// </summary>
+    public async Task ComeBackAsync(WakfuConnection client, long id)
+    {
+        if (client.Character is not { } character || parties.FollowersOf(client).Contains(id)
+            || characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id && id != character.Id) is not { } hero)
+            return;
+        await world.ShowHeroAsync(client, hero);
+        int error = await parties.FollowAsync(client, id, SheetOf(hero with { Place = character.Place }));
+        log($"character {character.Id} has its hero {id} back: {error}");
+    }
+
     /// <summary>What a party sees of a hero.</summary>
     public byte[] SheetOf(WakfuCharacter hero)
     {

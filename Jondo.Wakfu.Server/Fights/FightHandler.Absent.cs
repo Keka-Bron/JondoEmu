@@ -83,6 +83,9 @@ public sealed partial class FightHandler
         return known.Place;
     }
 
+    /// <summary>What brings a hero again to a player whose client has forgotten it.</summary>
+    public Func<WakfuConnection, long, Task> HeroBack { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>The world of a player has loaded: it is shown the fight it had left, if it still goes on.</summary>
     public async Task ReturnAsync(WakfuConnection client)
     {
@@ -91,6 +94,8 @@ public sealed partial class FightHandler
         if (_fights.TryGetValue(client, out Fight? fight))
         {
             log($"character {character.Id} is back in fight {fight.Id}");
+            foreach (long hero in fight.Fighters.Where(each => each.Who.Hero is not null && each.Who.Client == client && !each.Gone).Select(each => each.Id).ToList())
+                await HeroBack(client, hero);
             await fight.ReturnAsync(client);
         }
         else

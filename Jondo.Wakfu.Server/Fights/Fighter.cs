@@ -81,6 +81,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 
     public bool Female { get; init; }
 
+    /// <summary>How the client draws a player, for whoever is made like it.</summary>
+    public byte[] Appearance { get; init; } = [];
+
     public int Health { get; init; }
     public int ActionPoints { get; init; }
     public int MovementPoints { get; init; }
@@ -520,6 +523,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public SpawnedActor? Arrival(long world) => Who is { FromWave: true } || Summoner is not null
         ? new SpawnedActor(ActorKind.Monster, Id, new MonsterSheet(Id, Who.Breed, Who.Level, Id)
         {
+            Name = Called?.Name ?? "",
             World = world, X = Cell.X, Y = Cell.Y, Altitude = (short)Cell.Altitude, Direction = Direction, Group = [(Who.Breed, Who.Level)],
         }.Pack())
         : Who.Hero is not null ? Who.Look is not { } look ? null
@@ -551,6 +555,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         };
     }
 
+    /// <summary>What was told of it when it was called, if it was.</summary>
+    internal SummonSheet? Called { get; set; }
+
     public FighterSheet Sheet(int fight, long world) =>
         new(Id, Who.Kind, Who.Client?.Account?.Id ?? 0, Who.Breed, Cell, Direction, world, fight)
         {
@@ -560,6 +567,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
                 .Select(each => each.Value))],
             Level = Who.Level,
             IsLowered = Who.IsLowered,
+            Called = Called is { } called ? called with { Health = Math.Max(1, Health), Direction = Direction } : null,
+            ActsAlone = Summoner is not null && Fight.PlayerOf(this) is null,
             Gauges =
             [
                 CurrentGauge(FighterStat.Health),

@@ -187,6 +187,7 @@ public sealed class Challengers(
             Name = character.Name,
             IsLowered = level < ownLevel,
             Female = character.Sex == 1,
+            Appearance = character.Appearance,
             Health = HealthAt(breed, level, more),
             ActionPoints = Has(FighterStat.ActionPoints),
             MovementPoints = Has(FighterStat.MovementPoints),

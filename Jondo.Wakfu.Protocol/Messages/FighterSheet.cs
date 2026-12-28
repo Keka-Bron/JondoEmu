@@ -35,6 +35,12 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
     public int Level { get; init; }
     public bool IsLowered { get; init; }
 
+    /// <summary>What it was called as, for somebody that was called to the fight.</summary>
+    public SummonSheet? Called { get; init; }
+
+    /// <summary>Whether the server plays it although it is of the side of a player who called it.</summary>
+    public bool ActsAlone { get; init; }
+
     private const int NoObstacle = -1;
 
     /// <param name="slot">Its number among the bodies in the way on the ground of the fight.</param>
@@ -45,7 +51,9 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
         writer.Long(World).Byte(Direction).Bool(false);  // and not out of its own bag
         Cell.Write(writer);
         writer.Long(World);
-        writer.Int(FightId).Bool(false).Bool(Dead).Bool(false).Bool(false).Byte(slot).Bool(false); // nobody's summon
+        writer.Int(FightId).Bool(false).Bool(Dead).Bool(false).Bool(false).Byte(slot).Bool(Called is not null);
+        if (Called is { } called)
+            writer.Raw((called with { Slot = slot }).PackForSheet());
         WriteGauges(writer, Gauges);
         writer.Bool(Properties.Count > 0);
         if (Properties.Count > 0)
@@ -53,7 +61,7 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
         foreach (int property in Properties)
             writer.Byte(property).Byte(1);               // and how many times over
         writer.Short(Breed);
-        writer.Bool(false);                              // the client does not play it by itself
+        writer.Bool(ActsAlone);
         if (Kind is ActorKind.Monster or ActorKind.Companion)
             writer.Short(Level).Short(0);                // and no states
         else

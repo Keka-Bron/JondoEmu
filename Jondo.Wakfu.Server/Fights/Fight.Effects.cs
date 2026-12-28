@@ -39,7 +39,8 @@ public sealed partial class Fight
     {
         int Share(int amount) => Blow.Percent(amount, share);
         (int now, int most) = caster.Gauge(stat);
-        (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints ? Share(most) : int.MaxValue);
+        (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints or FighterStat.ActionPoints or FighterStat.MovementPoints
+            ? Share(most) : int.MaxValue);
         switch (stat)
         {
             case FighterStat.Armor:
@@ -57,8 +58,9 @@ public sealed partial class Fight
                 (now, most) = target.Gauge(stat);
                 break;
             case FighterStat.ActionPoints or FighterStat.MovementPoints:
-                now = Math.Max(0, now);
-                target.SetPoints(stat == FighterStat.ActionPoints, now, everyTurn: true);
+                (now, most) = (Math.Max(0, now), Math.Max(0, most));
+                target.SetPoints(stat == FighterStat.ActionPoints, most, everyTurn: true); // its turns begin with all that the other one can have
+                target.SetPoints(stat == FighterStat.ActionPoints, now, everyTurn: false);
                 break;
             default:
                 target.SetStat(stat, now);
@@ -496,11 +498,22 @@ public sealed partial class Fight
     }
 
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
-    internal void Age(Fighter fighter, bool starting)
+    /// <returns>Those that wait for the start of a turn, which have to hear it before they run out: most of them last one turn and are for that start alone.
+    /// They are for <see cref="Age(IEnumerable{Lasting}, bool)"/> once it has been told.</returns>
+    internal IReadOnlyList<Lasting> Age(Fighter fighter, bool starting)
     {
-        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
+        ILookup<bool, Lasting> all = Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0)
+            .ToLookup(each => starting && WaitsForTurnStart(each.Effect));
+        Lasting[] waiting = [.. all[true]];
+        Age([.. all[false]], starting);
+        return waiting;
+    }
+
+    private void Age(IEnumerable<Lasting> all, bool starting)
+    {
+        foreach (Lasting what in all)
         {
-            if (starting == what.EndsWithTurn)
+            if (starting == what.EndsWithTurn || !what.Holder.Lasting.Contains(what))
                 continue;                                // it counts the starts of the turns, or their ends
             if (what.Turns > 0)
                 what.Turns--;
@@ -508,6 +521,9 @@ public sealed partial class Fight
                 TakeAway(what);
         }
     }
+
+    private static bool WaitsForTurnStart(SpellEffect effect) => effect.Waits && effect.Triggers.Count > (int)Moment.Event
+        && effect.Triggers[(int)Moment.Event].Any(id => id is FightEvent.TurnStart or FightEvent.AnyTurnStart);
 
     /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
     private void AgeOfTheFallen()
@@ -527,5 +543,5 @@ public sealed partial class Fight
         };
 
     private EffectExecution Of(Fighter caster, Fighter target, SpellEffect effect, int value) =>
-        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value);
+        new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value) { SetOff = effect.Waits };
 }

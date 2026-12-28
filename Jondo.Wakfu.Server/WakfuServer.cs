@@ -173,6 +173,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         heroes.AddTo(_handlers);
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
+        _fights.HeroBack = heroes.ComeBackAsync;
         (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
         heroes.GuildOf = id => _guilds!.Of(id)?.Mark ?? Protocol.Messages.GuildMark.None;
         _builds.HeroesOf = heroes.With;

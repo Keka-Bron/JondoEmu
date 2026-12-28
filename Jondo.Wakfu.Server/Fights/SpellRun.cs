@@ -351,6 +351,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     candidate => Children(effect, candidate, deep));
             case EffectAction.Summon:
                 return new Outcome(Summon(effect, scene));
+            case EffectAction.DoubleOfSeed or EffectAction.DoubleOfIce or EffectAction.DoubleOfMask:
+                return new Outcome(Double(effect, scene));
             case EffectAction.SummonCaptive:
                 return new Outcome(fight.SummonCaptive(scene.Caster, effect, spell.SummonOf, scene.Cell,
                     ValueOf(effect, 0, scene.Level) ?? 100, ValueOf(effect, 1, scene.Level) ?? 100,
@@ -418,6 +420,45 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? team : scene.Caster.Team,
                 ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
             ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster), arrival: Arrival(effect, scene)) is not null;
+
+    /// <summary>
+    /// Somebody like the caster, or like the target, with the numbers it has at that moment (eLS of the client). What makes a double different from
+    /// who it copies, such as less health, comes in the effects that follow.
+    /// </summary>
+    private bool Double(SpellEffect effect, Scene scene)
+    {
+        const int ofMask = 1, ofSeed = 2, ofIce = 3;
+        (int kind, int breed, int most) = effect.Action switch
+        {
+            EffectAction.DoubleOfSeed => (ofSeed, 1549, 3), EffectAction.DoubleOfIce => (ofIce, 2349, 4), _ => (ofMask, 2382, 20),
+        };
+        Fighter? like = kind == ofMask ? scene.Caster : scene.Target ?? fight.StandingAt(scene.Cell);
+        if (like is null || spell.SummonOf(breed, like.Who.Level) is not { } body)
+            return false;
+        Cell cell = kind == ofSeed ? scene.Caster.Cell : scene.Cell;
+        if (kind == ofIce && !fight.IsFree(cell))        // the client does not say where when somebody is there: ours
+            cell = fight.Arena.Nearest(cell).Where(fight.IsFree).DefaultIfEmpty(cell).First();
+
+        static bool Calls(FightSpell of, SpellEffect inner) =>
+            inner.Action == EffectAction.Summon || EffectAction.IsDouble(inner.Action) || of.Inside(inner).Any(child => Calls(of, child));
+        const int whole = 100;
+        int percent = ValueOf(effect, 0, scene.Level) is > 0 and var part ? part : whole;
+        int Share(int value) => (int)Math.Ceiling(value * (percent / (double)whole));
+        Dictionary<FighterStat, int> now = Enum.GetValues<FighterStat>().Distinct().ToDictionary(stat => stat, stat => Share(like.Stat(stat)));
+        // The spirit has the spells of who wears the mask; the others have a few of those that hit, and nobody has those that call more.
+        FightSpell[] spells = kind == ofMask ? [.. like.Who.Spells]
+            : [.. like.Who.Spells.Where(each => each.Element is not (null or Element.Support or Element.Neutral)
+                && !each.Effects.Any(inner => Calls(each, inner))).Take(most)];
+        Challenger who = body with
+        {
+            Level = like.Who.Level, Name = like.Who.Name, Female = like.Who.Female, Health = Math.Max(1, Share(like.MostHealth)), Spells = spells,
+            ActionPoints = like.MostActionPoints, MovementPoints = like.MostMovementPoints, WakfuPoints = like.WakfuPoints,
+            Stat = stat => now.GetValueOrDefault(stat),
+        };
+        var copy = new DoubleSheet(kind, percent, like.Who.Appearance, [.. spells.Select(each => (each.Uid, each.Id, each.Level))], like.Sheet(fight.Id, fight.Arena.World).Gauges)
+            { TellsLevels = kind != ofMask };
+        return fight.Summon(scene.Caster, effect, who, cell, scene.Caster.Team, null, arrival: Arrival(effect, scene), copy: copy) is not null;
+    }
 
     private Happening Arrival(SpellEffect effect, Scene scene) =>
         new(FightEvent.Of(effect, scene.Indirect, false), scene.Caster, null)

@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
@@ -14,6 +15,31 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     public Fighter Caster { get; } = caster;
     public int Level { get; } = level;
     public SpellRun Run { get; } = run;
+    public int Facing { get; } = facing;
+
+    /// <summary>As it is told to somebody who was not there when it was left.</summary>
+    public FightGroundThing Told => new(Row.Id, Uid, Cell, Caster.Id, Level, Facing, Carrier?.Id ?? 0) { Own = Row.Kind switch
+    {
+        "GLYPH" => Middle(new WireWriter().Bool(Row.Values is [1, ..])).Byte(Facing).ToArray(),
+        "HOUR" => new WireWriter().Byte(0).Bool(false).ToArray(),
+        "WALL" or "BEACON" or "BOMB" or "BARREL" => Lives(0),
+        "FAKE_FIGHTER" => Lives(1),
+        _ => [],
+    } };
+
+    private WireWriter Middle(WireWriter writer)
+    {
+        Cell.Write(writer);
+        return writer;
+    }
+
+    /// <summary>Its health, now and at most: nothing here loses any before it goes.</summary>
+    private byte[] Lives(int at)
+    {
+        float More(int index) => Row.Values.Count > index ? Row.Values[index] : 0;
+        int most = (int)Math.Clamp(More(at) + Level * More(at + 1), 1, int.MaxValue / 2);
+        return new WireWriter().Int(most).Int(most).ToArray();
+    }
 
     private readonly HashSet<(int X, int Y)> _cells = [.. EffectArea.Cells(row.Shape, row.Size, cell, facing)];
 

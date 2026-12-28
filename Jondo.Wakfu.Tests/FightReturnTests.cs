@@ -226,6 +226,118 @@ public sealed class FightReturnTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// The row of the class, the third one of the bar, is made of spells that its own effects lend at the start of the fight: without
+    /// what is on each one, whoever comes back never gets it again. Neither does it see what lies on the ground.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_comes_back_is_told_what_is_on_everybody_and_on_the_ground()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, _, FakeClient second, long id) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await TurnAsync(first);
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            Fighter me = fight.FighterOf(side)!;
+            FightSpell[] row = [.. me.Lasting.Select(each => each.Lends).OfType<FightSpell>()];
+            Assert.True(row.Length >= 2);
+            var book = new Jondo.Wakfu.Server.Data.SpellBook(MapTests.Client);
+            FightSpell dial = new FightSpells(book, Jondo.Wakfu.Server.Data.Monster.All(MapTests.Client)).Of(book.Spell(5345)!, 200);
+            Assert.Contains(fight.Arena.Nearest(me.Cell), cell => fight.Cast(me, dial, cell));
+            Assert.NotEmpty(fight.Zones);
+
+            await fight.DropAsync(side);
+            await fight.ReturnAsync(side);
+            WireReader creation = await second.WaitForAsync("FightCreation");
+            creation.Raw(sizeof(int) + 1 + 3 * sizeof(long));
+            creation.Block();
+            creation.Raw(creation.Short());
+            creation.Raw(2 * sizeof(long) + 1);
+            List<(int Kind, byte[] Body)> on = [];
+            for (int left = creation.Byte(); left > 0; left--)
+            {
+                long who = creation.Long();
+                creation.Raw(3);
+                creation.Raw(creation.Short());
+                var effects = new WireReader(creation.Raw(creation.Short()));
+                for (int each = effects.Short(); each > 0; each--)
+                {
+                    (int kind, byte[] body) = (effects.Int(), effects.Raw(effects.Short()));
+                    Assert.Equal(0, effects.Int());
+                    if (who == id)
+                        on.Add((kind, body));
+                }
+
+                Assert.Equal(0, effects.Left);
+            }
+
+            Assert.Equal(row.Length, on.Count(each => each.Kind == Jondo.Wakfu.Server.Data.EffectAction.LendSpell));
+            Assert.Equal(me.Lasting.Count(each => each.Shown), on.Count);
+            creation.Raw(3);
+            Assert.Equal(fight.Zones.Count, creation.Int());
+            foreach (Zone zone in fight.Zones)
+            {
+                var thing = new WireReader(creation.Block());
+                Assert.Equal((zone.Row.Id, zone.Uid, zone.Cell, id), (thing.Long(), thing.Long(), Cell.Read(thing), thing.Long()));
+                Assert.Equal((zone.Level, zone.Facing, 255, 0L), (thing.Int(), thing.Int(), thing.Byte(), thing.Long()));
+                Assert.Equal(("HOUR", 2), (zone.Row.Kind, thing.Left)); // its client loses it when it is any shorter
+            }
+
+            Assert.Equal(0, creation.Left);
+        }
+    }
+
+    /// <summary>Without all of it the client takes it for a monster of the server's, and refuses its turn because it has sorted everybody again.</summary>
+    [Fact]
+    public async Task Whoever_comes_back_still_plays_the_one_it_has_called_and_in_its_turn()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, _, FakeClient second, long id) = await DuelAsync();
+        using (first)
+        using (second)
+        {
+            await TurnAsync(first);
+            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var fight = Assert.IsType<Fight>(_server.Parts.Fights.Of(side));
+            Fighter me = fight.FighterOf(side)!;
+            var book = new Jondo.Wakfu.Server.Data.SpellBook(MapTests.Client);
+            FightSpell mask = new FightSpells(book, Jondo.Wakfu.Server.Data.Monster.All(MapTests.Client)).Of(book.Spell(8559)!, 200);
+            new SpellRun(fight, mask).Go(me, fight.Arena.Nearest(me.Cell).First(fight.IsFree));
+            Fighter spirit = Assert.Single(fight.Fighters, each => each.Summoner == me);
+            Assert.Same(me, Fight.PlayerOf(spirit) is { } by ? me.Who.Client == by ? me : null : null);
+
+            FighterSheet sheet = spirit.Sheet(fight.Id, 1);
+            Assert.False(sheet.ActsAlone);
+            Assert.Equal((spirit.Id, me.Who.Name), (sheet.Called!.Id, sheet.Called.Name));
+            Assert.NotNull(sheet.Called.Copy);           // it is made as a double again, with its own spells
+
+            await fight.DropAsync(side);
+            await fight.ReturnAsync(side);
+            WireReader now = await second.WaitForAsync("FightTimelineNow");
+            Assert.Equal(fight.Id, now.Int());
+            byte[] order = now.Raw(now.Left);
+            byte[] together = new WireWriter().Long(me.Id).Long(spirit.Id).ToArray();
+            Assert.True(order.AsSpan().IndexOf(together) >= 0, "its turn comes right after the one of who has called it");
+
+            WireReader back = await second.WaitForAsync("FightReturn");
+            back.Raw(sizeof(int) + 1 + sizeof(int) + sizeof(long));
+            back.Block();
+            Assert.Equal(0, back.Byte());
+            back.Block();
+            var played = new WireReader(back.Block());
+            Assert.Equal((1, spirit.Id), (played.Short(), played.Long()));
+            var how = new WireReader(played.Block());
+            Assert.Equal((FightMember.InPlay, me.Team, me.Team, true), (how.Byte(), how.Byte(), how.Byte(), how.Bool()));
+            Assert.Equal((me.Id, false, me.Id), (how.Long(), how.Bool(), how.Long()));
+            Assert.Equal((0, 0), (how.Left, played.Left));
+        }
+    }
+
     [Fact]
     public async Task A_player_whose_link_is_cut_comes_back_to_its_fight()
     {

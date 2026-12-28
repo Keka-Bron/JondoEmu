@@ -115,8 +115,12 @@ public sealed partial class Fight
         FightTimeline timeline = Now(at + left);
         Tell(Creation() with { Timeline = timeline }, only: client);
         Tell(new FightCreationEnd(Id), only: client);
+        // The client has sorted everybody anew on creating the fight, one of each side in turn (aVZ.a, fiF.a), whatever order it was given: with somebody
+        // called after its caster that is another order, and it would refuse the next turn. The return itself opens the bar of whose turn it is.
+        Tell(new FightTimelineNow(Id, timeline), only: client);
         Tell(new FightReturn(Id, FightStage.Going, (int)left.TotalSeconds, at, Speed())
         {
+            Played = [.. _fighters.Where(each => each is { Summoner: not null, Alive: true, Gone: false }).Select(each => (each.Id, each.Team, each.Summoner!.Id))],
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
         foreach (Fighter mine in _fighters.Where(each => each.Who.Client == client && !each.Gone))
