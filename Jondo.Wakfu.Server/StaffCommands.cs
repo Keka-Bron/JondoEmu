@@ -28,9 +28,7 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         {
             byte mode = body.Byte();
             if (mode > 1) return;
-            client.StaffMode = mode == 1;
-            log($"staff: {actor.Id} mode={mode}");
-            await SayAsync(client, client.StaffMode ? "Staff ON" : "Staff OFF");
+            await SetStaffAsync(client, mode == 1);
             return;
         }
         if (command == 303 && body.Left == 16 && !client.Changes && !Fighting(client))
@@ -112,9 +110,15 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             await SayAsync(client, balance < 0 ? "Plafond de 10 000 000 ogrines." : $"{hero.Name} : {balance} ogrines PTS.");
             return true;
         }
-        if (words is [".lion"])
+        if (words is [".staff", "on" or "off"])
         {
-            await looks.SetModeratorAsync(client, client.ModeratorId != character.Id);
+            await SetStaffAsync(client, words[1] == "on");
+            return true;
+        }
+        if (words is [".lion"] or [".lion", "on" or "off"])
+        {
+            await looks.SetModeratorAsync(client, words.Length == 2 ? words[1] == "on" : client.ModeratorId != character.Id);
+            await SayAsync(client, client.ModeratorId == character.Id ? "Lion ON" : "Lion OFF");
             return true;
         }
 
@@ -189,6 +193,24 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             return null;
         (int x, int y) = asked.Length == 3 ? (asked[1], asked[2]) : maps.MiddleOf(asked[0]);
         return maps.Nearest(asked[0], x, y);
+    }
+
+    private async Task SetStaffAsync(WakfuConnection client, bool enabled)
+    {
+        if (client.Character is not { } hero || client.Changes || Fighting(client))
+        {
+            await SayAsync(client, "Mode staff indisponible pendant le combat ou le déplacement.");
+            return;
+        }
+        await looks.SetModeratorAsync(client, enabled);
+        if ((client.ModeratorId == hero.Id) != enabled)
+        {
+            await SayAsync(client, "Apparence indisponible pour le moment.");
+            return;
+        }
+        client.StaffMode = enabled;
+        log($"staff: {hero.Id} mode={(enabled ? 1 : 0)}");
+        await SayAsync(client, enabled ? "Staff ON" : "Staff OFF");
     }
 
     /// <summary>A line of the server's own in the chat of one player.</summary>

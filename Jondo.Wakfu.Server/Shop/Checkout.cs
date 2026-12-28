@@ -30,7 +30,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
                 !body.TryGetProperty("cart_details", out var details) || details.ValueKind != JsonValueKind.Array ||
                 details.GetArrayLength() != 1 || !details[0].TryGetProperty("cart_detail_classic_request", out var line) ||
                 line.GetProperty("quantity").GetInt32() != 1 ||
-                PreviewCatalog.Find(line.GetProperty("article_id").GetString()) is not { Item: > 0, Ogrines: not null } offer)
+                PreviewCatalog.Find(line.GetProperty("article_id").GetString()) is not { Ogrines: not null } offer)
                 return null;
             string id = Guid.NewGuid().ToString("N");
             _pending[id] = new(key, offer, DateTime.UtcNow.AddMinutes(10));
@@ -71,8 +71,12 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
             _pending.TryGetValue(order, out var pending) && pending.Ordered && pending.Key == key &&
             kind == (pending.Offer.Ogrines == 0 ? "free:create-payment" : "ogrine:create-payment") &&
             await exchange(new(key, pending.Offer.Key, order)) is { Success: true })
+        {
+            // The server retains the receipt. Only unfinished carts count toward the session limit.
+            _pending.TryRemove(order, out _);
             return pending.Offer.Ogrines == 0 ? JsonSerializer.Serialize(new { order_id = order })
                 : JsonSerializer.Serialize(new { order_id = order, payment_id = order });
+        }
         return null;
     }
 }

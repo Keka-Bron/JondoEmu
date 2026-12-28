@@ -33,10 +33,13 @@ public sealed class CharacterHandler(
         handlers["CharacterSelectionRequest"] = SelectAsync;
     }
 
+    private int Capacity(WakfuAccount account) => Math.Min(35, settings.Rules().CharactersPerAccount +
+        (settings.PreviewShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id).Slots ?? 0 : 0));
+
     public async Task SendListAsync(WakfuConnection client, WakfuAccount account)
     {
         IReadOnlyList<WakfuCharacter> owned = characters.Of(account.Id);
-        await client.SendAsync(new SystemConfiguration(settings.Rules().CharactersPerAccount) { PreviewShop = settings.PreviewShop });
+        await client.SendAsync(new SystemConfiguration(Capacity(account)) { PreviewShop = settings.PreviewShop });
         await client.SendAsync(WorldEntry.ClockOf(settings.Rules().Calendar));       // no pet nor mount can be read before it, and a breed looks at it there
         await looks.TellAsync(client);
         await Telling(client);
@@ -70,7 +73,7 @@ public sealed class CharacterHandler(
     {
         if (!CharacterNames.IsValid(request.Name))
             return (CreationCode.InvalidName, null);
-        if (characters.Of(account.Id).Count >= settings.Rules().CharactersPerAccount)
+        if (characters.Of(account.Id).Count >= Capacity(account))
             return (CreationCode.TooMany, null);
 
         WakfuCharacter? made = characters.Add(

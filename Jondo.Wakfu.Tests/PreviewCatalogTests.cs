@@ -107,6 +107,27 @@ public sealed class PreviewCatalogTests
     }
 
     [Fact]
+    public async Task Completed_carts_do_not_exhaust_the_pending_limit()
+    {
+        var checkout = new Checkout(_ => Task.FromResult<ShopReply?>(new(true, 0)));
+        string key = "pts-" + new string('B', 48);
+        var body = JsonSerializer.SerializeToElement(new
+        {
+            cart_details = new[] { new { cart_detail_classic_request = new { article_id = "og1", quantity = 1 } } },
+        });
+        for (int i = 0; i < 130; i++)
+        {
+            using var cart = JsonDocument.Parse((await checkout.Handle(key, ["fr", "shops", "wakfu_ingame", "carts"], body, null))!);
+            var id = cart.RootElement.GetProperty("id").GetString()!;
+            Assert.NotNull(await checkout.Handle(key, ["fr", "shops", "wakfu_ingame", "carts", id, "orders"], default, null));
+            var request = JsonSerializer.SerializeToElement(new { order_id = id });
+            string[] pay = ["fr", "shops", "wakfu_ingame", "payment", "providers", "ankama", "types", "free:create-payment"];
+            Assert.NotNull(await checkout.Handle(key, pay, request, null));
+            Assert.Null(await checkout.Handle(key, pay, request, null));
+        }
+    }
+
+    [Fact]
     public async Task The_loopback_host_only_serves_the_preview()
     {
         using var host = new CatalogHost();

@@ -1,7 +1,7 @@
 namespace Jondo.Wakfu.Server.Shop;
 
 // Client 1.94.3, French shop listings supplied by the PTS operator. Shared offers have one key.
-// Price in Ogrines, price in EUR, game item and quantity. Zero item means display only.
+// Price in Ogrines, price in EUR, game item and quantity. Bundles and account benefits are defined in Offer.
 public static partial class PreviewCatalog
 {
     internal static readonly string[] Home = ["packs0", "pets0", "pets1", "pets2", "packs1", "packs2", "packs3", "packs4"];
@@ -483,7 +483,7 @@ public static partial class PreviewCatalog
         new("costumes26", "Costume du mercenaire des ombres", 2500, null, 31474),
         new("costumes27", "Costume de trappeur ambulant", 2500, null, 32433),
         new("costumes28", "Costume de guerrier des mers", 2500, null, 32046),
-        new("costumes29", "Costume de Savara", null, 3.99m, 32519),
+        new("costumes29", "Costume de Savara", 2250, 3.99m, 32519),
         new("costumes30", "Costume du dragon d'ivoire", 2500, null, 31473),
         new("costumes31", "Costume Yechti", 2500, null, 32257),
         new("costumes32", "Costume du nouvel âge singulier", 2500, null, 31130),
@@ -824,14 +824,14 @@ public static partial class PreviewCatalog
         new("finish28", "Finisher Remington", 2000, null, 26745),
         new("packs0", "Pack Sentai", 9000, 12.99m, 0),
         new("packs1", "Pack des sables", 6000, 9.99m, 0),
-        new("packs2", "Pack Bellaphone des Surfaces", null, 7.99m, 0),
-        new("packs3", "Pack Bellaphone des Bas-fonds", null, 24.99m, 0),
-        new("packs4", "Pack Bellaphone des Abysses", null, 49.99m, 0),
+        new("packs2", "Pack Bellaphone des Surfaces", 4750, 7.99m, 0),
+        new("packs3", "Pack Bellaphone des Bas-fonds", 16750, 24.99m, 0),
+        new("packs4", "Pack Bellaphone des Abysses", 37500, 49.99m, 0),
         new("packs5", "Pack Ébène", 5000, 6.99m, 0),
         new("packs6", "Fungopack", 9000, 12m, 0),
         new("packs7", "Fongipack", 13000, 20m, 0),
-        new("packs8", "Pack Nova (6 mois)", null, 35m, 0),
-        new("packs9", "Pack Supernova (1 an)", null, 65m, 0),
+        new("packs8", "Pack Nova (6 mois)", 24250, 35m, 0),
+        new("packs9", "Pack Supernova (1 an)", 51750, 65m, 0),
         new("packs10", "Starter Pack", 4500, 4.99m, 0),
         new("packs11", "Mégapack Social", 11000, 11.99m, 0),
         new("packs12", "Pack Liberté", 4000, 4.99m, 0),
@@ -843,8 +843,8 @@ public static partial class PreviewCatalog
         new("og2", "13.000 Ogrines", null, 20m, 0),
         new("og3", "28.000 Ogrines", null, 40m, 0),
         new("og4", "47.000 Ogrines", null, 60m, 0),
-        new("og5", "Pierre à kamas X5", null, 26.99m, 0),
-        new("og6", "Pierre à kamas", null, 6m, 0),
+        new("og5", "Pierre à kamas X5", 15000, 26.99m, 0),
+        new("og6", "Pierre à kamas", 3000, 6m, 0),
         new("services0", "Changement de classe niv 1 à 80", 4000, 6m, 0),
         new("services1", "Changement de classe niv 1 à 150", 9000, 12m, 0),
         new("services2", "Changement de classe niv 1 à 245", 20000, 26m, 0),

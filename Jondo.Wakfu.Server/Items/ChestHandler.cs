@@ -48,12 +48,15 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
         handlers["ChestSwapRequest"] = SwapAsync;
     }
 
+    internal Func<long, int> ExtraTabs { get; set; } = _ => 0;
+
     private AccountChest? Of(WakfuConnection client) =>
-        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book)) : null;
+        client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, AccountChest.Tabs + (client.IsSimulated ? 0 : ExtraTabs(id)))) : null;
 
     /// <summary>Somebody has just come in: its client opens the chest by itself, and needs all of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
+        if (!client.Greeted && client.Account is { IsSimulated: false } owner) _chests.TryRemove(owner.Id, out _);
         if (client.Greeted || Of(client) is not { } chest)
             return;
         IReadOnlyList<ChestTabSheet> sheets = chest.Sheets;

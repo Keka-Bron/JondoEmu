@@ -2,24 +2,71 @@ using System.Text.Json;
 
 namespace Jondo.Wakfu.Server.Shop;
 
-public sealed record ShopRequest(string Key, string? Offer = null, string? Order = null)
+public sealed record ShopRequest(string Key, string? Offer = null, string? Order = null, StoneQuery? Stone = null)
 {
     public static bool ValidKey(string? key) => key is { Length: 52 } && key.StartsWith("pts-", StringComparison.Ordinal)
         && key.AsSpan(4).IndexOfAnyExcept("0123456789ABCDEF") < 0;
 }
 
-public sealed record ShopReply(bool Success, int Amount);
+public sealed record StoneQuery(string Action, long Id = 0, long Price = 0, bool Listed = false, int Page = 1, int Limit = 20);
+public sealed record ShopReply(bool Success, int Amount, string? Payload = null);
 
 public static partial class PreviewCatalog
 {
     internal sealed record Category(string Id, string Name, string[] Keys);
-    internal sealed record Offer(string Key, string Name, int? Ogrines, decimal? Euros, int Item = 0, int Quantity = 1)
+    internal sealed record Offer(string Key, string Name, int? ListedPrice, decimal? Euros, int Item = 0, int Quantity = 1)
     {
+        // Currency reloads use the native free checkout only in the isolated PTS economy.
+        public int Reload => Key switch { "og0" => 1000, "og1" => 6000, "og2" => 13000, "og3" => 28000, "og4" => 47000, _ => 0 };
+        public int? Ogrines => Reload > 0 ? 0 : ListedPrice;
+        public int Bonus => Key switch { "packs3" => 13000, "packs4" => 28000, _ => Reload };
+        public int Days => Key switch
+        {
+            "boost0" => 7, "packs0" or "packs2" => 15,
+            "boost1" or "packs3" or "packs6" or "packs10" => 30,
+            "packs4" or "packs7" => 90, "packs8" => 180, "packs9" => 360, _ => 0,
+        };
+        public int Stones => Key switch { "og5" => 5, "og6" => 1, _ => 0 };
+        public int Vault => Key switch { "storage0" or "packs10" => 1, "packs4" => 3, _ => 0 };
+        public int Slots => Key == "services4" ? 1 : 0;
+        public string DisplayName => Reload == 0 ? Name : $"{Name} · {Euros:0.##} € (simulation)";
+        public string Description => string.Join(" · ", Details());
+        private IEnumerable<string> Details()
+        {
+            if (Reload > 0) yield return "Simulation PTS sans paiement réel";
+            if (Bonus > 0) yield return $"{Bonus} ogrines";
+            if (Days > 0) yield return $"Booster {Days} jours";
+            if (Stones > 0) yield return $"{Stones} × 3 000 ogrines à échanger contre des kamas";
+            if (Vault > 0) yield return $"Onglets de coffre supplémentaires : {Vault}";
+            if (Slots > 0) yield return Name;
+            if (Contents.Length > 0) yield return "À récupérer dans les récompenses du personnage";
+        }
         public int[][] Contents => Key switch
         {
             "cons5" => [[Item, Quantity], [22458, 1], [22459, 1], [22460, 1], [22461, 1], [22462, 1]],
             "att28" => [[Item, 1], [31593, 1], [31594, 1]],
-            _ => [[Item, Quantity]],
+            "packs0" => [[33659, 1], [33673, 1], [33677, 1]],
+            "packs1" => [[31398, 1], [31405, 1], [31408, 1]],
+            "packs2" => [[33657, 1], [33672, 1], [12491, 1]],
+            "packs3" => [[33657, 1], [33664, 1], [33672, 1], [33676, 1], [12491, 1]],
+            "packs4" => [[33657, 1], [33664, 1], [33672, 1], [33676, 1], [33675, 1], [12491, 2], [23135, 1]],
+            "packs5" => [[32255, 1], [32271, 1], [32393, 1]],
+            "packs6" => [[33365, 1], [33370, 1], [33368, 1], [33374, 1]],
+            "packs7" => [[33365, 1], [33370, 1], [33368, 1], [33374, 1]],
+            "packs8" => [[32934, 1], [32945, 1], [32939, 1], [33027, 1]],
+            "packs9" => [[32934, 1], [32945, 1], [32939, 1], [33027, 1], [32935, 1], [32946, 1], [32940, 1], [33028, 1], [32954, 1]],
+            "packs10" => [[30882, 1], [12491, 1], [27904, 1]],
+            "packs12" => [[27902, 1], [10507, 1], [27901, 1], [27900, 1], [10500, 1], [12212, 1], [18394, 1]],
+            "packs13" => [[21941, 1], [12207, 1], [12211, 1], [10496, 1], [10511, 1], [8201, 1], [12208, 1]],
+            "packs14" => [[21946, 1], [18395, 1], [11286, 1], [10502, 1], [10505, 1], [12210, 1], [12213, 1]],
+            "packs15" => [[24285, 1], [12215, 1], [10488, 1], [8194, 1], [12209, 1], [10487, 1], [12214, 1]],
+            "services0" => [[19164, 1]],
+            "services1" => [[19165, 1]],
+            "services2" => [[19166, 1]],
+            "services3" => [[25101, 1], [25100, 1]],
+            "services5" => [[18292, 1]],
+            "packs11" => new[] { "packs12", "packs13", "packs14", "packs15" }.SelectMany(k => Find(k)!.Contents).ToArray(),
+            _ => Item == 0 ? [] : [[Item, Quantity]],
         };
     }
 
@@ -51,20 +98,18 @@ public static partial class PreviewCatalog
             prices.Add(new { discriminator = "ArticleFreePaymentMode" });
         else if (offer.Ogrines is int og)
             prices.Add(new { discriminator = "ArticleVirtualPaymentMode", article_virtual_payment_mode = Price("OG", "OGR", og) });
-        if (offer.Euros is decimal eur)
-            prices.Add(new { discriminator = "ArticleNonVirtualPaymentMode", article_non_virtual_payment_mode = Price("OC", "EUR", eur) });
         object[] empty = [];
-        string label = offer.Item == 0 ? "Aperçu PTS · Achat indisponible" : "PTS · Livraison dans les cadeaux du personnage";
+        string label = offer.Description;
         object[] media = address == null ? [] : [new { discriminator = "MediaImage", media_image = new {
             type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}.png" } } }];
         if (chosen)
-            return new { id = offer.Key, name = offer.Name, media, chosen_references = empty, payment_modes = prices,
+            return new { id = offer.Key, name = offer.DisplayName, media, chosen_references = empty, payment_modes = prices,
                 promotions = empty, max_quantity = 1 };
         return new
         {
-            id = offer.Key, key = offer.Key, name = offer.Name, type = "CLASSIC",
+            id = offer.Key, key = offer.Key, name = offer.DisplayName, type = "CLASSIC",
             description = label, short_description = label, subtitle = label, media,
-            single_references = offer.Contents.Select((line, i) => new
+            single_references = offer.Contents.DefaultIfEmpty(new[] { 0, 1 }).Select((line, i) => new
             {
                 line_number = i + 1, quantity = line[1], reference = Reference(offer, line[0], address),
             }),
@@ -100,7 +145,7 @@ public static partial class PreviewCatalog
             return JsonSerializer.Serialize(new { id = "pts", promote_sections = sections });
         }
         if (resource == "articles:get-by-key")
-            return Find(Value("key")) is { } one ? JsonSerializer.Serialize(Article(one, address)) : null;
+            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one ? JsonSerializer.Serialize(Article(one, address)) : null;
         if (resource is not ("articles:search" or "catalog-pages:get"))
             return null;
         string? id = Value("category_id");

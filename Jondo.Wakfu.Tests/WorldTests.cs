@@ -19,7 +19,7 @@ public sealed class WorldTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _shop = new ShopWallet(_store.Connection);
+        _shop = new ShopWallet(_store.Connection, simulateReloads: true);
         _server = new WakfuServer(new WakfuSettings { Port = 0, PreviewShop = true, Store = _shop }, new FakeAccounts(), _store.Storage, _ => { });
         _server.Start();
         return Task.CompletedTask;
@@ -58,6 +58,13 @@ public sealed class WorldTests : IAsyncLifetime
         byte[] Mode(byte value) => new WireWriter().Short(180).Short(1).Byte(value).ToArray();
         byte[] Ask(string name) => new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText(name).ToArray();
         await chief.SayAsync("ModeratorRequest", Channel, Mode(1));
+        foreach (var viewer in new[] { player, chief })
+        {
+            var outfit = await viewer.WaitForAsync("OutfitSeen");
+            Assert.Equal(boss.Id, outfit.Long());
+            outfit.Raw(12);
+            Assert.Equal(27345, outfit.Int());
+        }
         await chief.WaitForAsync("VicinityChat");
         await chief.SayAsync("ModeratorRequest", Channel, Mode(2));
         await chief.SayAsync("ModeratorRequest", Channel, new WireWriter().Short(1).Short(0).ToArray());
@@ -92,7 +99,7 @@ public sealed class WorldTests : IAsyncLifetime
         Assert.Equal(new ShopReply(true, 200), _shop.Exchange(purchase));
         Assert.Equal(new ShopReply(true, 200), _shop.Exchange(purchase));
         Assert.Equal(new ShopReply(false, 200), _shop.Exchange(purchase with { Offer = "pets0" }));
-        Assert.Null(_shop.Exchange(purchase with { Offer = "packs0" }));
+        Assert.Equal(new ShopReply(false, 200), _shop.Exchange(purchase with { Offer = "packs0" }));
         Assert.Equal(new ShopReply(true, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
         Assert.Equal(new ShopReply(false, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
         Assert.Equal(2, _store.Storage.Prizes.Of(one.Id).Count);
@@ -269,6 +276,76 @@ public sealed class WorldTests : IAsyncLifetime
         Place reached = _store.Of(FakeAccounts.Staff.Length).Single().Place;
         Assert.Equal(235, reached.World);
         Assert.True(new WorldMaps(client).CanStand(reached));
+    }
+
+    [Fact]
+    public async Task Simulated_reload_and_stone_purchase_are_atomic_and_bound_to_their_owners()
+    {
+        WakfuCharacter a = Keep(3, "Belnador"), b = Keep(5, "Toralin");
+        using var seller = await EnterAsync("one", a);
+        using var buyer = await EnterAsync("other", b);
+        async Task<string> Key(FakeClient who)
+        {
+            await who.SayAsync("HaapiApiKeyRequest", Channel, []);
+            return (await who.WaitForAsync("CatalogSession")).LongText();
+        }
+        var first = await Key(seller);
+        var second = await Key(buyer);
+        var reload = new ShopRequest(first, "og1", Guid.NewGuid().ToString("N"));
+        Assert.Equal(new ShopReply(true, 6000), _shop.Exchange(reload));
+        Assert.Equal(new ShopReply(true, 6000), _shop.Exchange(reload));
+        Assert.Equal(new ShopReply(true, 3000), _shop.Exchange(new(first, "og6", Guid.NewGuid().ToString("N"))));
+        Assert.Equal(new ShopReply(true, 3000), _shop.Exchange(reload));
+        ShopReply? Action(string key, string op, long price = 0) => _shop.Exchange(new(key, Stone: new(op, 1, price)));
+        Assert.False(Action(second, "Sell", 500)!.Success);
+        Assert.True(Action(first, "Sell", 500)!.Success);
+        Assert.False(Action(second, "Cancel")!.Success);
+        Assert.True(Action(first, "Cancel")!.Success);
+        Assert.True(Action(first, "Sell", 750)!.Success);
+        Assert.Contains("750", Action(second, "ListBids")!.Payload);
+        Assert.Equal("[]", Action(first, "ListBids")!.Payload);
+        async Task Buy(FakeClient who, long price, bool success)
+        {
+            await who.SayAsync("StonePurchase", WorldChannel, new WireWriter().Long(1).Long(price).ToArray());
+            var reply = await who.WaitForAsync("StonePurchased");
+            Assert.Equal(1, reply.Long());
+            Assert.Equal(success ? 5 : 0, reply.Byte());
+            Assert.Equal(success, reply.Bool());
+        }
+        await Buy(seller, 750, false);
+        await Buy(buyer, 500, false);
+        long before = _store.Storage.Items.Kamas(5);
+        long sellerBefore = _store.Storage.Items.Kamas(3);
+        if (before < 750) await Buy(buyer, 750, false);
+        _store.Storage.Items.Pay(5, 800);
+        await Buy(buyer, 750, true);
+        await Buy(buyer, 750, false);
+        Assert.Equal(before + 50, _store.Storage.Items.Kamas(5));
+        Assert.Equal(sellerBefore + 750, _store.Storage.Items.Kamas(3));
+        Assert.Equal(3000, _shop.Exchange(new(second))!.Amount);
+        Assert.Equal("[]", Action(second, "ListBids")!.Payload);
+        Assert.Contains("750", Action(first, "GetRate")!.Payload);
+    }
+
+    [Fact]
+    public async Task Pack_contents_and_account_upgrades_are_credited_once()
+    {
+        WakfuCharacter a = Keep(3, "Belnador");
+        using var player = await EnterAsync("one", a);
+        await player.SayAsync("HaapiApiKeyRequest", Channel, []);
+        var key = (await player.WaitForAsync("CatalogSession")).LongText();
+        ShopReply? Buy(string offer) => _shop.Exchange(new(key, offer, Guid.NewGuid().ToString("N")));
+        Assert.Equal(47000, Buy("og4")!.Amount);
+        Assert.Equal(36000, Buy("packs11")!.Amount);
+        await player.WaitForAsync("PrizesWaiting");
+        Assert.Equal(28, Assert.Single(_store.Storage.Prizes.Of(a.Id)).Items.Distinct().Count());
+        Assert.Equal(31500, Buy("packs10")!.Amount);
+        Assert.Equal(28000, Buy("services4")!.Amount);
+        Assert.Equal(24000, Buy("storage0")!.Amount);
+        Assert.Equal(21800, Buy("boost0")!.Amount);
+        Assert.Equal(1, _shop.Benefits(3).Slots);
+        Assert.Equal(2, _shop.Benefits(3).Vault);
+        Assert.True(_shop.Benefits(3).Until > DateTimeOffset.UtcNow.AddDays(36).ToUnixTimeMilliseconds());
     }
 
     private WakfuCharacter Keep(long account, string name) =>

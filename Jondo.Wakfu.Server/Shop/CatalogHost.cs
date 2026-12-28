@@ -13,12 +13,16 @@ public sealed class CatalogHost : IDisposable
     readonly SemaphoreSlim capacity = new(8);
     public string Address { get; }
 
+    private readonly Func<ShopRequest, Task<ShopReply?>>? relay;
+    // GetRate is public in the game client. Only use this key for that read-only query.
+    private volatile string rateSession = "";
     private readonly Checkout checkout;
     private readonly Func<string, byte[]?>? artwork;
 
     public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null)
     {
         this.artwork = artwork;
+        relay = exchange;
         checkout = new(exchange);
         listener.Start(16);
         Address = "http://" + listener.LocalEndpoint;
@@ -78,6 +82,25 @@ public sealed class CatalogHost : IDisposable
             string? art = artwork == null ? null : Address;
             byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
+            if (ShopRequest.ValidKey(key)) rateSession = key;
+            if (route is ["OgrineToken", "GetRate"] && key.Length == 0) key = rateSession;
+            bool stone = route is ["OgrineToken", _];
+            if (stone && relay != null && ShopRequest.ValidKey(key))
+            {
+                bool update = route[1] is "Sell" or "Cancel";
+                if (update != lines[0].StartsWith("POST ", StringComparison.Ordinal)) return;
+                var args = System.Web.HttpUtility.ParseQueryString(update ? Encoding.UTF8.GetString(data, end, length) : url.Split('?').ElementAtOrDefault(1) ?? "");
+                long Number(string name, long fallback = 0) => long.TryParse(args[name], out long n) ? n : fallback;
+                var query = new StoneQuery(route[1], Number("token_id"), Number("price"), args["status"] == "ON_SALE",
+                    (int)Math.Clamp(Number("page", 1), 1, 10000), (int)Math.Clamp(Number("results_per_page", 20), 1, 100));
+                var response = await relay(new(key, Stone: query));
+                bool ok = response?.Success == true;
+                var bytes = Encoding.UTF8.GetBytes(ok ? response!.Payload ?? "" : "{}");
+                string code = !ok ? "403 Forbidden" : update ? "204 No Content" : "200 OK";
+                await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"), deadline.Token);
+                if (bytes.Length != 0) await stream.WriteAsync(bytes, deadline.Token);
+                return;
+            }
             using var body = length == 0 ? null : JsonDocument.Parse(data.AsMemory(end, length));
             var request = body?.RootElement ?? default;
             if (route is ["Shop", "GetAccessTokenFromAnkamaApiKey"])

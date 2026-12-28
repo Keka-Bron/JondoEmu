@@ -30,6 +30,8 @@ public sealed class LoginHandler(
             long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
             return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));
         };
+        if (settings.PreviewShop && settings.Store is { } shop)
+            handlers["StonePurchase"] = (client, body) => body.Left == 16 ? shop.BuyAsync(client, body.Long(), body.Long()) : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -114,12 +116,13 @@ public sealed class LoginHandler(
             return;
         }
 
+        var benefits = settings.PreviewShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id) ?? default : default;
         client.Account = account;
         client.InWorld = true;
         log($"account {account.Id} came in");
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
-            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = account.Staff && !account.IsSimulated }));
+            new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = account.Staff && !account.IsSimulated, SubscriptionEnd = benefits.Until }));
         await client.SendAsync(new WorldSelectionResult(LoginCode.Accepted));
         await choice.SendListAsync(client, account);
     }

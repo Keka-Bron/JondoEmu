@@ -6,9 +6,10 @@ using Microsoft.Data.Sqlite;
 namespace Jondo.Wakfu.Server.Shop;
 
 /// <summary>Local test currency. The game connection, not an HTTP parameter, selects the recipient.</summary>
-public sealed class ShopWallet
+public sealed partial class ShopWallet
 {
     private readonly string _connection;
+    private readonly bool _simulateReloads;
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private sealed record Session(WakfuConnection Client, long Account, long Visit, long Until)
     {
@@ -16,16 +17,23 @@ public sealed class ShopWallet
             && Client.Account is { IsSimulated: false } account && account.Id == Account && Client.ShopVisit == Visit;
     }
 
-    public ShopWallet(string connection)
+    public ShopWallet(string connection, bool simulateReloads = false)
     {
         _connection = connection;
+        _simulateReloads = simulateReloads;
         using var db = Open();
         using var schema = db.CreateCommand();
         schema.CommandText = """
+            CREATE TABLE IF NOT EXISTS ShopStones(Id INTEGER PRIMARY KEY AUTOINCREMENT, Owner INTEGER NOT NULL, Created INTEGER DEFAULT(unixepoch()),
+                Price INTEGER, Listed INTEGER, Buyer INTEGER, Sold INTEGER, Quantity INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS ShopStonesPrice ON ShopStones(Price,Id) WHERE Buyer IS NULL;
+            CREATE TABLE IF NOT EXISTS ShopBenefits(Account INTEGER PRIMARY KEY, Slots INTEGER DEFAULT 0, Vault INTEGER DEFAULT 0, Until INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS ShopBalances(Account INTEGER PRIMARY KEY, Amount INTEGER NOT NULL CHECK(Amount BETWEEN 0 AND 10000000));
             CREATE TABLE IF NOT EXISTS ShopReceipts(Account INTEGER, Ticket TEXT, Offer TEXT, Character INTEGER,
                 Price INTEGER, Created INTEGER DEFAULT (unixepoch()), PRIMARY KEY(Account,Ticket));
             CREATE UNIQUE INDEX IF NOT EXISTS FreeClaims ON ShopReceipts(Account,Offer) WHERE Price=0;
+            CREATE TABLE IF NOT EXISTS ShopReloads(Account INTEGER, Ticket TEXT, Offer TEXT, Character INTEGER,
+                Credit INTEGER, Created INTEGER DEFAULT (unixepoch()), PRIMARY KEY(Account,Ticket));
             """;
         schema.ExecuteNonQuery();
     }
@@ -66,11 +74,14 @@ public sealed class ShopWallet
     {
         if (!ShopRequest.ValidKey(request.Key) || !_sessions.TryGetValue(request.Key, out var session) || !session.Active)
             return null;
+        if (request.Stone != null)
+            return session.Client.Character?.AccountId == session.Account && request.Offer == null && request.Order == null
+                ? Stones(session, request.Stone) : null;
         if (request.Offer == null && request.Order == null)
             return new(true, Credit(session.Account, 0));
         if (session.Client.Character is not { } hero || hero.AccountId != session.Account ||
             !Guid.TryParseExact(request.Order, "N", out var ticket) ||
-            PreviewCatalog.Find(request.Offer) is not { Item: > 0, Ogrines: int price } offer)
+            PreviewCatalog.Find(request.Offer) is not { Ogrines: int price } offer || (offer.Reload > 0 && !_simulateReloads))
             return null;
 
         using var db = Open();
@@ -84,26 +95,64 @@ public sealed class ShopWallet
         cmd.Parameters.AddWithValue("$price", price);
         cmd.CommandText = "SELECT Amount FROM ShopBalances WHERE Account=$account";
         int balance = (int)(long)(cmd.ExecuteScalar() ?? 0L);
-        cmd.CommandText = """
+        // Reloads are repeatable with a new ticket. Promotional giveaways stay once per account.
+        bool reload = offer.Reload > 0;
+        cmd.CommandText = reload ? "SELECT 1 FROM ShopReceipts WHERE Account=$account AND Ticket=$ticket"
+            : "SELECT 1 FROM ShopReloads WHERE Account=$account AND Ticket=$ticket";
+        if (cmd.ExecuteScalar() != null) return new(false, balance);
+        cmd.Parameters.AddWithValue("$bonus", offer.Bonus);
+        cmd.CommandText = reload ? """
+            INSERT INTO ShopReloads(Account,Ticket,Offer,Character,Credit)
+            VALUES($account,$ticket,$offer,$character,$bonus) ON CONFLICT DO NOTHING
+            """ : """
             INSERT INTO ShopReceipts(Account,Ticket,Offer,Character,Price)
             VALUES($account,$ticket,$offer,$character,$price) ON CONFLICT DO NOTHING
             """;
         if (cmd.ExecuteNonQuery() == 0)
         {
-            cmd.CommandText = "SELECT 1 FROM ShopReceipts WHERE Account=$account AND Ticket=$ticket AND Offer=$offer AND Character=$character";
+            string table = reload ? "ShopReloads" : "ShopReceipts";
+            cmd.CommandText = $"SELECT 1 FROM {table} WHERE Account=$account AND Ticket=$ticket AND Offer=$offer AND Character=$character";
             return new(cmd.ExecuteScalar() != null, balance);
         }
         if (balance < price || !session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
-        cmd.CommandText = "UPDATE ShopBalances SET Amount=Amount-$price WHERE Account=$account";
-        cmd.ExecuteNonQuery();
-        cmd.Parameters.AddWithValue("$item", offer.Item);
-        cmd.Parameters.AddWithValue("$items", JsonSerializer.Serialize(offer.Contents));
+        if (balance - price + offer.Bonus > 10000000) return new(false, balance);
         cmd.CommandText = """
-            INSERT INTO WakfuPrizes(Character,Origin,Source,Kamas,Items,Experience)
-            VALUES($character,3,$item,0,$items,0)
+            INSERT INTO ShopBalances(Account,Amount) VALUES($account,$bonus)
+            ON CONFLICT(Account) DO UPDATE SET Amount=Amount-$price+$bonus
             """;
         cmd.ExecuteNonQuery();
+        if (offer.Days + offer.Vault + offer.Slots > 0)
+        {
+            cmd.Parameters.AddWithValue("$slots", offer.Slots);
+            cmd.Parameters.AddWithValue("$limit", 35 - BaseSlots);
+            cmd.Parameters.AddWithValue("$vault", offer.Vault);
+            cmd.Parameters.AddWithValue("$ms", offer.Days * 86400000L);
+            cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            cmd.CommandText = "INSERT OR IGNORE INTO ShopBenefits(Account) VALUES($account)";
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = """
+                UPDATE ShopBenefits SET Slots=Slots+$slots, Vault=Vault+$vault,
+                Until=CASE WHEN $ms=0 THEN Until ELSE max(Until,$now)+$ms END
+                WHERE Account=$account AND Slots+$slots<=$limit AND Vault+$vault<=90
+                """;
+            if (cmd.ExecuteNonQuery() != 1) return new(false, balance);
+        }
+        cmd.CommandText = "INSERT INTO ShopStones(Owner,Quantity) VALUES($account,3000)";
+        for (int i = 0; i < offer.Stones; i++) cmd.ExecuteNonQuery();
+        var contents = offer.Contents;
+        if (contents.Length > 0)
+        {
+            cmd.Parameters.AddWithValue("$item", contents[0][0]);
+            cmd.Parameters.AddWithValue("$items", JsonSerializer.Serialize(contents));
+            cmd.CommandText = """
+                INSERT INTO WakfuPrizes(Character,Origin,Source,Kamas,Items,Experience)
+                VALUES($character,3,$item,0,$items,0)
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        if (!session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
         tx.Commit();
-        return new(true, balance - price);
+        if (Notify != null && contents.Length > 0) _ = Notify(session.Client);
+        return new(true, balance - price + offer.Bonus);
     }
 }
