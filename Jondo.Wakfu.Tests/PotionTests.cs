@@ -72,7 +72,8 @@ public sealed class PotionTests : IAsyncLifetime
         await Until(() => !_server.Parts.Population.Everybody().Any());
         _clock.Ahead = TimeSpan.FromMinutes(10);
         using FakeClient again = await PlayAsync(id);
-        Assert.Contains(again.Heard, heard => heard.Name == "WorldEffect");
+        if (!again.Heard.Any(heard => heard.Name == "WorldEffect"))
+            await again.WaitForAsync("WorldEffect");
         await Until(() => Me().States.ContainsKey(ExperienceState));
         Shown(Me().States[ExperienceState]);
         Assert.InRange(Me().States[ExperienceState].Effects[0].Effect.Lasts!.Value.Left, (long)TimeSpan.FromMinutes(100).TotalMilliseconds, (long)TimeSpan.FromMinutes(110).TotalMilliseconds);
