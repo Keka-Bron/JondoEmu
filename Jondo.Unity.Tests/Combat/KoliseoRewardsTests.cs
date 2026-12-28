@@ -23,6 +23,55 @@ namespace Jondo.Unity.Tests.Combat
     public class KoliseoRewardsTests
     {
         [Fact]
+        public void Estimates_are_bounded_and_overrides_win()
+        {
+            Assert.Equal(196, KoliseoRewards.Estimate(0, -1).Tokens);
+            Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Estimate(1, -1));
+            Assert.Equal(184, KoliseoRewards.Estimate(0, 0).Tokens);
+            Assert.Equal(230, KoliseoRewards.Estimate(1, 0).Tokens);
+            Assert.Equal(260, KoliseoRewards.Estimate(1, 25).Tokens);
+            Assert.Equal(312, KoliseoRewards.Estimate(2, 25).Tokens);
+            Assert.Equal(722, KoliseoRewards.Estimate(2, 25).XpBasisPoints);
+            Assert.Equal(3, KoliseoRewards.Estimate(2, 10).Ovatons);
+            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.Payout>
+                { ["1:4"] = new() { Kamas = 1 } };
+            Assert.Equal(1, KoliseoRewards.Resolve(t, 1, 4, true).Kamas);
+            Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 3, 4, true));
+        }
+
+        [Fact]
+        public void Configuration_reads_a_placement_row_without_changing_other_modes()
+        {
+            var settings = ServerSettings.Read("""
+                {"KoliseoPayouts":{"0:-1":{"Tokens":100,"Kamas":1230,"Ovatons":0,"XpBasisPoints":0}}}
+                """);
+            var row = KoliseoRewards.Resolve(settings.KoliseoPayouts, 0, -1);
+            Assert.Equal(100, row.Tokens);
+            Assert.Equal(1230, row.Kamas);
+            Assert.Equal(0, row.Ovatons);
+            Assert.Equal(0, row.XpBasisPoints);
+            Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(settings.KoliseoPayouts, 1, -1));
+        }
+
+        [Fact]
+        public void Payouts_are_scoped_by_mode_then_league_with_safe_defaults()
+        {
+            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.Payout>
+            {
+                ["1:*"] = new() { Tokens = 99 },
+                ["1:4"] = new() { Kamas = 3, Tokens = 0, Ovatons = 0, XpBasisPoints = 0 },
+                ["1:5"] = new() { Tokens = -1 },
+                ["3:*"] = new() { Tokens = 1 }
+            };
+            Assert.Equal(99, KoliseoRewards.Resolve(t, 1, -1).Tokens);
+            Assert.Equal(t["1:4"], KoliseoRewards.Resolve(t, 1, 4));
+            Assert.Equal(99, KoliseoRewards.Resolve(t, 1, 5).Tokens);
+            Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 2, 4));
+            Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 3, 4));
+            Assert.Equal(0, KoliseoRewards.Experiencia(120, 0));
+        }
+
+        [Fact]
         public void Las_monedas_son_las_de_la_captura()
         {
             Assert.Equal(12736, KoliseoRewards.Kolicha);

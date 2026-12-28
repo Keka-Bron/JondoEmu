@@ -14734,8 +14734,8 @@ namespace Jondo.Unity.Server.Handlers
             if (won && fight.Reglas.PagaElKoliseo && suyo != null)
             {
                 Program.LogDebug($"[Koliseo] Victory: {kamas} kamas, " +
-                                 $"{Managers.KoliseoRewards.KolichasPorVictoria} kolicha(s), " +
-                                 $"{Managers.KoliseoRewards.VitorichasPorVictoria} vitoricha(s) and " +
+                                 $"{suyo.Loot.GetValueOrDefault(Managers.KoliseoRewards.Kolicha)} kolicha(s), " +
+                                 $"{suyo.Loot.GetValueOrDefault(Managers.KoliseoRewards.Vitoricha)} vitoricha(s) and " +
                                  $"{xpGained} experience.");
             }
 

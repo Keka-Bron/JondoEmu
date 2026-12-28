@@ -124,6 +124,16 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         [Fact]
+        public void First_exotic_summon_has_one_percent_critical_without_bypassing_the_cap()
+        {
+            Weights();
+            Forgemagic.Declare(182, 30, useDice: false);
+            var rune = new Forgemagic.Rune(7442, 182, 1);
+            Assert.Equal(0.01, Forgemagic.OddsOf(Boots, new[] { E(Strength, 18) }, rune).Clean, 6);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(AP, 1) }, rune).Clean);
+        }
+
+        [Fact]
         public void An_exo_ap_is_one_percent_and_only_one_of_the_three()
         {
             Weights();
