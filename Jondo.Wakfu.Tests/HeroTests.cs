@@ -108,22 +108,61 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(21, true, true)]
+    [InlineData(20, true, false)]
+    [InlineData(21, false, false)]
+    public async Task Hullcatz_departure_only_completes_ready_journals(int level, bool spokeInSewers, bool eligible)
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (long id in new[] { _first, _hero })
+        {
+            var who = _store.Of(Player).Single(c => c.Id == id);
+            _store.Save(who with { Place = new Place(527, 108, -20, 0), Experience = Server.Data.Experience.Of(id == _first ? 21 : level) });
+            var journal = new QuestLog { Started = { [2676] = 1 }, Finished = { [2170] = 1, [2675] = 1 },
+                Goals = { 8330, 8331, 8332, 8333, 8334 } };
+            if (id == _first || spokeInSewers)
+                journal.Goals.Add(8336);
+            _store.Storage.Quests.Save(id, journal);
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(1729).Int(7990).ToArray());
+        await client.WaitForAsync("DialogStep");
+        await SettleAsync(client);
+        Assert.True(_store.Storage.Quests.Of(_first).Finished.ContainsKey(2676));
+        Assert.Equal(eligible, _store.Storage.Quests.Of(_hero).Finished.ContainsKey(2676));
+    }
+
+    [Theory]
     [InlineData(24104, 592, -63, 106, 4252)]
     [InlineData(24113, 598, -63, 111, 4254)]
     [InlineData(24114, 590, -56, 114, 4256)]
-    public async Task Guarded_shipments_require_winning_the_ambush(long element, short action, int x, int y, int goal)
+    [InlineData(24143, 608, -48, 43, 4270)]
+    [InlineData(24141, 606, 38, 64, 4268)]
+    [InlineData(24139, 604, 59, -31, 4266)]
+    [InlineData(24126, 545, -29, -52, 4682)]
+    [InlineData(23936, 601, 97, -25, 4235)]
+    [InlineData(23912, 558, 27, 93, 4237)]
+    [InlineData(23913, 559, 42, 78, 4239)]
+    [InlineData(23914, 560, 79, 79, 4241)]
+    public async Task Guarded_contract_objectives_require_winning_the_ambush(long element, short action, int x, int y, int goal)
     {
         if (MapTests.Client is null)
             return;
         var leader = _store.Of(Player).Single(c => c.Id == _first);
-        _store.Save(leader with { Place = new Place(527, x, y + 1, 0) });
+        int quest = goal switch { 4235 => 2141, < 4251 => 2142, 4682 => 2150, >= 4265 => 2151, _ => 2146 };
+        _store.Save(leader with { Place = new Place(quest is 2150 or 2151 ? 546 : 527, x, y + 1, (short)(goal == 4682 ? 3 : 0)) });
         long[] team = [_first, _hero];
         foreach (long id in team)
-            _store.Storage.Quests.Save(id, new QuestLog { Started = { [2146] = 1 }, Finished = { [2143] = 1, [2144] = 1 } });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [quest] = 1 },
+                Finished = { [2143] = 1, [2144] = 1, [2147] = 1, [2149] = 1, [2135] = 1, [2140] = 1 } });
         using var client = await EnterWithHeroAsync();
         await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(element).Short(action).Short(0).ToArray());
-        var animation = await client.WaitForAsync("ElementScript");
-        Assert.Equal(element, animation.Long());
+        if (goal is 4235 or 4252 or 4254 or 4256 or 4266 or 4268 or 4270)
+        {
+            var animation = await client.WaitForAsync("ElementScript");
+            Assert.Equal(element, animation.Long());
+        }
         await client.WaitForAsync("FightCreationEnd");
         var owner = Of(Player);
         var outcome = _server.Parts.Fights.Of(owner)!.Against!.After!;

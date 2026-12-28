@@ -127,14 +127,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         // A shared action has one visual effect and one price. Evaluate the quest
         // conditions separately, including the case where the leader inspected it earlier.
         var steps = chosen.Steps.Where(step => questions.Holds(step.When)).ToList();
-        // In Retour à l'envoyeur the pickup animation and the ambush have
-        // the same objective. Only the outcome of the latter awards it.
-        if (steps.FirstOrDefault(step => Bandit(step) != 0) is { } ambush)
+        // Picking up the guarded shipments and searching the cult's caches both
+        // play an animation before starting combat. Do not treat it as success.
+        if (steps.FirstOrDefault(step => step.Effect == ActivableEffect.Scenario) is { } ambush
+            && Guards(ambush) is { Count: > 0 } opponents)
         {
             foreach (var animation in steps.Where(step => step.Effect == ActivableEffect.Script))
                 await client.SendAsync(new ElementScript(elementId, animation.Id, character.Id));
-            await MeetAsync(client, [Bandit(ambush)], default, (fighter, won) =>
-                won ? quests.WithHeroesAsync(fighter, member => quests.DoneAsync(member, ambush.Goals)) : Task.CompletedTask);
+            // The nest and the rat cache name the quest but omit its objective.
+            int[] goals = ambush.Id switch { 1458 => [4682], 1569 => [4235], _ => [.. ambush.Goals] };
+            await MeetAsync(client, opponents, default, (fighter, won) =>
+                won ? quests.WithHeroesAsync(fighter, member => quests.DoneAsync(member, goals)) : Task.CompletedTask);
             return action;
         }
         var followers = !action.TakesItem && action.Kamas == 0 && action.Item == 0
@@ -153,15 +156,23 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         return action;
     }
 
-    // The scenario numbers identify the three guarded shipments. The
-    // individual bandits are drawn from the local Astrub contract family.
-    internal static int Bandit(ActivableStep step) => step.Effect == ActivableEffect.Scenario ? step.Parameters switch
+    // The scenario identifies the fight. Compositions are based on the
+    // corresponding Astrub overworld and sewer contract families.
+    private static IReadOnlyList<int> Guards(ActivableStep step) => step.Parameters switch
     {
-        ["1749"] => 3285,
-        ["1751"] => 3286,
-        ["1753"] => 3287,
-        _ => 0
-    } : 0;
+        ["1737"] => [3262, 3265],
+        ["1738"] => [3261, 3264],
+        ["1739"] => [3263, 3266],
+        ["1743"] when step.Id == 1569 => [3277],
+        ["1749"] => [3285],
+        ["1751"] => [3286],
+        ["1753"] => [3287],
+        ["1764"] => [3289],
+        ["1766"] => [3290],
+        ["1768"] => [3291],
+        ["1726"] when step.Id == 1458 => [3253, 3254, 3255],
+        _ => []
+    };
 
     // These scripts show the negative response, whose inverted criterion also
     // mentions the objective. It must never count as a successful inspection.
@@ -173,10 +184,10 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         switch (step.Effect)
         {
             case ActivableEffect.Script:
-                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566)
+                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
-                if (step.Id is 467 or 470 or 471 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
+                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 if (!IsInspectionFallback(step.Id))
                     await quests.DoneAsync(client, step.Goals);
