@@ -217,6 +217,21 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Jenrys_book_requires_returning_the_satchel_before_learning_credit()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Contains(4135, book.ByUse[23033]);
+        Assert.DoesNotContain(6534, book.Content.Ends.Keys);
+        var delivery = people.Deeds[6534];
+        Assert.Equal(1, delivery.Takes[18689]);
+        Assert.Equal(4136, Assert.Single(delivery.Goals));
+        Assert.Contains(4076, book.ByQuest[2048]);
+    }
+
+    [Fact]
     public void Bologno_requires_the_reserve_then_the_cellar_then_a_report()
     {
         if (MapTests.Client is not { } folder)

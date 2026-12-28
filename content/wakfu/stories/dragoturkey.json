@@ -44,10 +44,10 @@
     "6541": {"goals": [4077]},
     "6483": {"goals": [4073, 11547]},
     "6504": {"takes": {"18782": 5}, "goals": [4083]},
-    "6534": {"takes": {"18689": 1}, "goals": [4076]}
+    "6534": {"takes": {"18689": 1}, "goals": [4136]}
   },
   "goals": {
-    "4076": {},
+    "4076": {"quest": 2048},
     "4077": {},
     "4078": {"quest": 2017},
     "4083": {},
@@ -57,8 +57,7 @@
   },
   "ends": {
     "6541": 4140,
-    "6517": 4101,
-    "6534": 4136
+    "6517": 4101
   },
   "snares": [
     {"world": 879, "x": 0, "y": 0, "reach": 6, "arriving": true, "when": "IsAchievementRunning(2014) and not IsAchievementObjectiveComplete(4074)", "deed": {"puzzle": {"start": [0, 0, 0], "crate": 3173, "crates": [[4, 0, 0]], "states": [[2998, 1]], "crateStates": [[3001, 1]], "flees": true}, "won": {"goals": [4074], "travel": [527, -87, -55, 0]}, "lost": {"travel": [527, -87, -55, 0]}}},

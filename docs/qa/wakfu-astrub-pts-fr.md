@@ -178,6 +178,12 @@ QA102 (20261228-203640-20920), v4–7. Aucun bois avant la réponse 6503, puis 2
 
 QA103 (20261228-204421-4388), v2–4. Reprise avant la remise. La réponse 6504 retire une seule fois les cinq manches, puis les trois personnages terminent 2017 et obtiennent chacun 4078 via cette fin de quête. Trois notifications de fin et zéro manche restant en sauvegarde.
 
+## Livre égaré et retour chez Jenry
+
+Dans la session locale 20261228-204421-4388, les trois personnages acceptent la recherche de la sacoche (v10 à v13). Alizane ramasse la sacoche au sol en (-121, 64) (v24). La première remise terminait « Livre Egaré » uniquement pour elle alors que les trois obtenaient déjà le crédit du livre.
+
+Après correction, la réponse 6534 consomme l’unique sacoche du groupe et valide l’objectif 4136. C’est la fin de la quête 2048 qui donne le crédit 4076. Reprise avant la remise dans 20261228-205907-43140 (v2 à v4). Les journaux des trois personnages confirment la fin de 2048 et 2015 et le début de 2018 « Enseignement ».
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
