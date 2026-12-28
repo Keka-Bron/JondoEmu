@@ -43,6 +43,17 @@ Le groupe comprend Alizane, Belliane et Liorane. Les deux reprises utilisent des
 
 Le PTS a reçu le correctif à 11 h 43. Le contrôle suivant a confirmé la disponibilité du service et les empreintes du serveur et des PNJ. Les essais visuels ont eu lieu sur la version locale destinée au PTS.
 
+## Tofulailler en groupe de trois — 28 décembre
+
+Le serveur de test précédent permettait de rejoindre le Tofu Royal sans battre les deux premiers groupes. La branche de préparation du PTS reprend désormais la gestion des salles de la branche principale. Le test `Tofuhouse_opens_each_gate_in_order_and_only_the_boss_releases_the_exit` vérifie les grilles 26874 et 26875 puis le téléporteur 26872 dans une même instance.
+
+- Au niveau 21, les trois personnages ont passé deux salles puis perdu contre le boss. Aucun crédit de victoire à ce stade.
+- Sur une copie locale équipée et portée au niveau 40, sans modifier les quêtes, le même trajet direct s’arrête à la première grille. Session 20261228-123306-16864, captures 4, 19, 22, 36 et 38. Les deux salles ont été gagnées successivement.
+- La victoire en cinq tours contre le Tofu Royal donne 29 002 XP à chacun. Chaque journal valide l’objectif 6187 et le contrat 2138 via 4230. Aucun des trois n’a reçu la plume 12827. La remise 6188 reste à tester. Captures 78 à 81, exploits puis retour aux Champs d’Astrub par la sortie.
+- La serrure reste dessinée après la première victoire. Deux demandes de resynchronisation consécutives ont précédé un tour sans commandes utilisables. Le combat a repris à l’expiration du tour.
+
+Références pour le parcours et les monstres du [Tofulailler sur MethodWakfu](https://methodwakfu.com/pvm/le-tofulailler/) et de la [fiche du donjon sur Wakfuli](https://wakfuli.com/encyclopedia/dungeons/27).
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
