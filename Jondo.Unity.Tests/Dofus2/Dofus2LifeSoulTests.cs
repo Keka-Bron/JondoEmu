@@ -22,8 +22,8 @@ public sealed class Dofus2LifeSoulTests
         await Dofus2Alignment.SwearAsync(seat.Player, side);
         if (side != Dofus2Alignment.Neutral)
         {
-            Alignments.AddHonour(seat.Id, Honour.Most);
-            Alignments.SetPvp(seat.Id, true);
+            Dofus2Alignment.Oaths.AddHonour(seat.Id, Honour.Most);
+            Dofus2Alignment.Oaths.SetPvp(seat.Id, true);
         }
         Dofus2Souls.Set(seat.Player, Dofus2Souls.Most);
         await seat.ReadAsync();

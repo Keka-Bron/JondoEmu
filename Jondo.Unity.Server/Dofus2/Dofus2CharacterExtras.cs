@@ -5,7 +5,7 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// What items leave on a character for good: the points its scrolls gave to each characteristic, the
-/// spells learnt from one, and the level its spell bar has been filled up to (Dofus2Extras in world.db).
+/// spells learnt from one, and the level its spell bar has been filled up to (Dofus2Extras in dofus2.db).
 /// </summary>
 internal sealed class Dofus2CharacterExtras
 {
@@ -24,7 +24,7 @@ internal sealed class Dofus2CharacterExtras
 
     private static SqliteConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2Extras (CharacterId INTEGER PRIMARY KEY, " +

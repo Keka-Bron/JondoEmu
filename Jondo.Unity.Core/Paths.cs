@@ -76,6 +76,10 @@ namespace Jondo.Unity.Launcher
         public static string WakfuDb => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(AuthDb))!, "wakfu.db");
         public static string WakfuConnectionString => "Data Source=" + WakfuDb.Replace('\\', '/');
 
+        /// <summary>The characters of the 2.07 client and all that is theirs, beside the accounts for the same reason.</summary>
+        public static string Dofus2Db => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(AuthDb))!, "dofus2.db");
+        public static string Dofus2ConnectionString => "Data Source=" + Dofus2Db.Replace('\\', '/');
+
         /// <summary>
         /// The name of the file, beside the databases, that says where another installation's accounts are.
         /// </summary>

@@ -58,6 +58,8 @@ internal sealed record Dofus2Rules
     public bool EventMonsters { get; init; }
     public int EventMonsterChance { get; init; } = 35;
 
+    public const int MostSimulated = 200;
+
     /// <summary>Players that the server plays by itself, so that the world does not look empty.</summary>
     public bool SimulatedPlayers { get; init; }
     public int SimulatedPlayersMax { get; init; } = 20;
@@ -79,7 +81,7 @@ internal sealed record Dofus2Rules
         Nowel = Enum.IsDefined(Nowel) ? Nowel : EventMode.On,
         Vulkania = Enum.IsDefined(Vulkania) ? Vulkania : EventMode.On,
         EventMonsterChance = Math.Clamp(EventMonsterChance, 0, 100),
-        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),
+        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, MostSimulated),
         WelcomeMessage = (WelcomeMessage ?? "").Trim(),
     };
 }

@@ -32,7 +32,7 @@ internal static class Dofus2Presets
 
     private static SqliteConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2Presets (CharacterId INTEGER NOT NULL, PresetId INTEGER NOT NULL, " +

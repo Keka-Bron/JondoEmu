@@ -32,6 +32,9 @@ internal static class Dofus2StaffDesk
     public static readonly string[] Names =
         [".reports", ".gift", ".warn", ".mute", ".unmute", ".ban", ".unban", ".bans", ".rename", ".recolor", ".shutdown"];
 
+    /// <summary>The 2.x characters that may not speak.</summary>
+    internal static readonly MuteBook Mutes = new();
+
     public static int RequiredRole(string command) =>
         Own.TryGetValue(command, out int role) ? role : CommandHandler.RequiredRole(command);
 
@@ -98,7 +101,7 @@ internal static class Dofus2StaffDesk
         if (reports.Count == 0) await say(Text(staff, "reports.none"), false);
         foreach (var report in reports)
         {
-            string reporter = DatabaseManager.GetCharacterById(report.ReporterId)?.Name ?? $"#{report.ReporterId}";
+            string reporter = Dofus2Roster.Get(report.ReporterId)?.Name ?? $"#{report.ReporterId}";
             string about = report.ReportedName.Length > 0 ? report.ReportedName : $"#{report.ReportedId}";
             string line = Text(staff, "reports.line", (object)report.Id, report.AtUtc.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture),
                 reporter, about, Dofus2Reports.ReasonOf(report.Reason, language));
@@ -120,7 +123,7 @@ internal static class Dofus2StaffDesk
             await say(Text(staff, "gift.unknown", (object)gid), true);
             return true;
         }
-        long account = Dofus2World.Named(name)?.Connection.AccountId ?? DatabaseManager.AccountIdOfCharacterName(name);
+        long account = Dofus2World.Named(name)?.Connection.AccountId ?? Dofus2Roster.AccountOfName(name);
         if (account <= 0)
         {
             await say(Text(staff, "admin.refused", (object)name), true);
@@ -156,7 +159,7 @@ internal static class Dofus2StaffDesk
         if (await FoundAsync(staff, args[0], say) is not { } target || !await MayAsync(staff, target, say)) return true;
         if (time.TotalMinutes > Sanctions.MaxMuteMinutes) time = TimeSpan.FromMinutes(Sanctions.MaxMuteMinutes);
         int minutes = (int)Math.Ceiling(time.TotalMinutes);
-        Sanctions.Mute(target.Character.Id, time);
+        Mutes.Mute(target.Character.Id, time);
         await TellAsync(target, "mute.notice", (object)minutes);
         Journal(staff, "admin.muted", new { target = target.Character.Id, minutes });
         await say(Text(staff, "mute.done", (object)target.Character.Name, minutes), false);
@@ -167,7 +170,7 @@ internal static class Dofus2StaffDesk
     {
         if (args.Length != 1) return false;
         if (await FoundAsync(staff, args[0], say) is not { } target) return true;
-        bool lifted = Sanctions.Unmute(target.Character.Id);
+        bool lifted = Mutes.Unmute(target.Character.Id);
         if (lifted) await TellAsync(target, "unmute.notice");
         await say(Text(staff, lifted ? "unmute.done" : "unmute.none", (object)target.Character.Name), !lifted);
         return true;
@@ -240,7 +243,7 @@ internal static class Dofus2StaffDesk
     {
         if (args.Length != 1) return false;
         var target = Dofus2World.Named(args[0]);
-        long id = target?.Character.Id ?? DatabaseManager.CharacterIdOfName(args[0]);
+        long id = target?.Character.Id ?? Dofus2Roster.IdOfName(args[0]);
         if (id <= 0)
         {
             await say(Text(staff, "admin.refused", (object)args[0]), true);

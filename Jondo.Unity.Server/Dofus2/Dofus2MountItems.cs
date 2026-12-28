@@ -46,7 +46,7 @@ internal static class Dofus2MountItems
     public static Dofus2Mount CreateFor(long character, int gid, bool wild = false)
     {
         int model = Dofus2EstateData.MountOfCertificate(gid);
-        var sheet = NewSheet(model, DatabaseManager.GetCharacterById(character)?.Name ?? "", Random.Shared);
+        var sheet = NewSheet(model, Dofus2Roster.Get(character)?.Name ?? "", Random.Shared);
         sheet.Maturity = Dofus2MountRules.AdultAt(model);
         sheet.Wild = wild;
         return Dofus2MountStore.Create(model, character, MountPlace.Certificate, sheet);

@@ -139,7 +139,7 @@ internal sealed partial class Dofus2Social
     {
         long me = player.Character.Id;
         var language = Dofus2Commands.LanguageOf(player);
-        if (Sanctions.IsMuted(me)) await TellAsync(player, CommandTexts.Get(language, "sanction.muted_now", (object)Sanctions.MinutesLeft(me)));
+        if (Dofus2StaffDesk.Mutes.IsMuted(me)) await TellAsync(player, CommandTexts.Get(language, "sanction.muted_now", (object)Dofus2StaffDesk.Mutes.MinutesLeft(me)));
         else if (channel != Whisper && !Jail.MaySpeakOn(me, channel)) await TellAsync(player, CommandTexts.Get(language, "jail.channel"));
         else return false;
         return true;
@@ -159,7 +159,7 @@ internal sealed partial class Dofus2Social
             return;
         }
         // Somebody who ignores the sender, or hides from him, is not given away: he is just not there.
-        if (receiver is null || !Of(receiver).Entered || Contacts.Shuts(receiver.Connection.AccountId, mine) || !Visible(receiver, mine))
+        if (receiver is null || !Of(receiver).Entered || Friends.Shuts(receiver.Connection.AccountId, mine) || !Visible(receiver, mine))
         {
             await player.Connection.SendAsync(new ChatErrorMessage { Reason = ChatErrorEnum.CHAT_ERROR_RECEIVER_NOT_FOUND });
             return;
@@ -245,7 +245,7 @@ internal sealed partial class Dofus2Social
 
     private static async Task NumericWhoIsAsync(Dofus2Player player, uint playerId)
     {
-        long account = DatabaseManager.AccountIdOfCharacter(Dofus2Ids.CharacterOf(playerId));
+        long account = Dofus2Roster.AccountOf(Dofus2Ids.CharacterOf(playerId));
         if (account > 0) await player.Connection.SendAsync(new NumericWhoIsMessage { PlayerId = playerId, AccountId = (uint)account });
     }
 }

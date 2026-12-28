@@ -5,7 +5,7 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// What a 2.x character has earned: experience, kamas, the points still to spend and where the others went, and
-/// the level of each spell. Kept in world.db (Dofus2Progress), apart from the 3.x characters' own records; the
+/// the level of each spell. Kept in dofus2.db (Dofus2Progress), apart from the 3.x characters' own records; the
 /// level itself is the character's, in the shared characters table.
 /// </summary>
 internal sealed class Dofus2Progress

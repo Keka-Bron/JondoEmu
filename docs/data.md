@@ -236,6 +236,27 @@ characters. On its first start each version brings its own there (`WakfuMove`): 
 players of a second joined to it with new numbers (a name that is taken gets a letter behind). The old tables stay
 in `world.db`, untouched and unused.
 
+### `dofus2.db` — the 2.07 characters
+
+The same for the 2.07 (Flash) client, until 1.1.1 in the `world.db` of each version under server 2706: the characters
+(`Dofus2Roster`), all that is theirs (the other `Dofus2*` tables), what they have sworn (`CharacterAlignments`), the
+emotes they have learnt (`CharacterEmotes`) and the friends each account has in that game (`AccountContacts`,
+`AccountConnectionWarnings`). What the 2.x server reads of the game itself (monsters, drops, doors) is still in
+`world.db`, and so are the nicknames and the bans, which are of the account and not of a character.
+
+- Its characters have ids of their own, from 207,000,000,001 on, so that none is ever that of a 3.x character on the
+  same server; those that came from a `world.db` keep the one they had. A name is only once among them, and may be
+  that of a 3.x character too.
+- A deleted character goes to `Dofus2Deleted` with the rest of its rows where they were. The shop of the 3.x client
+  does not offer to restore it.
+- On its first start with the 2.07 client installed each version brings its own (`Dofus2WorldMove`), once per world
+  (`Dofus2Moved` has a mark in both databases). The first world comes as it is. The players of a second join it with
+  all they have: new numbers where theirs are taken, and `Name-bis` for a name that is. What was on sale goes back to the
+  seller's bank, the mounts in a paddock to the shed, and a house that somebody has there already is paid to its owner's
+  bank with what its chests held. Its guilds with their collectors and paddocks, prisms, market prices, reports, what
+  lies on the ground and simulated players do not come.
+- The old rows stay in `world.db`, and nothing lists nor counts them there any more.
+
 ### `auth.db` — 16,384 bytes, 1 table
 
 Created from nothing on first run; it is not shipped. One table:

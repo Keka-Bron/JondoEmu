@@ -39,7 +39,7 @@ internal static partial class Dofus2Game
         long id = Dofus2Ids.CharacterOf(selection.Id);
         if (Characters(connection).Any(c => c.Id == id) && Dofus2CharacterChanges.Of(id).HasFlag(Dofus2CharacterChanges.Change.Colors))
         {
-            DatabaseManager.SaveCharacterColors(id, CharacterColors.FromRgb(Colors(selection.IndexedColor)));
+            Dofus2Roster.SetColors(id, CharacterColors.FromRgb(Colors(selection.IndexedColor)));
             Dofus2CharacterChanges.Done(id, Dofus2CharacterChanges.Change.Colors);
             // With both waiting the client asks for the colours first, and for the name only out of a new list.
             if (Dofus2CharacterChanges.Of(id).HasFlag(Dofus2CharacterChanges.Change.Name))
@@ -59,7 +59,7 @@ internal static partial class Dofus2Game
         {
             uint result = !NameShape().IsMatch(selection.Name) ? CharacterCreationResultEnum.ERR_INVALID_NAME
                 : selection.Name == character.Name ? CharacterCreationResultEnum.OK
-                : DatabaseManager.CharacterNameTaken(selection.Name) || !DatabaseManager.RenameCharacter(id, selection.Name)
+                : Dofus2Roster.NameTaken(selection.Name) || !Dofus2Roster.Rename(id, selection.Name)
                     ? CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS
                     : CharacterCreationResultEnum.OK;
             if (result != CharacterCreationResultEnum.OK)

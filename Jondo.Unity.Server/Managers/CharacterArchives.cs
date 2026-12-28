@@ -92,6 +92,7 @@ internal static class CharacterArchives
         command.Transaction = transaction;
         command.CommandText = "SELECT CharacterId,Name,Level,Breed,Sex,ServerId,DeletedUtc "
             + "FROM DeletedCharacterArchives WHERE AccountId=$account AND RestoredUtc IS NULL "
+            + $"AND {DatabaseManager.NotOf2x} "
             + "ORDER BY DeletedUtc DESC,CharacterId DESC LIMIT $limit;";
         command.Parameters.AddWithValue("$account", account);
         command.Parameters.AddWithValue("$limit", MaximumListed + 1);
@@ -107,7 +108,8 @@ internal static class CharacterArchives
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "SELECT CharacterId,AccountId,ServerId,Generation,Name,Level,Breed,Sex,DeletedUtc,Hash,Payload,RestoredUtc "
-            + "FROM DeletedCharacterArchives WHERE AccountId=$account AND CharacterId=$character;";
+            + "FROM DeletedCharacterArchives WHERE AccountId=$account AND CharacterId=$character "
+            + $"AND {DatabaseManager.NotOf2x};";
         command.Parameters.AddWithValue("$account", account);
         command.Parameters.AddWithValue("$character", character);
         using var reader = command.ExecuteReader();

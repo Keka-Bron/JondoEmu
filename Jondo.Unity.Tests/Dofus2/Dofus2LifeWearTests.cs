@@ -82,8 +82,8 @@ public sealed class Dofus2LifeWearTests
         var shield = seat.Give(ShieldOfHonour);
         Assert.True((await WearAsync(seat, shield, Shield)).Says(1, 1));
         await Dofus2Alignment.SwearAsync(seat.Player, Dofus2Alignment.Bonta);
-        Alignments.AddHonour(seat.Id, Honour.Most);
-        Alignments.SetPvp(seat.Id, true);
+        Dofus2Alignment.Oaths.AddHonour(seat.Id, Honour.Most);
+        Dofus2Alignment.Oaths.SetPvp(seat.Id, true);
         await WearAsync(seat, shield, Shield);
         Assert.Equal(Shield, shield.Position);
 

@@ -92,13 +92,13 @@ internal sealed partial class Dofus2Guilds
     private static GuildMember? Card(Dofus2GuildMember member)
     {
         var online = Dofus2World.Online.FirstOrDefault(p => p.Character.Id == member.CharacterId);
-        var character = online?.Character ?? DatabaseManager.GetCharacterById(member.CharacterId);
+        var character = online?.Character ?? Dofus2Roster.Get(member.CharacterId);
         return character is null ? null : new GuildMember
         {
             Id = (uint)Dofus2Ids.Of(member.CharacterId), Name = character.Name, Level = (uint)Math.Max(1, character.Level),
             Breed = character.Breed, Sex = character.Sex == 1, Rank = (uint)member.Rank, Rights = member.Rights,
             GivenExperience = member.GivenExperience, ExperienceGivenPercent = (uint)member.ExperiencePercent,
-            Connected = online is null ? 0u : 1u, AlignmentSide = Alignments.CriterionSide(member.CharacterId),
+            Connected = online is null ? 0u : 1u, AlignmentSide = Dofus2Alignment.Oaths.CriterionSide(member.CharacterId),
             HoursSinceLastConnection = online is not null ? 0 : (uint)Math.Max(0, (DateTime.UtcNow - member.LastSeen).TotalHours),
             MoodSmileyId = -1,
         };
@@ -173,7 +173,7 @@ internal sealed partial class Dofus2Guilds
     private static Task SayLeaderAsync(long guildId, long leader, string former) =>
         ToGuildAsync(guildId, Line(1, 199, NameOf(leader), former, Dofus2GuildStore.Guild(guildId)?.Name ?? ""));
 
-    private static string NameOf(long characterId) => DatabaseManager.GetCharacterById(characterId)?.Name ?? "";
+    private static string NameOf(long characterId) => Dofus2Roster.Get(characterId)?.Name ?? "";
 
     private static async Task KickAsync(Dofus2Player player, long kickedId)
     {

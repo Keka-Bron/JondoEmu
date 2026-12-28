@@ -557,7 +557,9 @@ namespace Jondo.Unity.Server.Network
         private static Respuesta Personajes(long cuenta)
         {
             var suyos = new List<object>();
-            foreach (var personaje in DatabaseManager.GetCharactersByAccountId(cuenta))
+            // Those of the 2.07 client too, which are kept in a database of their own.
+            var antiguos = Dofus2.Dofus2Frontend.Running ? Dofus2.Dofus2Roster.Of(cuenta) : [];
+            foreach (var personaje in DatabaseManager.GetCharactersByAccountId(cuenta).Concat(antiguos))
             {
                 suyos.Add(new
                 {

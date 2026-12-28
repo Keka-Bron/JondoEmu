@@ -39,7 +39,7 @@ public sealed class Dofus2LedgerTests : IDisposable
             // Another connection sees nothing yet.
             Assert.Empty(Task.Run(() =>
             {
-                using var other = new Microsoft.Data.Sqlite.SqliteConnection(Jondo.Unity.Server.DatabaseManager.WorldConnectionString);
+                using var other = new Microsoft.Data.Sqlite.SqliteConnection(Dofus2Ledger.ConnectionString);
                 other.Open();
                 using var look = other.CreateCommand();
                 look.CommandText = $"SELECT Id FROM {Table};";

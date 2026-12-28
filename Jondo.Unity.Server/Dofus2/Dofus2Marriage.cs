@@ -166,7 +166,7 @@ internal sealed class Dofus2Marriage : IDofus2System
         var line = online is null ? new FriendSpouseInformations() : new FriendSpouseOnlineInformations
         {
             MapId = (uint)online.MapId, SubAreaId = (uint)Dofus2Maps.SubAreaOf(online.MapId), InFight = online.Fight is not null,
-            FollowSpouse = Following.TryGetValue(player, out _), PvpEnabled = Alignments.Of(online.Character.Id).PvpOn,
+            FollowSpouse = Following.TryGetValue(player, out _), PvpEnabled = Dofus2Alignment.Oaths.Of(online.Character.Id).PvpOn,
         };
         var guild = Dofus2GuildStore.GuildOf(spouse.CharacterId);
         line.SpouseAccountId = (uint)spouse.AccountId;
@@ -176,7 +176,7 @@ internal sealed class Dofus2Marriage : IDofus2System
         line.Breed = spouse.Breed;
         line.Sex = online?.Character.Sex ?? spouse.Sex;
         line.SpouseEntityLook = online is not null ? Dofus2World.LookOf(online)
-            : Dofus2Looks.Character(spouse.Breed, spouse.Sex == 1, DatabaseManager.GetCharacterById(spouse.CharacterId)?.Colors ?? default);
+            : Dofus2Looks.Character(spouse.Breed, spouse.Sex == 1, Dofus2Roster.Get(spouse.CharacterId)?.Colors ?? default);
         line.GuildInfo = new BasicGuildInformations { GuildId = (uint)(guild?.Id ?? 0), GuildName = guild?.Name ?? "" };
         line.AlignmentSide = online is null ? 0 : Dofus2Alignment.SideOf(online);
         return line;

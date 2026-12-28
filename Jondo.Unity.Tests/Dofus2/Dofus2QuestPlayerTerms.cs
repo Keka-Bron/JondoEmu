@@ -87,7 +87,7 @@ internal sealed partial class Dofus2QuestPlayer
             case "Pm=": Player.MapId = key; break;
             case "PZ=": break;
             case "PG=": Player.Character.Breed = key; break;
-            case "Xf>": Contacts.Add(Player.Connection.AccountId, long.MaxValue, Contacts.Contact); break;
+            case "Xf>": Dofus2Social.Friends.Add(Player.Connection.AccountId, long.MaxValue, Contacts.Contact); break;
             case "Qf=": await DoneAsync(key); break;
             case "Qo=": await WaitForAsync(key); break;
             case "Qa=": await BeginAsync(key); break;
@@ -98,7 +98,7 @@ internal sealed partial class Dofus2QuestPlayer
                 break;
             case "PO=": await Dofus2Inventory.GiveAsync(Player, key, Math.Max(1, more)); break;
             case "PO>": await Dofus2Inventory.GiveAsync(Player, key, more + 1); break;
-            case "Ps=": Alignments.Set(Player.Character.Id, key + Alignments.Neutral, 0); break;
+            case "Ps=": Dofus2Alignment.Oaths.Set(Player.Character.Id, key + Alignments.Neutral, 0); break;
             case "Pa>":
                 // The city's own quests give it; they have their own tests.
                 foreach (int quest in Alignments.Index().Levels.Keys.Where(q => Alignments.Index().SideOf(q) == Dofus2Alignment.SideOf(Player)))

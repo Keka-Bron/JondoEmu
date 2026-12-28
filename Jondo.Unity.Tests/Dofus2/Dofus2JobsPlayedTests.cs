@@ -112,7 +112,7 @@ public sealed class Dofus2JobsPlayedTests : IDisposable
 
         private static void Clean(long id)
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
             connection.Open();
             foreach (string table in new[] { "Dofus2Items", "Dofus2Jobs", "Dofus2Progress" })
             {

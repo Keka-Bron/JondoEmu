@@ -96,10 +96,10 @@ public sealed class Dofus2MsgsDeskTests(ITestOutputHelper output)
         Assert.Equal((staff.Name, "be kind"), (warning.Author, warning.Content));
 
         await SayAsync(staff, $"mute {player.Name} 5m");
-        Assert.True(Sanctions.IsMuted(player.Player.Character.Id));
+        Assert.True(Dofus2StaffDesk.Mutes.IsMuted(player.Player.Character.Id));
         One<TextInformationMessage>(await player.HeardAsync());
         await SayAsync(staff, $"unmute {player.Name}");
-        Assert.False(Sanctions.IsMuted(player.Player.Character.Id));
+        Assert.False(Dofus2StaffDesk.Mutes.IsMuted(player.Player.Character.Id));
         // Not to oneself.
         Assert.Equal(Text(staff, "admin.self"), Assert.Single(await SayAsync(staff, $"mute {staff.Name}")).Content);
     }

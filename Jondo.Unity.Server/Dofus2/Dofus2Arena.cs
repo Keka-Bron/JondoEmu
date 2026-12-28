@@ -380,7 +380,7 @@ internal static class Dofus2Arena
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         if (!_tableReady)
         {

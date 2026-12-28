@@ -49,7 +49,7 @@ internal sealed partial class Dofus2Guilds
 
     private static bool OfACity(int side) => side is Dofus2Alignment.Bonta or Dofus2Alignment.Brakmar;
 
-    private static bool HasWings(Dofus2Player player) => Alignments.Of(player.Character.Id).PvpOn;
+    private static bool HasWings(Dofus2Player player) => Dofus2Alignment.Oaths.Of(player.Character.Id).PvpOn;
 
     private static AlignmentSubAreasListMessage SidesOf()
     {
@@ -120,7 +120,7 @@ internal sealed partial class Dofus2Guilds
     /// <summary>The percent of experience and drops (and of harvest) the conquests give a character; its wings must be on.</summary>
     public static int ConquestBonusOf(Dofus2Player player)
     {
-        var alignment = Alignments.Of(player.Character.Id);
+        var alignment = Dofus2Alignment.Oaths.Of(player.Character.Id);
         if (!alignment.PvpOn) return 0;
         var (percent, multiplier) = BonusOf(BalanceAround(player), alignment.HonourGrade);
         return (int)(percent * multiplier);
@@ -133,7 +133,7 @@ internal sealed partial class Dofus2Guilds
 
     private static Task SendBonusAsync(Dofus2Player player)
     {
-        var (percent, multiplier) = BonusOf(BalanceAround(player), Alignments.Of(player.Character.Id).HonourGrade);
+        var (percent, multiplier) = BonusOf(BalanceAround(player), Dofus2Alignment.Oaths.Of(player.Character.Id).HonourGrade);
         return player.Connection.SendAsync(new PrismAlignmentBonusResultMessage
         {
             AlignmentBonus = new AlignmentBonusInformations { Pctbonus = (uint)percent, Grademult = multiplier },
@@ -147,7 +147,7 @@ internal sealed partial class Dofus2Guilds
         if (IsBusy(player)) return;
         int side = Dofus2Alignment.SideOf(player), subArea = Dofus2Maps.SubAreaOf(player.MapId);
         int refusal = !OfACity(side) || !HasWings(player) ? 148
-            : player.Level < PrismLevel || Alignments.Of(player.Character.Id).HonourGrade < PrismGrade ? 155
+            : player.Level < PrismLevel || Dofus2Alignment.Oaths.Of(player.Character.Id).HonourGrade < PrismGrade ? 155
             : !Dofus2Territories.Conquerable.Contains(subArea) ? 147
             : !Dofus2Territories.TakesPrism(player.MapId) ? 146
             : Dofus2GuildStore.PrismIn(subArea) is not null ? 149

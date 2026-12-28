@@ -40,7 +40,7 @@ internal static class Dofus2ChatChannels
 
     private static SqliteConnection Connect()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS Dofus2ChatChannels (CharacterId INTEGER PRIMARY KEY, Off TEXT NOT NULL);";

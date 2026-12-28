@@ -88,7 +88,7 @@ the other.
 |---|---|---|
 | `/app/Jondo Server` | the server, started with `--headless` | image |
 | `/app/.jondo-root`, `/app/datos`, `/app/content` | read-only game data | image |
-| `/app/bases` | `world.db`, `auth.db`, `paquetes.db`, `backups/` | volume `jondo-bases` |
+| `/app/bases` | `world.db`, `auth.db`, `wakfu.db` (the Wakfu players), `dofus2.db` (the 2.07 characters), `paquetes.db`, `backups/` | volume `jondo-bases` |
 | `/app/config` | `server_settings.json` | volume `jondo-config` |
 | `/app/logs` | debug, traffic and activity logs | volume `jondo-logs` |
 

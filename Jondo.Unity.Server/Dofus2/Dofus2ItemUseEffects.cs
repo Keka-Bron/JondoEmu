@@ -177,7 +177,7 @@ internal static class Dofus2ItemUseEffects
             use.Refuse(1, 58);
             return;
         }
-        DatabaseManager.SaveEmote(use.Player.Character.Id, emote);
+        Dofus2Roster.Learn(use.Player.Character.Id, emote);
         use.Spent = use.Done = true;
         use.Messages.Add(new EmoteAddMessage { EmoteId = (uint)emote });
     }

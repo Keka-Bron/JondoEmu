@@ -65,7 +65,7 @@ internal static class Dofus2Merchants
                 WithBag(Dofus2Looks.Character(r.GetInt32(6), r.GetInt32(7) == 1,
                     CharacterColors.FromRgb([.. Numbers(r.GetString(8))]), Numbers(r.GetString(9)).Select(s => (int)s)))))
         // A character deleted since then keeps no shop.
-        .Where(m => DatabaseManager.AccountIdOfCharacter(m.Owner) != 0).ToDictionary(m => m.Owner);
+        .Where(m => Dofus2Roster.AccountOf(m.Owner) != 0).ToDictionary(m => m.Owner);
 
     private static IEnumerable<long> Numbers(string text) => text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse);
 

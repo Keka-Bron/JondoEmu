@@ -12,7 +12,7 @@ namespace Jondo.Unity.Server.Dofus2;
 internal sealed partial class Dofus2Social
 {
     internal static FriendsListMessage FriendsOf(Dofus2Player player) => Dofus2Marriage.WithSpouse(player,
-        new() { FriendsList = Contacts.ContactsOf(player.Connection.AccountId).Select(other => FriendOf(player, other)).ToList() });
+        new() { FriendsList = Friends.ContactsOf(player.Connection.AccountId).Select(other => FriendOf(player, other)).ToList() });
 
     private static FriendInformations FriendOf(Dofus2Player player, long account)
     {
@@ -23,7 +23,7 @@ internal sealed partial class Dofus2Social
                 AccountId = (uint)account, AccountName = name, PlayerState = PlayerStateEnum.NOT_CONNECTED, LastConnection = HoursAway(account),
             };
         // The client writes "?" for a level 0: what a friend who has not added us back shows.
-        bool mutual = Contacts.IsContact(account, player.Connection.AccountId);
+        bool mutual = Friends.IsContact(account, player.Connection.AccountId);
         var guild = mutual ? GuildStore.GuildOf(friend.Character.Id) : null;
         return new FriendOnlineInformations
         {
@@ -40,13 +40,13 @@ internal sealed partial class Dofus2Social
     /// <summary>Hours since the account's last character was played, which is what the window counts in.</summary>
     private static uint HoursAway(long account)
     {
-        var last = DatabaseManager.GetCharactersByAccountId(account)
+        var last = Dofus2Roster.Of(account)
             .Select(c => DateTimeOffset.TryParse(c.LastConnection, CultureInfo.InvariantCulture, out var when) ? when : (DateTimeOffset?)null).Max();
         return last is null ? 0 : (uint)Math.Max(0, (DateTimeOffset.Now - last.Value).TotalHours);
     }
 
     private static IgnoredListMessage EnemiesOf(Dofus2Player player) =>
-        new() { IgnoredList = Contacts.BlockedOf(player.Connection.AccountId).Select(other => EnemyOf(player, other)).ToList() };
+        new() { IgnoredList = Friends.BlockedOf(player.Connection.AccountId).Select(other => EnemyOf(player, other)).ToList() };
 
     private static IgnoredInformations EnemyOf(Dofus2Player player, long account) =>
         Playing(account) is { } enemy && Visible(enemy, player.Connection.AccountId)
@@ -60,7 +60,7 @@ internal sealed partial class Dofus2Social
     private static async Task AddFriendAsync(Dofus2Player player, string name)
     {
         long mine = player.Connection.AccountId, other = AccountOf(name);
-        if (Refusal(mine, other, Contacts.ContactsOf(mine), () => Contacts.Add(mine, other, Contacts.Contact)) is { } reason)
+        if (Refusal(mine, other, Friends.ContactsOf(mine), () => Friends.Add(mine, other, Contacts.Contact)) is { } reason)
         {
             await player.Connection.SendAsync(new FriendAddFailureMessage { Reason = reason });
             return;
@@ -84,7 +84,7 @@ internal sealed partial class Dofus2Social
     private static async Task DeleteFriendAsync(Dofus2Player player, string name)
     {
         long mine = player.Connection.AccountId, other = ListedAccount(name);
-        bool gone = Contacts.Remove(mine, other, Contacts.Contact);
+        bool gone = Friends.Remove(mine, other, Contacts.Contact);
         // The client takes the line off by the name it has in the list, the nickname.
         await player.Connection.SendAsync(new FriendDeleteResultMessage { Success = gone, Name = gone ? NicknameOf(other) : name });
         if (gone) await RefreshOneAsync(other, mine);
@@ -93,7 +93,7 @@ internal sealed partial class Dofus2Social
     private static async Task IgnoreAsync(Dofus2Player player, string name, bool session)
     {
         long mine = player.Connection.AccountId, other = AccountOf(name);
-        if (Refusal(mine, other, session ? [] : Contacts.BlockedOf(mine), () => session ? Contacts.Ignore(mine, other) : Contacts.Add(mine, other, Contacts.Blocked)) is { } reason)
+        if (Refusal(mine, other, session ? [] : Friends.BlockedOf(mine), () => session ? Friends.Ignore(mine, other) : Friends.Add(mine, other, Contacts.Blocked)) is { } reason)
             await player.Connection.SendAsync(new IgnoredAddFailureMessage { Reason = reason });
         else await player.Connection.SendAsync(new IgnoredAddedMessage { IgnoreAdded = EnemyOf(player, other), Session = session });
     }
@@ -101,7 +101,7 @@ internal sealed partial class Dofus2Social
     private static Task UnignoreAsync(Dofus2Player player, string name, bool session)
     {
         long mine = player.Connection.AccountId, other = ListedAccount(name);
-        bool gone = session ? Contacts.Unignore(mine, other) : Contacts.Remove(mine, other, Contacts.Blocked);
+        bool gone = session ? Friends.Unignore(mine, other) : Friends.Remove(mine, other, Contacts.Blocked);
         return player.Connection.SendAsync(new IgnoredDeleteResultMessage { Success = gone, Name = gone ? NicknameOf(other) : name, Session = session });
     }
 
@@ -110,7 +110,7 @@ internal sealed partial class Dofus2Social
     {
         var friend = Dofus2World.Named(name) ?? Playing(AccountOf(name));
         long mine = player.Connection.AccountId;
-        if (friend is null || friend == player || !Of(friend).Entered || !Visible(friend, mine) || Contacts.Shuts(friend.Connection.AccountId, mine))
+        if (friend is null || friend == player || !Of(friend).Entered || !Visible(friend, mine) || Friends.Shuts(friend.Connection.AccountId, mine))
             await InformAsync(player, Error, NotConnected);
         else if (player.Fight is not null || friend.Fight is not null) await InformAsync(player, Error, CannotBeReachedNow);
         else if (!AmongNovices(player) || !AmongNovices(friend)) await InformAsync(player, Error, TooFar);
@@ -119,7 +119,7 @@ internal sealed partial class Dofus2Social
 
     private static Task WarnOnConnectionAsync(Dofus2Player player, bool enable)
     {
-        Contacts.SetWarnsOnConnection(player.Connection.AccountId, enable);
+        Friends.SetWarnsOnConnection(player.Connection.AccountId, enable);
         return player.Connection.SendAsync(new FriendWarnOnConnectionStateMessage { Enable = enable });
     }
 
@@ -149,7 +149,7 @@ internal sealed partial class Dofus2Social
 
     private static SqliteConnection OpenWarnings()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(Dofus2Ledger.ConnectionString);
         connection.Open();
         if (_warningsReady) return connection;
         using var create = connection.CreateCommand();
@@ -161,13 +161,13 @@ internal sealed partial class Dofus2Social
 
     /// <summary>The connected characters that have the account among their friends, and may know that it is there.</summary>
     private static List<Dofus2Player> Followers(Dofus2Player player) =>
-        Contacts.ListedBy(player.Connection.AccountId).Select(Playing).OfType<Dofus2Player>()
+        Friends.ListedBy(player.Connection.AccountId).Select(Playing).OfType<Dofus2Player>()
             .Where(p => p != player && Visible(player, p.Connection.AccountId)).ToList();
 
     private static async Task TellConnectionAsync(Dofus2Player player)
     {
         await RefreshListsAsync(player.Connection.AccountId);
-        foreach (var friend in Followers(player).Where(f => Contacts.WarnsOnConnection(f.Connection.AccountId)))
+        foreach (var friend in Followers(player).Where(f => Friends.WarnsOnConnection(f.Connection.AccountId)))
             await InformAsync(friend, Notice, FriendConnected, player.Connection.AccountNickname, player.Character.Name);
     }
 
@@ -203,16 +203,16 @@ internal sealed partial class Dofus2Social
     /// <summary>The lists of the connected players that have the account as a friend or an enemy, again.</summary>
     private static async Task RefreshListsAsync(long account)
     {
-        foreach (var listing in Contacts.ListedBy(account).Select(Playing).OfType<Dofus2Player>().ToList())
+        foreach (var listing in Friends.ListedBy(account).Select(Playing).OfType<Dofus2Player>().ToList())
             await listing.Connection.SendAsync(FriendsOf(listing));
-        foreach (var other in Everybody.Where(p => p.Connection.AccountId != account && Contacts.IsBlocked(p.Connection.AccountId, account)).ToList())
+        foreach (var other in Everybody.Where(p => p.Connection.AccountId != account && Friends.IsBlocked(p.Connection.AccountId, account)).ToList())
             await other.Connection.SendAsync(EnemiesOf(other));
     }
 
     /// <summary>Being added or taken off changes what the other one, if it has us in its list, may see.</summary>
     private static async Task RefreshOneAsync(long account, long about)
     {
-        if (Playing(account) is { } other && Contacts.IsContact(account, about)) await other.Connection.SendAsync(FriendsOf(other));
+        if (Playing(account) is { } other && Friends.IsContact(account, about)) await other.Connection.SendAsync(FriendsOf(other));
     }
 
     /// <summary>A crafter's or a contact's look, for the window that asks for it by its id.</summary>
@@ -229,10 +229,10 @@ internal sealed partial class Dofus2Social
     }
 
     /// <summary>The server list's "where does this friend play": this server when the account has a character here.</summary>
-    internal static NetworkMessage Acquaintance(long asking, string nickname, uint serverId, int characterServer)
+    internal static NetworkMessage Acquaintance(long asking, string nickname, uint serverId)
     {
         long account = DatabaseManager.AccountIdOfNickname(nickname.Trim());
-        if (asking <= 0 || account <= 0 || DatabaseManager.GetCharactersByAccountId(account, characterServer).Count == 0)
+        if (asking <= 0 || account <= 0 || Dofus2Roster.Of(account).Count == 0)
             return new AcquaintanceSearchErrorMessage { Reason = NoResult };
         return new AcquaintanceServerListMessage { Servers = [(int)serverId] };
     }

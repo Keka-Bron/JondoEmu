@@ -141,7 +141,7 @@ internal static class Dofus2QuestContent
         public bool ObjectiveDone(int objectiveId) => _own.ObjectiveDone(objectiveId);
         public bool ObjectivePending(int objectiveId) => _own.ObjectivePending(objectiveId);
         // Xf: how many friends its list has.
-        public long? Scalar(string op) => op == "Xf" ? Managers.Contacts.ContactsOf(player.Connection.AccountId).Count : _own.Scalar(op);
+        public long? Scalar(string op) => op == "Xf" ? Dofus2Social.Friends.ContactsOf(player.Connection.AccountId).Count : _own.Scalar(op);
         public bool? Text(string op, char comparison, string value) => _own.Text(op, comparison, value);
 
         public long? Count(string op, long key, string flag) => op switch

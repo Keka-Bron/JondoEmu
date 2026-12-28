@@ -261,7 +261,8 @@ namespace Jondo.Unity.Server.Managers
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
-                    "SELECT Id, COALESCE(ServerId, $server), Breed, Sex, Name, Level, COALESCE(Experience, 0) FROM Characters;";
+                    "SELECT Id, COALESCE(ServerId, $server), Breed, Sex, Name, Level, COALESCE(Experience, 0) FROM Characters " +
+                    $"WHERE {DatabaseManager.NotOf2x};";
                 command.Parameters.AddWithValue("$server", DatabaseManager.DefaultServerId);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())

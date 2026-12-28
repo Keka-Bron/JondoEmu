@@ -15,8 +15,8 @@ internal static class Dofus2Bots
     private const string Tag = "bots";
 
     /// <summary>
-    /// The family name of the simulated players of both worlds, with three letters here and two in the 3.x one: a name
-    /// is only once in the server, and the 2.x rule wants three letters after the dash.
+    /// The family name of the simulated players of both worlds, with three letters here and two in the 3.x one: the 2.x
+    /// rule wants three letters after the dash.
     /// </summary>
     public const string NamePrefix = "Jondobot-";
 
@@ -184,10 +184,16 @@ internal static class Dofus2Bots
         return NamePrefix + new string(letters);
     }
 
+    /// <summary>The accounts of all those there may have been.</summary>
+    internal static HashSet<long> Accounts() =>
+        [.. Enumerable.Range(1, Dofus2Rules.MostSimulated).Select(number => DatabaseManager.AccountIdOf(LoginOf(number))).Where(id => id > 0)];
+
+    private static string LoginOf(int number) => LoginPrefix + number.ToString("D3");
+
     /// <summary>Its account, made the first time with a password nobody knows; 0 when it cannot be made.</summary>
     internal static long AccountOf(int number)
     {
-        string login = LoginPrefix + number.ToString("D3");
+        string login = LoginOf(number);
         long id = DatabaseManager.AccountIdOf(login);
         if (id > 0) return id;
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
