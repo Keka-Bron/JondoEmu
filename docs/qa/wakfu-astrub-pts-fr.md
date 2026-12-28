@@ -152,6 +152,12 @@ QA95, v187–189. Les quatre premiers contrats sont verts au comptoir. Les trois
 
 À la dernière salle, Morfor commence avec 1 306 PV, accompagné de deux Rats Squelettes et d’un Bouftou Squelette (v226–227). Alizane est à terre avant la victoire de Belliane au septième tour (v247–250). Les trois journaux enregistrent l’objectif 4229 et la fin du contrat. L’écran ne montre pas de gain d’XP de combat pour Alizane. Ce contrôle ne couvre pas les autres niveaux de Stasis.
 
+## Melmac et le portail de l’enclos
+
+QA96 v6–8. Le simple fait de parler à Melmac terminait Une monture ? et validait déjà l’entrée dans l’enclos. La première réponse ne satisfaisait alors plus sa condition. La correction conserve les objectifs de présentation sur la réponse 6483, et utilise l’arrivée dans le monde 879 indiqué par la sortie 1796 du portail 22995 pour l’objectif 4103.
+
+QA97 v5–11, reprise avant la rencontre. Aucun des trois journaux ne valide la quête à l’ouverture. Montrer le permis termine 2013 pour les trois et les deux répliques suivantes restent lisibles. Après la dernière réponse, les trois journaux attendent encore l’entrée. Le franchissement du portail valide 4103 pour les trois. Un déplacement dans l’enclos lance le dressage avec Alizane seule. La variante 5594 est couverte par le contrôle de configuration uniquement.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)

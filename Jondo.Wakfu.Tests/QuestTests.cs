@@ -195,6 +195,25 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Melmac_requires_the_introduction_and_the_enclosure_requires_entry()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (int goal in new[] { 4073, 11547 })
+        {
+            Assert.DoesNotContain(goal, book.ByTalk[2622]);
+            Assert.Contains(goal, people.Deeds[6483].Goals);
+        }
+        Assert.DoesNotContain(4103, book.ByTalk[2622]);
+        var gate = new WorldElements(folder).Of(527)[22995];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        Assert.Contains(4103, book.ByArriving[exit.World]);
+        Assert.DoesNotContain(4074, book.ByArriving[exit.World]);
+    }
+
+    [Fact]
     public async Task Only_the_nest_counts_as_entry_and_the_nanny_waits_for_both_galleries()
     {
         if (MapTests.Client is not { } folder)
