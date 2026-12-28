@@ -12,7 +12,8 @@ namespace Jondo.Wakfu.Server.World;
 /// <summary>The machines, chests, lamps and seats of the worlds, and the breaking of items.</summary>
 public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Travels travels, Scenery scenery, Population population, TimeProvider clock, Action<string> log)
 {
-    private const int MostTimes = 999, Off = 0, On = 1, Opened = 0;
+    private const int MostTimes = 999, Off = 0, On = 1;
+    private const short Opened = 0;
 
     /// <summary>Ours: how long a chest stays open when its row does not say, or says for ever; and from how many groups of monsters what is in it may come.</summary>
     private static readonly TimeSpan _shortest = TimeSpan.FromSeconds(30), _forEver = TimeSpan.FromMinutes(30);
@@ -201,7 +202,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
         if (client is not { Character: { } character, Belongings: { } belongings } || !int.TryParse(element.Parameter, out int id) || _chests.GetValueOrDefault(id) is not { } chest
-            || StateOf(element, character.Place) == Opened || quests.QuestionsOf(client)?.Holds(chest.When) == false
+            || StateOf(element, character.Place) != element.State || quests.QuestionsOf(client)?.Holds(chest.When) == false
             || (chest.Item != 0 && belongings.Count(chest.Item) < chest.Quantity) || (chest.Kamas > 0 && !await items.PayAsync(client, -chest.Kamas)))
         {
             log($"character {client.Character?.Id} cannot open chest {element.Id}");
@@ -214,7 +215,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         {
             if (chest.Rest != 0)
             {
-                await ChangeAsync(character.Place, element, Opened);
+                await ChangeAsync(character.Place, element, OpenedOf(element));
                 CloseAsync(character.Place, element, TimeSpan.FromSeconds(chest.Rest));
             }
 
@@ -222,7 +223,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             return;
         }
 
-        await ChangeAsync(character.Place, element, Opened);
+        await ChangeAsync(character.Place, element, OpenedOf(element));
         TimeSpan rest = chest.Rest < 0 ? _forEver : TimeSpan.FromSeconds(Math.Max(chest.Rest, _shortest.TotalSeconds));
         CloseAsync(character.Place, element, rest);
         IReadOnlyList<(int Item, int Quantity)> inside = Inside(client, character, element);
@@ -232,6 +233,20 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             await items.PayAsync(client, Random.Shared.Next(FewestKamas, MostKamas + 1));
         log($"character {character.Id} opens chest {element.Id}: {inside.Count} things");
     }
+
+    /// <summary>
+    /// How a chest is once open. The client only opens those in state 1 and leaves them in 0 (bEM.dVH), but has no picture of that for
+    /// most: these are left as it has them while they are being opened, and only what has no other picture at all goes away.
+    /// </summary>
+    private short OpenedOf(WorldElement chest)
+    {
+        if (scenery.Looks is not { } looks)
+            return Opened;
+        HashSet<short> drawn = [.. looks.DrawingsOf(chest).SelectMany(drawing => looks.StillsOf(drawing)).Where(still => still.Value.Length > 0).Select(still => still.Key)];
+        return drawn.Contains(Opened) ? Opened : _open.Where(state => looks.HasItsOwn(chest, state)).Concat(_open.Where(drawn.Contains)).FirstOrDefault(Opened);
+    }
+
+    private static readonly short[] _open = [3, 2];
 
     private async void CloseAsync(Place here, WorldElement element, TimeSpan after)
     {

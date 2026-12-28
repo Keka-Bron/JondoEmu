@@ -76,6 +76,9 @@ public sealed record WorldElement(long Id, ElementKind Kind, int X, int Y, short
     public bool Blocks { get; init; }
     public byte Direction { get; init; }
 
+    /// <summary>What it is drawn with, by the client's table of views.</summary>
+    public IReadOnlyList<int> Views { get; init; } = [];
+
     /// <summary>The client makes it by itself as it loads the map; nobody has to say it is there.</summary>
     public bool FromTheClient { get; init; }
 
@@ -172,11 +175,13 @@ public sealed class WorldElements(string clientFolder)
         {
             long id = reader.Long();
             var kind = (ElementKind)reader.Short();
-            reader.Skip(reader.Byte() * sizeof(int));
+            int[] views = new int[reader.Byte()];
+            for (int view = 0; view < views.Length; view++)
+                views[view] = reader.Int();
             byte[] data = reader.Take((ushort)reader.Short());
             bool own = (reader.Byte() & 0x80) != 0;
             reader.Skip(sizeof(short));
-            elements[at] = Describe(id, kind, data) is { } element ? element with { FromTheClient = own } : null;
+            elements[at] = Describe(id, kind, data) is { } element ? element with { FromTheClient = own, Views = views } : null;
         }
 
         soils = ReadSoils(reader);

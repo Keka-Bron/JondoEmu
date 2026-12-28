@@ -13,7 +13,10 @@
   "reveals": [
     {"world": 527, "element": 19411, "when": "IsAchievementActive(2161)"},
     {"world": 889, "element": 23600, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") < 1"},
+    {"world": 889, "element": 23600, "when": "", "state": 0, "idle": true, "open": true},
     {"world": 889, "element": 23601, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280) and GetAchievementVariable(\"astrubCrypt\") < 2"},
-    {"world": 889, "element": 23602, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280)"}
+    {"world": 889, "element": 23601, "when": "", "state": 0, "idle": true, "open": true},
+    {"world": 889, "element": 23602, "barrier": true, "when": "not IsAchievementComplete(2161) and not IsAchievementObjectiveComplete(4280)"},
+    {"world": 889, "element": 23602, "when": "", "state": 0, "idle": true, "open": true}
   ]
 }

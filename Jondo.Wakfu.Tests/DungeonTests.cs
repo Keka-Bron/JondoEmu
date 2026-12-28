@@ -116,7 +116,35 @@ public sealed class DungeonTests : IAsyncLifetime
             }
         }
 
+        // And so do those that the stories put there; no boss of one waits by the door of a dungeon that has its own.
+        foreach (MonsterArea put in MonsterArea.Load(new WakfuSettings().ContentFolder).Where(area => dungeons.Of(area.World) is not null))
+        {
+            DungeonPlan plan = dungeons.PlanOf(put.World)!;
+            MonsterArea area = dungeons.InItsRoom(put);
+            if (area.Ground!.Select(plan.RoomOf).Distinct().ToList() is not [>= 0 and var room])
+                wrong.Add($"{put.Name}: in several rooms");
+            else if (room != plan.Last && area.Monsters.Any(kind => Monster.All(folder)[kind].Rank == MonsterRank.Boss))
+                wrong.Add($"{put.Name}: a boss out of the last room");
+        }
+
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    /// <summary>As the hunts of the client name them: neither the character of a story who comes along nor who is not in the list of the dungeon.</summary>
+    [Theory]
+    [InlineData(1369, 5376)]
+    [InlineData(1372, 5382)]
+    [InlineData(1371, 5388)]
+    [InlineData(1270, 5131)]
+    [InlineData(1418, 5650)]
+    [InlineData(311, 1187)]
+    public void The_boss_of_a_dungeon_is_in_its_last_room(long world, int boss)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        MonsterArea area = Assert.Single(dungeons.AreasOf(world), each => each.Boss != 0);
+        Assert.Equal((boss, dungeons.PlanOf(world)!.Last), (area.Boss, area.Room));
     }
 
     [Fact]
@@ -158,6 +186,7 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.Single(first);
         await _server.Parts.Population.Monsters.BeatenAsync(first[0]);
         Assert.Equal((23896L, (short)0), ChangeOf(await client.WaitForAsync("ElementChanges")));
+        Assert.False(_server.Doors.StateOf(before, new WorldElements(folder).Of(Larvas)[23896])!.Visible);   // the client has no picture of it open
         await WalkAsync(client, before, 4);
         await Until(() => side.Character.Place.X == -23);
 
@@ -165,6 +194,23 @@ public sealed class DungeonTests : IAsyncLifetime
         await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {Larvas} -37 -11").ToArray());
         await Until(() => side.Character.Place.Y == -11);
         Assert.False(_server.Doors.Lets(side, [side.Character.Place, side.Character.Place with { Y = -12 }, side.Character.Place with { Y = -13 }]));
+    }
+
+    /// <summary>Some gates have a picture of being open, and others nothing but the bars down in all their states.</summary>
+    [Fact]
+    public void Open_gates_are_seen_open_when_the_client_can_draw_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var elements = new WorldElements(folder);
+        var looks = new ElementLooks(folder);
+        bool HasOpen(long world, long id) => looks.HasItsOwn(elements.Of(world)[id], 0);
+        Assert.True(HasOpen(295, 13340));
+        Assert.True(HasOpen(911, 24178));
+        Assert.True(HasOpen(854, 22571));
+        Assert.False(HasOpen(1087, 26874));              // three states, all with the same picture
+        Assert.False(HasOpen(515, 18072));               // only one state
+        Assert.False(HasOpen(909, 24171));               // nothing at all
     }
 
     [Theory]
@@ -186,6 +232,7 @@ public sealed class DungeonTests : IAsyncLifetime
             {
                 ElementState state = Assert.IsType<ElementState>(_server.Doors.StateOf(place, elements[id]));
                 Assert.Equal(!open, state.Blocks);
+                // These have the bars down in every picture the client has of them.
                 Assert.Equal(!open, state.Visible);
                 Assert.False(state.Usable);
             }

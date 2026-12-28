@@ -195,6 +195,58 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Only_the_nest_counts_as_entry_and_the_nanny_waits_for_both_galleries()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(728, 0, 51, 0)) { Experience = Level10 } };
+        var book = Book(folder);
+        Assert.DoesNotContain(4283, book.ByUse[23622]);
+        Assert.DoesNotContain(4284, book.ByUse[23622]);
+        Assert.Contains(4283, book.ByArriving[728]);
+        Assert.DoesNotContain(6688, book.Content.Ends.Keys);
+        Assert.Contains(4285, book.ByKill[2819]);
+        Assert.Equal(4299, book.Content.Ends[15269]);
+        var log = new QuestLog();
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string content = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(content);
+        var rooms = MonsterArea.Load(content).Where(area => area.World == 728).ToList();
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+        Assert.False(scenery.Allows(client, 546, 20653));
+        log.Started[2162] = 1;
+        Assert.True(scenery.Allows(client, 546, 20653));
+        Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
+        log.Goals.Add(4283);
+        foreach (int kind in new[] { 123, 125 })
+        {
+            Assert.Equal(kind == 123 ? 2 : 1, scenery.Barriers(client, 728)!.Count);
+            Assert.Contains(kind, Assert.Single(rooms, room => questions.Holds(room.When)).Monsters);
+            var feat = Assert.Single(people.Feats, f => f.World == 728 && questions.Holds(f.When));
+            Assert.Contains(kind, feat.Monsters);
+            foreach (var pair in feat.Deed.Notes)
+                log.Variables[pair.Key] = pair.Value;
+            log.Goals.UnionWith(feat.Deed.Goals);
+        }
+        Assert.Contains(4284, log.Goals);
+        Assert.Null(scenery.Barriers(client, 728));
+        foreach (long door in new[] { 24969, 24971 })
+            Assert.Equal((short)0, scenery.SeenBy(client, client.Character!.Place, scenery.Elements!.Of(728)[door])!.State); // open, and still there
+        Assert.Equal([2819], Assert.Single(rooms, room => questions.Holds(room.When)).Monsters);
+        Assert.False(scenery.Allows(client, 728, 26431));
+        log.Goals.Add(4285);
+        Assert.True(scenery.Allows(client, 728, 26431));
+        Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
+    }
+
+    [Fact]
     public async Task Crypt_exploration_requires_three_encounters_and_opens_the_shortcut_last()
     {
         if (MapTests.Client is not { } folder)
@@ -237,6 +289,9 @@ public sealed class QuestTests : IAsyncLifetime
         }
         Assert.Contains(4280, log.Goals);
         Assert.Null(scenery.Barriers(client, 889));
+        // The doors are still there, open, and nobody walks into them.
+        foreach (long door in new long[] { 23600, 23601, 23602 })
+            Assert.Equal((0, false, false), scenery.SeenBy(client, client.Character!.Place, scenery.Elements!.Of(889)[door]) is { } seen ? (seen.State, seen.Blocks, seen.Usable) : default);
         Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
     }
 
@@ -264,6 +319,19 @@ public sealed class QuestTests : IAsyncLifetime
         var maps = new WorldMaps(folder);
         Server.Fights.Arena Arena() => new(place, maps, shut: (x, y) => scenery.Barriers(client, place.World)?.Any(gate => (gate.X, gate.Y) == (x, y)) == true);
         bool Visible(long id) => scenery.Allows(client, place.World, id);
+        // What has been used stays there with its other look: pulled, opened or lowered. The client has a picture of its own for each.
+        var looks = new ElementLooks(folder);
+        void Seen(long id, short state, bool blocks = false)
+        {
+            WorldElement element = scenery.Elements!.Of(place.World)[id];
+            ElementState now = Assert.IsType<ElementState>(scenery.SeenBy(client, place, element));
+            Assert.Equal((state, blocks), (now.State, now.Blocks));
+            Assert.True(state == element.State || looks.HasItsOwn(element, state));
+        }
+
+        Seen(23403, 1, blocks: true);
+        Seen(23422, 1, blocks: true);
+        Seen(23450, 0);
         Assert.Null(Arena().At(0, -13));
         Assert.Null(Arena().At(0, -14));
         Assert.False(Visible(23399));
@@ -288,22 +356,31 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.True(Visible(23400));
         Use(23399);
         Use(23400);
+        Seen(23399, 3, blocks: true);
+        Seen(23400, 2);
         Assert.NotNull(Arena().At(0, -14));
         Fight(3235, 3235, 3237);
         Assert.False(Visible(23403));
         Use(23405);
-        var trap = Assert.Single(people.Reveals.Where(r => r.Element == 23450)).Trap!;
+        var trap = people.Reveals.First(r => r.Element == 23450).Trap!;
         Assert.True(Visible(23450));
         Assert.False(trap.Catches(0, TimeSpan.FromMilliseconds(300), 1));
         Assert.True(trap.Catches(trap.HalfPeriodMs - 450, TimeSpan.FromMilliseconds(300), 1));
         Assert.True(trap.Catches(trap.HalfPeriodMs, TimeSpan.FromMilliseconds(300), 1));
         Assert.True(Visible(23424));
         Assert.False(Visible(23402));
+        Seen(23424, 1, blocks: true);
+        Seen(23460, 1, blocks: true);
         Use(23422);
+        Seen(23422, 2, blocks: true);
+        Seen(23450, 0);
+        Seen(23424, 0);
         Assert.False(Visible(23424));
         Assert.False(Visible(23450));
         Assert.True(Visible(23590));
         Use(23456);
+        Seen(23456, 2, blocks: true);
+        Seen(23460, 0);
         Assert.True(Visible(23402));
         Fight(3237, 3235, 3236, 3236);
         Assert.True(Visible(23406));
@@ -321,6 +398,9 @@ public sealed class QuestTests : IAsyncLifetime
         var cage = people.Touches.Where(t => t.Element == 23583);
         Assert.Empty(cage.Where(t => questions.Holds(t.When)));
         log.Finished[2170] = 3;
+        log.Variables.Remove("cultTemple");
+        Seen(23422, 2, blocks: true);
+        Seen(23406, 2);
         Assert.True(Visible(23582));
         Assert.Contains(3292, Assert.Single(cage.Where(t => questions.Holds(t.When))).Deed.Goals);
         log.Started.Remove(1721);

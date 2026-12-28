@@ -11,7 +11,7 @@
     {"name": "Bontarian Guard at Astrub", "kind": 1324, "world": 527, "x": 88, "y": -7, "altitude": 4, "direction": 3, "dialog": 2156, "dialogs": [2157, 2156]},
     {"name": "Brakmarian Guard at Astrub", "kind": 1437, "world": 527, "x": 79, "y": 18, "altitude": 4, "direction": 3, "dialog": 2158, "dialogs": [2159, 2158]},
     {"name": "Sufokian Guard at Astrub", "kind": 1592, "world": 527, "x": 73, "y": 32, "altitude": 4, "direction": 3, "dialog": 2160, "dialogs": [2161, 2160]},
-    {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 2772, "dialogs": [], "says": [{"dialog": 2136, "when": "IsAchievementActive(1726) or IsAchievementRunning(5568)"}]}
+    {"name": "Donalangelo, in the sewers", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 2772, "dialogs": [], "says": [{"dialog": 2136, "when": "IsAchievementActive(1721) or IsAchievementActive(1726) or IsAchievementRunning(5568) or IsAchievementActive(2162)"}]}
   ],
   "replies": {
     "15263": 7151,

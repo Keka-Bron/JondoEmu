@@ -32,6 +32,10 @@ public sealed class Challengers(
 
     /// <summary>The bonuses of the gauge that every side has.</summary>
     public IReadOnlyList<int> SpeedBonuses { get; init; } = [];
+
+    /// <summary>What Donalangelo teaches for the fight in the nest: the state his adepts have.</summary>
+    internal FightSpell NestLesson => spells.Being(3134, 1);
+
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 
     /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>

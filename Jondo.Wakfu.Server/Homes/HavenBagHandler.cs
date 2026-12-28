@@ -2,6 +2,7 @@ using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 
@@ -15,6 +16,9 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
 
     /// <summary>Whether somebody is where a haven bag cannot be opened.</summary>
     public Func<WakfuConnection, bool> IsAway { get; set; } = _ => false;
+
+    /// <summary>What the orchestrion can play.</summary>
+    public Tunes Tunes { get; set; } = new();
 
     private readonly Lock _gate = new();
     private ResourceFields? _fields;
@@ -63,13 +67,14 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
             return ChangeAsync(client, bag => bag with { Stays = stays }, null);
         };
         handlers["HavenBagLookRequest"] = (client, body) => DressAsync(client, body.Int());
+        handlers["HavenBagTuneRequest"] = (client, body) => PlayAsync(client, new HavenTune(body.Short(), body.Long()));
         handlers["HavenGemPutRequest"] = (client, body) => PutAsync(client, body.Long(), body.Byte());
         handlers["HavenGemTakeRequest"] = (client, body) => TakeAsync(client, HavenGemTakeRequest.Read(body));
         handlers["HavenGemSwapRequest"] = (client, body) => SwapAsync(client, HavenGemSwapRequest.Read(body));
     }
 
     public static HavenBagSheet SheetOf(HavenBag bag, WakfuCharacter owner, long guild) =>
-        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays, Look = bag.Look };
+        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays, Look = bag.Look, Tune = bag.Tune };
 
     /// <summary>The bag somebody is in; null when it is in none.</summary>
     private HavenBag? Around(WakfuConnection client) =>
@@ -148,6 +153,17 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         HavenBag bag = store.Of(character.Id);
         await Population.TellAsync(population.Everybody().Where(each => each == client || each.Character?.Place.IsWith(bag.Inside) == true)
             .Select(each => (each, (IToClient)new HavenBagNow(SheetOf(bag, character, client.Guild.Id)))));
+    }
+
+    /// <summary>The owner of a bag has its orchestrion play something, or nothing of its own (-1), for whoever is in it.</summary>
+    private async Task PlayAsync(WakfuConnection client, HavenTune asked)
+    {
+        HavenTune? tune = asked is { List: < 0 } ? null : asked;
+        if (!IsAtHome(client) || (tune is not null && !Tunes.Has(tune.List, tune.Id)) || !await ChangeAsync(client, bag => bag with { Tune = tune }, null))
+            return;
+        Place here = client.Character!.Place;
+        await Population.TellAsync(population.Everybody().Where(each => each == client || each.Character?.Place.IsWith(here) == true)
+            .Select(each => (each, (IToClient)new HavenBagTune(tune))));
     }
 
     /// <summary>A gem opens a closed room, or goes with another like it.</summary>

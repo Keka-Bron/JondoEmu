@@ -32,6 +32,9 @@ public sealed record WakfuRules
     /// <summary>How many heroes and companions go with the character that a player leads.</summary>
     public int HeroesTogether { get; init; } = 2;
 
+    /// <summary>How many tabs the chest of each account has. One with something in it stays, whatever this says.</summary>
+    public int ChestTabs { get; init; } = Items.AccountChest.Tabs;
+
     /// <summary>The level a new character begins with.</summary>
     public int StartingLevel { get; init; } = 1;
 
@@ -65,6 +68,7 @@ public sealed record WakfuRules
         RareBonusPercent = Math.Clamp(RareBonusPercent, 0, 10_000),
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
         HeroesTogether = Math.Clamp(HeroesTogether, 0, Social.PartyHandler.Most - 1),
+        ChestTabs = Math.Clamp(ChestTabs, 1, Items.AccountChest.MostTabs),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
         SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),

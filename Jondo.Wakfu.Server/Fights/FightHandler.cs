@@ -36,6 +36,9 @@ public sealed partial class FightHandler(
     private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, IReadOnlyList<(WakfuCharacter Character, long Earned)>> _gains = new();
 
+    /// <summary>Whose client has the help on the cooking spells open, to be closed once it is out of the fight.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _larvaHelp = new();
+
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
     private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
     private int _lastId;
@@ -216,6 +219,7 @@ public sealed partial class FightHandler(
     {
         lock (_notices)
             _notices.Remove(client);
+        _larvaHelp.TryRemove(client, out _);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
     }
@@ -242,6 +246,9 @@ public sealed partial class FightHandler(
     {
         if (client.Character is null)
             return;
+        // Scene 1844 has the moment that closes it, and nothing else in it.
+        if (_larvaHelp.TryRemove(client, out _))
+            await client.SendAsync(new SceneMoment(1844, 15522));
         if (_partings.TryRemove(client, out ActorDespawn? partings))
             await client.SendAsync(partings);
         if (population.Monsters is { } monsters)
@@ -360,7 +367,7 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostPlayers && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostWithAlly && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.
@@ -371,6 +378,7 @@ public sealed partial class FightHandler(
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
+                NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
                 Against = group, DungeonRun = run, Challenges = challengers.Challenges });
     }
 
@@ -647,6 +655,8 @@ public sealed partial class FightHandler(
             return;
         lock (_notices)
             _notices[client] = [];
+        if (fight.NestLesson != null || fight.Game is { Kitchen: > 0 })
+            _larvaHelp[client] = 0;
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
         if (fight.PartingsFor(client) is { } partings)
             _partings[client] = partings;
@@ -768,7 +778,10 @@ public sealed partial class FightHandler(
             await GuildVictory([.. players.Where(p => p.Team == winner && p.Summoner == null && p.Who.Client is { IsSimulated: false })
                 .Select(p => (p.Id, p.Who.Level))], bossLevel);
 
-        var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null));
+        var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null))
+        {
+            Territory = group?.Monsters.FirstOrDefault() is { } first ? population.Monsters?.Territories?.At(first.Home)?.Zone ?? 0 : 0,
+        };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {
             await ComeBackAsync(client);

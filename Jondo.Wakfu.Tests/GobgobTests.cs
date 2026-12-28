@@ -201,6 +201,40 @@ public sealed class GobgobTests : IAsyncLifetime
         Assert.Equal((me.Id, prey.Id, 0), (taken.CasterId, taken.TargetId, taken.Value));
     }
 
+    /// <summary>It is there until the turn of who has it begins, and then it kills.</summary>
+    private static readonly FightSpell Venom = SpellRunTests.Spell(SpellRunTests.Does(EffectAction.Kill, SpellRunTests.Enemy) with
+    {
+        Id = 50, Turns = new PerLevel(-1, 0), Times = new PerLevel(1, 0), Listens = TriggerListener.Target, HitsWhenSetOff = TriggerRole.Holder, CastsWhenSetOff = TriggerRole.Same,
+        Triggers = [[], [], [], [], [], [FightEvent.TurnStart], []],
+    }) with { Cost = 0 };
+
+    /// <summary>Whether it gives the last blow, or one of those it has called, at once or by what they have left on the prey.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task What_its_summons_and_its_venom_beat_goes_into_its_Gobgob_too(bool bySummon, bool later)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Gobgob gobgob = Mine;
+        (Fight fight, Fighter me, Fighter prey, _, _) = await BeginAsync(folder, gobgob);
+        await fight.CastAsync(_player, OwnGobgob, new Cell(0, 1, 0));
+        Fighter called = fight.Fighters.Single(each => each.Summoner == me);
+        await fight.CastAsync(_player, Summons, prey.Cell);
+        Assert.NotNull(prey.InState(Marked));
+        fight.Cast(bySummon ? called : me, later ? Venom : Finish, prey.Cell);
+        if (later)
+        {
+            Assert.True(prey.Alive);
+            fight.Raise(FightEvent.TurnStart, prey);
+        }
+
+        Assert.False(prey.Alive);
+        Assert.Equal(new Captive(0, Tofu, ""), Mine.Creatures.Single());
+        Assert.Equal(me.Id, _told.OfType<EffectExecution>().Single(each => each.Kind == EffectAction.Capture).CasterId);
+    }
+
     [Fact]
     public async Task What_somebody_else_beats_or_does_not_fit_is_not_captured()
     {

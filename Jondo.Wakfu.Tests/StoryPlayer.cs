@@ -982,7 +982,7 @@ internal sealed partial class StoryPlayer : IDisposable
             for (int left = 4; left > 0 && !done(); left--)
             {
                 int had = Log.Progress.GetValueOrDefault(goal.Id);
-                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon) || done())
+                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories) || done())
                     break;
                 if (Log.Progress.GetValueOrDefault(goal.Id) <= had)
                 {

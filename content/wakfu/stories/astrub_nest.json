@@ -1,0 +1,20 @@
+{
+  "about": "Donallangelo's nest. Only entering the nest counts as entry. Both galleries must be cleared before facing the Nanny Larva. The doors have their own picture for being open and stay there.",
+  "areas": [
+    {"name": "Nest entrance", "world": 728, "x": 0, "y": 43, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [123,124], "when": "IsAchievementRunning(2162) and IsAchievementObjectiveComplete(4283) and not IsAchievementObjectiveComplete(4284) and GetAchievementVariable(\"astrubNest\") == 0"},
+    {"name": "Nest gallery", "world": 728, "x": 0, "y": 18, "radius": 1, "groups": 1, "staged": true, "maxLevel": 12, "together": true, "monsters": [125,124], "when": "IsAchievementRunning(2162) and IsAchievementObjectiveComplete(4283) and not IsAchievementObjectiveComplete(4284) and GetAchievementVariable(\"astrubNest\") == 1"},
+    {"name": "Nanny Larva", "world": 728, "x": 0, "y": -8, "radius": 1, "groups": 1, "staged": true, "maxLevel": 5, "together": true, "monsters": [2819], "when": "IsAchievementRunning(2162) and IsAchievementObjectiveComplete(4284) and not IsAchievementObjectiveComplete(4285)"}
+  ],
+  "feats": [
+    {"world": 728, "what": "fight", "monsters": [123], "when": "IsAchievementRunning(2162) and IsAchievementObjectiveComplete(4283) and not IsAchievementObjectiveComplete(4284) and GetAchievementVariable(\"astrubNest\") == 0", "deed": {"notes": {"astrubNest": 1}}},
+    {"world": 728, "what": "fight", "monsters": [125], "when": "IsAchievementRunning(2162) and IsAchievementObjectiveComplete(4283) and not IsAchievementObjectiveComplete(4284) and GetAchievementVariable(\"astrubNest\") == 1", "deed": {"goals": [4284]}}
+  ],
+  "reveals": [
+    {"world": 546, "element": 20653, "when": "IsAchievementActive(2162)"},
+    {"world": 728, "element": 24969, "barrier": true, "when": "not IsAchievementComplete(2162) and not IsAchievementObjectiveComplete(4284) and GetAchievementVariable(\"astrubNest\") < 1"},
+    {"world": 728, "element": 24969, "when": "", "state": 0, "idle": true, "open": true},
+    {"world": 728, "element": 24971, "barrier": true, "when": "not IsAchievementComplete(2162) and not IsAchievementObjectiveComplete(4284)"},
+    {"world": 728, "element": 24971, "when": "", "state": 0, "idle": true, "open": true},
+    {"world": 728, "element": 26431, "when": "IsAchievementObjectiveComplete(4285) or IsAchievementComplete(2162)"}
+  ]
+}

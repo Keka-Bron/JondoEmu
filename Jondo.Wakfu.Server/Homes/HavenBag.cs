@@ -28,6 +28,9 @@ public sealed record HavenBag(long Owner)
     /// <summary>How it looks inside; 0 is as all of them do at first.</summary>
     public int Look { get; init; }
 
+    /// <summary>What its owner has set the orchestrion to play.</summary>
+    public HavenTune? Tune { get; init; }
+
     /// <summary>What its owner has planted in the gardens.</summary>
     public IReadOnlyList<RanchGrowth> Growing { get; init; } = [];
 

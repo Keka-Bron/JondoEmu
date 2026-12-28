@@ -217,7 +217,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _exchanges.AddTo(_handlers);
         _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? TimeProvider.System, log);
         _market.AddTo(_handlers);
-        _chests = new ChestHandler(storage.Items, storage.Chests, _items);
+        _chests = new ChestHandler(storage.Items, storage.Chests, _items) { Tabs = () => settings.Rules().ChestTabs };
         _chests.AddTo(_handlers);
         _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
         _guilds.AddTo(_handlers);
@@ -553,7 +553,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.GroupBeaten = _challenges.BeatenAsync;
         _fights.GuildVictory = _guilds.VictoryAsync;
-        _fights.Won = _battles.WonAsync;
+        _fights.Won = async (client, beaten, group) =>
+        {
+            await _battles.WonAsync(client, beaten, group);
+            // A goal that is done by beating them can open a way out, with no deed of a story that would tell of it.
+            if (group?.Area.Staged == true)
+                await _scenery.RefreshAsync(client);
+        };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
@@ -563,6 +569,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);
         _bags.UseFields(fields);
+        _bags.Tunes = Tunes.Read(folder);
+        _scenery.Looks = new ElementLooks(folder);
         fields.IsTaken = cell => cell.Copy < 0 && _furniture.HasFloor(cell) == false;
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);

@@ -437,7 +437,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         foreach (var (old, _) in _empty.Where(each => each.Value + Kept < _clock.GetUtcNow()).ToList())
             Drop(old);
         if (copy == 0) RestoreLiving(world);
-        foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
+        foreach (MonsterArea area in _areas[world].Select(area => Dungeons?.InItsRoom(area) ?? area).Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
                 Gather(area, copy);
     }

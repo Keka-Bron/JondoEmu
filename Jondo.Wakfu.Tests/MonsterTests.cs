@@ -77,7 +77,8 @@ public sealed class MonsterTests
         Assert.All(rooms, each =>
         {
             Assert.Single(each.Areas, area => area.Boss != 0);
-            Assert.True(each.Areas[^1].Boss != 0 && kinds[each.Areas[^1].Boss].MinLevel >= each.Areas[0].Monsters.Max(kind => kinds[kind].MinLevel), $"{each.Dungeon}");
+            Assert.True(each.Areas[^1].Boss != 0 && kinds[each.Areas[^1].Boss].MinLevel >= each.Areas[0].Monsters
+                .Where(kind => kinds[kind].Rank != MonsterRank.Intervention).Max(kind => kinds[kind].MinLevel), $"{each.Dungeon}"); // who only comes to meddle can be stronger than it
             Assert.All(each.Areas, area => Assert.NotNull(maps.Nearest(area.World, area.X, area.Y, 2)));
         });
         Assert.True(rooms.Average(each => each.Areas.Count) is > 2 and < 4, $"{rooms.Average(each => each.Areas.Count)}: {string.Join(" ", rooms.Select(each => $"{each.Dungeon}:{each.Areas.Count}"))}");

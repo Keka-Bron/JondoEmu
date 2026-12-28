@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Jondo.Unity.Launcher.UI;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Items;
 
 namespace Jondo.Unity.Server.UI;
 
@@ -24,6 +25,7 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
         yield return ("Characters", () => Card("Characters",
             Whole("CharacterSlots", "CharacterSlotsHint", r.CharactersPerAccount, 1, 20, 1, v => Edited = Edited with { CharactersPerAccount = (int)v }),
             Whole("HeroesTogether", "HeroesTogetherHint", r.HeroesTogether, 0, 5, 1, v => Edited = Edited with { HeroesTogether = (int)v }),
+            Whole("ChestTabs", "ChestTabsHint", r.ChestTabs, 1, AccountChest.MostTabs, 1, v => Edited = Edited with { ChestTabs = (int)v }),
             Toggle("Hardcore", "HardcoreWakfuHint", r.Hardcore, v => Edited = Edited with { Hardcore = v })));
         yield return ("Start", () => Card("StartingBonuses",
             Whole("StartingLevel", null, r.StartingLevel, 1, WakfuRules.MostLevel, 1, v => Edited = Edited with { StartingLevel = (int)v }),

@@ -39,6 +39,9 @@ public sealed partial class Fight
     /// <summary>How many players fit in a side.</summary>
     public const int MostPlayers = 6;
 
+    /// <summary>How many there may be on the side of the players when the last one to come is played by the server (fgO.Ub, by fgq.a).</summary>
+    public const int MostWithAlly = 8;
+
     /// <summary>In the order of the turns, before the first of a round.</summary>
     private const int NobodyYet = -1;
 
@@ -128,6 +131,9 @@ public sealed partial class Fight
         && fighter.Who is { Kind: ActorKind.Monster, Breed: 3510 }
         && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
+
+    /// <summary>What the players are taught for the fight against the Nanny Larva; null in any other.</summary>
+    internal FightSpell? NestLesson { get; init; }
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
@@ -875,6 +881,8 @@ public sealed partial class Fight
             MarkSides();
         if (_puzzle is { Kitchen: > 0 })
             OpenKitchen();
+        if (NestLesson is { } lesson && _fighters.Find(f => f.Team == 1 && f.Who.Breed == NannyLarva) is { } nanny)
+            OpenNest(lesson, nanny);
         OfferChallenges();
         Broadcast(FightEvent.FightStart);
         if (Finish())

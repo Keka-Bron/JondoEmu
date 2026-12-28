@@ -106,7 +106,7 @@ public sealed class GamesPageTests : IDisposable
         Click(page, "Game.wakfu");
         foreach (var (name, value) in new (string, decimal)[]
         {
-            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000),
+            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24),
         }) Find<NumericUpDown>(page, name).Value = value;
         Find<ToggleSwitch>(page, "Hardcore").IsChecked = Find<ToggleSwitch>(page, "BotsOn").IsChecked = true;
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
@@ -117,7 +117,7 @@ public sealed class GamesPageTests : IDisposable
         {
             ExperienceBonusPercent = 110, CraftExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
-            WelcomeMessage = "Hello",
+            WelcomeMessage = "Hello", ChestTabs = 24,
         }, _wakfu.Load());
     });
 

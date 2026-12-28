@@ -24,9 +24,12 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
     /// <summary>One of the ways a bag can look inside, by the client's own numbers; 0 is the first.</summary>
     public int Look { get; init; }
 
+    /// <summary>What its orchestrion plays: a tune of one of the client's lists. With none, the music of the bag.</summary>
+    public HavenTune? Tune { get; init; }
+
     internal void Write(WireWriter writer)
     {
-        writer.Long(Account).Long(Owner).Text(Name).Long(Guild).Short(0).Long(0);
+        writer.Long(Account).Long(Owner).Text(Name).Long(Guild).Short(Tune?.List ?? 0).Long(Tune?.Id ?? 0);
         writer.Byte(Rooms.Count);
         for (int place = 0; place < Rooms.Count; place++)
         {
@@ -43,6 +46,16 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
 
         void Gem(int item, long uid) => writer.Int(item == 0 ? -1 : item).Long(item == 0 ? -1 : uid);
     }
+}
+
+/// <summary>A tune, by the list of the client that it is in.</summary>
+public sealed record HavenTune(short List, long Id);
+
+/// <summary>What the orchestrion of the bag the player is in plays from now on.</summary>
+/// <param name="Tune">Null for the music of the bag.</param>
+public sealed record HavenBagTune(HavenTune? Tune) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Short(Tune?.List ?? 0).Long(Tune?.Id ?? 0);
 }
 
 /// <summary>The bag the player is in has changed.</summary>

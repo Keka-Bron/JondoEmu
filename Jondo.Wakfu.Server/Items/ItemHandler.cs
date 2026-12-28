@@ -53,7 +53,6 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         handlers["SortBagRequest"] = (client, body) => SortAsync(client, SortBagRequest.Read(body));
         handlers["HandItemsRequest"] = (client, body) => HandAsync(client, HandItemsRequest.Read(body));
         handlers["MakeSetRequest"] = (client, body) => MakeSetAsync(client, body.Short(), body.Long());
-        handlers["ItemTrackedRequest"] = (_, _) => Task.CompletedTask;       // its client does all of it
     }
 
     public Belongings? Of(WakfuCharacter character) => Book is { } book ? new Belongings(character.Id, store, book, character.AccountId) : null;

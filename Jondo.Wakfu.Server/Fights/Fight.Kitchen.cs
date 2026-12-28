@@ -18,7 +18,40 @@ public sealed partial class Fight
     private int _nextLane;
     private int _kitchenScore;
 
+    internal const int NannyLarva = 2819;
     internal static int KitchenLimit(int round) => round < 6 ? 1 : round < 10 ? 2 : 3;
+
+    /// <summary>
+    /// The nest of the Nanny Larva. The spells of the adepts, the barrel and the trap that takes whoever is garnished are the
+    /// client's; where they lie is ours, since the client has no layout of it: a trap two cells from her on each side, so
+    /// that a push takes her there, and a barrel beside each player.
+    /// </summary>
+    internal void OpenNest(FightSpell lesson, Fighter nanny)
+    {
+        if (lesson.AreaOf(789) is not { } barrel || lesson.AreaOf(790) is not { } trap)
+            return;
+        var run = new SpellRun(this, lesson);
+        Cell centre = nanny.Cell;
+        foreach (Cell side in Arena.Around(centre))
+            if (Arena.At(2 * side.X - centre.X, 2 * side.Y - centre.Y) is { } end && IsFree(end))
+            {
+                // The trap has no picture of its own on this ground: the red tile of the same lesson shows where it is.
+                if (lesson.AreaOf(1102) is { } warning)
+                    Leave(run, Puzzle.Marking, warning, nanny, end, 1, 0, null, null);
+                Leave(run, Puzzle.Marking, trap, nanny, end, 1, 0, null, null);
+            }
+
+        foreach (Fighter pupil in _fighters.Where(f => f.Team == 0 && f.Present && (f.Who.Kind == ActorKind.Player || f.Who.Hero != null)).ToList())
+        {
+            new SpellRun(this, lesson).Stand(pupil);
+            foreach (Cell cell in Arena.Around(pupil.Cell).OrderByDescending(c => Arena.Distance(c, centre)))
+                if (IsFree(cell) && Arena.Distance(cell, centre) >= 2 && !_zones.Exists(z => z.Cell == cell))
+                {
+                    Leave(run, Puzzle.Marking, barrel, pupil, cell, 1, 0, null, null);
+                    break;
+                }
+        }
+    }
 
     private void OpenKitchen()
     {

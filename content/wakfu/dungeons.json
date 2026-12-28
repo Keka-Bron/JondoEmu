@@ -10,5 +10,9 @@
     ] },
     { "world": 1372, "cells": [[28, -51]] },
     { "world": 1416, "cells": [[-16, 19]] }
+  ],
+  // The Nox Machine: its list has Nox himself, but the quests and the hunts of that level name Protozetime as its boss.
+  "bosses": [
+    { "world": 1418, "boss": 5650 }
   ]
 }

@@ -80,8 +80,11 @@ public sealed class SqliteChests : IWakfuChests
 /// </summary>
 public sealed class AccountChest
 {
-    /// <summary>How many tabs there are, and how many places each has.</summary>
+    /// <summary>How many tabs there are when nobody says otherwise, and how many places each has.</summary>
     public const int Tabs = 10, Size = 100;
+
+    /// <summary>Ours: the client has them in a list that scrolls and sets no limit, but is told of all of them on coming in.</summary>
+    public const int MostTabs = 50;
 
     private readonly long _account;
     private readonly int _size;
@@ -100,6 +103,8 @@ public sealed class AccountChest
             _tabs[tab.Id] = tab;
         Grow(count);
         _cells = items.Of(-account).ToDictionary(item => ($"{item.Bag}", item.Place));
+        foreach (string tab in _cells.Keys.Select(at => at.Tab).Distinct())
+            _tabs.TryAdd(tab, new ChestTab(tab, int.Parse(tab) - 1));    // there were more before: nothing is lost with them
     }
 
     /// <summary>Gives it the tabs it lacks to have so many; it never loses any.</summary>

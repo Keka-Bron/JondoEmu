@@ -173,6 +173,15 @@ public sealed record Reveal(long Element, string When)
     public long World { get; init; }
     public bool Barrier { get; init; }
     public Trapdoor? Trap { get; init; }
+
+    /// <summary>How it looks meanwhile, by the client's own numbers; as the map has it when nothing is said. The first rule of an element that holds is the one that counts.</summary>
+    public short? State { get; init; }
+
+    /// <summary>It is only there to be seen: a lever already pulled, or a chest that is empty.</summary>
+    public bool Idle { get; init; }
+
+    /// <summary>One walks through it: a door that is open.</summary>
+    public bool Open { get; init; }
 }
 
 /// <summary>What happens to whoever uses something of a world.</summary>
