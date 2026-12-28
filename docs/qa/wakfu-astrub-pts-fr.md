@@ -136,6 +136,22 @@ Le contrat 2135 se terminait aussi en battant trois Chachas dans la première sa
 
 Rejeu sur la sauvegarde précédant le donjon, client muet sur bureau non interactif avec trois personnages (QA95). Trois Chachas vaincus dans la maison, compteur à zéro (v14). Sortie au hameau (v22), victoire et compteur à un (v26), conservé en ville (v44). Le test City_contract_counts couvre le cumul des deux territoires et le rejet d’un lieu inconnu ou extérieur. Le nom Chacha correspond à 2616. L’inclusion des variantes Blanc et Angora reste à confirmer et n’a pas été modifiée.
 
+## Chachas et tombes du cimetière — suite du parcours à trois
+
+Sur la même session QA95, un deuxième Chacha de la cité porte le compteur à 2/3 (v73), le troisième termine le contrat pour Belliane et Liorane (v81). Alizane avait déjà validé ce contrat. Les deux héroïnes peuvent alors prendre les contrats suivants au comptoir (v84–87).
+
+Pour Apaiser les Esprits (2142), Liorane mène le groupe. Le soldat (v90), le général (v123), l’archère (v132), la lancière (v159), le gouverneur (v162) et le grand horloger (v165) valident chacun un objectif. Les trois victoires contre les corps et les âmes sont suivies du crédit de l’objectif correspondant. Les trois fenêtres de fin apparaissent ensemble et les trois journaux enregistrent les six objectifs et la fin du contrat. Le combat de la lancière dure six tours. Plusieurs clics sur la case n’ont envoyé aucune demande de sort. Le déplacement des combattants a permis de conclure, sans démontrer de défaut du calcul des dégâts.
+
+## Rats de nuit, Rat de jour — contrat partagé
+
+Cette fois les trois personnages ont le contrat 2141 actif. La caisse au repère du journal (107, −7) ne lance pas le combat. La petite caisse près de la brouette (QA95 v175) déclenche le combat avec Ratifus Rex et deux Ratous (v176). Après la défaite du chef et d’un Ratou (v178), aucun journal ne marque la quête terminée. Après le dernier Ratou, victoire en deux tours (v181), 2 076 XP de combat par personnage et trois fins de contrat vérifiées en base. Ce rejeu complète celui où seule Alizane avait le contrat.
+
+## Dernier contrat de la Cité — Méli… Mais ! L’os !
+
+QA95, v187–189. Les quatre premiers contrats sont verts au comptoir. Les trois personnages prennent le contrat 2137. Le client demande de vaincre le boss du Caveau Relevé en mode normal. Le groupe entre en Stasis 2 (v192–193). Les deux premières salles sont remportées en quatre puis deux tours (v207 et v219), sans terminer le contrat. Le groupe peut encore se déplacer après avoir abandonné le butin en attente de la deuxième salle (v221–222).
+
+À la dernière salle, Morfor commence avec 1 306 PV, accompagné de deux Rats Squelettes et d’un Bouftou Squelette (v226–227). Alizane est à terre avant la victoire de Belliane au septième tour (v247–250). Les trois journaux enregistrent l’objectif 4229 et la fin du contrat. L’écran ne montre pas de gain d’XP de combat pour Alizane. Ce contrôle ne couvre pas les autres niveaux de Stasis.
+
 ## Repères
 
 - [Prologue d’Astrub](https://methodwakfu.com/quetes/principales/astrub/)
