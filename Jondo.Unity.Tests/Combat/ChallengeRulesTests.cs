@@ -427,6 +427,56 @@ namespace Jondo.Unity.Tests.Combat
             finally { ChallengeWatcher.Forget(fight); }
         }
 
+        [Theory]
+        [InlineData(4, 10, true)]
+        [InlineData(5, 9, true)]
+        [InlineData(8, 9, false)]
+        public async Task Externam_checks_the_boss_at_the_third_reinforcement(int players, int deadline, bool alive)
+        {
+            Load();
+            var (fight, _, _, boss) = Fight(1085, 8960100810);
+            boss.MonsterId = 4967;
+            for (int i = 2; i < players; i++)
+                fight.AddPlayer(new Fighter { Id = 9000 + i, TeamId = 0, CurrentHP = 100, MaxHP = 100, CellId = i });
+            fight.StartFight();
+            try
+            {
+                for (int round = 1; round < deadline; round++)
+                {
+                    Assert.Equal(round, fight.RoundNumber);
+                    await ChallengeWatcher.RoundStartedAsync(fight);
+                    Assert.DoesNotContain(1085, fight.ChallengesBroken);
+                    for (int i = 0; i < fight.TurnOrder.Count; i++) fight.NextTurn();
+                }
+                if (!alive) boss.CurrentHP = 0;
+                await ChallengeWatcher.RoundStartedAsync(fight);
+                Assert.Equal(alive, fight.ChallengesBroken.Contains(1085));
+            }
+            finally { ChallengeWatcher.Forget(fight); }
+        }
+
+        [Theory]
+        [InlineData(true, 1, true)]
+        [InlineData(false, 1, false)]
+        [InlineData(true, 2, false)]
+        public async Task Bombzerman_checks_only_the_first_reinforcement(bool immune, int wave, bool fails)
+        {
+            Load();
+            var (fight, _, _, boss) = Fight(2090, 8960100820);
+            boss.MonsterId = 8052;
+            fight.StartFight();
+            if (immune) boss.Buffs.PonerEstado(56);
+            try
+            {
+                Assert.Equal(Challenges.BossRule.VulnerableAtSecondWave, Challenges.Get(2090)!.Rule);
+                Assert.Equal(immune, boss.Buffs.TieneEstado(56));
+                Assert.True(boss.IsAlive && !boss.EsInvocado);
+                await ChallengeWatcher.WaveArrivedAsync(fight, wave);
+                Assert.Equal(fails, fight.ChallengesBroken.Contains(2090));
+            }
+            finally { ChallengeWatcher.Forget(fight); }
+        }
+
         [Fact]
         public async Task Ush_counts_damage_across_allied_turns_in_the_same_round()
         {

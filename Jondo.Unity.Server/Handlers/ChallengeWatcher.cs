@@ -279,6 +279,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             await EarlySpecialRoundStartedAsync(fight, fight.RoundNumber - 1);
 
+            // Possession summons its own reinforcements, outside the dimension wave queue.
+            // First on round 4 (up to four players) or 3 (five or more), then every three.
+            const Challenges.BossRule externam = Challenges.BossRule.DefeatIlyzaelleBeforeThirdReinforcement;
+            if (RuleInPlay(fight, externam) &&
+                fight.RoundNumber >= (fight.CombatSlotsIn(FightInstance.Azules) <= 4 ? 10 : 9) &&
+                fight.Todos.Any(f => f.MonsterId == 4967 && f.IsAlive && !f.EsInvocado))
+                await BreakRuleAsync(fight, externam, "Ilyzaelle survived to her third reinforcement");
+
             // A boss's "Dúo", "Trío" and "Crono": win in FEWER than N turns. Once round N begins
             // it can no longer be done, and it is said then, which is when it happens.
             foreach (var (id, _) in fight.ChallengesFixed.ToArray())
@@ -298,6 +306,13 @@ namespace Jondo.Unity.Server.Handlers
 
         public static async Task WaveArrivedAsync(FightInstance fight, int wave)
         {
+            // The initial group is wave zero. Check on actual arrival, including early
+            // clears. Vibzilance (31078) applies 56, removed by 31081 grade 2.
+            const Challenges.BossRule bombzerman = Challenges.BossRule.VulnerableAtSecondWave;
+            if (wave == 1 && RuleInPlay(fight, bombzerman) &&
+                fight.Rojo.Any(f => f.MonsterId == 8052 && f.IsAlive && !f.EsInvocado && f.Buffs.TieneEstado(56)))
+                await BreakRuleAsync(fight, bombzerman, "the second wave arrived while the boss was invulnerable");
+
             // A new wave can bring a lower or a higher level: Cruel and Maniac point again.
             await SendLevelOrderTargetsAsync(fight);
             if (WithRule(fight, Challenges.BossRule.ClearWaveBeforeNextArrival).Count == 0) return;
