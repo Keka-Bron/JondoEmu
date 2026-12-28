@@ -38,6 +38,18 @@
     "105": {"empty": [181670912], "why": "DPLN Chapiteau des Magik Riktus. Exit 181670912 follows the boss, as recorded in dungeon_exits.json. Do not populate it with another group."},
     "144": {"rooms": [239602689, 239603713], "bosses": [7835], "why": "3.6.10.11 subarea 1052. The walkable cells match Cour du Bouftou Royal rooms 121373187 and 121374211 respectively. The dungeon record still points at two absent maps."},
     "157": {"rooms": [239605258, 239606282], "bosses": [7879], "why": "3.6.10.11 subarea 1065. Match the walkable cells of Donjon des Squelettes rooms 87032322 and 87033346, not the order of the subarea list."},
+    "37": {
+      "bosses": [872],
+      "lineups": {"66850816": [[872,5],[2622,5],[840,5],[845,5],[867,5],[891,5],[840,5],[891,5]]},
+      "sizes": {"66850816": [4,4,4,4,5,6,7,8]},
+      "why": "3.6 achievement 435 requires 872 at level 110. DPLN Caverne de Nowel room 5 shows Papa Nowel, Croc gland, Kanigrou and Bonhomme. Extra slots retain the local roster."
+    },
+    "38": {
+      "bosses": [1194],
+      "lineups": {"66326528": [[1194,5],[3108,5],[3109,5],[3107,5],[906,5],[839,5],[869,5],[3107,5]]},
+      "sizes": {"66326528": [4,4,4,4,5,6,7,8]},
+      "why": "3.6 achievement 440 requires 1194 at level 180. DPLN Maison du Papa Nowel room 5 shows Pere Fwetar and three plush toys. Cadob joins from five players. Remaining extra slots retain the local roster."
+    },
     "121": {"empty": [204472320, 204473344, 204474368, 204475392], "why": "DPLN «Tempête de l’Eliocalypse». The four historical scenes are traversed by talking to Martalo. Only the Flood contains a fight."},
     "46": {
       "rooms": [107481088, 107482112, 107483136, 107484160, 107485184],
