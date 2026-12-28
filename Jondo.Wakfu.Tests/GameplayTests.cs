@@ -183,6 +183,8 @@ public sealed class GameplayTests
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0.015));
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0));
         Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => true, () => 0.015));
+        Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09));
+        Assert.Equal(2, ResourceFields.NextOf(new(plant, crop.Place, 1), _ => false, () => 0.09, bonus: 900));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Ore, true));
         Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Fish, true));
     }

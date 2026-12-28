@@ -21,6 +21,9 @@ public sealed record WakfuRules
     /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>
     public int GrowthBonusPercent { get; init; }
 
+    /// <summary>How much oftener the resources of the world come up rare, in percent: with 900 they do ten times as often.</summary>
+    public int RareBonusPercent { get; init; }
+
     /// <summary>Monsters with three times their health, that hurt three times as much.</summary>
     public bool Hardcore { get; init; }
 
@@ -59,6 +62,7 @@ public sealed record WakfuRules
         DropBonusPercent = Math.Clamp(DropBonusPercent, 0, 10_000),
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
         GrowthBonusPercent = Math.Clamp(GrowthBonusPercent, 0, 10_000),
+        RareBonusPercent = Math.Clamp(RareBonusPercent, 0, 10_000),
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
         HeroesTogether = Math.Clamp(HeroesTogether, 0, Social.PartyHandler.Most - 1),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),

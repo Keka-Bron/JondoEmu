@@ -43,6 +43,7 @@ internal static class ServerSettingsTexts
         ["Drop"] = ("Bonus de botín", "Drop bonus", "Bonus de butin", "Bônus de espólio"),
         ["Kamas"] = ("Bonus de kamas", "Kamas bonus", "Bonus de kamas", "Bônus de kamas"),
         ["Growth"] = ("Crecimiento de los recursos", "Growth of the resources", "Croissance des ressources", "Crescimento dos recursos"),
+        ["RareResources"] = ("Bonus de recursos raros (de base, 1 o 2 %)", "Rare resources bonus (1 or 2% as they are)", "Bonus de ressources rares (1 ou 2 % de base)", "Bônus de recursos raros (de base, 1 ou 2 %)"),
         ["RatesHint"] = ("Un porcentaje extra para todos. 0 = sin bonus.", "An extra percent for everybody. 0 = no bonus.", "Un pourcentage en plus pour tous. 0 = sans bonus.", "Uma porcentagem extra para todos. 0 = sem bônus."),
         ["Characters"] = ("PERSONAJES", "CHARACTERS", "PERSONNAGES", "PERSONAGENS"),
         ["MaxAp"] = ("PA máximos", "Maximum action points", "PA maximum", "Máximo de PA"),

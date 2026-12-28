@@ -417,7 +417,7 @@ public sealed class ResourceFields : IAsyncDisposable
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
                         if (resource.Taker is null && resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
                             hatched.Add(resource);
-                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble) is { } next)
+                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble, Rules().RareBonusPercent) is { } next)
                         {
                             (resource.Step, resource.GrowsAt) = (next, now + GrowthOf(resource.Kind, resource.Place));
                             grown.Add(resource);
@@ -438,7 +438,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
     internal static int? NextOf(GrowingResource resource) => NextOf(resource, _ => false, Random.Shared.NextDouble);
 
-    internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll)
+    internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll, int bonus = 0)
     {
         if (resource.Always > 0)
             return resource.Step == resource.Always ? null : resource.Always;
@@ -450,7 +450,7 @@ public sealed class ResourceFields : IAsyncDisposable
         if (next == resource.Kind.LastStep && resource.Kind.Family == 0)
         {
             resource.Rolled = true;
-            if (roll() >= RareChance(resource.Kind.Kind, balanced(resource)))
+            if (roll() >= RareChance(resource.Kind.Kind, balanced(resource)) * (1 + bonus / 100.0))
                 return null;
         }
         return next;
