@@ -57,6 +57,9 @@ internal sealed partial class StoryPlayer : IDisposable
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const int Archer = 9, Strong = 10_000, LeastLevel = 30, Unbeaten = 45;
+
+    /// <summary>The quest of praying at the altar of the Almanax, once a day.</summary>
+    private const int PrayerOfTheDay = 5259;
     private static readonly TimeSpan MostTime = TimeSpan.FromMinutes(4);
     private static readonly ProtocolProfile Profile = ProtocolProfile.For("1.94.3");
     private static readonly IReadOnlyDictionary<int, string> Names = Profile.ToClient.GroupBy(each => (int)each.Value).ToDictionary(same => same.Key, same => same.First().Key);
@@ -924,6 +927,9 @@ internal sealed partial class StoryPlayer : IDisposable
             {
                 _notes.Add($"goal {goal.Id}: {element} was used once and once more, the others of the {times} counted");
                 Log.Progress[goal.Id] = times - 1;
+                foreach (var log in new[] { Log.Started, Log.Finished })   // the altar of the Almanax counts once a day: it is another one
+                    log.Remove(PrayerOfTheDay);
+                Log.Goals.ExceptWith(_book.Quests.Quests[PrayerOfTheDay].Goals.Select(each => each.Id));
                 await UseAsync(element);
                 if (done())
                     return true;

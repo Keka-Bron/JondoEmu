@@ -41,7 +41,6 @@
   },
   "welcomes": [
     {"world": 527, "until": 0, "deed": {"quests": [1229]}},
-    {"world": 527, "until": 0, "deed": {"quests": [1109]}},
     {"world": 504, "until": 0, "deed": {"quests": [1109]}}
   ],
   "deeds": {

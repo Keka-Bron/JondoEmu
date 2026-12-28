@@ -29,7 +29,10 @@ public sealed partial class QuestHandler(
     /// <summary>The quests that come with what is said or done, which do not begin by being near.</summary>
     public IReadOnlyCollection<int> GivenByPeople { get; set; } = [];
 
-    public void UseClient(string folder) => Book = new QuestBook(Quest.All(folder), Quest.Variables(folder), content, GivenByPeople);
+    /// <summary>The quests the client asks for by itself, such as when its player reaches some level.</summary>
+    private ILookup<int, string> _askedByClient = Array.Empty<(int Quest, string When)>().ToLookup(each => each.Quest, each => each.When);
+
+    public void UseClient(string folder) => (_askedByClient, Book) = (ClientEvent.Quests(folder), new QuestBook(Quest.All(folder), Quest.Variables(folder), content, GivenByPeople));
 
     /// <summary>Gives the guild of a player its points.</summary>
     public Func<WakfuConnection, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
@@ -38,7 +41,8 @@ public sealed partial class QuestHandler(
     {
         handlers["QuestStartRequest"] = async (client, body) =>
         {
-            if (Book?.Quests.GetValueOrDefault(body.Int()) is { Category: OfGuilds } wanted)
+            if (Book?.Quests.GetValueOrDefault(body.Int()) is { } wanted
+                && (wanted.Category == OfGuilds || QuestionsOf(client) is { } questions && _askedByClient[wanted.Id].Any(questions.Holds)))
                 await StartAsync(client, wanted.Id);
         };
         handlers["QuestShareRequest"] = (client, body) => ShareAsync(client, body.Int());
