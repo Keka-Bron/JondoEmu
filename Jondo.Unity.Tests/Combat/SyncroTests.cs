@@ -85,6 +85,34 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public void Only_the_expired_growth_lock_falls_at_the_owners_turn()
+        {
+            var fight = new FightInstance(1, 1);
+            var xelor = Xelor(fight);
+            var syncro = Syncro(fight, xelor);
+            var foe = new Fighter { Id = -50, TeamId = 1, CellId = 200, MaxHP = 500, CurrentHP = 500 };
+            fight.AddMonster(foe);
+            fight.StartFight();
+            int number = 0;
+            void State(int state, int expiry) => syncro.Buffs.Restaurar(new Buff
+            {
+                EffectId = 950, Estado = state, HechizoOrigen = FinDeLosTiempos,
+                Quien = syncro.Id, CaducaEnRonda = expiry, Numero = ++number
+            });
+            State(306, 2);
+            State(3712, -1);
+            Jondo.Unity.Server.Handlers.FightHandler.TurnStartSweep(fight, xelor);
+            Assert.True(syncro.Buffs.TieneEstado(306));
+            for (int i = 0; i < fight.TurnOrder.Count; i++) fight.NextTurn();
+            Assert.Equal(2, fight.RoundNumber);
+            Jondo.Unity.Server.Handlers.FightHandler.TurnStartSweep(fight, foe);
+            Assert.True(syncro.Buffs.TieneEstado(306));
+            Jondo.Unity.Server.Handlers.FightHandler.TurnStartSweep(fight, xelor);
+            Assert.False(syncro.Buffs.TieneEstado(306));
+            Assert.True(syncro.Buffs.TieneEstado(3712));
+        }
+
+        [Fact]
         public void A_telefrag_of_teletransportacion_grows_the_syncro_once()
         {
             var fight = new FightInstance(1, 1);
