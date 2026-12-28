@@ -12,7 +12,7 @@ public sealed class LifecycleTests
     private static readonly SpellEffect Hit = Does(EffectKind.FireDamage, Enemy, 5);
 
     [Fact]
-    public void A_chain_of_triggered_spells_keeps_the_same_depth_budget()
+    public void A_chain_of_spells_that_cast_one_another_comes_to_an_end()
     {
         int lookups = 0;
         var invoke = Does(EffectAction.CastSpell, Enemy, 7, 0, 0);
@@ -21,8 +21,8 @@ public sealed class LifecycleTests
             SpellOf = (_, _) => ++lookups < 40 ? Next() : null,
         };
         var (fight, me, _, enemy) = Party();
-        new SpellRun(fight, Next()).Go(me, enemy.Cell, deep: 3);
-        Assert.Equal(2, lookups);
+        new SpellRun(fight, Next()).Go(me, enemy.Cell);
+        Assert.Equal(5, lookups);                         // four of them, and the one that is not cast
         Assert.Equal(6, me.ActionPoints);
     }
 

@@ -11,7 +11,7 @@ namespace Jondo.Wakfu.Server.Fights;
 internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool critical = false)
 {
     /// <summary>How deep effects are followed inside others; those of the Bellaphone go down to the tenth.</summary>
-    private const int Deepest = 16, DeepestCast = 4;
+    private const int Deepest = 16;
 
     // State application starts a fresh effect traversal, including across nested casts.
     private const int DeepestState = 8;
@@ -440,7 +440,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (deep <= 1 || spell.SpellOf(ValueOf(effect, 0, scene.Level) ?? 0, scene.Level) is not { } other)
             return false;
-        return fight.CastWithin(scene.Caster, other, cell, deep - 1, ValueOf(effect, 2, scene.Level) is null or 1);
+        return fight.CastWithin(scene.Caster, other, cell, ValueOf(effect, 2, scene.Level) is null or 1);
     }
 
     /// <summary>A group may react to a death; any other effect needs somebody alive each time that others may have come in, whoever takes it then.</summary>
@@ -505,7 +505,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (moved is { } didMove)
             outcome = new Outcome(didMove);
         else if (effect.Action == EffectAction.CastSpell)
-            outcome = new Outcome(CastOther(effect, scene, target.Cell, Math.Min(deep, DeepestCast)));
+            outcome = new Outcome(CastOther(effect, scene, target.Cell, deep));
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
                 or EffectAction.GroupForEachAlly or EffectAction.GroupByPowers)

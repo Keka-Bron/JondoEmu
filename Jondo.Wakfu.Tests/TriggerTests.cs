@@ -355,6 +355,32 @@ public sealed class TriggerTests
         Assert.Equal(1 + 3_000, fight.Fighters[3].MostHealth);
     }
 
+    /// <summary>
+    /// The Turret shoots when the turn of its Foggernaut ends, by the element of the last spell. The shot is a spell cast by an effect, and
+    /// its blow is far inside of it: it has to be played whole.
+    /// </summary>
+    [Fact]
+    public void A_turret_shoots_at_whoever_is_beside_it_when_the_turn_ends()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int foggernaut = 16, turret = 7700, pummel = 6912;
+        var book = new SpellBook(client);
+        var spells = new FightSpells(book, Monster.All(client));
+        FightSpell calls = spells.Of(book.Spell(turret)!, 200), last = spells.Of(book.Spell(pummel)!, 200) with { MinRange = 0, MaxRange = 9, InLineOnly = false };
+        var (fight, me, one, _) = Met(calls, (3, 0), (9, 0));
+        (me.ActionPoints, me.WakfuPoints) = (30, 20);
+        me.SetHealth(10_000, true);
+        one.SetHealth(10_000, true);
+        foreach (var (state, level) in Breed.All(client)[foggernaut].States)
+            new SpellRun(fight, spells.Being(state, level)).Stand(me);
+        Assert.True(fight.Cast(me, calls, new Cell(2, 1, 0)));
+        Assert.True(fight.Cast(me, last, one.Cell));
+        int before = one.Health;
+        fight.Raise(FightEvent.TurnEnding, me);
+        Assert.True(one.Health < before);
+    }
+
     /// <summary>The Devotion of the Xelor: three action points more in its next turn, and only in that one.</summary>
     [Fact]
     public void Points_that_come_for_a_turn_go_with_it()

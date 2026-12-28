@@ -759,9 +759,12 @@ public sealed partial class Fight
 
     // A nested effect uses its own resolved costs and identity. It neither
     // starts a player action nor resets the reaction budget of its parent.
-    internal bool CastWithin(Fighter fighter, FightSpell spell, Cell cell, int depth, bool pays)
+    internal bool CastWithin(Fighter fighter, FightSpell spell, Cell cell, bool pays)
     {
+        if (_castsWithin >= MostCastsWithin)
+            return false;
         var parent = (Casting, CastFrom);
+        _castsWithin++;
         try
         {
             CastFrom = null;
@@ -774,14 +777,19 @@ public sealed partial class Fight
                 if (!fighter.Alive || fighter.Gone || Over)
                     return false;
             }
-            new SpellRun(this, Casting).Go(fighter, cell, depth);
+            new SpellRun(this, Casting).Go(fighter, cell);
             return true;
         }
         finally
         {
+            _castsWithin--;
             (Casting, CastFrom) = parent;
         }
     }
+
+    /// <summary>How many spells are being cast by one another, and how many may be: each of them is played whole.</summary>
+    private const int MostCastsWithin = 4;
+    private int _castsWithin;
 
     /// <summary>A spell as it is cast now: some cost or reach something else while a condition holds.</summary>
     internal FightSpell ResolveCast(Fighter fighter, FightSpell spell, Cell target)
