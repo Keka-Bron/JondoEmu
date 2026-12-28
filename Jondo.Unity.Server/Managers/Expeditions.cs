@@ -36,7 +36,10 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>One expedition as Elmer offers it.</summary>
         internal sealed record Offer(int DungeonId, long Select, long Begin, long Resume, long Other,
-                                     long ReturnYes, long Confirm, long ReturnQuestion);
+                                     long ReturnYes, long Confirm, long ReturnQuestion)
+        {
+            public int SubArea { get; init; }
+        }
 
         /// <summary>What Elmer says outside the sixty groups.</summary>
         internal sealed record Talk(long Opening, long Which, long WhichExpeditions, long Abandon,
@@ -90,7 +93,9 @@ namespace Jondo.Unity.Server.Managers
             var dungeons = DungeonManager.All.Values.Select(d => (d.Id, d.Name,
                 d.Rooms.Count > 0 && d.Rooms.All(r => MapManager.GetMapInfo(r) != null && MapManager.WalkableCells.ContainsKey(r))));
 
-            _offers = Parse(template.Replies, replyTexts, template.Messages, messageTexts, dungeons, out var skipped);
+            _offers = Parse(template.Replies, replyTexts, template.Messages, messageTexts, dungeons, out var skipped)
+                .Select(o => o with { SubArea = DatabaseManager.SubAreaOfMap(DungeonManager.Get(o.DungeonId)!.FirstRoom) })
+                .ToArray();
             _talk = TalkOf(template.DialogMessageId, template.Replies, replyTexts, template.Messages, messageTexts);
             Console.WriteLine($"[Expeditions] Elmer offers {_offers.Count} expeditions" +
                               (skipped.Count > 0 ? $"; left out: {string.Join(", ", skipped)}." : "."));

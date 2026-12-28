@@ -28,6 +28,22 @@ namespace Jondo.Unity.Tests.World
             Assert.False(Expeditions.ClaimRoom(db, 1, 143, 101, monday.AddDays(2)));
         }
 
+        [Fact]
+        public void Weekly_admission_is_opt_in()
+        {
+            Assert.False(new ServerSettings().RequireGuildExpeditionMission);
+            var first = new Expeditions.Offer(168, 1, 2, 3, 4, 5, 6, 7) { SubArea = 1075 };
+            var other = first with { DungeonId = 204, SubArea = 1076 };
+            var choices = new[] { first, other };
+            var contract = new GuildMissions.Objective(289, 289, 1)
+            {
+                SuperCategoryId = 5, ActivationCriterion = "PB=1075", MonsterId = 2942,
+            };
+            Assert.Equal(first, Assert.Single(Server.Handlers.ExpeditionHandler.ForContracts(choices, new[] { contract })));
+            Assert.Empty(Server.Handlers.ExpeditionHandler.ForContracts(choices, new[] { contract with { SuperCategoryId = 1 } }));
+            Assert.Empty(Server.Handlers.ExpeditionHandler.ForContracts(choices, System.Array.Empty<GuildMissions.Objective>()));
+        }
+
         private static readonly (int, string, bool)[] Catalogue =
         {
             (143, "Expedición - Tofullinero Real", true),
