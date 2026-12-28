@@ -667,8 +667,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy });
             }
         }
-        if (dialog == 1729)
-            client.Boarding = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, 0);
+        if (dialog is 1729 or 3212)
+            client.Boarding = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
         if (dialog != 0)
             await client.SendAsync(new DialogOpen(dialog, id));
         await quests.TalkedAsync(client, npc.Kind);
@@ -700,17 +700,17 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
         var boarding = client.Boarding;
         client.Boarding = null;
-        if (allowed && request.DialogId is 1729 or 3206 or 3207)
+        if (allowed && request.DialogId is 1729 or 3206 or 3207 or 3212)
         {
             // The final confirmation has no condition of its own. Recheck the
             // original travel option for every journal before granting passage.
-            int origin = request.DialogId switch { 3206 => 7990, 3207 => 7991, _ => 0 };
+            int origin = request.DialogId switch { 3206 => 7990, 3207 => 7991, _ => request.DialogId };
             if (boarding is not { } ticket || client.Character is not { } passenger
                 || ticket.Character != passenger.Id || ticket.Reply != origin
                 || passenger.Place.World != ticket.At.World || passenger.Place.Copy != ticket.At.Copy
                 || Math.Abs(passenger.Place.X - ticket.At.X) > Earshot || Math.Abs(passenger.Place.Y - ticket.At.Y) > Earshot)
                 allowed = false;
-            else if (origin != 0)
+            else if (origin is 7990 or 7991)
             {
                 reply = _dialogs[1729].Replies.FirstOrDefault(option => option.Id == origin);
                 allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) == true;

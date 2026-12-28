@@ -264,11 +264,28 @@ public sealed partial class QuestHandler(
     {
         if (client.SkipsStories)
             return;
-        await DoAsync(client, book => kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
+        if (Book is not { } book || client.Quests is not { } journal || client.Character is not { } character)
+            return;
+        var goals = kinds.SelectMany(kind => book.ByKill[kind]).Where(goal => Fits(client, content.Goals[goal], fight)).ToArray();
+        int before = journal.DiscipleVictories.Count;
+        foreach (int goal in goals)
+            if (book.OfGoal.GetValueOrDefault(goal)?.Category == 516 && !journal.Goals.Contains(goal))
+                journal.DiscipleVictories.Add(goal);
+        if (before != journal.DiscipleVictories.Count)
+            store.Save(character.Id, journal);
+        await DoAsync(client, _ => goals.GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
         await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
         int level = Experience.LevelAt(client.Character?.Experience ?? 0);
         await DoAsync(client, book => book.ByLevel.Where(goal => content.Goals[goal].Level <= level).Select(goal => (goal, 1)));
     }
+
+    /// <summary>On re-entry replay only the recorded boss objectives, never their loot or combat rewards.</summary>
+    internal Task RestoreHuntsAsync(WakfuConnection client) => WithHeroesAsync(client, member =>
+        member.Quests is { DiscipleVictories.Count: > 0 } journal
+            ? DoAsync(member, book => journal.DiscipleVictories.Where(goal =>
+                book.OfGoal.GetValueOrDefault(goal)?.Category == 516 && content.Goals.GetValueOrDefault(goal)?.Kill.Count > 0)
+                .Select(goal => (goal, 1)))
+            : Task.CompletedTask);
 
     /// <summary>The boss of a dungeon has been beaten.</summary>
     /// <param name="first">Whether it fell before all the others.</param>
@@ -448,6 +465,7 @@ public sealed partial class QuestHandler(
                 continue;
             quests.Progress.Remove(goal);
             quests.Goals.Add(goal);
+            quests.DiscipleVictories.Remove(goal);
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
             await client.SendAsync(new QuestGoalDone(character.Id, goal));

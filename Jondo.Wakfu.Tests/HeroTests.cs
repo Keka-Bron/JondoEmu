@@ -155,6 +155,68 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_a_conversation_on_the_ship_completes_the_crossing_for_ready_heroes(bool ready)
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(980, 3, -3, 0),
+                Experience = Server.Data.Experience.Of(21) });
+            if (id == _first || ready)
+                _store.Storage.Quests.Save(id, new QuestLog { Started = { [2684] = 1 }, Finished = { [2676] = 1 } });
+        }
+        using var client = await EnterWithHeroAsync();
+        var skipper = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 980 && pair.Item.Dialog == 3212);
+        async Task ReplyAsync()
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(3212).Int(7974).ToArray());
+            await SettleAsync(client);
+        }
+        await ReplyAsync();
+        Assert.DoesNotContain(5305, _store.Storage.Quests.Of(_first).Goals);
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - skipper.Index).Long(1).ToArray());
+        Assert.Equal(3212, (await client.WaitForAsync("DialogOpen")).Int());
+        await ReplyAsync();
+        Assert.Contains(2684, _store.Storage.Quests.Of(_first).Finished.Keys);
+        Assert.Equal(ready, _store.Storage.Quests.Of(_hero).Finished.ContainsKey(2684));
+        Assert.Equal(ready, _store.Storage.Quests.Of(_hero).Started.ContainsKey(2687));
+    }
+
+    [Fact]
+    public async Task Disciple_remembers_prior_boss_kills_without_replaying_loot_or_crediting_the_daily_hunt()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        await handler.BeatenAsync(owner, [44, 44, 2157], new FightFacts());
+        Assert.DoesNotContain(6189, _store.Storage.Quests.Of(_first).Goals);
+        await handler.WithHeroesAsync(owner, async member =>
+        {
+            await handler.StartAsync(member, 1695);
+            await handler.StartAsync(member, 4140);
+        });
+        owner.Quests = handler.LogOf(_first);
+        await handler.RestoreHuntsAsync(owner);
+        await handler.RestoreHuntsAsync(owner);
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = handler.LogOf(id);
+            Assert.Contains(6189, journal.Goals);
+            Assert.Contains(3201, journal.Goals);
+            Assert.DoesNotContain(6187, journal.Goals);
+            Assert.DoesNotContain(6190, journal.Goals);
+            Assert.DoesNotContain(8627, journal.Goals);
+            Assert.Empty(journal.DiscipleVictories);
+        }
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(2)]
     public async Task Each_disciple_hands_over_its_own_resource_once(int quantity)
