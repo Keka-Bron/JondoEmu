@@ -375,20 +375,28 @@ namespace Jondo.Unity.Server.Handlers
                 if (session == null) continue;
 
                 var anywhere = Almanax.Where.Anywhere;
-                var loot = KoliseoRewards.Botin();
+                var table = ServerSettings.Current.KoliseoPayouts;
+                int mode = fight.KoliseoMode;
+                bool estimate = ServerSettings.Current.EstimateKoliseoPayouts;
+                int league = (estimate || table is { Count: > 0 }) && mode is >= 0 and <= 2
+                    ? KoliseoLadder.Of(fighter.Id, mode, session.State.CharacterLevel).League : -1;
+                var payout = KoliseoRewards.Resolve(table, mode, league, estimate);
+                var loot = new Dictionary<int, int>();
+                if (payout.Ovatons > 0) loot[KoliseoRewards.Vitoricha] = payout.Ovatons;
                 long xp;
                 using (SessionContext.Push(session))
                 {
                     xp = ExperienceLimit.ApplyFor(fighter.Id,
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
-                            SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel), session.State), anywhere));
-                    loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
-                        loot[KoliseoRewards.Kolicha], anywhere);
+                            SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel, payout.XpBasisPoints), session.State), anywhere));
+                    if (payout.Tokens > 0)
+                        loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
+                            payout.Tokens, anywhere);
                 }
                 plan[fighter.Id] = new Reward
                 {
                     Xp = xp, ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),
-                    Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot,
+                    Kamas = payout.Kamas, Loot = loot,
                 };
             }
             if (plan.Count > 0) _rewards[fight.FightId] = plan;

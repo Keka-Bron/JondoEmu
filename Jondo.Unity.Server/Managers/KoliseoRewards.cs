@@ -71,6 +71,47 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public const long ParteDeLaBanda = 667;
 
+        public sealed record Payout
+        {
+            public int Kamas { get; init; } = KamasPorVictoria;
+            public int Tokens { get; init; } = KolichasPorVictoria;
+            public int Ovatons { get; init; } = VitorichasPorVictoria;
+            public int XpBasisPoints { get; init; } = (int)ParteDeLaBanda;
+
+            internal bool Valid => Kamas is >= 0 and <= 100000000
+                && Tokens is >= 0 and <= 1000000 && Ovatons is >= 0 and <= 1000000
+                && XpBasisPoints is >= 0 and <= 10000;
+        }
+
+        // Client guide 1120365 confirms the axes but supplies no amounts.
+        public static Payout Resolve(IReadOnlyDictionary<string, Payout>? table, int mode, int league, bool estimate = false)
+        {
+            if (mode is >= 0 and <= 2 && table != null)
+            {
+                if (table.TryGetValue($"{mode}:{league}", out var exact) && exact is { Valid: true }) return exact;
+                if (table.TryGetValue($"{mode}:*", out var fallback) && fallback is { Valid: true }) return fallback;
+            }
+            if (estimate && mode is >= 0 and <= 2)
+                return Estimate(mode, KoliseoLeagues.Rank(league));
+            return new Payout();
+        }
+
+        // Server estimates only. The two 2v2 samples have no league attached.
+        // Bound all 26 divisions by those endpoints. Keep the capture mean in placements until the league is known.
+        // Token multipliers (80/100/120%) and one Ovaton per teammate including self are assumptions.
+        internal static Payout Estimate(int mode, int rank)
+        {
+            if (rank < 0) return new Payout { Tokens = KolichasPorVictoria * (4 + mode) / 5, Ovatons = mode + 1 };
+            int r = System.Math.Clamp(rank, 0, 25);
+            return new Payout
+            {
+                Kamas = 2800 + 24 * r,
+                Tokens = ((230 * 25 + 30 * r) * (4 + mode) + 62) / 125,
+                Ovatons = mode + 1,
+                XpBasisPoints = 612 + (110 * r + 12) / 25
+            };
+        }
+
         /// <summary>What the winner is paid in items.</summary>
         public static Dictionary<int, int> Botin() => new Dictionary<int, int>
         {
@@ -86,7 +127,7 @@ namespace Jondo.Unity.Server.Managers
         /// on their own, and they are very different levels —227 and 290— against the same two
         /// rivals.
         /// </remarks>
-        public static long Experiencia(int nivel)
+        public static long Experiencia(int nivel, long basisPoints = ParteDeLaBanda)
         {
             long suelo = ExperienceTable.LevelFloor(nivel);
             long siguiente = ExperienceTable.NextLevelFloor(nivel);
@@ -94,7 +135,7 @@ namespace Jondo.Unity.Server.Managers
             long banda = siguiente - suelo;
             if (banda <= 0) return 0;
 
-            return banda * ParteDeLaBanda / 10000;
+            return banda / 10000 * basisPoints + banda % 10000 * basisPoints / 10000;
         }
     }
 }

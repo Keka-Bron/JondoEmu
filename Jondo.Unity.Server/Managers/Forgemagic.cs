@@ -466,6 +466,9 @@ namespace Jondo.Unity.Server.Managers
                 }
                 var (baseClean, baseFailure) = Base(template, effects);
                 double clean = baseClean * ExoClean * (1 - after * w / WeightCap);
+                // Rune Invo (7442), exotic critical success per the Gamosaurus guide.
+                // Keep the existing partial model and the separate AP/MP/range exclusion.
+                if (rune.Effect == 182 && current == 0) clean = 0.01;
                 double partial = (1 - baseClean - baseFailure) * ExoClean;
                 return Normalised(clean, 1 - clean - partial);
             }
